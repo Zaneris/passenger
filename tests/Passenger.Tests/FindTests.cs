@@ -48,6 +48,7 @@ public sealed class FindTests : IDisposable
     public void Replace_all_says_what_it_did_and_never_makes_what_it_cannot_hold()
     {
         Flow.StepApart<FindTests>("Replace All says how many it replaced until the text or the search changes and a screen reader hears it", t => t.Replace_all_says_how_many_it_replaced_until_the_text_or_the_search_changes_and_a_screen_reader_hears_it());
+        Flow.StepApart<FindTests>("a screen reader hears what a query found once it has stood and each match Enter comes to by its number and line", t => t.A_screen_reader_hears_what_a_query_found_once_it_has_stood_and_each_match_enter_comes_to_by_its_number_and_line());
         Flow.StepApart<FindTests>("Shift+Enter puts a line break in the replacement and a regex reads backslash n each written as the file's own", t => t.Shift_enter_puts_a_line_break_in_the_replacement_and_a_regex_reads_backslash_n_each_written_as_the_files_own());
         Flow.StepApart<FindTests>("Replace All that would make the text too long is refused before any of it is made", t => t.Replace_all_that_would_make_the_text_too_long_is_refused_before_any_of_it_is_made());
         Flow.StepApart<FindTests>("Find opened at a word's end chooses it Find Word at Caret walks the word's copies In Selection finds and replaces inside the selection alone and Incremental Search opens empty", t => t.Find_word_at_caret_walks_the_words_copies_in_selection_finds_and_replaces_inside_the_selection_alone_and_incremental_search_opens_empty());
@@ -110,6 +111,93 @@ public sealed class FindTests : IDisposable
         // A window's filter of Find's keys, one a side panel holds (the Git log's branches) apart.
         static TextBox Filter(Control view) => Shown(view).Single(t => t.PlaceholderText?.EndsWith("to filter", StringComparison.Ordinal) == true
             && !Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(t).OfType<Passenger.App.ToolWindows.BranchesPanel>().Any());
+    }
+
+    /// <summary>With the keys in the find bar's field: what a query found is told once however many keys typed it, none and a
+    /// pattern that does not parse too, each match Enter comes to at once, and nothing of a query taken away.</summary>
+    private void A_screen_reader_hears_what_a_query_found_once_it_has_stood_and_each_match_enter_comes_to_by_its_number_and_line()
+    {
+        (MainWindow window, _) = Open("int total = 1;\n\n    return total + 2;\n");
+        FindBar bar = window.EditorArea.FindBar;
+        Ui.Press(window, Ui.Shortcut(AppActions.Find));
+        List<(string Words, Avalonia.Automation.AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
+        foreach (char key in "total")
+        {
+            window.KeyTextInput(key.ToString());
+        }
+        Hears("the query typed", Match(1, 2, 1, "int total = 1;"));
+        Ui.Press(window, "ENTER");
+        Hears("Enter", Match(2, 2, 3, "return total + 2;"), Avalonia.Automation.AutomationLiveSetting.Assertive);
+        Held();
+        Closed();
+        bar.FindControl<TextBox>("Query")!.Text = "absent";
+        Hears("a query nothing matches", EditorWords.NoResults);
+        Ui.Press(window, "ENTER");
+        Hears("Enter with nothing to go to", EditorWords.NoResults, Avalonia.Automation.AutomationLiveSetting.Assertive);
+        Ui.Click(bar.FindControl<ToggleButton>("UseRegex")!);
+        Hears("the same query as a pattern", EditorWords.NoResults);
+        bar.FindControl<TextBox>("Query")!.Text = "(";
+        Ui.Settle();
+        Assert.NotEqual(EditorWords.NoResults.Shown, bar.CountText);
+        Hears("a pattern that does not parse", Words.Verbatim(bar.CountText));
+        bar.FindControl<TextBox>("Query")!.Text = string.Empty;
+        Ui.Settle();
+        Assert.True(heard.Count == 0, $"A query taken away was heard as {AccessibilityTests.Said(heard)}");
+        window.Close();
+
+        // The bar closed, Find Next goes on from the editor through the text as it stands, each match told as with it open.
+        void Closed()
+        {
+            Ui.Press(window, "ESCAPE");
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.Select(new TextRange(0, 0));
+            window.KeyTextInput("// a word before");
+            Ui.Press(window, "ENTER");
+            Ui.Press(window, Ui.Shortcut(AppActions.FindNext));
+            Assert.Equal("total", editor.Document.Snapshot.GetText(editor.Selections.Primary.Range));
+            Hears("Find Next with the bar closed and the text typed in", Match(1, 2, 2, "int total = 1;"), Avalonia.Automation.AutomationLiveSetting.Assertive);
+            Ui.Press(window, Ui.Shortcut(AppActions.Find));
+            Ui.Settle();
+            heard.Clear();
+        }
+
+        // A key held down steps on faster than a match is told: only where it came to is heard, not each on the way, late.
+        void Held()
+        {
+            for (int tries = 0; tries < 10; tries++)
+            {
+                System.Diagnostics.Stopwatch held = System.Diagnostics.Stopwatch.StartNew();
+                TimeSpan longest = TimeSpan.Zero;
+                for (int step = 0; step < 11; step++)
+                {
+                    TimeSpan before = held.Elapsed;
+                    bar.Next();
+                    Ui.Hold(TimeSpan.FromMilliseconds(30), "a held key's next repeat");
+                    longest = held.Elapsed - before is var gap && gap > longest ? gap : longest;
+                }
+                Ui.Settle();
+                // A machine that kept a repeat back as long as words are gathered says nothing of a held key.
+                if (longest < TimeSpan.FromMilliseconds(120))
+                {
+                    Hears("Find Next held down", Match(1, 2, 1, "int total = 1;"), Avalonia.Automation.AutomationLiveSetting.Assertive);
+                    return;
+                }
+                heard.Clear();
+                bar.Next();
+                Ui.Settle();
+                heard.Clear();
+            }
+        }
+
+        Words Match(int at, int count, int line, string text) =>
+            Words.Joined(": ", EditorWords.MatchOnLine(match: EditorWords.MatchHeard(at: at, count: count), line: line), Words.Verbatim(text));
+
+        void Hears(string what, Words said, Avalonia.Automation.AutomationLiveSetting live = Avalonia.Automation.AutomationLiveSetting.Polite)
+        {
+            Ui.Settle();
+            Assert.True(heard is [var only] && only == (said.Shown, live), $"With {what} a screen reader heard {AccessibilityTests.Said(heard)}, not \"{said.Shown}\" ({live}) once");
+            heard.Clear();
+        }
     }
 
     private void Typing_a_query_selects_the_nearest_match_and_enter_and_shift_enter_walk_them()

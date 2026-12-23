@@ -33,8 +33,8 @@ public sealed class UiaTreeTests : IDisposable
 
     /// <summary>A reader going on through the main window meets each element Avalonia's own tree holds, once and in its
     /// order, and comes to an end, forward and backward: with no file open, one, two side by side, a diff, the terminal, a
-    /// program's console and the files closed again. What has the keys is the editor, terminal or console the person is in,
-    /// the caret's line its value.</summary>
+    /// program's console and the files closed again; and it is told a banner's words though it read nothing of the window
+    /// yet. What has the keys is the editor, terminal or console the person is in, the caret's line its value.</summary>
     [Fact]
     public async Task A_screen_reader_on_Windows_meets_each_element_of_the_main_window_once_and_the_editor_the_person_works_in_has_the_keys()
     {
@@ -59,6 +59,13 @@ public sealed class UiaTreeTests : IDisposable
         File.WriteAllText(one, "first line\nsecond line\n");
         await using Seen seen = await Seen.StartAsync(folder, state, hooks);
 
+        await Flow.StepAsync("what stands as the window opens, no reader having read the window", async () =>
+        {
+            const string Said = "said as the window opens";
+            string? told = await seen.HearAsync(() => seen.DoAsync("say", Said), words => words == Said);
+            Assert.True(told is null, $"A banner's words said before a reader read the window were to be told to it, which was told {told}");
+            await seen.DoAsync("say", string.Empty);
+        });
         await Flow.StepAsync("with no file open", () => MeetsAsync(seen, texts: 0));
         await Flow.StepAsync("a file opened", async () =>
         {
@@ -114,8 +121,10 @@ public sealed class UiaTreeTests : IDisposable
         Shown shown = new([], string.Empty);
         (IReadOnlyList<UiaReader.Met> Met, UiaReader.Met? Again) on = ([], null);
         (IReadOnlyList<UiaReader.Met> Met, UiaReader.Met? Again) back = ([], null);
-        bool still = await Waiting.UntilAsync(async () =>
+        bool still = false;
+        await Waiting.UntilAsync(async () =>
         {
+            still = false;
             shown = await seen.ShownAsync();
             if (shown.Texts.Count() != texts || !shown.Keys.StartsWith(keys, StringComparison.Ordinal))
             {
@@ -123,27 +132,34 @@ public sealed class UiaTreeTests : IDisposable
             }
             (on, back) = await seen.AskAsync((reader, window) => (reader.Read(window, backward: false), reader.Read(window, backward: true)));
             Shown now = await seen.ShownAsync();
-            return now.Keys == shown.Keys && now.Elements.SequenceEqual(shown.Elements);
+            still = now.Keys == shown.Keys && now.Elements.SequenceEqual(shown.Elements);
+            // Words shown for a moment alone (a load's in the status bar) stand in neither: read again, a true fault stays one.
+            return still && Differs(shown, on) is null && Differs(Backward(shown), back) is null;
         }, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken, every: TimeSpan.FromMilliseconds(200));
         Assert.True(still, $"The window was to show {texts} editors and terminals, the keys in {(keys.Length == 0 ? "any" : keys)}, and stand still while it was read; it shows {string.Join(", ", shown.Texts)}, the keys in {shown.Keys}");
-        Check(shown, on, "on");
-        Check(shown with { Elements = [.. shown.Elements.Reverse()] }, back, "backward");
+        Assert.True(Differs(shown, on) is null, $"Reading on, {Differs(shown, on)}");
+        Assert.True(Differs(Backward(shown), back) is null, $"Reading backward, {Differs(Backward(shown), back)}");
         string[] told = [.. on.Met.Where(m => m.Keys).Select(m => m.ToString())];
         Assert.True(keys.Length == 0 || told.SequenceEqual([shown.Keys]), $"With the keys in {shown.Keys}, a reader is told {(told.Length == 0 ? "nothing" : string.Join(", ", told))} has them");
         string? value = on.Met.FirstOrDefault(m => m.Keys)?.Value;
         Assert.True(line is null || value == line, $"With the caret on \"{line}\" of {shown.Keys}, a reader is told its value is \"{value}\"");
     }
 
-    /// <summary>Holds what a reader met one way to the window's own elements in that order, the title bar's Windows adds,
-    /// which name no class, aside.</summary>
+    private static Shown Backward(Shown shown) => shown with { Elements = [.. shown.Elements.Reverse()] };
+
+    /// <summary>How what a reader met one way differs from the window's own elements in that order, the title bar's Windows adds,
+    /// which name no class, aside; null where it does not.</summary>
     [SupportedOSPlatform("windows")]
-    private static void Check(Shown shown, (IReadOnlyList<UiaReader.Met> Met, UiaReader.Met? Again) read, string way)
+    private static string? Differs(Shown shown, (IReadOnlyList<UiaReader.Met> Met, UiaReader.Met? Again) read)
     {
-        Assert.True(read.Again is null, $"Reading {way} through the main window, a reader met {read.Again} again after {read.Met.Count} elements, so it goes round and never ends");
+        if (read.Again is not null)
+        {
+            return $"a reader met {read.Again} again after {read.Met.Count} elements, so it goes round and never ends";
+        }
         string[] met = [.. read.Met.Where(m => m.Class.Length > 0).Select(m => m.ToString())];
         int same = met.Zip(shown.Elements).TakeWhile(pair => pair.First == pair.Second).Count();
-        Assert.True(same == met.Length && same == shown.Elements.Length,
-            $"Reading {way}, a reader met {met.Length} elements of the window's {shown.Elements.Length}: after {same} alike it met {met.ElementAtOrDefault(same) ?? "the end"}, where the window has {shown.Elements.ElementAtOrDefault(same) ?? "its end"}");
+        return same == met.Length && same == shown.Elements.Length ? null
+            : $"a reader met {met.Length} elements of the window's {shown.Elements.Length}: after {same} alike it met {met.ElementAtOrDefault(same) ?? "the end"}, where the window has {shown.Elements.ElementAtOrDefault(same) ?? "its end"}";
     }
 
     /// <summary>What the window shows: its tree's elements a reader is to meet, in its order, and what has the keys, each by its
@@ -207,6 +223,11 @@ public sealed class UiaTreeTests : IDisposable
         public async Task<Shown> ShownAsync() => JsonSerializer.Deserialize<Shown>(await DoAsync("shown", string.Empty))!;
 
         public Task<T> AskAsync<T>(Func<UiaReader, nint, T> question) => UiaReader.AskAsync(process, reader => question(reader, window));
+
+        /// <summary>What a reader is told in place of the words <paramref name="wanted"/> tells as <paramref name="act"/> has them
+        /// said; null where it is told them.</summary>
+        public Task<string?> HearAsync(Func<Task> act, Predicate<string> wanted) =>
+            UiaReader.HearAsync(process, window, act, wanted, TimeSpan.FromSeconds(30).Scaled());
 
         public async ValueTask DisposeAsync()
         {
@@ -283,6 +304,11 @@ public sealed class UiaTreeTests : IDisposable
                     Tell(ControlAutomationPeer.CreatePeerForElement(window), texts, elements);
                     Control keys = window.FocusManager.GetFocusedElement() as Control;
                     return JsonSerializer.Serialize(new { Elements = elements, Keys = keys == null ? "" : Named(keys) });
+                }
+                if (words[0] == "say")
+                {
+                    window.FindControl<Banner>("SolutionBanner").Say(words[1].Length == 0 ? null : Passenger.Core.Words.Verbatim(words[1]));
+                    return "done";
                 }
                 var refused = words[0] == "open" ? window.OpenFile(words[1]) : window.RunAsChosen(words[1]);
                 return refused == null ? "done" : "refused: " + refused.English;

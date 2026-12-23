@@ -50,6 +50,8 @@ public sealed class AccessibilityTests : IDisposable
         Flow.StepApart<AccessibilityTests>("a question is a window by its title saying its words and pressing Cancel by name answers it", t => t.A_question_is_a_window_by_its_title_saying_its_words_and_pressing_Cancel_by_name_answers_it());
         Flow.StepApart<AccessibilityTests>("what the window tells is heard once a refusal at once and a progress tick never", t => t.What_the_window_tells_is_heard_once_a_refusal_at_once_and_a_progress_tick_never());
         Flow.StepApart<AccessibilityTests>("a banner is heard once it has stood and Next Region takes the keys to its links in the order they read", t => t.A_banner_is_heard_once_it_has_stood_and_Next_Region_takes_the_keys_to_its_links_in_the_order_they_read());
+        Flow.StepApart<AccessibilityTests>("a banner said before the window shows is heard once it does", t => t.A_banner_said_before_the_window_shows_is_heard_once_it_does());
+        Flow.StepApart<AccessibilityTests>("a part hidden as the window was read leads to the window again once shown", t => t.A_part_hidden_as_the_window_was_read_leads_to_the_window_again_once_shown());
         Flow.StepApart<AccessibilityTests>("a searchs answers are heard while the keys stay in its field and why a dialog refused is heard in the dialog", t => t.A_searchs_answers_are_heard_while_the_keys_stay_in_its_field_and_why_a_dialog_refused_is_heard_in_the_dialog());
         Flow.StepApart<AccessibilityTests>("the colour picker a swatch opens is a group called colour its hex a named field its square and bars sliders the arrows step", t => t.The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field_its_square_and_bars_sliders_the_arrows_step());
         Flow.StepApart<AccessibilityTests>("the toolbar and stripes icons are named by what they do their keys left in the tip", t => t.The_toolbar_and_stripes_icons_are_named_by_what_they_do_their_keys_left_in_the_tip());
@@ -222,6 +224,103 @@ public sealed class AccessibilityTests : IDisposable
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>A banner that stands as the window opens, said while nothing was shown yet, is heard once the window has shown
+    /// it a moment, and once alone.</summary>
+    private void A_banner_said_before_the_window_shows_is_heard_once_it_does()
+    {
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
+        window.FindControl<Banner>("SolutionBanner")!.Say(Refusals.Untrusted);
+        List<(string Words, AutomationLiveSetting Live)> heard = [];
+        AutomationPeer region = ControlAutomationPeer.CreatePeerForElement(Announcer.Of(window)!.Region);
+        region.PropertyChanged += (_, e) => heard.Add((region.GetName(), region.GetLiveSetting()));
+        System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
+        window.Show();
+        try
+        {
+            Ui.Hold(TimeSpan.FromSeconds(2.5), "a reader taking in the window, which drops what is told meanwhile");
+            Assert.True(!heard.Any(h => h.Words == Refusals.Untrusted.Shown) || since.Elapsed >= TimeSpan.FromSeconds(5), $"The banner was told {since.Elapsed.TotalSeconds:0.0} s after the window came, as its reader took the window in: {Said(heard)}");
+            Ui.Hears(window, Announcer.Of(window)!);
+            Ui.Settle();
+            Assert.True(heard.Count(h => h == (Refusals.Untrusted.Shown, AutomationLiveSetting.Polite)) == 1,
+                $"The banner standing as the window opened was heard as {Said(heard)}, not once as \"{Refusals.Untrusted.Shown}\"");
+
+            // One that comes while the person is in another window is heard as they come back.
+            heard.Clear();
+            Ui.Leave(window);
+            window.FindControl<Banner>("SolutionBanner")!.Say(Refusals.NoFolder);
+            Ui.Settle();
+            Assert.True(heard.Count == 0, $"A banner that came in a window not in front was told there: {Said(heard)}");
+            window.Activate();
+            Ui.Settle();
+            Assert.True(heard is [(var back, AutomationLiveSetting.Polite)] && back == Refusals.NoFolder.Shown,
+                $"Back in the window, the banner that came meanwhile was heard as {Said(heard)}, not once as \"{Refusals.NoFolder.Shown}\"");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Whatever is hidden and shown again (Find's bar and its replace row, a banner, a tool window, a page of
+    /// Settings), its elements lead up to their window though a reader read the window while the part was hidden: a system
+    /// asks so for the element with the keys, and answers with none where the way up ends below the window.</summary>
+    private void A_part_hidden_as_the_window_was_read_leads_to_the_window_again_once_shown()
+    {
+        string notes = TestFolders.Write(folder, "notes.txt", "one\ntwo\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(notes);
+            FindBar bar = window.EditorArea.FindBar;
+            Banner banner = window.FindControl<Banner>("SolutionBanner")!;
+            Leads(window, "Find's bar", bar, () => Ui.Press(window, Ui.Shortcut(AppActions.Find)), () => Ui.Press(window, "ESCAPE"));
+            AutomationPeer? keys = window.FocusManager?.GetFocusedElement() is Control focused ? ControlAutomationPeer.FromElement(focused) : null;
+            Assert.True(keys?.GetName() == EditorWords.FindField.Shown, $"With Find open the keys are in {keys?.GetClassName()} \"{keys?.GetName()}\", not in its field");
+            Leads(window, "Find's replace row", bar.FindControl<Control>("ReplaceRow")!, () => Ui.Press(window, Ui.Shortcut(AppActions.Replace)), () => Ui.Press(window, Ui.Shortcut(AppActions.Find)));
+            Ui.Press(window, "ESCAPE");
+            Leads(window, "a banner", banner, () => banner.Say(Refusals.Untrusted), () => banner.Say(null));
+            window.ShowToolWindow(ToolWindowIds.Problems);
+            Leads(window, "a tool window", window.DockHost, () => window.DockHost.Show(ToolWindowIds.Problems), () => window.DockHost.Hide(ToolWindowIds.Problems));
+
+            SettingsDialog settings = window.ShowSettings();
+            Ui.Settle();
+            Leads(settings, "a page of Settings", settings, () => settings.Page = SettingsDialog.EditorPage, () => settings.Page = SettingsDialog.TerminalPage);
+            settings.Close();
+            Ui.Settle();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Holds that each element a reader met in a part shown leads up to its window once the part was hidden, the window
+    /// read, and the part shown again, asked from the part down, as asking a part's own element first may put right those over it.</summary>
+    private static void Leads(TopLevel window, string what, Control part, Action show, Action hide)
+    {
+        AutomationPeer top = ControlAutomationPeer.CreatePeerForElement(window);
+        show();
+        Ui.Settle();
+        _ = Walk(top).Count();
+        AutomationPeer[] met = [.. Walk(ControlAutomationPeer.CreatePeerForElement(part)).Where(peer => peer.GetParent() is not null)];
+        hide();
+        Ui.Settle();
+        _ = Walk(top).Count();
+        show();
+        Ui.Settle();
+        ControlAutomationPeer[] shown = [.. met.OfType<ControlAutomationPeer>().Where(peer => peer.Owner.IsEffectivelyVisible && TopLevel.GetTopLevel(peer.Owner) == window)];
+        Assert.True(shown.Length > 1, $"Of {what} shown again no element met before is left");
+        foreach (ControlAutomationPeer peer in shown)
+        {
+            AutomationPeer up = peer;
+            while (up.GetParent() is { } above)
+            {
+                up = above;
+            }
+            Assert.True(ReferenceEquals(up, top), $"With {what} shown again {peer.GetClassName()} \"{peer.GetName()}\" leads up to {up.GetClassName()} \"{up.GetName()}\", not to its window");
         }
     }
 

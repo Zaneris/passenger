@@ -547,8 +547,11 @@ public sealed class TerminalTests
             }
             Passenger.App.Editors.FindBar find = window.TerminalPanel.Find;
             Ui.WaitFor(() => find.IsVisible && find.IsKeyboardFocusWithin, "the Terminal's Find to open with the keys");
+            List<(string Words, Avalonia.Automation.AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
             window.KeyTextInput(wrapped);
             Ui.Settle();
+            string said = Passenger.App.Editors.EditorWords.MatchHeard(at: 1, count: 1).Shown;
+            Assert.True(heard.Any(h => h.Words.StartsWith(said, StringComparison.Ordinal)), $"what the Terminal's Find found was heard as {AccessibilityTests.Said(heard)}, not from \"{said}\"");
             TerminalView view = window.TerminalPanel.View;
             Assert.True(find.CountText == "1/1" && view.CurrentMatch == 0, $"the Terminal's Find counted \"{find.CountText}\" of the line wrapped in its scrollback");
             TerminalRange match = view.Matches[0];

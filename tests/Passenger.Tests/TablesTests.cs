@@ -391,7 +391,11 @@ public sealed class TablesTests : IDisposable
         Assert.False(window.EditorArea.FindBar.FindControl<ToggleButton>("InSelection")!.IsVisible,
             "A table's Find offered In Selection, which keeps a search inside an editor's text and does nothing over its cells");
 
+        List<(string Words, Avalonia.Automation.AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
         Ui.Press(window, "ENTER");
+        Ui.Settle();
+        string said = Passenger.Core.Words.Joined(": ", Passenger.App.Editors.EditorWords.MatchHeard(at: 2, count: 2), Passenger.Core.Words.Verbatim("Lonny")).Shown;
+        Assert.True(heard.Any(h => h.Words == said), $"Enter to a table's next cell was heard as {AccessibilityTests.Said(heard)}, not \"{said}\"");
         Assert.True(grid.Caret == (2, 0), $"Enter should go to the next cell holding the query, Lonny, but chose {grid.Caret}");
         Assert.Equal("2/2", window.EditorArea.FindBar.CountText);
         Ui.Press(window, "shift ENTER");

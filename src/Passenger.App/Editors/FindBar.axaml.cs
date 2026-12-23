@@ -18,7 +18,8 @@ namespace Passenger.App.Editors;
 /// the UI thread's moment is searched again off it, the count saying so meanwhile. While a table lies over the editor,
 /// its cells are searched instead (read-only: replacing is the Text view's); a read-only file's replace row is greyed.
 /// Over the Terminal it searches the scrollback and the screen (<see cref="Attach(TerminalView)"/>), marking its matches
-/// there. Its options are Find in Files' (<see cref="OptionToggles"/>), their keys heard while it has the keys.</summary>
+/// there. Its options are Find in Files' (<see cref="OptionToggles"/>), their keys heard while it has the keys. A screen
+/// reader is told what a search found and each match a step comes to (<see cref="Heard"/>).</summary>
 public partial class FindBar : UserControl
 {
     /// <summary>The bar's room round its rows.</summary>
@@ -136,6 +137,11 @@ public partial class FindBar : UserControl
 
     /// <summary>Whether the search off the UI thread selects the match it lands on: one typed, which stopped on it.</summary>
     private bool jumpApart;
+
+    /// <summary>Whether what a search found is yet to be told (<see cref="TellFound"/>), and whether a table's cells are being
+    /// searched off the UI thread, the matches still those of the search before.</summary>
+    private bool owed;
+    private bool cellsOut;
     private int current = -1;
     private CellGrid? grid;
 
@@ -286,6 +292,7 @@ public partial class FindBar : UserControl
             grid.SetMatches([], -1);
         }
         searching?.Cancel();
+        cellsOut = false;
         grid = table;
         cells = TableSearch.None;
         if (grid is not null)
@@ -375,6 +382,7 @@ public partial class FindBar : UserControl
         else
         {
             Search(jump: false);
+            TellFound();
         }
         // A control shown this moment is not laid out yet and refuses the focus; it takes it once it is.
         Dispatcher.UIThread.Post(() =>
@@ -492,6 +500,7 @@ public partial class FindBar : UserControl
     {
         Untell();
         Search(jump: true);
+        TellFound();
     }
 
     private void Search(bool jump)
@@ -537,6 +546,7 @@ public partial class FindBar : UserControl
             }
         }
         Show();
+        TellLanded();
     }
 
     /// <summary>Searches the table's cells off the UI thread, a newer search or table ending this one's; the match at or
@@ -546,6 +556,7 @@ public partial class FindBar : UserControl
         searching?.Cancel();
         CancellationTokenSource cancel = searching = new CancellationTokenSource();
         SearchQuery query = CurrentQuery;
+        cellsOut = true;
         TableSearch found = shown.Table is { } table && !query.IsEmpty
             ? await BackgroundWork.Run(() => TableSearch.Find(table, query, cancel.Token))
             : TableSearch.None;
@@ -554,23 +565,27 @@ public partial class FindBar : UserControl
             return;
         }
         cells = found;
+        cellsOut = false;
         current = cells.NextFrom(shown.Caret, including: true);
         if (jump && current >= 0)
         {
             shown.Choose(cells.Matches[current], cells.Matches[current]);
         }
         ShowCells();
+        TellLanded();
     }
 
     private void StepCells(CellGrid shown, bool forward)
     {
         if (cells.Matches.Count == 0)
         {
+            TellStep();
             return;
         }
         current = forward ? cells.NextFrom(shown.Caret, including: false) : cells.PreviousFrom(shown.Caret);
         shown.Choose(cells.Matches[current], cells.Matches[current]);
         ShowCells();
+        TellStep();
     }
 
     /// <summary>Searches the terminal's lines as they stand, the one shown kept where it still stands; past the matches a
@@ -607,6 +622,7 @@ public partial class FindBar : UserControl
         }
         if (terminalText is not { } text || result.Matches.Count == 0)
         {
+            TellStep();
             return;
         }
         int at = current >= 0 ? result.Matches[current].Start : text.OffsetOf(shown.TopLine, 0);
@@ -622,6 +638,7 @@ public partial class FindBar : UserControl
         }
         current = forward ? result.NextFrom(from) : result.PreviousFrom(from);
         ShowTerminal(shown, jump: true);
+        TellStep();
     }
 
     /// <summary>The terminal's matches marked, the one shown scrolled to where <paramref name="jump"/> says.</summary>
@@ -635,7 +652,7 @@ public partial class FindBar : UserControl
     private void ShowCells()
     {
         grid?.SetMatches(cells.Matches, current);
-        ShownWords.Set(Count, TextBlock.TextProperty, Counted(cells.Problem, cells.Matches.Count, cells.Truncated));
+        ShownWords.Set(Count, TextBlock.TextProperty, Counted());
     }
 
     private void OnTableChanged(object? sender, EventArgs e)
@@ -662,6 +679,7 @@ public partial class FindBar : UserControl
         FindNow();
         if (editor is null || result.Matches.Count == 0)
         {
+            TellStep();
             return;
         }
         Selection primary = editor.Selections.Primary;
@@ -684,6 +702,7 @@ public partial class FindBar : UserControl
         }
         editor.Select(result.Matches[current]);
         Show();
+        TellStep();
     }
 
     /// <summary>Whether the text shown takes a replacement: neither a table's cells nor a read-only file's.</summary>
@@ -788,7 +807,8 @@ public partial class FindBar : UserControl
         told = said;
         toldOf = shown.Document.Snapshot;
         ShownWords.Set(Count, TextBlock.TextProperty, said);
-        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said, urgency);
+        owed = false;
+        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said, urgency, this);
     }
 
     /// <summary>What Replace All came to while it stands, or null once the text it left is no longer the one shown.</summary>
@@ -820,15 +840,93 @@ public partial class FindBar : UserControl
     /// <summary>The count, what Replace All came to while it stands, or that a regex too slow for the UI thread is being
     /// searched off it.</summary>
     private void ShowCount() =>
-        ShownWords.Set(Count, TextBlock.TextProperty, Told() ?? (result.Stopped && finding ? EditorWords.Searching
-            : Counted(result.Problem, result.Matches.Count, result.Truncated, scope is null ? result.Before : 0)));
+        ShownWords.Set(Count, TextBlock.TextProperty, Told() ?? (result.Stopped && finding ? EditorWords.Searching : Counted()));
 
-    /// <summary>The count's words: the match shown among <paramref name="count"/> kept, after <paramref name="before"/>
-    /// the text has ahead of them.</summary>
-    private Words Counted(Words? problem, int count, bool truncated, int before = 0) =>
-        problem ?? (string.IsNullOrEmpty(Query.Text) ? Words.Verbatim(string.Empty)
+    /// <summary>What the last search of the text, or of the table over it, came to: why it could not be made, else how many
+    /// matches it kept, whether there are more past them, and how many the text has ahead of them.</summary>
+    private (Words? Problem, int Count, bool Truncated, int Before) Tally =>
+        grid is not null ? (cells.Problem, cells.Matches.Count, cells.Truncated, 0) : (result.Problem, result.Matches.Count, result.Truncated, scope is null ? result.Before : 0);
+
+    /// <summary>The count's words: the match shown among those there are.</summary>
+    private Words Counted()
+    {
+        (Words? problem, int count, bool truncated, int before) = Tally;
+        return problem ?? (string.IsNullOrEmpty(Query.Text) ? Words.Verbatim(string.Empty)
             : count == 0 ? EditorWords.NoResults
             : truncated ? EditorWords.MatchOfMore(before + current + 1, before + count) : EditorWords.MatchOf(before + current + 1, before + count));
+    }
+
+    /// <summary>Tells a screen reader what the search the person asked for found, once the query has stood.</summary>
+    private void TellFound()
+    {
+        owed = true;
+        Announcer.Of(TopLevel.GetTopLevel(this))?.TellOnceStood(() =>
+        {
+            if (cellsOut || finding && result.Stopped)
+            {
+                // Still searching: told as it lands.
+                return null;
+            }
+            owed = false;
+            return IsVisible ? Heard() : null;
+        }, this);
+    }
+
+    /// <summary>A search landed: what it found is told where that is still owed.</summary>
+    private void TellLanded()
+    {
+        if (owed)
+        {
+            TellFound();
+        }
+    }
+
+    /// <summary>Tells a screen reader the match a step came to, at once, as a list's choice is (<see cref="ListKeys.Move"/>).</summary>
+    private void TellStep()
+    {
+        owed = false;
+        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(Heard(), Urgency.Assertive, this);
+    }
+
+    /// <summary>The most of a match's line, or its cell's words, a screen reader is told, and how much of that stands before the match.</summary>
+    private const int MostHeard = 120;
+    private const int HeardBefore = 40;
+
+    /// <summary>What a screen reader is told of the matches: which one is shown of how many, its line's number and the line, the
+    /// line alone in a terminal, a table's cell; else that nothing matches, or why the search could not be made. Null with
+    /// nothing looked for.</summary>
+    private Words? Heard()
+    {
+        (Words? problem, int count, bool truncated, int before) = Tally;
+        // A table's cells are searched only while the bar is open: found none with it closed says nothing of them.
+        if (string.IsNullOrEmpty(Query.Text) || !IsVisible && grid is not null && count == 0)
+        {
+            return null;
+        }
+        if (problem is not null || count == 0 || current < 0 || current >= count)
+        {
+            return Counted();
+        }
+        Words which = truncated ? EditorWords.MatchHeardOfMore(at: before + current + 1, count: before + count) : EditorWords.MatchHeard(at: before + current + 1, count: before + count);
+        if (grid is not null)
+        {
+            (int row, int column) = cells.Matches[current];
+            return Reading(which, grid.Table?.Cell(row, column) ?? string.Empty, 0);
+        }
+        if ((terminal is not null ? terminalText?.Text : searched) is not { } text)
+        {
+            return which;
+        }
+        int start = result.Matches[current].Start;
+        LineSpan line = text.GetLine(text.GetLineFromOffset(start));
+        // A line of a file written on one line is read only about the match.
+        TextRange about = TextRange.FromBounds(Math.Max(line.Start, start - MostHeard), Math.Min(line.End, start + 2 * MostHeard));
+        return Reading(terminal is null ? EditorWords.MatchOnLine(match: which, line: line.Line + 1) : which, text.GetText(about), start - about.Start);
+    }
+
+    /// <summary>A match said, then its line as it reads about the match, where it is no blank one.</summary>
+    private static Words Reading(Words match, string line, int at) =>
+        TextCuts.Around(line, at, MostHeard, HeardBefore).Text is { Length: > 0 } read ? Words.Joined(": ", match, Words.Verbatim(read)) : match;
 
     /// <summary>The text changed under an open bar: its matches move with the edit (the editor's highlights are carried by
     /// the text), and the text as it stands is searched off the UI thread, since a search reads the whole file and a key
@@ -902,13 +1000,21 @@ public partial class FindBar : UserControl
     }
 
     /// <summary>Searches the text again on the UI thread unless the matches are its own: what acts on a match (the next one,
-    /// a replace) acts on the text as it stands, even while a search off it is still out.</summary>
+    /// a replace) acts on the text as it stands, even while a search off it is still out, or with the bar closed, as Find Next
+    /// goes on from the editor.</summary>
     private void FindNow()
     {
-        if (editor is not null && !ReferenceEquals(searched, editor.Document.Snapshot))
+        if (editor is null || ReferenceEquals(searched, editor.Document.Snapshot))
+        {
+            return;
+        }
+        if (IsVisible)
         {
             Search(jump: false);
+            return;
         }
+        searched = editor.Document.Snapshot;
+        result = Scoped(Find(searched, CurrentQuery, TextSearch.AtOnce, Near(editor), forward: true));
     }
 
     private void OnFieldKeyDown(object? sender, KeyEventArgs e)

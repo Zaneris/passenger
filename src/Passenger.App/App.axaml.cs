@@ -57,6 +57,7 @@ public partial class App : Application
         DropDownSearch.Install();
         DropDown.Install();
         ChosenInSight.Install();
+        PeerPlaces.Install();
         // The dispatcher keeps its thread's culture from one operation to the next, and an async method's change of it ends with the method.
         UiLanguage.Changed += (_, _) => UiThread.Post(() => System.Globalization.CultureInfo.CurrentUICulture = UiLanguage.InForce.Letters);
         TrimmedTip.Install();

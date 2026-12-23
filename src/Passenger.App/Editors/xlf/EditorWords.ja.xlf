@@ -176,6 +176,21 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
         <target state="translated" state-qualifier="leveraged-mt">{at, number}/{count, number}+</target>
         <note>The Find bar's count where it stopped counting: the match shown and how many it found, with more past them.</note>
       </trans-unit>
+      <trans-unit id="MatchHeard">
+        <source>{at, number} of {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number} 件中 {at, number} 件目</target>
+        <note>What a screen reader is told of the match the Find bar shows: which one and how many there are (2 of 5); its line follows (MatchOnLine).</note>
+      </trans-unit>
+      <trans-unit id="MatchHeardOfMore">
+        <source>{at, number} of more than {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number} 件以上中 {at, number} 件目</target>
+        <note>What a screen reader is told of the match the Find bar shows where it stopped counting: which one, and how many it found with more past them.</note>
+      </trans-unit>
+      <trans-unit id="MatchOnLine">
+        <source>{match}, line {line, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{match}、{line, number} 行目</target>
+        <note>What a screen reader is told of the match the Find bar shows: {match} is which one of how many (MatchHeard, MatchHeardOfMore), {line} its line's number; the line's text follows after a colon.</note>
+      </trans-unit>
       <trans-unit id="Replaced">
         <source>Replaced {count, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, number} 件置換しました</target>

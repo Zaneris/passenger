@@ -150,6 +150,18 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>{at, number}/{count, number}+</value>
     <comment>The Find bar's count where it stopped counting: the match shown and how many it found, with more past them.</comment>
   </data>
+  <data name="MatchHeard" xml:space="preserve">
+    <value>{at, number} of {count, number}</value>
+    <comment>What a screen reader is told of the match the Find bar shows: which one and how many there are (2 of 5); its line follows (MatchOnLine).</comment>
+  </data>
+  <data name="MatchHeardOfMore" xml:space="preserve">
+    <value>{at, number} of more than {count, number}</value>
+    <comment>What a screen reader is told of the match the Find bar shows where it stopped counting: which one, and how many it found with more past them.</comment>
+  </data>
+  <data name="MatchOnLine" xml:space="preserve">
+    <value>{match}, line {line, number}</value>
+    <comment>What a screen reader is told of the match the Find bar shows: {match} is which one of how many (MatchHeard, MatchHeardOfMore), {line} its line's number; the line's text follows after a colon.</comment>
+  </data>
   <data name="Replaced" xml:space="preserve">
     <value>Replaced {count, number}</value>
     <comment>What the Find bar's Replace All came to, in its count's place: how many matches it replaced.</comment>

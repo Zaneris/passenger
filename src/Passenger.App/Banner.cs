@@ -19,6 +19,9 @@ public sealed class Banner : Border
     private TextBlock words;
     private readonly Line line;
 
+    /// <summary>Whether it says something no screen reader was told, as it stood in no window then.</summary>
+    private bool untold;
+
     public Banner()
         : this(wraps: false)
     {
@@ -122,7 +125,23 @@ public sealed class Banner : Border
         // A failure's words are told at once as every error's are (WrappingWords).
         if (Said is { } now && now != before && !words.Classes.Contains(StyleClasses.Error))
         {
-            Announcer.Of(TopLevel.GetTopLevel(this))?.TellOnceStood(() => IsEffectivelyVisible ? ShownWords.Of(words, TextBlock.TextProperty) : null, this);
+            Tell();
+        }
+    }
+
+    private void Tell()
+    {
+        Announcer? announcer = Announcer.Of(TopLevel.GetTopLevel(this));
+        untold = announcer is null;
+        announcer?.TellOnceStood(() => IsEffectivelyVisible ? ShownWords.Of(words, TextBlock.TextProperty) : null, this);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (untold && Said is not null)
+        {
+            Tell();
         }
     }
 

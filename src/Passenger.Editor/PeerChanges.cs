@@ -1,6 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
+using Avalonia.Controls;
 
 namespace Passenger.Editor;
 
@@ -19,6 +20,16 @@ public static class PeerChanges
         if (!Patterns.TryGetValue(property, out (Type Provider, Func<AutomationPeer, bool> Gives) pattern) || pattern.Gives(peer))
         {
             peer.RaisePropertyChangedEvent(property, was, now);
+        }
+    }
+
+    /// <summary>Has the system's bridge pass on what a control's peer tells though no reader came to it yet: Windows' hears a
+    /// peer only from when a reader asked for its element, so words told before one walked the window would go unsaid.</summary>
+    public static void PassOn(Control control)
+    {
+        if (OperatingSystem.IsWindows() && UiAutomation.UiaTextWindow.HandleOf(control) != 0)
+        {
+            UiAutomation.UiaTextElement.NodeOf?.Invoke(null, [ControlAutomationPeer.CreatePeerForElement(control)]);
         }
     }
 
