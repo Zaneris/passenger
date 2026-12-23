@@ -29,9 +29,6 @@ public sealed partial class Vim
     /// <summary>The column j and k aim at from each caret . takes a visual stretch again from, while it does; else empty.</summary>
     private int[] againAims = [];
 
-    /// <summary>Whether the command began where :&gt; or :&lt; left the carets (<see cref="aimedByShift"/>).</summary>
-    private bool afterShift;
-
     /// <summary>The carets a command began at and the columns their j and k aimed at then, where they aimed any.</summary>
     private (SelectionSet Carets, int[] Columns)? runAims;
 
@@ -265,7 +262,6 @@ public sealed partial class Vim
         int n = Math.Max(command.Count, 1);
         int[]? aims = wantedFor is { } known && known.SameAs(selections) ? wanted : null;
         runAims = aims is null ? null : (selections, aims);
-        afterShift = aims is not null && ReferenceEquals(aimedByShift, wantedFor);
         if (command is not { Operator: null, Name: "j" or "k" or "$" or "m" })
         {
             // Any other command but setting a mark sets the column j and k aim for afresh, even where the caret stays.
@@ -908,7 +904,7 @@ public sealed partial class Vim
         {
             // A motion forced characterwise turns linewise to exclusive and inclusive and exclusive round; forced linewise it takes its lines.
             return Unforced(command, op, text, caret, view) is ({ } from, { } to)
-                ? MotionSpan(command, op, text, from, command.Forced == "V" ? to with { Kind = VimMotionKind.Linewise }
+                ? MotionSpan(command, op, text, from, view, command.Forced == "V" ? to with { Kind = VimMotionKind.Linewise }
                     : to with { Kind = to.Kind == VimMotionKind.Exclusive ? VimMotionKind.Inclusive : VimMotionKind.Exclusive })
                 : null;
         }
@@ -922,11 +918,10 @@ public sealed partial class Vim
                 return null;
             }
             int last = n == 1 ? own : Shown(VimMotions.LinesAway(text, text.GetLineStart(first), n - 1, breakEnds, folded) ?? first).Last;
-            // A yank leaves the caret, at a column j and k aim at short of the end; a change of case over one line goes to its first non-blank.
+            // A change of case over one line goes to its first non-blank.
             int landing = own > first ? text.GetLineStart(first)
                 : n == 1 && op != "y" ? Math.Min(caret, VimMotions.FirstNonBlank(text, first, breakEnds))
-                : op == "y" && operatorAim is { } aim and not int.MaxValue && !afterShift
-                    ? Settled(text, VimMotions.OffsetAtColumn(text, first, aim, view.Indent.TabWidth), breakEnds) : caret;
+                : YankedFrom(command, text, caret, view);
             return (new VimSpan(text.GetLineStart(first), text.GetLineStart(last), true), landing, false);
         }
         if (command.Name is "i" or "a")
@@ -966,7 +961,7 @@ public sealed partial class Vim
             // An end on an empty line takes nothing of it.
             return (new VimSpan(begin, end < VimMotions.LineOf(text, end).End ? TextNavigation.NextGrapheme(text, end) : end, false), begin, false);
         }
-        return Target(command, text, caret, operating: true, view) is { } target ? MotionSpan(command, op, text, caret, target) : null;
+        return Target(command, text, caret, operating: true, view) is { } target ? MotionSpan(command, op, text, caret, view, target) : null;
     }
 
     /// <summary>Where a forced operator's motion, object or doubled operator begins and ends before the force turns it: the
@@ -1072,9 +1067,15 @@ public sealed partial class Vim
     private static int LastTaken(TextSnapshot text, int end) =>
         VimMotions.LineOf(text, end) is { Length: 0 } empty && empty.Start == end && end > 0 ? end : VimMotions.StepBack(text, end);
 
+    /// <summary>Where a yank of whole lines from the caret's own (yy, Y, y_) leaves the caret: where it is, but one line's goes
+    /// back to the column j and k aim at where that comes before it, as it does once :&gt; moved the caret alone.</summary>
+    private int YankedFrom(Command command, TextSnapshot text, int caret, IVimView view) =>
+        command.Count <= 1 && operatorAim is { } aim and not int.MaxValue
+            ? Math.Min(caret, Settled(text, VimMotions.OffsetAtColumn(text, text.GetLineFromOffset(caret), aim, view.Indent.TabWidth), breakEnds)) : caret;
+
     /// <summary>The text an operator's motion takes from <paramref name="caret"/> to <paramref name="target"/>, as <see
     /// cref="SpanOf"/> gives it.</summary>
-    private (VimSpan Span, int Landing, bool Inclusive)? MotionSpan(Command command, string op, TextSnapshot text, int caret, VimTarget target)
+    private (VimSpan Span, int Landing, bool Inclusive)? MotionSpan(Command command, string op, TextSnapshot text, int caret, IVimView view, VimTarget target)
     {
         (int caretFirst, int caretLast) = Shown(text.GetLineFromOffset(caret));
         if (target.Kind == VimMotionKind.Linewise)
@@ -1082,8 +1083,7 @@ public sealed partial class Vim
             // A closed fold at either end is taken whole, one beginning the lines leaving a yank at its first line's start.
             (int from, int foldEnd) = Shown(Math.Min(text.GetLineFromOffset(caret), text.GetLineFromOffset(target.Offset)));
             int to = Shown(Math.Max(text.GetLineFromOffset(caret), text.GetLineFromOffset(target.Offset))).Last;
-            // A yank over _, which never leaves the caret's line, leaves the caret where it was.
-            int landing = foldEnd > from ? text.GetLineStart(from) : command.Name == "_" && op == "y" ? caret : Math.Min(caret, target.Offset);
+            int landing = foldEnd > from ? text.GetLineStart(from) : command.Name == "_" && op == "y" ? YankedFrom(command, text, caret, view) : Math.Min(caret, target.Offset);
             return (new VimSpan(text.GetLineStart(from), text.GetLineStart(to), true), landing, false);
         }
         int start = Math.Min(caret, target.Offset);
