@@ -2841,6 +2841,21 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">Çözümü Aç</target>
         <note>A link of the banner naming the solution in a folder above the open folder: opens that solution in the window, the files open now kept in its tabs.</note>
       </trans-unit>
+      <trans-unit id="NodesRestricted">
+        <source>Passenger is running with restricted rights, as in a sandbox, so MSBuild can't reach the processes it starts. Projects load one at a time, and building several projects at once can fail. Starting Passenger outside the sandbox avoids both.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger, korumalı alanda olduğu gibi kısıtlı haklarla çalışıyor; bu yüzden MSBuild başlattığı işlemlere bağlanamıyor. Projeler birer birer yüklenir ve birden çok projeyi aynı anda derlemek başarısız olabilir. Passenger’ı korumalı alanın dışında başlatmak ikisini de önler.</target>
+        <note>A banner over the window's middle where the system lets the programs Passenger starts open no channel to each other, as Passenger itself was started with fewer rights than the person has (in the sandbox of an AI coding agent, for example). MSBuild builds .NET projects, several at once in processes of its own; without them projects load slower, one after another.</note>
+      </trans-unit>
+      <trans-unit id="NodesOtherRights">
+        <source>This computer gives the .NET processes MSBuild starts other rights than Passenger has, as a tool that manages programs' rights does, so MSBuild can't reach them. Projects load one at a time. With Passenger and dotnet given the same rights, they load several at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu bilgisayar, programların haklarını yöneten bir aracın yaptığı gibi, MSBuild’in başlattığı .NET işlemlerine Passenger’ınkinden farklı haklar veriyor; bu yüzden MSBuild onlara bağlanamıyor. Projeler birer birer yüklenir. Passenger’a ve dotnet’e aynı haklar verildiğinde birden çok proje aynı anda yüklenir.</target>
+        <note>A banner over the window's middle where the system runs the processes MSBuild starts with other rights than Passenger's (a company's tool that raises some programs' rights, for example), so they can't be connected to. MSBuild builds .NET projects, several at once in processes of its own; "dotnet" is the .NET command line's program, dotnet.exe. The last sentence is what a person, or who manages the computer, can do.</note>
+      </trans-unit>
+      <trans-unit id="NodesUnreached">
+        <source>MSBuild can't reach the processes it starts on this computer. Projects load one at a time, and building several projects at once can fail. The log has what MSBuild said of it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild bu bilgisayarda başlattığı işlemlere bağlanamıyor. Projeler birer birer yüklenir ve birden çok projeyi aynı anda derlemek başarısız olabilir. MSBuild’in bununla ilgili söyledikleri günlüktedir.</target>
+        <note>A banner over the window's middle where MSBuild, which builds .NET projects several at once in processes of its own, starts them but can't connect to them, for a reason Passenger doesn't know. Without them projects load slower, one after another. The banner has a link that shows the log.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
