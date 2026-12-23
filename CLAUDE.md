@@ -805,7 +805,8 @@ Each names the class that handles it, whose own comments say more.
   offset (`PointerTips`); a run of clicks counts per button, and a control with no background is no pointer target;
   every scrollbar's thumb is a `ScrollThumb` (#2914; Track's own drag still drifts, AvaloniaUI/Avalonia#23103; UiRulesTests); a headless `KeyTextInput`, `KeyPress` or `MouseUp`
   runs the window's queued work first.
-- **Avalonia's layout and drawing.** Bounds are set only after `ArrangeOverride` (`OnSizeChanged`); `Measure` returns a
+- **Avalonia's layout and drawing.** A closed window is still found above its controls by `TopLevel.GetTopLevel`: ask
+  `IsAttachedToVisualTree` (#3503). Bounds are set only after `ArrangeOverride` (`OnSizeChanged`); `Measure` returns a
   control's last size while its measure is valid (`PopupPlacement.Measured`, #3042); a visual renders again when its
   Bounds, ZIndex or RenderTransform change, and two invalidated in one frame draw all between them (`FrameApart`); `LayoutUpdated` is raised inside
   the layout pass, so a handler never measures or lays out there but posts it, once (`CodeCompletion.PlaceSoon`);
