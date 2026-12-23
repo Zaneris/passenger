@@ -3053,6 +3053,41 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">MySQL veya MariaDB</target>
         <note>A kind of database, as a connection, a refusal or an export names it: either of the two products, whose connections are alike.</note>
       </trans-unit>
+      <trans-unit id="LoginChangedTitle">
+        <source>Send Your Sign-In After This Change?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Oturum Açma Bilginiz Bu Değişiklikten Sonra Gönderilsin mi?</target>
+        <note>The title of the question asked as a connection still names its server, but how it signs in there changed (its user, its encryption), what changed listed under it.</note>
+      </trans-unit>
+      <trans-unit id="LoginChangedAsked">
+        <source>{connection} now signs in another way.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} artık başka bir yolla oturum açıyor.</target>
+        <note>The question as a connection still names its server, but its shared file was changed otherwise, what changed listed under it: {connection} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ChangedFrom">
+        <source>{now} (was {was})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{now} (önceki: {was})</target>
+        <note>One thing of a connection that changed, in the question whether its login is still sent: {now} is its value now (Off, a user's name), {was} its value before.</note>
+      </trans-unit>
+      <trans-unit id="NoneBefore">
+        <source>none</source>
+        <target state="translated" state-qualifier="leveraged-mt">yok</target>
+        <note>The value of a connection's option that has none, beside the one it has now or had before: none (was /certs/shop.pem).</note>
+      </trans-unit>
+      <trans-unit id="EncryptionLabel">
+        <source>Encryption</source>
+        <target state="translated" state-qualifier="leveraged-mt">Şifreleme</target>
+        <note>The label of how a connection is encrypted, in the question whether its login is still sent, before one of the SSL choices (Off; Required, not verified).</note>
+      </trans-unit>
+      <trans-unit id="CertificateLabel">
+        <source>Certificate file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sertifika dosyası</target>
+        <note>The label of the file a server's certificate is verified by, in the question whether a connection's login is still sent.</note>
+      </trans-unit>
+      <trans-unit id="SignInLabel">
+        <source>Sign-in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Oturum açma</target>
+        <note>The label of a connection's cloud sign-in, in the question whether it is still sent, before its kind and what it names.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

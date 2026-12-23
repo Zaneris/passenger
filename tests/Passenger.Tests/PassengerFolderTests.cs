@@ -462,11 +462,8 @@ public sealed class PassengerFolderTests : IDisposable
         DatabaseSource[] carried = [.. window.Database.Sources.Where(s => s.SignIn is not null)];
         Assert.Equal(["Shop", "Cloud"], carried.Select(s => s.Name));
         window.Close();
-        JsonObject chosen = JsonNode.Parse(File.ReadAllText(Path.Combine(StatePlace, ProjectState.DatabaseFile)))!["signInServers"]!.AsObject();
-        Assert.All(carried, source => Assert.True(chosen[source.SettingsAccount]?["server"]?.GetValue<string>() is "",
-            $"{source.Name} came in the folder's .passenger, and the person's sign-in would go to the server it names with nothing asked: {chosen.ToJsonString()}"));
-        string shared = File.ReadAllText(Path.Combine(Kept, ProjectState.DatabaseFile));
-        Assert.True(JsonNode.Parse(shared)!["signInServers"] is not JsonObject { Count: > 0 }, $"Where the sign-ins go is kept in the .passenger, which whoever shares the folder writes:\n{shared}");
+        Assert.All(carried, source => Assert.True(LoginServers.Elsewhere(source) is { Was: null },
+            $"{source.Name} came in the folder's .passenger, and the person's sign-in would go to the server it names with nothing asked"));
     }
 
     private void An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder()

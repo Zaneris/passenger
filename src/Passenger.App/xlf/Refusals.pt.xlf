@@ -3317,6 +3317,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">O pacote do Unity do Passenger em {project} é anterior ao que exporta players: {install} o atualiza</target>
         <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
+      <trans-unit id="LoginChanged">
+        <source>How {connection} signs in was changed, so its sign-in wasn't sent: confirm the change in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">A forma como {connection} entra foi alterada, então a entrada não foi enviada: confirme você mesmo a alteração no DB Deck</target>
+        <note>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

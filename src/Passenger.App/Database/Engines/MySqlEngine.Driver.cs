@@ -18,6 +18,9 @@ public sealed partial class MySqlEngine
         return (my.Server, (int)my.Port);
     }
 
+    /// <summary>A server may ask any client for Windows' or Kerberos' login.</summary>
+    public override bool LendsLogin(string connection) => true;
+
     public override string AtLoopback(string connection, int port, string host) =>
         new MySqlConnectionStringBuilder(connection) { Server = "127.0.0.1", Port = (uint)port }.ConnectionString;
 

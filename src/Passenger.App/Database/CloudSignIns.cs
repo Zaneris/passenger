@@ -47,6 +47,9 @@ public sealed record CloudSignIn(CloudSignInKind Kind, string Profile, string Re
 /// over (<see cref="DatabaseSsl.ForSignIn"/>).</summary>
 internal static class CloudSignIns
 {
+    /// <summary>The sign-ins as a person reads them, in <see cref="CloudSignInKind"/>'s order.</summary>
+    public static readonly Words[] Titles = [DatabaseWords.AwsIam, DatabaseWords.AwsSecretChoice, DatabaseWords.EntraChoice];
+
     /// <summary>Whether a kind takes a sign-in of a kind (<see cref="DatabaseEngine.SignsIn"/>).</summary>
     public static bool Signs(CloudSignInKind sign, DatabaseKind kind) => kind.Engine.SignsIn(sign);
 
@@ -56,7 +59,7 @@ internal static class CloudSignIns
 
     /// <summary>The connection's string with what its sign-in gives laid over it, for SQL Server's Entra ID nothing but room
     /// for the token its login asks for (<see cref="SqlEntra"/>); nothing asked of the cloud where the sign-in belongs to
-    /// another server (<see cref="SignInServers.Check"/>).</summary>
+    /// another server (<see cref="LoginServers.Check"/>).</summary>
     public static async Task<string> SignedInAsync(DatabaseSource source, string connection, CloudSignIn signIn, CancellationToken cancel)
     {
         DatabaseKind kind = source.Kind;
@@ -64,7 +67,7 @@ internal static class CloudSignIns
         {
             throw new RefusedException(WhyNot(signIn.Kind, kind));
         }
-        SignInServers.Check(source);
+        LoginServers.Check(source);
         string signed = signIn.Kind != CloudSignInKind.AzureEntra ? await AwsAsync(kind, connection, signIn, cancel)
             : kind.Engine.EntraIsAzureSql ? SqlEntra.ConnectionString(connection)
             : await EntraAsync(kind, connection, signIn, cancel);

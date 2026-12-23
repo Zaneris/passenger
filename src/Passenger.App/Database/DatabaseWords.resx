@@ -2448,4 +2448,32 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>MySQL or MariaDB</value>
     <comment>A kind of database, as a connection, a refusal or an export names it: either of the two products, whose connections are alike.</comment>
   </data>
+  <data name="LoginChangedTitle" xml:space="preserve">
+    <value>Send Your Sign-In After This Change?</value>
+    <comment>The title of the question asked as a connection still names its server, but how it signs in there changed (its user, its encryption), what changed listed under it.</comment>
+  </data>
+  <data name="LoginChangedAsked" xml:space="preserve">
+    <value>{connection} now signs in another way.</value>
+    <comment>The question as a connection still names its server, but its shared file was changed otherwise, what changed listed under it: {connection} is its name.</comment>
+  </data>
+  <data name="ChangedFrom" xml:space="preserve">
+    <value>{now} (was {was})</value>
+    <comment>One thing of a connection that changed, in the question whether its login is still sent: {now} is its value now (Off, a user's name), {was} its value before.</comment>
+  </data>
+  <data name="NoneBefore" xml:space="preserve">
+    <value>none</value>
+    <comment>The value of a connection's option that has none, beside the one it has now or had before: none (was /certs/shop.pem).</comment>
+  </data>
+  <data name="EncryptionLabel" xml:space="preserve">
+    <value>Encryption</value>
+    <comment>The label of how a connection is encrypted, in the question whether its login is still sent, before one of the SSL choices (Off; Required, not verified).</comment>
+  </data>
+  <data name="CertificateLabel" xml:space="preserve">
+    <value>Certificate file</value>
+    <comment>The label of the file a server's certificate is verified by, in the question whether a connection's login is still sent.</comment>
+  </data>
+  <data name="SignInLabel" xml:space="preserve">
+    <value>Sign-in</value>
+    <comment>The label of a connection's cloud sign-in, in the question whether it is still sent, before its kind and what it names.</comment>
+  </data>
 </root>

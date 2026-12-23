@@ -3317,6 +3317,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{project} にある Passenger の Unity パッケージは、プレイヤーをエクスポートするものより古いバージョンです: {install} で更新されます</target>
         <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
+      <trans-unit id="LoginChanged">
+        <source>How {connection} signs in was changed, so its sign-in wasn't sent: confirm the change in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} のサインイン方法が変更されたため、サインインは送信されませんでした: 自分で DB デッキで変更を確認してください</target>
+        <note>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

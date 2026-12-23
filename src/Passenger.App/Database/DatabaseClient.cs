@@ -105,9 +105,11 @@ internal static partial class DatabaseClient
         whole is { } all ? DatabaseWords.ReadFirstOf(noun, read, all) : DatabaseWords.ReadFirst(noun, read);
 
     /// <summary>A connection's string whole, as every client of it opens it: its secret parts read from the system's store
-    /// where they are kept there, and a found connection's own settings laid over it, each secret marked so no message says it.</summary>
+    /// where they are kept there, and a found connection's own settings laid over it, each secret marked so no message says it;
+    /// refused before any is read where its login would go elsewhere than where it belongs (<see cref="LoginServers.Check"/>).</summary>
     internal static string Whole(DatabaseSource source)
     {
+        LoginServers.Check(source);
         string whole = source.ConnectionString;
         if (source.SecretKept && SystemCredentials.Read(DatabaseController.CredentialService, source.Account) is { Length: > 0 } secret)
         {

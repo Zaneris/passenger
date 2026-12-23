@@ -2657,4 +2657,8 @@ The databases its files name</value>
     <value>Passenger's Unity package in {project} is older than the one that exports players: {install} updates it</value>
     <comment>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</comment>
   </data>
+  <data name="LoginChanged" xml:space="preserve">
+    <value>How {connection} signs in was changed, so its sign-in wasn't sent: confirm the change in DB Deck yourself</value>
+    <comment>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, &quot;yourself&quot; being the person.</comment>
+  </data>
 </root>

@@ -64,6 +64,7 @@ public sealed class StateStore
         NewSolution = documents.Of<Passenger.App.Templates.RepositoryChoices>(NewSolutionFile);
         FirstTimeAnswers = documents.Of<Settings.FirstTimeAnswersState>("firstTimeAnswers.json");
         AgentOffers = documents.Of<Agents.AgentOffersState>("agentOffers.json");
+        DatabaseLogins = documents.Of<Database.LoginServersState>("databaseLogins.json");
         // Before this process writes any: a change is written a moment after it is made, and only through this store.
         UsedBefore = new[] { Path.Combine(root, SettingsFile), Layout.Path, Recent.Path, Updates.Path }.Any(File.Exists)
             || Directory.Exists(Path.Combine(root, "workspaces"));
@@ -231,6 +232,9 @@ public sealed class StateStore
 
     /// <summary>The agents the offer to connect them has named, and whether it is never to come again.</summary>
     public StateDocument<Agents.AgentOffersState> AgentOffers { get; }
+
+    /// <summary>Where each of DB Deck's connections' logins belongs, whichever folder has it.</summary>
+    public StateDocument<Database.LoginServersState> DatabaseLogins { get; }
 
     /// <summary>A folder's own documents, held for a window that has the folder open or is opening it until it lets them go
     /// (<see cref="LetGo"/>); every window holding the folder shares them. Those held now are kept where they were held, those

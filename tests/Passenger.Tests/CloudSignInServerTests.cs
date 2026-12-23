@@ -177,18 +177,32 @@ public sealed class CloudSignInServerTests
                 Assert.Equal(Refusals.SignInForAnotherServer(Words.Verbatim("Shop"), Words.Verbatim(each), Words.Verbatim(At("127.0.0.1", second.Port))).English, Agents(window, "Shop"));
             });
 
-            Flow.Step("the server stays chosen as the folder is opened again, and one kept with none is its cloud's own or the person's to choose", () =>
+            Flow.Step("the server stays chosen as the folder is opened again, as an earlier Passenger kept it too, and one kept with none is its cloud's own or the person's to choose", () =>
             {
                 window.Close();
                 Names("127.0.0.1", third.Port);
                 window = Keeping();
-                Assert.Equal(Refusals.SignInForAnotherServer(Words.Verbatim("Shop"), Words.Verbatim(At("127.0.0.1", third.Port)), Words.Verbatim(At("127.0.0.1", second.Port))).English, Agents(window, "Shop"));
+                string elsewhere = Refusals.SignInForAnotherServer(Words.Verbatim("Shop"), Words.Verbatim(At("127.0.0.1", third.Port)), Words.Verbatim(At("127.0.0.1", second.Port))).English;
+                Assert.Equal(elsewhere, Agents(window, "Shop"));
                 window.Close();
 
+                string logins = Path.Combine(state, "databaseLogins.json");
                 string kept = Assert.Single(Directory.GetFiles(Path.Combine(state, "workspaces"), "database.json", SearchOption.AllDirectories));
                 JsonObject written = JsonNode.Parse(File.ReadAllText(kept))!.AsObject();
-                Assert.True(written.Remove("signInServers"), "The folder's state keeps no servers of its sign-ins");
+                JsonObject servers = JsonNode.Parse(File.ReadAllText(logins))!["servers"]!.AsObject();
+                written["signInServers"] = new JsonObject(servers.Select(s => KeyValuePair.Create(s.Key, (JsonNode?)new JsonObject
+                {
+                    ["server"] = s.Value!["server"]!.GetValue<string>(), ["through"] = s.Value["through"]!.GetValue<string>(),
+                })));
                 File.WriteAllText(kept, written.ToJsonString());
+                File.Delete(logins);
+                window = Keeping();
+                Assert.Equal(elsewhere, Agents(window, "Shop"));
+                window.Close();
+
+                Assert.True(written.Remove("signInServers"));
+                File.WriteAllText(kept, written.ToJsonString());
+                File.Delete(logins);
                 Names("localhost", third.Port);
                 Environment.SetEnvironmentVariable(CloudHosts.Variable, "rds");
                 window = Keeping();

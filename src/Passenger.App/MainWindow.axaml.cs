@@ -1263,7 +1263,7 @@ public partial class MainWindow : IdeWindow
             branches.Favorites = branchFavorites;
         }
         session.Keep(opening);
-        database?.Keep(opening.Database, opening.DatabaseApart);
+        database?.Keep(opening.Database, opening.DatabaseApart, state!.DatabaseLogins);
         WorkspaceState kept = opening.Workspace.Value;
         if (kept.UnloadedProjects.Count > 0)
         {

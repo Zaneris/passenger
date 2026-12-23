@@ -17,6 +17,9 @@ public abstract partial class NpgsqlEngine
     public override string AtLoopback(string connection, int port, string host) =>
         new NpgsqlConnectionStringBuilder(connection) { Host = "127.0.0.1", Port = port }.ConnectionString;
 
+    /// <summary>A server may ask any client for Windows' or Kerberos' login, and one given no password is given the password file's.</summary>
+    public override bool LendsLogin(string connection) => true;
+
     /// <summary>Npgsql's data source, tcp://host:port, or its host alone.</summary>
     public override (string Host, int? Port) EndpointOfSource(string source) =>
         Uri.TryCreate(source, UriKind.Absolute, out Uri? address) && address.Scheme == "tcp" ? (address.Host, address.Port > 0 ? address.Port : Port) : (source, Port);

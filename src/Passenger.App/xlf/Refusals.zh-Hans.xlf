@@ -3317,6 +3317,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger Unity 包早于导出播放器的版本: {install} 会更新它</target>
         <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
+      <trans-unit id="LoginChanged">
+        <source>How {connection} signs in was changed, so its sign-in wasn't sent: confirm the change in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 的登录方式已更改，因此未发送其登录信息：请亲自在“数据库工作台”中确认该更改</target>
+        <note>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

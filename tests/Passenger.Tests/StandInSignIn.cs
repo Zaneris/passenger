@@ -39,6 +39,11 @@ public sealed class StandInSignIn : IDisposable
 
     public int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
 
+    /// <summary>How many clients have come.</summary>
+    public int Times => Volatile.Read(ref times);
+
+    private int times;
+
     /// <summary>Whether a secret crossed the network as it is, for anyone on the way to read.</summary>
     public bool Crossed(string secret) => Holds(crossed, secret);
 
@@ -110,6 +115,7 @@ public sealed class StandInSignIn : IDisposable
             while (!end.IsCancellationRequested)
             {
                 TcpClient client = await listener.AcceptTcpClientAsync(end.Token);
+                Interlocked.Increment(ref times);
                 serving.Add(Waiting.Apart(() => ServeAsync(client)));
             }
         }

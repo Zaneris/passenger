@@ -80,6 +80,9 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     /// and it is put in the system's credential store (<see cref="TunnelAccount"/>); never kept here.</summary>
     internal string? TunnelSecret { get; init; }
 
+    /// <summary>Whether the person agreed, as the connection dialog gave it, to where its login goes, until it is kept.</summary>
+    internal bool AgreedAnew { get; init; }
+
     /// <summary>What a found connection's mark is kept by, the same each time the folder's files name it.</summary>
     public string FoundKey => $"{Kind}|{Found}|{Name}";
 

@@ -327,6 +327,7 @@ public static class SshTunnels
                 Open.Remove(key);
             }
             kept?.Close();
+            LoginServers.Check(source);
             string? secret = source.TunnelSecret ?? SystemCredentials.Read(DatabaseController.CredentialService, source.TunnelAccount);
             Forward route = await RouteAsync(tunnel, secret, (host, port), cancel);
             lock (Open)

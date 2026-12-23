@@ -3317,6 +3317,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger का Unity पैकेज प्लेयर एक्सपोर्ट करने वाले पैकेज से पुराना है: {install} इसे अपडेट करता है</target>
         <note>Why Export of a Unity project did not start: the project's copy of Passenger's package differs from this Passenger's. {project} the Unity project's name, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
+      <trans-unit id="LoginChanged">
+        <source>How {connection} signs in was changed, so its sign-in wasn't sent: confirm the change in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} के साइन इन करने का तरीका बदल गया, इसलिए इसका साइन-इन नहीं भेजा गया: DB Deck में खुद बदलाव की पुष्टि करें</target>
+        <note>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

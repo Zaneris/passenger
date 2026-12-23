@@ -531,7 +531,7 @@ public sealed class DatabaseExplorer : DockPanel
         List<DatabaseNode> wanted = [.. controller.Sources.Select(s => roots.FirstOrDefault(r => r.Source with { Mark = s.Mark } == s)
             ?? new DatabaseNode(DatabaseNodeKind.Connection, s.Name, 0, s)
             {
-                Said = s.IsFolderFiles ? s.Named : null, Database = s.Database, Detail = s.SignIn is not null ? DatabaseWords.SignsInTo(where: s.FoundWhere ?? s.Engine.Title, server: SignInServers.Of(s).Shown)
+                Said = s.IsFolderFiles ? s.Named : null, Database = s.Database, Detail = s.SignIn is not null ? DatabaseWords.SignsInTo(where: s.FoundWhere ?? s.Engine.Title, server: LoginServers.Of(s).Shown)
                     : s.Tunnel is { } tunnel ? DatabaseWords.ThroughTunnel(s.FoundWhere ?? s.Engine.Title, tunnel.Host)
                     : s.FoundWhere ?? s.Engine.Title,
             })];

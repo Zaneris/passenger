@@ -10,6 +10,10 @@ public sealed partial class SnowflakeEngine
     public override (string Host, int Port) Endpoint(string connection) =>
         (DatabaseKinds.SnowflakeHost(connection), int.TryParse(DatabaseKinds.Value(connection, "port"), CultureInfo.InvariantCulture, out int told) ? told : Port);
 
+    /// <summary>Any authenticator but a password's: a key's file, the browser's sign-in, a token.</summary>
+    public override bool LendsLogin(string connection) =>
+        DatabaseKinds.Value(connection, "authenticator") is { } way && !way.Equals("snowflake", StringComparison.OrdinalIgnoreCase);
+
     public override (string Host, int? Port) EndpointOfSource(string source) => DatabaseKinds.HttpEndpointOf(source);
 
     public override string DatabaseOf(string connection) => DatabaseKinds.Value(connection, "db") ?? string.Empty;

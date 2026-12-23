@@ -20,8 +20,11 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     private Working? running;
     private StateDocument<DatabaseState>? kept;
 
+    /// <summary>Where the folder's connections' logins belong, kept for every folder at once; null in a window keeping no state.</summary>
+    private StateDocument<LoginServersState>? logins;
+
     /// <summary>Where what ran, the values given consoles' parameters, the consoles last used, the host keys trusted and the
-    /// servers cloud sign-ins belong to are kept, apart from <see cref="kept"/> where the folder keeps its connections in its .passenger;
+    /// servers cloud sign-ins belonged to are kept, apart from <see cref="kept"/> where the folder keeps its connections in its .passenger;
     /// <see cref="kept"/> itself elsewhere.</summary>
     private StateDocument<DatabaseState>? apart;
 
@@ -112,11 +115,16 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     /// go of it leaves this window's work its tunnel and cluster.</summary>
     public void Hold(DatabaseSource source) => HeldConnections.Hold(this, source.Id);
 
-    /// <summary>Asks the person whether a connection's cloud sign-in goes to the server it names, given the one it was chosen
-    /// for (null for none); answers no by default.</summary>
-    public Func<DatabaseSource, SignInServer?, Task<bool>> AskServer { get; init; } = (_, _) => Task.FromResult(false);
+    /// <summary>Asks the person whether a connection's login goes where it names now; answers no by default.</summary>
+    public Func<LoginElsewhere, Task<bool>> AskServer { get; init; } = _ => Task.FromResult(false);
 
-    /// <summary>Holds a connection the work in this flow opens, once the person agreed to where its sign-in goes, and takes it
+    /// <summary>Why each connection waits for the person, by its id: its login would go elsewhere than where it belongs.</summary>
+    private readonly Dictionary<Guid, Words> waiting = [];
+
+    /// <summary>Why a connection waits for the person to connect it, which its row says; null where it does not.</summary>
+    public Words? WhyWaits(DatabaseSource source) => waiting.GetValueOrDefault(source.Id);
+
+    /// <summary>Holds a connection the work in this flow opens, once the person agreed to where its login goes, and takes it
     /// as the person's own where it is no agent's.</summary>
     private async Task OpeningAsync(DatabaseSource source)
     {
@@ -126,65 +134,150 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
     }
 
-    /// <summary>Holds a connection the work in this flow opens (<see cref="Hold"/>); where its cloud sign-in belongs to another
-    /// server the person is asked first, never in an agent's flow. False where it stays that server's, as opening it then
-    /// says (<see cref="SignInServers.Check"/>).</summary>
+    /// <summary>Holds a connection the work in this flow opens (<see cref="Hold"/>); where its login belongs elsewhere the
+    /// person is asked first, never in an agent's flow, and where nothing of it is kept their first connect says where it
+    /// belongs. False where it stays unsent, as opening it then says (<see cref="LoginServers.Check"/>).</summary>
     public async Task<bool> HoldAsync(DatabaseSource source)
     {
         UiThread.Check();
         Hold(source);
         TakeServers();
-        if (!SignInServers.Belongs(source) && !ByAgent() && await AskServer(source, SignInServers.ChosenFor(source)))
+        if (LoginServers.Belongs(source))
         {
-            KeepServer(source, SignInServers.Of(source));
+            return true;
         }
-        return SignInServers.Belongs(source);
+        ProjectSession? asking = session;
+        LoginElsewhere? elsewhere = await BackgroundWork.Run(() => LoginServers.Elsewhere(source));
+        if (ByAgent())
+        {
+            return elsewhere is null;
+        }
+        if (elsewhere is { FirstOfItsOwn: false } && !await AskServer(elsewhere) || session != asking)
+        {
+            return false;
+        }
+        KeepServer(source, LoginServers.RecordOf(source));
+        waiting.Remove(source.Id);
+        return true;
     }
 
-    /// <summary>Keeps the server a connection's sign-in belongs to for the folder, null forgetting it.</summary>
-    private void KeepServer(DatabaseSource source, SignInServer? server)
+    /// <summary>Keeps where a connection's login belongs, null forgetting it.</summary>
+    private void KeepServer(DatabaseSource source, LoginServer? server)
     {
-        SignInServers.Keep(source.SettingsAccount, server);
-        Dictionary<string, SignInServer> all = new(State.SignInServers);
-        all.Remove(source.SettingsAccount);
-        if (server is not null)
+        LoginServers.Keep(source.SettingsAccount, server);
+        if (logins is { } document)
         {
-            all[source.SettingsAccount] = server;
+            Dictionary<string, LoginServer> all = new(document.Value.Servers);
+            all.Remove(source.SettingsAccount);
+            if (server is not null)
+            {
+                all[source.SettingsAccount] = server;
+            }
+            document.Set(new LoginServersState { Servers = all }.Clamped());
         }
-        SetState((State with { SignInServers = all }).Clamped());
     }
 
-    /// <summary>Takes each sign-in kept with no server, as one kept before Passenger kept them, as its connection's server's
-    /// where that is the cloud's own; any other waits for the person to agree, as each in the folder's .passenger does, which
-    /// may have come with the folder. An agent's flow takes none.</summary>
+    /// <summary>Takes where each login kept with no word of it belongs, as an earlier Passenger kept them, from the person's
+    /// own state folder (<see cref="OwnServer"/>); a cloud sign-in's kept from then on, as its cloud has servers of others too.</summary>
     private void TakeServers()
     {
-        if (ByAgent())
+        if (logins is not { } document)
         {
             return;
         }
-        foreach (DatabaseSource source in Sources.Where(s => s.SignIn is not null && !State.SignInServers.ContainsKey(s.SettingsAccount)).ToList())
+        foreach (DatabaseSource source in Sources.Where(s => !document.Value.Servers.ContainsKey(s.SettingsAccount)).ToList())
         {
-            KeepServer(source, apart == kept && SignInServers.IsClouds(source) ? SignInServers.Of(source) : SignInServer.Nobodys);
+            LoginServer? server = OwnServer(source);
+            if (server is null || source.SignIn is null || ByAgent())
+            {
+                LoginServers.Keep(source.SettingsAccount, server);
+            }
+            else
+            {
+                KeepServer(source, server);
+            }
         }
     }
 
-    /// <summary>Takes where a connection's sign-in goes as it is kept anew, where the person changed it or its server
-    /// (<see cref="SignInServers.TakenFor"/>); one an agent gave waits for the person to agree.</summary>
-    private void ChooseServer(DatabaseSource? original, DatabaseSource given)
+    /// <summary>Where a connection's login belongs by what the person's own state folder keeps of it: there an earlier Passenger
+    /// kept the connection itself, whatever the folder's .passenger, which others write, says by now. A cloud sign-in's is the
+    /// server chosen for it then, else its cloud's own alone, which an agent's flow never takes. Null where nothing says.</summary>
+    private LoginServer? OwnServer(DatabaseSource source)
     {
-        if (given.SignIn is null)
+        if (kept is null)
+        {
+            return null;
+        }
+        bool together = apart is null || apart == kept;
+        DatabaseState own = (apart ?? kept).Value;
+        DatabaseSource? then = together ? source
+            : source.Found is not null ? (own.FoundSettings.GetValueOrDefault(source.FoundKey) is { } laid ? source with { Over = laid.Over, Tunnel = laid.Tunnel, SignIn = laid.SignIn } : null)
+            : own.Connections.FirstOrDefault(c => c.Id == source.Id) is { } made
+                ? source with { Kind = made.Kind, ConnectionString = made.ConnectionString, Tunnel = made.Tunnel, SignIn = made.SignIn } : null;
+        if (then is null || !LoginServers.Reads(then))
+        {
+            return null;
+        }
+        if (then.SignIn is null)
+        {
+            return LoginServers.RecordOf(then);
+        }
+        return own.SignInServers.GetValueOrDefault(source.SettingsAccount) is { } chosen
+                ? chosen.IsNobodys ? chosen : LoginServers.Of(then) with { Server = chosen.Server, Through = chosen.Through }
+            : together && !ByAgent() && LoginServers.IsClouds(then) ? LoginServers.Of(then) : null;
+    }
+
+    /// <summary>Works out which connections wait for the person (<see cref="WhyWaits"/>), off the window's thread, as the
+    /// system's store is asked whether it keeps a login for those whose file changed.</summary>
+    private async Task JudgeAsync()
+    {
+        ProjectSession? judged = session;
+        TakeServers();
+        DatabaseSource[] unsure = [.. Sources.Where(s => LoginServers.Reads(s) && !LoginServers.Belongs(s))];
+        List<LoginElsewhere> elsewhere = unsure.Length == 0 ? []
+            : await BackgroundWork.Run(() => unsure.Select(LoginServers.Elsewhere).OfType<LoginElsewhere>().Where(e => !e.FirstOfItsOwn).ToList());
+        if (session != judged)
+        {
+            return;
+        }
+        Dictionary<Guid, Words> now = elsewhere.Where(e => !LoginServers.Belongs(e.Source)).ToDictionary(e => e.Source.Id, e => e.Why);
+        if (now.Count == waiting.Count && now.All(w => waiting.TryGetValue(w.Key, out Words? was) && was == w.Value))
+        {
+            return;
+        }
+        waiting.Clear();
+        foreach ((Guid id, Words why) in now)
+        {
+            waiting[id] = why;
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Takes where a connection's login goes as it is kept anew: a sign-in's where the person changed it or its server
+    /// (<see cref="LoginServers.TakenFor"/>), any other's as given, changed or <paramref name="agreed"/> to. What an agent gave
+    /// waits for the person, but for a password it typed itself (<paramref name="typed"/>).</summary>
+    private void ChooseServer(DatabaseSource? original, DatabaseSource given, bool typed, bool agreed)
+    {
+        if (given.SignIn is not null)
+        {
+            if (!ByAgent() && LoginServers.Chooses(original, given))
+            {
+                KeepServer(given, LoginServers.TakenFor(original, given));
+            }
+            else if (original?.SignIn != given.SignIn)
+            {
+                KeepServer(given, LoginServer.Nobodys);
+            }
+        }
+        else if (given is { Found: not null, Over.Length: 0, Tunnel: null })
         {
             KeepServer(given, null);
         }
-        else if (!ByAgent() && SignInServers.Chooses(original, given))
+        else if (LoginServers.Reads(given) && (original is null || original.SignIn is not null || agreed || !LoginServers.Reads(original) || LoginServers.Moves(original, given)))
         {
-            KeepServer(given, SignInServers.TakenFor(original, given));
+            KeepServer(given, ByAgent() && !typed ? LoginServer.Nobodys : LoginServers.RecordOf(given));
         }
-        else if (original?.SignIn != given.SignIn)
-        {
-            KeepServer(given, SignInServer.Nobodys);
-        }
+        IdeErrors.Observe(JudgeAsync());
     }
 
     public DatabaseSource? Find(Guid id) => Sources.FirstOrDefault(s => s.Id == id);
@@ -242,6 +335,8 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         this.stateFolder = stateFolder;
         kept = null;
         apart = null;
+        logins = null;
+        waiting.Clear();
         unkept = new DatabaseState();
         made.Clear();
         found = [];
@@ -262,13 +357,14 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     }
 
     /// <summary>Takes in the connections kept for the folder, with what ran on them and the person's trust for them kept
-    /// apart (<paramref name="aside"/>, the same document where they are kept together); their secrets stay in the system's
-    /// store until one is opened.</summary>
-    public void Keep(StateDocument<DatabaseState> state, StateDocument<DatabaseState> aside)
+    /// apart (<paramref name="aside"/>, the same document where they are kept together), and where every connection's login
+    /// belongs (<paramref name="servers"/>); their secrets stay in the system's store until one is opened.</summary>
+    public void Keep(StateDocument<DatabaseState> state, StateDocument<DatabaseState> aside, StateDocument<LoginServersState> servers)
     {
         UiThread.Check();
         kept = state;
         apart = aside;
+        logins = servers;
         if (session?.Folder is not { } folder)
         {
             return;
@@ -293,11 +389,11 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         found = [.. found.Select(Marked)];
         RestoreConsoles();
-        foreach ((string account, SignInServer server) in State.SignInServers)
+        foreach ((string account, LoginServer server) in servers.Value.Servers)
         {
-            SignInServers.Keep(account, server);
+            LoginServers.Keep(account, server);
         }
-        TakeServers();
+        IdeErrors.Observe(JudgeAsync());
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -898,10 +994,13 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         made.Add(kept);
         found = GiveWay(found);
         Keep();
-        ChooseServer(null, kept);
+        ChooseServer(null, kept, GivesSecret(source), agreed: false);
         TellWhereSecretsLast(kept, lasting);
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Whether a connection as given holds a secret typed anew.</summary>
+    private static bool GivesSecret(DatabaseSource given) => KeptConnection.Split(given.Kind, given.ConnectionString).Secret.Length > 0;
 
     /// <summary>Says that a connection's secrets are kept for this session alone, where the system's store refused them or
     /// there is none: after Passenger restarts the connection has none.</summary>
@@ -928,7 +1027,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             connected.Remove(original.Id);
             LetGoOf([original.Id]);
             Keep();
-            ChooseServer(original, given);
+            ChooseServer(original, given, typed: false, replacement.AgreedAnew);
             TellWhereSecretsLast(given, overLasting);
             Changed?.Invoke(this, EventArgs.Empty);
             return;
@@ -951,7 +1050,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             LetGoOf([original.Id]);
         }
         Keep();
-        ChooseServer(original, changed);
+        ChooseServer(original, changed, GivesSecret(replacement), replacement.AgreedAnew);
         TellWhereSecretsLast(changed, lasting);
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -982,7 +1081,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         (string rest, string secret) = KeptConnection.Split(source.Kind, source.ConnectionString);
         bool lasting = KeepSecret(source.Account, secret, keepsOld) & KeepTunnelSecret(source, keepsOld);
-        return (source with { ConnectionString = rest, SecretKept = true, TunnelSecret = null }, lasting);
+        return (source with { ConnectionString = rest, SecretKept = true, TunnelSecret = null, AgreedAnew = false }, lasting);
     }
 
     /// <summary>A found connection's own settings as kept: the secret parts of its SSL and its tunnel's password or
@@ -1212,7 +1311,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         found = GiveWay([.. taken.Concat(asked.Where(a => !made.Concat(taken.Where(t => !t.IsFolderFile)).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString)))
             .Select(Marked)]);
         RestoreConsoles();
-        TakeServers();
+        IdeErrors.Observe(JudgeAsync());
         connected.RemoveWhere(id => moved.Contains(id) || Find(id) is null);
         LetGoOf([.. moved, .. listed.Select(old => old.Id).Where(id => Find(id) is null)]);
         if (quiet)

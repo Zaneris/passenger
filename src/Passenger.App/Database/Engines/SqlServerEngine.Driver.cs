@@ -113,6 +113,14 @@ public sealed partial class SqlServerEngine
     /// <summary>Its driver always verifies the host's name.</summary>
     public override bool VerifiesNameAtAuthority => true;
 
+    /// <summary>Windows' login, or an Entra ID one its driver finds on the machine or asks for.</summary>
+    public override bool LendsLogin(string connection) =>
+        new SqlConnectionStringBuilder(connection) is var sql && (sql.IntegratedSecurity || sql.Authentication is not (SqlAuthenticationMethod.NotSpecified or SqlAuthenticationMethod.SqlPassword));
+
+    /// <summary>Its driver by itself encrypts and verifies, but where the string takes any certificate.</summary>
+    public override SslChoice SslHeld(string connection) => SslOf(connection).Choice is var choice && choice != SslChoice.Driver ? choice
+        : new SqlConnectionStringBuilder(connection).TrustServerCertificate ? SslChoice.Required : SslChoice.VerifyAuthority;
+
     public override SslSettings SslOf(string connection)
     {
         SqlConnectionStringBuilder sql = new(connection);

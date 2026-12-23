@@ -27,6 +27,25 @@ public sealed partial class RedisEngine
     public override string DatabaseOf(string connection) =>
         DatabaseKinds.Value(connection, "Database") is { } numbered ? RedisNames.Database(RedisNames.Number(numbered)) : RedisNames.Database(0);
 
+    /// <summary>Each server its configuration names, any of which it signs in to.</summary>
+    public override IReadOnlyList<string>? ServersNamed(string connection) => DatabaseKinds.Value(connection, "Configuration") is { } configuration
+        ? [.. StackExchange.Redis.ConfigurationOptions.Parse(configuration).EndPoints.Select(e => e switch
+        {
+            System.Net.DnsEndPoint { Port: 0 } dns => string.Create(CultureInfo.InvariantCulture, $"{dns.Host}:{Port}"),
+            System.Net.DnsEndPoint dns => string.Create(CultureInfo.InvariantCulture, $"{dns.Host}:{dns.Port}"),
+            _ => e.ToString() ?? string.Empty,
+        })] : null;
+
+    internal override void Read(string connection)
+    {
+        base.Read(connection);
+        _ = DatabaseKinds.Value(connection, "Configuration") is { } configuration ? StackExchange.Redis.ConfigurationOptions.Parse(configuration) : null;
+    }
+
+    internal override IEnumerable<(string Key, string Value)> OptionsOf(string connection) => base.OptionsOf(connection)
+        .SelectMany(o => o.Key.Equals("Configuration", StringComparison.OrdinalIgnoreCase)
+            ? o.Value.Split(',').Select(part => part.Split('=', 2)).Where(part => part.Length == 2).Select(part => (part[0].Trim(), part[1].Trim())) : [o]);
+
     public override string InDatabase(string connection, string database) => DatabaseKinds.With(connection, "Database", database);
 
     public override Languages.Language ConsoleLanguage => Languages.Language.Redis;

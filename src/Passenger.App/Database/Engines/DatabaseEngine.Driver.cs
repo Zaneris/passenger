@@ -186,6 +186,25 @@ public abstract partial class DatabaseEngine
     /// <summary>The servers a connection string names, each its address as written; null where its endpoint names its one.</summary>
     public virtual IReadOnlyList<string>? ServersNamed(string connection) => null;
 
+    /// <summary>What a connection string tells its driver, each option by its name and value, a string a value holds whole
+    /// (a URI's query, a configuration's) taken apart into its own.</summary>
+    internal virtual IEnumerable<(string Key, string Value)> OptionsOf(string connection)
+    {
+        DbConnectionStringBuilder read = new() { ConnectionString = Builder(connection).ConnectionString };
+        return [.. read.Keys.Cast<string>().Select(key => (key, Convert.ToString(read[key], CultureInfo.InvariantCulture) ?? string.Empty))];
+    }
+
+    /// <summary>Reads a connection string as its driver does, throwing an ArgumentException or a FormatException for one it refuses.</summary>
+    internal virtual void Read(string connection) => Builder(connection);
+
+    /// <summary>Whether its driver may sign in to the server a connection string names with a login the string holds nothing
+    /// of, in the person's name: their system's (Windows', Kerberos'), a cloud's found on the machine, a file's of passwords.</summary>
+    public virtual bool LendsLogin(string connection) => false;
+
+    /// <summary>How the driver holds the server to SSL, its own choice said as what it comes to: none, where it takes a server
+    /// that offers none.</summary>
+    public virtual SslChoice SslHeld(string connection) => SslOf(connection).Choice is var choice && choice == SslChoice.Driver ? SslChoice.Off : choice;
+
     /// <summary>A connection string found in a project that is this kind's whatever its keys, with the string kept for it:
     /// lower ranks first; null for one it is not.</summary>
     internal virtual (int Rank, string Connection)? Recognized(string value, IReadOnlyList<string> packages) => null;
