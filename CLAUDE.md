@@ -418,11 +418,13 @@ pointer's "never" is a rule.
 - **The form designer** (Passenger.Workspace): a design is `FormModel`, edited only through `FormEdits` and written
   only by `FormCode`, the one serializer, in the file's own style; the Windows helper edits no form
   (`Refusals.DesignChangeUnwritten`). An edit that would lose or repeat code no designer writes is refused whole
-  (`FormEdits.Kept`). Sizes Windows Forms measures come from a trial layout (`FormDesign.TrialAsync`) or `FormSizes`,
-  a form's text off Windows from `FormText`, a scaled form's numbers through `FormUnits`; a localizable form goes
-  through `FormLocalization`; a design's .resx through `ResourceFiles.Made`/`WithElements`. Off Windows it is drawn by
-  `Passenger.FormStandIns` from facts captured on Windows, a project's own types through `DesignedTypes`.
-  WinFormsDesignerTests holds the serializer and the stand-ins to Windows Forms' own (`BothDesigners`).
+  (`FormEdits.Kept`), code the drawing passed over among it (`FormDesignReply.Passed`). Sizes Windows Forms measures
+  come from a trial layout (`FormDesign.TrialAsync`) or `FormSizes`, a form's text off Windows from `FormText`, a
+  scaled form's numbers through `FormUnits`; a localizable form goes through `FormLocalization`; a design's .resx
+  through `ResourceFiles.Made`/`WithElements`. It is drawn on every system by `Passenger.WinFormsDesigner` on
+  Microsoft's Windows Forms, so it runs the project's code: only in a trusted folder, a control that code stops a box
+  saying why (`Stopped`). WinFormsDesignerTests holds the serializer to Windows Forms' own, WinFormsAnswersTests the
+  drawing to what Windows answered (`tests/Win32Asks/Told`).
 - `Passenger.UpdateHandlers`; `Passenger.Inspector` (+`.Wpf`, `.Maui`; `Protocol.cs` in every end; a MAUI app read only
   through `IVisualTreeElement`, `AndroidViews`, `AppleViews`); `Passenger.WpfPreview`, `Passenger.MauiPreview` (their
   wire Core's `PreviewWire`; a previewer's or designer's process spoken to only through `PreviewerProcess`,
