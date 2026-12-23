@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
 using Passenger.App.Settings;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 
 namespace Passenger.Tests;
@@ -245,13 +246,15 @@ public sealed class ToolHeaderTests : IDisposable
     /// <summary>Each tool window in its own place at the width that place first opens at, under Passenger's own theme and
     /// under Cubicle, the language changed as it stands to each carried one and to the pseudo-locale, whose words run longer:
     /// its header's parts are apart, inside it and uncut, Options among them; its title, and the name of its view where it has a
-    /// chooser of one, give a letter only once what Options holds too (Hide, Close, the pin) has gone, the view's last; and laid out anew, as in a window started so, it stands the same (#3464).</summary>
+    /// chooser of one, give a letter only once what Options holds too (Hide, Close, the pin) has gone, the view's last; the links of a window with nothing to show wrap inside its
+    /// words' margins, whole, their keys on one line (#3530); and laid out anew, as in a window started so, it stands the same (#3464).</summary>
     private static void At_its_places_first_width_every_tool_windows_header_gives_way_in_one_order_in_every_language_the_same_changed_to_it_as_laid_out_anew(MainWindow window)
     {
         DockHost dock = window.DockHost;
         List<string> wrong = [];
         HashSet<string> held = [];
         int cutTitles = 0;
+        int links = 0;
         try
         {
             foreach (string? look in (string?[])[null, "Cubicle"])
@@ -304,6 +307,7 @@ public sealed class ToolHeaderTests : IDisposable
                                 {
                                     wrong.Add($"{where}, cuts its view's name '{named.Text}' beside its title {title.Bounds.Width:0} wide and {Buttons(tool)}");
                                 }
+                                links += tool.Content.GetVisualDescendants().OfType<EmptyState>().Where(e => e.IsEffectivelyVisible).Sum(empty => LinksWrong(empty, where, wrong));
                             }
                         }
                     }
@@ -314,8 +318,28 @@ public sealed class ToolHeaderTests : IDisposable
         {
             UiLanguage.Put(LanguageSetting.InForce(null));
         }
-        Assert.True(held.Count > 20 && cutTitles > 0, $"Only {held.Count} tool windows were shown in their places, {cutTitles} titles short of room");
+        Assert.True(held.Count > 20 && cutTitles > 0 && links > 50, $"Only {held.Count} tool windows were shown in their places, {cutTitles} titles short of room, {links} links of empty ones");
         Assert.True(wrong.Count == 0, $"{wrong.Count} headers stand wrong at their first width: {string.Join("; ", wrong.Take(12))}");
+    }
+
+    /// <summary>The links under what an empty window says that are cut, stand past its words' margins or break the keys they
+    /// name, added to <paramref name="wrong"/>; how many it has.</summary>
+    private static int LinksWrong(EmptyState empty, string where, List<string> wrong)
+    {
+        Button[] links = [.. empty.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains(StyleClasses.Link) && b.IsEffectivelyVisible)];
+        foreach (Button link in links)
+        {
+            TextBlock words = link.GetVisualDescendants().OfType<TextBlock>().Single();
+            Rect place = Placed(link, empty);
+            string text = words.Text ?? string.Empty;
+            string[] lines = [.. words.TextLayout.TextLines.Select(l => text.Substring(l.FirstTextSourceIndex, Math.Min(l.Length, text.Length - l.FirstTextSourceIndex)))];
+            string? keys = ActionTips.Keys(link.Name!)?.Shown.Replace(' ', '\u00a0');
+            if (!Whole(words) || place.X < Gaps.Group - 0.5 || place.Right > empty.Bounds.Width - Gaps.Group + 0.5 || (keys is not null && !lines.Any(l => l.Contains($"{keys}", StringComparison.Ordinal))))
+            {
+                wrong.Add($"{where}, shows its link as [{string.Join(" | ", lines)}] from {place.X:0} to {place.Right:0} of {empty.Bounds.Width:0}{(Whole(words) ? string.Empty : ", cut")}");
+            }
+        }
+        return links.Length;
     }
 
     /// <summary>In Italian, whose title and view name together have no room at the side's first width, the Explorer's side

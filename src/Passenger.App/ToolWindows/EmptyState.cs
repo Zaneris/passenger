@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -9,13 +11,13 @@ namespace Passenger.App.ToolWindows;
 /// <summary>What a list or a pane says in place of what it would show: its words, muted and centred as every such text
 /// is (<c>emptyText</c>), and under them each action it offers that would give it something to show, a link apiece (Create
 /// Git Repository where the folder is in no repository), named by the action's title with its keys in the keymap in force,
-/// which <see cref="ActionRequested"/> asks the window for. Its words never name an action: an action it names is a link
+/// wrapping inside the words' margins with its keys on one line, which <see cref="ActionRequested"/> asks the window for. Its words never name an action: an action it names is a link
 /// (UiRulesTests). Where its window leaves it less room than its words take, they wrap as every wrapping words do (<see
 /// cref="WrappingWords"/>) and are cut below, never drawn over what is beside it. It is the one place such words are made.</summary>
 public sealed class EmptyState : StackPanel
 {
     private readonly WrappingWords words = new() { Classes = { StyleClasses.EmptyText } };
-    private readonly StackPanel links = new() { HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false };
+    private readonly StackPanel links = new() { HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Group, 0) };
     private IReadOnlyList<(string Action, Words Title)> offered = [];
 
     public EmptyState()
@@ -72,6 +74,19 @@ public sealed class EmptyState : StackPanel
         // The links sit under the words as their next lines, not a paragraph apart.
         words.Margin = new Thickness(Gaps.Group, Gaps.Group, Gaps.Group, Gaps.Tight);
     }
+
+    /// <summary>A link's words as its template lays them out (Shell.axaml): wrapping, centred as the words over it, with no
+    /// break inside the keys in brackets among them, wherever the language puts them.</summary>
+    public static IValueConverter OfLink { get; } = new FuncValueConverter<object?, object?>(content =>
+    {
+        if (content is not string words)
+        {
+            return content;
+        }
+        int keys = words.LastIndexOf('(');
+        int end = keys < 0 ? -1 : words.IndexOf(')', keys);
+        return new WrappingWords { Text = end < 0 ? words : words[..keys] + words[keys..end].Replace(' ', '\u00a0') + words[end..], TextAlignment = TextAlignment.Center };
+    });
 
     /// <summary>The first link's words, naming the action offered and its keys, or null while none is.</summary>
     public string? Offered => links.IsVisible && links.Children is [Button { Content: string first }, ..] ? first : null;

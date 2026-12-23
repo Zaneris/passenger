@@ -3,6 +3,7 @@
         xmlns:app="using:Passenger.App"
         xmlns:editors="using:Passenger.App.Editors"
         xmlns:editor="using:Passenger.Editor"
+        xmlns:toolWindows="using:Passenger.App.ToolWindows"
         xmlns:globalization="using:System.Globalization">
     <!-- The shell's controls over the Fluent theme. Fluent paints a button's hover and press on its
          content presenter, so each state is restyled there. A later style wins over an earlier one, so the base
@@ -1685,6 +1686,15 @@
     <Style Selector="Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Passenger.LinkHover}" />
+    </Style>
+    <!-- An empty state's link wraps as the words over it do, the keys it names on one line (EmptyState.OfLink). -->
+    <Style Selector="toolWindows|EmptyState Button.link">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="Button">
+                <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                                  Content="{TemplateBinding Content, Converter={x:Static toolWindows:EmptyState.OfLink}}" Padding="{TemplateBinding Padding}" />
+            </ControlTemplate>
+        </Setter>
     </Style>
 
     <!-- A file's name in the colour of how version control says it changed. -->
