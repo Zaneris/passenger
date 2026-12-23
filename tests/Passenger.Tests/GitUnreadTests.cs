@@ -437,12 +437,23 @@ public sealed class GitUnreadTests : IDisposable
         string commit = TestGit.Run(folder, "rev-parse", "feature").Trim();
         string stored = Path.Combine(folder, ".git", "objects", commit[..2], commit[2..]);
         File.SetAttributes(stored, FileAttributes.Normal);
+        byte[] whole = File.ReadAllBytes(stored);
         File.Delete(stored);
         MainWindow window = Open(folder);
         window.ShowToolWindow(ToolWindowIds.Git);
         Ui.Settle();
         string? said = window.GitLog.GetVisualDescendants().OfType<EmptyState>().FirstOrDefault(e => e.IsEffectivelyVisible)?.Text;
         Assert.True(said is not null && window.GitLog.Rows.Count == 0 && said.StartsWith(CouldNotRead, StringComparison.Ordinal), $"The log of a repository git could not read says \"{said}\"");
+        BranchesPanel branches = window.GitLog.Branches!;
+        Assert.True(branches.Unread is { } why && why.StartsWith(CouldNotRead, StringComparison.Ordinal), $"The branches beside the log, which git could not read either, say \"{branches.Unread}\"");
+
+        // Read whole once, they stay as they were read when git can't read them again.
+        File.WriteAllBytes(stored, whole);
+        Ui.Await(branches.LoadAsync(), "the branches once the commit is back");
+        Assert.True(branches.Unread is null && branches.Branches.Count == 2, $"Once git could read them, the panel has {branches.Branches.Count} branches and says \"{branches.Unread}\"");
+        File.Delete(stored);
+        Ui.Await(branches.LoadAsync(), "the branches with the commit gone again");
+        Assert.True(branches.Unread is null && branches.Branches.Count == 2, $"The branches read before went as git could not read them again: {branches.Branches.Count} left, saying \"{branches.Unread}\"");
         window.Close();
     }
 

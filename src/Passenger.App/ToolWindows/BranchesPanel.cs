@@ -183,7 +183,7 @@ public sealed class BranchesPanel : DockPanel
         ListFilter.Over(search, list);
         Children.Add(strip);
         Children.Add(top);
-        Children.Add(list);
+        Children.Add(new Panel { Children = { list, unread } });
         UpdateTools();
     }
 
@@ -448,7 +448,17 @@ public sealed class BranchesPanel : DockPanel
     /// <summary>Lists another folder's branches from now on, its session's working tree in place of the last's.</summary>
     public void Bind(VcsController next) => vcs = next;
 
-    /// <summary>Reads the branches again and shows them, the choice and what is open kept.</summary>
+    /// <summary>Why the branches could not be read, in their place while it has none read before to show.</summary>
+    private readonly EmptyState unread = new() { IsVisible = false };
+
+    /// <summary>The working tree whose branches it shows.</summary>
+    private string? shownOf;
+
+    /// <summary>What it says in the branches' place where Git could not read them; null while it shows them.</summary>
+    public string? Unread => unread.IsVisible ? unread.Text : null;
+
+    /// <summary>Reads the branches again and shows them, the choice and what is open kept. Where Git could not read them, those
+    /// of this working tree read before stay, why said in the status bar; with none, the panel says it in their place.</summary>
     public async Task LoadAsync()
     {
         int load = ++loads;
@@ -457,10 +467,21 @@ public sealed class BranchesPanel : DockPanel
         {
             read = await vcs.BranchTreeAsync();
         }
-        catch (GitUnreadException unread)
+        catch (GitUnreadException failed)
         {
-            // Those read before stay, and why they are not read again is said.
-            vcs.Refuse(unread.Why);
+            if (load != loads)
+            {
+                return;
+            }
+            if (shownOf is not null && shownOf == vcs.Repository?.Root)
+            {
+                vcs.Refuse(failed.Why);
+                return;
+            }
+            (Branches, Remotes, Worktrees, shownOf) = ([], [], [], null);
+            Show();
+            unread.Say(ToolWindowWords.GitCouldNotRead(failed.Why));
+            unread.IsVisible = true;
             return;
         }
         (IReadOnlyList<BranchInfo> branches, IReadOnlyList<string> remotes) = read;
@@ -473,6 +494,8 @@ public sealed class BranchesPanel : DockPanel
         Remotes = remotes;
         // A bare repository's own folder has no checkout to list.
         Worktrees = [.. worktrees.Where(w => !w.Bare)];
+        shownOf = vcs.Repository?.Root;
+        unread.IsVisible = false;
         Show();
     }
 
