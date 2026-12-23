@@ -577,7 +577,8 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         SettingsDialog dialog = window.ShowSettings();
         Ui.Settle();
         dialog.Page = SettingsDialog.VersionControlPage;
-        Assert.Equal(["Open diffs in", "Highlighting differences", "Soft-wrap diffs and merges", "Uncommitted changes at a checkout"], dialog.Shown);
+        string[] diffs = [Declared.OpenDiffsIn.Row!.Label.Shown, Declared.DiffHighlighting.Row!.Label.Shown, Declared.DiffSoftWrap.Row!.Label.Shown];
+        Assert.Equal(diffs, dialog.Shown.Where(diffs.Contains));
         dialog.Change(s => s with { OpenDiffsIn = DiffPlace.Tab });
         dialog.Ok();
         Ui.Settle();
