@@ -51,7 +51,7 @@ public sealed class SettingsStore : IDisposable
     /// sees opens on, read as a window keeping them reads them, on any thread: null with no folder named, or none kept there
     /// (no file, or one that did not read).</summary>
     internal static AppSettings? KeptWhereNamed() =>
-        StateStore.Named is { } folder ? new StateDocument<AppSettings>(Path.Combine(folder, StateStore.SettingsFile)).KeptNow() : null;
+        StateStore.Named is { } folder ? StateDocument<AppSettings>.KeptUnwritten(Path.Combine(folder, StateStore.SettingsFile)) : null;
 
     /// <summary>The logs' switches of the settings a process opens on, put in force before any window takes them, so what
     /// it begins ahead of its window (a language server, an agent's first calls) is traced from its start.</summary>

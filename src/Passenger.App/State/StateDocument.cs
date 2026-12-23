@@ -66,6 +66,10 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// <summary>Whether the folder the file is kept in the .passenger of is gone, null for a file kept elsewhere: a change
     /// then has nowhere to go and is let go.</summary>
     private readonly Func<bool>? gone;
+
+    /// <summary>Whether the file is read as <see cref="KeptUnwritten"/> reads it and never written, for a window keeping no
+    /// state: what it sets is held in memory alone.</summary>
+    private readonly bool unwritten;
     private readonly object writing;
     private readonly object gate = new();
     private T? value;
@@ -96,9 +100,12 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
 
     /// <summary>A document at a path; <paramref name="formerly"/> is the file an older build kept the same value in, read
     /// while this one does not exist yet and left where it is; <paramref name="paths"/>, how the file keeps paths;
-    /// <paramref name="gone"/>, whether its folder is gone, asked of <paramref name="paths"/> where they are given.</summary>
-    internal StateDocument(string path, string? formerly = null, KeptPaths? paths = null, Func<bool>? gone = null)
+    /// <paramref name="gone"/>, whether its folder is gone, asked of <paramref name="paths"/> where they are given;
+    /// <paramref name="unwritten"/>, to write nothing where it is.</summary>
+    internal StateDocument(string path, string? formerly = null, KeptPaths? paths = null, Func<bool>? gone = null, bool unwritten = false)
     {
+        this.unwritten = unwritten;
+        readOnly = unwritten;
         Path = path;
         this.formerly = formerly;
         this.paths = paths;
@@ -213,14 +220,14 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         lock (writing)
         {
-            if (readOnly || !File.Exists(Path))
+            if ((readOnly && !unwritten) || !File.Exists(Path))
             {
                 return false;
             }
             T read;
             try
             {
-                read = ReadHeld(Path, paths).Clamped();
+                read = ReadHeld(Path, paths, makesLock: !unwritten).Clamped();
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -348,6 +355,10 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// not written over this run.</summary>
     private T? Read(string file)
     {
+        if (unwritten)
+        {
+            return KeptUnwritten(file, file == Path ? paths : null);
+        }
         try
         {
             return file == Path ? ReadHeld(file, paths) : StateFile.Read<T>(file, Upgraded(File.ReadAllText(file), null).Document);

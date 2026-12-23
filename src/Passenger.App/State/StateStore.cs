@@ -62,7 +62,7 @@ public sealed class StateStore
         Trust = documents.Of<TrustState>("trust.json");
         Templates = documents.Of<Passenger.App.Templates.RecentTemplatesState>(TemplatesFile);
         NewSolution = documents.Of<Passenger.App.Templates.RepositoryChoices>(NewSolutionFile);
-        FirstTimeAnswers = documents.Of<Settings.FirstTimeAnswersState>("firstTimeAnswers.json");
+        FirstTimeAnswers = documents.Of<Settings.FirstTimeAnswersState>(ProjectState.FirstTimeAnswersFile);
         AgentOffers = documents.Of<Agents.AgentOffersState>("agentOffers.json");
         DatabaseLogins = documents.Of<Database.LoginServersState>("databaseLogins.json");
         // Before this process writes any: a change is written a moment after it is made, and only through this store.
@@ -469,6 +469,13 @@ public sealed class ProjectState
             ? StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(kept.Documents, WorkspaceFile), kept.Paths)
             : StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(FolderOf(root, folder), WorkspaceFile)))?.Build;
 
+    /// <summary>The first-time questions' answers the store at <paramref name="root"/> keeps for the repository whose top the
+    /// folder is, for a window keeping none of its state: read there with nothing written, what is set held in memory. On any
+    /// thread.</summary>
+    internal static StateDocument<Settings.FirstTimeAnswersState> AnswersUnwritten(string root, string folder) => PassengerFolder.KeptIn(root, folder) is { } kept
+        ? new(Path.Combine(kept.Documents, FirstTimeAnswersFile), paths: kept.Paths, unwritten: true)
+        : new(Path.Combine(FolderOf(root, folder), FirstTimeAnswersFile), unwritten: true);
+
     /// <summary>The file the store at <paramref name="root"/> keeps the folder's commits' state in (<see cref="Commit"/>), which
     /// a window keeping none of the folder's state reads the person's holds from, with how it writes its paths: in the
     /// folder's .passenger where a window on that store would read it there. On any thread, writing nothing.</summary>
@@ -585,14 +592,14 @@ public sealed class ProjectState
 
 /// <summary>The documents a store keeps in one folder, each made at its file there and written with the rest by
 /// <see cref="Flush"/>, in the order made.</summary>
-internal sealed class KeptDocuments(string folder, KeptPaths? paths = null)
+internal sealed class KeptDocuments(string folder, KeptPaths? paths = null, bool unwritten = false)
 {
     private readonly List<Action> flushes = [];
 
     /// <summary>The document kept in the folder's file of that name (once in <paramref name="formerly"/>).</summary>
     public StateDocument<T> Of<T>(string file, string? formerly = null) where T : class, IStateDocument<T>, new()
     {
-        StateDocument<T> made = new(Path.Combine(folder, file), formerly, paths);
+        StateDocument<T> made = new(Path.Combine(folder, file), formerly, paths, unwritten: unwritten);
         flushes.Add(made.Flush);
         return made;
     }

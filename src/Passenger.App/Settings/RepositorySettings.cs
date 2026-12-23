@@ -38,7 +38,7 @@ public sealed class RepositorySettings : IDisposable
         this.where = where;
         Writes = writes;
         File = Path.Join(Top, PassengerFolder.Name, FileName);
-        document = new StateDocument<RepositorySettingsState>(File, gone: () => where.Gone);
+        document = new StateDocument<RepositorySettingsState>(File, gone: () => where.Gone, unwritten: !writes);
         watched = new WatchedFile(File, "Repository settings", _ =>
         {
             UiThread.Post(ReadAgain);

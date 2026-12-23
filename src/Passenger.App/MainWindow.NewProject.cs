@@ -89,14 +89,14 @@ public partial class MainWindow
     /// keeping nothing; none in any other.</summary>
     private IReadOnlyList<string> RecentTemplates() => keepsWorkspace ? state!.Templates.Value.Newest()
         : Unseen && State.StateStore.Named is { } named
-        ? new State.StateDocument<RecentTemplatesState>(Path.Combine(named, State.StateStore.TemplatesFile)).KeptNow()?.Newest() ?? []
+        ? State.StateDocument<RecentTemplatesState>.KeptUnwritten(Path.Combine(named, State.StateStore.TemplatesFile))?.Newest() ?? []
         : [];
 
     /// <summary>What New Solution made for Git with the last solution, as <see cref="RecentTemplates"/> reads the recent
     /// templates; every file and the repository in a window that keeps none.</summary>
     private RepositoryChoices RepositoryKept() => keepsWorkspace ? state!.NewSolution.Value
         : Unseen && State.StateStore.Named is { } named
-        ? new State.StateDocument<RepositoryChoices>(Path.Combine(named, State.StateStore.NewSolutionFile)).KeptNow() ?? new RepositoryChoices()
+        ? State.StateDocument<RepositoryChoices>.KeptUnwritten(Path.Combine(named, State.StateStore.NewSolutionFile)) ?? new RepositoryChoices()
         : new RepositoryChoices();
 
     /// <summary>Keeps the template a dialog made something from among the recent ones, in the person's window.</summary>
