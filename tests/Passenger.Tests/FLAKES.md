@@ -30,6 +30,14 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-22
 
+- `HotReloadEditsTests`' `Hot_Reload_applies_each_kind_of_edit_as_the_runtime_allows_and_frames_part_way_finish_in_their_old_code`,
+  CI 51193032695 (Windows report shard 4), at 466e6dce2: "No test of the test host 3216 began or ended for 9 minutes",
+  ended by blame, 31 classes after it unreached. **A fault of the IDE**, no hang: each of its steps stops the program
+  before it, and each Stop took its whole limit, 87.5 s on that runner, as a debugged program with no Ctrl+C handler
+  never heard the key on Windows: the debugger's callback told the runtime it handles it. The same waits lengthened the
+  run's other Windows classes that stop such a program, whose shard 2 ran out of its 60 minutes with five classes left
+  (6c23671b8, #3467). On the Windows VM each Stop took 87.7 s before it and 0.1 to 0.3 s after.
+
 - `VimTests`' `Vim_mode_leaves_the_text_cursor_registers_and_visual_stretch_vim_leaves_after_the_same_keys`, CI
   51071533273 (Linux report shard 5), at c7fa6e4cb: "keys V}jxJ. on "wo\noo\n|oo\n", the cursor: Vim's at (1, 2),
   Passenger's at (1, 1)", at the seed 1825595580. **A fault of the IDE**: . after a visual delete or shift that took
