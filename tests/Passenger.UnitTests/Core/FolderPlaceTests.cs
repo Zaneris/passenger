@@ -27,10 +27,11 @@ public sealed class FolderPlaceTests : IDisposable
     {
         string folder = Made("shop");
         FolderPlace place = FolderPlace.Of(folder);
+        FolderIdentity went = FolderIdentity.Of(folder)!.Value;
         Directory.Delete(folder);
-        Made("shop2");
+        MadeAfter(went, "shop2");
         Assert.Null(place.Renamed());
-        Made("shop");
+        MadeAfter(went, "shop");
         Assert.Null(place.Renamed());
 
         FolderPlace moved = FolderPlace.Of(Made("till"));
@@ -50,6 +51,17 @@ public sealed class FolderPlaceTests : IDisposable
         Directory.Move(top, now);
         Assert.Equal(Path.Combine(now, "src"), place.AmongTops(top, [other, now]));
         Assert.Null(place.AmongTops(top, [other]));
+    }
+
+    /// <summary>A folder made in place of one that went, made again while it is that one in all a disk tells: Linux gives the
+    /// inode let go of to the next folder, and one made within the same tick of its clock has the same time too.</summary>
+    private void MadeAfter(FolderIdentity went, string relative)
+    {
+        while (FolderIdentity.Of(Made(relative)) == went)
+        {
+            Assert.True(!OperatingSystem.IsLinux() || went.Made != 0, "The disk tells no folder's time, so one made in another's place can't be told from it");
+            Directory.Delete(Path.Combine(root, relative));
+        }
     }
 
     private string Made(string relative) => Directory.CreateDirectory(Path.Combine(root, relative)).FullName;

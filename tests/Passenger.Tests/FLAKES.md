@@ -30,6 +30,12 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-23
 
+- **Test's own**:
+  `FolderPlaceTests.One_deleted_or_moved_to_another_folder_is_not_found_though_another_was_made_beside_it` (0.6.0's
+  Linux gate, CI 51353761857), "Expected: null, Actual: …/shop2": the folder made after one was deleted was taken for
+  it. Linux gives a deleted folder's inode to the next one made, and a folder's time moves only with the kernel's
+  clock tick, so two made within one tick are one in all the disk tells. The test makes the folder again until it
+  differs. In the Ubuntu VM it failed 25 of 25 before and passed 12 of 12 after.
 - `StopTests`' `Stop_lets_a_program_debugged_shut_down_and_ends_one_that_does_not`, step 4, CI 51235641663 (Windows
   report shard 4), at 111d4750e: "The program did not end by being asked: Ended". **A race in the IDE**: Ctrl+Break's
   own event from the runtime held the program by the time the debugger let it run on, which let it go in the event's
