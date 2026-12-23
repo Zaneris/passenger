@@ -410,7 +410,7 @@ pointer's "never" is a rule.
 - `Passenger.UpdateHandlers`; `Passenger.Inspector` (+`.Wpf`, `.Maui`; `Protocol.cs` in every end; a MAUI app read only
   through `IVisualTreeElement`, `AndroidViews`, `AppleViews`); `Passenger.WpfPreview`, `Passenger.MauiPreview` (their
   wire Core's `PreviewWire`; a previewer's or designer's process spoken to only through `PreviewerProcess`,
-  DesignRulesTests; a design's edit worked out only by `DesignChanges`; a MAUI page's preview draws the views it includes
+  DesignRulesTests; a MAUI page's preview draws the views it includes
   from their text only where edited since the build, `MauiPreviewView.Edited`, redrawn as one is edited, `XamlService.Edited`); `Passenger.TestFrames`; `Passenger.Analyzers`
   (`Rules.cs`; a rule goes on only where nothing it flags is left); `tools/`.
 - `Passenger.Terminal` (Porta.Pty): Find through `FindBar.Attach(TerminalView)`, matches drawn only through `FindMarks`
@@ -900,7 +900,7 @@ resource the code shows, never an English literal; a wording change never touche
 ended by the first failure or skip; a step dispatching into the headless session deadlocks in an [AvaloniaFact] flow) or
 a table as a row (`Cases`). Differential tests hold a port to the program it follows over seeded random inputs:
 `VimTests`, `GitDifferentialTests`, `GodotDifferentialTests`, `MauiExpressionsDifferentialTests`, `MSBuildItemsTests`,
-`StepMatcherReqnrollTests`, `StepConversionsTests`, `WinFormsDesignEditsTests` and `DesignChangesTests`.
+`StepMatcherReqnrollTests`, `StepConversionsTests` and `WinFormsDesignEditsTests`.
 
 **The gate** (`[Gate]`, and every unit test) blocks CI and a release: a test enters it only with a clean record on CI on
 all three systems, no measured time or allocation bound and no container, real-Aspire or Node.js need, guarding a core
