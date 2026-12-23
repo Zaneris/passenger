@@ -117,7 +117,7 @@ public partial class MainWindow
         // What the editors show is on disk before the merge reads and writes it.
         if (await Editors.SaveAllLandedAsync(null, CancellationToken.None) is { } unsaved)
         {
-            status.Text = unsaved;
+            NotMerged(unsaved);
             return false;
         }
         MergeTexts? read;
@@ -127,7 +127,7 @@ public partial class MainWindow
         }
         catch (GitUnreadException unread)
         {
-            Refuse(VcsWords.MergeSideUnread(Path.GetFileName(path), unread.Why));
+            NotMerged(VcsWords.MergeSideUnread(Path.GetFileName(path), unread.Why));
             return false;
         }
         if (read is not { } texts)
@@ -148,6 +148,17 @@ public partial class MainWindow
         Window owner = over is { IsVisible: true } ? over : this;
         await window.ShowDialog<bool?>(owner);
         return window.Resolved;
+
+        void NotMerged(Words why)
+        {
+            if (over is ConflictsDialog { IsVisible: true } dialog)
+            {
+                dialog.Say(why);
+                status.Text = why;
+                return;
+            }
+            Refuse(why);
+        }
     }
 
     /// <summary>The Conflicts dialog with a file one side lacks (or a binary one) chosen, and the status bar saying how
@@ -164,6 +175,7 @@ public partial class MainWindow
         if (ShowConflicts() is { } dialog)
         {
             dialog.Chosen = [.. dialog.Rows.Where(r => r.Conflict.Path == conflict.Path)];
+            dialog.Say(why);
         }
         status.Text = why;
     }

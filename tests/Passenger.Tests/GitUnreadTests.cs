@@ -189,7 +189,18 @@ public sealed class GitUnreadTests : IDisposable
         Assert.True(opened is null, $"The merge opened with the side git could not read holding \"{right}\", which Accept would write");
         Assert.False(Ui.Await(merging, "the merge not opened"));
 
+        // Pressed in the Conflicts dialog, which stands over the status bar, it is refused there.
+        ConflictsDialog dialog = window.ShowConflicts()!;
+        Ui.Settle();
+        Ui.Await(dialog.MergeAsync(), "Merge… in the dialog");
+        Assert.True(dialog.Problem.Length > 0 && dialog.Problem == window.Status, $"Merge… of a side git could not read did nothing the Conflicts dialog told: \"{dialog.Problem}\", the status bar \"{window.Status}\"");
+
         File.Move(stored + "-aside", stored);
+        merging = window.MergeAsync(window.Vcs.Conflicts[0].Path, dialog);
+        Ui.Landed(() => dialog.OwnedWindows.OfType<MergeWindow>().Any(), "the merge over the dialog once the side reads again");
+        dialog.OwnedWindows.OfType<MergeWindow>().Single().Close();
+        Assert.False(Ui.Await(merging, "the merge over the dialog closed"));
+        dialog.Close();
         merging = window.MergeAsync(window.Vcs.Conflicts[0].Path);
         Ui.Landed(() => window.OwnedWindows.OfType<MergeWindow>().Any(), "the merge once the side reads again");
         MergeWindow whole = window.OwnedWindows.OfType<MergeWindow>().Single();
