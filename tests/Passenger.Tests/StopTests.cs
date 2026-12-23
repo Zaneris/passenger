@@ -28,6 +28,8 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
     private const string Host = "Host";
     private const string Deaf = "Deaf";
     private const string InTerminal = "Host in the terminal";
+    private const string Plain = "Plain";
+    private const string PlainInTerminal = "Plain in the terminal";
 
     /// <summary>The program's own exit code once its host has stopped.</summary>
     private const int Own = 3;
@@ -63,6 +65,11 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
             Flow.Step("a host debugged stops its services as it is stopped", () => A_debugged_host_shuts_down(window, paused: false, Host));
             Flow.Step("a host held at a breakpoint goes on from it and stops at no other", () => A_debugged_host_shuts_down(window, paused: true, Host));
             Flow.Step("a host debugged in the terminal goes on from its breakpoint and shuts down there", () => A_debugged_host_shuts_down(window, paused: true, InTerminal));
+            Flow.Step("a debugged program with no handler of its own ends as it is asked", () => Cases.All(
+                ("running", () => A_debugged_program_that_handles_nothing_ends_as_asked(window, paused: false, Plain)),
+                ("held at a breakpoint", () => A_debugged_program_that_handles_nothing_ends_as_asked(window, paused: true, Plain)),
+                ("in the terminal", () => A_debugged_program_that_handles_nothing_ends_as_asked(window, paused: false, PlainInTerminal)),
+                ("by the person's own Ctrl+C in the terminal", () => The_persons_own_key_ends_a_debugged_program(window))));
             Flow.Step("a debugged program that passes over the first Stop is ended by a second", () => A_second_Stop_ends_a_debugged_program(window));
             Flow.Step("a debug restart asked for again while the program shuts down ends it at once and starts it once", () => A_debug_restart_asked_for_again_waits_no_longer(window));
             Flow.Step("a Stop as a debug restart waits for the program ends it and starts nothing", () => A_Stop_during_a_debug_restart_starts_nothing(window));
@@ -84,6 +91,8 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
             new RunConfiguration { Name = Host, Project = project },
             new RunConfiguration { Name = Deaf, Project = project, Arguments = "deaf" },
             new RunConfiguration { Name = InTerminal, Project = project, Console = ConsoleKind.Terminal },
+            new RunConfiguration { Name = Plain, Project = project, Arguments = "idle" },
+            new RunConfiguration { Name = PlainInTerminal, Project = project, Arguments = "idle", Console = ConsoleKind.Terminal },
         ], Host);
         return window;
     }
@@ -362,6 +371,48 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
         }
     }
 
+    /// <summary>A program with no handler of Ctrl+C ends by what it is asked with, never by Stop's limit.</summary>
+    private void A_debugged_program_that_handles_nothing_ends_as_asked(MainWindow window, bool paused, string configuration)
+    {
+        int line = orders.LineOf(Orders.Idled);
+        if (paused)
+        {
+            window.Debugger.Breakpoints.Toggle(orders.Program, line);
+        }
+        try
+        {
+            DebugSession session = DebugUntilUp(window, configuration);
+            if (paused)
+            {
+                Ui.WaitFor(() => session.State == DebugState.Paused, "the program to be held at the breakpoint", TimeSpan.FromMinutes(1));
+            }
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => session.State == DebugState.Ended, () => $"the program to end; it is {session.State}:\n{Debugged(window, session)}", TimeSpan.FromMinutes(1));
+            Assert.True(session.Stopped == StopWay.Asked, $"The program did not end by being asked: {session.Stopped}\n{Debugged(window, session)}");
+        }
+        finally
+        {
+            if (paused)
+            {
+                window.Debugger.Breakpoints.Toggle(orders.Program, line);
+            }
+        }
+    }
+
+    /// <summary>Ctrl+C typed to a debugged program in the terminal, with no Stop, ends it as it would with no debugger.</summary>
+    private void The_persons_own_key_ends_a_debugged_program(MainWindow window)
+    {
+        DebugSession session = DebugUntilUp(window, PlainInTerminal);
+        if (!window.TerminalPanel.View.IsFocused)
+        {
+            Ui.Run(window, AppActions.ShowTerminal);
+        }
+        Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the program");
+        Ui.Press(window, "control C");
+        Ui.WaitFor(() => session.State == DebugState.Ended, () => $"the program to end by the key; it is {session.State}:\n{Debugged(window, session)}", TimeSpan.FromMinutes(1));
+        Assert.Null(session.Stopped);
+    }
+
     private void A_second_Stop_ends_a_debugged_program(MainWindow window)
     {
         DebugSession session = DebugDeaf(window);
@@ -382,11 +433,13 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
         Assert.Contains(AtLimit, Debugged(window, session), StringComparison.Ordinal);
     }
 
-    private static DebugSession DebugDeaf(MainWindow window)
+    private static DebugSession DebugDeaf(MainWindow window) => DebugUntilUp(window, Deaf);
+
+    private static DebugSession DebugUntilUp(MainWindow window, string configuration)
     {
-        Assert.True(window.SelectConfiguration(Deaf));
+        Assert.True(window.SelectConfiguration(configuration));
         Ui.Launched(window, window.DebugAsync(), "the program to start under the debugger", TimeSpan.FromMinutes(3));
-        DebugSession session = window.Debugger.SessionNamed(Deaf) ?? throw new Xunit.Sdk.XunitException($"Debug did not start the program: {Ui.Said(window)}");
+        DebugSession session = window.Debugger.SessionNamed(configuration) ?? throw new Xunit.Sdk.XunitException($"Debug did not start the program: {Ui.Said(window)}");
         Ui.WaitFor(() => Debugged(window, session).Contains(Orders.Up, StringComparison.Ordinal), "the program to be up", TimeSpan.FromMinutes(1));
         return session;
     }
@@ -451,6 +504,7 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
         public const string SettledLine = "orders settled";
         public const string Disposed = "orders connection closed";
         public const string Beat = "beats++;";
+        public const string Idled = "idled++;";
         public const string Stopping = "await Task.Delay(300, CancellationToken.None);";
 
         public Orders()
@@ -465,7 +519,11 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
                 if (args is ["idle"])
                 {
                     Console.WriteLine("{{Up}}");
-                    Thread.Sleep(Timeout.Infinite);
+                    for (int idled = 0; ;)
+                    {
+                        {{Idled}}
+                        Thread.Sleep(50);
+                    }
                 }
                 if (args is ["deaf"])
                 {
