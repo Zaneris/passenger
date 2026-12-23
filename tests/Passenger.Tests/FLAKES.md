@@ -30,6 +30,37 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-23
 
+- `FSharpTests`' `An_FSharp_solution_is_coloured_and_served_by_FsAutoComplete_once_its_folder_is_trusted`, CI
+  51353761857 (Linux report shard 3, Windows report shard 1), at d9806fc25: no test began or ended for 9 minutes, and
+  the run was ended as hung, 12 classes of it on Linux unreached. **A fault in the IDE**: F#'s server answers an edit
+  within 100 ms and Passenger took no answer sooner than 200 ms after the text, so each edit was held for its whole
+  limit, 90 s there, and the test's edits in turn outlasted the run's. No window waited on it; an agent's
+  `diagnostics` did, 30 s after every edit. It failed on both VMs before (272c7658c, which mends more its new steps
+  found: a key typed as the file was saved lost at the server, and a file closed and opened again left unmarked).
+- `NewServiceSetupTests`' `Undo_of_New_Project_takes_its_creation_back_whole_or_refuses_saying_why`, step 3, and
+  `TemplateFamiliesTests`' `New_Solution_lists_every_template_family_and_makes_the_kind_of_project_chosen`, step 3,
+  the same run on Linux and Windows: "Not found: --test-runner Microsoft.Testing.Platform", and "shows no list for
+  Test runner". **The test**: it chose and read a template's choices as plain text, and they are given words since
+  08aceae8e. Both failed on the Windows VM before (c51de2755).
+- `FolderWatchTests`' `Changes_the_watcher_lost_are_found_and_linuxs_watches_stay_within_their_limit`, step 10, the
+  same run (Windows report shard 4): "Two hundred folders apart took 200 of the system's watches through the shared
+  watchers over C:\Program Files\dotnet, …\Temp". **A fault in the IDE**: the folders had one watcher, but that of a
+  folder above them, read with everything below it for what is watched in that folder alone, as any watched file has
+  been since 0.6.0. On the Windows VM it failed so too, the watcher over the run's folder (9e0682df3).
+- `VimTests`' `Vim_mode_leaves_the_text_cursor_registers_and_visual_stretch_vim_leaves_after_the_same_keys`, seed
+  1782939988, the same run (Linux report shard 6): `:><CR>-Y` on "end -5" left the caret at column 6, Vim's at 5. **A
+  fault in the IDE**: `:>` keeps Y on the first non-blank, which a command that can't act took back. A run of the mend
+  found another (seed 1897989097): `.` after `V2<C-a>` added one, not two (both 4d301a8d0).
+- `McpWorktreesTests`'
+  `Beside_a_person_a_worktree_is_answered_about_unseen_only_while_the_agent_is_let_in_and_the_repository_trusted`, the
+  same run (Linux report shard 3): "Collection was not empty: [39673]". **The test**, by inference: it waited until
+  what answered had ended, then counted what Linux still lists, which one that has ended is until its last thread has
+  gone (a child so ended was counted on the Ubuntu VM). Not met again in 12 runs there under load (8f7c5dd76).
+- `AspireOrchestrationTests`' `New_solutions_with_Aspire_and_solution_filters_track_orchestration_projects`, step 1,
+  the same run (Windows report shard 5): "The IDE was not quiet within 225 s", a build under way. **Outside the
+  code**: the stacks it took show `dotnet build` itself standing still, SDK 11.0.101's two MSBuild nodes each in a
+  write to the pipe of the build that started them, which read nothing, and no task or compiler at work. It passed on
+  the Windows VM.
 - **Test's own**:
   `FolderPlaceTests.One_deleted_or_moved_to_another_folder_is_not_found_though_another_was_made_beside_it` (0.6.0's
   Linux gate, CI 51353761857), "Expected: null, Actual: …/shop2": the folder made after one was deleted was taken for
