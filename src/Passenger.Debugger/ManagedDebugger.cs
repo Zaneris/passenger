@@ -912,6 +912,12 @@ public partial class ManagedDebugger
         {
             return;
         }
+        if (_runsToItsEnd && result is Cor.E_ACCESSDENIED)
+        {
+            // Windows refuses it of a program already ending, which goes on ending held or not.
+            _logger?.Invoke("Not let go: the program is ending");
+            return;
+        }
         Marshal.ThrowExceptionForHR(result);
         _continued++;
     }
