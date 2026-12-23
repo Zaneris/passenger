@@ -181,9 +181,8 @@ public sealed partial class Vim
                 {
                     return new VimResult(true, Edits: [OnFirstNonBlank(text, shift, end)]);
                 }
-                // Lines with nothing to shift (empty ones) take the caret to the last's first non-blank all the same, the column j and k aim at set afresh.
-                wantedFor = null;
-                return new VimResult(true, SelectionSet.Single(VimMotions.FirstNonBlank(text, end, breakEnds)));
+                // Lines with nothing to shift take the caret to the last all the same, in the column it had.
+                return new VimResult(true, SelectionSet.Single(KeptColumn(text, end, exAim.Value, view.Indent.TabWidth)));
             case "normal":
                 // One line named is the one line run on, a closed fold's or not; two take a fold at either end whole.
                 int one = range is { } alone ? Math.Clamp(alone.Last, 0, last) : caretLine;
