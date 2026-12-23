@@ -40,6 +40,9 @@ public sealed partial class SuspendedLaunch : IDisposable
     /// any who held one before it was reaped (<c>PIDFD_INFO_EXIT</c>); -1 where there is none.</summary>
     private int exitHandle = -1;
 
+    /// <summary>On macOS and Linux, the ends of the program's output and errors read here; none on Windows.</summary>
+    private int[] read = [];
+
     private SuspendedLaunch(int processId, nint resumeHandle, Process? process, Stream input, Stream output, Stream error)
     {
         ProcessId = processId;
@@ -157,6 +160,7 @@ public sealed partial class SuspendedLaunch : IDisposable
                 // Watched while it is held before its first instruction, so its exit cannot come first.
                 exitQueue = OperatingSystem.IsMacOS() ? WatchExit(processId) : -1,
                 exitHandle = OperatingSystem.IsLinux() ? OpenProcess(processId) : -1,
+                read = [parentOut, parentErr],
             };
         }
         catch
@@ -402,6 +406,17 @@ public sealed partial class SuspendedLaunch : IDisposable
         {
             Libc.Close(exitHandle);
             exitHandle = -1;
+        }
+    }
+
+    /// <summary>Has the output of a program that has ended read on, into nothing, once this process has gone, as what the
+    /// program left running may write to it still: a pipe no one reads would end that with its next write. Nothing on
+    /// Windows, where such a write only fails.</summary>
+    public void LeaveOutput()
+    {
+        foreach (int each in read)
+        {
+            ChildProcesses.ReadByCat(each);
         }
     }
 

@@ -45,6 +45,9 @@ internal sealed class ChildText : TextReader, IValueTaskSource<int>
     private CancellationToken cancel;
     private ManualResetValueTaskSourceCore<int> answer;
 
+    /// <summary>The descriptor of the pipe it reads, on macOS and Linux; null once the text has ended.</summary>
+    internal nint? Descriptor => !ended && stream is ChildPipe pipe ? pipe.Descriptor : null;
+
     public ChildText(Stream stream, Encoding encoding)
     {
         this.stream = stream;

@@ -178,8 +178,9 @@ public sealed class DebugSession
     public static string AdapterPath => Path.Combine(AppContext.BaseDirectory, "debugger", "Passenger.DebugAdapter.dll");
 
     /// <summary>How the adapter starts: beside the app (in the debugger's 32-bit host for a 32-bit program, in
-    /// <paramref name="x86Host"/>), or where the program is (a container's, over docker exec).</summary>
-    private static ProcessStartInfo AdapterStart(AdapterPlace? place, bool elsewhere, string? x86Host)
+    /// <paramref name="x86Host"/>), or where the program is (a container's, over docker exec). The program of the plan it
+    /// <paramref name="launches"/> on this machine is its child, and leaves what it started as one run does.</summary>
+    private static ProcessStartInfo AdapterStart(AdapterPlace? place, bool elsewhere, string? x86Host, Run.LaunchPlan? launches)
     {
         ProcessStartInfo start;
         if (place is not null)
@@ -210,7 +211,7 @@ public sealed class DebugSession
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
-        return start;
+        return launches?.Leaving(start) ?? start;
     }
 
     private DebugSession(AdapterEnd adapter, BreakpointStore breakpoints, BuiltLines lines, Action<Words> log, Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns,
@@ -482,6 +483,9 @@ public sealed class DebugSession
     /// where its plan takes that (<see cref="Run.LaunchPlan.TakesAsking"/>).</summary>
     private bool asks;
 
+    /// <summary>Whether the program is the adapter's child here and leaves what it started running as it ends by itself.</summary>
+    private bool leaves;
+
     /// <summary>Stop of the program, once pressed; null before.</summary>
     private Run.ProgramStop? stop;
 
@@ -567,7 +571,8 @@ public sealed class DebugSession
         Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true,
         IReadOnlyList<string>? symbolServers = null, DapFirstCall? firstCall = null)
     {
-        return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && plan.RunsAsX86, x86Host), plan.Built ?? plan.Program, DapCommands.Launch, Told(new LaunchArguments
+        bool leaves = place is null && !elsewhere && runInTerminal is null && plan.LeavesItsOwn;
+        return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && plan.RunsAsX86, x86Host, leaves ? plan : null), plan.Built ?? plan.Program, DapCommands.Launch, Told(new LaunchArguments
         {
             Program = place?.ToProgram(plan.Program) ?? plan.Program,
             Args = plan.Arguments,
@@ -578,7 +583,7 @@ public sealed class DebugSession
             Unseen = plan.OnOwnDesktop ? true : null,
             FirstCall = firstCall,
         }, justMyCode, symbolServers, hotReload, own), breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place,
-            profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment), asks: plan.TakesAsking && !elsewhere && place is null);
+            profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment), asks: plan.TakesAsking && !elsewhere && place is null, leaves: leaves);
     }
 
     /// <summary>Starts the adapter (a 32-bit program's in the 32-bit host in <paramref name="x86Host"/>) and attaches it to a
@@ -655,9 +660,9 @@ public sealed class DebugSession
 
     /// <summary>Passenger's own adapter, started beside the app or where the program is (<see cref="AdapterStart"/>), forked
     /// off the window's thread; for a 32-bit program (<paramref name="x86"/>) in the 32-bit host its caller had ready.</summary>
-    private static Func<Task<AdapterEnd>> OwnAdapter(AdapterPlace? place, bool elsewhere, bool x86, string? x86Host) =>
+    private static Func<Task<AdapterEnd>> OwnAdapter(AdapterPlace? place, bool elsewhere, bool x86, string? x86Host, Run.LaunchPlan? launches = null) =>
         async () => new ProcessEnd(await ChildProcesses.StartAsync(AdapterStart(place, elsewhere,
-            x86 ? x86Host ?? throw new UnreachableException($"{X86DebuggerSource.Named.English} was not made ready for a 32-bit program") : null)));
+            x86 ? x86Host ?? throw new UnreachableException($"{X86DebuggerSource.Named.English} was not made ready for a 32-bit program") : null, launches)));
 
     /// <summary>Opens the session: the adapter told what to start, the breakpoints sent (a quiet session's none, and no
     /// exception to stop at), then configurationDone, whose answer waits for the program's runtime however long it takes. A
@@ -665,7 +670,7 @@ public sealed class DebugSession
     private static async Task<DebugSession> StartAsync(Func<Task<AdapterEnd>> start, Words program, string request, object arguments, BreakpointStore breakpoints, BuiltLines lines,
         Action<Words> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal, Func<string, int, string?, int?, int?>? columns,
         Action<DebugSession>? starting, bool elsewhere, AdapterPlace? place, bool quiet = false, DebugEngine engine = DebugEngine.Managed, bool heldForDebugger = false, RecorderRegion? recorder = null,
-        bool profilesItself = false, bool functionsWorker = false, bool asks = false)
+        bool profilesItself = false, bool functionsWorker = false, bool asks = false, bool leaves = false)
     {
         UiThread.Check();
         // A Stop meanwhile finds the tab still opening, which its session closes.
@@ -689,6 +694,7 @@ public sealed class DebugSession
             FunctionsWorker = functionsWorker,
             recorder = recorder,
             asks = asks,
+            leaves = leaves,
         };
         session.JustMyCode = session.justMyCodeSent = arguments is LaunchArguments { JustMyCode: false } or AttachArguments { JustMyCode: false } ? false : true;
         IdeLog.Write(IdeLog.Debugger, $"[{session.connection.Name}] {request} {program.English}");
@@ -946,9 +952,20 @@ public sealed class DebugSession
         {
             Ended(ExitCode);
         }
-        endAsked = true;
+        // Ended by itself, its end told as Stop's is, it leaves what it started; first, so an adapter killed as it hangs spares it.
+        endAsked = EndedAsAsked || !leaves;
+        IReadOnlyList<LeftProgram> left = endAsked ? [] : await LeaveStartedAsync(adapterRuns: true);
         await EndProcessesAsync(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(3));
         EndStarted();
+        if (!endAsked)
+        {
+            // Now the adapter has gone, nothing holds them.
+            await LeaveStartedAsync(adapterRuns: false);
+            if (left.Count > 0)
+            {
+                say(Run.ProcessRunner.LeftRunning(left));
+            }
+        }
         if (Terminal is { } terminal)
         {
             if (stopping && !OperatingSystem.IsWindows())
@@ -959,6 +976,9 @@ public sealed class DebugSession
         }
         End(ExitCode);
     }
+
+    /// <summary>What the program left running as it ended by itself is the person's from now on (<see cref="ChildProcesses.Leave"/>).</summary>
+    private Task<IReadOnlyList<LeftProgram>> LeaveStartedAsync(bool adapterRuns) => BackgroundWork.Run(() => ChildProcesses.Leave(adapter.Id, adapterRuns));
 
     /// <summary>The program has gone, heard other than from the adapter (a Godot game's connection, then its process, ended):
     /// the adapter says its debugging ended itself once the last of the program's output is read; one that has not within
@@ -975,7 +995,7 @@ public sealed class DebugSession
         IdeErrors.Observe(GoneAsync());
     }
 
-    /// <summary>How long the adapter is waited for to say its debugging ended once its program has gone: past the 10 s its
+    /// <summary>How long the adapter is waited for to say its debugging ended once its program has gone: past the 3 s its
     /// engine gives the program's last output.</summary>
     public static TimeSpan AdapterSilence => Waits.Of(TimeSpan.FromSeconds(15));
 
@@ -1227,7 +1247,7 @@ public sealed class DebugSession
     /// <summary>Once Stop or a start in the session's place asked the debugger to end the program, ends what the program
     /// started, which the debugger's end of the program alone leaves running (a dev server holding the port the next start
     /// needs), as a run's Stop ends all a program started: on Windows the tree under the program, whose held handle keeps
-    /// the id its children name; elsewhere what is left of the adapter's process group, which holds them.</summary>
+    /// the id its children name; and what is left of the adapter's own family, which holds them.</summary>
     private void EndStarted(Process? program = null)
     {
         if (!endAsked)
@@ -1241,7 +1261,7 @@ public sealed class DebugSession
                 ChildProcesses.Kill(ended);
             }
         }
-        else if (adapter.Id > 0)
+        if (adapter.Id > 0)
         {
             ChildProcesses.KillLeft(adapter.Id);
         }

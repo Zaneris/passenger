@@ -232,6 +232,16 @@ public sealed partial record LaunchPlan
     /// (<see cref="OnOwnDesktop"/>), which Stop asks to end where it takes that (<see cref="TakesAsking"/>).</summary>
     public System.Diagnostics.ProcessStartInfo Start() => Asked(Placed(Passenger.Core.ChildProcesses.Command(Program, Arguments, WorkingDirectory)));
 
+    /// <summary>Whether its program is one of the person's that this machine runs as a child, and so leaves what it started
+    /// running as it ends by itself (<see cref="Passenger.Core.ChildProcesses.ThePersons"/>): none that tests run in, a device
+    /// runs or the system starts for Passenger.</summary>
+    public bool LeavesItsOwn => !Tests && Device is null && MacCatalyst is null && Package is null;
+
+    /// <summary>A start of the plan's program, or of what runs it, made one that leaves what the program started
+    /// (<see cref="LeavesItsOwn"/>), but for what the builds of one that <paramref name="builds"/> it leave.</summary>
+    public System.Diagnostics.ProcessStartInfo Leaving(System.Diagnostics.ProcessStartInfo start, bool builds = false) =>
+        LeavesItsOwn ? Passenger.Core.ChildProcesses.ThePersons(start, Unseen, builds) : start;
+
     /// <summary>Whether it runs tests, whose run's own Stop ends their program.</summary>
     public bool Tests { get; init; }
 
@@ -239,9 +249,10 @@ public sealed partial record LaunchPlan
     /// machine but a game engine's, which has a way out of its own, an app the system starts for Passenger, and tests'.</summary>
     public bool TakesAsking => !Tests && Godot is null && Unity is null && Device is null && MacCatalyst is null && Package is null;
 
-    /// <summary>A start of the plan's program made one Stop asks to end, where it takes that (<see cref="TakesAsking"/>).</summary>
+    /// <summary>A start of the plan's program made one Stop asks to end, where it takes that (<see cref="TakesAsking"/>), and
+    /// one that leaves what it started (<see cref="Leaving"/>).</summary>
     public System.Diagnostics.ProcessStartInfo Asked(System.Diagnostics.ProcessStartInfo start) =>
-        TakesAsking ? Passenger.Core.ChildProcesses.TakesAsking(start) : start;
+        Leaving(TakesAsking ? Passenger.Core.ChildProcesses.TakesAsking(start) : start);
 
     /// <summary>A start of the plan's program (its own, or what runs it, as dotnet watch) on a desktop of its own where the
     /// plan says so (<see cref="OnOwnDesktop"/>), else as it was.</summary>

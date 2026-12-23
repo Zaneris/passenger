@@ -364,9 +364,11 @@ public sealed class ProfilerCommands
             {
                 Called = launched.Godot is not null || launched.ByAppHost ? launched.ProgramName : null,
                 OwnDesktop = launched.OnOwnDesktop ? launched.OwnDesktopWhy : null,
+                Leaving = start => launched.Leaving(start),
             };
             if (!inTerminal)
             {
+                IdeErrors.Observe(profiled.Runner.LetGoOfLeft());
                 run.Clear();
                 foreach (Words note in plan!.Notes)
                 {
@@ -377,6 +379,9 @@ public sealed class ProfilerCommands
             // What the program says it needs is heard from the Run console it writes to; one in the terminal needs nothing more.
             builds.HearProfiled(inTerminal ? null : run, chosen.Name);
             ConsoleSink console = run.Sink;
+            // Its output, which what it leaves running may go on writing to the console past its end.
+            List<TextReader> streams = [];
+            CancellationTokenSource letGo = new();
             ProfilingSession running;
             TerminalRun? tab = null;
             // Kill is there while the program starts; the folder's end ends it too.
@@ -386,7 +391,14 @@ public sealed class ProfilerCommands
             // Held until the program has reached the profiler (or never will), not while it runs: that is the person's.
             using (BackgroundWork.Scope())
             {
-                ProgramPump pump = (reader, error, lines) => console.PumpAsync(reader, error ? ConsoleStream.Error : ConsoleStream.Output, lines: lines);
+                ProgramPump pump = (reader, error, lines) =>
+                {
+                    lock (streams)
+                    {
+                        streams.Add(reader);
+                    }
+                    return console.PumpAsync(reader, error ? ConsoleStream.Error : ConsoleStream.Output, letGo.Token, lines);
+                };
                 // A game of GDScript alone runs no .NET code to sample: Godot's own profiler's frames are the whole run.
                 (tab, running) = inTerminal ? await StartInTerminalAsync(chosen.Name, launched, target, stop.Token)
                     : (null, launched.ScriptsAlone ? await ProfilingSession.StartFramesAsync(target, SnapshotFolder, pump)
@@ -399,7 +411,16 @@ public sealed class ProfilerCommands
             }
             profiled.Profiling = running;
             TaskCompletionSource landed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            ProfiledProgram program = new(running, chosen.Name, target.Name, landed.Task) { Terminal = tab };
+            ProfiledProgram program = new(running, chosen.Name, target.Name, landed.Task)
+            {
+                Terminal = tab,
+                DropOutput = async () =>
+                {
+                    letGo.Cancel();
+                    await running.Reading.Ended();
+                    ChildProcesses.DropOutput(streams);
+                },
+            };
             profiled.Profiled = program;
             ConsoleInput? input = running.Input is { } writer ? ProgramInput.Of(writer) : null;
             // Only its end puts the run away, however that comes: a snapshot leaves the program running.
@@ -629,6 +650,10 @@ public sealed class ProfilerCommands
                 run.Input = null;
             }
             run.Flush();
+            if (program.Terminal is null && !profiled.IsEnded)
+            {
+                IdeErrors.Observe(LeaveStartedAsync(profiled, program, run));
+            }
             if (profiled.Profiled == program)
             {
                 profiled.Profiled = null;
@@ -648,6 +673,22 @@ public sealed class ProfilerCommands
         finally
         {
             landed.TrySetResult();
+        }
+    }
+
+    /// <summary>What a profiled program left running as it ended by itself is the person's from now on, as a program Run
+    /// started leaves it: named in the console, its output shown there until the next start.</summary>
+    private static async Task LeaveStartedAsync(ProjectSession profiled, ProfiledProgram program, OutputView console)
+    {
+        bool held = !program.Run.Killed && !program.Run.Reading.IsCompleted;
+        IReadOnlyList<LeftProgram> left = await program.Run.LeaveStartedAsync();
+        if (left.Count > 0)
+        {
+            console.Say(ProcessRunner.LeftRunning(left));
+        }
+        if (held)
+        {
+            profiled.Runner.ShowsLeft(program.DropOutput);
         }
     }
 
@@ -1405,6 +1446,9 @@ public sealed record ProfiledProgram(ProfilingSession Run, string Name, string F
     /// <summary>The tab of the Terminal window it runs in, for a configuration that uses the terminal; null for one writing
     /// to the Run console.</summary>
     public TerminalRun? Terminal { get; init; }
+
+    /// <summary>Has its output, which what it left running may still write to, read into nothing from here on.</summary>
+    public required Func<Task> DropOutput { get; init; }
 
     /// <summary>Ends the program (Kill, Stop, its folder's end): its terminal tab's, with all it started, else the run's own.</summary>
     public void Kill()

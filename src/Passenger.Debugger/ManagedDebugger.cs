@@ -207,7 +207,8 @@ public partial class ManagedDebugger
     }
 
     /// <summary>Waits for the launched program's output readers to end, while its output still comes: a program it started
-    /// that holds its output open gives up the wait once a second passes with nothing read, and 10 s at the most.</summary>
+    /// that holds its output open gives up the wait once a second passes with nothing read, and 3 s at the most, far longer
+    /// than what a pipe holds takes to read: what still comes then is that program's.</summary>
     private async Task WaitForLastOutputAsync()
     {
         if (_launchOutput is not { } output)
@@ -218,8 +219,9 @@ public partial class ManagedDebugger
         while (await Task.WhenAny(output, Task.Delay(TimeSpan.FromMilliseconds(100))).ConfigureAwait(false) != output)
         {
             long quietSince = Math.Max(began, Interlocked.Read(ref _lastOutputAt));
-            if (Stopwatch.GetElapsedTime(quietSince) >= TimeSpan.FromSeconds(1) || Stopwatch.GetElapsedTime(began) >= TimeSpan.FromSeconds(10))
+            if (Stopwatch.GetElapsedTime(quietSince) >= TimeSpan.FromSeconds(1) || Stopwatch.GetElapsedTime(began) >= TimeSpan.FromSeconds(3))
             {
+                _launch?.LeaveOutput();
                 return;
             }
         }

@@ -8,8 +8,8 @@ using Microsoft.Win32.SafeHandles;
 namespace Passenger.Core;
 
 /// <summary>The platform seam that ends Passenger's children with it, a crash or a kill of Passenger's process included.
-/// On Windows each child is in the runtime's job object (KillOnParentExit), which the system kills once Passenger's
-/// handle to it is gone. macOS has neither a job nor a parent-death signal: there each child leads a session and process
+/// On Windows each child is in the runtime's job object (KillOnParentExit), or a person's program in one of its own, which
+/// the system kills once Passenger's handle to it is gone. macOS has neither a job nor a parent-death signal: there each child leads a session and process
 /// group of its own, and a watchdog shell reading a pipe only Passenger writes kills every group still alive once that
 /// pipe closes, which it does however Passenger's process ends. The watchdog is no process of Passenger's tree, so a kill
 /// of the tree (a test runner's of a hung host) leaves it to end what lives outside it, an app the system started for
@@ -163,7 +163,9 @@ internal static partial class Lifeline
     {
         if (OperatingSystem.IsWindows())
         {
-            start.KillOnParentExit = true;
+            // The runtime's job lets no process go: a person's program begins only once in one of its own (HoldFamily).
+            start.StartSuspended = ChildProcesses.IsThePersons(start);
+            start.KillOnParentExit = !start.StartSuspended;
             return;
         }
         start.StartDetached = true;
@@ -329,7 +331,7 @@ internal static partial class Lifeline
     /// <summary><see cref="HoldFamily(Process)"/> of a process by its id and a handle of it, as one started here rather than
     /// by .NET (<see cref="OwnDesktop"/>), which no runtime job ends with Passenger: its own job does as its handle closes.</summary>
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    public static void HoldFamily(int id, SafeProcessHandle process)
+    public static bool HoldFamily(int id, SafeProcessHandle process)
     {
         SafeFileHandle job = CreateJobObject(IntPtr.Zero, null);
         JobLimits limits = new() { LimitFlags = KillOnJobClose };
@@ -338,8 +340,15 @@ internal static partial class Lifeline
         {
             // Held by nothing more than its tree, as every other child is.
             job.Dispose();
-            return;
+            return false;
         }
+        HoldIn(id, job);
+        return true;
+    }
+
+    /// <summary>Holds a child's family by the job it is in already, its handle this one's to close from now on.</summary>
+    public static void HoldIn(int id, SafeFileHandle job)
+    {
         lock (Gate)
         {
             Families[id] = job;
@@ -368,6 +377,10 @@ internal static partial class Lifeline
     /// had a process to kill is killed again, off the caller's thread, until the system says none is left in it.</summary>
     public static void KillGroup(int group)
     {
+        if (KilledButLeft(group))
+        {
+            return;
+        }
         if (OperatingSystem.IsWindows())
         {
             SafeFileHandle? job;
@@ -428,6 +441,10 @@ internal static partial class Lifeline
         {
             listed = [.. Groups];
             asking = BeforeEnds.Count > 0;
+            foreach (int kept in Kept)
+            {
+                Left.Remove(kept);
+            }
         }
         if (asking)
         {
@@ -731,6 +748,9 @@ internal static partial class Lifeline
                 if (Libc.Signal(-group, 0) != 0 && Marshal.GetLastPInvokeError() == NoSuchProcess)
                 {
                     Groups.Remove(group);
+                    Left.Remove(group);
+                    Kept.Remove(group);
+                    Building.Remove(group);
                     Tell(string.Create(CultureInfo.InvariantCulture, $"-{group}"));
                 }
             }

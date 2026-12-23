@@ -1,3 +1,5 @@
+using Microsoft.Win32.SafeHandles;
+using Passenger.Core;
 using Porta.Pty;
 
 namespace Passenger.Terminal;
@@ -25,6 +27,10 @@ internal interface IPseudoTerminal : IDisposable
 
     /// <summary>Lets the program begin, once something reads its output: a program started held waits until then.</summary>
     void LetRun();
+
+    /// <summary>On Windows, a handle of the caller's own to the job that holds the program and what it started, which ends
+    /// them once every handle to it has closed; null elsewhere, or where Windows gives none.</summary>
+    SafeFileHandle? Job() => null;
 
     void Resize(int columns, int rows);
 
@@ -67,6 +73,10 @@ internal static class PseudoTerminals
         }
 
         public void Resize(int columns, int rows) => connection.Resize(columns, rows);
+
+        public SafeFileHandle? Job() => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)
+            && connection is Porta.Pty.Windows.PseudoConsoleConnection { handles.JobObjectHandle: { } job }
+                && Kernel32.Duplicate(job.DangerousGetHandle(), inherited: false) is { } copy ? new SafeFileHandle(copy, ownsHandle: true) : null;
 
         public void Kill() => connection.Kill();
 

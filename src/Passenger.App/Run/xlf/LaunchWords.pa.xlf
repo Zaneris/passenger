@@ -3612,6 +3612,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{limit} ਬਾਅਦ ਵੀ ਪ੍ਰੋਗਰਾਮ ਚੱਲ ਰਿਹਾ ਸੀ, ਇਸ ਲਈ Passenger ਨੇ ਇਸ ਨੂੰ ਖਤਮ ਕਰ ਦਿੱਤਾ</target>
         <note>A Run or Debug console's line where a program asked to end, by Stop or by a restart, had not shut down in the time it is given: {limit} is that time (35 s).</note>
       </trans-unit>
+      <trans-unit id="LeftRunning">
+        <source>Started by the program and still running: {programs}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਨੇ ਸ਼ੁਰੂ ਕੀਤਾ ਅਤੇ ਅਜੇ ਵੀ ਚੱਲ ਰਿਹਾ ਹੈ: {programs}</target>
+        <note>A line of a Run, Debug or terminal console once its program has ended by itself, naming the programs it had started that go on running, which Passenger ends no more: {programs} lists them, each with its process's number (notepad.exe (process 4321)).</note>
+      </trans-unit>
       <trans-unit id="ProcessFinished">
         <source>Process finished with {code}.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਸੈੱਸ {code} ਨਾਲ ਖਤਮ ਹੋਇਆ।</target>

@@ -18,8 +18,8 @@ namespace Passenger.Core;
 /// variables, its folder's PWD as the disk names it, and a line in the log when it fails or takes a while, or for every
 /// one with the debug log on (<see cref="Started"/>, <see cref="Ended"/>): one the IDE ended itself (<see cref="Kill"/>,
 /// <see cref="Ending"/>) did not fail, nor did a question whose exit code is its answer. None outlives the IDE, however
-/// the IDE ends (<see cref="Lifeline"/>). A program run in the terminal is taken on (<see cref="Adopt"/>), and one that
-/// must outlive the IDE starts apart (<see cref="StartApart"/>).</summary>
+/// the IDE ends (<see cref="Lifeline"/>), but what a person's program left (<see cref="Leave"/>) and one started apart
+/// (<see cref="StartApart"/>). A program run in the terminal is taken on (<see cref="Adopt"/>).</summary>
 public static partial class ChildProcesses
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
@@ -396,6 +396,10 @@ public static partial class ChildProcesses
                     process.Dispose();
                     throw;
                 }
+                if (OperatingSystem.IsWindows() && start.StartSuspended)
+                {
+                    HeldThenRun(process);
+                }
             }
         }
         finally
@@ -403,6 +407,7 @@ public static partial class ChildProcesses
             givenBack?.Invoke();
         }
         Lifeline.Adopt(process, start, command);
+        TakePersons(process.Id, start);
         // An id the IDE ended before, whose end went untold (its process disposed first), is another child's now.
         EndedHere.TryRemove(process.Id, out _);
         Started?.Invoke(null, new ChildStart(process.Id, command, start.WorkingDirectory) { Start = start });
@@ -411,6 +416,18 @@ public static partial class ChildProcesses
             Input(process).Close();
         }
         return process;
+    }
+
+    /// <summary>A person's program just started suspended put in a job of its own, which ends it and all it starts with
+    /// Passenger until what it leaves is let go of (<see cref="Leave"/>), then let run.</summary>
+    [SupportedOSPlatform("windows")]
+    private static void HeldThenRun(Process process)
+    {
+        if (!Lifeline.HoldFamily(process.Id, process.SafeHandle))
+        {
+            PassengerLog.Write(string.Create(CultureInfo.InvariantCulture, $"Process {process.Id} is in no job, so a crash of Passenger would leave it running: {Shown(process.StartInfo)}"));
+        }
+        process.SafeHandle.Resume();
     }
 
     /// <summary>A batch file's start on Windows made cmd.exe's, which alone runs one, its words given as cmd reads them
@@ -471,11 +488,16 @@ public static partial class ChildProcesses
 
     /// <summary>Takes on a program started in the terminal's pseudo-terminal from <paramref name="start"/>, so it ends
     /// with the IDE and is logged as a child is: on macOS and Linux its own session and process group go on the
-    /// watchdog's list (<see cref="Lifeline"/>); on Windows the pseudo-terminal's job holds it already.
+    /// watchdog's list (<see cref="Lifeline"/>); on Windows the pseudo-terminal's <paramref name="job"/> holds it already.
     /// <see cref="Kill"/> then ends it with all it started; <see cref="Exited"/> logs its end.</summary>
-    public static void Adopt(int processId, ProcessStartInfo start)
+    public static void Adopt(int processId, ProcessStartInfo start, SafeFileHandle? job = null)
     {
         Lifeline.AdoptGroup(processId, start);
+        if (job is not null)
+        {
+            Lifeline.HoldIn(processId, job);
+        }
+        TakePersons(processId, start);
         EndedHere.TryRemove(processId, out _);
         Started?.Invoke(null, new ChildStart(processId, Display(start), start.WorkingDirectory) { Start = start });
     }

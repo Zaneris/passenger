@@ -3022,6 +3022,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             part.End();
         }
+        parts.Add(("the output of what its programs left running", Task.WhenAll([Runner.LetGoOfLeft(), .. OwnParts.Select(part => part.Runner.LetGoOfLeft())])));
         Builder.Stop();
         parts.Add(("the builds' MSBuild nodes", Builder.EndNodesAsync()));
         Packages.Stop();

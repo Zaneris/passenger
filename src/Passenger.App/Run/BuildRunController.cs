@@ -1621,7 +1621,7 @@ public sealed partial class BuildRunController
                 WatchBindings(inspected, null);
                 string program = GodotConsole.Program(plan, plan.Program);
                 // What the run says of itself goes with its status, the terminal's tab being the program's own.
-                Words? refused = await RunInTerminalAsync(chosen.Name, watched ? DotnetStart(Watch(plan), plan.WorkingDirectory) : plan.Asked(ChildProcesses.Command(program, plan.Arguments, plan.WorkingDirectory)), variables,
+                Words? refused = await RunInTerminalAsync(chosen.Name, watched ? DotnetStart(Watch(plan), plan.WorkingDirectory) is { } watch ? plan.Leaving(watch, builds: true) : null : plan.Asked(ChildProcesses.Command(program, plan.Arguments, plan.WorkingDirectory)), variables,
                     plan.Notes.Aggregate(running, (said, note) => Clauses.Then(said, note)), work);
                 if (refused is null && session.InTerminal is { } inTerminal)
                 {
@@ -1682,7 +1682,7 @@ public sealed partial class BuildRunController
             // A package's app is told its id by its starter, which Windows' start lasts as long as.
             string? startedFile = package is not null && heldStart && OperatingSystem.IsWindows() ? WindowsPackages.StartedFile() : null;
             // Its fork off the window's thread (#441): the program runs from now as Stop and IsRunning see it, its id known once started.
-            Words? notStarted = Started(watched ? await session.Runner.StartDotnetAsync(Watch(plan), plan.WorkingDirectory, variables, plan.Placed, WatchedWrites())
+            Words? notStarted = Started(watched ? await session.Runner.StartDotnetAsync(Watch(plan), plan.WorkingDirectory, variables, start => plan.Leaving(plan.Placed(start), builds: true), WatchedWrites())
                 : package is not null && OperatingSystem.IsWindows()
                     ? await session.Runner.StartAsync(WindowsPackages.Starter(package, plan.Arguments, variables, plan.WorkingDirectory, startedFile), new Dictionary<string, string>())
                 : await session.Runner.StartAsync(plan.Start(), variables));
@@ -2638,6 +2638,7 @@ public sealed partial class BuildRunController
                 ended = end;
                 runs = false;
                 errors = [];
+                runner.LeaveStarted();
             }
             else if (line.Contains(WatchWatches, StringComparison.Ordinal))
             {

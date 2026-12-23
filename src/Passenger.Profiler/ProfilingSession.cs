@@ -18,11 +18,17 @@ public sealed record ProfileTarget(string Program, IReadOnlyList<string> Argumen
     /// null where it starts on the person's.</summary>
     public string? OwnDesktop { get; init; }
 
-    /// <summary>The program's start through ChildProcesses, on a desktop of its own where <see cref="OwnDesktop"/> says so.</summary>
+    /// <summary>What makes the program's start one that leaves what it started running (<see cref="ChildProcesses.ThePersons"/>);
+    /// null for a program that leaves nothing.</summary>
+    public Func<ProcessStartInfo, ProcessStartInfo>? Leaving { get; init; }
+
+    /// <summary>The program's start through ChildProcesses, on a desktop of its own where <see cref="OwnDesktop"/> says so,
+    /// leaving what it started where <see cref="Leaving"/> does.</summary>
     internal ProcessStartInfo Start()
     {
         ProcessStartInfo start = ChildProcesses.Command(Program, Arguments, WorkingDirectory);
-        return OwnDesktop is { } why ? ChildProcesses.OnDesktopOfItsOwn(start, why) : start;
+        start = OwnDesktop is { } why ? ChildProcesses.OnDesktopOfItsOwn(start, why) : start;
+        return Leaving?.Invoke(start) ?? start;
     }
 
     /// <summary>What the snapshot is named for: <see cref="Called"/>, else the program, or the assembly the dotnet host runs.</summary>
@@ -653,11 +659,26 @@ public sealed class ProfilingSession : IAsyncDisposable
         await Task.WhenAny(reading, Task.Delay(TimeSpan.FromSeconds(2)));
     }
 
+    /// <summary>What the program that has ended left running, let go of (<see cref="ChildProcesses.Leave"/>): none where it was
+    /// attached to, or <see cref="Killed"/>.</summary>
+    public Task<IReadOnlyList<LeftProgram>> LeaveStartedAsync()
+    {
+        int id = ProcessId;
+        return Attached || Killed ? Task.FromResult<IReadOnlyList<LeftProgram>>([]) : BackgroundWork.Run(() => ChildProcesses.Leave(id));
+    }
+
+    /// <summary>Its program's output and errors, read to their end, as what it left running may hold them past its own.</summary>
+    public Task Reading => reading;
+
+    /// <summary>Whether <see cref="Kill"/> ended the program, with all it started.</summary>
+    public bool Killed { get; private set; }
+
     /// <summary>Ends the program, unless it was attached to: that one is another's to end.</summary>
     public void Kill()
     {
         if (!Attached && Volatile.Read(ref disposed) == 0)
         {
+            Killed = true;
             ChildProcesses.Kill(process);
         }
     }

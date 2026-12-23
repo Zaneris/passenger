@@ -387,7 +387,7 @@ public sealed partial class BuildRunController
             {
                 return (null, [], named.IndexOfAny(['/', '\\']) >= 0 ? LaunchWords.ProgramNotFound(named) : LaunchWords.ProgramNotOnPath(named));
             }
-            return (ChildProcesses.TakesAsking(ChildProcesses.Command(program, words.Skip(1), folder)), [], null);
+            return (ChildProcesses.ThePersons(ChildProcesses.TakesAsking(ChildProcesses.Command(program, words.Skip(1), folder)), parts.Unseen), [], null);
         }
         work.Say(LaunchWords.ReadingPackage(session.Configurations.NameOf(part)));
         (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> needs) = await PackageReadAsync(top, part.Project);
@@ -404,7 +404,7 @@ public sealed partial class BuildRunController
             : ScriptRuns.Start(package, part.Script, CommandLine.Split(part.Arguments), node);
         if (start is not null && part.Kind == RunPartKind.Script)
         {
-            ChildProcesses.TakesAsking(start);
+            ChildProcesses.ThePersons(ChildProcesses.TakesAsking(start), parts.Unseen);
         }
         return (start, needs, problem);
     }

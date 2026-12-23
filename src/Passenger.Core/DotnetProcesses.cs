@@ -792,8 +792,13 @@ public static partial class DotnetProcesses
         return null;
     }
 
+    /// <summary>Whether a process serves builds and outlives the one that started it: an MSBuild node, or a C# compiler
+    /// server.</summary>
+    internal static bool ServesBuilds(int id) => Describe(id) is { CommandLine: { } command }
+        && (command.Contains("/nodemode:", StringComparison.OrdinalIgnoreCase) || command.Contains("VBCSCompiler", StringComparison.Ordinal));
+
     /// <summary>The process that started a process, or null when it has gone or the system will not say.</summary>
-    private static int? ParentOf(int id)
+    internal static int? ParentOf(int id)
     {
         try
         {

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Threading;
+using Microsoft.Win32.SafeHandles;
 using Passenger.Core;
 using Porta.Pty;
 
@@ -158,6 +159,10 @@ public sealed partial class TerminalSession : IAsyncDisposable
 
     /// <summary>The shell's process id, once it runs.</summary>
     public int? ProcessId => pty?.Pid;
+
+    /// <summary>A handle to the program's job on Windows (<see cref="IPseudoTerminal.Job"/>); null elsewhere, or for one not
+    /// running.</summary>
+    public SafeFileHandle? Job() => pty?.Job();
 
     /// <summary>How the program run reads a quoted word, once it is started.</summary>
     public ShellKind Shell { get; private set; }

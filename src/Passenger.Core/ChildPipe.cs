@@ -29,6 +29,9 @@ internal sealed class ChildPipe : Stream
         }
     }
 
+    /// <summary>The pipe's descriptor, this stream's to close.</summary>
+    public nint Descriptor => pipe.Handle;
+
     public override bool CanRead => true;
 
     public override bool CanSeek => false;
