@@ -545,6 +545,24 @@
       }
     },
     {
+      "pin": "nuget:Microsoft.CodeAnalysis.VisualBasic (RoslynVisualBasicVersion)",
+      "why": "Roslyn's Visual Basic is three packages at one version, and Microsoft.CodeAnalysis.VisualBasic.Features has no 5.13.0 on nuget.org: a restore with it fails (NU1102)",
+      "reasoned": "2026-12-23",
+      "while": {
+        "pin": "nuget:Microsoft.CodeAnalysis.VisualBasic.Features (RoslynVisualBasicVersion)",
+        "newest": "5.12.0"
+      }
+    },
+    {
+      "pin": "nuget:Microsoft.CodeAnalysis.VisualBasic.Workspaces (RoslynVisualBasicVersion)",
+      "why": "moves with Microsoft.CodeAnalysis.VisualBasic.Features, which has no 5.13.0 on nuget.org",
+      "reasoned": "2026-12-23",
+      "while": {
+        "pin": "nuget:Microsoft.CodeAnalysis.VisualBasic.Features (RoslynVisualBasicVersion)",
+        "newest": "5.12.0"
+      }
+    },
+    {
       "pin": "npm:typescript [src/Passenger.Lsp/WebServers/package.json]",
       "why": "TypeScript 7 is its native port, with no tsserver for typescript-language-server to run",
       "reasoned": "2026-12-12",
