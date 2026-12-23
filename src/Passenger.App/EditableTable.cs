@@ -13,7 +13,8 @@ namespace Passenger.App;
 
 /// <summary>A table whose rows are edited in place (a request's headers, a run's services, a configuration's projects),
 /// one look in every dialog: framed on the list's ground, its column titles over its rows, each row ruled under it
-/// (<see cref="Ruled"/>), and where it has no rows a muted line saying why in their place (<see cref="SayInstead"/>).
+/// and marked under the pointer (<see cref="Ruled"/>), and where it has no rows a muted line saying why in their place
+/// (<see cref="SayInstead"/>). No row is chosen: the keys go to its fields and buttons, one after another.
 /// <see cref="Changed"/> is raised for each edit a person makes, never for rows the code sets (<see cref="Setting"/>), a
 /// row's text box heard through <see cref="TypedText.Hear"/>, and a row taken out by its × (<see cref="Remover"/>).</summary>
 public abstract class EditableTable : Border
@@ -90,7 +91,9 @@ public abstract class EditableTable : Border
                 remove[!AutomationProperties.HelpTextProperty] = named[!TextBlock.TextProperty];
             }
         }
-        return titles.Ruled(cells);
+        Border row = titles.Ruled(cells);
+        row.Classes.Add(StyleClasses.EditedRow);
+        return row;
     }
 
     /// <summary>Takes a row's view out, the keys its × had going to the row now in its place, or the last.</summary>

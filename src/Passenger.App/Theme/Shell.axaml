@@ -1464,6 +1464,13 @@
         <Setter Property="Height" Value="{x:Static app:ValueField.Tall}" />
         <Setter Property="Padding" Value="6,0" />
     </Style>
+    <!-- A row of a table edited in place (EditableTable): marked across its width under the pointer, as a list's row is. -->
+    <Style Selector="Border.editedRow">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.editedRow:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Hover}" />
+    </Style>
     <!-- A table's drop-down cell (a parameter's modifier): flat as the text cells beside it until the pointer is over it. -->
     <Style Selector="ComboBox.cell">
         <Setter Property="MinHeight" Value="28" />

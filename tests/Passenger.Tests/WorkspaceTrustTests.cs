@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.ToolWindows;
@@ -657,6 +659,13 @@ public sealed class WorkspaceTrustTests
             TrustedFoldersTable.Row row = settings.TrustedFolders.Of(folder)
                 ?? throw new InvalidOperationException($"Trusted Folders lists no {folder}: [{string.Join(", ", settings.TrustedFolders.Rows.Select(r => r.Folder))}]");
             Assert.True(row.Trusted.IsChecked == true, "The folder trusted was listed as not trusted");
+            // Its row is marked under the pointer, wherever along it the pointer is, as every list's row is.
+            foreach (double across in (double[])[2, row.View.Bounds.Width / 2, row.View.Bounds.Width - 2])
+            {
+                Ui.Hover(row.View, new Point(across, 2));
+                Assert.True(Equals((row.View.Background as ISolidColorBrush)?.Color, (Tokens.Brush(settings, TokenKeys.Hover) as ISolidColorBrush)?.Color),
+                    $"The pointer {across:0} along a trusted folder's row of {row.View.Bounds.Width:0} does not mark it");
+            }
             Ui.Click(row.Trusted);
             Ui.ClickButton(settings, "Apply");
             Ui.Settle();
