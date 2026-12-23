@@ -2280,8 +2280,8 @@ public sealed partial class Vim(VimRegisters registers)
             }
             else if (change.Visual is { } extent)
             {
-                // A visual change takes as much again from each caret, its count its own.
-                times = extent.Mode == VimMode.VisualBlock || keys.Contains(">") || keys.Contains("<") ? change.Count : 0;
+                // A visual change takes as much again from each caret, its count its own, which a block's, a shift and CTRL-A or CTRL-X go on by.
+                times = extent.Mode == VimMode.VisualBlock || keys.Contains(">") || keys.Contains("<") || keys.Contains(VimKeys.CtrlA) || keys.Contains(VimKeys.CtrlX) ? change.Count : 0;
                 Mode = extent.Mode;
                 IReadOnlyList<Selection> from = extent.Mode == VimMode.VisualBlock ? [carets.Primary] : carets.Items;
                 regions = [.. from.Select(c => FromExtent(text, c.Caret, extent, view))];

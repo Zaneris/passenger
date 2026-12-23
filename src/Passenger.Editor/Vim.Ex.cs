@@ -44,7 +44,8 @@ public sealed partial class Vim
     private bool exShifted;
 
     /// <summary>The carets :&gt; or :&lt; left on the first non-blank while j and k aim on at their column, from which yy and Y
-    /// stay put, as Vim's do; null after any other command.</summary>
+    /// stay put, as Vim's do, for as long as they are <see cref="wantedFor"/>: a command that can't act or sets a mark leaves
+    /// them so; null after any other ex command.</summary>
     private SelectionSet? aimedByShift;
 
     /// <summary>The column a line's address, :m, :t, :&gt; or :&lt; kept, which j and k go on aiming at; null for any other command.</summary>

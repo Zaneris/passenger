@@ -265,8 +265,7 @@ public sealed partial class Vim
         int n = Math.Max(command.Count, 1);
         int[]? aims = wantedFor is { } known && known.SameAs(selections) ? wanted : null;
         runAims = aims is null ? null : (selections, aims);
-        afterShift = aimedByShift is { } byShift && byShift.SameAs(selections);
-        aimedByShift = null;
+        afterShift = aims is not null && ReferenceEquals(aimedByShift, wantedFor);
         if (command is not { Operator: null, Name: "j" or "k" or "$" or "m" })
         {
             // Any other command but setting a mark sets the column j and k aim for afresh, even where the caret stays.
