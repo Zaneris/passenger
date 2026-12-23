@@ -836,12 +836,16 @@ Each names the class that handles it, whose own comments say more.
   Retina (`RenderScaling`) and `PointToScreen` is in points; `TryGetGlyphTypeface` answers an unknown name with
   Helvetica (`WindowFonts`); TMPDIR goes through the /var link, so a test's path is `PathNames.Canonical` and its
   project built by its real path.
-- **Watchers.** .NET's watcher on macOS passes over FSEvents' dropped events and FSEvents falls minutes behind unsaid: a
-  folder is watched only through `WatchedTree`, a lone file through `WatchedFile` (its owner says what it writes first, `WatchedFile.Writing`), never a bare
-  `FileSystemWatcher` (WatcherRulesTests; a test holds the system's word back by `WatchedTree.HoldBack`), each looked at again as a window comes in front (`MainWindow.AddLookingAgain`). A state folder
-  inside the open folder is passed over by its canonical path (`LocalHistory.Open`); Local History's `changes.log` is
-  shared by every Passenger, written only under `LocalHistory.HoldToChange`. `WatchLag`'s beat holds every
-  `WatchedFile` not disposed, and its window with it (#3085).
+- **Watchers.** .NET's watcher on macOS passes over FSEvents' dropped events and FSEvents falls minutes behind unsaid:
+  a folder is watched only through `WatchedTree`, a lone file through `WatchedFile` (its owner says what it writes
+  first, `WatchedFile.Writing`), never a bare `FileSystemWatcher` (WatcherRulesTests; a test holds the system's word
+  back by `WatchedTree.HoldBack`), each looked at again as a window comes in front (`MainWindow.AddLookingAgain`). A
+  state folder inside the open folder is passed over by its canonical path (`LocalHistory.Open`); Local History's
+  `changes.log` is shared by every Passenger, written only under `LocalHistory.HoldToChange`. `WatchLag`'s beat holds
+  every `WatchedFile` not disposed, and its window with it (#3085). Windows never tells a folder's watch of that
+  folder's own rename (`SharedWatch`'s `Above`) and refuses to rename a folder with a handle open below it, so a lone
+  file is watched there through `SharedWatch`; a folder that moved is found by what it is, `FolderPlace`, never by
+  name.
 - **Linux**: file systems tell letter case apart; X11 tells a window's state only once its window manager took it
   (`IdeWindow.ShowsIn`, #2891); Ubuntu 26.04's coreutils (uutils) refuse to run under another name, so a stand-in is a
   script; pkexec in a container reaches no polkit daemon (#3081).
@@ -888,10 +892,12 @@ Each names the class that handles it, whose own comments say more.
   (`FallbackFonts` is an `IFontCollection`); HarfBuzz applies a font's 'trak' itself (`FaceTracking`); SkiaSharp and
   HarfBuzzSharp are taken newer than Avalonia names, so a move checks every member Avalonia calls still resolves.
   Avalonia has no text pattern for a screen reader: Passenger bridges each system over Avalonia internals
-  (`UiaTextWindow`, `MacTextElements`, held by UiaTextTests and MacTextElementsTests), where an exception out of a peer
-  ends Passenger. On Windows its peer for a native window takes the window
-  holding its handle (`UiaTextWindow.Inner`), hears no control (`UiaTextElement.Hearing`) and names nothing beside it
-  (`UiaWindowPeer`); UiaTreeTests reads the whole window through UI Automation.
+  (`UiaTextWindow`, `MacTextElements`, held by UiaTextTests and MacTextElementsTests), where an exception out of a
+  peer ends Passenger. On Windows its peer for a native window takes the window holding its handle
+  (`UiaTextWindow.Inner`), hears no control (`UiaTextElement.Hearing`) and names nothing beside it (`UiaWindowPeer`);
+  UiaTreeTests reads the whole window through UI Automation. Avalonia's peer of a control hidden and shown again has
+  no parent until its parent's list is read (`PeerPlaces`); Windows' bridge passes on only what a reader asked for
+  (`PeerChanges.PassOn`), and a reader drops what is told as it takes a window in (`Announcer.TellOnceStood`).
 - **EventPipe.** A session enabling a managed EventSource as a program before .NET 11 RC starts hangs it
   (dotnet/runtime#119014), and .NET 11 answers a session's start before it turns it on: every live session starts
   through `SessionStarts`. .NET 10's LoggingEventSource takes no `:Level` (`LiveRequests.LogsSpec`);
