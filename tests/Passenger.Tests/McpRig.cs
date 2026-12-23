@@ -706,8 +706,8 @@ public abstract class McpRig : IDisposable
         return made;
     }
 
-    /// <summary>The Passengers a process has started, as the system lists them now: those it started, at any depth, that are
-    /// its own program.</summary>
+    /// <summary>The Passengers a process has started that run now: those it started, at any depth, that are its own program,
+    /// one ended that Linux lists until its last thread has gone left out, as <see cref="Processes.IsRunning"/> has it.</summary>
     protected static int[] Started(Process proxy)
     {
         string name = proxy.ProcessName;
@@ -716,7 +716,7 @@ public abstract class McpRig : IDisposable
             try
             {
                 using Process child = Process.GetProcessById(id);
-                return child.ProcessName == name;
+                return child.ProcessName == name && Processes.IsRunning(id);
             }
             catch (Exception gone) when (gone is ArgumentException or InvalidOperationException)
             {
