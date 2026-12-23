@@ -1025,15 +1025,16 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         }
     }
 
-    /// <summary>A program under dotnet watch writing a log in its project folder every 100 ms, as a file logger does, which
-    /// dotnet watch reports, once it no longer takes the file for one just made (macOS's watcher says so for a while), as a
-    /// file updated with no code changes to apply: the Run window shows none of those reports, which drew it again for as
-    /// long as the program wrote, but says once that writes changing no code are not listed; then an edit saved, which
-    /// dotnet watch applies, still shows its report of the file and the changes applied.</summary>
+    /// <summary>A program under dotnet watch writing a log of an earlier run on, every 100 ms, in its project folder, as a
+    /// file logger does, which dotnet watch reports as a file updated with no code changes to apply: the Run window shows
+    /// none of those reports, which drew it again for as long as the program wrote, but says once that writes changing no
+    /// code are not listed; then an edit saved, which dotnet watch applies, still shows its report of the file and the
+    /// changes applied.</summary>
     private void Under_dotnet_watch_a_program_writing_a_log_in_its_folder_leaves_no_report_of_it_in_the_run_window_but_a_note_while_a_code_change_still_shows()
     {
         // Beside the project's code, whose folder dotnet watch watches whatever kind of project it is.
-        string log = Path.Combine(Folder, "src", "Hello", "app.log");
+        string logs = Path.Combine(Folder, "src", "Hello", "logs");
+        string log = Path.Combine(logs, "app.log");
         string stop = Path.Combine(Folder, "stop");
         Write("src/Hello/Program.cs", $$"""
             bool said = false;
@@ -1061,6 +1062,9 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             }
 
             """);
+        // Moved in with its folder: macOS can call a file made here just made for minutes while it is written without rest.
+        Write("src/Hello/made/app.log", "an earlier run\n");
+        Directory.Move(Path.Combine(Folder, "src", "Hello", "made"), logs);
         MainWindow window = Open();
         window.ApplySettings(window.Settings with { HotReload = true });
         // What dotnet watch writes as it writes it, before the console passes over anything.
