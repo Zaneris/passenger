@@ -18,10 +18,11 @@ namespace Passenger.App.Welcome;
 /// <summary>The first start's question, laid over the window before anything else: the theme, chosen from large pictures of
 /// Passenger in each (its own and every theme it carries); dark or light, chosen from pictures of the theme just chosen in
 /// each, or the system's by a small choice under them; then the keymap, from a tile of each Settings offers showing its own
-/// keys for a few actions, Vim mode over it a small choice under them. A click or Enter chooses, put in force at once through
-/// <c>change</c>, so the page is drawn in it; the arrow keys move between the choices, Back returns to the question before,
-/// and Escape or Keep the Defaults ends it keeping what is in force. Every key is the page's while it shows. Both questions
-/// of pictures lay their cards out one way and at one size, as large as the window holds them (<see cref="CardFit"/>).</summary>
+/// keys for a few actions, Vim mode over it a small choice under them; then importing a Rider or IntelliJ IDEA keymap, or
+/// skipping that. A click or Enter chooses, put in force at once through <c>change</c>, so the page is drawn in it; the
+/// arrow keys move between the choices, Back returns to the question before, and Escape or Keep the Defaults ends it
+/// keeping what is in force. Every key is the page's while it shows. Both questions of pictures lay their cards out one
+/// way and at one size, as large as the window holds them (<see cref="CardFit"/>).</summary>
 public sealed class FirstStartView : UserControl, IOwnKeys
 {
     /// <summary>The gap between two tiles.</summary>
@@ -90,7 +91,12 @@ public sealed class FirstStartView : UserControl, IOwnKeys
             Content = new StackPanel { Classes = { StyleClasses.FirstStartCaption }, Children = { vimChosen, new TextBlock { [ShownWords.TextProperty] = WelcomeWords.VimOverKeys, VerticalAlignment = VerticalAlignment.Center } } },
         };
         vim.Click += (_, _) => ToggleVim();
-        back.Click += (_, _) => Show(Shown == Screen.Keymap ? Screen.DarkOrLight : Screen.Theme);
+        back.Click += (_, _) => Show(Shown switch
+        {
+            Screen.Import => Screen.Keymap,
+            Screen.Keymap => Screen.DarkOrLight,
+            _ => Screen.Theme,
+        });
         keep.Click += (_, _) => End();
         DockPanel foot = new() { Classes = { StyleClasses.FirstStartFoot } };
         // A dialog's footer button, at the foot's right as a dialog's answers stand.
@@ -178,12 +184,13 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         }
     }
 
-    /// <summary>The page's three questions.</summary>
+    /// <summary>The page's four questions.</summary>
     public enum Screen
     {
         Theme,
         DarkOrLight,
         Keymap,
+        Import,
     }
 
     /// <summary>The actions whose keys a keymap's tile shows.</summary>
@@ -218,7 +225,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     /// <summary>Keep the Defaults, a footer's button, which ends the page keeping what is in force.</summary>
     public Button KeepDefaults => keep;
 
-    /// <summary>The page ended, by a choice of keymap, Escape or Keep the Defaults.</summary>
+    /// <summary>The page ended, by Skip on the import question, Escape or Keep the Defaults.</summary>
     public event EventHandler? Ended;
 
     public bool TakesKey(KeyEventArgs e) => true;
@@ -266,10 +273,27 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         Show(Screen.Keymap);
     }
 
-    /// <summary>A keymap chosen: put in force and kept, Vim mode as the small choice left it, which ends the page.</summary>
+    /// <summary>A keymap chosen: put in force and kept, Vim mode as the small choice left it, then importing a keymap
+    /// asked.</summary>
     public void ChooseKeymap(Passenger.Editor.KeymapPreset keymap)
     {
         change(settings => settings with { Keymap = keymap });
+        Show(Screen.Import);
+    }
+
+    /// <summary>Import Keymap on the first start: the same ask Settings makes, put in force at once, then the page
+    /// ended. Cancel leaves the question showing.</summary>
+    public async Task ImportAsync()
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return;
+        }
+        if (await KeymapImportAsk.AskAsync(owner, titleOf) is not { } plan)
+        {
+            return;
+        }
+        change(settings => KeymapImport.Applied(settings, plan));
         End();
     }
 
@@ -308,7 +332,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
             Add(Tile(WelcomeWords.Dark, null, look.Picture(dark: true), settings.Theme == ThemeChoice.Dark, () => ChooseVariant(ThemeChoice.Dark)));
             Add(Tile(WelcomeWords.Light, null, look.Picture(dark: false), settings.Theme == ThemeChoice.Light, () => ChooseVariant(ThemeChoice.Light)));
         }
-        else
+        else if (Shown == Screen.Keymap)
         {
             ShownWords.Set(title, TextBlock.TextProperty, WelcomeWords.YourKeys);
             ShownWords.Set(about, TextBlock.TextProperty, WelcomeWords.ChooseKeys(SettingsDialog.PlaceOf(SettingsDialog.KeymapPage),
@@ -317,6 +341,14 @@ public sealed class FirstStartView : UserControl, IOwnKeys
             {
                 Add(Tile(KnownAs(keymap), PresetWords(keymap), null, settings.Keymap == keymap, () => ChooseKeymap(keymap), KeysOf(settings with { Keymap = keymap })));
             }
+            Apply();
+        }
+        else
+        {
+            ShownWords.Set(title, TextBlock.TextProperty, WelcomeWords.ImportKeys);
+            ShownWords.Set(about, TextBlock.TextProperty, WelcomeWords.ImportKeysAbout(SettingsDialog.PlaceOf(SettingsDialog.KeymapPage)));
+            Add(Tile(ImportWords.ImportKeymap, ImportWords.ImportKeymapAbout, null, false, () => IdeErrors.Observe(ImportAsync())));
+            Add(Tile(WelcomeWords.SkipImport, WelcomeWords.SkipImportAbout, null, false, End));
             Apply();
         }
         system.IsVisible = Shown == Screen.DarkOrLight;
@@ -426,7 +458,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     /// wide as their words need, their row past the page's sides alike where it is the wider, so the heading stands still.</summary>
     private void Apply()
     {
-        bool keys = Shown == Screen.Keymap;
+        bool keys = Shown is Screen.Keymap or Screen.Import;
         bool fitted = room > 0 && Tiles.Count > 0;
         tiles.Fit = !keys ? fit : fitted ? KeysFit() : default;
         tiles.Margin = keys && fitted ? new Thickness(-Math.Max(0, tiles.Fit.RowWidth(Gap) - page.Width) / 2, 0) : default;

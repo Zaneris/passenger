@@ -9,31 +9,43 @@ using Passenger.App;
 using Passenger.App.Settings;
 using Passenger.App.State;
 using Passenger.App.Welcome;
+using Passenger.Editor;
 
 namespace Passenger.Tests;
 
 /// <summary>The first start's question as a person meets it: in their window over a new state, before anything else, the
 /// theme from large pictures of Passenger's own and Cubicle, then dark or light from pictures of the theme just chosen, or
-/// the system's, then the keymap from each Settings offers, Vim mode over it; by keys and by clicks, each choice in force at
-/// once and kept as Settings keeps it, which Settings shows afterwards; Escape keeping the defaults; and nothing asked at a
-/// later start, after an update, or in a window nobody sees or that keeps no settings. Each window keeps its state in the
-/// test's own folder.</summary>
+/// the system's, then the keymap from each Settings offers, Vim mode over it, then importing a Rider or IntelliJ IDEA
+/// keymap or skipping that; by keys and by clicks, each choice in force at once and kept as Settings keeps it, which
+/// Settings shows afterwards; Escape keeping the defaults; and nothing asked at a later start, after an update, or in a
+/// window nobody sees or that keeps no settings. Each window keeps its state in the test's own folder. Importing never
+/// reads the person's Rider or IntelliJ IDEA folders.</summary>
 public sealed class FirstStartTests : IDisposable
 {
     private static readonly SourcedTheme Cubicle = SourcedTheme.BuiltIn("Cubicle");
 
     private readonly string state = TestFolders.Create("first-start-state-");
+    private readonly string jetbrains = TestFolders.Create("first-start-jetbrains-");
+    private readonly string? keptJetbrains = Environment.GetEnvironmentVariable(JetBrainsKeymaps.Variable);
 
-    public void Dispose() => TestFolders.Delete(state);
+    public FirstStartTests() => Environment.SetEnvironmentVariable(JetBrainsKeymaps.Variable, jetbrains);
 
-    /// <summary>A new state's first start asks the theme, dark or light and the keymap by keys or clicks, Escape keeping the
-    /// defaults, and never asks again, after an update, in a window nobody sees, and fits the smallest window, as one
-    /// flow, each step the check one test made in an instance of its own.</summary>
+    public void Dispose()
+    {
+        Environment.SetEnvironmentVariable(JetBrainsKeymaps.Variable, keptJetbrains);
+        TestFolders.Delete(state);
+        TestFolders.Delete(jetbrains);
+    }
+
+    /// <summary>A new state's first start asks the theme, dark or light, the keymap and importing a keymap by keys or
+    /// clicks, Escape keeping the defaults, and never asks again, after an update, in a window nobody sees, and fits the
+    /// smallest window, as one flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void A_new_states_first_start_asks_the_theme_and_its_look_once()
     {
         Flow.StepApart<FirstStartTests>("a new states first start asks the theme dark or light and the keymap by keys and Settings shows what was chosen", t => t.A_new_states_first_start_asks_the_theme_dark_or_light_and_the_keymap_by_keys_and_Settings_shows_what_was_chosen());
         Flow.StepApart<FirstStartTests>("clicks choose a theme go back choose another follow the system and choose a keymap", t => t.Clicks_choose_a_theme_go_back_choose_another_follow_the_system_and_choose_a_keymap());
+        Flow.StepApart<FirstStartTests>("importing a found keymap on the first start puts it in force", t => t.Importing_a_found_keymap_on_the_first_start_puts_it_in_force());
         Flow.StepApart<FirstStartTests>("Escape keeps the defaults and a later start asks nothing", t => t.Escape_keeps_the_defaults_and_a_later_start_asks_nothing());
         Flow.StepApart<FirstStartTests>("an update from a version whose state is there asks nothing (StateStore.SettingsFile)", t => t.An_update_from_a_version_whose_state_is_there_asks_nothing(StateStore.SettingsFile));
         Flow.StepApart<FirstStartTests>("an update from a version whose state is there asks nothing (\"recentSolutions.json\")", t => t.An_update_from_a_version_whose_state_is_there_asks_nothing("recentSolutions.json"));
@@ -101,9 +113,16 @@ public sealed class FirstStartTests : IDisposable
             Ui.Press(window, "RIGHT");
             Ui.Press(window, "RIGHT");
             Ui.Press(window, "ENTER");
-            Assert.Null(window.FirstStart);
+            Assert.Equal(FirstStartView.Screen.Import, page.Shown);
             Assert.True(window.Settings is { Keymap: Passenger.Editor.KeymapPreset.Emacs, VimMode: true } && AppActions.Preset == Passenger.Editor.KeymapPreset.Emacs,
                 $"Emacs chosen left the keymap at {window.Settings.Keymap}, {AppActions.Preset} in force, Vim mode {window.Settings.VimMode}");
+            Assert.True(Heading(window, page) == heading, $"The heading moved from {heading} to {Heading(window, page)} as importing a keymap was asked, where it stands still between the questions");
+            Ui.Click(page.Back);
+            Assert.Equal(FirstStartView.Screen.Keymap, page.Shown);
+            Ui.Click(page.Tiles[3]);
+            Assert.Equal(FirstStartView.Screen.Import, page.Shown);
+            Ui.Click(page.Tiles[1]);
+            Assert.Null(window.FirstStart);
             Assert.True(window.Welcome.IsKeyboardFocusWithin, "The Welcome screen did not take the keys once the question ended");
             Ui.Press(window, "alt X");
             Assert.True(window.Popup is Passenger.App.Navigation.ActionPopup, "Emacs's Alt+X, pressed as the window opens on it, opened no Find Action");
@@ -156,12 +175,54 @@ public sealed class FirstStartTests : IDisposable
                 "Back from the keymaps did not return to dark or light with the system's marked");
             Ui.Click(page.SystemChoice);
             Ui.Click(page.Tiles[2]);
-            Assert.Null(window.FirstStart);
+            Assert.Equal(FirstStartView.Screen.Import, page.Shown);
             Assert.True(window.Settings is { Keymap: Passenger.Editor.KeymapPreset.IntelliJ, VimMode: false } && AppActions.Preset == Passenger.Editor.KeymapPreset.IntelliJ,
                 $"IntelliJ IDEA clicked left the keymap at {window.Settings.Keymap}, {AppActions.Preset} in force");
+            Ui.Click(page.Tiles[1]);
+            Assert.Null(window.FirstStart);
             JsonObject kept = Kept();
             Assert.True((string?)kept["theme"] is null or "System" && (string?)kept["keymap"] == "IntelliJ",
                 $"settings.json keeps {kept.ToJsonString()}, not the system's dark or light with IntelliJ IDEA's keys");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>Importing a found Rider keymap on the first start previews it, Cancel leaving the question, Import putting
+    /// it in force and ending the first start.</summary>
+    private void Importing_a_found_keymap_on_the_first_start_puts_it_in_force()
+    {
+        WriteKeymap("Rider2026.3", "IntelliJ copy", "Mac OS X 10.5+", ("GotoAction", "meta alt shift F24"));
+        MainWindow window = Started();
+        try
+        {
+            window.ShowFirstStartOnce();
+            Ui.Settle();
+            FirstStartView page = Shown(window);
+            page.ChooseLook(page.Looks[0]);
+            page.ChooseVariant(ThemeChoice.Dark);
+            page.ChooseKeymap(KeymapPreset.VisualStudio);
+            Ui.Settle();
+            Assert.Equal(FirstStartView.Screen.Import, page.Shown);
+            Ui.Click(page.Tiles[0]);
+            KeymapImportSourceDialog source = Opened<KeymapImportSourceDialog>(window);
+            Ui.Click(Default(source));
+            Ui.Click(Cancel(Opened<KeymapImportPreviewDialog>(window)));
+            Ui.Settle();
+            Assert.Equal(FirstStartView.Screen.Import, Shown(window).Shown);
+            Assert.Equal(KeymapPreset.VisualStudio, window.Settings.Keymap);
+
+            Ui.Click(page.Tiles[0]);
+            source = Opened<KeymapImportSourceDialog>(window);
+            Ui.Click(Default(source));
+            Ui.Click(Import(Opened<KeymapImportPreviewDialog>(window)));
+            Ui.Settle();
+            Assert.Null(window.FirstStart);
+            Assert.Equal(KeymapPreset.IntelliJ, window.Settings.Keymap);
+            Assert.Equal(["meta alt shift F24"], window.Settings.IntelliJShortcuts[AppActions.FindAction]);
         }
         finally
         {
@@ -323,6 +384,10 @@ public sealed class FirstStartTests : IDisposable
             Assert.Equal(FirstStartView.Screen.Keymap, page.Shown);
             Ui.Settle();
             Fits(page, $"The question of the keymap at {scale:P0}");
+            Ui.Click(page.Tiles[0]);
+            Assert.Equal(FirstStartView.Screen.Import, page.Shown);
+            Ui.Settle();
+            Fits(page, $"The question of importing a keymap at {scale:P0}");
         }
         finally
         {
@@ -470,4 +535,25 @@ public sealed class FirstStartTests : IDisposable
         store.Release();
         return JsonNode.Parse(File.ReadAllText(Path.Combine(state, StateStore.SettingsFile)))!.AsObject();
     }
+
+    private void WriteKeymap(string product, string name, string parent, params (string Id, string Shortcut)[] actions)
+    {
+        string folder = Path.Combine(jetbrains, product, "keymaps");
+        Directory.CreateDirectory(folder);
+        string listed = string.Join("", actions.Select(a =>
+            $"<action id=\"{a.Id}\"><keyboard-shortcut first-keystroke=\"{a.Shortcut}\" /></action>"));
+        File.WriteAllText(Path.Combine(folder, $"{name}.xml"), $"<keymap version=\"1\" name=\"{name}\" parent=\"{parent}\">{listed}</keymap>");
+    }
+
+    private static T Opened<T>(Window owner) where T : Window
+    {
+        Ui.WaitFor(() => owner.OwnedWindows.OfType<T>().Any(w => w.IsVisible), $"{typeof(T).Name} to open");
+        return DialogButtonsTests.Check(owner.OwnedWindows.OfType<T>().Single(w => w.IsVisible));
+    }
+
+    private static Button Default(Window dialog) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.IsDefault);
+
+    private static Button Cancel(Window dialog) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.IsCancel);
+
+    private static Button Import(Window dialog) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ImportKeymap");
 }

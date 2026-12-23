@@ -239,6 +239,26 @@ The solutions, projects and folders you open are listed here</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਸਟਮ ਮੁਤਾਬਕ (ਹੁਣ {variant, select, dark {ਡਾਰਕ} other {ਲਾਈਟ}})</target>
         <note>The first start's choice following the system, saying what it is now.</note>
       </trans-unit>
+      <trans-unit id="ImportKeys">
+        <source>Import a keymap</source>
+        <target state="new">Import a keymap</target>
+        <note>The first start's question of importing a Rider or IntelliJ IDEA keymap, after the keymap.</note>
+      </trans-unit>
+      <trans-unit id="ImportKeysAbout">
+        <source>A custom keymap from Rider or IntelliJ IDEA, previewed before it is taken. {place} imports one later too.</source>
+        <target state="new">A custom keymap from Rider or IntelliJ IDEA, previewed before it is taken. {place} imports one later too.</target>
+        <note>The first start's import question; {place} is where Settings imports a keymap.</note>
+      </trans-unit>
+      <trans-unit id="SkipImport">
+        <source>Skip</source>
+        <target state="new">Skip</target>
+        <note>The first start's choice leaving the keymap just chosen, with no import.</note>
+      </trans-unit>
+      <trans-unit id="SkipImportAbout">
+        <source>Keep the keys just chosen</source>
+        <target state="new">Keep the keys just chosen</target>
+        <note>What Skip on the first start's import question does.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
