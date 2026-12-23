@@ -932,6 +932,16 @@
         <target state="translated" state-qualifier="leveraged-mt">已取消暂存 {what}</target>
         <note>What Unstage did.</note>
       </trans-unit>
+      <trans-unit id="HeldBackUnread">
+        <source>Nothing was committed: what is held back of {file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未提交任何内容：无法读取 {file} 中暂不提交的更改：{why}</target>
+        <note>The Commit window refuses a commit, as some of a file's changes are held back and Git could not say which; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="MergeSideUnread">
+        <source>A side of {file} could not be read, so it cannot be merged here: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 {file} 的一侧，因此无法在此处合并：{why}</target>
+        <note>The status bar, as the merge window does not open on a file in conflict: Git could not read one of its versions; {why} is git's words, or Passenger's.</note>
+      </trans-unit>
       <trans-unit id="NotStaged">
         <source>{what} could not be staged: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法暂存 {what}：{why}</target>

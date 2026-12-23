@@ -240,7 +240,16 @@ public sealed class HeldBack
             {
                 continue;
             }
-            FileDiff diff = await vcs.WorkingDiffAsync(path);
+            FileDiff diff;
+            try
+            {
+                diff = await vcs.WorkingDiffAsync(path);
+            }
+            catch (GitUnreadException)
+            {
+                // What it makes is not known: it keeps what it made as last read.
+                continue;
+            }
             IReadOnlyList<string> made = await BackgroundWork.Run(() => ChangesOf(diff, diff.Hunks));
             if (made.Count > 0 && Of(repository.Root, relative) is { Changes: null } still)
             {
@@ -250,10 +259,10 @@ public sealed class HeldBack
     }
 
     /// <summary>What is held back of a changed file as it stands, null where nothing is: the file whole (in a merge's commit,
-    /// which takes or leaves files whole, one held in part too), or the changes of it still held. A hold whose file changed
-    /// again after its change went holds only where that change came back, some of it, or for a file held whole one of the
-    /// changes it made (none read: by its path alone), else it ends; and changes held that the file no longer makes, the
-    /// same lines replaced by the same lines, are held no more.</summary>
+    /// one held in part too), or the changes of it still held. A hold whose file changed again after its change went holds
+    /// only where that change came back, some of it, or for a file held whole one it made (none read: by its path alone); a
+    /// change held that the file no longer makes, the same lines replaced by the same lines, is held no more. A
+    /// <see cref="GitUnreadException"/>, every hold kept, where git could not say what the last commit has of it.</summary>
     public async Task<HeldNow?> NowAsync(VcsController vcs, FileChange change, bool whole)
     {
         UiThread.Check();

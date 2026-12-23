@@ -172,6 +172,21 @@
         <target state="translated" state-qualifier="leveraged-mt">git no está instalado</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</note>
       </trans-unit>
+      <trans-unit id="NotFetched">
+        <source>The file's text is not on this computer yet, and the repository it is fetched from could not be reached</source>
+        <target state="translated" state-qualifier="leveraged-mt">El texto del archivo aún no está en este equipo y no se pudo acceder al repositorio del que se obtiene</target>
+        <note>Why Git could not read a file: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, and it could not be. Shown after what was refused for it, or alone.</note>
+      </trans-unit>
+      <trans-unit id="NotFetchedUntrusted">
+        <source>The file's text is not on this computer yet, and Git reaches no remote in a folder you have not trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">El texto del archivo aún no está en este equipo y Git no accede a ningún remoto en una carpeta en la que no confías</target>
+        <note>Why Git could not read a file in a folder not trusted: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, which Passenger lets Git do only once the folder is trusted.</note>
+      </trans-unit>
+      <trans-unit id="UnreadUnsaid">
+        <source>Git could not read it, and did not say why</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git no pudo leerlo y no dijo por qué</target>
+        <note>Why Git could not say what a commit, a branch or its index holds, where Git gave no words of its own; shown after what was refused for it, or alone.</note>
+      </trans-unit>
       <trans-unit id="FilterUnsaid">
         <source>The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</source>
         <target state="translated" state-qualifier="leveraged-mt">La carpeta no es de confianza, y git no pudo indicar cuáles de los archivos almacena mediante un filtro, que solo se ejecuta cuando la carpeta es de confianza</target>

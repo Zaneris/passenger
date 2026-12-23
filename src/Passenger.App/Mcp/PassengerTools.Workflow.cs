@@ -73,9 +73,16 @@ public sealed partial class PassengerTools
         Dictionary<FileChange, string> held = [];
         foreach (ListedChange c in listed.Where(c => c.Files is null))
         {
-            if (await HeldNowAsync(vcs, c.Change) is { } now)
+            try
             {
-                held[c.Change] = now is { Diff: { } diff, Hunks: { } part } && part.Count < diff.Hunks.Count ? "part" : "whole";
+                if (await HeldNowAsync(vcs, c.Change) is { } now)
+                {
+                    held[c.Change] = now is { Diff: { } diff, Hunks: { } part } && part.Count < diff.Hunks.Count ? "part" : "whole";
+                }
+            }
+            catch (GitUnreadException unread)
+            {
+                held[c.Change] = $"not known: {unread.Message}";
             }
         }
         return new VcsStatus(vcs.Branch, [.. listed.Select(Listed)], conflicts, vcs.Merge.UnderWay?.English)
@@ -155,13 +162,21 @@ public sealed partial class PassengerTools
         string? staged = change is { HoldsStaged: true } && await Session.Vcs.IndexTextAsync(full) is { } index
             ? await BackgroundWork.Run(() => LineDiff.Unified(head, index, name, from, carriageReturns: !breaksAlike), cancel) : null;
         await Session.HeldBack.ReadAgainAsync();
-        string? held = (change is null ? null : await HeldNowAsync(Session.Vcs, change)) switch
+        string? held;
+        try
         {
-            null => null,
-            { Diff: { } whole, Hunks: { } part } when part.Count < whole.Hunks.Count =>
-                $"Held back in the Commit window, left out of a commit naming no file: {Plural.Listed([.. part.Select(PartialCommit.Placed)])}",
-            _ => "Held back whole in the Commit window, left out of a commit naming no file",
-        };
+            held = (change is null ? null : await HeldNowAsync(Session.Vcs, change)) switch
+            {
+                null => null,
+                { Diff: { } whole, Hunks: { } part } when part.Count < whole.Hunks.Count =>
+                    $"Held back in the Commit window, left out of a commit naming no file: {Plural.Listed([.. part.Select(PartialCommit.Placed)])}",
+                _ => "Held back whole in the Commit window, left out of a commit naming no file",
+            };
+        }
+        catch (GitUnreadException unread)
+        {
+            held = $"Some of its changes are held back in the Commit window, and which could not be read: {unread.Message}";
+        }
         return Joined(held, mode, encoding, separators, diff.Length == 0 ? null : diff, staged is { Length: > 0 } ? $"Staged, git's index against the last commit:\n{staged}" : null);
 
         string Named(string path) => Session.Folder is { } folder && PathNames.Relative(path, folder) is { } below ? below : path;

@@ -190,6 +190,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>The rows whose changes held back are being found in their files, until they are.</summary>
     private readonly Dictionary<CommitRow, Task> resolving = [];
 
+    /// <summary>The files whose changes held back git could not find in them, with why: left out until it can, or the person
+    /// sets their box.</summary>
+    private readonly Dictionary<CommitRow, Words> unfound = [];
+
     /// <summary>Whether rows' boxes are being set from what is held back, so setting them holds back nothing new.</summary>
     private bool restoring;
 
@@ -957,6 +961,16 @@ public sealed class CommitView : DockPanel, IOwnKeys
         }
         using Working? held = work;
         await Task.WhenAll([.. resolving.Values]);
+        foreach (CommitRow row in unfound.Keys.Where(Files.Contains).ToArray())
+        {
+            Resolve(row);
+        }
+        await Task.WhenAll([.. resolving.Values]);
+        if (unfound.FirstOrDefault(u => Files.Contains(u.Key)) is { Key: { } unknown, Value: var why })
+        {
+            vcs.Refuse(VcsWords.HeldBackUnread(Words.Verbatim(unknown.Change.Name), why));
+            return false;
+        }
         Dictionary<string, PartialCommit> partial = Partial();
         string? first = movesOffer.IsVisible && movesFirst.IsChecked == true && !Amend
             ? (movesMessage.Text is { } typed && typed.Trim().Length > 0 ? typed : movesWritten) : null;
@@ -1289,6 +1303,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             return;
         }
+        unfound.Remove(row);
         string root = holding.Repository.Root;
         string path = holding.Repository.Relative(row.Change.Path);
         if (row.CheckState is true)
@@ -1328,7 +1343,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
     }
 
     /// <summary>What is held back of a file found in it as it is now (<see cref="HeldBack.NowAsync"/>), and its box set to
-    /// leave it out: with nothing held any more, the file goes in whole and leaves Held Back.</summary>
+    /// leave it out: with nothing held any more, the file goes in whole and leaves Held Back; where git could not say what is
+    /// held, all of it stays out, and a commit is refused until it can.</summary>
     private void Resolve(CommitRow row)
     {
         Task found = Found();
@@ -1346,7 +1362,20 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 {
                     return;
                 }
-                HeldNow? now = await holding.Kept.NowAsync(vcs, row.Change, vcs.Merge.CommitsWhole);
+                HeldNow? now;
+                try
+                {
+                    now = await holding.Kept.NowAsync(vcs, row.Change, vcs.Merge.CommitsWhole);
+                }
+                catch (GitUnreadException unread)
+                {
+                    unfound[row] = unread.Why;
+                    restoring = true;
+                    row.IsChosen = false;
+                    restoring = false;
+                    return;
+                }
+                unfound.Remove(row);
                 if (HoldingBack is null || !Files.Contains(row))
                 {
                     return;

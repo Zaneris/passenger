@@ -172,6 +172,21 @@
         <target state="translated" state-qualifier="leveraged-mt">未安装 git</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</note>
       </trans-unit>
+      <trans-unit id="NotFetched">
+        <source>The file's text is not on this computer yet, and the repository it is fetched from could not be reached</source>
+        <target state="translated" state-qualifier="leveraged-mt">该文件的文本尚未在此计算机上，且无法访问用于获取它的存储库</target>
+        <note>Why Git could not read a file: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, and it could not be. Shown after what was refused for it, or alone.</note>
+      </trans-unit>
+      <trans-unit id="NotFetchedUntrusted">
+        <source>The file's text is not on this computer yet, and Git reaches no remote in a folder you have not trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">该文件的文本尚未在此计算机上，且在您未信任的文件夹中 Git 不会访问任何远程存储库</target>
+        <note>Why Git could not read a file in a folder not trusted: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, which Passenger lets Git do only once the folder is trusted.</note>
+      </trans-unit>
+      <trans-unit id="UnreadUnsaid">
+        <source>Git could not read it, and did not say why</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git 无法读取，且未说明原因</target>
+        <note>Why Git could not say what a commit, a branch or its index holds, where Git gave no words of its own; shown after what was refused for it, or alone.</note>
+      </trans-unit>
       <trans-unit id="FilterUnsaid">
         <source>The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</source>
         <target state="translated" state-qualifier="leveraged-mt">文件夹不受信任，且 git 无法说明它通过筛选器存储了哪些文件，筛选器仅在文件夹受信任后运行</target>

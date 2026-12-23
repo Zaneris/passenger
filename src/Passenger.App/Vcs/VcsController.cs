@@ -928,7 +928,7 @@ public sealed class VcsController : IDisposable
             if (paths.Length > 0)
             {
                 HeadReads++;
-                Task<IReadOnlyDictionary<string, byte[]?>> read = repository.BytesAtAsync(head, [.. paths.SelectMany(p => new[] { p, Origin(p) })]);
+                Task<IReadOnlyDictionary<string, GitBytes>> read = repository.BytesAtAsync(head, [.. paths.SelectMany(p => new[] { p, Origin(p) })]);
                 foreach (string path in paths)
                 {
                     heads[path] = new HeadBytes(BytesOfAsync(read, path, Origin(path)));
@@ -945,10 +945,10 @@ public sealed class VcsController : IDisposable
             }
         }
 
-        static async Task<StoredBytes?> BytesOfAsync(Task<IReadOnlyDictionary<string, byte[]?>> bytes, string path, string origin)
+        static async Task<StoredBytes?> BytesOfAsync(Task<IReadOnlyDictionary<string, GitBytes>> bytes, string path, string origin)
         {
-            IReadOnlyDictionary<string, byte[]?> read = await bytes;
-            return (read.GetValueOrDefault(path) ?? read.GetValueOrDefault(origin)) is { } stored ? StoredBytes.Of(stored) : null;
+            IReadOnlyDictionary<string, GitBytes> read = await bytes;
+            return (read[path].Known ?? read[origin].Known) is { } stored ? StoredBytes.Of(stored) : null;
         }
     }
 
@@ -1745,6 +1745,9 @@ public sealed class VcsController : IDisposable
         Message?.Invoke(this, message);
         return new VcsOutcome(succeeded, message);
     }
+
+    /// <summary>An operation refused before it begins, told as one that failed is.</summary>
+    public VcsOutcome Refuse(Words why) => Report(false, why);
 
     /// <summary>The last commit's message, which Amend starts from.</summary>
     public async Task<string?> LastMessageAsync()
@@ -2676,7 +2679,8 @@ public sealed class VcsController : IDisposable
         }, refused => refused);
     }
 
-    /// <summary>What git's index holds at each path (its mode and blob, or none), for putting it back as it was.</summary>
+    /// <summary>What git's index holds at each path (its mode and blob, or none), for putting it back as it was; a
+    /// <see cref="GitUnreadException"/> where git could not say.</summary>
     public async Task<IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)>> IndexEntriesAsync(IReadOnlyList<string> paths)
     {
         if (git is not { } repository)
@@ -2707,7 +2711,7 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>A file's text as git's index holds it, read as checking it out would write it, or null where it holds none.</summary>
-    public async Task<string?> IndexTextAsync(string path) => (await VersionAsync(string.Empty, path, path))?.Text;
+    public async Task<string?> IndexTextAsync(string path) => (await ShownVersionAsync(string.Empty, path, path))?.Text;
 
     /// <summary>Puts files back as the last commit has them, the unversioned ones moved to the Trash once git has put
     /// back the rest (<see cref="MoveToTrash"/>); the open ones take their text from disk again.</summary>
@@ -2880,8 +2884,8 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>A conflicted file's three versions as the merge window lays them out: the one both sides came from, and
-    /// yours on the left and theirs on the right (empty where a side deleted it), with the words for each; null where a
-    /// side is binary. Each is read as checking it out would write it, in the file's encoding (<see cref="InConflict"/>),
+    /// yours on the left and theirs on the right (empty where a side deleted it, a <see cref="GitUnreadException"/> where git
+    /// could not read one), with the words for each; null where a side is binary. Each is read as checking it out would write it, in the file's encoding (<see cref="InConflict"/>),
     /// so a Windows-1252 letter is itself on every side rather than a replacement character UTF-8 makes of it.</summary>
     public async Task<MergeTexts?> MergeTextsAsync(string path)
     {
@@ -3007,7 +3011,7 @@ public sealed class VcsController : IDisposable
     /// <summary>A file as the last commit has it, read as checking it out would write it and in the open file's encoding,
     /// or null when it has none (new, or outside the tree). A file opened since HEAD last moved is read on its own, in the
     /// commit the others were read in, a binary file's bytes only counted; its text is the same string until HEAD moves or
-    /// the open file's encoding changes.</summary>
+    /// the open file's encoding changes. For what shows it alone: none too where git could not say, asked anew the next time.</summary>
     public Task<FileVersion?> HeadAsync(string path)
     {
         UiThread.Check();
@@ -3025,9 +3029,37 @@ public sealed class VcsController : IDisposable
         System.Text.Encoding? encoding = EncodingOf(path);
         if (head.Read is not { } read || read.In?.CodePage != encoding?.CodePage)
         {
-            head.Read = read = (encoding, ReadAsync(head.Bytes, encoding, path));
+            head.Read = read = (encoding, ShownAsync(path, head, encoding));
         }
         return read.Version;
+    }
+
+    private async Task<FileVersion?> ShownAsync(string path, HeadBytes head, System.Text.Encoding? encoding)
+    {
+        try
+        {
+            return await ReadAsync(head.Bytes, encoding, path);
+        }
+        catch (GitUnreadException)
+        {
+            if (heads.GetValueOrDefault(path) == head)
+            {
+                heads.Remove(path);
+            }
+            return null;
+        }
+    }
+
+    /// <summary>A file as the last commit has it (<see cref="HeadAsync"/>), for what acts on it: null only where it has none, a
+    /// <see cref="GitUnreadException"/> where git could not say.</summary>
+    private async Task<FileVersion?> KnownHeadAsync(string path)
+    {
+        Task<FileVersion?> shown = HeadAsync(path);
+        if (heads.TryGetValue(path, out HeadBytes? head))
+        {
+            await head.Bytes;
+        }
+        return await shown;
     }
 
     /// <summary>Whether git stores a file's lines alike whichever of LF and CRLF ends them, as it stores the last commit's
@@ -3068,8 +3100,7 @@ public sealed class VcsController : IDisposable
         Task<FileVersion?> version = HeadAsync(path);
         (Git? repository, string revision) = (git, textsOf ?? "HEAD");
         Task<StoredBytes?> committed = repository is not null && heads.TryGetValue(path, out HeadBytes? read) ? read.Bytes : Task.FromResult<StoredBytes?>(null);
-        await version;
-        StoredBytes? head = await committed;
+        StoredBytes? head = await version is null ? null : await committed;
         return head is { IsBinary: true } ? await repository!.BinaryChangeAsync(revision, [path, Origin(path)], path) : await Git.BinaryChangeAsync(head?.Text, path);
     }
 
@@ -3090,8 +3121,21 @@ public sealed class VcsController : IDisposable
         return await BackgroundWork.Run(() => head.StoredChange(stored.Encoding, stored.Bom));
     }
 
+    /// <summary><see cref="VersionAsync"/> for what shows it alone: none too where git could not say.</summary>
+    public async Task<FileVersion?> ShownVersionAsync(string revision, string path, string readAs)
+    {
+        try
+        {
+            return await VersionAsync(revision, path, readAs);
+        }
+        catch (GitUnreadException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>A file as a revision has it, read in the open file's encoding, or null when the revision has no such
-    /// file.</summary>
+    /// file; a <see cref="GitUnreadException"/> where git could not say.</summary>
     public async Task<FileVersion?> VersionAsync(string revision, string path, string readAs)
     {
         UiThread.Check();
@@ -3301,15 +3345,17 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>A changed file's text compared with the last commit's: its open text where it is open, else what the disk
-    /// holds, a side with no text (new, gone, binary, unreadable) empty.</summary>
+    /// holds, a side with no text (new, gone, binary) empty; a <see cref="GitUnreadException"/> where git could not say what
+    /// the last commit has, as what is held back or committed of the file goes by it.</summary>
     public async Task<FileDiff> WorkingDiffAsync(string path)
     {
         UiThread.Check();
-        if (Holding(path) is { } open && await DiffAsync(open) is { } diff)
+        string? known = (await KnownHeadAsync(path))?.Text;
+        if (known is not null && Holding(path) is { } open && await DiffAsync(open) is { } diff)
         {
             return diff;
         }
-        string head = await HeadTextAsync(path) ?? string.Empty;
+        string head = known ?? string.Empty;
         TextSnapshot text = Holding(path)?.Text.Snapshot ?? await BackgroundWork.Run(() => Passenger.App.Editors.EditorArea.Read(path)) ?? TextSnapshot.From(string.Empty);
         return await BackgroundWork.Run(() => FileDiff.Compare(head, text));
     }

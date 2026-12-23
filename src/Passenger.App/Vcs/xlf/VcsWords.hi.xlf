@@ -932,6 +932,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} अनस्टेज किया</target>
         <note>What Unstage did.</note>
       </trans-unit>
+      <trans-unit id="HeldBackUnread">
+        <source>Nothing was committed: what is held back of {file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ भी कमिट नहीं हुआ: {file} का जो हिस्सा रोका गया है, वह पढ़ा नहीं जा सका: {why}</target>
+        <note>The Commit window refuses a commit, as some of a file's changes are held back and Git could not say which; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="MergeSideUnread">
+        <source>A side of {file} could not be read, so it cannot be merged here: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} का एक पक्ष पढ़ा नहीं जा सका, इसलिए उसे यहाँ मर्ज नहीं किया जा सकता: {why}</target>
+        <note>The status bar, as the merge window does not open on a file in conflict: Git could not read one of its versions; {why} is git's words, or Passenger's.</note>
+      </trans-unit>
       <trans-unit id="NotStaged">
         <source>{what} could not be staged: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{what} स्टेज नहीं हो सका: {why}</target>

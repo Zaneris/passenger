@@ -718,8 +718,8 @@ public partial class MainWindow
             return ShowDiff(SubmoduleDiff(file.Path, moved, commit.Hash, VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject),
                 (parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent), commit.Short)));
         }
-        string before = parent is null || file.Kind is ChangeKind.Added ? string.Empty : (await session.Vcs.VersionAsync(parent, file.From ?? file.Path, file.Path))?.Text ?? string.Empty;
-        string after = file.Kind is ChangeKind.Deleted ? string.Empty : (await session.Vcs.VersionAsync(commit.Hash, file.Path, file.Path))?.Text ?? string.Empty;
+        string before = parent is null || file.Kind is ChangeKind.Added ? string.Empty : (await session.Vcs.ShownVersionAsync(parent, file.From ?? file.Path, file.Path))?.Text ?? string.Empty;
+        string after = file.Kind is ChangeKind.Deleted ? string.Empty : (await session.Vcs.ShownVersionAsync(commit.Hash, file.Path, file.Path))?.Text ?? string.Empty;
         Words leftTitle = parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent);
         MergeSide? noFile = parent is null || file.Kind is ChangeKind.Added ? MergeSide.Left : file.Kind is ChangeKind.Deleted ? MergeSide.Right : null;
         TextDocument mine = new(after);
@@ -1593,12 +1593,32 @@ public partial class MainWindow
     /// <summary>Runs a change of git's index over <paramref name="paths"/>, kept as one command of global Undo named
     /// <paramref name="command"/> where the index changed: its Undo puts each entry back as it was, its Redo as it left
     /// it, while the index still holds them as the other left them. What came of it, said in the status bar.</summary>
-    internal async Task<VcsOutcome> IndexChangedAsync(Words command, IReadOnlyList<string> paths, Func<Task<VcsOutcome>> change)
+    public async Task<VcsOutcome> IndexChangedAsync(Words command, IReadOnlyList<string> paths, Func<Task<VcsOutcome>> change)
     {
         VcsController vcs = paths.Count > 0 ? session.VcsFor(paths[0]) : session.Vcs;
-        IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> before = await vcs.IndexEntriesAsync(paths);
+        IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> before;
+        try
+        {
+            before = await vcs.IndexEntriesAsync(paths);
+        }
+        catch (GitUnreadException unread)
+        {
+            // What its Undo is to put back is not known, so nothing is changed.
+            Refuse(unread.Why);
+            return new VcsOutcome(false, unread.Why);
+        }
         VcsOutcome outcome = await change();
-        IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> after = await vcs.IndexEntriesAsync(paths);
+        IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> after;
+        try
+        {
+            after = await vcs.IndexEntriesAsync(paths);
+        }
+        catch (GitUnreadException unread)
+        {
+            // Changed, and kept with no Undo, which could not tell the index changed since.
+            status.Text = Clauses.Then(outcome.Said, unread.Why);
+            return outcome;
+        }
         status.Text = outcome.Message;
         if (outcome.Succeeded && !before.SequenceEqual(after) && vcs == session.Vcs)
         {
@@ -1606,10 +1626,22 @@ public partial class MainWindow
             made.Also(new CommandHistory.Part(VcsWords.GitIndexOf(Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>().Distinct()))), _ => null,
                 async redo => await vcs.PutIndexEntriesAsync(redo ? after : before))
             {
-                Read = async redo => (await vcs.IndexEntriesAsync(paths)).SequenceEqual(redo ? before : after) ? null : VcsWords.GitIndexChanged,
+                Read = async redo => await WhyNotAsAsync(redo ? before : after),
             });
         }
         return outcome;
+
+        async Task<Words?> WhyNotAsAsync(IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> left)
+        {
+            try
+            {
+                return (await vcs.IndexEntriesAsync(paths)).SequenceEqual(left) ? null : VcsWords.GitIndexChanged;
+            }
+            catch (GitUnreadException unread)
+            {
+                return unread.Why;
+            }
+        }
     }
 
     /// <summary>Add to .gitignore: a line of the repository's top .gitignore matching that file alone (<see

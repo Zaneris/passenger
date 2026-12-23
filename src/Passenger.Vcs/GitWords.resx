@@ -148,6 +148,18 @@
     <value>git is not installed</value>
     <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</comment>
   </data>
+  <data name="NotFetched" xml:space="preserve">
+    <value>The file's text is not on this computer yet, and the repository it is fetched from could not be reached</value>
+    <comment>Why Git could not read a file: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, and it could not be. Shown after what was refused for it, or alone.</comment>
+  </data>
+  <data name="NotFetchedUntrusted" xml:space="preserve">
+    <value>The file's text is not on this computer yet, and Git reaches no remote in a folder you have not trusted</value>
+    <comment>Why Git could not read a file in a folder not trusted: the repository was cloned without its files (git clone --filter), each fetched as it is first needed, which Passenger lets Git do only once the folder is trusted.</comment>
+  </data>
+  <data name="UnreadUnsaid" xml:space="preserve">
+    <value>Git could not read it, and did not say why</value>
+    <comment>Why Git could not say what a commit, a branch or its index holds, where Git gave no words of its own; shown after what was refused for it, or alone.</comment>
+  </data>
   <data name="FilterUnsaid" xml:space="preserve">
     <value>The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</value>
     <comment>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; in a folder not trusted.</comment>

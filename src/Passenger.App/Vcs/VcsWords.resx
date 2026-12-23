@@ -756,6 +756,14 @@
     <value>Unstaged {what}</value>
     <comment>What Unstage did.</comment>
   </data>
+  <data name="HeldBackUnread" xml:space="preserve">
+    <value>Nothing was committed: what is held back of {file} could not be read: {why}</value>
+    <comment>The Commit window refuses a commit, as some of a file's changes are held back and Git could not say which; {why} is git's words.</comment>
+  </data>
+  <data name="MergeSideUnread" xml:space="preserve">
+    <value>A side of {file} could not be read, so it cannot be merged here: {why}</value>
+    <comment>The status bar, as the merge window does not open on a file in conflict: Git could not read one of its versions; {why} is git's words, or Passenger's.</comment>
+  </data>
   <data name="NotStaged" xml:space="preserve">
     <value>{what} could not be staged: {why}</value>
     <comment>Stage failed; {why} is git's words.</comment>

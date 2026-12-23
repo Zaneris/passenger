@@ -102,7 +102,7 @@ public partial class MainWindow
     /// <summary>The merge window on a conflicted file, over the Conflicts dialog (or this window), done once it closes:
     /// whether the file was resolved there. A file a side lacks, or a binary one, has nothing to merge line by line, and
     /// never becomes an empty file: the Conflicts dialog shows it chosen instead, its Accept Yours and Accept Theirs
-    /// keeping a side's bytes or deleting it.</summary>
+    /// keeping a side's bytes or deleting it. One with a side git could not read opens nothing, saying so.</summary>
     public async Task<bool> MergeAsync(string path, Window? over = null)
     {
         if (session.Vcs.Repository is not { } repository || session.Vcs.Conflicts.FirstOrDefault(c => c.Path == path) is not { } conflict)
@@ -120,7 +120,17 @@ public partial class MainWindow
             status.Text = unsaved;
             return false;
         }
-        if (await session.Vcs.MergeTextsAsync(path) is not { } texts)
+        MergeTexts? read;
+        try
+        {
+            read = await session.Vcs.MergeTextsAsync(path);
+        }
+        catch (GitUnreadException unread)
+        {
+            Refuse(VcsWords.MergeSideUnread(Path.GetFileName(path), unread.Why));
+            return false;
+        }
+        if (read is not { } texts)
         {
             // A side binary as checked out (an LFS file's), which git keeps as text.
             if (session.Vcs.Repository is not null)

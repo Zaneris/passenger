@@ -932,6 +932,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Se quitó del almacenamiento provisional {what}</target>
         <note>What Unstage did.</note>
       </trans-unit>
+      <trans-unit id="HeldBackUnread">
+        <source>Nothing was committed: what is held back of {file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se ha confirmado nada: no se pudo leer qué se retiene de {file}: {why}</target>
+        <note>The Commit window refuses a commit, as some of a file's changes are held back and Git could not say which; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="MergeSideUnread">
+        <source>A side of {file} could not be read, so it cannot be merged here: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer un lado de {file}, así que no se puede combinar aquí: {why}</target>
+        <note>The status bar, as the merge window does not open on a file in conflict: Git could not read one of its versions; {why} is git's words, or Passenger's.</note>
+      </trans-unit>
       <trans-unit id="NotStaged">
         <source>{what} could not be staged: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se pudo almacenar provisionalmente {what}: {why}</target>

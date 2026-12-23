@@ -242,10 +242,10 @@ public partial class MainWindow
             status.Text = session.Vcs.NoRepository;
             return null;
         }
-        FileVersion? was = await session.Vcs.VersionAsync(revision, then, path);
+        FileVersion? was = await session.Vcs.ShownVersionAsync(revision, then, path);
         if (was is null && origin is not null && !PathNames.Same(origin, then))
         {
-            was = await session.Vcs.VersionAsync(revision, origin, path);
+            was = await session.Vcs.ShownVersionAsync(revision, origin, path);
             then = origin;
         }
         if ((was is null && added ? string.Empty : was?.Text) is not { } theirs)

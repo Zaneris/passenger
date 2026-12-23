@@ -77,6 +77,9 @@ public static class GitVariables
     /// other commands read every scope's as ever.</summary>
     public const string Config = "GIT_CONFIG";
 
+    /// <summary>Has git say an object a partial clone has yet to fetch is missing rather than fetch it (git 2.45).</summary>
+    public const string NoLazyFetch = "GIT_NO_LAZY_FETCH";
+
     /// <summary>The protocols git may reach a remote by, whatever its configuration says; empty, none.</summary>
     public const string AllowProtocol = "GIT_ALLOW_PROTOCOL";
 
