@@ -1,0 +1,102 @@
+using Passenger.App;
+using Passenger.App.Settings;
+using Passenger.Editor;
+
+namespace Passenger.Tests;
+
+/// <summary>A Rider or IntelliJ IDEA keymap as Passenger would take it: a known parent names the preset, an unknown one asks,
+/// a listed action's shortcuts become overrides where they differ from the preset, an action listed with none unbinds it,
+/// several Rider actions mapping to one of Passenger's take the union of those the file lists, one Rider action mapping to
+/// several of Passenger's gives each the same shortcuts, and a listed Rider action with no counterpart is left out.</summary>
+public sealed class KeymapImportTests
+{
+    /// <summary>A parent Passenger has a preset for names that preset; one it has none for asks.</summary>
+    [Fact]
+    public void A_known_parent_names_the_preset_and_an_unknown_one_asks()
+    {
+        Assert.Equal(KeymapPreset.IntelliJ, KeymapImport.PresetOf("Mac OS X 10.5+"));
+        Assert.Equal(KeymapPreset.IntelliJ, KeymapImport.PresetOf("$default"));
+        Assert.Equal(KeymapPreset.VisualStudio, KeymapImport.PresetOf("Visual Studio"));
+        Assert.Equal(KeymapPreset.VisualStudio, KeymapImport.PresetOf("Visual Studio OSX"));
+        Assert.Equal(KeymapPreset.VSCode, KeymapImport.PresetOf("VSCode"));
+        Assert.Equal(KeymapPreset.VSCode, KeymapImport.PresetOf("VSCode OSX"));
+        Assert.Equal(KeymapPreset.Emacs, KeymapImport.PresetOf("Emacs"));
+        Assert.Null(KeymapImport.PresetOf("ReSharper OSX"));
+        Assert.Null(KeymapImport.PresetOf("Visual Studio 2022"));
+        KeymapImportPlan asked = KeymapImport.Of(File("Copy", "ReSharper OSX",
+            new IntelliJKeymapAction("GotoAction", ["meta shift A"])));
+        Assert.True(asked.AsksPreset, "A keymap whose parent is none of Passenger's presets was taken without asking which preset to put it over");
+        Assert.Null(asked.Preset);
+        Assert.Empty(asked.Overrides);
+        KeymapImportPlan chosen = KeymapImport.Of(File("Copy", "ReSharper OSX",
+            new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"])), KeymapPreset.VisualStudio);
+        Assert.False(chosen.AsksPreset);
+        Assert.Equal(KeymapPreset.VisualStudio, chosen.Preset);
+    }
+
+    /// <summary>A listed action whose shortcuts differ from the preset becomes an override; one whose shortcuts are the
+    /// preset's does not; an unlisted action stays as the preset has it.</summary>
+    [Fact]
+    public void A_listed_change_becomes_an_override_and_an_unlisted_action_stays()
+    {
+        Keymap defaults = AppActions.Keymap(KeymapPreset.IntelliJ, new Dictionary<string, string[]>());
+        string[] current = ShortcutsOf(defaults, AppActions.FindAction);
+        KeymapImportPlan same = KeymapImport.Of(File("Same", "Mac OS X 10.5+",
+            new IntelliJKeymapAction("GotoAction", current)));
+        Assert.False(same.Overrides.ContainsKey(AppActions.FindAction),
+            "A listed action whose shortcuts are the preset's was kept as an override");
+        KeymapImportPlan changed = KeymapImport.Of(File("Changed", "Mac OS X 10.5+",
+            new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"])));
+        Assert.Equal(KeymapPreset.IntelliJ, changed.Preset);
+        Assert.Equal(["meta alt shift F24"], changed.Overrides[AppActions.FindAction]);
+        Assert.Contains(changed.Changes, c => c.Action == AppActions.FindAction && c.After.SequenceEqual(["meta alt shift F24"]));
+        Assert.False(changed.Overrides.ContainsKey(AppActions.Save),
+            "An action the file does not list was overridden");
+    }
+
+    /// <summary>An action listed with no shortcuts is unbound.</summary>
+    [Fact]
+    public void An_action_listed_with_no_shortcuts_is_unbound()
+    {
+        KeymapImportPlan plan = KeymapImport.Of(File("Unbound", "$default",
+            new IntelliJKeymapAction("GotoAction", [])));
+        Assert.Empty(plan.Overrides[AppActions.FindAction]);
+        Assert.Contains(plan.Changes, c => c.Action == AppActions.FindAction && c.After.Length == 0);
+    }
+
+    /// <summary>Several Rider actions mapping to one of Passenger's take the union of those the file lists; one Rider action
+    /// mapping to several of Passenger's gives each the same shortcuts.</summary>
+    [Fact]
+    public void Mapped_actions_take_the_union_of_listed_Rider_ids_and_share_one_Rider_ids_shortcuts()
+    {
+        KeymapImportPlan union = KeymapImport.Of(File("Union", "$default",
+            new IntelliJKeymapAction("$Delete", ["meta alt shift F24"]),
+            new IntelliJKeymapAction("EditorDelete", ["meta alt shift F23"])));
+        Assert.Equal(["meta alt shift F24", "meta alt shift F23"], union.Overrides[EditorActions.Delete]);
+        KeymapImportPlan shared = KeymapImport.Of(File("Shared", "$default",
+            new IntelliJKeymapAction("CommentByLineComment", ["meta alt shift F24"])));
+        Assert.Equal(["meta alt shift F24"], shared.Overrides[EditorActions.ToggleLineComment]);
+        Assert.Equal(["meta alt shift F24"], shared.Overrides[EditorActions.Comment]);
+        Assert.Equal(["meta alt shift F24"], shared.Overrides[EditorActions.Uncomment]);
+    }
+
+    /// <summary>A listed Rider action Passenger has no counterpart for is left out, and the file's unreadable shortcuts stay
+    /// with the plan.</summary>
+    [Fact]
+    public void A_Rider_action_with_no_counterpart_is_left_out()
+    {
+        IntelliJKeymap file = new("Left", "$default",
+            [new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"]), new IntelliJKeymapAction("SomePluginAction", ["meta P"])],
+            ["GotoAction: odd"]);
+        KeymapImportPlan plan = KeymapImport.Of(file);
+        Assert.Equal(["SomePluginAction"], plan.LeftOut);
+        Assert.Equal(["GotoAction: odd"], plan.Unreadable);
+        Assert.False(plan.Overrides.ContainsKey("SomePluginAction"));
+    }
+
+    private static IntelliJKeymap File(string name, string parent, params IntelliJKeymapAction[] actions) =>
+        new(name, parent, actions, []);
+
+    private static string[] ShortcutsOf(Keymap keymap, string action) =>
+        [.. keymap.ShortcutsFor(action).Select(s => s.Notation()), .. keymap.MouseShortcutsFor(action).Select(g => g.Notation())];
+}
