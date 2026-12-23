@@ -52,7 +52,7 @@ public sealed class KeptPaths(string top)
     }
 
     /// <summary>A copy of a node with each text and member name mapped.</summary>
-    private static JsonNode? Mapped(JsonNode? node, Func<string, string> map) => node switch
+    internal static JsonNode? Mapped(JsonNode? node, Func<string, string> map) => node switch
     {
         JsonObject members => new JsonObject(members.Select(m => KeyValuePair.Create(map(m.Key), Mapped(m.Value, map)))),
         JsonArray items => new JsonArray([.. items.Select(i => Mapped(i, map))]),

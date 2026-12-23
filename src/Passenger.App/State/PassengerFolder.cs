@@ -237,7 +237,10 @@ public static class PassengerFolder
         {
             return;
         }
-        foreach (string file in ProjectState.PlacedFiles)
+        string consoles = Path.Join(kept, Database.DatabaseState.ConsolesFolder);
+        string consolesMoved = Path.Join(place.Documents, Database.DatabaseState.ConsolesFolder);
+        // DB Deck's first, which copies its consoles: a tab, a bookmark or a recent file that is one follows it there.
+        foreach (string file in ProjectState.PlacedFiles.OrderByDescending(f => f == ProjectState.DatabaseFile))
         {
             string from = Path.Join(kept, file);
             string to = Path.Join(place.Documents, file);
@@ -252,7 +255,7 @@ public static class PassengerFolder
             try
             {
                 JsonObject? document = file == ProjectState.RunConfigurationsFile ? WithoutSecrets(from, Path.Join(kept, ProjectState.RunSecretsFile))
-                    : file == ProjectState.DatabaseFile ? DatabaseMoved(from, Path.Join(kept, Database.DatabaseState.ConsolesFolder), Path.Join(place.Documents, Database.DatabaseState.ConsolesFolder))
+                    : file == ProjectState.DatabaseFile ? DatabaseMoved(from, consoles, consolesMoved)
                     : JsonNode.Parse(StateFile.ReadHeld(from, File.ReadAllText, makesLock: false), documentOptions: LenientJson.Document) as JsonObject;
                 if (document is null)
                 {
@@ -262,6 +265,7 @@ public static class PassengerFolder
                 {
                     document.Remove(StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(Endpoints.EndpointsState.Allowed)));
                 }
+                document = (JsonObject)KeptPaths.Mapped(document, FollowConsole)!;
                 AtomicFile.Write(to, Encoding.UTF8.GetBytes(place.Paths.ToDisk(document).ToJsonString(StateFile.Options) + "\n"));
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException || StateFile.DoesNotRead(unread))
@@ -279,6 +283,9 @@ public static class PassengerFolder
         {
             StateFile.Log($"{moved} could not be written ({refused.Message}): the move is tried again at the folder's next opening, taking only what is not there yet");
         }
+
+        string FollowConsole(string text) => Path.IsPathFullyQualified(text) && PathNames.IsUnder(text, consoles)
+            && PathNames.Moved(text, consoles, consolesMoved) is var followed && File.Exists(followed) ? followed : text;
     }
 }
 

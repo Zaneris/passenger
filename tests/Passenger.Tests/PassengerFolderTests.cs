@@ -332,10 +332,19 @@ public sealed class PassengerFolderTests : IDisposable
             ["consoles"] = new JsonObject { [console] = "6f1c2d3e-0000-4000-8000-000000000001" },
             ["history"] = new JsonObject { ["Shop"] = new JsonArray(new JsonObject { ["statement"] = "SELECT secret FROM users", ["at"] = "2026-12-12T10:00:00Z", ["outcome"] = "1 row" }) },
         }.ToJsonString());
+        TestFolders.Write(StatePlace, ProjectState.WorkspaceFile, new JsonObject
+        {
+            ["version"] = 1,
+            ["editors"] = new JsonObject { ["tabs"] = new JsonArray(new JsonObject { ["path"] = console, ["line"] = 0, ["column"] = 3 }) },
+            ["recentFiles"] = new JsonArray(console),
+        }.ToJsonString());
 
         MainWindow window = Keeping(folder);
         LineBreakpoint moved = Assert.Single(window.Debugger.Breakpoints.All);
         Assert.Equal((one, 4, "x > 0"), (moved.Path, moved.Line, moved.Condition));
+        string tab = Assert.Single(window.EditorArea.Documents).Path;
+        Assert.True(PathNames.Same(tab, Path.Combine(Kept, Passenger.App.Database.DatabaseState.ConsolesFolder, "Shop.sql")),
+            $"The console open as the folder was left opened at {tab}, so what is typed there is not in the console that moved in");
         RunConfiguration shop = Assert.Single(window.Session.Configurations.Own);
         Assert.True(shop.Environment.GetValueOrDefault("DB_PASSWORD") == "hunter2",
             $"The configuration's secret variable came back as '{shop.Environment.GetValueOrDefault("DB_PASSWORD")}', not as it was kept");
