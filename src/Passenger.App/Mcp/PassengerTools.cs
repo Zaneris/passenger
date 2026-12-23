@@ -506,7 +506,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // Passenger's own markers too: a service's missing references, unset AppHost parameters and configuration keys.
         if (Session.CSharp?.For(document) is { } csharp)
         {
-            found = [.. found, .. await csharp.PassengerFindingsAsync(lsp, cancel)];
+            found = [.. Session.CSharp.Referenced(found, document.Path, document.ProjectContext), .. await csharp.PassengerFindingsAsync(lsp, cancel)];
         }
         TextSnapshot answered = lsp.Text.Snapshot;
         IReadOnlyList<string> messages = await lsp.EnglishAsync([.. found.Select(d => d.Message)]);

@@ -19,6 +19,7 @@ public sealed class XamlPreviewPane : DockPanel
     private readonly XamlPreview preview;
     private readonly DesignHeader header;
     private readonly Banner errorBar = Banner.Wrapping(error: true);
+    private readonly Banner noticeBar = Banner.Wrapping();
     private readonly Image image;
     private readonly Canvas marks;
     private readonly ElementOutline outline;
@@ -103,6 +104,7 @@ public sealed class XamlPreviewPane : DockPanel
         });
         Children.Add(header.Bar);
         Children.Add(looks);
+        Children.Add(noticeBar);
         Children.Add(errorBar);
         Children.Add(view);
         this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Editor_Background));
@@ -185,6 +187,9 @@ public sealed class XamlPreviewPane : DockPanel
 
     /// <summary>What the header says the previewer is doing; null while it says nothing.</summary>
     public string? HeaderSaid => header.Said;
+
+    /// <summary>What is said over the frame of the framework it is drawn for; null while it is the one chosen.</summary>
+    public string? NoticeShown => noticeBar.Said;
 
     /// <summary>The error shown over the frame; null while there is none.</summary>
     public string? ErrorShown => errorBar.Said;
@@ -301,6 +306,7 @@ public sealed class XamlPreviewPane : DockPanel
         waiting.Say(preview.Status);
         waiting.Offer(preview.Offers, preview.Offers is { } offered ? titleOf(offered) : null);
         waiting.IsVisible = preview.Frame is null;
+        noticeBar.Say(preview.Notice);
         errorBar.Say(preview.Error);
         if (preview.Frame is null)
         {

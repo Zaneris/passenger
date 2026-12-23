@@ -11,10 +11,10 @@ namespace Passenger.App;
 /// <summary>Target Framework: for a file of a multi-targeted project, or one the language server compiles in several
 /// projects, the status bar's context widget beside its language, and the action it runs, which offers the others; for a
 /// multi-targeted project, Target Framework in its row's menu in the Explorer, which lists them.
-/// A C# file's are the server's contexts (Roslyn's <c>_vs_projectContext</c>), a XAML file's its project's frameworks
-/// Passenger runs. A framework chosen in either is its project's (<see cref="TargetFrameworkChoices"/>): its XAML preview
-/// draws that framework's build, its XAML is read against that framework's restore, and the server answers for its C#
-/// files in it.</summary>
+/// A C# file's are the server's contexts (Roslyn's <c>_vs_projectContext</c>), a XAML file's its project's frameworks. A
+/// framework chosen in either is its project's (<see cref="TargetFrameworkChoices"/>): its XAML is read against that
+/// framework's restore, the server answers for its C# files in it, and its XAML preview draws that framework's build where
+/// Passenger runs it, a .NET Framework target's item saying it is for the editor alone.</summary>
 public partial class MainWindow
 {
     private void AddTargetFramework()
@@ -37,12 +37,18 @@ public partial class MainWindow
             return [];
         }
         string? chosen = session.Frameworks.Of(project);
-        return [.. offered.Select(f => new ListedItem(Words.Verbatim(f), () => session.Frameworks.Choose(project, f), string.Equals(f, chosen, StringComparison.OrdinalIgnoreCase)))];
+        return [.. offered.Select(f => new ListedItem(Words.Verbatim(f), () => session.Frameworks.Choose(project, f), string.Equals(f, chosen, StringComparison.OrdinalIgnoreCase))
+        {
+            Detail = EditorAlone(f),
+        })];
     }
 
+    /// <summary>What the Target Framework lists say after a .NET Framework target, which only the editor follows; null for
+    /// .NET's.</summary>
+    private static Words? EditorAlone(string? framework) => framework is not null && FrameworkNames.IsNetFramework(framework) ? WindowWords.FrameworkForEditorAlone : null;
+
     /// <summary>Why a listed submenu lists nothing where it says more than that it is empty: a project's Target Framework,
-    /// on a project of one framework, or of one or none Passenger runs; one not evaluated yet says only that its folder is
-    /// not trusted, where that is why.</summary>
+    /// on a project of one framework; one not evaluated yet says only that its folder is not trusted, where that is why.</summary>
     private Words? WhyNoneListed(string submenu, ActionContext context)
     {
         if (submenu != MainMenu.TargetFrameworks || RowOf(context) is not { Kind: NodeKind.Project, Path: { } path } row)
@@ -57,10 +63,7 @@ public partial class MainWindow
         {
             return Untrusted();
         }
-        string file = Path.GetFileName(project.Path);
-        return project.TargetFrameworks.Count < 2 ? WindowWords.OneTargetFramework(file)
-            : TargetFrameworkChoices.Offered(project).Count == 0 ? WindowWords.NoFrameworkRuns(file)
-            : WindowWords.OneFrameworkRuns(file);
+        return WindowWords.OneTargetFramework(Path.GetFileName(project.Path));
     }
 
     /// <summary>The folder's project a project's row in the Explorer stands for, or null for any other row.</summary>
@@ -95,7 +98,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A XAML file's contexts: its project's frameworks Passenger runs, each named as the language server names a
+    /// <summary>A XAML file's contexts: its project's frameworks, each named as the language server names a
     /// framework of a project ("App (net10.0)"), and the one chosen; none for a project of one.</summary>
     private void FollowXamlFrameworks(OpenDocument document)
     {
@@ -137,7 +140,7 @@ public partial class MainWindow
             : several.Length == 1 ? several[0] : null;
         if (project is null)
         {
-            throw new InvalidOperationException(several.Length == 0 ? "No project of the folder targets more than one framework Passenger runs"
+            throw new InvalidOperationException(several.Length == 0 ? "No project of the folder targets more than one framework"
                 : named is not null ? $"{named} is not a project of the folder that targets several frameworks: {Plural.Listed([.. several.Select(p => p.Name)])} do"
                 : $"Name the project before the framework, as {several[0].Name}:{framework}: {Plural.Listed([.. several.Select(p => p.Name)])} target several");
         }
@@ -147,7 +150,10 @@ public partial class MainWindow
             throw new InvalidOperationException($"{project.Name} targets {Plural.Listed(offered)}, not {framework}");
         }
         session.Frameworks.Choose(project, chosen);
-        return $"{project.Name}'s framework is {chosen}: its XAML preview draws that framework's build, its XAML is read against it, and the language server answers for its C# in it";
+        string read = $"{project.Name}'s framework is {chosen}: its XAML is read against it, and the language server answers for its C# in it";
+        return session.Frameworks.RunOf(project) is not { } runs || FrameworkNames.IsNetFramework(runs) ? $"{read}; Passenger previews and debugs no .NET Framework target"
+            : runs == chosen ? $"{read}; its XAML preview draws that framework's build"
+            : $"{read}; its XAML preview goes on drawing {runs}'s build, and Run and Debug take the run configuration's framework, as a .NET Framework target is chosen for the editor alone";
     }
 
     /// <summary>The file's contexts over the status bar's context widget, the one the server answers in checked; a XAML
@@ -178,6 +184,10 @@ public partial class MainWindow
         }
         Open(new ContextMenu { ItemsSource = items }, TargetFrameworkButton);
 
-        MenuItem Item(string label, Action choose) => MenuChoice.Of(label, label == document.ProjectContext, choose);
+        MenuItem Item(string label, Action choose)
+        {
+            MenuItem item = MenuChoice.Of(label, label == document.ProjectContext, choose);
+            return EditorAlone(ProjectContext.FrameworkOf(label)) is { } detail ? MenuChoice.Detailed(item, Words.Verbatim(label), detail) : item;
+        }
     }
 }

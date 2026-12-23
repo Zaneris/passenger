@@ -117,6 +117,16 @@
         <target state="translated" state-qualifier="leveraged-mt">生成 {project} 以预览其针对 {framework} 的 XAML：预览器绘制的是该框架的上一次生成，而它还没有生成</target>
         <note>A multi-targeted project's preview while the framework chosen has no build.</note>
       </trans-unit>
+      <trans-unit id="PreviewedForAnother">
+        <source>Shows {framework}: .NET Framework ({chosen}) can't be previewed</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示的是 {framework}：.NET Framework ({chosen}) 无法预览</target>
+        <note>Over a XAML file's preview while the target framework chosen for its project ({chosen}, as net48) is .NET Framework's: the preview draws the build of another of its targets ({framework}, as net10.0-windows).</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotPreviewed">
+        <source>{project} targets only .NET Framework, which can't be previewed. Its XAML can still be read and edited</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 仅面向 .NET Framework，无法预览。仍可以阅读和编辑其 XAML</target>
+        <note>In a XAML file's preview, where a project has no target but .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="BuildToPreview">
         <source>Build {project} to preview its XAML: the previewer draws its last build</source>
         <target state="translated" state-qualifier="leveraged-mt">生成 {project} 以预览其 XAML：预览器绘制的是其上一次生成</target>

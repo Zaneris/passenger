@@ -117,6 +117,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Compila {project} per l’anteprima del suo XAML per {framework}: l’anteprima disegna l’ultima build di quel framework, che non ne ha</target>
         <note>A multi-targeted project's preview while the framework chosen has no build.</note>
       </trans-unit>
+      <trans-unit id="PreviewedForAnother">
+        <source>Shows {framework}: .NET Framework ({chosen}) can't be previewed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra {framework}: .NET Framework ({chosen}) non ha un’anteprima</target>
+        <note>Over a XAML file's preview while the target framework chosen for its project ({chosen}, as net48) is .NET Framework's: the preview draws the build of another of its targets ({framework}, as net10.0-windows).</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotPreviewed">
+        <source>{project} targets only .NET Framework, which can't be previewed. Its XAML can still be read and edited</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ha come destinazione solo .NET Framework, che non ha un’anteprima. Il suo XAML può comunque essere letto e modificato</target>
+        <note>In a XAML file's preview, where a project has no target but .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="BuildToPreview">
         <source>Build {project} to preview its XAML: the previewer draws its last build</source>
         <target state="translated" state-qualifier="leveraged-mt">Compila {project} per l’anteprima del suo XAML: l’anteprima disegna la sua ultima build</target>

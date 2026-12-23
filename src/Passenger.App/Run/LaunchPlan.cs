@@ -394,7 +394,7 @@ public sealed partial record LaunchPlan
         string? framework = device is not null && Devices.DeviceTargets.PlatformOf(configuration.Framework) != device.Platform && project.TargetFrameworks.Count > 1
             ? Devices.DeviceTargets.FrameworkFor(project, device.Platform)
             : FrameworkOf(configuration.Framework, project);
-        Devices.TargetPlatform? platform = device?.Platform ?? Devices.DeviceTargets.PlatformOf(framework ?? project.TargetFrameworks.FirstOrDefault() ?? string.Empty);
+        Devices.TargetPlatform? platform = device?.Platform ?? Devices.DeviceTargets.PlatformOf(framework ?? project.RunFramework ?? string.Empty);
         if (device is null && configuration.Program.Length == 0 && platform is { } needing && Devices.DevicePlatforms.Of(needing).NeedsTarget)
         {
             throw new LaunchException(Refusals.NoRunTarget(project.Name));
@@ -540,7 +540,7 @@ public sealed partial record LaunchPlan
             Project = project.Path,
             InBrowser = [.. project.WithReferenced(projects).Where(p => p.RunsInBrowser).Select(p => p.Path)],
             Framework = framework,
-            RunsOn = framework ?? project.TargetFrameworks.FirstOrDefault(),
+            RunsOn = framework ?? project.RunFramework,
             Build = configuration.BuildBeforeLaunch ? new BuildStep(project.Path, framework) : null,
             Built = built,
             Target = target,
@@ -553,9 +553,9 @@ public sealed partial record LaunchPlan
             Unseen = headless,
             Notes = underDotnet is null ? ProfilesPassedOver(configuration, project, environment)
                 : [LaunchWords.RunsUnderDotnet(configuration.Name, System.IO.Path.GetFileName(target), underDotnet), .. ProfilesPassedOver(configuration, project, environment)],
-            Device = device is { Kind: not Devices.TargetKind.ThisMachine } && configuration.Program.Length == 0 ? new Devices.DeviceLaunch(device, framework ?? project.TargetFrameworks[0]) : null,
+            Device = device is { Kind: not Devices.TargetKind.ThisMachine } && configuration.Program.Length == 0 ? new Devices.DeviceLaunch(device, framework ?? project.RunFramework!) : null,
             MacCatalyst = platform == Devices.TargetPlatform.MacCatalyst && configuration.Program.Length == 0
-                ? new Devices.MacCatalystLaunch(framework ?? project.TargetFrameworks[0]) : null,
+                ? new Devices.MacCatalystLaunch(framework ?? project.RunFramework!) : null,
             Package = configuration.RunsPackage(projects)
                 ? new WindowsPackageLaunch(WindowsPackageLayouts.RecipeOf(System.IO.Path.GetDirectoryName(target)!, System.IO.Path.GetFileNameWithoutExtension(target))) : null,
         };
@@ -627,7 +627,7 @@ public sealed partial record LaunchPlan
         string folder = System.IO.Path.DirectorySeparatorChar == '\\' ? intermediate : intermediate.Replace('\\', System.IO.Path.DirectorySeparatorChar);
         return new WebBuild(System.IO.Path.TrimEndingDirectorySeparator(sdk), PathNames.Canonical(System.IO.Path.Combine(project.Folder, folder)), globals)
         {
-            Referenced = LaunchedFrameworks.Referenced(project, framework ?? project.TargetFrameworks.FirstOrDefault(), projects),
+            Referenced = LaunchedFrameworks.Referenced(project, framework ?? project.RunFramework, projects),
         };
     }
 
@@ -693,10 +693,10 @@ public sealed partial record LaunchPlan
         return Programs.Command(named) ?? named;
     }
 
-    /// <summary>The framework a project runs for: the one <paramref name="chosen"/> names, else the first of its several;
-    /// null for a project of one.</summary>
+    /// <summary>The framework a project runs for: the one <paramref name="chosen"/> names, else the one Passenger runs of its
+    /// several (<see cref="ProjectModel.RunFramework"/>); null for a project of one.</summary>
     internal static string? FrameworkOf(string chosen, ProjectModel project) =>
-        chosen.Length > 0 ? chosen : project.TargetFrameworks.Count > 1 ? project.TargetFrameworks[0] : null;
+        chosen.Length > 0 ? chosen : project.TargetFrameworks.Count > 1 ? project.RunFramework : null;
 
     /// <summary>The properties MSBuild evaluates for the project (with its framework when it has several), with the global
     /// properties a build of it is given (<see cref="ProjectModels.Properties(WorkspaceModel, ProjectModel)"/>), asked of

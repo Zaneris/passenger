@@ -106,6 +106,19 @@ public static class FrameworkNames
         framework.StartsWith(NetFramework, StringComparison.OrdinalIgnoreCase)
         || (framework.Length > Net.Length && framework.StartsWith(Net, StringComparison.OrdinalIgnoreCase) && framework[Net.Length..].All(char.IsAsciiDigit));
 
+    /// <summary>The version of .NET Framework a target framework is for, as its reference assemblies' folder names it: v4.8 of
+    /// net48 and <c>.NETFramework,Version=v4.8</c>, v4.7.2 of net472; null for any other framework.</summary>
+    public static string? NetFrameworkVersion(string framework)
+    {
+        const string versioned = ",Version=";
+        if (framework.IndexOf(versioned, StringComparison.OrdinalIgnoreCase) is >= 0 and int at)
+        {
+            return IsNetFramework(framework) ? framework[(at + versioned.Length)..].Split(',')[0] : null;
+        }
+        return IsNetFramework(framework) && !framework.StartsWith(NetFramework, StringComparison.OrdinalIgnoreCase)
+            ? "v" + string.Join('.', framework[Net.Length..].AsEnumerable()) : null;
+    }
+
     /// <summary>A short name's start: .NET's from net5.0, .NET Framework's below.</summary>
     private const string Net = "net";
 

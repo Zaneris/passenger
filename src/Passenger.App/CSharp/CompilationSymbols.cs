@@ -14,19 +14,21 @@ public static class CompilationSymbols
 {
     /// <summary>A file's: the project of the language server's context it is shown in (<paramref name="context"/>, the
     /// server's name for it), else the project holding it, for the framework that context names, else the one
-    /// <paramref name="chosen"/> answers for the project, else its first.</summary>
+    /// <paramref name="chosen"/> answers for the project, else the one it runs.</summary>
     public static CSharpParseOptions Of(IReadOnlyList<ProjectModel> projects, string path, string? context = null, Func<ProjectModel, string?>? chosen = null)
     {
         ProjectModel? project = Named(projects, path, context) ?? ProjectModel.Owning(projects, path);
         return project is null ? CSharpParsing.Default : Of(project, (context is null ? null : ProjectContext.FrameworkOf(context)) ?? chosen?.Invoke(project));
     }
 
-    /// <summary>A project's, for one of its frameworks (its first when not given, or not one of its own).</summary>
+    /// <summary>A project's, for one of its frameworks (the one it runs when not given, or not one of its own).</summary>
     public static CSharpParseOptions Of(ProjectModel project, string? framework = null)
     {
         IReadOnlyList<FrameworkSymbols> evaluated = project.Evaluated?.Symbols ?? [];
-        FrameworkSymbols? chosen = evaluated.FirstOrDefault(f => string.Equals(f.Framework, framework, StringComparison.OrdinalIgnoreCase)) ?? evaluated.FirstOrDefault();
+        FrameworkSymbols? chosen = OfFramework(framework) ?? OfFramework(project.RunFramework) ?? evaluated.FirstOrDefault();
         return chosen is null ? CSharpParsing.Default : CSharpParsing.Defining(chosen.Symbols, chosen.LanguageVersion);
+
+        FrameworkSymbols? OfFramework(string? name) => evaluated.FirstOrDefault(f => string.Equals(f.Framework, name, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>The project a server's context names, as Roslyn names a project after its file: of several of that name,

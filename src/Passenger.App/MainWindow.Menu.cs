@@ -518,6 +518,9 @@ public partial class MainWindow
         /// <summary>What its tip says while it can be chosen: where a recent solution is, its title telling it apart alone.</summary>
         public Words? Tip { get; init; }
 
+        /// <summary>What follows its title muted: what a .NET Framework target is chosen for.</summary>
+        public Words? Detail { get; init; }
+
         /// <summary>Whether it begins a group of its own, a separator before it.</summary>
         public bool Apart { get; init; }
     }
@@ -635,6 +638,10 @@ public partial class MainWindow
             ToggleType = listed.Checked is null ? MenuItemToggleType.None : MenuItemToggleType.Radio,
             IsChecked = listed.Checked == true,
         };
+        if (listed.Detail is { } detail)
+        {
+            MenuChoice.Detailed(item, listed.Title, detail);
+        }
         ToolWindows.ListMenus.Grey(item, listed.WhyNot);
         if (listed is { WhyNot: null, Tip: { } tip })
         {

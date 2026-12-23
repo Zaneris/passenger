@@ -3884,6 +3884,11 @@ Klicken, um die Inkremente am Zeilenende ein- oder auszublenden</target>
         <target state="translated" state-qualifier="leveraged-mt">dotnet restore endete mit einem Fehler; das Protokoll des C#-Sprachservers enthält, was es meldete</target>
         <note>Why a restore failed, where the C# language server named no error of it: said after Restore failed.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkUnreferenced">
+        <source>{project} can't be checked for {framework}: .NET Framework's reference assemblies aren't there. Restoring its packages brings them (Microsoft.NETFramework.ReferenceAssemblies)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} kann nicht für {framework} geprüft werden: Die Referenzassemblys von .NET Framework fehlen. Das Wiederherstellen seiner Pakete bringt sie (Microsoft.NETFramework.ReferenceAssemblies)</target>
+        <note>The one error shown in a C# file, and in Problems on its project, in place of an error on every type it names, where the project is compiled for a .NET Framework target ({framework}, as net48) and that framework's reference assemblies were never restored.</note>
+      </trans-unit>
       <trans-unit id="FolderUnwritable">
         <source>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</source>
         <target state="translated" state-qualifier="leveraged-mt">{folder} ist schreibgeschützt, daher kann MSBuild die Dateien nicht schreiben, mit denen das Projekt geladen wird: Mache den Ordner beschreibbar, oder öffne eine Kopie davon an anderer Stelle ({error})</target>

@@ -3179,8 +3179,8 @@ public static class Ui
         {
             GreyedSayWhy(items, where);
             string step = path[i];
-            MenuItem item = items.FirstOrDefault(m => m.Header as string == step)
-                ?? throw new InvalidOperationException($"{where} has no {step}: [{string.Join(", ", items.Select(m => $"{m.Header}{(m.IsEnabled ? "" : " (disabled)")}"))}]");
+            MenuItem item = items.FirstOrDefault(m => m.Header as string == step || Passenger.App.MenuChoice.NameOf(m) == step)
+                ?? throw new InvalidOperationException($"{where} has no {step}: [{string.Join(", ", items.Select(m => $"{Passenger.App.MenuChoice.NameOf(m)}{(m.IsEnabled ? "" : " (disabled)")}"))}]");
             if (!item.IsEffectivelyEnabled)
             {
                 throw new InvalidOperationException($"{where} has {step} disabled: {ToolTip.GetTip(item)}");

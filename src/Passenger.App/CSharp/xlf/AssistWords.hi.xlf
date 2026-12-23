@@ -3884,6 +3884,11 @@ Click to toggle the increments at the ends of lines</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet restore त्रुटि के साथ ख़त्म हुआ; इसने जो कहा वह C# लैंग्वेज सर्वर के लॉग में है</target>
         <note>Why a restore failed, where the C# language server named no error of it: said after Restore failed.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkUnreferenced">
+        <source>{project} can't be checked for {framework}: .NET Framework's reference assemblies aren't there. Restoring its packages brings them (Microsoft.NETFramework.ReferenceAssemblies)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} को {framework} के लिए जाँचा नहीं जा सकता: .NET Framework की संदर्भ असेंबली मौजूद नहीं हैं। इसके पैकेज रीस्टोर करने पर वे आ जाती हैं (Microsoft.NETFramework.ReferenceAssemblies)</target>
+        <note>The one error shown in a C# file, and in Problems on its project, in place of an error on every type it names, where the project is compiled for a .NET Framework target ({framework}, as net48) and that framework's reference assemblies were never restored.</note>
+      </trans-unit>
       <trans-unit id="FolderUnwritable">
         <source>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</source>
         <target state="translated" state-qualifier="leveraged-mt">{folder} केवल पढ़ने योग्य है, इसलिए MSBuild वे फ़ाइलें नहीं लिख सकता जिनके साथ प्रोजेक्ट लोड होता है: इसे लिखने योग्य बनाएँ, या इसकी कॉपी कहीं और खोलें ({error})</target>

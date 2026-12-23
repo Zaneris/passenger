@@ -580,6 +580,10 @@ public sealed class TestController : IAsyncDisposable
             stop.Token.ThrowIfCancellationRequested();
             List<TestNode>? chosen = choice.Pick is { } pick ? pick(Tree.Methods) : choice.Rows;
             List<TestItem> tests = Chosen(chosen ?? Tree.Methods);
+            if (debug && LeaveOutUndebugged(tests) is { } leftToRuns)
+            {
+                log(leftToRuns);
+            }
             if (tests.Count == 0)
             {
                 Words? missed = UnfoundIn(chosen);
@@ -595,7 +599,7 @@ public sealed class TestController : IAsyncDisposable
             List<TestItem> unexplicit = [.. tests.Where(t => !IsExplicit(t) && OptionOf(t) == ExplicitTests.Only)];
             List<TestItem> asked = leftOut.Count + unexplicit.Count == 0 ? tests : [.. tests.Except([.. leftOut, .. unexplicit], TestItem.ById)];
             // The debugger takes CoreCLR's test hosts alone: a .NET Framework target's tests run, never debugged.
-            if (debug && asked.FirstOrDefault(t => t.Framework is { } framework && FrameworkNames.IsNetFramework(framework)) is { Framework: { } netFramework } onFramework)
+            if (debug && asked.FirstOrDefault(OnNetFramework) is { Framework: { } netFramework } onFramework)
             {
                 Words said = Counted(Refusals.NetFrameworkUndebugged(Path.GetFileNameWithoutExtension(onFramework.Project), netFramework));
                 Summary = said;
@@ -970,6 +974,21 @@ public sealed class TestController : IAsyncDisposable
         }
         return tests;
     }
+
+    /// <summary>Takes out of the tests to debug each one's run for .NET Framework, which no debugger of Passenger's takes, where
+    /// the same test is there for .NET too; what is said of the first left out, null where none is. One of .NET Framework
+    /// alone stays, for the start to refuse.</summary>
+    public static Words? LeaveOutUndebugged(List<TestItem> tests)
+    {
+        HashSet<string> debugged = new(tests.Where(t => !OnNetFramework(t)).Select(t => t.Id), StringComparer.Ordinal);
+        Words? said = tests.FirstOrDefault(Left) is { Framework: { } framework } first ? Refusals.NetFrameworkUndebugged(Path.GetFileNameWithoutExtension(first.Project), framework) : null;
+        tests.RemoveAll(Left);
+        return said;
+
+        bool Left(TestItem test) => OnNetFramework(test) && debugged.Contains(test.Id);
+    }
+
+    private static bool OnNetFramework(TestItem test) => test.Framework is { } framework && FrameworkNames.IsNetFramework(framework);
 
     /// <summary>The requests a runner is asked these tests in: those explicit apart from the rest where a test of their
     /// project, as built for its framework, is not, as their framework runs an explicit test only beside other explicit tests,

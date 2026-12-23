@@ -1463,7 +1463,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// uses, the project's folder without one; its environment the one the window runs dotnet ef in (<see cref="EnvironmentOf"/>).</summary>
     private async Task<(string? Framework, string Folder, IReadOnlyDictionary<string, string> Environment)> RunOfAsync(ProjectModel startup, Working work)
     {
-        string? framework = startup.TargetFrameworks.Count > 1 ? startup.TargetFrameworks[0] : null;
+        string? framework = startup.TargetFrameworks.Count > 1 ? startup.RunFramework : null;
         RunConfiguration? runs = RunsOf(startup);
         // The framework the tool's defaults name, where the startup project targets it, as dotnet ef takes it.
         string? given = defaults?.Framework is { } framed && startup.TargetFrameworks.Contains(framed, StringComparer.OrdinalIgnoreCase) ? framed : null;

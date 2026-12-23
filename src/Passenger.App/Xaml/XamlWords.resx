@@ -104,6 +104,14 @@
     <value>Build {project} to preview its XAML for {framework}: the previewer draws that framework's last build, and it has none</value>
     <comment>A multi-targeted project's preview while the framework chosen has no build.</comment>
   </data>
+  <data name="PreviewedForAnother" xml:space="preserve">
+    <value>Shows {framework}: .NET Framework ({chosen}) can't be previewed</value>
+    <comment>Over a XAML file's preview while the target framework chosen for its project ({chosen}, as net48) is .NET Framework's: the preview draws the build of another of its targets ({framework}, as net10.0-windows).</comment>
+  </data>
+  <data name="NetFrameworkNotPreviewed" xml:space="preserve">
+    <value>{project} targets only .NET Framework, which can't be previewed. Its XAML can still be read and edited</value>
+    <comment>In a XAML file's preview, where a project has no target but .NET Framework's.</comment>
+  </data>
   <data name="BuildToPreview" xml:space="preserve">
     <value>Build {project} to preview its XAML: the previewer draws its last build</value>
     <comment>A preview while the project has no build.</comment>

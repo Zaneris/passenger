@@ -2920,7 +2920,12 @@
       <trans-unit id="DefaultFramework">
         <source>Default ({framework})</source>
         <target state="translated" state-qualifier="leveraged-mt">Standard ({framework})</target>
-        <note>Edit Configurations: the Target framework drop-down's first choice: the project's first framework.</note>
+        <note>Edit Configurations: the Target framework drop-down's first choice: the framework the project runs on where none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkLeftOut">
+        <source>{frameworks} can't be chosen here: .NET Framework runs only on Windows.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{frameworks} kann hier nicht gewählt werden: .NET Framework läuft nur unter Windows.</target>
+        <note>Edit Configurations, a sentence of the note under the fields on macOS and Linux: {frameworks} are the project's .NET Framework targets (net48, or net472 and net48) the Target framework drop-down leaves out.</note>
       </trans-unit>
       <trans-unit id="FrameworkDefault">
         <source>Default</source>

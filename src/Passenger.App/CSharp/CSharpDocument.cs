@@ -447,10 +447,11 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     /// longer answer it. A library's code shows none (<see cref="LspDocument.IsLibraryCode"/>).</summary>
     private async Task<IReadOnlyList<Diagnostic>?> ShowPulledAsync(LspDocument lsp, CancellationToken cancel)
     {
-        if (await diagnostics.PulledAsync(lsp, cancel, DiagnosticPull.Own) is not { } found)
+        if (await diagnostics.PulledAsync(lsp, cancel, DiagnosticPull.Own) is not { } pulled)
         {
             return null;
         }
+        IReadOnlyList<Diagnostic> found = service.Referenced(pulled, document.Path, document.ProjectContext);
         if (!lsp.IsRazor && !lsp.IsLibraryCode)
         {
             // The compiler's own findings of a file are worked out from its project's compilation.

@@ -811,10 +811,11 @@ public sealed class ProjectSession : IAsyncDisposable
                 evaluated.Properties.GetValueOrDefault(Passenger.Host.CarriedProperties.NuGetPackageRoot)?.Value,
                 project.Packages.Where(p => p.Version is { Length: > 0 }).DistinctBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(p => p.Name, p => p.Version!, StringComparer.OrdinalIgnoreCase),
-                BuildOutputOf(project, framework))
+                BuildOutputOf(project, project.RunFor(framework)))
             {
                 Parsing = CompilationSymbols.Of(project, framework),
                 TargetFramework = framework,
+                PreviewFramework = project.RunFor(framework),
                 Packs = [.. chosen?.TargetingPacks.Select(p => new ReferencePack(p.Framework, p.Name, p.Version)) ?? []],
                 Made = [.. project.Made.Where(m => m.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Select(m => m.Path)],
             };
@@ -822,7 +823,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
         static bool Same(ProjectEvaluation a, ProjectEvaluation b) =>
             a.AssetsFile == b.AssetsFile && a.PackageRoot == b.PackageRoot && a.TargetPath == b.TargetPath && ReferenceEquals(a.Parsing, b.Parsing)
-            && a.TargetFramework == b.TargetFramework && a.Packs.SequenceEqual(b.Packs) && a.Made.SequenceEqual(b.Made, StringComparer.Ordinal) && a.Versions.Count == b.Versions.Count
+            && a.TargetFramework == b.TargetFramework && a.PreviewFramework == b.PreviewFramework && a.Packs.SequenceEqual(b.Packs) && a.Made.SequenceEqual(b.Made, StringComparer.Ordinal) && a.Versions.Count == b.Versions.Count
             && a.Versions.All(v => b.Versions.TryGetValue(v.Key, out string? version) && version == v.Value);
     }
 

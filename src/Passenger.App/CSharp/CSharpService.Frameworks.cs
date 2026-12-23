@@ -56,6 +56,36 @@ public sealed partial class CSharpService
         return true;
     }
 
+    /// <summary>A file's diagnostics as they are shown: as given, but one that says so where its project is compiled for .NET
+    /// Framework with none of that framework's reference assemblies, in place of an error on every type the file names.</summary>
+    internal IReadOnlyList<Diagnostic> Referenced(IReadOnlyList<Diagnostic> found, string path, string? context) =>
+        found.FirstOrDefault(LacksFoundation) is { } first && Unreferenced(path, context) is { } said ? [said.At(first.Range)] : found;
+
+    /// <summary>A closed file's report as Problems lists it: <see cref="Referenced"/>, on the project file, so a project's many
+    /// files list it once.</summary>
+    private WorkspaceReport Referenced(WorkspaceReport report) =>
+        report.Problems.Any(p => LacksFoundation(p.Diagnostic)) && Unreferenced(report.Path, report.Context?.Label) is { } said
+            ? report with { Path = said.Project, Problems = [new SolutionProblem(said.Project, said.At(new LspRange(new LspPosition(0, 0), new LspPosition(0, 0))), default)] }
+            : report;
+
+    private static bool LacksFoundation(Diagnostic diagnostic) =>
+        diagnostic.Code == RoslynNames.PredefinedTypeMissing && RoslynNames.FoundationTypes.Any(t => diagnostic.Message.Contains(t, StringComparison.Ordinal));
+
+    /// <summary>What is said of a file's project compiled for a .NET Framework target without its reference assemblies; null
+    /// where it is compiled for another.</summary>
+    private Unreferencing? Unreferenced(string path, string? context)
+    {
+        IReadOnlyList<ProjectModel> projects = ProjectsNow?.Invoke() ?? [];
+        ProjectModel? project = CompilationSymbols.Named(projects, path, context) ?? ProjectModel.Owning(projects, path);
+        return project?.NetFrameworkOf(context is null ? null : ProjectContext.FrameworkOf(context)) is { } framework
+            ? new Unreferencing(project.Path, AssistWords.NetFrameworkUnreferenced(project.Name, framework)) : null;
+    }
+
+    private sealed record Unreferencing(string Project, Words Said)
+    {
+        public Diagnostic At(LspRange range) => new() { Range = range, Severity = DiagnosticSeverity.Error, Message = Said.English, Worded = Said };
+    }
+
     /// <summary>A project's framework was chosen: each open file answered for in its project's choice from now on, and
     /// solution-wide analysis follows it.</summary>
     public void FrameworkChosen()

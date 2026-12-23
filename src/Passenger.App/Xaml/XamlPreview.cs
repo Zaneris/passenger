@@ -70,6 +70,9 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     /// <summary>What the preview is doing, or why it shows nothing.</summary>
     public Words Status { get; internal set; } = XamlWords.StartingPreviewer;
 
+    /// <summary>Which framework's build is drawn where it is not the one the code is read in; null where it is.</summary>
+    public Words? Notice { get; private set; }
+
     /// <summary>What the previewer said of the XAML it could not load, with its line; null when the last load went well.</summary>
     public Words? Error { get; internal set; }
 
@@ -111,6 +114,20 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         if (start != starts)
         {
             return;
+        }
+        ProjectInputs project = builder.Current.Inputs;
+        Notice = null;
+        if (PreviewsHere(builder.Dialect) && (project.PreviewFramework ?? project.TargetFramework) is { } previewed)
+        {
+            if (FrameworkNames.IsNetFramework(previewed))
+            {
+                Say(XamlWords.NetFrameworkNotPreviewed(Words.Verbatim(Path.GetFileNameWithoutExtension(project.ProjectPath))));
+                return;
+            }
+            if (project.ChosenFramework is { } read && FrameworkNames.IsNetFramework(read))
+            {
+                Notice = XamlWords.PreviewedForAnother(Words.Verbatim(previewed), Words.Verbatim(read));
+            }
         }
         // A previewer runs the project's built assemblies: none of a folder not trusted, the next edit asking again.
         if (PreviewsHere(builder.Dialect) && !WorkspaceTrust.Trusts(document.Document.Path))
@@ -505,7 +522,7 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     /// <summary>The file's path in its project's assembly, as Avalonia's previewer reads it (<c>/Views/MainWindow.axaml</c>).</summary>
     internal string ProjectPath() => "/" + XamlProject.PathIn(document.Loading.Folder, document.Document.Path);
 
-    /// <summary>The project's newest build of the chosen framework (<see cref="ProjectInputs.Builds"/>), with a runtime
+    /// <summary>The project's newest build of the framework previewed (<see cref="ProjectInputs.Builds"/>), with a runtime
     /// configuration and a .NET entry point when <paramref name="configured"/>.</summary>
     public static string? Output(ProjectInputs inputs, bool configured = true) => inputs.Builds().FirstOrDefault(f => !configured || CanRun(f));
 
@@ -513,12 +530,12 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         File.Exists(Path.ChangeExtension(assembly, ".runtimeconfig.json")) && AssemblyFacts.Read(assembly)?.HasEntryPoint == true;
 
     /// <summary>What the pane says of a project with no build to preview (<see cref="Output"/>): of a multi-targeted one,
-    /// that the framework chosen has none.</summary>
+    /// that the framework previewed has none.</summary>
     internal static Words Unbuilt(ProjectInputs inputs)
     {
         Words project = Words.Verbatim(Path.GetFileNameWithoutExtension(inputs.ProjectPath));
-        return inputs.ChosenFramework is { } chosen
-            ? XamlWords.BuildForFramework(project, Words.Verbatim(chosen))
+        return inputs.PreviewFramework is { } previewed
+            ? XamlWords.BuildForFramework(project, Words.Verbatim(previewed))
             : XamlWords.BuildToPreview(project);
     }
 

@@ -117,6 +117,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{framework} 用の XAML をプレビューするには {project} をビルドしてください: プレビューアーはそのフレームワークの最後のビルドで描画しますが、ビルドがありません</target>
         <note>A multi-targeted project's preview while the framework chosen has no build.</note>
       </trans-unit>
+      <trans-unit id="PreviewedForAnother">
+        <source>Shows {framework}: .NET Framework ({chosen}) can't be previewed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} を表示しています: .NET Framework ({chosen}) はプレビューできません</target>
+        <note>Over a XAML file's preview while the target framework chosen for its project ({chosen}, as net48) is .NET Framework's: the preview draws the build of another of its targets ({framework}, as net10.0-windows).</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotPreviewed">
+        <source>{project} targets only .NET Framework, which can't be previewed. Its XAML can still be read and edited</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} の対象は .NET Framework のみで、プレビューできません。XAML を読んで編集することはできます</target>
+        <note>In a XAML file's preview, where a project has no target but .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="BuildToPreview">
         <source>Build {project} to preview its XAML: the previewer draws its last build</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML をプレビューするには {project} をビルドしてください: プレビューアーは最後のビルドで描画します</target>

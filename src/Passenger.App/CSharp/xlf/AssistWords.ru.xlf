@@ -3884,6 +3884,11 @@ Click to toggle the increments at the ends of lines</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet restore завершился с ошибкой; что он сообщил, записано в журнале языкового сервера C#</target>
         <note>Why a restore failed, where the C# language server named no error of it: said after Restore failed.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkUnreferenced">
+        <source>{project} can't be checked for {framework}: .NET Framework's reference assemblies aren't there. Restoring its packages brings them (Microsoft.NETFramework.ReferenceAssemblies)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} нельзя проверить для {framework}: нет эталонных сборок .NET Framework. Они появятся после восстановления пакетов проекта (Microsoft.NETFramework.ReferenceAssemblies)</target>
+        <note>The one error shown in a C# file, and in Problems on its project, in place of an error on every type it names, where the project is compiled for a .NET Framework target ({framework}, as net48) and that framework's reference assemblies were never restored.</note>
+      </trans-unit>
       <trans-unit id="FolderUnwritable">
         <source>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</source>
         <target state="translated" state-qualifier="leveraged-mt">Папка {folder} только для чтения, поэтому MSBuild не может записывать файлы, с которыми загружается проект: сделайте её доступной для записи или откройте её копию в другом месте ({error})</target>

@@ -1298,8 +1298,9 @@ public sealed class RunConfigurationsDialog : IdeWindow
             {
                 linkedAppHosts.Children.Add(new TextBlock { [ShownWords.TextProperty] = LaunchWords.NoOtherAppHosts, Classes = { StyleClasses.Muted } });
             }
-            IReadOnlyList<string> frameworks = project?.TargetFrameworks ?? [];
-            FrameworkBox.ItemsSource = (object[])[.. DropDown.Choices([frameworks.Count > 0 ? LaunchWords.DefaultFramework(frameworks[0]) : LaunchWords.FrameworkDefault]), .. frameworks];
+            // One the configuration names stays listed where it cannot run, which the note says.
+            IReadOnlyList<string> frameworks = project is null ? [] : [.. project.TargetFrameworks.Where(f => f == shown.Framework || project.RunFrameworks.Contains(f))];
+            FrameworkBox.ItemsSource = (object[])[.. DropDown.Choices([project?.RunFramework is { } runs ? LaunchWords.DefaultFramework(runs) : LaunchWords.FrameworkDefault]), .. frameworks];
             FrameworkBox.SelectedIndex = shown.Framework.Length == 0 ? 0 : Math.Max(0, frameworks.ToList().IndexOf(shown.Framework) + 1);
             ShowBuildConfigurations(shown);
             IReadOnlyList<LaunchProfile> profiles = project is null ? [] : LaunchProfile.Read(project);
@@ -1398,7 +1399,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
     }
 
     /// <summary>What the fields cannot say: where a generated one comes from and how a change to it is kept, why it runs in
-    /// the terminal where that is its project's own default, and why one cannot run here.</summary>
+    /// the terminal where that is its project's own default, why one cannot run here, and which targets are left out as
+    /// they run only on Windows.</summary>
     private static Words? NoteOn(RunConfiguration shown, ProjectModel? project, Words? whyNot)
     {
         string name = project?.Name ?? Path.GetFileNameWithoutExtension(shown.Project);
@@ -1422,6 +1424,10 @@ public sealed class RunConfigurationsDialog : IdeWindow
         if (whyNot is { } why)
         {
             sentences.Add(LaunchWords.CannotRunHereSentence(why));
+        }
+        else if (project is not null && shown.Program.Length == 0 && project.TargetFrameworks.Except(project.RunFrameworks).ToList() is { Count: > 0 } leftOut)
+        {
+            sentences.Add(LaunchWords.NetFrameworkLeftOut(Plural.Listed(Words.Names(leftOut))));
         }
         return sentences.Count == 0 ? null : sentences.Aggregate(LaunchWords.Sentences);
     }

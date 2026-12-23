@@ -117,6 +117,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{framework} ਲਈ ਇਸ ਦੇ XAML ਦਾ ਪੂਰਵਦਰਸ਼ਨ ਕਰਨ ਲਈ {project} ਬਿਲਡ ਕਰੋ: ਪ੍ਰੀਵਿਊਅਰ ਉਸ ਫ੍ਰੇਮਵਰਕ ਦਾ ਪਿਛਲਾ ਬਿਲਡ ਬਣਾਉਂਦਾ ਹੈ, ਅਤੇ ਉਸ ਦਾ ਕੋਈ ਨਹੀਂ ਹੈ</target>
         <note>A multi-targeted project's preview while the framework chosen has no build.</note>
       </trans-unit>
+      <trans-unit id="PreviewedForAnother">
+        <source>Shows {framework}: .NET Framework ({chosen}) can't be previewed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} ਦਿਖਾਇਆ ਜਾ ਰਿਹਾ ਹੈ: .NET Framework ({chosen}) ਦਾ ਪੂਰਵਦਰਸ਼ਨ ਨਹੀਂ ਹੋ ਸਕਦਾ</target>
+        <note>Over a XAML file's preview while the target framework chosen for its project ({chosen}, as net48) is .NET Framework's: the preview draws the build of another of its targets ({framework}, as net10.0-windows).</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkNotPreviewed">
+        <source>{project} targets only .NET Framework, which can't be previewed. Its XAML can still be read and edited</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਸਿਰਫ਼ .NET Framework ਨੂੰ ਟਾਰਗੇਟ ਕਰਦਾ ਹੈ, ਜਿਸ ਦਾ ਪੂਰਵਦਰਸ਼ਨ ਨਹੀਂ ਹੋ ਸਕਦਾ। ਇਸ ਦਾ XAML ਫਿਰ ਵੀ ਪੜ੍ਹਿਆ ਅਤੇ ਸੋਧਿਆ ਜਾ ਸਕਦਾ ਹੈ</target>
+        <note>In a XAML file's preview, where a project has no target but .NET Framework's.</note>
+      </trans-unit>
       <trans-unit id="BuildToPreview">
         <source>Build {project} to preview its XAML: the previewer draws its last build</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੇ XAML ਦਾ ਪੂਰਵਦਰਸ਼ਨ ਕਰਨ ਲਈ {project} ਬਿਲਡ ਕਰੋ: ਪ੍ਰੀਵਿਊਅਰ ਇਸ ਦਾ ਪਿਛਲਾ ਬਿਲਡ ਬਣਾਉਂਦਾ ਹੈ</target>

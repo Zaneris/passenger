@@ -18,9 +18,12 @@ public sealed record ProjectEvaluation(string? AssetsFile, string? PackageRoot, 
     public CSharpParseOptions? Parsing { get; init; }
 
     /// <summary>The target framework chosen of a multi-targeted project's, as the project names it: the one its XAML is read
-    /// against and previewed from (<see cref="TargetPath"/> and <see cref="Parsing"/> are that framework's); null for a
-    /// project of one.</summary>
+    /// against (<see cref="Parsing"/> is that framework's); null for a project of one.</summary>
     public string? TargetFramework { get; init; }
+
+    /// <summary>The target framework whose build its XAML is previewed from (<see cref="TargetPath"/> is that framework's):
+    /// the one chosen where Passenger runs it; null for a project of one.</summary>
+    public string? PreviewFramework { get; init; }
 
     /// <summary>The reference pack of each shared framework that framework references, as the SDK names it.</summary>
     public IReadOnlyList<ReferencePack> Packs { get; init; } = [];
@@ -65,8 +68,12 @@ public sealed record ProjectInputs(
     public CSharpParseOptions? Parsing { get; init; }
 
     /// <summary>The target framework chosen of a multi-targeted project's (<see cref="ProjectEvaluation.TargetFramework"/>),
-    /// whose restore it is read from and whose build alone is previewed; null for a project of one.</summary>
+    /// whose restore it is read from; null for a project of one.</summary>
     public string? ChosenFramework { get; init; }
+
+    /// <summary>The target framework whose build alone is previewed (<see cref="ProjectEvaluation.PreviewFramework"/>); null
+    /// for a project of one.</summary>
+    public string? PreviewFramework { get; init; }
 
     /// <summary>The C# its builds write for it to compile outside its own folders (<see cref="ProjectEvaluation.Made"/>).</summary>
     public IReadOnlyList<string> Made { get; init; } = [];
@@ -160,6 +167,7 @@ public sealed record ProjectInputs(
                 string pack = named?.Name ?? PackOf(shared, read);
                 references.AddRange(FrameworkAssemblies(dotnet, read, pack, named?.Version, ProfileOf(shared, pack), places));
             }
+            references.AddRange(NetFrameworkAssemblies(read, places));
         }
         // The project file's own references, should the project not be restored yet.
         foreach (XElement reference in Elements(project, MSBuildNames.ProjectReference))
@@ -206,6 +214,7 @@ public sealed record ProjectInputs(
             Parsing = evaluation?.Parsing,
             FrameworkReferences = read?.FrameworkReferences ?? [],
             ChosenFramework = chosen,
+            PreviewFramework = evaluation?.PreviewFramework,
             Made = evaluation?.Made ?? [],
         };
     }
@@ -534,6 +543,25 @@ public sealed record ProjectInputs(
         return [];
     }
 
+    /// <summary>.NET Framework's reference assemblies for a target of it, WPF's and Windows Forms' among them: those the
+    /// restore brought (<c>Microsoft.NETFramework.ReferenceAssemblies.net48</c>), else on Windows the targeting pack
+    /// installed there, for which the SDK restores none; none for .NET's targets, or where neither is there.</summary>
+    private static IEnumerable<string> NetFrameworkAssemblies(Assets read, PackagePlaces places)
+    {
+        if (FrameworkNames.NetFrameworkVersion(read.Framework) is not { } version)
+        {
+            return [];
+        }
+        IEnumerable<string> roots = read.Folders.Where(f => f.Key.StartsWith("Microsoft.NETFramework.ReferenceAssemblies.", StringComparison.OrdinalIgnoreCase))
+            .Select(f => Path.Combine(f.Value, "build", FrameworkNames.NetFramework));
+        if (OperatingSystem.IsWindows())
+        {
+            roots = roots.Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Reference Assemblies", "Microsoft", "Framework", FrameworkNames.NetFramework));
+        }
+        return roots.Select(r => Path.Combine(r, version)).FirstOrDefault(f => places.Askable(f) && Directory.Exists(f)) is { } folder
+            ? [.. FilesIn(folder, "*.dll"), .. FilesIn(Path.Combine(folder, "Facades"), "*.dll")] : [];
+    }
+
     /// <summary>The managed assemblies a pack's <c>data/FrameworkList.xml</c> lists, of a profile where one is named, that are
     /// in the pack; none for a pack that lists none.</summary>
     private static IReadOnlyList<string> Listed(string pack, string? profile)
@@ -545,12 +573,12 @@ public sealed record ProjectInputs(
             .Select(p => Path.Combine(pack, p.Replace('/', Path.DirectorySeparatorChar))).Where(File.Exists)];
     }
 
-    /// <summary>The project's builds of the chosen framework, newest first: in the evaluated output path, its own bin/ or an
+    /// <summary>The project's builds of the framework previewed, newest first: in the evaluated output path, its own bin/ or an
     /// artifacts folder above it, each with its dependencies file beside it, none a reference assembly.</summary>
     public IReadOnlyList<string> Builds()
     {
         string name = AssemblyName + ".dll";
-        string? chosen = ChosenFramework;
+        string? chosen = PreviewFramework;
         List<string> found = [];
         if (TargetPath is { } evaluated && File.Exists(evaluated))
         {

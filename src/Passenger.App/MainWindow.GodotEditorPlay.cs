@@ -82,7 +82,7 @@ public partial class MainWindow
         }
         if (project is { IsScriptGame: false } && chosen.BuildBeforeLaunch)
         {
-            BuildOutcome built = await buildRun.BuildForAsync(new BuildStep(project.Path, session.Frameworks.Of(project)), cancel);
+            BuildOutcome built = await buildRun.BuildForAsync(new BuildStep(project.Path, session.Frameworks.RunOf(project)), cancel);
             if (!built.Succeeded)
             {
                 return built.Message;

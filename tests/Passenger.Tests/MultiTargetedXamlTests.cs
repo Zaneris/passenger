@@ -156,7 +156,7 @@ public sealed class MultiTargetedXamlTests : IClassFixture<MultiTargetedXamlTest
 
     /// <summary>Waits for the preview to draw the marker in a framework's colour: its left half the build's, its right half
     /// the runtime's, which is the build's own.</summary>
-    private static void Drawn(MainWindow window, OpenDocument document, XamlPreview preview, Color colour, string what)
+    internal static void Drawn(MainWindow window, OpenDocument document, XamlPreview preview, Color colour, string what)
     {
         Image frame = window.PreviewPaneOf(document)!.Frame;
         Color At(double x) => Ui.Pixel(window, frame.TranslatePoint(new Point(frame.Bounds.Width * x, frame.Bounds.Height / 2), window)
@@ -179,7 +179,7 @@ public sealed class MultiTargetedXamlTests : IClassFixture<MultiTargetedXamlTest
     }
 
     /// <summary>Clicks the status bar's context widget and the framework in the menu it opens.</summary>
-    private static void Choose(MainWindow window, string context)
+    internal static void Choose(MainWindow window, string context)
     {
         Button widget = Avalonia.Controls.ControlExtensions.FindControl<Button>(window, "TargetFrameworkButton")!;
         Assert.True(widget.IsEffectivelyVisible, "The status bar shows no target framework for a file of a project of two");
@@ -287,6 +287,49 @@ public sealed class MultiTargetedWpfPreviewTests : IClassFixture<MultiTargetedWp
         Assert.SkipUnless(OperatingSystem.IsWindows(), "WPF draws only on Windows, so its previewer runs only there");
         Assert.SkipUnless(Pair.HasOlderPack(), $"No WindowsDesktop reference pack for {TestProjects.Framework} beside the SDK, which a WPF app of it restores");
         MultiTargetedXamlTests.Check(app, "MainWindow.xaml", TestProjects.Framework + "-windows", MultiTargetedXamlTests.Second + "-windows");
+    }
+
+    /// <summary>net48 beside .NET's targets, chosen for the editor (#3529): the XAML is read against .NET Framework's WPF, finding
+    /// nothing wrong, while the preview goes on drawing .NET's build and says so; with net48 alone it says why it draws none,
+    /// never to build.</summary>
+    [AvaloniaFact]
+    public void A_net_framework_target_chosen_for_the_editor_leaves_the_wpf_preview_drawing_dotnets_build_saying_so()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "WPF draws only on Windows, so its previewer runs only there");
+        Assert.SkipUnless(Pair.HasOlderPack(), $"No WindowsDesktop reference pack for {TestProjects.Framework} beside the SDK, which a WPF app of it restores");
+        const string first = TestProjects.Framework + "-windows";
+        string project = app.PathOf("Pair.csproj");
+        string targets = File.ReadAllText(project);
+        app.Write("Pair.csproj", targets.Replace("<TargetFrameworks>", "<TargetFrameworks>net48;", StringComparison.Ordinal));
+        MainWindow window = app.Open(app.PathOf("MainWindow.xaml"));
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.WaitFor(() => window.TargetFrameworkShown == first && document.ProjectContexts.Count == 3, () => $"{first} chosen of three (the status bar shows {window.TargetFrameworkShown ?? "nothing"})", TimeSpan.FromMinutes(2));
+        if (window.PreviewOf(document) is null)
+        {
+            Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
+        }
+        Assert.True(window.Perform(AppActions.BuildForPreview), $"Build for XAML Preview could not run: {window.Status}");
+        XamlPreview preview = window.PreviewOf(document)!;
+        MultiTargetedXamlTests.Drawn(window, document, preview, MultiTargetedXamlTests.Older, $"{first}'s build");
+        Assert.Null(window.PreviewPaneOf(document)!.NoticeShown);
+
+        MultiTargetedXamlTests.Choose(window, "Pair (net48)");
+        Ui.WaitFor(() => window.TargetFrameworkShown == "net48" && window.PreviewPaneOf(document)!.NoticeShown is not null, "the preview saying it draws another framework than net48");
+        Assert.Equal(XamlWords.PreviewedForAnother(first, "net48").Shown, window.PreviewPaneOf(document)!.NoticeShown);
+        MultiTargetedXamlTests.Drawn(window, document, preview, MultiTargetedXamlTests.Older, $"{first}'s build still, with net48 chosen for the editor");
+        Assert.True(document.Markers.Count == 0, $"Read for net48 the XAML is marked: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+
+        window.Close();
+        app.Write("Pair.csproj", System.Text.RegularExpressions.Regex.Replace(targets, "<TargetFrameworks>[^<]*</TargetFrameworks>", "<TargetFramework>net48</TargetFramework>"));
+        window = app.Open(app.PathOf("MainWindow.xaml"));
+        document = window.EditorArea.Active!;
+        if (window.PreviewOf(document) is null)
+        {
+            Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
+        }
+        preview = window.PreviewOf(document)!;
+        Ui.WaitFor(() => preview.Status.Shown == XamlWords.NetFrameworkNotPreviewed("Pair").Shown && preview.Offers is null, () => $"the preview saying net48 is not previewed (it says: {preview.Status})", TimeSpan.FromMinutes(2));
+        window.Close();
     }
 
     private const string WpfMarker = """

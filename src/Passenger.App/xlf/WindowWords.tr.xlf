@@ -330,16 +330,6 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} dosyası yalnızca tek bir hedef çerçeve için derlenir</target>
         <note>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as; on a project's row in the Explorer, {file} is the project's file.</note>
       </trans-unit>
-      <trans-unit id="OneFrameworkRuns">
-        <source>{file} has one target framework Passenger runs: the others are .NET Framework's</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} dosyasının Passenger’ın çalıştırdığı tek bir hedef çerçevesi var: diğerleri .NET Framework’e ait</target>
-        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, but all but one are .NET Framework's, which Passenger never runs, so there is no other to choose.</note>
-      </trans-unit>
-      <trans-unit id="NoFrameworkRuns">
-        <source>{file} has no target framework Passenger runs: they are all .NET Framework's</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} dosyasının Passenger’ın çalıştırdığı hiçbir hedef çerçevesi yok: hepsi .NET Framework’e ait</target>
-        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, all of them .NET Framework's, which Passenger never runs, so there is none to choose.</note>
-      </trans-unit>
       <trans-unit id="Restore">
         <source>Restore</source>
         <target state="translated" state-qualifier="leveraged-mt">Geri Yükle</target>
@@ -577,6 +567,11 @@ Durdur, Passenger’ın başlattığı her şeyi kapattığı gibi onları {leav
         <source>New Window</source>
         <target state="translated" state-qualifier="leveraged-mt">Yeni Pencere</target>
         <note>The answer that opens a solution, project or folder in a new window.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForEditorAlone">
+        <source>for the editor only</source>
+        <target state="translated" state-qualifier="leveraged-mt">yalnızca düzenleyici için</target>
+        <note>Muted after a .NET Framework target (net48) in the lists of target frameworks to choose, the status bar's and the Explorer's: the code is read and checked as that target compiles it, while Run, Debug and the XAML preview take .NET's targets.</note>
       </trans-unit>
       <trans-unit id="AnalysedAs">
         <source>{file} is analyzed as {context}: click to choose another target framework</source>

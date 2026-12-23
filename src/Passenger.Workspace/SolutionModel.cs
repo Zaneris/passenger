@@ -564,10 +564,10 @@ public sealed record ProjectModel(
     }
 
     /// <summary>Why its program cannot run here, as Run, Debug and Profile say it ("WPF runs only on Windows", ".NET Framework
-    /// (net48) runs only on Windows"), for the framework given or its first; null when it can.</summary>
+    /// (net48) runs only on Windows"), for the framework given or <see cref="RunFramework"/>; null when it can.</summary>
     public Words? RunsOnlyOnWindows(string? framework = null)
     {
-        string? running = framework is { Length: > 0 } ? framework : TargetFrameworks.FirstOrDefault();
+        string? running = framework is { Length: > 0 } ? framework : RunFramework;
         if (!OperatingSystem.IsWindows() && NetFrameworkOf(framework) is { } netFramework)
         {
             return ProjectWords.NetFrameworkOnWindowsAlone(netFramework);
@@ -582,10 +582,23 @@ public sealed record ProjectModel(
         return null;
     }
 
-    /// <summary>The framework its program runs on (<paramref name="framework"/>, else its first) where that is .NET
-    /// Framework's, which Passenger runs and tests but never debugs; null for .NET's, or none.</summary>
+    /// <summary>What Passenger runs of its target frameworks where none is named: its first .NET (CoreCLR) one, which the
+    /// debugger, its tools and the previewers take, .NET Framework's only where it targets no other; null for none. The
+    /// code of every one can be read, whichever this is.</summary>
+    public string? RunFramework => TargetFrameworks.FirstOrDefault(f => !FrameworkNames.IsNetFramework(f)) ?? TargetFrameworks.FirstOrDefault();
+
+    /// <summary>The framework started, previewed or built to be run where its code is read in <paramref name="read"/>: that one
+    /// where it is .NET's, else <see cref="RunFramework"/>; null where none is chosen, as for a project of one.</summary>
+    public string? RunFor(string? read) => read is not null && FrameworkNames.IsNetFramework(read) ? RunFramework : read;
+
+    /// <summary>The target frameworks a run on this machine can name, in the project's order: all of them on Windows, .NET
+    /// Framework's left out elsewhere.</summary>
+    public IReadOnlyList<string> RunFrameworks => OperatingSystem.IsWindows() ? TargetFrameworks : [.. TargetFrameworks.Where(f => !FrameworkNames.IsNetFramework(f))];
+
+    /// <summary>The framework its program runs on (<paramref name="framework"/>, else <see cref="RunFramework"/>) where that
+    /// is .NET Framework's, which Passenger runs and tests but never debugs; null for .NET's, or none.</summary>
     public string? NetFrameworkOf(string? framework = null) =>
-        (framework is { Length: > 0 } ? framework : TargetFrameworks.FirstOrDefault()) is { } running && FrameworkNames.IsNetFramework(running) ? running : null;
+        (framework is { Length: > 0 } ? framework : RunFramework) is { } running && FrameworkNames.IsNetFramework(running) ? running : null;
 
     /// <summary>The Windows desktop UI a framework's references name: WindowsDesktop's WPF or Windows Forms profile, or
     /// the whole of it (both, as UseWPF with UseWindowsForms references it); null for none.</summary>

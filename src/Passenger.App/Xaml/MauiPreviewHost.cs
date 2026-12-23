@@ -59,7 +59,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
         }
         // A build for no platform is drawn as the project's own first platform.
         preview.BuiltPlatform = PlatformOf(Path.GetFileName(Path.GetDirectoryName(built)) ?? string.Empty)
-            ?? PlatformOf(inputs.ChosenFramework ?? inputs.TargetFramework ?? string.Empty) ?? MauiPreviewDevices.Android;
+            ?? PlatformOf(inputs.PreviewFramework ?? inputs.TargetFramework ?? string.Empty) ?? MauiPreviewDevices.Android;
         MauiPreviewHost started = new(preview, builder, copied.Build with { Finder = Newest }, Path.Combine(copied.Shadow, Path.GetFileName(built)), copied.Shadow);
         try
         {

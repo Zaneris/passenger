@@ -29,6 +29,7 @@ public sealed class ProjectInputsTests : IDisposable
         [
             ("net10.0", "net11.0"),
         ], row => Apart(() => The_framework_chosen_reads_its_own_targets_packages_shared_frameworks_and_usings(row.Item1, row.Item2))())),
+        ("a net framework target reads its reference assemblies while the build previewed stays the one named", Apart(A_net_framework_target_reads_its_reference_assemblies_while_the_build_previewed_stays_the_one_named)),
         ("a global usings file that cannot be read leaves the project read without its implicit usings", Apart(A_global_usings_file_that_cannot_be_read_leaves_the_project_read_without_its_implicit_usings)),
         ("a restore whose members are of other kinds reads as far as it can rather than throw", Apart(A_restore_whose_members_are_of_other_kinds_reads_as_far_as_it_can_rather_than_throw)),
         ("a build is of a framework by its folder under the output alone", Apart(A_build_is_of_a_framework_by_its_folder_under_the_output_alone)));
@@ -59,6 +60,41 @@ public sealed class ProjectInputsTests : IDisposable
 
         ProjectInputs missing = ProjectInputs.Read(project, null, new ProjectEvaluation(assets, null, new Dictionary<string, string>()) { TargetFramework = "net12.0" });
         Assert.Equal("net10.0", missing.TargetFramework);
+    }
+
+    /// <summary>net48's reference assemblies, which its restore names by no compile asset, are what its XAML is read against
+    /// (WPF's among them, and the facades beside them), while only the .NET framework's build is previewed.</summary>
+    private void A_net_framework_target_reads_its_reference_assemblies_while_the_build_previewed_stays_the_one_named()
+    {
+        string project = Write("App/App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+        const string pack = "packages/microsoft.netframework.referenceassemblies.net48/1.0.3/build/.NETFramework/v4.8/";
+        Write(pack + "PresentationFramework.dll", string.Empty);
+        Write(pack + "Facades/System.Runtime.dll", string.Empty);
+        string folders = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object> { [Path.Combine(root, "packages")] = new { } });
+        string assets = Write("App/obj/project.assets.json", $$"""
+            {
+              "targets": {
+                ".NETFramework,Version=v4.8": { "Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3": { "type": "package" } },
+                "net10.0-windows7.0": {}
+              },
+              "libraries": { "Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3": { "type": "package", "path": "microsoft.netframework.referenceassemblies.net48/1.0.3" } },
+              "packageFolders": {{folders}},
+              "project": { "frameworks": { "net48": { "targetAlias": "net48" }, "net10.0-windows7.0": { "targetAlias": "net10.0-windows" } } }
+            }
+            """);
+        foreach (string framework in new[] { "net48", "net10.0-windows" })
+        {
+            Write($"App/bin/Debug/{framework}/App.dll", string.Empty);
+            Write($"App/bin/Debug/{framework}/App.deps.json", "{}");
+        }
+        ProjectInputs read = ProjectInputs.Read(project, null,
+            new ProjectEvaluation(assets, null, new Dictionary<string, string>()) { TargetFramework = "net48", PreviewFramework = "net10.0-windows" });
+        Assert.Equal(["PresentationFramework.dll", "System.Runtime.dll"], read.References.Select(Path.GetFileName));
+        Assert.Equal([Path.Combine(root, "App", "bin", "Debug", "net10.0-windows", "App.dll")], read.Builds());
+
+        ProjectInputs dotnet = ProjectInputs.Read(project, null,
+            new ProjectEvaluation(assets, null, new Dictionary<string, string>()) { TargetFramework = "net10.0-windows", PreviewFramework = "net10.0-windows" });
+        Assert.Empty(dotnet.References);
     }
 
     /// <summary>A GlobalUsings.g.cs listed but not read (taken away by a clean between the two, here a link to no file; on

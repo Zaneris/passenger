@@ -45,6 +45,12 @@ internal static class RoslynNames
     /// unnecessary tag.</summary>
     public static readonly IReadOnlyList<string> UnusedLocals = ["CS0168", "CS8321"];
 
+    /// <summary>The compiler's error of a type every C# program is built on that no reference holds, and those a project with
+    /// no reference assemblies at all lacks: a newer type an older framework never had (IsExternalInit) is none of them.</summary>
+    public const string PredefinedTypeMissing = "CS0518";
+
+    public static readonly IReadOnlyList<string> FoundationTypes = ["System.Object", "System.Void", "System.String", "System.Int32", "System.Boolean", "System.Enum", "System.MulticastDelegate"];
+
     /// <summary>The fix that removes the usings nothing needs, the whole title.</summary>
     [VerbatimWords("Roslyn's own code action title, by which its action is found")]
     public const string RemoveUnnecessaryUsings = "Remove unnecessary usings";

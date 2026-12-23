@@ -1618,13 +1618,14 @@ public sealed partial class CSharpService : IAsyncDisposable
             List<WorkspaceReport> placed = await BackgroundWork.Run(() => Placed(changed, made), cancel);
             cancel.ThrowIfCancellationRequested();
             HashSet<string> files = new(PathNames.Comparer);
-            foreach (WorkspaceReport report in placed)
+            foreach (WorkspaceReport own in placed)
             {
-                if (report.Previous is not null && Holds(running, report.Path))
+                if (own.Previous is not null && Holds(running, own.Path))
                 {
-                    projectReports[report.Uri] = report.Path;
-                    ProjectAnalysed(report.Path, stood);
+                    projectReports[own.Uri] = own.Path;
+                    ProjectAnalysed(own.Path, stood);
                 }
+                WorkspaceReport report = Referenced(own);
                 ReportKey key = new(source, report.Uri, report.Context?.Id);
                 unrenewed.GetValueOrDefault(source ?? string.Empty)?.Remove(key);
                 files.Add(report.Path);
