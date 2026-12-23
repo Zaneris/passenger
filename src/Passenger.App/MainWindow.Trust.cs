@@ -223,6 +223,20 @@ public partial class MainWindow
         return dialog.Answered is not null || WorkspaceTrust.Trusts(folder);
     }
 
+    /// <summary>Done once the person answered whether the open folder is trusted, or closed the question, and the session
+    /// follows the answer; at once where none shows, and in a window nobody sees, where nobody answers.</summary>
+    private async Task TrustAnsweredAsync()
+    {
+        if (AskingTrust is not { } asking || Unseen)
+        {
+            return;
+        }
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        asking.Closed += (_, _) => answered.TrySetResult();
+        await answered.Task;
+        FollowTrust();
+    }
+
     /// <summary>Trusts a folder, with every folder under it, one in a Git repository with the whole repository
     /// (<see cref="WorkspaceTrust.FolderToTrust"/>), kept in the person's state where the window keeps it: every window's
     /// session of it begins what it held back (<see cref="FollowTrust"/>). Refused where an agent's input into the window

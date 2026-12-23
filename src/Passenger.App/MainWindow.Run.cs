@@ -481,11 +481,11 @@ public partial class MainWindow
     private static async Task<Words?> StartOnceBegunAsync(Task<MainWindow> begun, ConfigurationStart start) =>
         await (await begun).StartConfigurationAsync(start);
 
-    /// <summary>Runs or debugs a configuration through Run's or Debug's action, as the person's key runs it, once the
-    /// folder's run configurations are made from its projects as MSBuild evaluated them: the one named chosen first, as the
-    /// toolbar's menu chooses it. Null once the action ran and handed its start over, its build, console and Game pane the
-    /// person's Run's, one that came to nothing said as theirs is and in <see cref="NotStarted"/>; else why not: no folder
-    /// open, a name none of the folder's configurations has (those it has listed), or why the action is greyed.</summary>
+    /// <summary>Runs or debugs a configuration through Run's or Debug's action, as the person's key runs it, once the person
+    /// has said whether they trust the folder, where they are asked, and its projects are read: the one named chosen first,
+    /// as the toolbar's menu chooses it. Null once the action ran and handed its start over, one that came to nothing said as
+    /// theirs is and in <see cref="NotStarted"/>; else why not: no folder open, one not trusted, a name none of the folder's
+    /// configurations has (those it has listed), or why the action is greyed.</summary>
     public async Task<Words?> StartConfigurationAsync(ConfigurationStart start)
     {
         UiThread.Check();
@@ -495,15 +495,18 @@ public partial class MainWindow
             return start.NoFolder;
         }
         string shown = PathNames.Shown(folder, folder);
-        // As an agent's open waits: the walk for its projects, its single-file AppHosts and Node packages, then the evaluations those started.
-        await reading.WorkspaceRead;
+        await TrustAnsweredAsync();
+        // As an agent's open waits: its single-file AppHosts and Node packages, and its projects.
         await reading.AspireFilesRead;
         await reading.NodeFilesRead;
-        await Task.Yield();
-        await reading.Models.Idle;
+        await reading.EvaluatedAsync();
         if (reading.IsEnded)
         {
             return start.ClosedFirst(shown);
+        }
+        if (!reading.Trusted)
+        {
+            return start.Cannot(start.Name ?? shown, Refusals.Untrusted);
         }
         RunConfigurations configurations = reading.Configurations;
         if (start.WhyNot(shown, [.. configurations.All.Select(c => c.Name)]) is { } unknown)

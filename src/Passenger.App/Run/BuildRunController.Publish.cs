@@ -44,7 +44,7 @@ public sealed partial class BuildRunController
         if (project is { IsEvaluated: false, Problem: null })
         {
             // An agent's publish as its folder opens: the project is read first.
-            await session.Models.Idle;
+            await session.EvaluatedAsync(cancel);
             project = session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, request.Project)) ?? project;
         }
         if (PublishProfiles.WhyNot(project) is { } why)

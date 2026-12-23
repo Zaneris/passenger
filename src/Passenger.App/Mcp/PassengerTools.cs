@@ -120,12 +120,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new FileNotFoundException($"No folder or file at {full}");
         }
-        // Projects come once the walk for them lands, and what MSBuild evaluates once each evaluation does.
-        await Session.WorkspaceRead.WaitAsync(cancel);
         await Session.AspireFilesRead.WaitAsync(cancel);
         await Session.NodeFilesRead.WaitAsync(cancel);
-        await Task.Yield();
-        await Session.Models.Idle.WaitAsync(cancel);
+        await Session.EvaluatedAsync(cancel);
         return HeldWorkspace(await RunsWorkspace(Snapshot(), cancel));
     });
 
@@ -4007,11 +4004,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 }
                 try
                 {
-                    if (projects && (!Session.WorkspaceRead.IsCompleted || !Session.Models.Idle.IsCompleted))
+                    if (projects && !Session.IsEvaluated)
                     {
                         AgentCall.Say($"Waiting for {Session.Folder ?? "the folder"}'s projects to be read");
-                        await Session.WorkspaceRead.WaitAsync(cancel);
-                        await Session.Models.Idle.WaitAsync(cancel);
+                        await Session.EvaluatedAsync(cancel);
                         AgentCall.Say(null);
                     }
                     if (projects)

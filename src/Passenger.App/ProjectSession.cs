@@ -207,9 +207,7 @@ public sealed class ProjectSession : IAsyncDisposable
             Remote = new Web.RemoteStylesheets(() => setup.Settings().DownloadStylesheets),
             Settled = async cancel =>
             {
-                await opensOn.Ended().WaitAsync(cancel);
-                await WorkspaceRead.WaitAsync(cancel);
-                await Models.Idle.WaitAsync(cancel);
+                await EvaluatedAsync(cancel);
                 await Index.LandedAsync(cancel);
             },
         };
@@ -2172,6 +2170,30 @@ public sealed class ProjectSession : IAsyncDisposable
         await opensOn.Ended();
         evaluatesOnceOpened = false;
         Evaluate();
+    }
+
+    /// <summary>Whether the folder's projects are read as it opened on them (<see cref="EvaluatedAsync"/>).</summary>
+    public bool IsEvaluated => WorkspaceRead.IsCompleted && opensOn.IsCompleted && Models.Idle.IsCompleted && !EvaluationsToBegin;
+
+    /// <summary>Whether the folder's first evaluations are still to begin: <see cref="ProjectModels.Idle"/> is done until they do.</summary>
+    private bool EvaluationsToBegin => Trusted && !IsEnded && Workspace is not null && (evaluatesOnceOpened || !Models.Followed);
+
+    /// <summary>Done once the folder's projects are read, however new the folder: the walk for them, the configuration it
+    /// opens on, then the evaluations made under it, with which its run configurations come; of a folder not trusted, once
+    /// the walk is.</summary>
+    public async Task EvaluatedAsync(CancellationToken cancel = default)
+    {
+        UiThread.Check();
+        while (!WorkspaceRead.IsCompleted || !opensOn.IsCompleted)
+        {
+            await WorkspaceRead.WaitAsync(cancel);
+            await opensOn.Ended().WaitAsync(cancel);
+        }
+        if (EvaluationsToBegin)
+        {
+            Evaluate();
+        }
+        await Models.Idle.WaitAsync(cancel);
     }
 
     /// <summary>Done once the projects stand as written, written a moment ago before the folder's watcher may have heard (an
