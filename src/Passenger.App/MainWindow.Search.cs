@@ -205,7 +205,7 @@ public partial class MainWindow
         }
         if (keepsWorkspace)
         {
-            session.State?.Find.Set(session.FindScope);
+            session.State?.KeepFindScope(session.FindScope);
             state?.Find.Set(findSettings);
         }
     }

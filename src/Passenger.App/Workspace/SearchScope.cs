@@ -204,7 +204,8 @@ public sealed record FindSettingsState : IStateDocument<FindSettingsState>
 }
 
 /// <summary>What Find in Files keeps for a folder: the scope chosen, the project, directory and named scope the popup
-/// showed, the directories searched lately, the latest first, and what was looked for last (null for nothing yet).</summary>
+/// showed, the directories searched lately, the latest first, and what was looked for last (null for nothing yet), which is
+/// the person's own and kept in the state folder (<see cref="Split"/>).</summary>
 public sealed record FindScopeState : IStateDocument<FindScopeState>
 {
     public const int RecentLimit = 15;
@@ -222,6 +223,13 @@ public sealed record FindScopeState : IStateDocument<FindScopeState>
     public SearchQuery? Query { get; init; }
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
+
+    /// <summary>The state in two, where the folder keeps its scope in its .passenger: the scope for there, and for the state
+    /// folder what the person looked for.</summary>
+    public (FindScopeState Shared, FindScopeState Apart) Split() => (this with { Query = null }, new FindScopeState { Query = Query });
+
+    /// <summary>What the folder's .passenger and the state folder keep, whole again.</summary>
+    public static FindScopeState Joined(FindScopeState shared, FindScopeState apart) => shared with { Query = apart.Query };
 
     /// <summary>A scope this build does not have is the solution, a recent directory blank or twice is left out, and a search
     /// for nothing is none.</summary>

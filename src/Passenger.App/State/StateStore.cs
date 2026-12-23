@@ -351,7 +351,7 @@ public sealed class StateStore
 /// connections and consoles. In the state folder always (<see cref="Folder"/>): what a program measured or made (projects as
 /// MSBuild last evaluated and built them, tests found, their results and the lines they run), the person's consent (what its
 /// .http requests may take, the tools its agents are always allowed, DB Deck's trusted host keys and sign-ins' servers), and
-/// what ran on its connections, the consoles last used and their parameters' values. No layout: every folder opens on the
+/// what the person last looked for, what ran on its connections, the consoles last used and their parameters' values. No layout: every folder opens on the
 /// person's one (<see cref="StateStore.Layout"/>); the layout.json an earlier Passenger kept is passed over.</summary>
 public sealed class ProjectState
 {
@@ -396,6 +396,7 @@ public sealed class ProjectState
         RunConfigurations = arranged.Of<RunConfigurationsState>(RunConfigurationsFile);
         RunSecrets = placed is null ? null : documents.Of<RunSecretsState>(RunSecretsFile);
         Find = arranged.Of<FindScopeState>(FindFile);
+        FindApart = placed is null ? Find : documents.Of<FindScopeState>(FindFile);
         UnitTests = arranged.Of<Testing.UnitTestsState>(UnitTestsFile);
         UnitTestResults = documents.Of<Testing.TestResultsState>("unitTestResults.json");
         RunnerFound = documents.Of<Testing.RunnerFoundState>("runnerFound.json");
@@ -483,6 +484,26 @@ public sealed class ProjectState
     /// <summary>Find in Files' scope: the one chosen last, and the project, directory and named scope it showed.</summary>
     public StateDocument<FindScopeState> Find { get; }
 
+    /// <summary>What the person last looked for there, kept in the state folder apart from <see cref="Find"/> where that is
+    /// kept in the folder's .passenger, and the same document elsewhere.</summary>
+    public StateDocument<FindScopeState> FindApart { get; }
+
+    /// <summary>Find in Files' scope with what was last looked for.</summary>
+    public FindScopeState FindScope => FindScopeState.Joined(Find.Value, FindApart.Value);
+
+    /// <summary>Keeps Find in Files' scope and what was last looked for, each where it is kept.</summary>
+    public void KeepFindScope(FindScopeState scope)
+    {
+        if (FindApart == Find)
+        {
+            Find.Set(scope);
+            return;
+        }
+        (FindScopeState shared, FindScopeState apart) = scope.Split();
+        Find.Set(shared);
+        FindApart.Set(apart);
+    }
+
     /// <summary>How the Unit Tests window groups the folder's tests and which outcomes it shows.</summary>
     public StateDocument<Testing.UnitTestsState> UnitTests { get; }
 
@@ -539,7 +560,7 @@ public sealed class ProjectState
     /// <summary>Reads, off the UI thread and at once, the documents a folder's open restores, so the restore takes them in
     /// with no read of its own. Done at once for those read already.</summary>
     public Task ReadAsync() => Task.WhenAll(Workspace.ValueAsync(), Breakpoints.ValueAsync(), Bookmarks.ValueAsync(),
-        RunConfigurations.ValueAsync(), (Task?)RunSecrets?.ValueAsync() ?? Task.CompletedTask, Find.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), RunnerFound.ValueAsync(),
+        RunConfigurations.ValueAsync(), (Task?)RunSecrets?.ValueAsync() ?? Task.CompletedTask, Find.ValueAsync(), FindApart.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), RunnerFound.ValueAsync(),
         TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(), Godot.ValueAsync(), Endpoints.ValueAsync(), EndpointDocuments.ValueAsync(), Database.ValueAsync(),
         DatabaseApart.ValueAsync(), Publish.ValueAsync(), AgentTools.ValueAsync());
 

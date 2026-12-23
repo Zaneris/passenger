@@ -3,10 +3,12 @@ using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Database;
 using Passenger.App.Debugging;
+using Passenger.App.Navigation;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.State;
 using Passenger.App.ToolWindows;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -339,12 +341,25 @@ public sealed class PassengerFolderTests : IDisposable
             ["recentFiles"] = new JsonArray(console),
         }.ToJsonString());
 
+        TestFolders.Write(StatePlace, ProjectState.FindFile, new JsonObject
+        {
+            ["version"] = 1, ["scope"] = "Directory", ["directory"] = folder, ["query"] = new JsonObject { ["text"] = "looked-for-once", ["matchCase"] = true },
+        }.ToJsonString());
+
         MainWindow window = Keeping(folder);
         LineBreakpoint moved = Assert.Single(window.Debugger.Breakpoints.All);
         Assert.Equal((one, 4, "x > 0"), (moved.Path, moved.Line, moved.Condition));
         string tab = Assert.Single(window.EditorArea.Documents).Path;
         Assert.True(PathNames.Same(tab, Path.Combine(Kept, Passenger.App.Database.DatabaseState.ConsolesFolder, "Shop.sql")),
             $"The console open as the folder was left opened at {tab}, so what is typed there is not in the console that moved in");
+        Assert.True(window.Session.FindScope is { Scope: SearchScopeKind.Directory, Query: { Text: "looked-for-once", MatchCase: true } } && window.Session.FindScope.Directory == folder,
+            $"Find in Files' scope and last search came back as {window.Session.FindScope}");
+        string movedFind = File.ReadAllText(Path.Combine(Kept, ProjectState.FindFile));
+        Assert.True(!movedFind.Contains("looked-for-once", StringComparison.Ordinal), $"What the person last looked for moved into the folder's .passenger:\n{movedFind}");
+        Ui.Run(window, AppActions.FindInFiles);
+        FindInFilesPopup search = Assert.IsType<FindInFilesPopup>(window.Popup);
+        Ui.Search(search, "looked-for-again");
+        Ui.Press(window, "ESCAPE");
         RunConfiguration shop = Assert.Single(window.Session.Configurations.Own);
         Assert.True(shop.Environment.GetValueOrDefault("DB_PASSWORD") == "hunter2",
             $"The configuration's secret variable came back as '{shop.Environment.GetValueOrDefault("DB_PASSWORD")}', not as it was kept");
@@ -352,6 +367,10 @@ public sealed class PassengerFolderTests : IDisposable
 
         string breakpoints = File.ReadAllText(Path.Combine(Kept, ProjectState.BreakpointsFile));
         Assert.True(breakpoints.Contains("\"./One.cs\"", StringComparison.Ordinal), $"The breakpoint moved in as\n{breakpoints}\nnot from the folder's top");
+        string find = File.ReadAllText(Path.Combine(Kept, ProjectState.FindFile));
+        Assert.True(!find.Contains("looked-for", StringComparison.Ordinal) && find.Contains("Directory", StringComparison.Ordinal),
+            $"Find in Files' scope is kept as\n{find}\nso a team sharing the folder would share what the person looked for, or lose the scope");
+        Assert.True(File.ReadAllText(Path.Combine(StatePlace, ProjectState.FindFile)).Contains("looked-for-again", StringComparison.Ordinal), "What the person last looked for is not kept in the state folder");
         string configurations = File.ReadAllText(Path.Combine(Kept, ProjectState.RunConfigurationsFile));
         Assert.True(!configurations.Contains("hunter2", StringComparison.Ordinal) && configurations.Contains("Hey", StringComparison.Ordinal),
             $"The run configurations moved in as\n{configurations}\nso a team sharing the folder would share the person's password, or lose the rest");
@@ -371,6 +390,7 @@ public sealed class PassengerFolderTests : IDisposable
 
         File.Delete(Path.Combine(Kept, ProjectState.BreakpointsFile));
         MainWindow again = Keeping(folder);
+        Assert.Equal("looked-for-again", again.Session.FindScope.Query?.Text);
         Assert.True(!again.Debugger.Breakpoints.All.Any(), "The earlier Passenger's breakpoints moved in a second time");
         again.Close();
     }

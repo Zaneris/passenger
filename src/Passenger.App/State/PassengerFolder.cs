@@ -222,7 +222,7 @@ public static class PassengerFolder
 
     /// <summary>Copies an earlier Passenger's documents of a folder from its place in the state folder into its .passenger,
     /// once: each the place has not yet, its paths written from the top, the person's consent (what its requests may send)
-    /// left out, and the state folder's place then marked moved (<see cref="MovedFile"/>), nothing there deleted, so an
+    /// and what they last looked for left out, and the state folder's place then marked moved (<see cref="MovedFile"/>), nothing there deleted, so an
     /// earlier Passenger still opens on what it kept. A document that does not read is left where it is. A Passenger nobody
     /// sees moves nothing (<see cref="StateStore.MovesIntoFoldersAt"/>).</summary>
     public static void MoveIn(string root, string folder, PassengerPlace place)
@@ -264,6 +264,10 @@ public static class PassengerFolder
                 if (file == ProjectState.EndpointsFile)
                 {
                     document.Remove(StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(Endpoints.EndpointsState.Allowed)));
+                }
+                if (file == ProjectState.FindFile)
+                {
+                    document.Remove(StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(Workspace.FindScopeState.Query)));
                 }
                 document = (JsonObject)KeptPaths.Mapped(document, FollowConsole)!;
                 AtomicFile.Write(to, Encoding.UTF8.GetBytes(place.Paths.ToDisk(document).ToJsonString(StateFile.Options) + "\n"));

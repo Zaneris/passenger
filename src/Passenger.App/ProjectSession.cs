@@ -2458,7 +2458,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             HeldBack.Follow(each);
         }
-        FindScope = kept.Find.Value;
+        FindScope = kept.FindScope;
         WorkspaceState workspace = kept.Workspace.Value;
         foreach (string project in workspace.UnloadedProjects)
         {

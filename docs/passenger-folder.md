@@ -15,7 +15,7 @@ it edits or removes that file and commits what it chooses.
 | `breakpoints.json` | Line, method and exception breakpoints, and pinned values. |
 | `bookmarks.json` | Bookmarks. |
 | `runConfigurations.json` | Your own run configurations, your changes to the generated ones, and the one chosen. |
-| `find.json` | Find in Files' scope and its last search. |
+| `find.json` | Find in Files' scope. |
 | `unitTests.json` | How the Unit Tests window groups and filters tests, and its sessions. |
 | `firstTimeAnswers.json` | Your answers to the questions Passenger asks once per repository. |
 | `gitBranches.json` | Favorite branches. |
@@ -82,6 +82,7 @@ Passenger's state folder keeps two kinds of thing, never `.passenger`:
   - SSH host keys you trusted;
   - the server each cloud sign-in of DB Deck's goes to;
   - the tools you always allow agents in the folder;
+  - what you last looked for in Find in Files;
   - DB Deck's run history, the consoles last used and the values given their parameters;
   - the values of run configurations' secret variables. A shared configuration keeps such a variable with an empty value.
 
