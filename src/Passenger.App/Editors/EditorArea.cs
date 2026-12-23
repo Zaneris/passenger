@@ -1326,9 +1326,9 @@ public sealed partial class EditorArea : UserControl
     }
 
     /// <summary>Opens what a folder kept: the main window's splits and the editor windows where they stood, each group's
-    /// tabs with their carets and the one shown. A file gone from disk is left out, and a group left with none goes, a
-    /// window with it. The main window's tabs open before it (a file opened with no folder, a licence About opened) stay,
-    /// after the folder's in its current group, the one shown still in front: the folder's from then, as it opens.</summary>
+    /// tabs with their carets and the one shown. A file gone from disk is left out, as is one on a share, which others may
+    /// have named and the person alone opens (<see cref="FoundPaths"/>); a group left with none goes, a window with it. The
+    /// main window's tabs open before it stay, after the folder's in its current group, the one shown still in front.</summary>
     public void Restore(EditorLayout? layout, IReadOnlyList<KeptEditorWindow>? windows = null)
     {
         List<EditorGroup> before = [.. main.Groups];
@@ -1392,7 +1392,7 @@ public sealed partial class EditorArea : UserControl
         TextPosition shownAt = default;
         foreach ((KeptTab tab, int index) in (kept.Tabs ?? []).Select((t, i) => (t, i)))
         {
-            if (Load(tab.Path) is not { } document)
+            if (!FoundPaths.Askable(tab.Path) || Load(tab.Path) is not { } document)
             {
                 continue;
             }

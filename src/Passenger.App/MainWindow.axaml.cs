@@ -1517,7 +1517,8 @@ public partial class MainWindow : IdeWindow
     {
         IReadOnlyList<string> files = FileIndex.Files;
         Debugging.BreakpointsWindow window = new(session.Debug.Breakpoints, chosen, ExceptionTypesAsync,
-            path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot) : BackgroundWork.Run(() => EditorArea.Read(path)),
+            path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot)
+                : FoundPaths.Askable(path) ? BackgroundWork.Run(() => EditorArea.Read(path)) : Task.FromResult<TextSnapshot?>(null),
             (files.Any(Passenger.App.Xaml.XamlService.IsXaml), files.Any(Passenger.App.Godot.GodotScriptAdapter.Takes)));
         window.Closed += (_, show) =>
         {

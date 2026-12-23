@@ -37,7 +37,8 @@ public sealed record RunSecretsState : IStateDocument<RunSecretsState>
         return (shared, new RunSecretsState { Values = taken });
     }
 
-    /// <summary>A folder's configurations as read from its .passenger, each secret value kept apart put back.</summary>
+    /// <summary>A folder's configurations as read from its .passenger, each secret value kept apart put back by its
+    /// configuration's name alone, whatever it runs by now: whoever can change that can change the code it runs too.</summary>
     public RunConfigurationsState Into(RunConfigurationsState shared) => Values.Count == 0 ? shared : shared with
     {
         Configurations = [.. shared.Configurations.Select(c => c with

@@ -606,7 +606,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     private string Relative(string path) => folder is not null && path.Length > 0 && PathNames.Relative(path, folder) is { } relative ? relative : path;
 
-    private string Full(string path) => folder is null || path.Length == 0 ? path : PathNames.Canonical(Path.Combine(folder, path));
+    private string Full(string path) => folder is null || path.Length == 0 ? path : FoundPaths.Canonical(Path.Combine(folder, path));
 }
 
 /// <summary>The run configuration chosen at a moment (<see cref="RunConfigurations.Held"/>): its name, the name kept as the

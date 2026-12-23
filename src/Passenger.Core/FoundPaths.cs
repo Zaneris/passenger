@@ -114,6 +114,10 @@ public static class FoundPaths
         return Path.IsPathFullyQualified(path) && Askable(path) ? path : null;
     }
 
+    /// <summary>A path found in text as the disk names it (<see cref="PathNames.Canonical"/>) where it may be asked, else as
+    /// written, never asked.</summary>
+    public static string Canonical(string path) => Askable(path) ? PathNames.Canonical(path) : path;
+
     /// <summary>Why a path is never asked of the disk, as written and once made whole; null for one that may be.</summary>
     public static FoundPathRefusal? WhyNotAsked(string path)
     {

@@ -2458,7 +2458,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             HeldBack.Follow(each);
         }
-        FindScope = kept.FindScope;
+        FindScope = kept.FindScope is { Directory: { } directory } scope && !FoundPaths.Askable(directory) ? scope with { Directory = null } : kept.FindScope;
         WorkspaceState workspace = kept.Workspace.Value;
         foreach (string project in workspace.UnloadedProjects)
         {
@@ -2472,7 +2472,8 @@ public sealed class ProjectSession : IAsyncDisposable
         BuildChoices.Keep(kept.Workspace);
         Configurations.Keep(kept.RunConfigurations, kept.RunSecrets, Projects);
         Folds.Restore(workspace.Folds);
-        foreach (string file in workspace.RecentFiles.Where(File.Exists).Reverse())
+        // One on a share stays listed unasked, for the person to open.
+        foreach (string file in workspace.RecentFiles.Where(f => !FoundPaths.Askable(f) || File.Exists(f)).Reverse())
         {
             Opened(file);
         }

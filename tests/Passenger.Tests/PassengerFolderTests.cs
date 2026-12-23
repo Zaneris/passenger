@@ -55,6 +55,7 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("a folder opened below the top keeps its documents under folders in the tops passenger folder", t => t.A_folder_opened_below_the_top_keeps_its_documents_under_folders_in_the_tops_passenger_folder());
         Flow.StepApart<PassengerFolderTests>("an untrusted folders passenger folder is read for nothing and its documents stay in the state folder", t => t.An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a connection that came in the passenger folder sends its cloud sign in nowhere until the person agrees to its server", t => t.A_connection_that_came_in_the_passenger_folder_sends_its_cloud_sign_in_nowhere_until_the_person_agrees_to_its_server());
+        Flow.StepApart<PassengerFolderTests>("what the passenger folder names on a share is asked of the disk only as the person opens it", t => t.What_the_passenger_folder_names_on_a_share_is_asked_of_the_disk_only_as_the_person_opens_it());
         Flow.StepApart<PassengerFolderTests>("a folder whose passenger is a file and a window on a state apart keep the documents in the state folder", t => t.A_folder_whose_passenger_is_a_file_and_a_window_on_a_state_apart_keep_the_documents_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a worktree made from the window has its own passenger folder with what configures the work carried over and no editors", t => t.A_worktree_made_from_the_window_has_its_own_passenger_folder_with_what_configures_the_work_carried_over_and_no_editors());
         Flow.StepApart<PassengerFolderTests>("every setting is one a repository may set or the persons alone with why", t => t.Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why());
@@ -464,6 +465,37 @@ public sealed class PassengerFolderTests : IDisposable
         window.Close();
         Assert.All(carried, source => Assert.True(LoginServers.Elsewhere(source) is { Was: null },
             $"{source.Name} came in the folder's .passenger, and the person's sign-in would go to the server it names with nothing asked"));
+    }
+
+    /// <summary>The share is this machine's own, so what is asked of it is there to be found.</summary>
+    private void What_the_passenger_folder_names_on_a_share_is_asked_of_the_disk_only_as_the_person_opens_it()
+    {
+        string outside = PathNames.Canonical(TestFolders.Create("passenger-folder-share-"));
+        static string OnShare(string path) => OperatingSystem.IsWindows() ? $@"\\localhost\{path.Replace(':', '$')}" : "/" + path;
+        string tab = OnShare(TestFolders.Write(outside, "Theirs.cs", "class Theirs;\n"));
+        string gone = OnShare(Path.Combine(outside, "Gone.cs"));
+        TestFolders.Write(Kept, ProjectState.WorkspaceFile, new JsonObject
+        {
+            ["version"] = 1,
+            ["editors"] = new JsonObject { ["tabs"] = new JsonArray(new JsonObject { ["path"] = tab, ["line"] = 0, ["column"] = 0 }, new JsonObject { ["path"] = "./One.cs", ["line"] = 0, ["column"] = 0 }) },
+            ["recentFiles"] = new JsonArray(gone),
+        }.ToJsonString());
+        TestFolders.Write(Kept, ProjectState.RunConfigurationsFile, new JsonObject
+        {
+            ["version"] = 3,
+            ["configurations"] = new JsonArray(new JsonObject { ["name"] = "Image", ["kind"] = nameof(RunKind.Dockerfile), ["project"] = "Shop/Shop.csproj", ["dockerfile"] = tab }),
+        }.ToJsonString());
+        TestFolders.Write(Kept, ProjectState.FindFile, new JsonObject { ["version"] = 1, ["scope"] = "Directory", ["directory"] = OnShare(outside) }.ToJsonString());
+        MainWindow window = Keeping(folder);
+        Assert.Equal([Path.Combine(folder, "One.cs")], window.EditorArea.Documents.Select(d => d.Path));
+        Assert.Contains(gone, window.Session.RecentFiles);
+        Assert.Equal(tab, Assert.Single(window.Session.Configurations.Own).Dockerfile);
+        Assert.Null(window.Session.FindScope.Directory);
+        window.OpenFile(tab);
+        Ui.Settle();
+        Assert.True(window.EditorArea.Documents.Count == 2, $"The person could not open a share's file themselves: {window.Status}");
+        window.Close();
+        TestFolders.Delete(outside);
     }
 
     private void An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder()
