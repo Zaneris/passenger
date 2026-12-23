@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../ImportWords.resx">
+    <body>
+      <trans-unit id="KeymapFileUnread">
+        <source>This file is not a Rider or IntelliJ IDEA keymap</source>
+        <target state="new">This file is not a Rider or IntelliJ IDEA keymap</target>
+        <note>Why a file picked to import a keymap was refused: its XML is not a keymap of Rider's or IntelliJ IDEA's.</note>
+      </trans-unit>
+      <trans-unit id="KeymapFileTooLarge">
+        <source>This keymap file is too large to read</source>
+        <target state="new">This keymap file is too large to read</target>
+        <note>Why a keymap file was refused: it is past the size a keymap of Rider's or IntelliJ IDEA's reaches.</note>
+      </trans-unit>
+      <trans-unit id="KeymapFileNoName">
+        <source>This keymap file names no keymap</source>
+        <target state="new">This keymap file names no keymap</target>
+        <note>Why a keymap file was refused: its root names no keymap.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

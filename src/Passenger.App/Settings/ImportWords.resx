@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="KeymapFileUnread" xml:space="preserve">
+    <value>This file is not a Rider or IntelliJ IDEA keymap</value>
+    <comment>Why a file picked to import a keymap was refused: its XML is not a keymap of Rider's or IntelliJ IDEA's.</comment>
+  </data>
+  <data name="KeymapFileTooLarge" xml:space="preserve">
+    <value>This keymap file is too large to read</value>
+    <comment>Why a keymap file was refused: it is past the size a keymap of Rider's or IntelliJ IDEA's reaches.</comment>
+  </data>
+  <data name="KeymapFileNoName" xml:space="preserve">
+    <value>This keymap file names no keymap</value>
+    <comment>Why a keymap file was refused: its root names no keymap.</comment>
+  </data>
+</root>
