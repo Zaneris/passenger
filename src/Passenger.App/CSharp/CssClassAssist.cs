@@ -83,7 +83,7 @@ internal sealed partial class CssClassAssist(AssistContext context, PopupPlaceme
         return true;
     }
 
-    public override Task<bool> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset);
+    public override Task<Action?> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset);
 
     /// <summary>Each rule that names the class at an offset, in its stylesheet; the words for there being none, a stylesheet
     /// that could not be read named, where the class is written but none defines it.</summary>

@@ -522,5 +522,12 @@ public class EditingTests
         Assert.Equal(8, TextEditing.MapOffset(6, edits, afterInsertions: true));
         Assert.Equal(9, TextEditing.MapOffset(9, edits, afterInsertions: false));
         Assert.Equal(TextRange.FromBounds(7, 8), TextEditing.MapRange(TextRange.FromBounds(5, 8), edits));
+
+        TextDocument document = new("zero one two three");
+        using ChangeTracker asked = new(document);
+        document.Edit([new TextEdit(0, 5, string.Empty)], SelectionSet.Single(0), SelectionSet.Single(0));
+        document.Edit([new TextEdit(0, 0, "a ")], SelectionSet.Single(0), SelectionSet.Single(0));
+        Assert.Equal(new TextRange(6, 3), asked.MapRange(new TextRange(9, 3)));
+        Assert.Null(asked.MapRange(null));
     }
 }

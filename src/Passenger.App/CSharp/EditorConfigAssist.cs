@@ -146,7 +146,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         return true;
     }
 
-    public override Task<bool> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, IsEditorConfig);
+    public override Task<Action?> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, IsEditorConfig);
 
     /// <summary>From a section's glob, the files it matches under the .editorconfig's folder; from a diagnostic's key, the
     /// diagnostic's page; null elsewhere.</summary>

@@ -55,7 +55,7 @@ internal sealed partial class CSharpAssist
     /// with; null elsewhere, and asking nothing where the offset is in no string.</summary>
     private async Task<(ConfiguredCode Code, ConfigurationKey Read)?> ReadAtAsync(LspDocument lsp, OpenDocument document, int offset, CancellationToken cancel = default)
     {
-        if ((document.Syntax is { } parsing ? await parsing.CurrentAsync() : null) is not { } parsed || !ReferenceEquals(parsed.Text, document.Text.Snapshot)
+        if ((document.Syntax is { } parsing ? await parsing.ParsedAsync(document.Text.Snapshot) : null) is not { } parsed || !ReferenceEquals(parsed.Text, document.Text.Snapshot)
             || !parsed.Root.FindToken(Math.Max(0, offset - 1)).IsKind(SyntaxKind.StringLiteralToken) && !parsed.Root.FindToken(offset).IsKind(SyntaxKind.StringLiteralToken)
             || ConfiguredCodeOf?.Invoke(document.Path) is not { } code)
         {

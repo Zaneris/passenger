@@ -2903,6 +2903,7 @@ public sealed partial class DebugController : IDisposable
             return null;
         }
         int stop = shown;
+        int line = editors.CodeEditor.Document.Snapshot.GetLineFromOffset(offset);
         CancellationToken gone = stopShown.Token;
         try
         {
@@ -2917,7 +2918,7 @@ public sealed partial class DebugController : IDisposable
             }
             return new CSharp.DebuggerHover(expression)
             {
-                Values = HoverValues(session, at, stop, expression, value, pinTo: (file.Path, editors.CodeEditor.Document.Snapshot.GetLineFromOffset(offset))),
+                Values = HoverValues(session, at, stop, expression, value, pinTo: (file.Path, line)),
                 Gone = gone,
             };
         }

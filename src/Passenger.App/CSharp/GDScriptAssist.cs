@@ -369,28 +369,22 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         return [.. fixes.DistinctBy(f => f.Title)];
     }
 
-    public override async Task<bool> DefinitionAsync(int offset)
+    public override async Task<Action?> DefinitionAsync(int offset)
     {
         if (context.Editors.Active is not { } shown || !Answers(shown))
         {
-            return false;
+            return null;
         }
-        Declared? declared = await DeclaredAsync(shown, offset);
-        if (declared is null && Served(shown))
+        if (await DeclaredAsync(shown, offset) is { } declared)
         {
-            // Godot's server, for what Passenger's reading finds no declaration of.
-            return false;
+            return () => navigation.Go(declared, offset);
         }
-        if (declared is null)
+        // Godot's server, for what Passenger's reading finds no declaration of.
+        return Served(shown) ? null : () =>
         {
             AskGodot(shown);
             context.Say(Refusals.NoDeclaration);
-        }
-        else if (context.Editors.Active == shown)
-        {
-            navigation.Go(declared, offset);
-        }
-        return true;
+        };
     }
 
     /// <summary>Find Usages of a script's member or local by Passenger's reading, the places that may use it unseen said

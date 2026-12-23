@@ -51,7 +51,7 @@ internal sealed partial class GherkinAssist
         return true;
     }
 
-    public override Task<bool> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, IsFeature);
+    public override Task<Action?> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, IsFeature);
 
     /// <summary>From a step, the definitions that bind it (every example's for an outline's); from a feature's, rule's,
     /// scenario's or examples' header or tags, the hooks that run for it; null in any other file.</summary>
@@ -128,6 +128,7 @@ internal sealed partial class GherkinAssist
         {
             return false;
         }
+        using ChangeTracker asked = new(shown.Text);
         if (await UsesAsync(bdd, shown, offset) is not ({ } title, { } places))
         {
             return false;
@@ -138,7 +139,7 @@ internal sealed partial class GherkinAssist
         }
         else
         {
-            context.ShowUsages(AssistWords.StepsBoundTo(Words.Verbatim(title)), places, inPopup ? offset : null);
+            context.ShowUsages(AssistWords.StepsBoundTo(Words.Verbatim(title)), places, inPopup ? asked.MapOffset(offset) : null);
         }
         return true;
     }
@@ -150,7 +151,8 @@ internal sealed partial class GherkinAssist
         IReadOnlyList<StepBinding> bindings;
         if (IsFeature(document))
         {
-            if (await bdd.AnalysisAsync(document) is not { } analysis || analysis.StepAt(offset) is not { } step
+            using ChangeTracker asked = new(document.Text);
+            if (await bdd.AnalysisAsync(document) is not { } analysis || analysis.StepAt(asked.MapOffset(offset)) is not { } step
                 || !analysis.Matches.TryGetValue(step, out StepMatch? match) || match.Bindings.Count == 0)
             {
                 return null;

@@ -91,9 +91,17 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         return true;
     }
 
-    /// <summary>Go to Declaration for the part of a hover signature the person clicked.</summary>
-    public Task OpenHoverDeclarationAsync(OpenDocument document, TextSnapshot snapshot, int offset, string name, string symbolKey) =>
-        FollowDeclarationAsync(document, offset, async () =>
+    /// <summary>Go to Declaration for the part of a hover signature the person clicked, while the file is shown as it was
+    /// when its card was asked for.</summary>
+    public async Task OpenHoverDeclarationAsync(OpenDocument document, TextSnapshot snapshot, int offset, string name, string symbolKey)
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        if (document.Text.Snapshot == snapshot && await AssistContext.AsAskedAsync(document, () => GoingAsync(offset, FoundAsync)) is { } go && context.Editors.Active == document)
+        {
+            go();
+        }
+
+        async Task<Declared?> FoundAsync()
         {
             if (context.ServerOf(document)?.Lsp is not { } lsp)
             {
@@ -106,36 +114,41 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
                 places = await csharp.Generated.CopiedAsync(places);
             }
             return new Declared(places, Refusals.NoDeclaration) { Title = AssistWords.DeclarationsOf(Words.Verbatim(name)) };
-        }, snapshot);
-
-    /// <summary>Go to Declaration from the file shown, where <see cref="DeclaredAsync"/> leads.</summary>
-    public override async Task<bool> DefinitionAsync(int offset)
-    {
-        if (context.Editors.Active is { } shown && (GeneratedCode.IsCopy(shown.Path) && context.CSharp is not null
-            || context.Ask(ActionTitles.GoToDeclaration) is not null))
-        {
-            await FollowDeclarationAsync(shown, offset, () => DeclaredAsync(shown, offset));
         }
-        return true;
     }
 
-    private async Task FollowDeclarationAsync(OpenDocument shown, int offset, Func<Task<Declared?>> find, TextSnapshot? snapshot = null)
+    /// <summary>Go to Declaration from the file shown, where <see cref="DeclaredAsync"/> leads.</summary>
+    public override async Task<Action?> DefinitionAsync(int offset)
     {
-        using IDisposable held = BackgroundWork.Scope();
+        if (context.Editors.Active is not { } shown)
+        {
+            return null;
+        }
+        if (!(GeneratedCode.IsCopy(shown.Path) && context.CSharp is not null) && context.Current?.Lsp is null)
+        {
+            return context.Unready(ActionTitles.GoToDeclaration) is { } unready ? () => context.Say(unready) : null;
+        }
+        return await GoingAsync(offset, () => DeclaredAsync(shown, offset));
+    }
+
+    /// <summary>What goes where a declaration is found, what is to be said of the places after it, or says that the server
+    /// failed; null where none is.</summary>
+    private async Task<Action?> GoingAsync(int offset, Func<Task<Declared?>> find)
+    {
         try
         {
-            if (await find() is { } declared && context.Editors.Active == shown && (snapshot is null || shown.Text.Snapshot == snapshot))
+            return await find() is { } declared ? () =>
             {
                 navigation.Go(declared, offset);
                 if (declared.Note is { } note)
                 {
                     context.Say(note);
                 }
-            }
+            } : null;
         }
         catch (LanguageServerFailed failed)
         {
-            context.Failed(ActionTitles.GoToDeclaration, failed);
+            return () => context.Failed(ActionTitles.GoToDeclaration, failed);
         }
     }
 

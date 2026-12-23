@@ -117,7 +117,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
             ? (scenes, res, file) : null;
     }
 
-    public override Task<bool> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, shown => GodotFileKinds.IsText(shown.Path));
+    public override Task<Action?> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, shown => GodotFileKinds.IsText(shown.Path));
 
     public override async Task<Declared?> DeclaredAsync(OpenDocument document, int offset)
     {

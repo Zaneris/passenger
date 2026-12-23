@@ -126,25 +126,17 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
     }
 
     /// <summary>Go to Declaration where the server has none (JSON's); the server's own (<see cref="CSharpAssist"/>) otherwise.</summary>
-    public override async Task<bool> DefinitionAsync(int offset)
+    public override async Task<Action?> DefinitionAsync(int offset)
     {
         // A node's C# script's member, which Godot's server never reads, goes to its C# file.
         if (context.WebCurrent is { Lsp: not null } served && context.Editors.Active is { } shown && GodotScriptTypes.IsScript(shown.Path)
             && await GDScriptAssist.CSharpMemberAtAsync(context, shown, offset) is { } member)
         {
             (string Path, TextPosition Position) place = await GDScriptAssist.PlaceOfAsync(context, member);
-            if (context.Editors.Active == shown)
-            {
-                context.Navigate(place);
-            }
-            return true;
+            return () => context.Navigate(place);
         }
-        if (context.WebCurrent is not { Lsp: not null } web || web.Provides("definitionProvider"))
-        {
-            return false;
-        }
-        await WebGoTo(web, offset);
-        return true;
+        return context.WebCurrent is { Lsp: { } lsp } web && !web.Provides("definitionProvider") && context.Editors.Active is { } document
+            ? await WebGoTo(lsp, document, offset) : null;
     }
 
     /// <summary>Where Go to Declaration goes where the server has none (JSON's), or why not; null where the server has its own.</summary>
@@ -188,6 +180,7 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
         {
             return null;
         }
+        using ChangeTracker asked = new(document.Text);
         if (await FormatWithToolsAsync(web, document, ActionTitles.Reformat, within) is { } laid)
         {
             return laid;
@@ -196,7 +189,7 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
         {
             return null;
         }
-        (Prettified outcome, Words said) = await PrettifyAsync(web, document, ActionTitles.Reformat, within);
+        (Prettified outcome, Words said) = await PrettifyAsync(web, document, ActionTitles.Reformat, asked.MapRange(within));
         return outcome is Prettified.Ignored or Prettified.Unsupported ? null : new CodeActions.Reformatted(outcome != Prettified.Failed, outcome == Prettified.Formatted, said);
     }
 
@@ -257,25 +250,16 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
 
     /// <summary>Go to Declaration where the server has none (JSON's): from a package.json dependency to the package's
     /// own package.json in node_modules, and from a script's <c>npm run</c> to the script it runs.</summary>
-    private async Task WebGoTo(WebDocument web, int offset)
+    private async Task<Action> WebGoTo(LspDocument lsp, OpenDocument document, int offset)
     {
-        if (web.Lsp is not { } lsp || context.Editors.Active is not { } document)
-        {
-            return;
-        }
         try
         {
             ((string Path, TextPosition Position)? place, Words said) = await JsonDeclarationAsync(lsp, document, offset);
-            if (context.Editors.Active != document || place is not { } found)
-            {
-                context.Say(context.Editors.Active == document ? said : Refusals.NoDeclaration);
-                return;
-            }
-            context.Navigate(found);
+            return place is { } found ? () => context.Navigate(found) : () => context.Say(said);
         }
         catch (LanguageServerFailed failed)
         {
-            context.Failed(ActionTitles.GoToDeclaration, failed);
+            return () => context.Failed(ActionTitles.GoToDeclaration, failed);
         }
     }
 

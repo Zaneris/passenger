@@ -446,12 +446,13 @@ internal sealed partial class CSharpAssist
     /// as the path writes it and the scenes read; null where the offset is on no such name.</summary>
     internal async Task<(GodotRead Read, string Name, IReadOnlyList<GodotTreeNode> Nodes)?> GodotNodeAtAsync(OpenDocument document, int offset)
     {
+        TextSnapshot asked = document.Text.Snapshot;
         if (context.CSharp is not { } csharp || csharp.For(document)?.Lsp is not { } lsp || csharp.GodotOf?.Invoke(document.Path) is null
-            || await csharp.GodotAsync(document.Path, CancellationToken.None) is not { } read)
+            || await csharp.GodotAsync(document.Path, CancellationToken.None) is not { } read || document.Text.Snapshot != asked)
         {
             return null;
         }
-        (int start, _) = StringAround(lsp.Text.Snapshot, offset);
+        (int start, _) = StringAround(asked, offset);
         if (CallAt(lsp, read, offset, start) is not { } call || !call.Exact && !call.Literal || call.Class >= read.Found.Classes.Count)
         {
             return null;

@@ -298,7 +298,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         return true;
     }
 
-    public override Task<bool> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, shown => InShader(shown, offset));
+    public override Task<Action?> DefinitionAsync(int offset) => GoToDeclarationAsync(context, navigation, offset, shown => InShader(shown, offset));
 
     /// <summary>Where a name of the shader is declared (the shader's own, or an include's), or the file an <c>#include</c>
     /// names; null for a built-in, which only Godot declares.</summary>
@@ -342,12 +342,13 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             return false;
         }
+        using ChangeTracker asked = new(shown.Text);
         if (await UsesAsync(shown, offset) is not ({ } name, { } places))
         {
             context.Say(AssistWords.NoUsagesFound);
             return true;
         }
-        context.ShowUsages(Words.Verbatim(name), places, inPopup ? offset : null);
+        context.ShowUsages(Words.Verbatim(name), places, inPopup ? asked.MapOffset(offset) : null);
         return true;
     }
 

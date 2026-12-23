@@ -231,11 +231,12 @@ internal sealed partial class CSharpAssist
     {
         LspDocument lsp = context.Now(document);
         int version = document.Text.Version;
+        Place at = lsp.PlaceOf(caret);
         AspireRenaming described;
         try
         {
             AspireGivenGraph? given = await GivenAsync(document);
-            described = await lsp.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(lsp.PlaceOf(caret), Given: given));
+            described = await lsp.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(at, Given: given));
         }
         catch (LanguageServerFailed)
         {
@@ -253,10 +254,11 @@ internal sealed partial class CSharpAssist
     /// <summary>The name of the resource whose name is at an offset of an AppHost's or a service's file; null where none is.</summary>
     internal async Task<string?> AspireResourceAtAsync(OpenDocument document, LspDocument lsp, int offset)
     {
+        Place at = lsp.PlaceOf(offset);
         try
         {
             AspireGivenGraph? given = await GivenAsync(document);
-            return (await lsp.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(lsp.PlaceOf(offset), Given: given))).Name;
+            return (await lsp.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(at, Given: given))).Name;
         }
         catch (LanguageServerFailed)
         {

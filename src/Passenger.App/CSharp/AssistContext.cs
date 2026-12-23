@@ -84,6 +84,31 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <summary>The shown file's share of its language server: C#'s or Razor's, else a web language's.</summary>
     public IServerDocument? Current => editors.Active is { } active ? ServerOf(active) : null;
 
+    /// <summary>What an ask of a place in a file answers, null once the file's text has moved on since it was asked: its
+    /// offset is of that text, and in a shorter one may lie past the end, so what still reads there is let go of, a fault of
+    /// its own too. Every ask holding an offset over a wait is made through it, or maps the offset (<see cref="ChangeTracker"/>).</summary>
+    public static async Task<T?> AsAskedAsync<T>(OpenDocument document, Func<Task<T?>> ask) where T : class
+    {
+        TaskCompletionSource moved = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        EventHandler<DocumentChangedEventArgs> changed = (_, _) => moved.TrySetResult();
+        document.Text.Changed += changed;
+        try
+        {
+            Task<T?> asked = ask();
+            await Task.WhenAny(asked, moved.Task);
+            if (!moved.Task.IsCompleted)
+            {
+                return await asked;
+            }
+            UnawaitedWork.Dismiss(asked);
+            return null;
+        }
+        finally
+        {
+            document.Text.Changed -= changed;
+        }
+    }
+
     /// <summary>A file's share of its language server: C#'s or Razor's, else a web language's.</summary>
     public IServerDocument? ServerOf(OpenDocument document) => service()?.For(document) ?? (IServerDocument?)WebOf(document);
 

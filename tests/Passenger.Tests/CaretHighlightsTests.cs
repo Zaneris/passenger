@@ -94,6 +94,8 @@ public sealed class CaretHighlightsTests : IClassFixture<CaretHighlightsTests.Pr
         Flow.StepApart("selecting _mediator in either direction marks its occurrences and lets the scrollbar reveal the off-screen read (#2387)", () => new CaretHighlightsTests(project), t => t.Selecting_the_mediator_field_marks_its_occurrences_in_this_file());
         Flow.StepApart("a selected C# identifier is never highlighted by spelling when no server can resolve it", () => new CaretHighlightsTests(project), t => t.A_selected_identifier_is_never_highlighted_by_spelling());
         Flow.StepApart("highlights answered before a file's first parse wait for it without holding the window's thread", () => new CaretHighlightsTests(project), t => t.Highlights_answered_before_a_files_first_parse_wait_for_it_without_holding_the_windows_thread());
+        Flow.StepApart("a place pointed at with the link key in a file made shorter before its first parse lands is let go of", () => new CaretHighlightsTests(project), t => t.A_place_pointed_at_with_the_link_key_in_a_file_made_shorter_before_its_first_parse_lands_is_let_go_of());
+        Flow.StepApart("Go to Declaration's key on a comment's address follows nothing once the text is made shorter before the server answers", () => new CaretHighlightsTests(project), t => t.Go_to_declarations_key_on_a_comments_address_follows_nothing_once_the_text_is_made_shorter_before_the_server_answers());
         Flow.StepApart("moving the caret off a symbol takes its highlights away at once, and another symbol brings its own", () => new CaretHighlightsTests(project), t => t.Moving_the_caret_off_a_symbol_takes_its_highlights_away_at_once_and_another_symbol_brings_its_own());
         Flow.StepApart("typing never leaves a highlight on text it changed, and the uses come back where they now are", () => new CaretHighlightsTests(project), t => t.Typing_never_leaves_a_highlight_on_text_it_changed_and_the_uses_come_back_where_they_now_are());
         Flow.StepApart("Highlight Usages in File keeps the uses as the caret moves and the text changes, until Escape", () => new CaretHighlightsTests(project), t => t.Highlight_usages_in_file_keeps_the_uses_as_the_caret_moves_and_the_text_changes_until_escape());
@@ -223,6 +225,67 @@ public sealed class CaretHighlightsTests : IClassFixture<CaretHighlightsTests.Pr
         {
             CSharpHighlighter.HeldParses = null;
             parse.TrySetResult();
+        }
+        window.Close();
+    }
+
+    /// <summary>What the pointer rests on with Go to Declaration's key held is asked of the file as it was then: the text cut
+    /// short before the file's first parse lands, which the ask waits for, the place may lie past its end, and the ask ends
+    /// with nothing underlined and no error (#3528).</summary>
+    private void A_place_pointed_at_with_the_link_key_in_a_file_made_shorter_before_its_first_parse_lands_is_let_go_of()
+    {
+        MainWindow window = project.Open("Totals.cs");
+        TaskCompletionSource parse = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int errors = IdeErrors.Errors.Count;
+        try
+        {
+            CSharpHighlighter.HeldParses = parse.Task;
+            window.OpenFile(project.PathOf("Braces.cs"));
+            CSharpHighlighter.HeldParses = null;
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            window.MouseMove(Ui.RestOn(editor, Braces.IndexOf("a + 2", StringComparison.Ordinal)), Keystroke.Command == KeyModifiers.Meta ? RawInputModifiers.Meta : RawInputModifiers.Control);
+            Ui.Hold(TimeSpan.FromSeconds(3), "the place pointed at asked of the file, whose first parse is held");
+            editor.ApplyEdits([new TextEdit(20, editor.Document.Snapshot.Length - 20, string.Empty)]);
+            parse.TrySetResult();
+            Ui.Settle();
+            Assert.True(IdeErrors.Errors.Count == errors && editor.PointedRange is null,
+                $"A place past the end of the text cut short was looked at: {string.Join("; ", IdeErrors.Errors.Skip(errors).Select(e => e.ToString()))}");
+            Ui.Run(window, EditorActions.Undo);
+        }
+        finally
+        {
+            CSharpHighlighter.HeldParses = null;
+            parse.TrySetResult();
+        }
+        window.Close();
+    }
+
+    /// <summary>A comment's address is followed only where the server declares nothing there: the text cut short before it
+    /// answers, the ask ends, with no address opened, nothing said and no error, where the address used to be opened as
+    /// though the server had declared nothing (#3528).</summary>
+    private void Go_to_declarations_key_on_a_comments_address_follows_nothing_once_the_text_is_made_shorter_before_the_server_answers()
+    {
+        MainWindow window = project.Open("Linked.cs");
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "https://exam");
+            Ui.Settle();
+            Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.Definition, _ => true, answered.Task);
+            Ui.Run(window, AppActions.GoToDeclaration, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted, "the server's answer of what the address declares to be held");
+            (string? status, int errors) = (window.Status, IdeErrors.Errors.Count);
+            editor.ApplyEdits([new TextEdit(5, editor.Document.Snapshot.Length - 5, string.Empty)]);
+            answered.TrySetResult();
+            Ui.Settle();
+            Assert.True(window.Browsed.Count == 0 && window.Status == status && IdeErrors.Errors.Count == errors && window.EditorArea.Active?.Name == "Linked.cs",
+                $"Go to Declaration asked of text since cut short went on: opened [{string.Join(", ", window.Browsed)}], says \"{window.Status}\" where it said \"{status}\", shows {window.EditorArea.Active?.Name}; {string.Join("; ", IdeErrors.Errors.Skip(errors))}");
+            Ui.Run(window, EditorActions.Undo);
+        }
+        finally
+        {
+            answered.TrySetResult();
         }
         window.Close();
     }
@@ -482,6 +545,7 @@ public sealed class CaretHighlightsTests : IClassFixture<CaretHighlightsTests.Pr
                 """);
             File.WriteAllText(PathOf("Braces.cs"), Braces);
             File.WriteAllText(PathOf("Words.cs"), Words);
+            File.WriteAllText(PathOf("Linked.cs"), "sealed class Linked\n{\n    // Told of at https://example.com/linked\n    public int Count => 1;\n}\n");
             File.WriteAllText(PathOf("Shapes.cs"), Shapes);
         }
     }

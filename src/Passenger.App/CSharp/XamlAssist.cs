@@ -139,15 +139,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         return true;
     }
 
-    public override async Task<bool> DefinitionAsync(int offset)
-    {
-        if (context.XamlCurrent is not { } xaml)
-        {
-            return false;
-        }
-        await XamlGoTo(xaml, offset);
-        return true;
-    }
+    public override async Task<Action?> DefinitionAsync(int offset) => context.XamlCurrent is { } xaml ? await XamlGoTo(xaml, offset) : null;
 
     /// <summary>Where Go to Declaration goes from a XAML name, every place had at once: the project's source or XAML, a
     /// library's type decompiled (read only), the theme's XAML from its Source Link, a localized string's entry in each
@@ -370,33 +362,25 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Go to Declaration in XAML: straight to the one place a name leads, or the places to choose from (a localized
     /// string's generated property and each language's entry of its key).</summary>
-    private async Task XamlGoTo(XamlDocument xaml, int offset)
+    private async Task<Action> XamlGoTo(XamlDocument xaml, int offset)
     {
         if ((await ExpressionPlaceAsync(xaml, offset) ?? await CodePlaceAsync(xaml, offset)) is { } expression)
         {
-            if (expression.Place is { } place)
-            {
-                context.Navigate(place);
-            }
-            if (expression.Said is { } said)
-            {
-                context.Say(said);
-            }
-            return;
+            return () => ArriveAt(expression);
         }
-        if (await XamlSymbolAt(xaml, offset, Refusals.NoDeclaration) is not { } found)
+        if (await XamlSymbolAt(xaml, offset, null) is not { } found)
         {
-            return;
+            return () => context.Say(Refusals.NoDeclaration);
         }
         IReadOnlyList<XamlTarget> targets = [.. found.Symbol.Targets, .. await XamlLocalizedTargetsAsync(found.File, offset)];
         if (targets.Count == 1)
         {
-            await Arrive(targets[0], found.File);
-            return;
+            ((string Path, TextPosition Position)? Place, Words? Said) only = await XamlPlaceAsync(targets[0], found.File);
+            return () => ArriveAt(only);
         }
         List<Choice> choices = [.. targets.Select(t => new Choice(Words.Verbatim(t.Name), t.Path is { } path ? Words.Verbatim(Path.GetFileName(path))
             : t.Kind == XamlTargetKind.Theme ? AssistWords.Theme : Words.Verbatim(t.Type?.Origin.AssemblyName ?? string.Empty), t))];
-        popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration,
+        return () => popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration,
             choice => choice?.Value is XamlTarget target ? Arrive(target, found.File) : Task.CompletedTask);
     }
 
@@ -532,14 +516,15 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>Goes where a XAML name leads (<see cref="XamlPlaceAsync"/>), saying in the status bar what there is to say.</summary>
-    internal async Task Arrive(XamlTarget target, XamlFile? file = null)
+    internal async Task Arrive(XamlTarget target, XamlFile? file = null) => ArriveAt(await XamlPlaceAsync(target, file));
+
+    private void ArriveAt(((string Path, TextPosition Position)? Place, Words? Said) reached)
     {
-        ((string Path, TextPosition Position)? place, Words? said) = await XamlPlaceAsync(target, file);
-        if (place is { } found)
+        if (reached.Place is { } found)
         {
             context.Navigate(found);
         }
-        if (said is not null)
+        if (reached.Said is { } said)
         {
             context.Say(said);
         }
@@ -688,7 +673,9 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// type or member of the folder's C# or a library's where its C# and XAML use it.</summary>
     private async Task XamlUsages(XamlDocument xaml, int offset, bool inPopup)
     {
-        if ((await ExpressionUsesAsync(xaml, offset) ?? await CodeUsesAsync(xaml, offset)) is { } coded)
+        // The name asked of, wherever what is typed meanwhile moves it.
+        using ChangeTracker asked = new(xaml.Document.Text);
+        if ((await ExpressionUsesAsync(xaml, offset) ?? await CodeUsesAsync(xaml, asked.MapOffset(offset))) is { } coded)
         {
             if (coded.Uses.Count == 0)
             {
@@ -696,11 +683,11 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             else
             {
-                context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(coded.Name)), coded.Uses, inPopup ? offset : null);
+                context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(coded.Name)), coded.Uses, inPopup ? asked.MapOffset(offset) : null);
             }
             return;
         }
-        if (await XamlSymbolAt(xaml, offset, AssistWords.NoUsagesFound) is not { } found)
+        if (await XamlSymbolAt(xaml, asked.MapOffset(offset), AssistWords.NoUsagesFound) is not { } found)
         {
             return;
         }
@@ -715,7 +702,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             context.Say(AssistWords.NoUsagesFound);
             return;
         }
-        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(symbol.Name)), usages, inPopup ? offset : null);
+        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(symbol.Name)), usages, inPopup ? asked.MapOffset(offset) : null);
     }
 
     /// <summary>What Find Usages finds in XAML, said where it finds nothing else.</summary>

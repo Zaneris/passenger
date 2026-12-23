@@ -1149,12 +1149,13 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return await DotnetFormatOneAsync(document, Tidying.Reformat, within is not null, cancel);
         }
+        using ChangeTracker asked = new(document.Text);
         within = within is { } range ? WholeLines(document.Text.Snapshot, range) : null;
         if (await context.Languages.FormatAsync(document, within) is { } done)
         {
             return done;
         }
-        return await server() is { } lsp ? await ServerFormatAsync(lsp, document, ActionTitles.Reformat, within, cancel) : null;
+        return await server() is { } lsp ? await ServerFormatAsync(lsp, document, ActionTitles.Reformat, asked.MapRange(within), cancel) : null;
     }
 
     /// <summary>How long a save waits for a language server's layout before it goes on without it.</summary>

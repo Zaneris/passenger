@@ -145,12 +145,13 @@ internal sealed partial class CSharpAssist
         {
             return [];
         }
+        using ChangeTracker waited = new(document.Text);
         if (await GodotKindAtAsync(document, offset) is { } kind)
         {
             return await KindUsesAsync(kind);
         }
-        GodotNamesFound? names = await GodotNamesAsync(document, lsp, offset, uses: true);
-        IReadOnlyList<LspLocation> scenes = GodotLocations(await GodotNamedAsync(names?.Symbol ?? await lsp.SymbolAtAsync(offset)));
+        GodotNamesFound? names = await GodotNamesAsync(document, lsp, waited.MapOffset(offset), uses: true);
+        IReadOnlyList<LspLocation> scenes = GodotLocations(await GodotNamedAsync(names?.Symbol ?? await lsp.SymbolAtAsync(waited.MapOffset(offset))));
         return names is null ? scenes : [.. scenes, .. names.Uses.Select(u => new LspLocation(DocumentUris.FromPath(u.Path),
             new LspRange(new LspPosition(u.At.Line, u.At.Character), new LspPosition(u.End.Line, u.End.Character))))];
     }

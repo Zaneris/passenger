@@ -41,7 +41,7 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
     /// <summary>Whether the file shown is an .http or .rest file, whose requests go to their routes.</summary>
     public bool IsHttpFile(OpenDocument? file) => file is not null && HttpRouteTargets is not null && HttpFile.Is(file.Path);
 
-    public override Task<bool> DefinitionAsync(int offset) => Task.FromResult(HttpGoTo(offset));
+    public override Task<Action?> DefinitionAsync(int offset) => Task.FromResult(HttpGoTo(offset));
 
     public override Task<Declared?> DeclaredAsync(OpenDocument document, int offset) => Task.FromResult(RoutesOf(document, offset));
 
@@ -199,15 +199,8 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
     }
 
     /// <summary>Go to Declaration in an .http file: the route the request at the caret calls.</summary>
-    private bool HttpGoTo(int offset)
-    {
-        if (context.Editors.Active is not { } shown || RoutesOf(shown, offset) is not { } routes)
-        {
-            return false;
-        }
-        navigation.Go(routes, offset);
-        return true;
-    }
+    private Action? HttpGoTo(int offset) =>
+        context.Editors.Active is { } shown && RoutesOf(shown, offset) is { } routes ? () => navigation.Go(routes, offset) : null;
 
     /// <summary>The routes the request at an offset of an .http file calls; null for any other file.</summary>
     private Declared? RoutesOf(OpenDocument document, int offset)

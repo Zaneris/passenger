@@ -32,8 +32,8 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
         return true;
     }
 
-    public override async Task<bool> DefinitionAsync(int offset) =>
-        context.WebCurrent is { Lsp: not null } compose && context.Editors.Active is { } shown && IsComposeFile(compose, shown) && await ComposeGoTo(compose, offset);
+    public override async Task<Action?> DefinitionAsync(int offset) =>
+        context.WebCurrent is { Lsp: { } lsp } compose && context.Editors.Active is { } shown && IsComposeFile(compose, shown) ? await ComposeGoTo(lsp, shown, offset) : null;
 
     /// <summary>Where Passenger's own declarations in a compose file lead, or the registry's page of an image; null where
     /// they find nothing, for the server's (an anchor's).</summary>
@@ -67,48 +67,38 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
         return true;
     }
 
-    /// <summary>Goes where Passenger's own declarations in a compose file lead; false when they find nothing, for the
+    /// <summary>Goes where Passenger's own declarations in a compose file lead; null when they find nothing, for the
     /// server's to be asked.</summary>
-    private async Task<bool> ComposeGoTo(WebDocument compose, int offset)
+    private async Task<Action?> ComposeGoTo(LspDocument lsp, OpenDocument document, int offset)
     {
-        if (compose.Lsp is not { } lsp || context.Editors.Active is not { } document)
-        {
-            return false;
-        }
         try
         {
             ComposeAnswer answer = await ComposeDeclarationAsync(lsp, document, offset, ServerPlaces.Texts(context.Editors), Projects?.Invoke() ?? []);
-            if (context.Editors.Active != document)
-            {
-                return true;
-            }
             if (answer.Page is { } page)
             {
-                context.Say(AssistWords.PageOf(answer.Said, Words.Verbatim(page.ToString())));
-                context.Browse(page);
-                return true;
+                return () =>
+                {
+                    context.Say(AssistWords.PageOf(answer.Said, Words.Verbatim(page.ToString())));
+                    context.Browse(page);
+                };
             }
             switch (answer.Places.Count)
             {
                 case 0 when answer.Said == Refusals.NoDeclaration:
-                    return false;
+                    return null;
                 case 0:
-                    context.Say(answer.Said);
-                    return true;
+                    return () => context.Say(answer.Said);
                 case 1:
-                    context.Navigate((answer.Places[0].Path, answer.Places[0].Position));
-                    return true;
+                    return () => context.Navigate((answer.Places[0].Path, answer.Places[0].Position));
             }
             Func<string, TextSnapshot?> texts = ServerPlaces.Texts(context.Editors);
-            navigation.Go([.. answer.Places.Select(p => new LspLocation(DocumentUris.FromPath(p.Path), new LspRange(
+            return () => navigation.Go([.. answer.Places.Select(p => new LspLocation(DocumentUris.FromPath(p.Path), new LspRange(
                 ServerPlaces.ServerPositionOf(texts(p.Path), p.Position), ServerPlaces.ServerPositionOf(texts(p.Path), p.Position))))],
                 offset, AssistWords.Declarations, Refusals.NoDeclaration, [.. answer.Places.Select(p => (Words?)Words.Verbatim(p.Name))]);
-            return true;
         }
         catch (LanguageServerFailed failed)
         {
-            context.Failed(ActionTitles.GoToDeclaration, failed);
-            return true;
+            return () => context.Failed(ActionTitles.GoToDeclaration, failed);
         }
     }
 

@@ -31,8 +31,11 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
             }
             try
             {
-                Go(await CopiedAsync(await lsp.ImplementationAsync(offset)), offset, AssistWords.Implementations, AssistWords.NoImplementations,
-                    without: context.Editors.Active is { } shown ? context.DeclaredWithout(shown) : null);
+                if (context.Editors.Active is { } shown && await AssistContext.AsAskedAsync(shown, async () => await CopiedAsync(await lsp.ImplementationAsync(offset))) is { } found
+                    && context.Editors.Active == shown)
+                {
+                    Go(found, offset, AssistWords.Implementations, AssistWords.NoImplementations, without: context.DeclaredWithout(shown));
+                }
             }
             catch (LanguageServerFailed failed)
             {
@@ -57,11 +60,14 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         using IDisposable held = BackgroundWork.Scope();
         try
         {
-            if (context.Ask(what) is { } lsp)
+            if (context.Ask(what) is { } lsp && context.Editors.Active is { } file)
             {
                 TextDocument asked = Editor.Document;
                 string name = context.NameAt(offset);
-                IReadOnlyList<RelatedSymbols.Target> found = await find(lsp, offset);
+                if (await AssistContext.AsAskedAsync(file, async () => await find(lsp, offset)) is not { } found)
+                {
+                    return;
+                }
                 IReadOnlyList<LspLocation> places = await CopiedAsync([.. found.Select(t => t.Location)]);
                 // The editor shows another file now: the places were for the one it showed.
                 if (Editor.Document == asked)
@@ -96,12 +102,10 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         {
             return;
         }
-        IReadOnlyList<(string Path, string Project)> untaken;
-        using (ChangeTracker waited = new(shown.Text))
-        {
-            untaken = await context.UntakenAsync(shown, () => waited.MapOffset(offset));
-            offset = waited.MapOffset(offset);
-        }
+        // The name asked of, wherever what is typed meanwhile moves it.
+        using ChangeTracker waited = new(shown.Text);
+        IReadOnlyList<(string Path, string Project)> untaken = await context.UntakenAsync(shown, () => waited.MapOffset(asked));
+        offset = waited.MapOffset(asked);
         if (context.Ask(ActionTitles.FindUsages) is not { } lsp)
         {
             return;
@@ -109,6 +113,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         try
         {
             IReadOnlyList<LspLocation> served = await lsp.ReferencesAsync(offset);
+            offset = waited.MapOffset(asked);
             // What it reads beside the server's places (a project's XAML) is said as its work's stage, gone once read.
             Action<Words?> stages = context.Work?.Waits(inPopup ? AppActions.ShowUsages : AppActions.FindUsages, context.Say) ?? (_ => { });
             IReadOnlyList<LspLocation> beside;
@@ -128,6 +133,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
                 context.Say(without is null ? AssistWords.NoUsagesFound : Clauses.Then(AssistWords.NoUsagesFound, without.Uncapitalized()));
                 return;
             }
+            offset = waited.MapOffset(asked);
             int start = context.WordStart(offset);
             int end = offset;
             while (end < Editor.Document.Snapshot.Length && AssistContext.IsIdentifierChar(Editor.Document.Snapshot[end]))
@@ -136,7 +142,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
             }
             string name = Editor.Document.Snapshot.GetText(start, end - start);
             Words? untakenNote = untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Path.GetFileName(u.Path))]) : null;
-            context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, usages, inPopup ? asked : null,
+            context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, usages, inPopup ? offset : null,
                 untakenNote is null ? without : without is null ? untakenNote : Clauses.Then(untakenNote, without.Uncapitalized()));
         }
         catch (LanguageServerFailed failed)

@@ -107,7 +107,7 @@ public sealed class CodeAssist
         GDScriptAssist gdscript = new(context, completion, parameterInfo, navigation, actions);
         parameterInfo.Own = gdscript;
         parameterInfo.Served = xaml;
-        context.Languages = new LanguageAssists(new LinkAssist(context), new HttpAssist(context, navigation, completion), new EditorConfigAssist(context, completion, navigation),
+        context.Languages = new LanguageAssists(editors, new LinkAssist(context), new HttpAssist(context, navigation, completion), new EditorConfigAssist(context, completion, navigation),
             new GitAttributesAssist(context, completion), new GitIgnoreAssist(context, completion), new MSBuildAssist(context, popups, completion), xaml,
             new ComposeAssist(context, popups, completion, navigation, actions), new SettingsAssist(context, completion, navigation),
             new CssClassAssist(context, popups, completion, navigation, actions), gdscript, new AppHostAssist(context, popups, completion, navigation, actions), new WebAssist(context, popups, completion, parameterInfo, actions),
@@ -653,13 +653,14 @@ public sealed class CodeAssist
     /// and the caret's line.</summary>
     public async Task<string> ReferenceAsync(OpenDocument file, int caret, string? folder)
     {
+        TextSnapshot asked = file.Text.Snapshot;
         if (file.Language == Passenger.Languages.Language.CSharp && context.ServerOf(file)?.Lsp is { } lsp
             && (await lsp.ExtensionAsync<Roslyn.Extension.SymbolReferenced>(Roslyn.Extension.Handlers.SymbolReference, new Roslyn.Extension.Caret(lsp.PlaceOf(caret)),
                 CancellationToken.None)).Reference is { } named)
         {
             return named;
         }
-        return LinePlaces.WithLine(LinePlaces.OfFile(file.Path, folder), file.Text.Snapshot, caret);
+        return LinePlaces.WithLine(LinePlaces.OfFile(file.Path, folder), asked, caret);
     }
 
     /// <summary>Show File Path: the file shown and each folder above it, in a list at the caret; the one chosen is shown in
@@ -1203,8 +1204,9 @@ public sealed class CodeAssist
     /// <summary>What Go to Declaration would go from at an offset of an open file, as an editor showing its text draws it.</summary>
     private async Task<TextRange?> DeclaredFromAsync(OpenDocument shown, CodeEditor editor, int offset, CancellationToken cancel)
     {
+        TextSnapshot asked = shown.Text.Snapshot;
         bool declares = await context.Languages.DeclaresAsync(shown, offset);
-        return !cancel.IsCancellationRequested && (declares || editor.LinkOn(offset) is not null) ? editor.TokenAt(offset) : null;
+        return !cancel.IsCancellationRequested && shown.Text.Snapshot == asked && (declares || editor.LinkOn(offset) is not null) ? editor.TokenAt(offset) : null;
     }
 
     /// <summary>Order Script's Parts on the GDScript shown, as one command of Undo, said in the status bar.</summary>

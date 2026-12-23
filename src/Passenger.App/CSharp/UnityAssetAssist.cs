@@ -16,7 +16,7 @@ namespace Passenger.App.CSharp;
 /// instance's change of one) to the field its script's class reaches by that path.</summary>
 internal sealed class UnityAssetAssist(AssistContext context, CodeNavigation navigation) : LanguageAssist
 {
-    public override Task<bool> DefinitionAsync(int offset) =>
+    public override Task<Action?> DefinitionAsync(int offset) =>
         GoToDeclarationAsync(context, navigation, offset, shown => UnityAssetFile.IsAsset(shown.Path) && context.UnityOf(shown.Path) is not null);
 
     public override async Task<Declared?> DeclaredAsync(OpenDocument document, int offset)

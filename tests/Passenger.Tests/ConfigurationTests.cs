@@ -10,6 +10,7 @@ using Passenger.App.Explorer;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -48,6 +49,10 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
         project.Reset();
         Flow.Step(nameof(Go_to_Declaration_goes_from_a_key_to_its_property_and_from_a_read_to_where_it_is_given),
             Go_to_Declaration_goes_from_a_key_to_its_property_and_from_a_read_to_where_it_is_given);
+        OpenWindows.CloseAll();
+        project.Reset();
+        Flow.Step(nameof(Go_to_Declaration_from_a_key_asks_no_other_language_once_the_text_is_made_shorter_before_the_answer),
+            Go_to_Declaration_from_a_key_asks_no_other_language_once_the_text_is_made_shorter_before_the_answer);
         OpenWindows.CloseAll();
         project.Reset();
         Flow.Step(nameof(A_file_the_code_adds_to_its_configuration_takes_comments_and_trailing_commas_where_another_json_marks_them),
@@ -170,6 +175,37 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
             CodeEditor editor = window.EditorArea.CodeEditor;
             string landed = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
             Assert.True(landed.Contains(line, StringComparison.Ordinal), $"Go to Declaration on {after}… landed on: {landed}");
+        }
+    }
+
+    /// <summary>What a key's property is asked of C#'s server: the text cut short before it answers, the ask ends there, with
+    /// no language after it asked of a place past the text's end, nothing said, nothing gone to and no error (#3528).</summary>
+    private void Go_to_Declaration_from_a_key_asks_no_other_language_once_the_text_is_made_shorter_before_the_answer()
+    {
+        WebLanguagesTests.SkipWithoutNode();
+        MainWindow window = project.Open(project.PathOf("Shop/appsettings.json"));
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "\"Ho");
+            Ui.Settle();
+            Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.DispatchExtensionMessage,
+                parameters => parameters is Passenger.Lsp.RoslynExtension.DispatchWorkspaceMessageParams { MessageName: Passenger.Roslyn.Extension.Handlers.ConnectionReads }, answered.Task);
+            Ui.Run(window, AppActions.GoToDeclaration, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted, "the server's answer of what reads the key to be held");
+            (string? status, int errors) = (window.Status, IdeErrors.Errors.Count);
+            editor.ApplyEdits([new TextEdit(2, editor.Document.Snapshot.Length - 2, string.Empty)]);
+            answered.TrySetResult();
+            Ui.Settle();
+            Assert.True(window.Status == status && IdeErrors.Errors.Count == errors && window.EditorArea.Active?.Name == "appsettings.json",
+                $"Go to Declaration asked of text since cut short went on: says \"{window.Status}\" where it said \"{status}\", shows {window.EditorArea.Active?.Name}; {string.Join("; ", IdeErrors.Errors.Skip(errors))}");
+            Ui.Run(window, EditorActions.Undo);
+        }
+        finally
+        {
+            answered.TrySetResult();
+            window.Close();
         }
     }
 
