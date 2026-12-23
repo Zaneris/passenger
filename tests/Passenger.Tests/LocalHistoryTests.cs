@@ -159,6 +159,8 @@ public sealed class LocalHistoryTests : IDisposable
             scope.Step("each change another program makes to a file within moments is in the history as it is shown", t => t.Each_change_another_program_makes_to_a_file_within_moments_is_in_the_history_as_it_is_shown(scope));
             scope.Step("a files history follows it through a rename in the solution view", t => t.A_files_history_follows_it_through_a_rename_in_the_solution_view(scope));
         }
+        Flow.StepApart<LocalHistoryTests>("a file deleted elsewhere and back as it was lists nothing however long it was gone", t => t.A_file_deleted_elsewhere_and_back_as_it_was_lists_nothing_however_long_it_was_gone());
+        Flow.StepApart<LocalHistoryTests>("a build making its ignored files again lists nothing and asks git once for them all while an ignored file the person opened keeps its history", t => t.A_build_making_its_ignored_files_again_lists_nothing_and_asks_git_once_for_them_all_while_an_ignored_file_the_person_opened_keeps_its_history());
         Flow.StepApart<LocalHistoryTests>("what the history writes in a state folder inside the open folder is heard and starts no more writes", t => t.What_the_history_writes_in_a_state_folder_inside_the_open_folder_is_heard_and_starts_no_more_writes());
     }
 
@@ -576,6 +578,150 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.True(rows.Count == 3 && rows[0].Title.English == "Change Signature of Scale" && rows.Skip(1).All(r => r.Title.English == "Change"),
             $"A named save whose notice read it first was kept as {string.Join(", ", rows.Select(r => r.Title.English))}, not the named change above two changes");
         Assert.Equal(Saved2, Encoding.UTF8.GetString(history.Content(rows[0].Version!)!));
+    }
+
+    /// <summary>A generator's files beside the sources and in obj, all ignored by Git, made by a build, deleted by a clean and
+    /// made again, as they were and then changed: none is listed, git having been asked once for each repository and batch the
+    /// first time and never again, though the history has each as first seen by the folder's watcher, which is nobody's opening
+    /// it. An ignored file the person opened keeps its history, in a later Passenger too, and an ignore file changed is
+    /// followed (#3522).</summary>
+    private void A_build_making_its_ignored_files_again_lists_nothing_and_asks_git_once_for_them_all_while_an_ignored_file_the_person_opened_keeps_its_history()
+    {
+        const int Projects = 40;
+        string state = TestFolders.Create("history-state-");
+        Write(".gitignore", "obj/\n*.feature.cs\nLocal.json\n");
+        Write("Local.json", "{ }\n");
+        Write("Notes.txt", "notes\n");
+        for (int i = 0; i < Projects; i++)
+        {
+            Write($"Shop{i}/Shop.cs", "class Shop { }\n");
+        }
+        TestGit.Init(folder);
+        // As the watcher kept each of them before, all at the same moment.
+        string log = Path.Combine(Passenger.App.State.ProjectState.FolderOf(state, folder), "localHistory", "changes.log");
+        Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+        string seen = LocalHistory.Hash(Encoding.UTF8.GetBytes("class Order { }\n"));
+        long then = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 60_000;
+        File.WriteAllText(log, string.Concat(Enumerable.Range(0, Projects).Select(i =>
+            $"{{\"s\":{i + 1},\"t\":{then},\"k\":\"seen\",\"p\":\"Shop{i}/Order.feature.cs\",\"a\":\"{seen}\"}}\n")));
+        MainWindow window = Open("Notes.txt", state, new HistoryKeeping());
+        Ui.Await(window.Vcs.Opened, "the repository found");
+        IgnoredFiles ignored = window.Session.Ignored;
+
+        Build("class Order { }\n");
+        int first = ignored.Asked;
+        Assert.Empty(Listed());
+        Assert.InRange(first, 1, 10);
+        Clean();
+        Build("class Order { }\n");
+        Clean();
+        Build("class Order { int count; }\n");
+        Assert.Empty(Listed());
+        Assert.True(ignored.Asked == first, $"Two rebuilds of {Projects} projects asked git {ignored.Asked - first} times more of files it had answered for ({first} the first time)");
+
+        // The person's own local settings, opened here once, though Git ignores them.
+        string local = Path.Combine(folder, "Local.json");
+        window.OpenFile(local);
+        Ui.Settle();
+        window.Close();
+        MainWindow later = window = Open("Notes.txt", state, new HistoryKeeping());
+        Ui.Await(later.Vcs.Opened, "the repository found again");
+        File.WriteAllText(local, "{ \"port\": 1 }\n");
+        Ui.WaitFor(() => Listed().Contains(local), () => $"the change to the ignored file the person opened listed, where [{string.Join(", ", Listed())}] are");
+        Assert.Equal([local], Listed());
+
+        // Ignored no more, a generator's file is a change as any other.
+        Write(".gitignore", "obj/\nLocal.json\n");
+        Ui.WaitFor(() => window.LocalHistory!.Snapshot().Known.ContainsKey(Path.Combine(folder, ".gitignore")), "the ignore file's own change heard");
+        string feature = Path.Combine(folder, "Shop0", "Order.feature.cs");
+        File.WriteAllText(feature, "class Order { long count; }\n");
+        Ui.WaitFor(() => Listed().Contains(feature), "the generated file's change, ignored no more, listed");
+        later.Close();
+
+        string[] Listed() => [.. window.LocalHistory!.Snapshot().Events.Where(e => e.Kind != HistoryKind.Seen).Select(e => e.Path!)];
+
+        void Build(string text)
+        {
+            for (int i = 0; i < Projects; i++)
+            {
+                Write($"Shop{i}/Order.feature.cs", text);
+                Write($"Shop{i}/obj/Order.g.cs", text);
+            }
+            Ui.WaitFor(() => window.FileIndex.Files.Count(f => f.EndsWith("Order.feature.cs", StringComparison.Ordinal)) == Projects, "the generated files heard of");
+            Ui.Settle();
+        }
+
+        void Clean()
+        {
+            for (int i = 0; i < Projects; i++)
+            {
+                File.Delete(Path.Combine(folder, $"Shop{i}", "Order.feature.cs"));
+                Directory.Delete(Path.Combine(folder, $"Shop{i}", "obj"), recursive: true);
+            }
+            Ui.WaitFor(() => !window.FileIndex.Files.Any(f => f.EndsWith("Order.feature.cs", StringComparison.Ordinal)), "the generated files gone");
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>A file another program deletes and puts back with the bytes it had, ten minutes later, is no change: its deletion
+    /// is listed while it is gone and goes from the list as it is back, by what it holds and never by how long it was gone,
+    /// though the window closed in between, the file back before the next opened or after. Back with other bytes, it is one.</summary>
+    private void A_file_deleted_elsewhere_and_back_as_it_was_lists_nothing_however_long_it_was_gone()
+    {
+        string state = TestFolders.Create("history-state-");
+        Set(new DateTimeOffset(2026, 3, 2, 9, 0, 0, TimeSpan.Zero));
+        HistoryKeeping keeping = new() { Clock = Now };
+        Write("Notes.txt", "notes\n");
+        string made = Write("Made.txt", "made\n");
+        MainWindow window = Open("Made.txt", state, keeping);
+        window.EditorArea.CloseAll();
+        Assert.Empty(Listed());
+
+        Gone();
+        Back("made\n");
+        Assert.Empty(Listed());
+
+        Gone();
+        window.Close();
+        Write("Made.txt", "made\n");
+        window = Open("Notes.txt", state, keeping);
+        Ui.WaitFor(() => Listed().Length == 0, () => $"the deletion of the file back while no window was open gone from the list, where [{string.Join(", ", Listed())}] are");
+
+        Gone();
+        window.Close();
+        window = Open("Notes.txt", state, keeping);
+        Assert.Equal([HistoryKind.Deleted], Listed());
+        Back("made\n");
+        Assert.Empty(Listed());
+
+        Gone();
+        Back("made otherwise\n");
+        Assert.Equal([HistoryKind.Deleted, HistoryKind.Created], Listed());
+        window.Close();
+
+        void Gone()
+        {
+            File.Delete(made);
+            Heard(there: false);
+            Assert.Equal([HistoryKind.Deleted], Listed());
+            Set(Now() + TimeSpan.FromMinutes(10));
+        }
+
+        void Back(string text)
+        {
+            Write("Made.txt", text);
+            Heard(there: true);
+        }
+
+        // Heard by the window, then looked for, as a file changed again within moments is read once someone looks.
+        void Heard(bool there)
+        {
+            Ui.WaitFor(() => window.FileIndex.Files.Contains("Made.txt") == there, "the file made or deleted elsewhere heard of");
+            Ui.Await(window.LocalHistory!.LookAgainAsync(), "the history read");
+            Ui.Settle();
+        }
+
+        HistoryKind[] Listed() => [.. window.LocalHistory!.Snapshot().Events.Where(e => e.Kind != HistoryKind.Seen).Select(e => e.Kind)];
     }
 
     /// <summary>A folder the watcher names though nothing came in it, as Windows names one as a file in it is first read

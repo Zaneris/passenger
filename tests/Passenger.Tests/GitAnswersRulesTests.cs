@@ -37,6 +37,7 @@ public sealed class GitAnswersRulesTests
         ["Git.cs: DivergenceAsync"] = Unknown,
         ["GitIgnores.cs: IgnoreReadingAsync"] = Unknown,
         ["GitIgnores.cs: DecidingAsync"] = Unknown,
+        ["GitIgnores.cs: IgnoredAsync"] = Throws,
         ["GitWorktrees.cs: WorktreeChangesAsync"] = Unknown,
         ["GitRebasing.cs: TwinAsync"] = Unknown,
         ["GitRebasing.cs: ConflictsAheadAsync"] = Tried,

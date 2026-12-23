@@ -253,6 +253,7 @@ public sealed partial class LocalHistory
         changed |= kept.By != Self;
         if (kept.After is not null)
         {
+            edited.Add(kept.Path!);
             unsaved.Add((kept, kept.Path!));
             events.Add(kept);
         }
@@ -307,6 +308,6 @@ public sealed partial class LocalHistory
     private List<HistoryEvent> Shown()
     {
         HashSet<HistoryEvent> held = new(unsaved.Where(u => IsHeld(u.Kept, u.Path)).Select(u => u.Kept), ReferenceEqualityComparer.Instance);
-        return [.. events.Where(e => e.Kind != HistoryKind.Answered && !held.Contains(e))];
+        return [.. events.Where(e => e.Kind is not (HistoryKind.Answered or HistoryKind.Opened) && !held.Contains(e))];
     }
 }

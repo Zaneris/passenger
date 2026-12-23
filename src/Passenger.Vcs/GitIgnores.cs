@@ -92,6 +92,22 @@ public sealed partial class Git
         return new IgnoringLine(file, decided.Line, decided.Pattern, !decided.Pattern.StartsWith('!') && !isTracked, isTracked);
     }
 
+    /// <summary>Those of some files of the tree, there or not, that git ignores: matched by an ignore file, the tree's or the
+    /// person's own, and not tracked. One git for them all; thrown where it could not say (<see cref="GitUnreadException"/>).</summary>
+    public async Task<IReadOnlySet<string>> IgnoredAsync(IReadOnlyCollection<string> paths)
+    {
+        bool composed = paths.Any(path => !Ascii.IsValid(path)) && await ComposesAsync();
+        Dictionary<string, string> named = new(StringComparer.Ordinal);
+        foreach (string path in paths)
+        {
+            named[GitForm(Relative(path), composed)] = path;
+        }
+        GitResult matched = await RunAsync(Root, ["check-ignore", "-z", "--stdin"], string.Concat(named.Keys.Select(name => name + '\0')), answers: [1]);
+        // It exits 1 for none ignored, a word it says as surely as the names.
+        string[] names = Split((matched.Code == 1 ? matched : Sure(matched)).Output);
+        return new HashSet<string>(names.Select(name => named.GetValueOrDefault(name)).OfType<string>(), PathNames.Comparer);
+    }
+
     /// <summary>The line of each path's ignore file deciding it, as <c>git check-ignore -v --no-index</c> answers for the
     /// paths on its input, from <paramref name="folder"/> (their paths are from it), the source by its path from the tree's
     /// top; a path no line matches has an empty source. In a tree of <paramref name="workTree"/>'s where given.</summary>

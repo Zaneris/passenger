@@ -11,8 +11,8 @@ using Passenger.Workspace;
 namespace Passenger.App.History;
 
 /// <summary>What Local History kept of a path: its content as first seen, a change to it, its making, its deletion, its
-/// move, a label (the person's own, or the IDE's at an event such as a test run), the text typed in it and not saved, or the
-/// person's answer for such a text.</summary>
+/// move, a label (the person's own, or the IDE's at an event such as a test run), the text typed in it and not saved, the
+/// person's answer for such a text, its return after another program deleted it, as it was, or its first showing.</summary>
 public enum HistoryKind
 {
     Seen,
@@ -23,6 +23,8 @@ public enum HistoryKind
     Label,
     Unsaved,
     Answered,
+    Returned,
+    Opened,
 }
 
 /// <summary>One thing Local History kept, in a change set (what happened together: a save, the changes made elsewhere
@@ -174,6 +176,10 @@ public sealed partial class LocalHistory
     }
 
     private volatile bool keepsNew = true;
+
+    /// <summary>Which files Git ignores: what another program does to one of them the person never opened nor changed here
+    /// (a build's generated file) is kept out. Null where nobody can say, and every file is kept.</summary>
+    public Vcs.IgnoredFiles? Ignored { get; set; }
 
     /// <summary>Where it is kept.</summary>
     public string Root { get; }
@@ -390,9 +396,17 @@ public sealed partial class LocalHistory
         {
             (long set, string name) = named.Key ?? Seen();
             List<string> these = name == ExternalChange ? InTurn(named, come) : [.. named];
-            if (these.Count > 0)
+            if (these.Count == 0)
             {
-                Enqueue(() => RecordNotice(these, come, set, name, time, heard));
+                continue;
+            }
+            if (name == ExternalChange && Ignored is { } ignored)
+            {
+                AskFirst(ignored, these, come, leftOut => RecordNotice(these, come, set, name, time, heard, leftOut));
+            }
+            else
+            {
+                Enqueue(() => RecordNotice(these, come, set, name, time, heard, None));
             }
         }
     }
@@ -564,7 +578,7 @@ public sealed partial class LocalHistory
         }
         Noticed(turn, []);
         TaskCompletionSource taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Enqueue(() =>
+        AfterAsks(() =>
         {
             try
             {
@@ -585,7 +599,7 @@ public sealed partial class LocalHistory
         {
             lock (gate)
             {
-                return draining || jobs.Count > 0;
+                return draining || jobs.Count > 0 || !asking.IsCompleted;
             }
         }
     }
@@ -811,6 +825,7 @@ public sealed partial class LocalHistory
             }
         }
         Prune();
+        TakeBack();
     }
 
     /// <summary>Takes in what another Passenger on the same state has kept since the log was last read, when the log's
@@ -938,9 +953,14 @@ public sealed partial class LocalHistory
     /// record of what made it takes its place. A look logged by another Passenger before a change kept since is no news.</summary>
     private bool TakeIn(HistoryEvent kept, bool logged)
     {
-        if (kept.Kind is HistoryKind.Unsaved or HistoryKind.Answered)
+        switch (kept.Kind)
         {
-            return TakeUnsaved(kept);
+            case HistoryKind.Unsaved or HistoryKind.Answered:
+                return TakeUnsaved(kept);
+            case HistoryKind.Returned:
+                return TakeReturned(kept);
+            case HistoryKind.Opened:
+                return TakeOpened(kept);
         }
         if (kept.Kind == HistoryKind.Seen && known.TryGetValue(kept.Path!, out string? now)
             && (now == kept.After || logged && lastChange.TryGetValue(kept.Path!, out HistoryEvent? since) && since.Time >= kept.Time))
@@ -1098,9 +1118,9 @@ public sealed partial class LocalHistory
 
     /// <summary>A change made elsewhere, found by comparing what the disk holds with what the history knew.</summary>
     private HistoryEvent External(string path, string? was, string? now, DateTimeOffset time) =>
-        new(NewSet(), time, was is null ? HistoryKind.Created : now is null ? HistoryKind.Deleted : HistoryKind.Changed, path, null, was, now, ExternalChange);
+        Returned(path, was, now, time) ?? new(NewSet(), time, was is null ? HistoryKind.Created : now is null ? HistoryKind.Deleted : HistoryKind.Changed, path, null, was, now, ExternalChange);
 
-    private void RecordNotice(IReadOnlyList<string> paths, IReadOnlySet<string> came, long set, string name, DateTimeOffset time, DateTime heard)
+    private void RecordNotice(IReadOnlyList<string> paths, IReadOnlySet<string> came, long set, string name, DateTimeOffset time, DateTime heard, IReadOnlySet<string> leftOut)
     {
         // What another Passenger on the same state made and kept is known, not a change made elsewhere.
         CatchUp();
@@ -1145,7 +1165,7 @@ public sealed partial class LocalHistory
             {
                 lock (gate)
                 {
-                    gone.AddRange(known.Where(k => k.Value is not null && PathNames.Within(k.Key, path) && !File.Exists(k.Key)).Select(k => (k.Key, k.Value!)));
+                    gone.AddRange(known.Where(k => k.Value is not null && PathNames.Within(k.Key, path) && !leftOut.Contains(k.Key) && !File.Exists(k.Key)).Select(k => (k.Key, k.Value!)));
                 }
             }
         }
@@ -1195,6 +1215,11 @@ public sealed partial class LocalHistory
                     readForElsewhere[path] = Stopwatch.GetTimestamp();
                 }
             }
+            if (named.Name == ExternalChange && isKnown && Returned(path, was, hash, named.Time) is { } back)
+            {
+                made.Add(back);
+                continue;
+            }
             made.Add(!isKnown
                 ? new HistoryEvent(isNew ? named.Set : NewSet(), named.Time, isNew ? HistoryKind.Created : HistoryKind.Seen, path, null, null, hash, isNew ? named.Name : null)
                 : new HistoryEvent(named.Set, named.Time, was is null ? HistoryKind.Created : HistoryKind.Changed, path, null, was, hash, named.Name));
@@ -1206,7 +1231,7 @@ public sealed partial class LocalHistory
         Append(made);
         if (later.Count > 0)
         {
-            Enqueue(() => RecordNotice(later, came, set, name, time, heard));
+            Enqueue(() => RecordNotice(later, came, set, name, time, heard, leftOut));
         }
 
         // Whether the files it does not know are already a bulk arrival's, so the folders come need no more looking in.
@@ -1215,7 +1240,7 @@ public sealed partial class LocalHistory
         // A file it knows is read at once; one it does not, once the notice is known to be no bulk arrival.
         void Sort(string file, bool come)
         {
-            if (!Keeps(file) || !looked.Add(file))
+            if (!Keeps(file) || leftOut.Contains(file) || !looked.Add(file))
             {
                 return;
             }
@@ -1345,6 +1370,10 @@ public sealed partial class LocalHistory
     /// <summary>What a path holds after an event, and the last change of the paths it changed, held under the gate.</summary>
     private void Know(HistoryEvent kept)
     {
+        if (IsChangedHere(kept))
+        {
+            edited.Add(kept.Path!);
+        }
         switch (kept.Kind)
         {
             case HistoryKind.Seen:
@@ -1361,6 +1390,7 @@ public sealed partial class LocalHistory
             case HistoryKind.Moved:
                 PathNames.MoveKeys(known, kept.Path!, kept.To!);
                 MoveUnsaved(kept.Path!, kept.To!);
+                MoveOwn(kept.Path!, kept.To!);
                 lastChange[kept.Path!] = kept;
                 lastChange[kept.To!] = kept;
                 break;
@@ -1388,19 +1418,19 @@ public sealed partial class LocalHistory
         List<HistoryEvent> all = [.. logged.Select(l => l.Event).OfType<HistoryEvent>()];
         HashSet<string> onDisk = new(all.Select(Key), PathNames.Comparer);
         List<HistoryEvent> unlogged;
-        HashSet<long> outlived;
+        HashSet<string> outlived;
         lock (gate)
         {
             // What this store recorded that the log lacks (an append the disk refused) is weighed and written too.
             unlogged = [.. events.Where(e => !onDisk.Contains(Key(e)))];
-            // A text not saved whose place a later one took, or that a save took, is no activity and stays no longer.
-            HashSet<string> standing = new(events.Where(e => e.Kind == HistoryKind.Unsaved).Select(Key), StringComparer.Ordinal);
-            outlived = [.. all.Where(e => e.Kind == HistoryKind.Unsaved && !standing.Contains(Key(e))).Select(e => e.Set)];
+            // An unsaved text a later one or a save took the place of is no activity, nor is a deletion its file came back from as it was.
+            HashSet<string> standing = new(events.Where(MayBeOutlived).Select(Key), StringComparer.Ordinal);
+            outlived = new(all.Where(e => MayBeOutlived(e) && !standing.Contains(Key(e))).Select(Key), StringComparer.Ordinal);
         }
-        all.RemoveAll(e => outlived.Contains(e.Set));
+        all.RemoveAll(e => outlived.Contains(Key(e)));
         all.AddRange(unlogged);
         List<(long Set, DateTimeOffset Time, bool Active)> sets = [.. all.GroupBy(e => e.Set)
-            .Select(g => (g.Key, g.Min(e => e.Time), g.Any(e => e.Kind != HistoryKind.Seen))).OrderByDescending(s => s.Item2)];
+            .Select(g => (g.Key, g.Min(e => e.Time), g.Any(e => e.Kind is not (HistoryKind.Seen or HistoryKind.Opened)))).OrderByDescending(s => s.Item2)];
         // Only changes are activity: a file opened is not, though what was seen of it goes with the changes around it.
         DateTimeOffset? cutoff = null;
         TimeSpan period = TimeSpan.FromDays(Keeping.Days);
@@ -1444,16 +1474,16 @@ public sealed partial class LocalHistory
                 }
             }
         }
-        dropped.UnionWith(outlived);
-        if (dropped.Count > 0)
+        if (dropped.Count > 0 || outlived.Count > 0)
         {
             // Each line kept as it was read, one this build does not read too (a later build's).
-            IEnumerable<string> left = logged.Where(l => l.Event is not { } read || !dropped.Contains(read.Set)).Select(l => l.Line)
+            IEnumerable<string> left = logged.Where(l => l.Event is not { } read || !dropped.Contains(read.Set) && !outlived.Contains(Key(read))).Select(l => l.Line)
                 .Concat(unlogged.Where(e => !dropped.Contains(e.Set)).Select(Line));
             lock (gate)
             {
                 events.RemoveAll(e => dropped.Contains(e.Set));
                 unsaved.RemoveAll(u => dropped.Contains(u.Kept.Set));
+                ForgetOwn();
                 foreach (string path in lastChange.Where(l => dropped.Contains(l.Value.Set)).Select(l => l.Key).ToList())
                 {
                     lastChange.Remove(path);

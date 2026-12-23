@@ -145,6 +145,7 @@ public partial class MainWindow
         }
         // What an agent's terminal command changed is the agent's, first, as what follows may ask whose a file is.
         Mcp.AgentReach.Heard(folder, changes.Paths);
+        session.Ignored.Heard(changes.Paths, changes.Lost);
         // Lost changes may have brought anything.
         session.LocalHistory?.Noticed(changes.Paths, changes.Lost ? changes.Paths : changes.ComeOrGone);
         Godot.GodotScripts.FolderChanged(changes);

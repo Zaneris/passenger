@@ -401,6 +401,8 @@ public sealed class ProjectSession : IAsyncDisposable
             Trusted = trusted,
         };
         session.LocalHistory.KeepsNew = setup.Settings().KeepLocalHistory;
+        session.LocalHistory.Ignored = session.Ignored;
+        session.Vcs.HistoryChanged += (_, _) => session.Ignored.Forget();
         // Where the log's timing of the language server's start (CSharpService) begins.
         IdeErrors.Write($"Opened {folder}{(withSolution is { } read && read.OpenedAs != folder ? $" with {Path.GetFileName(read.OpenedAs)}" : string.Empty)}"
             + (trusted ? string.Empty : ", not trusted: none of its code runs"));
@@ -1891,6 +1893,17 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>Which Git each open file follows, its change bars and blame, by the repository holding it.</summary>
     private readonly Dictionary<OpenDocument, VcsController> following = [];
 
+    /// <summary>Which of the folder's files Git ignores, asked for many at once.</summary>
+    public IgnoredFiles Ignored => ignored ??= new IgnoredFiles(Folder, async () =>
+    {
+        // Asked from the thread pool, where the repositories are the window's thread's to name, once they are found.
+        Task opened = await UiThread.InvokeAsync(() => Vcs.Opened);
+        await opened;
+        return await UiThread.InvokeAsync<IReadOnlyList<IgnoredFiles.Place>>(() => [.. Repositories.Select(r => new IgnoredFiles.Place(r.Repository!, r.Submodules))]);
+    });
+
+    private IgnoredFiles? ignored;
+
     /// <summary>Finds the folder's other repositories once its own lookup has ended, each opened with Git of its own, and
     /// moves the open files under one to it.</summary>
     private async Task FindOthersAsync()
@@ -1912,6 +1925,7 @@ public sealed class ProjectSession : IAsyncDisposable
             other.Activity = name => LocalHistory?.During(name.Shown);
             other.LookFirst = paths => LookFirstAsync(other, paths);
             other.Changed += (_, _) => HeldBack.Follow(other);
+            other.HistoryChanged += (_, _) => Ignored.Forget();
             others.Add(other);
             await other.OpenAsync(tree.Root);
         }

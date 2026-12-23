@@ -87,6 +87,14 @@ public partial class MainWindow
             Menus = [new MenuPlace(LocalHistoryMenu, 1, 2)],
         });
         Editors.Opened += (_, document) => LookAt(document);
+        // A file shown to the person keeps its history from then on, though Git ignore it: an agent's own Passenger shows none to anybody.
+        Editors.ActiveChanged += (_, _) =>
+        {
+            if (!AgentsOwn && Editors.ActiveFile is { OfNoFile: false, HoldsText: true } shown)
+            {
+                session.LocalHistory?.ShownToPerson(shown.Path);
+            }
+        };
         // What an agent's Passenger on the same state kept while the person was away is listed as they come back.
         Activated += (_, _) => IdeErrors.Observe(session.LocalHistory?.LookAgainAsync() ?? Task.CompletedTask);
         // A refactoring's activity; another action since (a quick fix) is not the refactoring.
