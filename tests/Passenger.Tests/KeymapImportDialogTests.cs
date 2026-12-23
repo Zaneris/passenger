@@ -10,8 +10,8 @@ namespace Passenger.Tests;
 
 /// <summary>Importing a Rider or IntelliJ IDEA keymap as a person meets it: the keymaps found listed, a chosen one's
 /// preview listing what would change and what has no counterpart, Import putting the plan in the person's hands, Cancel
-/// leaving the keymap as it was, an unknown parent asking which preset to put the changes over, and a file that is no
-/// keymap refused.</summary>
+/// leaving the keymap as it was, an unknown parent asking which preset to put the changes over, a clash asking what to
+/// keep, and a file that is no keymap refused.</summary>
 public sealed class KeymapImportDialogTests : IDisposable
 {
     private readonly string folder = TestFolders.Create("keymap-import-");
@@ -25,6 +25,32 @@ public sealed class KeymapImportDialogTests : IDisposable
         Environment.SetEnvironmentVariable(JetBrainsKeymaps.Variable, kept);
         TestFolders.Delete(folder);
         TestFolders.Delete(jetbrains);
+    }
+
+    /// <summary>The Import Keymap dialog lists every custom keymap found, not only the one a product has active.</summary>
+    [AvaloniaFact]
+    public void The_source_dialog_lists_every_custom_keymap_found()
+    {
+        WriteKeymap("Rider2026.3", "IntelliJ copy", "Mac OS X 10.5+", ("GotoAction", "meta A"));
+        WriteKeymap("Rider2026.3", "Visual Studio copy", "Visual Studio OSX", ("GotoAction", "meta B"));
+        WriteKeymap("IntelliJIdea2026.3", "Mine", "$default", ("GotoAction", "meta C"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Task<KeymapImportPlan?> asking = KeymapImportAsk.AskAsync(window, TitleOf(window));
+            KeymapImportSourceDialog source = Opened<KeymapImportSourceDialog>(window);
+            string[] names = [.. source.Keymaps.Items.OfType<FoundKeymap>().Select(k => k.Keymap.Name)];
+            Assert.Equal(3, names.Length);
+            Assert.Contains("IntelliJ copy", names);
+            Assert.Contains("Visual Studio copy", names);
+            Assert.Contains("Mine", names);
+            Ui.Click(Cancel(source));
+            Assert.Null(Ui.Await(asking, "the import to be cancelled"));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A found keymap's preview lists the change and the Rider action with no counterpart; Cancel imports nothing;
@@ -74,6 +100,7 @@ public sealed class KeymapImportDialogTests : IDisposable
             KeymapImportPresetDialog presets = Opened<KeymapImportPresetDialog>(window);
             presets.Presets.SelectedIndex = Array.IndexOf(SettingsDialog.KeymapChoices, KeymapPreset.VisualStudio);
             Ui.Click(Default(presets));
+            KeepImported(window);
             KeymapImportPreviewDialog preview = Opened<KeymapImportPreviewDialog>(window);
             Assert.Contains(AppActions.FindAction, preview.Changes);
             Ui.Click(Import(preview));
@@ -99,6 +126,7 @@ public sealed class KeymapImportDialogTests : IDisposable
             Ui.Click(settings.ImportKeymap);
             KeymapImportSourceDialog source = Opened<KeymapImportSourceDialog>(settings);
             Ui.Click(Default(source));
+            KeepImported(settings);
             Ui.Click(Import(Opened<KeymapImportPreviewDialog>(settings)));
             Ui.Settle();
             Assert.Equal(KeymapPreset.IntelliJ, settings.Working.Keymap);
@@ -112,6 +140,7 @@ public sealed class KeymapImportDialogTests : IDisposable
             Ui.Click(settings.ImportKeymap);
             source = Opened<KeymapImportSourceDialog>(settings);
             Ui.Click(Default(source));
+            KeepImported(settings);
             Ui.Click(Import(Opened<KeymapImportPreviewDialog>(settings)));
             Ui.Settle();
             Ui.Click(Default(settings));
@@ -154,8 +183,42 @@ public sealed class KeymapImportDialogTests : IDisposable
         KeymapImportSourceDialog source = Opened<KeymapImportSourceDialog>(window);
         Assert.True(source.Keymaps.ItemCount > 0, "The Import Keymap dialog listed none of the keymaps found");
         Ui.Click(Default(source));
+        KeepImported(window);
         answer(Opened<KeymapImportPreviewDialog>(window));
         return Ui.Await(asking, "the import to finish");
+    }
+
+    /// <summary>An imported action the preset already maps asks what to keep; Keep Both unions the shortcuts, and For all
+    /// remaining takes that choice for the next clash without asking again.</summary>
+    [AvaloniaFact]
+    public void A_clash_asks_what_to_keep_and_For_all_takes_that_choice_for_the_rest()
+    {
+        WriteKeymap("Rider2026.3", "IntelliJ copy", "Mac OS X 10.5+",
+            ("GotoAction", "meta alt shift F24"), ("SaveAll", "meta alt shift F23"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Task<KeymapImportPlan?> asking = KeymapImportAsk.AskAsync(window, TitleOf(window));
+            KeymapImportSourceDialog source = Opened<KeymapImportSourceDialog>(window);
+            Ui.Click(Default(source));
+            KeymapImportClashDialog first = Opened<KeymapImportClashDialog>(window);
+            Assert.Contains(first.Action, (string[])[AppActions.SaveAll, AppActions.FindAction]);
+            Ui.Click(first.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Name == "ClashForAll"));
+            Ui.Click(first.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "KeepBoth"));
+            KeymapImportPreviewDialog preview = Opened<KeymapImportPreviewDialog>(window);
+            Assert.Contains(AppActions.FindAction, preview.Changes);
+            Assert.Contains(AppActions.SaveAll, preview.Changes);
+            Ui.Click(Import(preview));
+            KeymapImportPlan? plan = Ui.Await(asking, "the import to finish");
+            Assert.NotNull(plan);
+            Keymap defaults = AppActions.Keymap(KeymapPreset.IntelliJ, new Dictionary<string, string[]>());
+            Assert.Equal([.. ShortcutsOf(defaults, AppActions.FindAction), "meta alt shift F24"], plan.Overrides[AppActions.FindAction]);
+            Assert.Equal([.. ShortcutsOf(defaults, AppActions.SaveAll), "meta alt shift F23"], plan.Overrides[AppActions.SaveAll]);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private void WriteKeymap(string product, string name, string parent, params (string Id, string Shortcut)[] actions)
@@ -180,6 +243,23 @@ public sealed class KeymapImportDialogTests : IDisposable
     private static Button Cancel(Window dialog) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.IsCancel);
 
     private static Button Import(Window dialog) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ImportKeymap");
+
+    private static void KeepImported(Window owner)
+    {
+        while (true)
+        {
+            Ui.Settle();
+            if (owner.OwnedWindows.OfType<KeymapImportPreviewDialog>().Any(w => w.IsVisible))
+            {
+                return;
+            }
+            KeymapImportClashDialog clash = Opened<KeymapImportClashDialog>(owner);
+            Ui.Click(clash.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "KeepImported"));
+        }
+    }
+
+    private static string[] ShortcutsOf(Keymap keymap, string action) =>
+        [.. keymap.ShortcutsFor(action).Select(s => s.Notation()), .. keymap.MouseShortcutsFor(action).Select(g => g.Notation())];
 
     private static SettingsDialog Settings(MainWindow window)
     {

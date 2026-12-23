@@ -98,7 +98,8 @@ public sealed class KeymapImportPreviewDialog : IdeWindow
         return rows;
     }
 
-    private static Words Shown(string[] shortcuts) => shortcuts.Length == 0
+    /// <summary>An action's shortcuts as the preview and a clash show them.</summary>
+    internal static Words Shown(string[] shortcuts) => shortcuts.Length == 0
         ? ImportWords.PreviewUnbound
         : Words.Joined(", ", [.. shortcuts.Select(ShortcutWords)]);
 

@@ -112,6 +112,36 @@
         <target state="translated" state-qualifier="leveraged-mt">Importa</target>
         <note>The preview dialog's button that puts the imported keymap in force.</note>
       </trans-unit>
+      <trans-unit id="ClashTitle">
+        <source>Shortcut already in the keymap</source>
+        <target state="translated" state-qualifier="leveraged-mt">Scelta rapida già nella mappatura della tastiera</target>
+        <note>The dialog asking what to keep when an imported action already has shortcuts in the preset.</note>
+      </trans-unit>
+      <trans-unit id="ClashAbout">
+        <source>{action} is {before} in {preset}. The imported keymap gives it {after}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action} è {before} in {preset}. La mappatura della tastiera importata le dà {after}.</target>
+        <note>What a clash is: {action} is the action, {before} its shortcuts in the preset, {preset} the preset's name, {after} the imported shortcuts.</note>
+      </trans-unit>
+      <trans-unit id="KeepBase">
+        <source>Keep the Base</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mantieni la base</target>
+        <note>The clash dialog's choice leaving the preset's shortcuts.</note>
+      </trans-unit>
+      <trans-unit id="KeepImported">
+        <source>Keep the Imported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mantieni l’importata</target>
+        <note>The clash dialog's choice taking the imported keymap's shortcuts.</note>
+      </trans-unit>
+      <trans-unit id="KeepBoth">
+        <source>Keep Both</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mantieni entrambe</target>
+        <note>The clash dialog's choice keeping the preset's shortcuts and the imported ones.</note>
+      </trans-unit>
+      <trans-unit id="ClashForAll">
+        <source>For all remaining</source>
+        <target state="translated" state-qualifier="leveraged-mt">Per tutte le rimanenti</target>
+        <note>The clash dialog's choice applying the same keep to every remaining clash.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

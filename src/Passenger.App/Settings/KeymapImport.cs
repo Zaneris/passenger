@@ -6,6 +6,15 @@ namespace Passenger.App.Settings;
 /// gives it.</summary>
 public sealed record KeymapImportChange(string Action, string[] Before, string[] After);
 
+/// <summary>What to do with an imported action whose shortcuts the preset already gives: keep the preset's, take the
+/// imported ones, or keep both.</summary>
+public enum KeymapImportKeep
+{
+    Base,
+    Imported,
+    Both,
+}
+
 /// <summary>What importing a Rider or IntelliJ IDEA keymap would do: the preset its changes go over, the overrides those
 /// changes are, each action whose shortcuts would change, each listed Rider action Passenger has no counterpart for, and
 /// each shortcut the file wrote that Passenger has no notation for. <see cref="AsksPreset"/> where the parent is none of
@@ -87,6 +96,32 @@ public static class KeymapImport
         return new KeymapImportPlan(chosen, false, file.Parent, overrides, changes, leftOut, file.Unreadable);
     }
 
+    /// <summary>Each change whose action the preset already gives shortcuts, so the person chooses what to keep.</summary>
+    public static IReadOnlyList<KeymapImportChange> Clashes(KeymapImportPlan plan) =>
+        [.. plan.Changes.Where(change => change.Before.Length > 0)];
+
+    /// <summary>The plan with each clash resolved as <paramref name="kept"/> says: the preset's shortcuts, the imported
+    /// ones, or both. An action whose resolved shortcuts are the preset's is no longer a change.</summary>
+    public static KeymapImportPlan With(KeymapImportPlan plan, IReadOnlyDictionary<string, KeymapImportKeep> kept)
+    {
+        Dictionary<string, string[]> overrides = new(plan.Overrides, StringComparer.Ordinal);
+        List<KeymapImportChange> changes = [];
+        foreach (KeymapImportChange change in plan.Changes)
+        {
+            string[] after = kept.TryGetValue(change.Action, out KeymapImportKeep keep)
+                ? Resolved(change, keep)
+                : change.After;
+            if (change.Before.ToHashSet(StringComparer.Ordinal).SetEquals(after))
+            {
+                overrides.Remove(change.Action);
+                continue;
+            }
+            overrides[change.Action] = after;
+            changes.Add(change with { After = after });
+        }
+        return plan with { Overrides = overrides, Changes = changes };
+    }
+
     /// <summary>These settings with the plan's preset chosen and that preset's shortcuts replaced by the plan's overrides;
     /// the other presets' shortcuts stay.</summary>
     public static AppSettings Applied(AppSettings settings, KeymapImportPlan plan)
@@ -139,4 +174,13 @@ public static class KeymapImport
     /// <summary>An action's shortcuts in a keymap, keys then mouse, in the notation settings keep.</summary>
     private static string[] ShortcutsOf(Keymap keymap, string action) =>
         [.. keymap.ShortcutsFor(action).Select(s => s.Notation()), .. keymap.MouseShortcutsFor(action).Select(g => g.Notation())];
+
+    /// <summary>The shortcuts a clash leaves: the preset's, the imported ones, or the preset's then any imported one it
+    /// does not already have.</summary>
+    private static string[] Resolved(KeymapImportChange change, KeymapImportKeep keep) => keep switch
+    {
+        KeymapImportKeep.Base => change.Before,
+        KeymapImportKeep.Both => [.. change.Before, .. change.After.Where(shortcut => !change.Before.Contains(shortcut, StringComparer.Ordinal))],
+        _ => change.After,
+    };
 }

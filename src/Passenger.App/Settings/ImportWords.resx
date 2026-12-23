@@ -100,4 +100,28 @@
     <value>Import</value>
     <comment>The preview dialog's button that puts the imported keymap in force.</comment>
   </data>
+  <data name="ClashTitle" xml:space="preserve">
+    <value>Shortcut already in the keymap</value>
+    <comment>The dialog asking what to keep when an imported action already has shortcuts in the preset.</comment>
+  </data>
+  <data name="ClashAbout" xml:space="preserve">
+    <value>{action} is {before} in {preset}. The imported keymap gives it {after}.</value>
+    <comment>What a clash is: {action} is the action, {before} its shortcuts in the preset, {preset} the preset's name, {after} the imported shortcuts.</comment>
+  </data>
+  <data name="KeepBase" xml:space="preserve">
+    <value>Keep the Base</value>
+    <comment>The clash dialog's choice leaving the preset's shortcuts.</comment>
+  </data>
+  <data name="KeepImported" xml:space="preserve">
+    <value>Keep the Imported</value>
+    <comment>The clash dialog's choice taking the imported keymap's shortcuts.</comment>
+  </data>
+  <data name="KeepBoth" xml:space="preserve">
+    <value>Keep Both</value>
+    <comment>The clash dialog's choice keeping the preset's shortcuts and the imported ones.</comment>
+  </data>
+  <data name="ClashForAll" xml:space="preserve">
+    <value>For all remaining</value>
+    <comment>The clash dialog's choice applying the same keep to every remaining clash.</comment>
+  </data>
 </root>

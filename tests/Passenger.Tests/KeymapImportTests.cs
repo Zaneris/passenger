@@ -7,8 +7,8 @@ namespace Passenger.Tests;
 /// <summary>A Rider or IntelliJ IDEA keymap as Passenger would take it: a known parent names the preset, an unknown one asks,
 /// a listed action's shortcuts become overrides where they differ from the preset, an action listed with none unbinds it,
 /// several Rider actions mapping to one of Passenger's take the union of those the file lists, one Rider action mapping to
-/// several of Passenger's gives each the same shortcuts, a listed Rider action with no counterpart is left out, a
-/// built-in parent still names the closest preset, and Rider's Build Solution is taken as Build.</summary>
+/// several of Passenger's gives each the same shortcuts, a listed Rider action with no counterpart is left out, and an
+/// action the preset already maps keeps the base, the imported, or both as chosen.</summary>
 public sealed class KeymapImportTests
 {
     /// <summary>A parent Passenger has a preset for names that preset; one it has none for asks.</summary>
@@ -124,6 +124,26 @@ public sealed class KeymapImportTests
         KeymapImportPlan overIntelliJ = KeymapImport.Of(file, KeymapPreset.IntelliJ);
         Assert.Equal(["meta shift B"], overIntelliJ.Overrides[AppActions.Build]);
         Assert.Equal(["meta alt shift F24"], overIntelliJ.Overrides[AppActions.FindAction]);
+    }
+
+    /// <summary>An imported action the preset already gives shortcuts is a clash; keeping the base drops the change,
+    /// keeping the imported takes the file's, and keeping both unions them.</summary>
+    [Fact]
+    public void A_clash_keeps_the_base_the_imported_or_both()
+    {
+        KeymapImportPlan plan = KeymapImport.Of(File("Changed", "Mac OS X 10.5+",
+            new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"])));
+        KeymapImportChange clash = Assert.Single(KeymapImport.Clashes(plan));
+        Assert.Equal(AppActions.FindAction, clash.Action);
+        Assert.NotEmpty(clash.Before);
+        KeymapImportPlan keptBase = KeymapImport.With(plan, new Dictionary<string, KeymapImportKeep> { [AppActions.FindAction] = KeymapImportKeep.Base });
+        Assert.False(keptBase.Overrides.ContainsKey(AppActions.FindAction),
+            "Keeping the base left the imported shortcuts as an override");
+        Assert.Empty(keptBase.Changes);
+        KeymapImportPlan keptImported = KeymapImport.With(plan, new Dictionary<string, KeymapImportKeep> { [AppActions.FindAction] = KeymapImportKeep.Imported });
+        Assert.Equal(["meta alt shift F24"], keptImported.Overrides[AppActions.FindAction]);
+        KeymapImportPlan keptBoth = KeymapImport.With(plan, new Dictionary<string, KeymapImportKeep> { [AppActions.FindAction] = KeymapImportKeep.Both });
+        Assert.Equal([.. clash.Before, "meta alt shift F24"], keptBoth.Overrides[AppActions.FindAction]);
     }
 
     /// <summary>Applying a plan chooses its preset and replaces that preset's shortcuts with the plan's overrides; another

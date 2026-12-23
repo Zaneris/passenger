@@ -572,7 +572,7 @@ pointer's "never" is a rule.
   wins; GUT's tests chosen by `GutRuns.Hook`; a stack shown through `ShownStack`, a tally `RunSummary.Tally`; an
   explicit test runs only where named (`TestController.Choice.Named`).
 - **Rider and IntelliJ IDEA keymaps.** Import alone through `KeymapImportAsk` (`JetBrainsKeymaps`, `JetBrainsIdeKeymaps`,
-  `IntelliJKeymapFile`, `KeymapImport`, `RiderActionMap`): Settings' Keymap page's `ImportKeymap`
+  `IntelliJKeymapFile`, `KeymapImport`, `RiderActionMap`, `KeymapImportClashDialog`): Settings' Keymap page's `ImportKeymap`
   and first start's fourth question; tests name another JetBrains folder through `JetBrainsKeymaps.Variable` and another
   install through `JetBrainsIdeKeymaps.Variable` (#3427).
 - **The rest.** `Packages` is every package change's one path, one command of Undo and one Local History set over its

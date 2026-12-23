@@ -210,6 +210,7 @@ public sealed class FirstStartTests : IDisposable
             Ui.Click(page.Tiles[0]);
             KeymapImportSourceDialog source = Opened<KeymapImportSourceDialog>(window);
             Ui.Click(Default(source));
+            KeepImported(window);
             Ui.Click(Cancel(Opened<KeymapImportPreviewDialog>(window)));
             Ui.Settle();
             Assert.Equal(FirstStartView.Screen.Import, Shown(window).Shown);
@@ -218,6 +219,7 @@ public sealed class FirstStartTests : IDisposable
             Ui.Click(page.Tiles[0]);
             source = Opened<KeymapImportSourceDialog>(window);
             Ui.Click(Default(source));
+            KeepImported(window);
             Ui.Click(Import(Opened<KeymapImportPreviewDialog>(window)));
             Ui.Settle();
             Assert.Null(window.FirstStart);
@@ -556,4 +558,18 @@ public sealed class FirstStartTests : IDisposable
     private static Button Cancel(Window dialog) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.IsCancel);
 
     private static Button Import(Window dialog) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ImportKeymap");
+
+    private static void KeepImported(Window owner)
+    {
+        while (true)
+        {
+            Ui.Settle();
+            if (owner.OwnedWindows.OfType<KeymapImportPreviewDialog>().Any(w => w.IsVisible))
+            {
+                return;
+            }
+            KeymapImportClashDialog clash = Opened<KeymapImportClashDialog>(owner);
+            Ui.Click(clash.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "KeepImported"));
+        }
+    }
 }
