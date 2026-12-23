@@ -1589,7 +1589,8 @@ public sealed class FolderWatchBytesTests
 
     /// <summary>What a file made and a file deleted in a folder allocate from the change to the IDE quiet again, the least of
     /// three of each, and the quickest of them; each checked in Go to File, which then lists what a window opened on the
-    /// folder afresh lists.</summary>
+    /// folder afresh lists. The file comes in whole, moved from beside the folder: written in place, Windows tells of it
+    /// twice, and each telling may start a git of its own, whose cost has nothing to do with the folder's size.</summary>
     private static (long Made, long Deleted, TimeSpan Took) Batches(string root, int files)
     {
         MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
@@ -1598,6 +1599,7 @@ public sealed class FolderWatchBytesTests
         Ui.WaitFor(() => window.FileIndex.Count >= files && !window.FileIndex.IsWalking, $"the folder's {files} files indexed");
         bool heard = false;
         window.FolderWatcher!.Changed += (_, changes) => heard |= changes.Structure;
+        string beside = TestFolders.Create("watch-beside-");
         long made = long.MaxValue;
         long deleted = long.MaxValue;
         TimeSpan took = TimeSpan.MaxValue;
@@ -1605,7 +1607,9 @@ public sealed class FolderWatchBytesTests
         {
             string relative = Path.Combine("Area0", "Features", $"Made{time}.cs");
             string file = Path.Combine(root, relative);
-            made = Math.Min(made, Batch(() => File.WriteAllText(file, "class Made { }\n")));
+            string whole = Path.Combine(beside, $"Made{time}.cs");
+            File.WriteAllText(whole, "class Made { }\n");
+            made = Math.Min(made, Batch(() => File.Move(whole, file)));
             Assert.True(window.FileIndex.Files.Contains(relative), $"{relative} made is not in Go to File");
             if (time < 2)
             {
@@ -1617,6 +1621,7 @@ public sealed class FolderWatchBytesTests
         Assert.Equal(files, window.FileIndex.Count);
         Assert.Equal(FolderWatchTests.Walked(root), window.FileIndex.Files);
         window.Close();
+        TestFolders.Delete(beside);
         return (made, deleted, took);
 
         long Batch(Action change)
