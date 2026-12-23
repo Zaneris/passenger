@@ -63,7 +63,9 @@ public sealed class ToolHeaderTests : IDisposable
     }
 
     /// <summary>Each window, docked on the left as Move to puts it, its side dragged narrower step by step to as far as it
-    /// goes: at every width its header's parts are apart, inside it and uncut, and its Options still open their menu there.</summary>
+    /// goes: at every width its header's parts are apart, inside it and uncut, and its Options still open their menu there.
+    /// A window that wants a width of its own (<see cref="IWantsWidth"/>: Properties, its names read whole) stops at that,
+    /// its title whole, and any other narrower still.</summary>
     private static void Every_tool_windows_header_keeps_its_parts_apart_and_whole_from_a_wide_place_down_to_its_least(MainWindow window)
     {
         DockHost dock = window.DockHost;
@@ -82,7 +84,7 @@ public sealed class ToolHeaderTests : IDisposable
                 Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true }, "the shell to start");
             }
             Assert.True(tool.IsShown && tool.Mode == ToolMode.Docked, $"{tool.Title} did not show docked on the left");
-            double was = double.PositiveInfinity;
+            List<double> stood = [];
             foreach (double width in (double[])[360, 330, 300, 270, 240, 210, 180, 150, 120, 0])
             {
                 DragSide(window, width, drag++);
@@ -90,13 +92,17 @@ public sealed class ToolHeaderTests : IDisposable
                 wrong.AddRange(Apart(HeaderOf(tool), $"{tool.Title} {now:0} wide"));
                 if (width == 0)
                 {
-                    Assert.True(now < was, $"{tool.Title}'s side, {was:0} wide, did not narrow as its divider was dragged to the stripe");
+                    bool wants = tool.Content is IWantsWidth;
+                    double wider = stood[wants ? ^2 : ^1];
+                    Assert.True(now < wider, $"{tool.Title}'s side, {wider:0} wide, did not narrow as its divider was dragged to the stripe");
+                    Assert.True(!wants || Parts(HeaderOf(tool)).OfType<TextBlock>().First().TextLayout.TextLines.All(l => !l.HasCollapsed),
+                        $"{tool.Title}'s side, held at the {now:0} its view wants, cuts its title");
                     Button options = OptionsOf(tool);
                     Ui.Click(options);
                     Assert.True(OpensFrom(dock, options), $"{tool.Title}'s Options, its side at its least ({now:0} wide), opened no menu");
                     Ui.Click(options);
                 }
-                was = now;
+                stood.Add(now);
             }
             DragSide(window, 300, drag++);
         }
