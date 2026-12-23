@@ -236,18 +236,20 @@ holds a rule, its failure names the way through, so the line here says the rule 
   front, and why is said through `OpenDocument.Refused` and `CodeEditor.ReadOnlyWhy`.
 - **State is a `StateDocument`** in the one `StateStore` (versioned, `Clamped`, merged, locked across processes, read
   off the UI thread), never a file of its own; a cache path is `StateStore.Cache`/`CacheIn`; a renamed key moves in
-  `IStateDocument.Renamed`. A new setting: an `AppSettings` property, its row and range in `Declared` at its place among
-  its page's rows, a line in `MainWindow.Follow` or `SettingsStore.InForce`, a look's in `SettingsPreview.Over` and
-  `MainWindow.OnPreviewChanged` instead; a row .editorconfig says over declares its keys (`SettingRow.Over`). A Settings
-  row is an `OptionRow`, never a fixed `Width`; a number box comes from `NumberBoxes`; a setting a theme may default is
-  a `ThemedChoiceSetting` (UiRulesTests). What a person arranged in a trusted folder is in its `.passenger`
+  `IStateDocument.Renamed`. A new setting: an `AppSettings` property, its row and range in `Declared` at its place
+  among its page's rows, a line in `MainWindow.Follow` or `SettingsStore.InForce`, a look's in `SettingsPreview.Over`
+  and `MainWindow.OnPreviewChanged` instead; a row .editorconfig says over declares its keys (`SettingRow.Over`). A
+  Settings row is an `OptionRow`, never a fixed `Width`; a number box comes from `NumberBoxes`; a setting a theme may
+  default is a `ThemedChoiceSetting` (UiRulesTests). What a person arranged in a trusted folder is in its `.passenger`
   (`ProjectState.Place`, `PassengerFolder`, paths through `KeptPaths`), written only by a window on the person's own
-  state (`StateStore.KeepsInFoldersAt`); consent, secrets, caches and what a program made stay in the state folder
+  state (`StateStore.KeepsInFoldersAt`), made and moved into only by one the person sees
+  (`StateStore.MovesIntoFoldersAt`); consent, secrets, caches and what a program made stay in the state folder
   (`RunSecretsState`, `DatabaseState.Split`, `EndpointDocuments`; the Commit window's holds wherever
-  `ProjectState.CommitOf` says). Every new setting is classified in `AppSettings.ByRepository` or `NotByRepository`; a
-  repository's are read only through `RepositorySettings` (after .editorconfig, before the person's) and let go by
-  `MainWindow.LetGoOfRepository`; team files only through `TeamFiles.Of`. On a Settings row a refusal is
-  `OptionRow.Refusal`, its label's level `OptionRow.FirstLine`, Restore Defaults through `SettingMembers`.
+  `ProjectState.CommitOf` says). Every new setting is classified in `AppSettings.ByRepository` or `NotByRepository`,
+  one saying what Passenger keeps, sends or fetches declared `[KeepsOrSends]`; a repository's are read only through
+  `RepositorySettings` (after .editorconfig, before the person's) and let go by `MainWindow.LetGoOfRepository`; team
+  files only through `TeamFiles.Of`. On a Settings row a refusal is `OptionRow.Refusal`, its label's level
+  `OptionRow.FirstLine`, Restore Defaults through `SettingMembers`.
 - **Every action is an `IdeAction`** in the window's `ActionRegistry` (ids and keymaps in `AppActions.cs`): keys, menus,
   Find Action, context menus and MCP's `ide_action` all run it. `WhyNot` greys it with why, in `Refusals`' words
   (RefusalsTests fails a copy); titles come from the registry, one that asks more ending in "…", a menu item's keys only

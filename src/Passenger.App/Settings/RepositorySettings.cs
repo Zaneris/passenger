@@ -163,7 +163,8 @@ public sealed class RepositorySettings : IDisposable
         {
             return;
         }
-        JsonObject values = new(Values.Select(v => KeyValuePair.Create(v.Key, JsonNode.Parse(v.Value.GetRawText()))));
+        // As the file has them, one Values leaves out too.
+        JsonObject values = new(document.Value.Values.Select(v => KeyValuePair.Create(v.Key, JsonNode.Parse(v.Value.GetRawText()))));
         foreach ((string path, JsonNode? set) in changed)
         {
             string[] names = path.Split('.', 2);
