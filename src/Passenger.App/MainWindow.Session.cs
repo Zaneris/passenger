@@ -241,6 +241,7 @@ public partial class MainWindow
         // Hidden while the folder is open; made again as it shows (Welcome).
         welcome = null;
         RestoreWorkspace();
+        FollowUnsaved(opened);
         IdeErrors.Observe(TeamFilesInAsync(folder));
         ShowWorkspaceName();
         UpdateStatus();
@@ -542,6 +543,7 @@ public partial class MainWindow
         BindMobile(next);
         BindSolutionAbove(next);
         BindFolderGone(next);
+        BindUnsaved();
     }
 
     /// <summary>A session's debugger in the window: what it asks to run, what it says, where it stops and the toolbar's

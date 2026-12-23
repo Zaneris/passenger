@@ -1243,8 +1243,8 @@
         <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
       <trans-unit id="KeepLocalHistoryNote">
-        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Локальная история хранит версии файлов открытой папки за 5 дней активности: при сохранении, изменении другой программой, удалении и перемещении, а также метки. Посмотреть их можно в меню {menu}. Если выключено, новые версии не сохраняются, но уже сохранённые можно просматривать и восстанавливать.</target>
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Text not saved yet is kept too, in case Passenger or the system ends first. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Локальная история хранит версии файлов открытой папки за 5 дней активности: при сохранении, изменении другой программой, удалении и перемещении, а также метки. Посмотреть их можно в меню {menu}. Ещё не сохранённый текст тоже хранится — на случай, если Passenger или система завершится раньше. Если выключено, новые версии не сохраняются, но уже сохранённые можно просматривать и восстанавливать.</target>
         <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNever">

@@ -115,6 +115,7 @@ internal static class Program
             _ = Lsp.RoslynServerFolder.ServerFrom;
             _ = Web.WebServerPackages.Named;
             _ = Editors.TypingPauses.Diagnostics;
+            _ = History.UnsavedTexts.PauseFor(0);
             _ = Mcp.AgentCall.Every;
             _ = Mcp.WorktreeRoom.Idle;
             _ = Mcp.WorktreeRoom.Resting;

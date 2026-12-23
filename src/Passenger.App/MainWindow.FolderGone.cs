@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Passenger.App.Editors;
+using Passenger.App.History;
 using Passenger.App.State;
 using Passenger.App.Vcs;
 using Passenger.App.Welcome;
@@ -314,7 +315,18 @@ public partial class MainWindow
                 document.TakeUnsaved();
             }
         }
+        HoldLeftTexts(session.Folder!, went?.Now ?? session.Folder!);
     }
+
+    /// <summary>What is typed in the files a folder gone left open is kept in the Local History of the folder where it is now,
+    /// or, not known, where it was: the one it opens on next, should the session end first.</summary>
+    private void HoldLeftTexts(string was, string now) =>
+        unsavedTexts!.HoldFor(Editors.LeftBehind.Keys.Where(d => PathNames.IsUnder(d.Path, was)), () =>
+        {
+            LocalHistory history = LocalHistory.Open(now, StateFolder, HistoryKeeping);
+            history.KeepsNew = settings.KeepLocalHistory;
+            return history;
+        }, path => PathNames.Moved(path, was, now));
 
     /// <summary>The folder gone was left: which went is said, its files with changes kept in their tabs, and a worktree's
     /// repository asked for its others to offer.</summary>
@@ -343,6 +355,7 @@ public partial class MainWindow
         if (went.Now is null && now is not null)
         {
             went = went with { Said = left.SaidMoved(now), Now = now };
+            HoldLeftTexts(left.Folder, now);
             status.Text = went.Said;
         }
         // The one the folder is in now is offered as the folder's new place, not among the others.

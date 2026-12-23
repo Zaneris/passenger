@@ -145,6 +145,11 @@ public sealed partial class EditorArea : UserControl
 
     internal void MergeAsked(OpenDocument document) => MergeRequested?.Invoke(this, document);
 
+    /// <summary>What the person chose of a text never saved in the banner over its file, for the window to do.</summary>
+    public event EventHandler<(OpenDocument Document, UnsavedAnswer Answer)>? UnsavedAnswered;
+
+    internal void AnswerUnsaved(OpenDocument document, UnsavedAnswer answer) => UnsavedAnswered?.Invoke(this, (document, answer));
+
     /// <summary>The open folder, null for none: whose files alone a Markdown preview draws the images of, and from which a
     /// file's path is named (<see cref="LinePlaces"/>).</summary>
     public Func<string?> Root { get; set; } = () => null;
@@ -1815,3 +1820,12 @@ public sealed record FileMove(string From, string To, IReadOnlyList<OpenDocument
 
 /// <summary>A tab's menu as it opens: the tab (its group and file) and the menu to fill.</summary>
 public sealed record TabMenu(EditorGroup Group, OpenDocument Document, ContextMenu Menu);
+
+/// <summary>What a person does with a text typed in a file and never saved: puts it back in the editor, compares it with the
+/// file now, or is told of it no more.</summary>
+public enum UnsavedAnswer
+{
+    PutBack,
+    Compare,
+    Hide,
+}

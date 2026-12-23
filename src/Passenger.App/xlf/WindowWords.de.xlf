@@ -2846,6 +2846,11 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ist nicht mehr vorhanden. Eine hier noch geöffnete Datei hat nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort, um sie zu behalten.} other {{path} ist nicht mehr vorhanden. # hier noch geöffnete Dateien haben nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort, um sie zu behalten.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>Text typed in {file} at {when} was not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">In {file} getippter Text ({when}) wurde nicht gespeichert</target>
+        <note>A banner over the window’s middle, before its links Compare and Hide, where Passenger or the system ended before what was typed in a file was saved and no tab shows that file; {file} is its path in the open folder, {when} its time of day, or its date and time where that was another day.</note>
+      </trans-unit>
       <trans-unit id="SaveElsewhere">
         <source>Save Elsewhere…</source>
         <target state="translated" state-qualifier="leveraged-mt">An anderem Ort speichern…</target>

@@ -164,14 +164,14 @@ public sealed class UiaTreeTests : IDisposable
 
     /// <summary>What the window shows: its tree's elements a reader is to meet, in its order, and what has the keys, each by its
     /// class and name.</summary>
-    private sealed record Shown(string[] Elements, string Keys)
+    internal sealed record Shown(string[] Elements, string Keys)
     {
         public IEnumerable<string> Texts => Elements.Where(e => e.StartsWith(nameof(CodeEditor), StringComparison.Ordinal) || e.StartsWith(nameof(TerminalView), StringComparison.Ordinal));
     }
 
     /// <summary>A Passenger whose window stands on a desktop of its own, and the pipe to its startup hook.</summary>
     [SupportedOSPlatform("windows")]
-    private sealed class Seen(Process process, NamedPipeClientStream pipe) : IAsyncDisposable
+    internal sealed class Seen(Process process, NamedPipeClientStream pipe) : IAsyncDisposable
     {
         private readonly StreamReader answers = new(pipe);
         private readonly StreamWriter asks = new(pipe) { AutoFlush = true };
@@ -181,7 +181,7 @@ public sealed class UiaTreeTests : IDisposable
         {
             string hook = Path.Combine(hooks, "UiaTreeHook.dll");
             TestProjects.CompileLibrary(hook, Hook, "the startup hook working in Passenger's window",
-                [.. ((string[])["Passenger.dll", "Passenger.Core.dll", "Avalonia.Base.dll", "Avalonia.Controls.dll"]).Select(name => Path.Combine(AppContext.BaseDirectory, name))]);
+                [.. ((string[])["Passenger.dll", "Passenger.Core.dll", "Passenger.Editor.dll", "Passenger.Text.dll", "Avalonia.Base.dll", "Avalonia.Controls.dll"]).Select(name => Path.Combine(AppContext.BaseDirectory, name))]);
             // What a person who has used this version keeps, so neither the first start nor What's New stands in the way.
             Keep(state, StateStore.SettingsFile, new { version = global::Passenger.App.Settings.AppSettings.Upgrades.Count, checkForUpdates = false });
             Keep(state, "updates.json", new { version = 2, notesShown = Product.Version });
@@ -220,6 +220,17 @@ public sealed class UiaTreeTests : IDisposable
             return answer.StartsWith("refused: ", StringComparison.Ordinal) ? throw new Xunit.Sdk.XunitException($"Passenger asked to {what} {with} {answer}") : answer;
         }
 
+        /// <summary>Has Windows' messages end the person's session, as they sign out, reach every window of Passenger's: it goes
+        /// by itself, unless a window refuses the end.</summary>
+        public async Task SessionEndsAsync()
+        {
+            await asks.WriteLineAsync("signout -");
+            string? answer = await answers.ReadLineAsync(TestContext.Current.CancellationToken);
+            Assert.True(answer is null or "done", $"Passenger refused the session's end: {answer}");
+            using CancellationTokenSource late = new(TimeSpan.FromMinutes(1).Scaled());
+            await process.WaitForExitAsync(late.Token);
+        }
+
         public async Task<Shown> ShownAsync() => JsonSerializer.Deserialize<Shown>(await DoAsync("shown", string.Empty))!;
 
         public Task<T> AskAsync<T>(Func<UiaReader, nint, T> question) => UiaReader.AskAsync(process, reader => question(reader, window));
@@ -251,6 +262,7 @@ public sealed class UiaTreeTests : IDisposable
         using System.IO;
         using System.IO.Pipes;
         using System.Linq;
+        using System.Runtime.InteropServices;
         using System.Text.Json;
         using System.Threading;
         using Avalonia.Automation;
@@ -283,10 +295,47 @@ public sealed class UiaTreeTests : IDisposable
                 using StreamWriter answers = new StreamWriter(pipe) { AutoFlush = true };
                 while (asks.ReadLine() is { } asked)
                 {
+                    if (asked.StartsWith("signout "))
+                    {
+                        answers.WriteLine(SignOut(Dispatcher.UIThread.InvokeAsync(() => PassengerApp.Front.TryGetPlatformHandle().Handle).GetTask().Result));
+                        continue;
+                    }
                     string answer = Dispatcher.UIThread.InvokeAsync(() => Act(asked)).GetTask().Result;
                     Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).GetTask().Wait();
                     answers.WriteLine(answer);
                 }
+            }
+
+            private delegate bool Each(nint window, nint _);
+
+            [DllImport("user32.dll")]
+            private static extern uint GetWindowThreadProcessId(nint window, out uint process);
+
+            [DllImport("user32.dll")]
+            private static extern bool EnumThreadWindows(uint thread, Each each, nint _);
+
+            [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+            private static extern nint SendMessage(nint window, uint message, nint what, nint why);
+
+            // As Windows asks each window whether the session may end, and tells each once all agreed.
+            private static string SignOut(nint window)
+            {
+                const uint QueryEndSession = 0x11, EndSession = 0x16;
+                nint signingOut = unchecked((nint)0x80000000);
+                List<nint> windows = new List<nint>();
+                EnumThreadWindows(GetWindowThreadProcessId(window, out _), (each, _) => { windows.Add(each); return true; }, 0);
+                foreach (nint each in windows)
+                {
+                    if (SendMessage(each, QueryEndSession, 0, signingOut) == 0)
+                    {
+                        return "refused by a window";
+                    }
+                }
+                foreach (nint each in windows)
+                {
+                    SendMessage(each, EndSession, 1, signingOut);
+                }
+                return "done";
             }
 
             private static string Act(string asked)
@@ -309,6 +358,12 @@ public sealed class UiaTreeTests : IDisposable
                 {
                     window.FindControl<Banner>("SolutionBanner").Say(words[1].Length == 0 ? null : Passenger.Core.Words.Verbatim(words[1]));
                     return "done";
+                }
+                if (words[0] == "type")
+                {
+                    var editor = window.EditorArea.CodeEditor;
+                    editor.RaiseEvent(new Avalonia.Input.TextInputEventArgs { RoutedEvent = Avalonia.Input.InputElement.TextInputEvent, Text = words[1], Source = editor });
+                    return window.EditorArea.Active.IsModified ? "done" : "refused: nothing was typed";
                 }
                 var refused = words[0] == "open" ? window.OpenFile(words[1]) : window.RunAsChosen(words[1]);
                 return refused == null ? "done" : "refused: " + refused.English;

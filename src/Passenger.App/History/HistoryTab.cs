@@ -54,6 +54,9 @@ public sealed class HistoryTab : DockPanel
     private bool closed;
     private bool away;
 
+    /// <summary>The change set asked for before the history listing it was read.</summary>
+    private long? sought;
+
     public HistoryTab(LocalHistory store, HistoryHost host, string path, bool isFolder)
     {
         this.store = store;
@@ -161,8 +164,13 @@ public sealed class HistoryTab : DockPanel
     /// <summary>Chooses a row, as a click on it does.</summary>
     public void Select(HistoryRow row) => list.SelectedItem = rows.FirstOrDefault(r => r.Set == row.Set);
 
-    /// <summary>Chooses the row of a change set, once the history has it.</summary>
-    public void SelectSet(long set) => list.SelectedItem = rows.FirstOrDefault(r => r.Set == set);
+    /// <summary>Chooses the row of a change set, once the history is read and has it.</summary>
+    public void SelectSet(long set)
+    {
+        HistoryRow? row = rows.FirstOrDefault(r => r.Set == set);
+        sought = row is null ? set : null;
+        list.SelectedItem = row ?? list.SelectedItem;
+    }
 
     /// <summary>Chooses a file of a folder's chosen change set, as a click on it does.</summary>
     public void SelectFile(HistoryDifference file) => fileList!.SelectedItem = file;
@@ -260,13 +268,14 @@ public sealed class HistoryTab : DockPanel
         {
             return;
         }
-        long? chosen = Selected?.Set;
+        long? chosen = sought ?? Selected?.Set;
         rows = kept;
         list.ItemsSource = rows;
         string name = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(Path));
         placeholder.Say(text.Length > 0 ? HistoryWords.NoMatchingActivity(Words.Verbatim(name)) : HistoryWords.NoActivity(Words.Verbatim(name)));
         placeholder.IsVisible = rows.Count == 0;
         HistoryRow? again = chosen is { } set ? rows.FirstOrDefault(r => r.Set == set) : null;
+        sought = again?.Set == sought ? null : sought;
         list.SelectedItem = again ?? (rows.Count > 0 ? rows[0] : null);
     }
 
@@ -324,7 +333,7 @@ public sealed class HistoryTab : DockPanel
     }
 
     /// <summary>A row's version, as the diff's left side names it.</summary>
-    private static Words Before(HistoryRow row) => row.IsLabel
+    private static Words Before(HistoryRow row) => row.IsLabel || row.IsUnsaved
         ? HistoryWords.LabelVersion(row.Title, Moments.Words(row.Time, MomentParts.Recent))
         : HistoryWords.VersionBefore(row.Title, Moments.Words(row.Time, MomentParts.Recent));
 

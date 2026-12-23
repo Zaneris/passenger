@@ -2846,6 +2846,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Папка {path} больше не существует. В открытом здесь файле есть несохранённые изменения: чтобы не потерять их, сохраните файл в другом месте.} one {Папка {path} больше не существует. В # открытом здесь файле есть несохранённые изменения: чтобы не потерять их, сохраните файлы в другом месте.} few {Папка {path} больше не существует. В # открытых здесь файлах есть несохранённые изменения: чтобы не потерять их, сохраните файлы в другом месте.} many {Папка {path} больше не существует. В # открытых здесь файлах есть несохранённые изменения: чтобы не потерять их, сохраните файлы в другом месте.} other {Папка {path} больше не существует. В # открытых здесь файлах есть несохранённые изменения: чтобы не потерять их, сохраните файлы в другом месте.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>Text typed in {file} at {when} was not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">Текст, введённый в файле {file} ({when}), не сохранён</target>
+        <note>A banner over the window’s middle, before its links Compare and Hide, where Passenger or the system ended before what was typed in a file was saved and no tab shows that file; {file} is its path in the open folder, {when} its time of day, or its date and time where that was another day.</note>
+      </trans-unit>
       <trans-unit id="SaveElsewhere">
         <source>Save Elsewhere…</source>
         <target state="translated" state-qualifier="leveraged-mt">Сохранить в другом месте…</target>

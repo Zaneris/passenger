@@ -2846,6 +2846,11 @@ La codificación «{encoding}» no admite algunos caracteres del texto, el prime
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ya no existe. Un archivo que sigue abierto aquí tiene cambios sin guardar: guárdelo en otro lugar para conservarlos.} other {{path} ya no existe. # archivos que siguen abiertos aquí tienen cambios sin guardar: guárdelos en otro lugar para conservarlos.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>Text typed in {file} at {when} was not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">El texto escrito en {file} ({when}) no se guardó</target>
+        <note>A banner over the window’s middle, before its links Compare and Hide, where Passenger or the system ended before what was typed in a file was saved and no tab shows that file; {file} is its path in the open folder, {when} its time of day, or its date and time where that was another day.</note>
+      </trans-unit>
       <trans-unit id="SaveElsewhere">
         <source>Save Elsewhere…</source>
         <target state="translated" state-qualifier="leveraged-mt">Guardar en otro lugar…</target>

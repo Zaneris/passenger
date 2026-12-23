@@ -492,6 +492,7 @@ public partial class MainWindow
             bool? fromDisk = await AskConflict(document);
             if (fromDisk == true)
             {
+                unsavedTexts!.LetGo([document]);
                 document.Reload(overUnsaved: true);
             }
             else if (fromDisk == false)

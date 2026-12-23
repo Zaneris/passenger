@@ -24,6 +24,14 @@ public static class SystemEnd
     /// there to answer in the time given.</summary>
     public static bool Asked { get; private set; }
 
+    /// <summary>Whether the system may end the session by a close of the windows as an app's own quit closes them, as Windows
+    /// ends one as its person signs out, where its shutdown and every other system say what they are.</summary>
+    public static bool SignsOutAsQuit { get; set; } = OperatingSystem.IsWindows();
+
+    /// <summary>Whether a window's close is the system's, ending the session or Passenger: nobody may be there to answer.</summary>
+    internal static bool Ends(Avalonia.Controls.WindowClosingEventArgs closing) => Asked || closing.CloseReason == Avalonia.Controls.WindowCloseReason.OSShutdown
+        || SignsOutAsQuit && closing is { CloseReason: Avalonia.Controls.WindowCloseReason.ApplicationShutdown, IsProgrammatic: false };
+
     /// <summary>Ends as <paramref name="ending"/>, what the process started, has ended, or once the time to wait for it is up,
     /// when the process's own exit ends what is left of it; an app's end on a device, which that would not, has its own.</summary>
     internal static Task EndedInTime(Task ending)

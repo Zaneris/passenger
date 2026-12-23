@@ -1243,8 +1243,8 @@
         <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
       <trans-unit id="KeepLocalHistoryNote">
-        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中文件的每个版本（每次保存、被其他程序更改、删除或移动时，连同标签），保留 5 天的活动，显示在 {menu} 中。关闭后，本地历史记录不再保留新内容，已保留的内容仍可查看和还原。</target>
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Text not saved yet is kept too, in case Passenger or the system ends first. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中文件的每个版本（每次保存、被其他程序更改、删除或移动时，连同标签），保留 5 天的活动，显示在 {menu} 中。尚未保存的文本也会保留，以防 Passenger 或系统先行结束。关闭后，本地历史记录不再保留新内容，已保留的内容仍可查看和还原。</target>
         <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNever">

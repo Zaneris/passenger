@@ -420,7 +420,7 @@ public static class PassengerApp
             ending = [.. Ending];
         }
         // Main's last act before the process ends, with no loop left to await on; a save still landing is never cut short.
-        Task ended = Task.WhenAll([.. ending, FileText.AllLanded()]);
+        Task ended = Task.WhenAll([.. ending, FileText.AllLanded(), History.LocalHistory.AllLanded()]);
         Synchronously.Run(() => SystemEnd.Asked ? SystemEnd.EndedInTime(ended) : ended);
         if (!SystemEnd.Asked)
         {

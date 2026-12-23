@@ -2277,6 +2277,10 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</value>
     <comment>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</comment>
   </data>
+  <data name="UnsavedIn" xml:space="preserve">
+    <value>Text typed in {file} at {when} was not saved</value>
+    <comment>A banner over the window’s middle, before its links Compare and Hide, where Passenger or the system ended before what was typed in a file was saved and no tab shows that file; {file} is its path in the open folder, {when} its time of day, or its date and time where that was another day.</comment>
+  </data>
   <data name="SaveElsewhere" xml:space="preserve">
     <value>Save Elsewhere…</value>
     <comment>A link of the banner over files whose folder was removed from disk: asks where to save the file in front, then writes it there. Also, less the "…", the title of the system's panel that asks and the name Undo gives the change.</comment>

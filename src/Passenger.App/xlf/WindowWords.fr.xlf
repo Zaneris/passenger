@@ -2846,6 +2846,11 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} n’existe plus. Un fichier encore ouvert ici contient des modifications non enregistrées : enregistrez-le ailleurs pour les conserver.} other {{path} n’existe plus. # fichiers encore ouverts ici contiennent des modifications non enregistrées : enregistrez-les ailleurs pour les conserver.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>Text typed in {file} at {when} was not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le texte saisi dans {file} ({when}) n’a pas été enregistré</target>
+        <note>A banner over the window’s middle, before its links Compare and Hide, where Passenger or the system ended before what was typed in a file was saved and no tab shows that file; {file} is its path in the open folder, {when} its time of day, or its date and time where that was another day.</note>
+      </trans-unit>
       <trans-unit id="SaveElsewhere">
         <source>Save Elsewhere…</source>
         <target state="translated" state-qualifier="leveraged-mt">Enregistrer ailleurs…</target>

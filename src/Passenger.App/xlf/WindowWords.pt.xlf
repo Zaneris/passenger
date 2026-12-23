@@ -2846,6 +2846,11 @@ A codificação “{encoding}” não aceita alguns caracteres do texto, o prime
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} não existe mais. Um arquivo ainda aberto aqui tem alterações não salvas: salve-o em outro lugar para mantê-las.} other {{path} não existe mais. # arquivos ainda abertos aqui têm alterações não salvas: salve-os em outro lugar para mantê-las.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>Text typed in {file} at {when} was not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">O texto digitado em {file} ({when}) não foi salvo</target>
+        <note>A banner over the window’s middle, before its links Compare and Hide, where Passenger or the system ended before what was typed in a file was saved and no tab shows that file; {file} is its path in the open folder, {when} its time of day, or its date and time where that was another day.</note>
+      </trans-unit>
       <trans-unit id="SaveElsewhere">
         <source>Save Elsewhere…</source>
         <target state="translated" state-qualifier="leveraged-mt">Salvar em Outro Lugar…</target>

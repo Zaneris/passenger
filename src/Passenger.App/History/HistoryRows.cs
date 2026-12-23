@@ -5,9 +5,12 @@ namespace Passenger.App.History;
 
 /// <summary>A row of a Local History: a change set that touched what the history is of (a file or a folder), titled by
 /// its name or by what it did, the newest first. A file's row carries what the file held before the set, which its diff
-/// shows and Revert puts back.</summary>
+/// shows and Revert puts back; the row of a text typed and not saved carries that text.</summary>
 public sealed record HistoryRow(long Set, DateTimeOffset Time, Words Title, string? Name, bool IsLabel, bool System)
 {
+    /// <summary>Whether its version is a text typed and not saved, rather than the file before a change.</summary>
+    public bool IsUnsaved { get; init; }
+
     /// <summary>A file's content before the set, by hash: null when the file did not exist then.</summary>
     public string? Version { get; init; }
 
@@ -46,6 +49,19 @@ public static class HistoryRows
         {
             HistoryEvent kept = events[i];
             string then = name;
+            if (kept.Kind == HistoryKind.Unsaved && PathNames.Same(kept.Path!, name))
+            {
+                // Beside the file's versions, which stay as they are.
+                rows.Add(new HistoryRow(kept.Set, kept.Time, HistoryWords.Unsaved, null, IsLabel: false, System: false)
+                {
+                    IsUnsaved = true,
+                    Version = kept.After,
+                    PathThen = then,
+                    Files = [kept.Path!],
+                });
+                knownThen.Add(true);
+                continue;
+            }
             switch (kept.Kind)
             {
                 case HistoryKind.Label:
@@ -116,6 +132,7 @@ public static class HistoryRows
             HistoryEvent first = s.Events[^1];
             return new HistoryRow(s.Set, first.Time, Title(first, s.Events, single: false), first.Name, first.Kind == HistoryKind.Label, first.System)
             {
+                IsUnsaved = first.Kind == HistoryKind.Unsaved,
                 Files = [.. s.Events.Select(e => e.To ?? e.Path).OfType<string>().Distinct(PathNames.Comparer)],
             };
         })];
@@ -132,6 +149,12 @@ public static class HistoryRows
         if (first < 0)
         {
             return [];
+        }
+        if (events[first] is { Kind: HistoryKind.Unsaved } typed)
+        {
+            // A text not saved is its file's alone, whatever happened to the others since.
+            string file = MovedSince(events, first, typed.Path!);
+            return known.GetValueOrDefault(file) == typed.After ? [] : [new HistoryDifference(file, typed.After, known.GetValueOrDefault(file))];
         }
         StringComparer comparer = PathNames.Comparer;
         Dictionary<string, string?> then = new(known, comparer);
@@ -158,6 +181,16 @@ public static class HistoryRows
             .OrderBy(d => d.Path, comparer)];
     }
 
+    /// <summary>Where a file an event names is now, after each move since.</summary>
+    private static string MovedSince(IReadOnlyList<HistoryEvent> events, int at, string path)
+    {
+        foreach (HistoryEvent moved in events.Skip(at + 1).Where(e => e.Kind == HistoryKind.Moved && PathNames.Within(path, e.Path!)))
+        {
+            path = PathNames.Moved(path, moved.Path!, moved.To!);
+        }
+        return path;
+    }
+
     /// <summary>A set's title: its own name (a label, External change, a revert, a Git checkout), else what it did, in a
     /// file's history briefly ("Change") and in a folder's by file ("Modify Shop.cs", "Change Shop.cs + 2 more").</summary>
     private static Words Title(HistoryEvent first, IReadOnlyList<HistoryEvent> all, bool single)
@@ -174,6 +207,7 @@ public static class HistoryRows
         return first.Kind switch
         {
             HistoryKind.Created => HistoryWords.Created(FileName(first)),
+            HistoryKind.Unsaved => HistoryWords.UnsavedIn(FileName(first)),
             HistoryKind.Deleted => HistoryWords.Deleted(FileName(first)),
             HistoryKind.Moved when Path.GetDirectoryName(first.Path) == Path.GetDirectoryName(first.To) => HistoryWords.Renamed(FileName(first), Words.Verbatim(Path.GetFileName(first.To ?? string.Empty))),
             HistoryKind.Moved => HistoryWords.Moved(FileName(first), Words.Verbatim(Path.GetFileName(Path.GetDirectoryName(first.To)) ?? string.Empty)),

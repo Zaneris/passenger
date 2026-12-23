@@ -2846,6 +2846,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਉਹਨਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਫ਼ਾਈਲ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ।} other {{path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀਆਂ # ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਉਹਨਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਫ਼ਾਈਲਾਂ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ।}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>Text typed in {file} at {when} was not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਟਾਈਪ ਕੀਤਾ ਟੈਕਸਟ ({when}) ਸੰਭਾਲਿਆ ਨਹੀਂ ਗਿਆ</target>
+        <note>A banner over the window’s middle, before its links Compare and Hide, where Passenger or the system ended before what was typed in a file was saved and no tab shows that file; {file} is its path in the open folder, {when} its time of day, or its date and time where that was another day.</note>
+      </trans-unit>
       <trans-unit id="SaveElsewhere">
         <source>Save Elsewhere…</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ…</target>

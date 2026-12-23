@@ -2109,7 +2109,22 @@ public static class Ui
 
     /// <summary>Closes a window as the application's shutdown does (the application menu's Quit on macOS): its owned windows
     /// asked first, each with the same reason.</summary>
-    public static void CloseAsQuit(Window window) => Close(window, WindowCloseReason.ApplicationShutdown, whateverItAsks: false);
+    public static void CloseAsQuit(Window window)
+    {
+        bool signsOut = Passenger.App.SystemEnd.SignsOutAsQuit;
+        Passenger.App.SystemEnd.SignsOutAsQuit = false;
+        try
+        {
+            Close(window, WindowCloseReason.ApplicationShutdown, whateverItAsks: false);
+        }
+        finally
+        {
+            Passenger.App.SystemEnd.SignsOutAsQuit = signsOut;
+        }
+    }
+
+    /// <summary>Closes a window as the system does as its session ends, which it may refuse.</summary>
+    public static void CloseAsSessionEnds(Window window) => Close(window, WindowCloseReason.OSShutdown, whateverItAsks: false);
 
     /// <summary>Closes a window as the system's shutdown does, which asks nothing, and though it refuses that too.</summary>
     public static void CloseWhateverItAsks(Window window) => Close(window, WindowCloseReason.OSShutdown, whateverItAsks: true);

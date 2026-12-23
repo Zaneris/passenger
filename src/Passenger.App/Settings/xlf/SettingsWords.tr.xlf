@@ -1243,8 +1243,8 @@
         <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
       <trans-unit id="KeepLocalHistoryNote">
-        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Açık klasördeki dosyaların her sürümü; kaydedildiğinde, başka bir program değiştirdiğinde, silindiğinde veya taşındığında, etiketleriyle, 5 günlük etkinlik boyunca tutulur ve {menu} içinde gösterilir. Kapalıyken Yerel Geçmiş yeni bir şey tutmaz; tuttukları okumak ve geri yüklemek için orada kalır.</target>
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Text not saved yet is kept too, in case Passenger or the system ends first. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Açık klasördeki dosyaların her sürümü; kaydedildiğinde, başka bir program değiştirdiğinde, silindiğinde veya taşındığında, etiketleriyle, 5 günlük etkinlik boyunca tutulur ve {menu} içinde gösterilir. Passenger veya sistem önce kapanırsa diye henüz kaydedilmemiş metin de tutulur. Kapalıyken Yerel Geçmiş yeni bir şey tutmaz; tuttukları okumak ve geri yüklemek için orada kalır.</target>
         <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNever">

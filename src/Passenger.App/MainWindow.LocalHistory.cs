@@ -43,6 +43,10 @@ public partial class MainWindow
     private void FollowLocalHistory(bool keeps)
     {
         session.LocalHistory?.KeepsNew = keeps;
+        if (!keeps)
+        {
+            unsavedTexts!.Forget();
+        }
         localHistoryView?.SayOff(keeps ? null : LocalHistoryOff);
     }
 

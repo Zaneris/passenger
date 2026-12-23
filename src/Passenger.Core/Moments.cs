@@ -37,6 +37,9 @@ public enum MomentParts
 
     /// <summary>Its time of day to the second today, else its date too: a container's exit, a health check.</summary>
     Lately,
+
+    /// <summary>Its time of day to the minute today, else its date too, as a sentence names it: "15:45", "2026-11-30 18:02".</summary>
+    InSentence,
 }
 
 /// <summary>A moment as a person reads it, written one way wherever the IDE shows one: in a carried language by its
@@ -88,6 +91,7 @@ public static partial class Moments
             MomentParts.Long => DayAt((Core.Words)(at.ToString(own ? "dddd, MMMM d, yyyy" : format.LongDatePattern, culture)), (Core.Words)clock).Unpadded(language),
             MomentParts.Lately when at.Date == DateTime.Today => Seconds(at, culture, own, null),
             MomentParts.Lately => DayAt((Core.Words)day, (Core.Words)(Seconds(at, culture, own, null))).Unpadded(language),
+            MomentParts.InSentence => at.Date == DateTime.Today ? clock : Written(at, MomentParts.DayAndClock, language),
             _ => (DateTime.Today - at.Date).Days switch
             {
                 0 => TodayAt((Core.Words)clock).Unpadded(language),

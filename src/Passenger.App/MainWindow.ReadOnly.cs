@@ -126,6 +126,7 @@ public partial class MainWindow
         if (answer == WindowWords.CloseWithoutSaving)
         {
             leftUnsaved.UnionWith(unsaved);
+            unsavedTexts!.LetGo(unsaved);
         }
         if (quit)
         {

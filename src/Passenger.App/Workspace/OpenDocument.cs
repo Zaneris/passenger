@@ -558,6 +558,19 @@ public sealed class OpenDocument : Observable
         set => Set(ref inConflict, value);
     }
 
+    private History.UnsavedText? leftUnsaved;
+
+    /// <summary>Text typed in the file and never saved, as an earlier Passenger ended first: the banner says so, offering it
+    /// back; null for none.</summary>
+    public History.UnsavedText? LeftUnsaved
+    {
+        get => leftUnsaved;
+        set => Set(ref leftUnsaved, value);
+    }
+
+    /// <summary>The text as it stands, with the text it was last loaded or saved with, for Local History to keep.</summary>
+    public History.UnsavedEdit AsTyped => new(Text.Snapshot, Text.Saved, Encoding, HasBom, crBreaks);
+
     /// <summary>The projects the language server compiles the file in (a target framework of a multi-targeted project
     /// each), by the server's names for them; none while it has not said, or for a file it does not know.</summary>
     public IReadOnlyList<string> ProjectContexts
@@ -1233,7 +1246,13 @@ public sealed class OpenDocument : Observable
     /// <summary>Local History's revert: a version's bytes read as that version was written (UTF-8 before the encoding the
     /// file has now, which a Convert since may have changed), its text and how it was stored taken as one undoable step
     /// and written, as Convert writes, its undo and redo writing too. Nothing changes when the version is what it holds.</summary>
-    public void Revert(byte[] bytes)
+    public void Revert(byte[] bytes) => Take(bytes, write: true);
+
+    /// <summary>A version's text and how it was stored taken as <see cref="Revert"/> takes them, but unsaved: the file is
+    /// written by its next save.</summary>
+    public void PutBack(byte[] bytes) => Take(bytes, write: false);
+
+    private void Take(byte[] bytes, bool write)
     {
         FileEncoding now = FileEncoding.Of(Encoding, HasBom);
         FileText version = FileText.FromBytes(bytes, null, () => now.IsUnicode ? Conventions.Charset : now) ?? new FileText(string.Empty, Encoding, HasBom);
@@ -1245,7 +1264,7 @@ public sealed class OpenDocument : Observable
         {
             return;
         }
-        Change(LineDiff.Edits(text, version.Text), stored ? Current with { Separator = separator } : Current with { Encoding = version.Encoding, Bom = version.HasBom, Separator = separator }, write: true);
+        Change(LineDiff.Edits(text, version.Text), stored ? Current with { Separator = separator } : Current with { Encoding = version.Encoding, Bom = version.HasBom, Separator = separator }, write);
     }
 
     /// <summary>An encoding taken as it is: one that reads the file's bytes as the text it has and writes the text as

@@ -49,7 +49,7 @@ public partial class MainWindow
     /// other's as Every window says.</summary>
     private Task? ConfirmFirst(WindowClosingEventArgs e)
     {
-        if (closeAnswered || PassengerApp.Quitting || e.CloseReason == WindowCloseReason.OSShutdown)
+        if (closeAnswered || PassengerApp.Quitting || SystemEnd.Ends(e))
         {
             return null;
         }

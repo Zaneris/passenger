@@ -116,6 +116,21 @@ Commit penceresinde seçilen dosyayı izler; korumak için sekmeyi sabitleyin ve
         <target state="translated" state-qualifier="leveraged-mt">Bu dosyada birleştirme çakışmaları var</target>
         <note>The banner over a file Git has in conflict, before its Merge… link.</note>
       </trans-unit>
+      <trans-unit id="UnsavedHere">
+        <source>Text typed here at {when} was not saved</source>
+        <target state="translated" state-qualifier="leveraged-mt">Buraya yazılan metin ({when}) kaydedilmedi</target>
+        <note>The banner over a file as it opens where Passenger or the system ended before what was typed in it was saved, before its links; {when} is its time of day, or its date and time where that was another day.</note>
+      </trans-unit>
+      <trans-unit id="PutUnsavedBack">
+        <source>Put It Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geri Getir</target>
+        <note>The link of the banner over a file with text never saved: puts that text in the editor again, unsaved.</note>
+      </trans-unit>
+      <trans-unit id="CompareUnsaved">
+        <source>Compare</source>
+        <target state="translated" state-qualifier="leveraged-mt">Karşılaştır</target>
+        <note>The link of the banner over a file with text never saved: shows that text beside the file as it is now.</note>
+      </trans-unit>
       <trans-unit id="BannerApart">
         <source>{first}  ·  {then}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}  ·  {then}</target>

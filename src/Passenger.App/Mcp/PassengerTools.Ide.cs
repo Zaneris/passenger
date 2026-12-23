@@ -492,7 +492,7 @@ public sealed partial class PassengerTools
         "change set that touched it, newest first (at most 100), with its number, time, title (Change, Create, Rename, External " +
         "change, a refactoring's, a Git operation's, a label's...) and files (at most 10). With set, what was there before it, which " +
         "local_history_revert puts back: a file's text (exists false where there was none), or the folder's files that differ " +
-        "now.")]
+        "now; for Not saved, the unsaved text itself.")]
     public Task<LocalHistoryInfo> LocalHistoryOf(string? path = null, long? set = null, int? from = null, CancellationToken cancel = default) =>
         OnUi(cancel, async () =>
     {

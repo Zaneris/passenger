@@ -12,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Passenger.App.History;
 using Passenger.App.State;
 using Passenger.App.Tables;
 using Passenger.App.Workspace;
@@ -87,6 +88,11 @@ public sealed class EditorGroup : DockPanel
 
     /// <summary>The banner's way to the merge window, while the file shown is in conflict.</summary>
     private readonly Button mergeLink;
+
+    /// <summary>The banner's answers for a text typed in the file shown and never saved.</summary>
+    private readonly Button putBackLink;
+    private readonly Button compareLink;
+    private readonly Button hideLink;
     private EditorTab? active;
     private EditorTabsPlace tabsPlace;
 
@@ -150,6 +156,9 @@ public sealed class EditorGroup : DockPanel
         };
         tabBar.Styles.Add(MarkedEdge());
         tabBar.SizeChanged += (_, _) => FollowEdge();
+        hideLink = UnsavedLink(WindowWords.HideBanner, UnsavedAnswer.Hide, "HideUnsavedLink");
+        compareLink = UnsavedLink(EditorWords.CompareUnsaved, UnsavedAnswer.Compare, "CompareUnsavedLink");
+        putBackLink = UnsavedLink(EditorWords.PutUnsavedBack, UnsavedAnswer.PutBack, "PutUnsavedBackLink");
         bannerLink = banner.Link(null, () => active?.Document.NoticeAction?.Run());
         bannerLink.Name = "BannerLink";
         bannerLink.IsVisible = false;
@@ -206,6 +215,21 @@ public sealed class EditorGroup : DockPanel
             }
         };
         AddHandler(PointerPressedEvent, (_, _) => area.SetActiveGroup(this), RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    /// <summary>A link of the banner over a file with a text never saved, hidden until it has one.</summary>
+    private Button UnsavedLink(Words text, UnsavedAnswer answer, string name)
+    {
+        Button link = banner.Link(text, () =>
+        {
+            if (active?.Document is { LeftUnsaved: not null } document)
+            {
+                area.AnswerUnsaved(document, answer);
+            }
+        });
+        link.Name = name;
+        link.IsVisible = false;
+        return link;
     }
 
     /// <summary>A layout's button on the tab strip of a file with a pane of its own, asking for its kind's action as its keys
@@ -803,11 +827,16 @@ public sealed class EditorGroup : DockPanel
         // A diff's own bar says what it is, and a tool window is no file.
         bool file = !document.OfNoFile;
         bool conflicted = file && document.InConflict;
-        Words[] said = [.. new[] { document.IsReadOnly && file ? document.Origin : null, conflicted ? EditorWords.Conflicted : null, document.Notice, document.EncodingWarning }.OfType<Words>()];
+        UnsavedText? left = file ? document.LeftUnsaved : null;
+        Words[] said = [.. new[] { document.IsReadOnly && file ? document.Origin : null, conflicted ? EditorWords.Conflicted : null,
+            left is null ? null : EditorWords.UnsavedHere(Moments.Words(left.Time, MomentParts.InSentence)), document.Notice, document.EncodingWarning }.OfType<Words>()];
         banner.Say(said.Length > 0 ? said.Skip(1).Aggregate(said[0], EditorWords.BannerApart) : null);
         bannerLink.IsVisible = document.Notice is not null && document.NoticeAction is not null;
         ShownWords.Set(bannerLink, ContentControl.ContentProperty, document.NoticeAction?.Text);
         mergeLink.IsVisible = conflicted;
+        // Over a file changed since, here or by another program, the text would take away what came after it.
+        putBackLink.IsVisible = left is { AsTyped: true } && document is { IsModified: false, IsReadOnly: false };
+        compareLink.IsVisible = hideLink.IsVisible = left is not null;
     }
 
     /// <summary>What the banner over the file shown says, null while it shows none.</summary>
@@ -973,7 +1002,11 @@ public sealed class EditorGroup : DockPanel
             case nameof(OpenDocument.Highlighter):
                 Editor.Highlighter = document.Highlighter;
                 break;
-            case nameof(OpenDocument.Notice) or nameof(OpenDocument.NoticeAction) or nameof(OpenDocument.EncodingWarning) or nameof(OpenDocument.InConflict):
+            case nameof(OpenDocument.Notice) or nameof(OpenDocument.NoticeAction) or nameof(OpenDocument.EncodingWarning) or nameof(OpenDocument.InConflict)
+                or nameof(OpenDocument.LeftUnsaved):
+                ShowBanner(document);
+                break;
+            case nameof(OpenDocument.IsModified) when document.LeftUnsaved is not null:
                 ShowBanner(document);
                 break;
             case nameof(OpenDocument.IsReadOnly):

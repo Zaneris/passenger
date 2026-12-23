@@ -1243,8 +1243,8 @@
         <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
       <trans-unit id="KeepLocalHistoryNote">
-        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ogni versione dei file della cartella aperta quando viene salvata, modificata da un altro programma, eliminata o spostata, con le etichette, per 5 giorni di attività, mostrata in {menu}. Disattivata, la cronologia locale non conserva nulla di nuovo, e ciò che ha conservato resta lì da leggere e ripristinare.</target>
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Text not saved yet is kept too, in case Passenger or the system ends first. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni versione dei file della cartella aperta quando viene salvata, modificata da un altro programma, eliminata o spostata, con le etichette, per 5 giorni di attività, mostrata in {menu}. Viene conservato anche il testo non ancora salvato, nel caso in cui Passenger o il sistema terminino prima. Disattivata, la cronologia locale non conserva nulla di nuovo, e ciò che ha conservato resta lì da leggere e ripristinare.</target>
         <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNever">

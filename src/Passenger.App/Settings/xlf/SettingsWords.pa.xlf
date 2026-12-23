@@ -1243,8 +1243,8 @@
         <note>Settings row label: KeepLocalHistory, whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
       <trans-unit id="KeepLocalHistoryNote">
-        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਦੀਆਂ ਫਾਈਲਾਂ ਦਾ ਹਰ ਸੰਸਕਰਣ, ਜਦੋਂ ਉਹ ਸੇਵ ਹੁੰਦਾ ਹੈ, ਕਿਸੇ ਹੋਰ ਪ੍ਰੋਗਰਾਮ ਨਾਲ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ, ਮਿਟਾਇਆ ਜਾਂ ਮੂਵ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਲੇਬਲਾਂ ਸਮੇਤ, 5 ਦਿਨਾਂ ਦੀ ਗਤੀਵਿਧੀ ਤੱਕ, {menu} ਵਿੱਚ ਦਿਖਾਇਆ ਜਾਂਦਾ ਹੈ। ਬੰਦ ਹੋਣ ’ਤੇ ਸਥਾਨਕ ਇਤਿਹਾਸ ਕੁਝ ਨਵਾਂ ਨਹੀਂ ਰੱਖਦਾ, ਅਤੇ ਜੋ ਉਸਨੇ ਰੱਖਿਆ ਹੈ ਉਹ ਪੜ੍ਹਨ ਅਤੇ ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਬਣਿਆ ਰਹਿੰਦਾ ਹੈ।</target>
+        <source>Each version of the open folder's files as it is saved, changed by another program, deleted or moved, with labels, for 5 days of activity, shown in {menu}. Text not saved yet is kept too, in case Passenger or the system ends first. Off, Local History keeps nothing new, and what it kept is still there to read and put back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਦੀਆਂ ਫਾਈਲਾਂ ਦਾ ਹਰ ਸੰਸਕਰਣ, ਜਦੋਂ ਉਹ ਸੇਵ ਹੁੰਦਾ ਹੈ, ਕਿਸੇ ਹੋਰ ਪ੍ਰੋਗਰਾਮ ਨਾਲ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ, ਮਿਟਾਇਆ ਜਾਂ ਮੂਵ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਲੇਬਲਾਂ ਸਮੇਤ, 5 ਦਿਨਾਂ ਦੀ ਗਤੀਵਿਧੀ ਤੱਕ, {menu} ਵਿੱਚ ਦਿਖਾਇਆ ਜਾਂਦਾ ਹੈ। ਅਜੇ ਤੱਕ ਨਾ ਸੰਭਾਲਿਆ ਟੈਕਸਟ ਵੀ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਜੋ Passenger ਜਾਂ ਸਿਸਟਮ ਦੇ ਪਹਿਲਾਂ ਬੰਦ ਹੋਣ ’ਤੇ ਉਹ ਨਾ ਗੁਆਚੇ। ਬੰਦ ਹੋਣ ’ਤੇ ਸਥਾਨਕ ਇਤਿਹਾਸ ਕੁਝ ਨਵਾਂ ਨਹੀਂ ਰੱਖਦਾ, ਅਤੇ ਜੋ ਉਸਨੇ ਰੱਖਿਆ ਹੈ ਉਹ ਪੜ੍ਹਨ ਅਤੇ ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਬਣਿਆ ਰਹਿੰਦਾ ਹੈ।</target>
         <note>Settings row note: KeepLocalHistory. {menu} is the File menu's Local History submenu, as the menu names it.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNever">
