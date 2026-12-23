@@ -2031,6 +2031,25 @@ public static class Ui
         task.GetAwaiter().GetResult();
     }
 
+    /// <summary>Another program writes a file of the window's folder: done once the folder's watcher has heard of it and all that
+    /// began has landed.</summary>
+    public static void WrittenElsewhere(Passenger.App.MainWindow window, string path, string text)
+    {
+        bool heard = false;
+        void Heard(object? sender, Passenger.App.Workspace.FolderChanges changes) => heard |= changes.Paths.Contains(path);
+        window.FolderWatcher!.Changed += Heard;
+        try
+        {
+            File.WriteAllText(path, text);
+            WaitFor(() => heard, $"the folder's watcher to hear of {Path.GetFileName(path)} written elsewhere");
+            Settle();
+        }
+        finally
+        {
+            window.FolderWatcher!.Changed -= Heard;
+        }
+    }
+
     /// <summary>The system takes a window's activation away, as the person going to another window or program does: headless
     /// windows are otherwise all active at once.</summary>
     public static void Leave(Window window)

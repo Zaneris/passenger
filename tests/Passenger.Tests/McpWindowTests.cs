@@ -997,13 +997,15 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>A file the person saves while an agent's Replace in Files writes its closed files is their own change in Local
-    /// History, where it was filed under the agent's replace, whose change set keeps only the replace's own writes.</summary>
+    /// History, where it was filed under the agent's replace, whose change set keeps only the replace's own writes; and the
+    /// agent's next look lists what another program wrote a moment before it, one write right after another.</summary>
     private void A_save_the_person_makes_while_an_agents_replace_writes_is_their_own_change_in_local_history()
     {
         string root = PathNames.Canonical(TestFolders.Create("mcp-replace-history-"));
         DeleteAtEnd(root);
         string notes = TestFolders.Write(root, "Notes.txt", "a tally of things\n");
         string shop = TestFolders.Write(root, "Shop.cs", "class Shop\n{\n}\n");
+        string log = TestFolders.Write(root, "Log.txt", "one\n");
         MainWindow window = AgentsWindow(root, languageServer: false);
         window.OpenFile(shop);
         Ui.Settle();
@@ -1032,6 +1034,14 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
             JsonElement replaced = Await(Waiting.Apart(() => Call(client, McpTools.LocalHistory, new() { ["path"] = "Notes.txt" })), "Notes.txt's history").GetProperty("rows")[0];
             Assert.Equal(global::Passenger.App.Workspace.FilesReplaced.Title(new global::Passenger.Text.SearchQuery("tally", WholeWords: true), "count").English,
                 replaced.GetProperty("title").GetString());
+
+            // The first write only shows the history what the file holds; the last is one it puts off reading.
+            foreach (string text in (string[])["two\n", "three\n", "four\n"])
+            {
+                Ui.WrittenElsewhere(window, log, text);
+            }
+            int written = Await(Waiting.Apart(() => Call(client, McpTools.LocalHistory, new() { ["path"] = "Log.txt" })), "Log.txt's history").GetProperty("rows").GetArrayLength();
+            Assert.True(written == 2, $"An agent is told of {written} of the two changes another program made to a file since the history first saw it");
         }
         finally
         {

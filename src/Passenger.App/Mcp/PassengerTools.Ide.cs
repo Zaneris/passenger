@@ -501,7 +501,7 @@ public sealed partial class PassengerTools
             throw new ArgumentException("from reads on a file's text before a change set: give set too", nameof(from));
         }
         (History.LocalHistory history, string full) = HistoryOf(path);
-        history.LookAgain();
+        IdeErrors.Observe(history.LookAgainAsync());
         // Looked at every 50 ms: Local History's queue, drained off the UI thread, raises nothing as it empties.
         await Until(() => !history.IsRecording, HistoryLimit, cancel);
         (IReadOnlyList<HistoryEvent> events, IReadOnlyDictionary<string, string?> known) = history.Snapshot();
@@ -578,6 +578,7 @@ public sealed partial class PassengerTools
         OnUi(cancel, async () =>
     {
         (History.LocalHistory history, string full) = HistoryOf(path);
+        IdeErrors.Observe(history.LookAgainAsync());
         // Looked at every 50 ms: Local History's queue, drained off the UI thread, raises nothing as it empties.
         await Until(() => !history.IsRecording, HistoryLimit, cancel);
         if (await window.RevertLocalHistoryAsync(full, set) is { } problem)

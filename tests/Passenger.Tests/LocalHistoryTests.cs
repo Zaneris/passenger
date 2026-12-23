@@ -156,6 +156,7 @@ public sealed class LocalHistoryTests : IDisposable
             scope.Step("a folders history lists its files versions and brings back a file deleted in the explorer", t => t.A_folders_history_lists_its_files_versions_and_brings_back_a_file_deleted_in_the_explorer(scope));
             scope.Step("a folders revert of two closed files writes neither on the windows thread and one undo takes both back", t => t.A_folders_revert_of_two_closed_files_writes_neither_on_the_windows_thread_and_one_undo_takes_both_back(scope));
             scope.Step("a folders revert to before a file was made moves it to the Trash and one undo brings it back", t => t.A_folders_revert_to_before_a_file_was_made_moves_it_to_the_Trash_and_one_undo_brings_it_back(scope));
+            scope.Step("each change another program makes to a file within moments is in the history as it is shown", t => t.Each_change_another_program_makes_to_a_file_within_moments_is_in_the_history_as_it_is_shown(scope));
             scope.Step("a files history follows it through a rename in the solution view", t => t.A_files_history_follows_it_through_a_rename_in_the_solution_view(scope));
         }
         Flow.StepApart<LocalHistoryTests>("what the history writes in a state folder inside the open folder is heard and starts no more writes", t => t.What_the_history_writes_in_a_state_folder_inside_the_open_folder_is_heard_and_starts_no_more_writes());
@@ -597,6 +598,36 @@ public sealed class LocalHistoryTests : IDisposable
         IReadOnlyList<HistoryRow> rows = HistoryRows.OfFolder(history.Snapshot().Events, folder);
         Assert.True(!rows.Any(r => r.Files.Any(f => PathNames.Within(f, Path.GetDirectoryName(project)!))),
             $"The folder Windows names as a file in it is first read is kept as changed by another program: {string.Join("; ", rows.Select(r => $"{r.Title.English} [{string.Join(", ", r.Files.Select(Path.GetFileName))}]"))}");
+    }
+
+    /// <summary>Another program writes a closed file again and again within moments: the first write, of a file the history had
+    /// not seen, tells it only what the file holds, so the second is kept as it comes, and one put off, since one was just
+    /// kept, is read once someone looks: at the folder's history, and at its recent changes.</summary>
+    private void Each_change_another_program_makes_to_a_file_within_moments_is_in_the_history_as_it_is_shown(SharedScope scope)
+    {
+        string shop = Write("Shop.cs", Original);
+        string notes = Write("Notes.txt", "First\n");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
+        LocalHistory history = window.LocalHistory!;
+        Ui.WrittenElsewhere(window, notes, "Second\n");
+        Assert.True(history.Snapshot().Known.ContainsKey(notes), "The history did not take in the file as another program first wrote it");
+        Ui.WrittenElsewhere(window, notes, "Third\n");
+        Assert.True(HistoryRows.OfFile(history.Snapshot().Events, history.Snapshot().Known, notes).Count == 1,
+            "The first change made elsewhere to a file just seen was put off, so a write after it would lose it");
+        Ui.WrittenElsewhere(window, notes, "Fourth\n");
+        // The newest row is another file's: a tab opens that row's file for its diff, which takes in what it holds.
+        Ui.WrittenElsewhere(window, shop, Saved1);
+        HistoryTab all = window.ShowLocalHistory(folder)!;
+        Ui.Settle();
+        Assert.True(all.Rows.Count == 3 && all.Rows.All(r => r.Title.English == LocalHistory.ExternalChange),
+            $"The folder's history lists {all.Rows.Count} of the three changes made elsewhere since its files were first seen: {string.Join("; ", all.Rows.Select(r => r.Title.English))}");
+
+        Ui.WrittenElsewhere(window, notes, "Fifth\n");
+        Assert.True(window.Perform(AppActions.RecentChanges), $"Recent Changes did not run: {window.Status}");
+        Ui.WaitFor(() => window.Popup is ChoicePopup, "the recent changes");
+        int listed = ((ChoicePopup)window.Popup!).Rows.Count;
+        Assert.True(listed == 4, $"The recent changes list {listed} of the four changes made elsewhere");
+        Ui.Press(window, "ESCAPE");
     }
 
     /// <summary>A tree another program brings into the open folder at once (a library copied in, an SDK unpacked) is a bulk

@@ -84,7 +84,7 @@ public partial class MainWindow
         });
         Editors.Opened += (_, document) => LookAt(document);
         // What an agent's Passenger on the same state kept while the person was away is listed as they come back.
-        Activated += (_, _) => session.LocalHistory?.LookAgain();
+        Activated += (_, _) => IdeErrors.Observe(session.LocalHistory?.LookAgainAsync() ?? Task.CompletedTask);
         // A refactoring's activity; another action since (a quick fix) is not the refactoring.
         actions.Running += (_, running) => refactoring = running.Action.Menus.Any(m => m.Path == "Refactor") ? running.Action.Title.Shown.TrimEnd('…') : null;
         // What a refactoring writes to files not open is one change set under its name; a quick fix's is not named.
@@ -148,10 +148,15 @@ public partial class MainWindow
             return null;
         }
         bool isFolder = Directory.Exists(full);
+        // The tab lists what this takes in as it is kept.
+        IdeErrors.Observe(history.LookAgainAsync());
         ShowToolWindow(ToolWindowIds.LocalHistory);
         return LocalHistoryWindow.Show(full, Path.GetFileName(Path.TrimEndingDirectorySeparator(full)),
             () => new HistoryTab(history, new HistoryHost(Editors, RevertAsync, Diffs), full, isFolder));
     }
+
+    /// <summary>The longest Recent Changes waits for the changes made elsewhere it has yet to read.</summary>
+    private static readonly TimeSpan LooksWithin = TimeSpan.FromSeconds(3);
 
     /// <summary>Recent Changes: the folder's change sets, newest first; the one chosen opens in the project's
     /// history.</summary>
@@ -167,6 +172,8 @@ public partial class MainWindow
         {
             return null;
         }
+        // Another Passenger may hold the history for longer: the list then has what was kept before.
+        await Task.WhenAny(history.LookAgainAsync(), Task.Delay(Waits.Of(LooksWithin)));
         IReadOnlyList<HistoryEvent> events = history.Snapshot().Events;
         IReadOnlyList<HistoryRow> rows = await BackgroundWork.Run(() => HistoryRows.OfFolder(events, open));
         ChoicePopup popup = new(History.HistoryWords.RecentChanges, History.HistoryWords.SearchByName,

@@ -538,9 +538,37 @@ public sealed class LocalHistory
         Enqueue(() => Append([new HistoryEvent(set, time, HistoryKind.Label, null, null, null, null, name, system)]));
     }
 
-    /// <summary>Takes in, on the queue, what another Passenger keeping the history in the same state (an agent's, over --mcp)
-    /// has kept since the log was last read: as a window comes in front, or before an agent reads the history.</summary>
-    public void LookAgain() => Enqueue(CatchUp);
+    /// <summary>Someone looks at the history (a window comes in front, a file's history or Recent Changes is shown, an agent
+    /// reads it): the files changed elsewhere that wait for their turn (<see cref="ReadAgainAfter"/>) are read now, as they
+    /// stand, and what another Passenger keeping the history in the same state (an agent's, over --mcp) has kept since the
+    /// log was last read is taken in. Done once both are, on the queue.</summary>
+    public Task LookAgainAsync()
+    {
+        List<string> turn;
+        lock (gate)
+        {
+            turn = [.. waitingTurn];
+            waitingTurn.Clear();
+            foreach (string file in turn)
+            {
+                readForElsewhere.Remove(file);
+            }
+        }
+        Noticed(turn, []);
+        TaskCompletionSource taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Enqueue(() =>
+        {
+            try
+            {
+                CatchUp();
+            }
+            finally
+            {
+                taken.SetResult();
+            }
+        });
+        return taken.Task;
+    }
 
     /// <summary>Whether what has happened is still being recorded: an agent's look at the history waits for its own saves.</summary>
     public bool IsRecording
@@ -1120,7 +1148,8 @@ public sealed class LocalHistory
             Store(bytes);
             bool late = until is { } limit && FileStamp.WrittenAt(path) > limit;
             (long Set, DateTimeOffset Time, string Name) named = late ? (laterSet ??= NewSet(), Keeping.Clock(), ExternalChange) : (set, time, name);
-            if (named.Name == ExternalChange)
+            // A file first seen tells only what it holds: its first change is read as it comes.
+            if (named.Name == ExternalChange && (isKnown || isNew))
             {
                 lock (gate)
                 {
