@@ -54,6 +54,8 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("a folder whose passenger is a file and a window on a state apart keep the documents in the state folder", t => t.A_folder_whose_passenger_is_a_file_and_a_window_on_a_state_apart_keep_the_documents_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a worktree made from the window has its own passenger folder with what configures the work carried over and no editors", t => t.A_worktree_made_from_the_window_has_its_own_passenger_folder_with_what_configures_the_work_carried_over_and_no_editors());
         Flow.StepApart<PassengerFolderTests>("every setting is one a repository may set or the persons alone with why", t => t.Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why());
+        Flow.StepApart<PassengerFolderTests>("a worktrees Passenger nobody sees keeps and sends only what the person lets theirs",
+            t => t.A_worktrees_Passenger_nobody_sees_keeps_and_sends_only_what_the_person_lets_theirs());
         Flow.StepApart<PassengerFolderTests>("a team file git does not track moves in as the folder opens and one it tracks only by the persons move", t => t.A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move());
         Flow.StepApart<PassengerFolderTests>("a repositorys settings say over the persons where it may set them and settings shows and changes them under this repository", t => t.A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository());
     }
@@ -94,6 +96,28 @@ public sealed class PassengerFolderTests : IDisposable
         Assert.True(unclassified.Length == 0,
             $"These settings are neither ones a repository may set nor the person's alone, or are both, so a repository's .passenger/settings.json takes them unjudged: {string.Join(", ", unclassified)}");
         Assert.True(AppSettings.ByRepository.Concat(AppSettings.NotByRepository.Keys).All(settings.Contains), "A setting classified for repositories is no setting");
+    }
+
+    /// <summary>The settings a Passenger answering beside a person opens on are the defaults but for those declared to say what
+    /// it keeps or sends, which are the person's; each setting that reaches out of Passenger is declared so, or names or
+    /// chooses a program of the web tools'.</summary>
+    private void A_worktrees_Passenger_nobody_sees_keeps_and_sends_only_what_the_person_lets_theirs()
+    {
+        AppSettings persons = new()
+        {
+            KeepLocalHistory = false, KeepRecentSolutions = false, SymbolServers = false, DownloadJsonSchemas = false, DockerHubTags = false, CheckForUpdates = false,
+            ShowInDiscord = false, OfferAgents = false, DownloadStylesheets = true, Theme = ThemeChoice.Dark, ReformatOnSave = true,
+        };
+        AppSettings agents = AppSettings.Reaching(persons);
+        Assert.False(agents.KeepLocalHistory, "An agent's worktree Passenger keeps the Local History the person turned off");
+        string[] others = [.. AppSettings.KeepingOrSending.Where(p => !Equals(p.GetValue(agents), p.GetValue(persons))).Select(p => p.Name)];
+        Assert.True(others.Length == 0, $"An agent's worktree Passenger keeps or sends as the person did not choose: {string.Join(", ", others)}");
+        Assert.True(agents is { Theme: ThemeChoice.System, ReformatOnSave: false, SymbolServers: false, ShowInDiscord: false, DownloadStylesheets: true },
+            $"The worktree Passenger opened on {agents}, where only what is kept or sent is the person's");
+        string[] unjudged = [.. AppSettings.NotByRepository.Where(s => s.Value == PersonsOwn.Reach).Select(s => s.Key)
+            .Except(AppSettings.KeepingOrSending.Select(p => p.Name)).Except(AppSettings.NamingPrograms)
+            .Except([nameof(AppSettings.WebRuntime), nameof(AppSettings.Eslint), nameof(AppSettings.Prettier)])];
+        Assert.True(unjudged.Length == 0, $"These settings reach out of Passenger, yet a worktree Passenger takes their defaults over the person's: {string.Join(", ", unjudged)}");
     }
 
     private void A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository()

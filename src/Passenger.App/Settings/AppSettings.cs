@@ -54,6 +54,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>The theme sources the person added, each as <see cref="ThemeSource"/> keeps it, beside Passenger's themes
     /// repository, which every Passenger lists.</summary>
+    [KeepsOrSends]
     public IReadOnlyList<string> ThemeSources { get; init; } = [];
 
     /// <summary>"Merge main menu with window title", which Linux alone offers: the toolbar is the window's title bar
@@ -327,10 +328,12 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Whether a library with no symbols of its own has its PDB fetched from <see cref="SymbolServerAddresses"/>,
     /// its Source Link then giving its own source: a debugged library's before it is decompiled, a theme's for its XAML. On
     /// at first; each debugging session starts with it.</summary>
+    [KeepsOrSends]
     public bool SymbolServers { get; init; } = true;
 
     /// <summary>The symbol servers asked in turn while <see cref="SymbolServers"/> is on, by their addresses, apart by ';':
     /// Microsoft's, for .NET's own, and NuGet.org's at first.</summary>
+    [KeepsOrSends]
     public string SymbolServerAddresses { get; init; } = "https://msdl.microsoft.com/download/symbols; https://symbols.nuget.org/download/symbols";
 
     /// <summary>The symbol servers every request for a library's symbols asks, in turn: none while the person has them off,
@@ -385,6 +388,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>Whether Passenger keeps the folders, solutions and projects opened lately, which the Welcome screen, File,
     /// Recent Solutions and the system's own lists show and a start reopens; off, the list is cleared and nothing new is kept.</summary>
+    [KeepsOrSends]
     public bool KeepRecentSolutions { get; init; } = true;
 
     /// <summary>"Open project in": where a solution or folder opened from a window that has one goes, a window of its
@@ -398,6 +402,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Check IDE updates: the person's window asks GitHub for Passenger's latest release as it starts and once
     /// a day, and an installed Passenger downloads a newer one to install as it restarts. Off, nothing is asked unless
     /// Help, Check for Updates is chosen, and nothing is downloaded at all.</summary>
+    [KeepsOrSends]
     public bool CheckForUpdates { get; init; } = true;
 
     /// <summary>How much of a Run, Build or Debug console's text is kept, in KB, the oldest lines dropped past
@@ -534,11 +539,13 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>Remote JSON Schemas, "Allow downloading JSON Schemas from remote sources": a JSON file's own
     /// <c>$schema</c> on the web is downloaded to check and complete it. Those Passenger carries never are.</summary>
+    [KeepsOrSends]
     public bool DownloadJsonSchemas { get; init; } = true;
 
     /// <summary>Remote Stylesheets, "Allow downloading the stylesheets a page links from the web": a stylesheet a page links
     /// by its address on the web (a CDN's) is downloaded to complete, describe and check its classes. Off until the person
     /// allows it, so a page's links are never fetched unasked.</summary>
+    [KeepsOrSends]
     public bool DownloadStylesheets { get; init; }
 
     /// <summary>"Container engine": the CLI the Containers window, container runs and checks reach the engine through
@@ -547,12 +554,14 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>"Complete image tags from Docker Hub": the Dockerfile server asks Docker Hub for an image's tags, naming the
     /// image, as <c>FROM image:</c> is completed. Off, it asks Docker Hub nothing and offers no tags.</summary>
+    [KeepsOrSends]
     public bool DockerHubTags { get; init; } = true;
 
     /// <summary>"Check Dockerfiles with BuildKit": as a Dockerfile opens and is saved, the engine's BuildKit runs its
     /// build checks on it with its own Dockerfile frontend (never a <c># syntax=</c> line's), reading each base image's
     /// metadata from its registry. Off, none runs (a compose file's hints and errors stay). On unless
     /// <c>PASSENGER_BUILDKIT_CHECKS</c> is off (<see cref="Containers.BuildKitChecks"/>).</summary>
+    [KeepsOrSends]
     public bool BuildKitChecks { get; init; } = Containers.BuildKitChecks.ByDefault;
 
     /// <summary>Enable MCP Server: agents reaching the window through its socket (<c>passenger --mcp-attach</c>) are
@@ -568,22 +577,27 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Offer to connect installed agents: Passenger looks for the agents installed on this computer, by their
     /// commands and their own settings files alone, and offers once to connect those that are not (<see
     /// cref="Agents.AgentConnector"/>). Off, it reads none of them, and Settings' Agents page lists none.</summary>
+    [KeepsOrSends]
     public bool OfferAgents { get; init; } = true;
 
     /// <summary>Show activity in Discord: the Discord app on this computer shows "Playing Passenger" with Passenger's
     /// icon and what <see cref="DiscordShows"/> names to whoever can see the person's activity. On at first, naming
     /// nothing of the work; off, Discord is told nothing at all.</summary>
+    [KeepsOrSends]
     public bool ShowInDiscord { get; init; } = true;
 
     /// <summary>What the activity names beyond Passenger: nothing at first (Passenger's own words and how long the solution
     /// has been open); the solution, or the solution and the file, only as the person chooses.</summary>
+    [KeepsOrSends]
     public DiscordShown DiscordShows { get; init; } = DiscordShown.PassengerOnly;
 
     /// <summary>Whether the activity names only Passenger once no key, click or scroll has come for <see
     /// cref="DiscordIdleMinutes"/>.</summary>
+    [KeepsOrSends]
     public bool DiscordIdle { get; init; } = true;
 
     /// <summary>How long without a key, click or scroll counts as idle: 5 minutes at first, up to a day.</summary>
+    [KeepsOrSends]
     public int DiscordIdleMinutes { get; init; } = 5;
 
     /// <summary>A client's verbose protocol trace: every message to and from the C# language servers, the debugger and
@@ -613,6 +627,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>Whether Local History keeps each version of the open folder's files saved, changed elsewhere, deleted or
     /// moved; off, it keeps nothing new, and what it kept stays to read and put back.</summary>
+    [KeepsOrSends]
     public bool KeepLocalHistory { get; init; } = true;
 
     /// <summary>Highlight Words in a change bar's popup: the words that changed marked in what the lines were and in
@@ -811,18 +826,21 @@ public sealed record AppSettings : IStateDocument<AppSettings>
             _ => Refusals.PersonsEverywhere,
         });
 
-    /// <summary>The settings of a Passenger nobody sees that answers an agent beside a person: the defaults, but reaching the
-    /// network only where <paramref name="persons"/> let theirs.</summary>
-    public static AppSettings Reaching(AppSettings persons) => new()
+    /// <summary>The settings declared as saying what Passenger keeps or sends (<see cref="KeepsOrSendsAttribute"/>).</summary>
+    public static IReadOnlyList<System.Reflection.PropertyInfo> KeepingOrSending { get; } =
+        [.. typeof(AppSettings).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Where(p => p.IsDefined(typeof(KeepsOrSendsAttribute), inherit: false))];
+
+    /// <summary>The settings of a Passenger nobody sees that answers an agent beside a person: the defaults, but keeping and
+    /// sending only what <paramref name="persons"/> let theirs (<see cref="KeepingOrSending"/>).</summary>
+    public static AppSettings Reaching(AppSettings persons)
     {
-        SymbolServers = persons.SymbolServers,
-        SymbolServerAddresses = persons.SymbolServerAddresses,
-        DownloadJsonSchemas = persons.DownloadJsonSchemas,
-        DownloadStylesheets = persons.DownloadStylesheets,
-        DockerHubTags = persons.DockerHubTags,
-        BuildKitChecks = persons.BuildKitChecks,
-        CheckForUpdates = persons.CheckForUpdates,
-    };
+        AppSettings reaching = new();
+        foreach (System.Reflection.PropertyInfo setting in KeepingOrSending)
+        {
+            setting.SetValue(reaching, setting.GetValue(persons));
+        }
+        return reaching;
+    }
 
     /// <summary>The name <see cref="Browser"/> was kept under while it named the browser of debugging alone.</summary>
     private const string FormerBrowser = "debugBrowser";
@@ -1083,6 +1101,12 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         return name.Length == 0;
     }
 }
+
+/// <summary>Declares that a setting says whether, or what, Passenger keeps of the person's work, sends, fetches or reads of
+/// other programs: a Passenger nobody sees that answers beside a person takes theirs, never its default
+/// (<see cref="AppSettings.Reaching"/>).</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class KeepsOrSendsAttribute : Attribute;
 
 /// <summary>Why a setting is the person's alone, never a repository's (<see cref="AppSettings.NotByRepository"/>).</summary>
 public enum PersonsOwn
