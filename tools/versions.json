@@ -545,15 +545,6 @@
       }
     },
     {
-      "pin": "nuget:Microsoft.CodeAnalysis.CSharp.Workspaces",
-      "why": "the unit tests' workspaces, at Microsoft.CodeAnalysis.CSharp's version, held with it",
-      "reasoned": "2026-12-15",
-      "while": {
-        "pin": "dotnet:sdk",
-        "newest": "11.0.101"
-      }
-    },
-    {
       "pin": "npm:typescript [src/Passenger.Lsp/WebServers/package.json]",
       "why": "TypeScript 7 is its native port, with no tsserver for typescript-language-server to run",
       "reasoned": "2026-12-12",
