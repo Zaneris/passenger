@@ -584,7 +584,6 @@ public partial class MainWindow
         {
             return;
         }
-        AskHotReload();
         IdeErrors.Observe(RunAsync());
     }
 
@@ -642,7 +641,6 @@ public partial class MainWindow
         {
             return;
         }
-        AskHotReload();
         IdeErrors.Observe(record is bool on ? session.Debug.StartingAsync(on, Debug) : Debug());
 
         async Task<Words?> Debug()

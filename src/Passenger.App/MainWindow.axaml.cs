@@ -1036,6 +1036,11 @@ public partial class MainWindow : IdeWindow
         assist.RenameSettingsChanged += (_, _) => state?.Refactorings.Set(assist.RenameSettings);
         keepsWorkspace = true;
         RestoreWorkspace();
+        if (session.Folder is not null)
+        {
+            // Its answers were read as those of a window keeping none.
+            IdeErrors.Observe(FollowRepositoryAsync(session));
+        }
         FollowRecentKept();
     }
 

@@ -339,6 +339,11 @@ public partial class MainWindow
         });
         buildRun.RunningChanged += (_, _) => WhileBound(next, () =>
         {
+            if (!next.RunProgram.IsRunning)
+            {
+                // It asked about the program that ran.
+                questions?.Leave(Passenger.App.Settings.Declared.RunWithHotReload);
+            }
             ShowStop();
             ShowHotReloadButtons();
         });

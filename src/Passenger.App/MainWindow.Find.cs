@@ -69,6 +69,7 @@ public partial class MainWindow
         // A file moved, here or with a folder another program moved, is where its usages are from then on.
         Editors.Moved += (_, move) => find?.Move(move.From, move.To);
         Editors.Followed += (_, move) => find?.Move(move.From, move.To);
+        assist.ReformattedWhole += (_, document) => AskReformatOnSave(document);
         assist.UsagesFound += (_, found) => IdeErrors.Observe(ShowUsagesAsync(found));
         actions!.Running += (_, running) =>
         {

@@ -2662,70 +2662,30 @@
         <target state="translated">browser webbrowser öffnen seite adresse starten web app debuggen debugger</target>
         <note>Settings' search: the words that find the row “Browser”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="TurnOn">
-        <source>Turn On</source>
-        <target state="translated">Einschalten</target>
-        <note>A first-time question's answer that turns what it asks about on (Test Continuously?, Tidy C# Files as You Save?).</note>
-      </trans-unit>
       <trans-unit id="NotNow">
         <source>Not Now</source>
         <target state="translated">Nicht jetzt</target>
         <note>A first-time question's answer that leaves what it asks about off for now.</note>
       </trans-unit>
-      <trans-unit id="ContinuousTestingTitle">
-        <source>Test Continuously?</source>
-        <target state="translated">Kontinuierlich testen?</target>
-        <note>The first-time question asked as tests first run in a repository: its title.</note>
-      </trans-unit>
       <trans-unit id="ContinuousTestingAsked">
-        <source>Passenger can build this repository's tests in a folder of its own as you save, and run again only the tests that run what changed, each line showing whether its tests pass. It takes a little more memory than the tests take, and tests that write to a database, files or containers do so at each save. {place} changes it later.</source>
-        <target state="translated">Passenger kann die Tests dieses Repositorys beim Speichern in einem eigenen Ordner erstellen und nur die Tests erneut ausführen, die den geänderten Code durchlaufen. Jede Zeile zeigt dabei, ob ihre Tests bestehen. Das braucht etwas mehr Arbeitsspeicher als die Tests selbst, und Tests, die in eine Datenbank, in Dateien oder in Container schreiben, tun das bei jedem Speichern. Unter {place} kannst du dies später ändern.</target>
-        <note>The first-time question Test Continuously?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Unit Tests).</note>
-      </trans-unit>
-      <trans-unit id="SaveFormattingTitle">
-        <source>Tidy C# Files as You Save?</source>
-        <target state="translated">C#-Dateien beim Speichern aufräumen?</target>
-        <note>The first-time question asked at the first save of a C# file in a repository: its title.</note>
+        <source>Run the tests a change affects each time you save? Tests that write to a database, files or containers will do so at each save.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die von einer Änderung betroffenen Tests bei jedem Speichern ausführen? Tests, die in eine Datenbank, in Dateien oder in Container schreiben, tun das dann bei jedem Speichern.</target>
+        <note>A question Passenger asks once in a repository, in a banner over the results of the first tests run there; answered by Test Continuously or Not Now.</note>
       </trans-unit>
       <trans-unit id="SaveFormattingAsked">
-        <source>Passenger can tidy each C# file as you save it, before writing it, each change one step of Undo; autosave never does. What you choose applies in every folder, and {place} changes it later.</source>
-        <target state="translated">Passenger kann jede C#-Datei beim Speichern aufräumen, bevor sie geschrieben wird. Jede Änderung lässt sich in einem Schritt rückgängig machen; automatisches Speichern räumt nie auf. Deine Wahl gilt in jedem Ordner, und unter {place} kannst du sie später ändern.</target>
-        <note>The first-time question Tidy C# Files as You Save?: its words, {place} the Settings page that changes it (Settings | Editor | Saving).</note>
-      </trans-unit>
-      <trans-unit id="RunWithHotReloadTitle">
-        <source>Run with Hot Reload?</source>
-        <target state="translated">Mit Hot Reload ausführen?</target>
-        <note>The first-time question asked at the first Run or Debug in a repository of a program Hot Reload reaches: its title.</note>
+        <source>Reformat each C# file as you save it, in every folder?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Jede C#-Datei beim Speichern neu formatieren, in jedem Ordner?</target>
+        <note>A question Passenger asks once in a repository, in a banner over the editors, after a whole C# file was reformatted by hand; answered by Reformat on Save or Not Now.</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadAsked">
-        <source>Passenger can run your programs with Hot Reload: a save applies your changes to the program as it runs, without starting it again, and a change it cannot apply starts it again. Debugging applies them as it always does. It applies to Run in every folder, and {place} changes it later.</source>
-        <target state="translated">Passenger kann deine Programme mit Hot Reload ausführen: Beim Speichern werden deine Änderungen auf das laufende Programm angewendet, ohne es neu zu starten, und eine Änderung, die nicht angewendet werden kann, startet es neu. Beim Debuggen werden sie wie immer angewendet. Dies gilt für „Ausführen“ in jedem Ordner, und unter {place} kannst du es später ändern.</target>
-        <note>The first-time question Run with Hot Reload?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Hot Reload).</note>
+        <source>This program runs without Hot Reload, so what you saved is not in it yet. Run with Hot Reload from now on, in every folder?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dieses Programm läuft ohne Hot Reload, daher ist das Gespeicherte noch nicht darin. Ab jetzt mit Hot Reload ausführen, in jedem Ordner?</target>
+        <note>A question Passenger asks once in a repository, in a banner over a running program's console, as C# it runs is first saved; answered by Run Again with Hot Reload or Not Now.</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadYes">
-        <source>Run with Hot Reload</source>
-        <target state="translated">Mit Hot Reload ausführen</target>
-        <note>The first-time question Run with Hot Reload?: its answer that turns it on and runs.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningTitle">
-        <source>Sign Your Commits?</source>
-        <target state="translated">Deine Commits signieren?</target>
-        <note>The first-time question asked at the first commit git's configuration signs nothing of: its title.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningAsked">
-        <source>Git signs none of your commits, and a signature shows a commit is yours.</source>
-        <target state="translated">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt.</target>
-        <note>The first-time question Sign Your Commits?: its words where no key was found.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningYes">
-        <source>Set Up…</source>
-        <target state="translated">Einrichten…</target>
-        <note>The first-time question Sign Your Commits?: its answer that opens Commit Signing…</note>
-      </trans-unit>
-      <trans-unit id="GodotScriptEditorTitle">
-        <source>Make Passenger Godot's Script Editor?</source>
-        <target state="translated">Passenger zum Skripteditor von Godot machen?</target>
-        <note>The first-time question asked as the first Godot project opens: its title.</note>
+        <source>Run Again with Hot Reload</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mit Hot Reload erneut ausführen</target>
+        <note>The Yes of the question whether programs run with Hot Reload: a link in its banner, which turns it on and starts the program again.</note>
       </trans-unit>
       <trans-unit id="GodotScriptEditorAsked">
         <source>Godot's editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project.</source>
@@ -2737,30 +2697,10 @@
         <target state="translated">Einstellungen schreiben</target>
         <note>The first-time question Make Passenger Godot's Script Editor?: its answer that writes Godot's editor settings.</note>
       </trans-unit>
-      <trans-unit id="DecidedByEditorConfig">
-        <source>{label}: this file's .editorconfig sets {set}, which every save follows.</source>
-        <target state="translated">{label}: Die .editorconfig dieser Datei legt {set} fest, woran sich jedes Speichern hält.</target>
-        <note>A first-time question (Tidy C# Files as You Save?): under it, in place of a setting's box, why the setting is not its to choose; {label} the setting's row, {set} the .editorconfig line as key = value.</note>
-      </trans-unit>
       <trans-unit id="OpenFolderToChoose">
         <source>Open a folder to choose this for its repository</source>
         <target state="translated">Öffne einen Ordner, um dies für sein Repository festzulegen</target>
         <note>Settings: why a first-time question's row (Test continuously) is greyed while the window has no folder open.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningWhere">
-        <source>your global git config ({file}) or this repository's own (.git/config)</source>
-        <target state="translated">deiner globalen Git-Konfiguration ({file}) oder der dieses Repositorys (.git/config)</target>
-        <note>The first-time question Sign Your Commits?: where Set Up… may set signing, {file} the global git config's path.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningNoKey">
-        <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found no SSH or GPG key of yours: make one with ssh-keygen -t ed25519, then Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt. Passenger hat keinen SSH- oder GPG-Schlüssel von dir gefunden: Erstelle einen mit ssh-keygen -t ed25519; „Einrichten…“ signiert deine Commits dann damit und legt dies in {where} fest, wie du es dort wählst.</target>
-        <note>The first-time question Sign Your Commits?: its words where no key of the person's was found; {where} is CommitSigningWhere.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningKey">
-        <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found your {kind, select, ssh {SSH} other {GPG}} key {key}: Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt. Passenger hat deinen {kind, select, ssh {SSH-Schlüssel} other {GPG-Schlüssel}} {key} gefunden: „Einrichten…“ signiert deine Commits damit und legt dies in {where} fest, wie du es dort wählst.</target>
-        <note>The first-time question Sign Your Commits?: its words naming the key found, {kind} ssh or gpg, {key} the key as shown; {where} is CommitSigningWhere.</note>
       </trans-unit>
       <trans-unit id="SettingsTitle">
         <source>Settings</source>
@@ -4648,6 +4588,26 @@
         <source>columns</source>
         <target state="translated">Spalten</target>
         <note>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousTestingYes">
+        <source>Test Continuously</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kontinuierlich testen</target>
+        <note>The Yes of the question whether to run the tests a change affects at each save: a link in its banner.</note>
+      </trans-unit>
+      <trans-unit id="SaveFormattingYes">
+        <source>Reformat on Save</source>
+        <target state="translated" state-qualifier="leveraged-mt">Beim Speichern neu formatieren</target>
+        <note>The Yes of the question whether each save reformats C# files: a link in its banner.</note>
+      </trans-unit>
+      <trans-unit id="QuestionLeft">
+        <source>Nothing was changed; it stays in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts wurde geändert; zu finden bleibt es unter {place}</target>
+        <note>The status bar, after Not Now to a question Passenger asked by itself, or its closing: {place} is where it can be turned on whenever wanted (Settings | Editor | Saving, or an action in the menus). The question is not asked again.</note>
+      </trans-unit>
+      <trans-unit id="OpenPage">
+        <source>open {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} zu öffnen</target>
+        <note>What a click on the status bar's words does, worded after "Click to": opens the page of Settings {place} names.</note>
       </trans-unit>
     </body>
   </file>

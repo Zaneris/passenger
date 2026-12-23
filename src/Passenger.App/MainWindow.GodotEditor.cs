@@ -61,13 +61,8 @@ public partial class MainWindow
         {
             return;
         }
-        string listed = string.Join(Environment.NewLine, values.Select(v => $"{v.Key} = {GodotEditorSettings.Written(v.Value)}"));
-        Questions.Ask(Declared.GodotScriptEditor, this, new QuestionMoment
-        {
-            Asked = GodotWording.ScriptEditorOffered(found.Version ?? string.Empty, PathNames.Shown(written, null), actions?[AppActions.GodotScriptEditor]?.Title ?? Words.Verbatim(AppActions.GodotScriptEditor)),
-            Detail = Copyable(listed),
-            Yes = () => MakeGodotScriptEditorAsync(asked: true),
-        });
+        Questions.Ask(Declared.GodotScriptEditor, this, MiddleQuestion, GodotWording.ScriptEditorOffered(found.Version ?? string.Empty, PathNames.Shown(written, null)),
+            () => MakeGodotScriptEditorAsync(asked: true));
     }
 
     /// <summary>The open folder's Godot projects: those its projects build on Godot.NET.Sdk, those of GDScript alone, else the

@@ -283,6 +283,22 @@ public sealed class OutputView : DockPanel, IOwnKeys
         }
     }
 
+    private QuestionPlace? question;
+
+    /// <summary>Where a question about the console's program stands, over the console.</summary>
+    public QuestionPlace Question
+    {
+        get
+        {
+            if (question is null)
+            {
+                question = new QuestionPlace();
+                Children.Insert(Children.IndexOf(body), question.Banner);
+            }
+            return question;
+        }
+    }
+
     /// <summary>What the offer over the console says, null while it shows none.</summary>
     public string? Offered => offer?.Said;
 

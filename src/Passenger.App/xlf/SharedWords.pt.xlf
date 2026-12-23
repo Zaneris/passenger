@@ -199,6 +199,11 @@
         <target state="translated" state-qualifier="leveraged-mt">nível {level}, {position} de {size}</target>
         <note>A clause a screen reader hears after a tree row's words, where the system does not say its place (macOS): {level} how deep the row stands, 1 for a row nothing is over; {position} which it is of the rows under the same row, counted from 1; {size} how many those are, itself among them.</note>
       </trans-unit>
+      <trans-unit id="ShowInSettings">
+        <source>Show in Settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar nas Configurações</target>
+        <note>A link in the banner of a question Passenger asks: opens the page of Settings that has what it asks about.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

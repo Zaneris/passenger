@@ -460,14 +460,14 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Tree(window);
         Ui.WaitFor(() => Method(window, "Signs_a_negative") is not null, "the platform project's tests read from the code");
 
-        // The person's first run of tests in the folder's repository asks, without taking the keys, whether to test continuously.
+        // The person's first run of tests in the folder's repository asks, over its results once it has ended, whether to test continuously.
         Assert.True(window.Perform(AppActions.RunAllTests));
-        Ui.WaitFor(() => window.Questions.Showing(Declared.ContinuousTesting) is not null, "the question whether to test continuously at the first run of tests");
-        ConfirmDialog asked = window.Questions.Showing(Declared.ContinuousTesting)!;
-        Assert.False(asked.IsActive, "The question took the keys from what the person was doing");
-        Assert.DoesNotContain(asked.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
-        Ui.ClickButton(asked, "Turn On");
-        Assert.True(window.Questions.Answered(Declared.ContinuousTesting), "Turn On was not kept as the repository's answer");
+        Ui.PumpUntil(() => window.Tests.IsBusy, "the person's first run begun");
+        Assert.Null(window.Questions.Showing(Declared.ContinuousTesting));
+        Ui.WaitFor(() => window.Questions.Showing(Declared.ContinuousTesting) is not null, "the question whether to test continuously, after the first run of tests", TimeSpan.FromSeconds(300));
+        Assert.False(window.Tests.IsBusy, "The question came before the run had ended");
+        Ui.Click(window.Questions.Showing(Declared.ContinuousTesting)!.Yes);
+        Assert.True(window.Questions.Answered(Declared.ContinuousTesting), "Yes was not kept as the repository's answer");
         Ui.WaitFor(() => !window.Tests.IsBusy && window.Continuous is { Rounds: > 0, IsRunning: false }
             && (window.Continuous.Map.Tests.Count > 0 || window.Continuous.Said.Key == nameof(TestingWords.ContinuousCouldNotRun)),
             () => $"continuous testing's first round, after the person's run: {window.Continuous.Said}", TimeSpan.FromSeconds(300));

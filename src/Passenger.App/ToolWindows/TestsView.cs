@@ -215,8 +215,12 @@ public sealed class TestsView : DockPanel
         ShowSessions();
         Children.Add(leftBar);
         Children.Add(topBar);
+        Children.Add(Question.Banner);
         Children.Add(split);
     }
+
+    /// <summary>Where a question about the tests stands, over them and their results.</summary>
+    public QuestionPlace Question { get; } = new();
 
     /// <summary>The sessions' tabs as the model has them, the one shown chosen; drawn again only where the sessions changed,
     /// a session restored in another's place of its name among them.</summary>

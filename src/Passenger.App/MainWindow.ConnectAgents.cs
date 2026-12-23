@@ -1,4 +1,5 @@
 using Passenger.App.Agents;
+using Passenger.App.Settings;
 using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Text;
@@ -17,7 +18,7 @@ public partial class MainWindow
     /// <summary>The folder the agents were last looked for with, so a folder is looked at once a window.</summary>
     private string? agentsLookedFor;
 
-    /// <summary>The offer showing now, which is not made again while it shows.</summary>
+    /// <summary>The offer showing now; null with none.</summary>
     private AgentsFoundDialog? agentsOffered;
 
     /// <summary>The window's connecting of agents.</summary>
@@ -73,36 +74,42 @@ public partial class MainWindow
     /// <paramref name="anew"/> asks whatever it named.</summary>
     private async Task OfferAgentsAsync(string? folder, bool anew)
     {
-        AgentOffersState kept = await Store().AgentOffers.ValueAsync();
+        // A window keeping no state makes the offer alone (a screenshot's), keeping nothing of what it came to.
+        StateDocument<AgentOffersState>? state = keepsWorkspace ? Store().AgentOffers : null;
+        AgentOffersState kept = state is null ? new() : await state.ValueAsync();
         if (kept.Never && !anew)
         {
             return;
         }
         AgentOffer[] offers = [.. (await Connector.ReadAsync()).Where(offer => offer.Offered)];
-        if (Folder != folder || agentsOffered is not null || offers.Length == 0
+        if (Folder != folder || UnpromptedQuestion.IsInTheWay || offers.Length == 0
             || (!anew && (!settings.OfferAgents || offers.All(offer => kept.Offered.Contains(AgentOffersState.KeyOf(offer.State), StringComparer.Ordinal)))))
         {
             return;
         }
         AgentsFoundDialog asking = new(offers);
         agentsOffered = asking;
+        UnpromptedQuestion? shown = null;
         asking.Closed += (_, _) =>
         {
             agentsOffered = null;
-            StateDocument<AgentOffersState> state = Store().AgentOffers;
-            state.Set(state.Value with
+            if (asking.Answered == AgentsAnswer.Never)
             {
-                Offered = [.. state.Value.Offered.Union(offers.Select(offer => AgentOffersState.KeyOf(offer.State)), StringComparer.Ordinal)],
-                Never = state.Value.Never || asking.Answered == AgentsAnswer.Never,
-            });
+                state?.Set(state.Value with { Never = true });
+            }
+            if (asking.Answered is null && shown is { WasTaken: false })
+            {
+                SayWhereItStays(SettingsDialog.PlaceOf(SettingsDialog.AgentsPage), SettingsDialog.AgentsPage);
+            }
             if (asking.Answered == AgentsAnswer.Connect)
             {
                 IdeErrors.Observe(ConnectAgentsAsync(asking.Chosen));
             }
         };
-        // It comes as the person works, so the keys stay where they are and no key meant for the editor answers it.
-        asking.ShowActivated = false;
-        asking.Show(this);
+        shown = UnpromptedQuestion.Show(asking, this, () => state?.Set(state.Value with
+        {
+            Offered = [.. state.Value.Offered.Union(offers.Select(offer => AgentOffersState.KeyOf(offer.State)), StringComparer.Ordinal)],
+        }));
     }
 
     /// <summary>Connects each agent as its plan says, in turn, and says what it came to: those connected, or the first that

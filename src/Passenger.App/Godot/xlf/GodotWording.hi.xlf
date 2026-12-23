@@ -973,9 +973,9 @@
         <note>A kind of a Godot project's layers, as its Layer Names settings group them (2D Physics); said inside a layer's words (2D physics layer 3).</note>
       </trans-unit>
       <trans-unit id="ScriptEditorOffered">
-        <source>Godot {version}'s editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project. Write Settings writes these into {file}, keeping the rest; Godot's editor takes them as it next starts. {action} in the Tools menu does it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot {version} का एडिटर अपनी C# स्क्रिप्ट और अपनी दूसरी स्क्रिप्ट Passenger में, उनकी पंक्ति पर, उनके प्रोजेक्ट वाली विंडो में खोल सकता है। “सेटिंग्स लिखें” इन्हें {file} में लिखता है, बाकी को रखते हुए; Godot का एडिटर अगली बार शुरू होने पर इन्हें लेता है। टूल मेनू का {action} इसे बाद में करता है।</target>
-        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question asked once as a Godot project opens; {file} is Godot's editor settings file, {action} the action's title; Write Settings is the answer's words.</note>
+        <source>Open Godot {version}'s scripts in Passenger? Write Settings puts that into {file} and keeps the rest of it; Godot's editor takes it as it next starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} की स्क्रिप्ट Passenger में खोलें? “सेटिंग्स लिखें” इसे {file} में लिखता है और बाकी को रखता है; Godot का एडिटर अगली बार शुरू होने पर इसे लेता है।</target>
+        <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question asked once as a Godot project opens, in a banner; {file} is Godot's editor settings file; Write Settings is the answer's words.</note>
       </trans-unit>
       <trans-unit id="FindingEditorSettings">
         <source>Finding Godot and its editor settings</source>

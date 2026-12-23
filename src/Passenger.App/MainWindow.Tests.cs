@@ -189,7 +189,6 @@ public partial class MainWindow
             return;
         }
         ShowToolWindow(ToolWindowIds.Tests);
-        AskContinuousTesting();
         ProjectSession running = session;
         bool covering = coverageAsked;
         coverageAsked = false;
@@ -208,11 +207,17 @@ public partial class MainWindow
                 IdeErrors.Report(error);
                 problem = Testing.TestingWords.CouldNotRun(RefusedException.Of(error));
             }
-            if (session == running && !running.IsEnded && problem is not null)
+            if (session != running || running.IsEnded)
+            {
+                return;
+            }
+            if (problem is not null)
             {
                 Say(problem, StatusPlace.Window(Dock, ToolWindowIds.Tests));
                 Bottom.Tests.Tell(problem);
+                return;
             }
+            AskContinuousTesting();
             ShowMeasured(covering && problem is null, running);
         }
     }

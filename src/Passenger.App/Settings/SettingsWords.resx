@@ -2140,57 +2140,25 @@
     <value>browser browsers chrome edge firefox safari chromium brave open page url launch web app blazor webassembly wasm debug debugger</value>
     <comment>Settings' search: the words that find the row “Browser”, apart by spaces; add your language's own words for it.</comment>
   </data>
-  <data name="TurnOn" xml:space="preserve">
-    <value>Turn On</value>
-    <comment>A first-time question's answer that turns what it asks about on (Test Continuously?, Tidy C# Files as You Save?).</comment>
-  </data>
   <data name="NotNow" xml:space="preserve">
     <value>Not Now</value>
     <comment>A first-time question's answer that leaves what it asks about off for now.</comment>
   </data>
-  <data name="ContinuousTestingTitle" xml:space="preserve">
-    <value>Test Continuously?</value>
-    <comment>The first-time question asked as tests first run in a repository: its title.</comment>
-  </data>
   <data name="ContinuousTestingAsked" xml:space="preserve">
-    <value>Passenger can build this repository's tests in a folder of its own as you save, and run again only the tests that run what changed, each line showing whether its tests pass. It takes a little more memory than the tests take, and tests that write to a database, files or containers do so at each save. {place} changes it later.</value>
-    <comment>The first-time question Test Continuously?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Unit Tests).</comment>
-  </data>
-  <data name="SaveFormattingTitle" xml:space="preserve">
-    <value>Tidy C# Files as You Save?</value>
-    <comment>The first-time question asked at the first save of a C# file in a repository: its title.</comment>
+    <value>Run the tests a change affects each time you save? Tests that write to a database, files or containers will do so at each save.</value>
+    <comment>A question Passenger asks once in a repository, in a banner over the results of the first tests run there; answered by Test Continuously or Not Now.</comment>
   </data>
   <data name="SaveFormattingAsked" xml:space="preserve">
-    <value>Passenger can tidy each C# file as you save it, before writing it, each change one step of Undo; autosave never does. What you choose applies in every folder, and {place} changes it later.</value>
-    <comment>The first-time question Tidy C# Files as You Save?: its words, {place} the Settings page that changes it (Settings | Editor | Saving).</comment>
-  </data>
-  <data name="RunWithHotReloadTitle" xml:space="preserve">
-    <value>Run with Hot Reload?</value>
-    <comment>The first-time question asked at the first Run or Debug in a repository of a program Hot Reload reaches: its title.</comment>
+    <value>Reformat each C# file as you save it, in every folder?</value>
+    <comment>A question Passenger asks once in a repository, in a banner over the editors, after a whole C# file was reformatted by hand; answered by Reformat on Save or Not Now.</comment>
   </data>
   <data name="RunWithHotReloadAsked" xml:space="preserve">
-    <value>Passenger can run your programs with Hot Reload: a save applies your changes to the program as it runs, without starting it again, and a change it cannot apply starts it again. Debugging applies them as it always does. It applies to Run in every folder, and {place} changes it later.</value>
-    <comment>The first-time question Run with Hot Reload?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Hot Reload).</comment>
+    <value>This program runs without Hot Reload, so what you saved is not in it yet. Run with Hot Reload from now on, in every folder?</value>
+    <comment>A question Passenger asks once in a repository, in a banner over a running program's console, as C# it runs is first saved; answered by Run Again with Hot Reload or Not Now.</comment>
   </data>
   <data name="RunWithHotReloadYes" xml:space="preserve">
-    <value>Run with Hot Reload</value>
-    <comment>The first-time question Run with Hot Reload?: its answer that turns it on and runs.</comment>
-  </data>
-  <data name="CommitSigningTitle" xml:space="preserve">
-    <value>Sign Your Commits?</value>
-    <comment>The first-time question asked at the first commit git's configuration signs nothing of: its title.</comment>
-  </data>
-  <data name="CommitSigningAsked" xml:space="preserve">
-    <value>Git signs none of your commits, and a signature shows a commit is yours.</value>
-    <comment>The first-time question Sign Your Commits?: its words where no key was found.</comment>
-  </data>
-  <data name="CommitSigningYes" xml:space="preserve">
-    <value>Set Up…</value>
-    <comment>The first-time question Sign Your Commits?: its answer that opens Commit Signing…</comment>
-  </data>
-  <data name="GodotScriptEditorTitle" xml:space="preserve">
-    <value>Make Passenger Godot's Script Editor?</value>
-    <comment>The first-time question asked as the first Godot project opens: its title.</comment>
+    <value>Run Again with Hot Reload</value>
+    <comment>The Yes of the question whether programs run with Hot Reload: a link in its banner, which turns it on and starts the program again.</comment>
   </data>
   <data name="GodotScriptEditorAsked" xml:space="preserve">
     <value>Godot's editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project.</value>
@@ -2200,25 +2168,9 @@
     <value>Write Settings</value>
     <comment>The first-time question Make Passenger Godot's Script Editor?: its answer that writes Godot's editor settings.</comment>
   </data>
-  <data name="DecidedByEditorConfig" xml:space="preserve">
-    <value>{label}: this file's .editorconfig sets {set}, which every save follows.</value>
-    <comment>A first-time question (Tidy C# Files as You Save?): under it, in place of a setting's box, why the setting is not its to choose; {label} the setting's row, {set} the .editorconfig line as key = value.</comment>
-  </data>
   <data name="OpenFolderToChoose" xml:space="preserve">
     <value>Open a folder to choose this for its repository</value>
     <comment>Settings: why a first-time question's row (Test continuously) is greyed while the window has no folder open.</comment>
-  </data>
-  <data name="CommitSigningWhere" xml:space="preserve">
-    <value>your global git config ({file}) or this repository's own (.git/config)</value>
-    <comment>The first-time question Sign Your Commits?: where Set Up… may set signing, {file} the global git config's path.</comment>
-  </data>
-  <data name="CommitSigningNoKey" xml:space="preserve">
-    <value>Git signs none of your commits, and a signature shows a commit is yours. Passenger found no SSH or GPG key of yours: make one with ssh-keygen -t ed25519, then Set Up… signs your commits with it, set in {where}, as you choose there.</value>
-    <comment>The first-time question Sign Your Commits?: its words where no key of the person's was found; {where} is CommitSigningWhere.</comment>
-  </data>
-  <data name="CommitSigningKey" xml:space="preserve">
-    <value>Git signs none of your commits, and a signature shows a commit is yours. Passenger found your {kind, select, ssh {SSH} other {GPG}} key {key}: Set Up… signs your commits with it, set in {where}, as you choose there.</value>
-    <comment>The first-time question Sign Your Commits?: its words naming the key found, {kind} ssh or gpg, {key} the key as shown; {where} is CommitSigningWhere.</comment>
   </data>
   <data name="SettingsTitle" xml:space="preserve">
     <value>Settings</value>
@@ -3728,5 +3680,21 @@
   <data name="UnitColumns" xml:space="preserve">
     <value>columns</value>
     <comment>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</comment>
+  </data>
+  <data name="ContinuousTestingYes" xml:space="preserve">
+    <value>Test Continuously</value>
+    <comment>The Yes of the question whether to run the tests a change affects at each save: a link in its banner.</comment>
+  </data>
+  <data name="SaveFormattingYes" xml:space="preserve">
+    <value>Reformat on Save</value>
+    <comment>The Yes of the question whether each save reformats C# files: a link in its banner.</comment>
+  </data>
+  <data name="QuestionLeft" xml:space="preserve">
+    <value>Nothing was changed; it stays in {place}</value>
+    <comment>The status bar, after Not Now to a question Passenger asked by itself, or its closing: {place} is where it can be turned on whenever wanted (Settings | Editor | Saving, or an action in the menus). The question is not asked again.</comment>
+  </data>
+  <data name="OpenPage" xml:space="preserve">
+    <value>open {place}</value>
+    <comment>What a click on the status bar's words does, worded after &quot;Click to&quot;: opens the page of Settings {place} names.</comment>
   </data>
 </root>

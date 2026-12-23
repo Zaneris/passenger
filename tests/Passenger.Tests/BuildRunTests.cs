@@ -416,8 +416,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
 
     /// <summary>With Ask before stopping a running configuration to start it again on, Run of the program that runs asks
     /// first: Cancel leaves it running, Stop ends it and starts nothing, a Run with nothing running asks nothing, and Stop and
-    /// Rerun with Don't ask again ticked runs it again and turns the question off. The first Run in the folder's repository
-    /// asks too, without taking the keys, whether Run runs with Hot Reload, once, its answer Settings' Hot Reload.</summary>
+    /// Rerun with Don't ask again ticked runs it again and turns the question off. The first save of what the program runs
+    /// asks, over its console, whether Run runs with Hot Reload, a Yes running it again so.</summary>
     private void Asked_before_a_rerun_cancel_leaves_the_program_running_stop_ends_it_and_stop_and_rerun_starts_it_again()
     {
         string started = Path.Combine(Folder, "program.pid");
@@ -439,12 +439,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         try
         {
             Assert.True(window.Perform(AppActions.RunProgram), $"Run could not run: {window.Status}");
-            ConfirmDialog hotReload = window.Questions.Showing(Declared.RunWithHotReload)
-                ?? throw new Xunit.Sdk.XunitException("The first Run in the repository did not ask whether to run with Hot Reload");
-            Assert.False(hotReload.IsActive, "The question took the keys from what the person was doing");
-            Assert.DoesNotContain(hotReload.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
             Ui.WaitFor(() => window.Runner.IsRunning && Processes.ReadId(started) > 0, "the program to run", TimeSpan.FromMinutes(2));
-            Assert.False(window.Builds.WatchesHotReload, "The run the question came with ran with Hot Reload before it was answered");
+            Assert.True(!window.Builds.WatchesHotReload && UnpromptedQuestion.Showing is null, "The first Run ran with Hot Reload, or asked about it before anything was saved");
             int first = Processes.ReadId(started);
 
             ChoiceDialog cancelled = RunAgainAsked(window);
@@ -469,9 +465,18 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.False(Processes.IsRunning(second), "Stop and Rerun left the program it stopped running beside the new one");
             Assert.False(window.Settings.AskBeforeRerun, "Don't ask again left the question on");
 
-            Assert.True(window.Questions.Showing(Declared.RunWithHotReload) == hotReload, "The Hot Reload question was asked again while it showed");
-            Ui.ClickButton(hotReload, "Run with Hot Reload");
-            Assert.True(window.Settings.HotReload, "Run with Hot Reload did not turn on Settings' Hot Reload");
+            // What it runs saved while it runs without Hot Reload, which it does not show, asks over its console.
+            int running = Processes.ReadId(started);
+            window.OpenFile(Path.Combine(Folder, "src", "Hello", "Program.cs"));
+            Ui.Settle();
+            window.EditorArea.CodeEditor.ApplyEdits([new Passenger.Text.TextEdit(0, 0, "// saved as it runs\n")]);
+            Ui.Run(window, AppActions.Save);
+            Ui.PumpUntil(() => window.Questions.Showing(Declared.RunWithHotReload) is not null, "the question whether to run with Hot Reload, as what the program runs is saved");
+            QuestionPlace hotReload = window.Questions.Showing(Declared.RunWithHotReload)!;
+            Assert.Same(window.BottomPanel.Run.Question, hotReload);
+            Ui.Click(hotReload.Yes);
+            Assert.True(window.Settings.HotReload, "Yes did not turn on Settings' Hot Reload");
+            Ui.WaitFor(() => window.Runner.IsRunning && Processes.ReadId(started) is int reloaded && reloaded > 0 && reloaded != running, "the program to run again with Hot Reload", TimeSpan.FromMinutes(2));
             Assert.False(window.Questions.WouldAsk(Declared.RunWithHotReload), "The repository's Hot Reload question would be asked again");
         }
         finally

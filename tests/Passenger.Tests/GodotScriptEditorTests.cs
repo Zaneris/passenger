@@ -84,11 +84,10 @@ public sealed class GodotScriptEditorTests
         string godot = StandInGodot(out string data);
         string state = TestFolders.Create("godot-offer-state-");
         MainWindow first = Kept(state, godot, NewGodotProject());
-        ConfirmDialog asked = Asked(first);
+        QuestionPlace asked = Asked(first);
         string written = Path.Combine(data, "editor_settings-4.7.tres");
-        string words = string.Join(" ", asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
-        Assert.True(words.Contains(PathNames.Shown(written, null), StringComparison.Ordinal), $"The question did not name the file it writes: {words}");
-        Ui.ClickButton(asked, "Not Now");
+        Assert.True(asked.Asked?.Contains(PathNames.Shown(written, null), StringComparison.Ordinal) == true, $"The question did not name the file it writes: {asked.Asked}");
+        Ui.Click(asked.No);
         Assert.False(File.Exists(written), "Not Now wrote Godot's settings");
         first.Close();
 
@@ -98,7 +97,7 @@ public sealed class GodotScriptEditorTests
         other.Close();
 
         MainWindow fresh = Kept(TestFolders.Create("godot-offer-state-"), godot, NewGodotProject());
-        Ui.ClickButton(Asked(fresh), "Write Settings");
+        Ui.Click(Asked(fresh).Yes);
         Ui.WaitFor(() => fresh.Status?.Contains("now opens its scripts in Passenger", StringComparison.Ordinal) == true,
             () => $"the status to say Godot's editor now opens its scripts in Passenger; it says {fresh.Status}");
         Assert.True(File.Exists(written) && Equals(GodotEditorSettings.Read(File.ReadAllText(written), Keys)[GodotEditorSettings.UseExternalEditor], true),
@@ -106,15 +105,12 @@ public sealed class GodotScriptEditorTests
         fresh.Close();
     }
 
-    /// <summary>The window's question whether Passenger is Godot's script editor, once it shows: unfocused, with no default button.</summary>
-    private static ConfirmDialog Asked(MainWindow window)
+    /// <summary>The window's question whether Passenger is Godot's script editor, once it shows.</summary>
+    private static QuestionPlace Asked(MainWindow window)
     {
         Ui.WaitFor(() => window.Questions.Showing(Declared.GodotScriptEditor) is not null,
             () => $"the question whether Passenger is Godot's script editor, as the Godot project opens ({window.Status})");
-        ConfirmDialog asked = window.Questions.Showing(Declared.GodotScriptEditor)!;
-        Assert.False(asked.IsActive, "The question took the keys from what the person was doing");
-        Assert.DoesNotContain(asked.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
-        return asked;
+        return window.Questions.Showing(Declared.GodotScriptEditor)!;
     }
 
     /// <summary>A window the person sees that keeps its folders' state in <paramref name="state"/>, Settings naming the

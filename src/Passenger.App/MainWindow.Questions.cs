@@ -1,14 +1,14 @@
 using Passenger.App.Settings;
-using Passenger.App.Vcs;
 using Passenger.App.Workspace;
 using Passenger.Core;
-using Passenger.Vcs;
 
 namespace Passenger.App;
 
-/// <summary>The window's first-time questions (<see cref="FirstTimeQuestions"/>), each asked at its moment: continuous
-/// testing at the person's first run of tests in a repository, a save's tidying at their first save of a C# file there, Hot
-/// Reload at their first Run or Debug there of a program it reaches, and signing at their first commit git signs nothing of.</summary>
+/// <summary>The window's first-time questions (<see cref="FirstTimeQuestions"/>), each asked at its moment over what it is
+/// about: continuous testing over the results of the person's first run of tests in a repository, Reformat on save as they
+/// first reformat a C# file there by hand, Hot Reload over the console of a program running without it as they first save
+/// what it runs, and Godot's script editor as the first Godot project opens (<see cref="OfferGodotEditor()"/>). None is
+/// asked of a setting the repository's own settings or the file's .editorconfig decide.</summary>
 public partial class MainWindow
 {
     private FirstTimeQuestions? questions;
@@ -16,9 +16,14 @@ public partial class MainWindow
     /// <summary>The window's first-time questions, each asked once in its scope.</summary>
     public FirstTimeQuestions Questions => questions ??= MakeQuestions();
 
+    /// <summary>Where a question about the folder or its files stands: over the window's middle.</summary>
+    private QuestionPlace? middleQuestion;
+
+    private QuestionPlace MiddleQuestion => middleQuestion ??= new QuestionPlace(QuestionBanner);
+
     private FirstTimeQuestions MakeQuestions()
     {
-        FirstTimeQuestions made = new(Store, () => Unseen, () => settings, ApplySettings);
+        FirstTimeQuestions made = new(() => keepsWorkspace ? Store() : null, () => StateFolder, () => Unseen, () => settings, ApplySettings);
         made.Changed += (_, question) =>
         {
             if (question == Declared.ContinuousTesting)
@@ -26,52 +31,80 @@ public partial class MainWindow
                 session.Continuous.Turn(made.IsOn(question));
             }
         };
+        made.Declined += (_, question) => SayWhereItStays(question);
+        made.Opened += (_, question) => ShowSettings().Page = question.Page!;
+        // A question goes with its window; one whose window keeps state has let go of it by then.
+        Closed += (_, _) => made.Dispose();
         return made;
     }
 
-    /// <summary>The person's own run of tests asks, the first time in the folder's repository, whether to test continuously.</summary>
-    private void AskContinuousTesting() => Questions.Ask(Declared.ContinuousTesting, this);
-
-    /// <summary>The person's first save of a C# file in the folder's repository asks whether a save tidies it, what the saved
-    /// file's .editorconfig decides said as its.</summary>
-    private void AskSaveFormatting(IEnumerable<OpenDocument> saved)
+    /// <summary>A question said no to does not come again, so the status bar names where it stays: its page of Settings, or
+    /// the action that does it later, a click going there.</summary>
+    private void SayWhereItStays(FirstTimeQuestion question)
     {
-        if (saved.FirstOrDefault(d => d.Language == Languages.Language.CSharp && !d.IsModified) is { } csharp)
+        if ((question.Row ?? question.Setting?.Row) is { } row)
         {
-            Questions.Ask(Declared.SaveFormatting, this, new QuestionMoment { Decided = FirstTimeQuestions.DecidedBy(Declared.SaveFormatting, key => csharp.Conventions[key]) });
+            SayWhereItStays(SettingsDialog.PlaceOf(row.Page), row.Page);
+        }
+        else if (question.Later is { } later && actions?[later] is { Menus: [{ } place, ..] } action)
+        {
+            Say(SettingsWords.QuestionLeft(MainMenu.PlaceOf(place.Path, action.Title)), new StatusPlace(action.Title.TrimmedEnd('…').Uncapitalized(), () => Request(later)));
         }
     }
 
-    /// <summary>The person's first commit that git's config signs nothing of asks, once, whether to sign commits, naming the
-    /// first key of theirs found (SSH's first, the one they push with leading, else GPG's) or how to make one, and the git
-    /// configs Commit Signing… may set: Set Up… opens it on that key, where they choose where it is set.</summary>
-    private async Task AskCommitSigningAsync()
+    private void SayWhereItStays(Words place, string page) =>
+        Say(SettingsWords.QuestionLeft(place), new StatusPlace(SettingsWords.OpenPage(place), () => ShowSettings().Page = page));
+
+    /// <summary>Whether a question's setting is not the person's to turn on here: the repository's own settings set it, or the
+    /// .editorconfig of a file (<paramref name="conventions"/>) says over it.</summary>
+    private bool Decided(FirstTimeQuestion question, Func<string, string?>? conventions = null) => question.Setting is { } setting
+        && (repository?.Sets(setting.MemberPath) == true || (conventions is not null && setting.Row?.Over?.SetIn(conventions) is not null));
+
+    /// <summary>The person's own run of tests came to its end: the first in the folder's repository asks, over its results,
+    /// whether to test continuously.</summary>
+    private void AskContinuousTesting() => Questions.Ask(Declared.ContinuousTesting, this, Bottom.Tests.Question);
+
+    /// <summary>The person reformatted a whole C# file by hand: the first time in the folder's repository asks whether each
+    /// save does.</summary>
+    private void AskReformatOnSave(OpenDocument document)
     {
-        VcsController vcs = session.Vcs;
-        if (!Questions.WouldAsk(Declared.CommitSigning) || vcs.Repository is not { } repository)
+        if (document.Language == Languages.Language.CSharp && !Decided(Declared.SaveFormatting, key => document.Conventions[key]))
         {
-            return;
+            Questions.Ask(Declared.SaveFormatting, this, MiddleQuestion);
         }
-        IReadOnlyList<SigningKey> ssh = await SigningKeys.FindAsync(SigningFormat.Ssh, repository);
-        (SigningFormat format, SigningKey? key) = ssh.Count > 0 ? (SigningFormat.Ssh, ssh[0])
-            : await SigningKeys.FindAsync(SigningFormat.OpenPgp, null) is [{ } gpg, ..] ? (SigningFormat.OpenPgp, gpg) : (SigningFormat.Ssh, null);
-        if (vcs != session.Vcs)
-        {
-            return;
-        }
-        Words where = SettingsWords.CommitSigningWhere(PathNames.Shown(VcsController.GlobalConfigFile, null));
-        Words said = key is null ? SettingsWords.CommitSigningNoKey(where)
-            : SettingsWords.CommitSigningKey(format is SigningFormat.Ssh ? "ssh" : "gpg", key.Shown, where);
-        Questions.Ask(Declared.CommitSigning, this, new QuestionMoment { Asked = said, Yes = () => ShowCommitSigningAsync((format, key?.Value)) });
     }
 
-    /// <summary>The person's first Run or Debug in the folder's repository of a program Hot Reload reaches asks whether Run
-    /// runs with it.</summary>
-    private void AskHotReload()
+    /// <summary>The person saved C# that a program running without Hot Reload runs, which it does not show: the first time in
+    /// the folder's repository asks, over its console, whether Run runs with it, a Yes running it again so.</summary>
+    private void AskHotReload(IEnumerable<OpenDocument> saved)
     {
-        if (Configuration is { } chosen && buildRun.ReachesHotReload(chosen))
+        if (Configuration is not { } chosen || !buildRun.IsRunningConfiguration(chosen.Name) || !session.RunProgram.IsRunning || buildRun.WatchesHotReload
+            || !buildRun.ReachesHotReload(chosen) || Decided(Declared.RunWithHotReload))
         {
-            Questions.Ask(Declared.RunWithHotReload, this);
+            return;
         }
+        HashSet<string> run = Reached(chosen.Project);
+        if (saved.Any(d => d.Language == Languages.Language.CSharp && !d.IsModified && session.ProjectOf(d.Path) is { } project && run.Contains(project.Path)))
+        {
+            Questions.Ask(Declared.RunWithHotReload, this, Bottom.Run.Question, yes: RerunAsync);
+        }
+    }
+
+    /// <summary>A project and those it references, and theirs.</summary>
+    private HashSet<string> Reached(string project)
+    {
+        HashSet<string> reached = new(PathNames.Comparer);
+        Queue<string> next = new([project]);
+        while (next.TryDequeue(out string? each))
+        {
+            if (reached.Add(each))
+            {
+                foreach (string reference in session.Workspace?.ReferencesOf(each) ?? [])
+                {
+                    next.Enqueue(reference);
+                }
+            }
+        }
+        return reached;
     }
 }

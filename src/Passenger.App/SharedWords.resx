@@ -169,4 +169,8 @@
     <value>level {level}, {position} of {size}</value>
     <comment>A clause a screen reader hears after a tree row's words, where the system does not say its place (macOS): {level} how deep the row stands, 1 for a row nothing is over; {position} which it is of the rows under the same row, counted from 1; {size} how many those are, itself among them.</comment>
   </data>
+  <data name="ShowInSettings" xml:space="preserve">
+    <value>Show in Settings</value>
+    <comment>A link in the banner of a question Passenger asks: opens the page of Settings that has what it asks about.</comment>
+  </data>
 </root>

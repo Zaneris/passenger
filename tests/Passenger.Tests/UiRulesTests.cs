@@ -3867,7 +3867,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 {
                     named++;
                     // A declared setting's row names the page it is on, which the dialog lists as it makes the row.
-                    if (place.Groups[1].Value is "Row.Page" or "row.Page" && (path.EndsWith("Setting.cs", StringComparison.Ordinal) || path.EndsWith("EditorConfigKnown.cs", StringComparison.Ordinal)))
+                    if (place.Groups[1].Value is "Row.Page" or "row.Page" && (path.EndsWith("Setting.cs", StringComparison.Ordinal) || path.EndsWith("EditorConfigKnown.cs", StringComparison.Ordinal)
+                        || path.EndsWith("MainWindow.Questions.cs", StringComparison.Ordinal)))
                     {
                         continue;
                     }

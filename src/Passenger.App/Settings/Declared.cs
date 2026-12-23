@@ -711,9 +711,9 @@ public static class Declared
         new(D.HotReloadPage, SettingsWords.RestartOnRudeEditLabel, SettingsWords.RestartOnRudeEditWords));
 
     /// <summary>Whether a repository's tests run continuously (<see cref="Testing.ContinuousTests"/>): off until the person says,
-    /// asked the first time they run tests in it.</summary>
+    /// asked over the results of the first tests they run in it.</summary>
     public static readonly FirstTimeQuestion ContinuousTesting = new("continuousTesting", QuestionScope.Repository,
-        SettingsWords.ContinuousTestingTitle, SettingsWords.ContinuousTestingAsked(SettingsDialog.PlaceOf(SettingsDialog.TestsPage)), SettingsWords.TurnOn, SettingsWords.NotNow)
+        SettingsWords.ContinuousTestingAsked, SettingsWords.ContinuousTestingYes, SettingsWords.NotNow)
     {
         Default = false,
         Row = new(D.TestsPage, SettingsWords.ContinuousTestingLabel, SettingsWords.ContinuousTestingWords,
@@ -808,36 +808,30 @@ public static class Declared
 
     public static readonly ChoiceSetting<Passenger.Editor.KeymapPreset> Keymap = new(s => s.Keymap, (s, v) => s with { Keymap = v });
 
-    /// <summary>Whether a save tidies C# files, asked at the person's first save of one in a repository: Reformat on save,
-    /// Optimize imports on save and a final line break, each as its box says, one an .editorconfig decides left to it.</summary>
+    /// <summary>Whether a save reformats C# files, asked as the person first reformats a whole one in a repository by hand.</summary>
     public static readonly FirstTimeQuestion SaveFormatting = new("saveFormatting", QuestionScope.Repository,
-        SettingsWords.SaveFormattingTitle, SettingsWords.SaveFormattingAsked(SettingsDialog.PlaceOf(SettingsDialog.SavingPage)), SettingsWords.TurnOn, SettingsWords.NotNow)
+        SettingsWords.SaveFormattingAsked, SettingsWords.SaveFormattingYes, SettingsWords.NotNow)
     {
-        Settings = [ReformatOnSave, OptimizeImportsOnSave, EnsureFinalLineBreak],
+        Setting = ReformatOnSave,
     };
 
-    /// <summary>Whether Run runs with Hot Reload, asked at the person's first Run or Debug in a repository of a program Hot
-    /// Reload reaches.</summary>
+    /// <summary>Whether Run runs with Hot Reload, asked as the person first saves, in a repository, C# that a program running
+    /// without it runs.</summary>
     public static readonly FirstTimeQuestion RunWithHotReload = new("hotReload", QuestionScope.Repository,
-        SettingsWords.RunWithHotReloadTitle, SettingsWords.RunWithHotReloadAsked(SettingsDialog.PlaceOf(SettingsDialog.HotReloadPage)),
+        SettingsWords.RunWithHotReloadAsked,
         SettingsWords.RunWithHotReloadYes, SettingsWords.NotNow)
     {
-        Settings = [HotReload],
+        Setting = HotReload,
     };
-
-    /// <summary>Whether to sign commits, asked once at the person's first commit that git's config signs nothing of, its words
-    /// naming the key found and the git configs Commit Signing… may set, which its Set Up… opens on that key.</summary>
-    public static readonly FirstTimeQuestion CommitSigning = new("commitSigning", QuestionScope.State,
-        SettingsWords.CommitSigningTitle, SettingsWords.CommitSigningAsked, SettingsWords.CommitSigningYes, SettingsWords.NotNow);
 
     /// <summary>Whether Passenger is Godot's script editor, asked once as the first Godot project opens, its words naming the
     /// Godot found and the settings file it writes, which Write Settings writes (as Make Passenger Godot's Script Editor…
     /// does later).</summary>
     public static readonly FirstTimeQuestion GodotScriptEditor = new("godotScriptEditor", QuestionScope.State,
-        SettingsWords.GodotScriptEditorTitle, SettingsWords.GodotScriptEditorAsked, SettingsWords.GodotScriptEditorYes, SettingsWords.NotNow);
+        SettingsWords.GodotScriptEditorAsked, SettingsWords.GodotScriptEditorYes, SettingsWords.NotNow) { Later = AppActions.GodotScriptEditor };
 
     /// <summary>Every first-time question.</summary>
-    public static IReadOnlyList<FirstTimeQuestion> Questions { get; } = [ContinuousTesting, SaveFormatting, RunWithHotReload, CommitSigning, GodotScriptEditor];
+    public static IReadOnlyList<FirstTimeQuestion> Questions { get; } = [ContinuousTesting, SaveFormatting, RunWithHotReload, GodotScriptEditor];
 
     /// <summary>The keys XAML's layout is said over by: the XML formatter's (<c>xml_</c>, read under <c>resharper_xml_</c>
     /// too), and any <paramref name="more"/> after it.</summary>

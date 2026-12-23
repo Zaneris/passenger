@@ -3619,9 +3619,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     private const string Spaced = "class Spaced\n{\n    public static int Two( )\n    {\n        return   2;\n    }\n}\n";
     private const string SpacedLaid = "class Spaced\n{\n    public static int Two()\n    {\n        return 2;\n    }\n}\n";
 
-    /// <summary>Settings' Reformat on save: the person's first save of a C# file in the folder's repository asks, without
-    /// taking the keys, whether a save tidies C# files, a key the file's .editorconfig sets said as its own, and what is ticked
-    /// is turned on; then File, Save lays the changed file out as Reformat Code does before writing it, and one Undo takes
+    /// <summary>Settings' Reformat on save: the person's first Reformat Code of a C# file in the folder's repository asks
+    /// whether each save does it, a Yes turning on that setting alone; then File, Save lays the changed file out as Reformat Code does before writing it, and one Undo takes
     /// the layout back; a language server that does not answer in time leaves the file saved as typed, saying why; turned
     /// off, the file is saved as typed; and Optimize imports on save removes the unused usings and sorts the rest.</summary>
     private void Reformat_on_save_lays_a_file_out_before_writing_it_as_one_step_of_undo_and_without_the_server_or_turned_off_saves_it_as_typed()
@@ -3633,25 +3632,17 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument tabbed = window.EditorArea.Active!;
         string written = tabbed.Text.Snapshot.ToString();
-        editor.ApplyEdits([new TextEdit(written.Length, 0, "\n")]);
-        Ui.Run(window, AppActions.Save);
-        Ui.WaitFor(() => window.Questions.Showing(Declared.SaveFormatting) is not null, "the question whether a save tidies C# files, at the first save of one");
-        ConfirmDialog asked = window.Questions.Showing(Declared.SaveFormatting)!;
-        Assert.False(asked.IsActive, "The question took the keys from what the person was doing");
-        Assert.DoesNotContain(asked.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
-        CheckBox[] boxes = [.. asked.GetVisualDescendants().OfType<CheckBox>()];
-        Assert.Equal(["Reformat on save", "Optimize imports on save"], boxes.Select(b => b.Content as string));
-        Assert.True(asked.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Ensure a final line break on save: this file's .editorconfig sets insert_final_newline = true, which every save follows."),
-            "The question did not say the file's .editorconfig decides its final line break");
-        Ui.Click(boxes[1]);
-        Ui.ClickButton(asked, "Turn On");
+        // Its .editorconfig decides only the final line break, so the first Reformat Code asks whether each save does it.
+        editor.ApplyEdits([new TextEdit(written.Length, 0, "\n\n")]);
+        Ui.Run(window, AppActions.Reformat);
+        Ui.WaitFor(() => window.Questions.Showing(Declared.SaveFormatting) is not null, () => $"the question whether a save reformats C# files, after the first Reformat Code of one; the status bar says {window.Status}");
+        Ui.Click(window.Questions.Showing(Declared.SaveFormatting)!.Yes);
         Assert.True(window.Settings is { ReformatOnSave: true, OptimizeImportsOnSave: false, EnsureFinalLineBreak: false },
-            $"Turn On did not turn on what was ticked alone: Reformat on save {window.Settings.ReformatOnSave}, Optimize imports on save {window.Settings.OptimizeImportsOnSave}, a final line break {window.Settings.EnsureFinalLineBreak}");
-        editor.ApplyEdits([new TextEdit(written.Length, 1, string.Empty)]);
+            $"Yes did not turn on Reformat on save alone: {window.Settings.ReformatOnSave}, Optimize imports on save {window.Settings.OptimizeImportsOnSave}, a final line break {window.Settings.EnsureFinalLineBreak}");
+        editor.ApplyEdits([new TextEdit(0, tabbed.Text.Snapshot.Length, written)]);
         Ui.Run(window, AppActions.Save);
         Ui.WaitFor(() => !tabbed.IsModified, "Tabbed.cs saved as it was");
         Assert.True(File.ReadAllText(project.PathOf("Tabs/Tabbed.cs")) == written, $"Tabbed.cs was not saved back as it was:\n{File.ReadAllText(project.PathOf("Tabs/Tabbed.cs"))}");
-        Assert.True(window.Questions.Showing(Declared.SaveFormatting) is null && window.Questions.WasAsked(Declared.SaveFormatting), "The next save in the repository asked again");
 
         window.OpenFile(project.PathOf("Messy.cs"));
         OpenDocument document = window.EditorArea.Active!;

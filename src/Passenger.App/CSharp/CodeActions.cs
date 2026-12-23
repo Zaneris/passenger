@@ -961,6 +961,9 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// editor started for it where none runs.</summary>
     private static readonly TimeSpan ScriptServed = TimeSpan.FromSeconds(90);
 
+    /// <summary>Reformat Code laid out a whole file, as the person or an agent asked of it.</summary>
+    public event EventHandler<OpenDocument>? ReformattedWhole;
+
     public async Task Reformat()
     {
         using (BackgroundWork.Scope())
@@ -991,10 +994,15 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         try
         {
-            if (await ReformatAsync(document, Selected(document), Server) is { } done)
+            TextRange? within = Selected(document);
+            if (await ReformatAsync(document, within, Server) is { } done)
             {
                 context.Say(done.Said);
                 working?.Tell(done.Applied, done.Said);
+                if (done.Applied && within is null)
+                {
+                    ReformattedWhole?.Invoke(this, document);
+                }
             }
             else if (unready is not null)
             {

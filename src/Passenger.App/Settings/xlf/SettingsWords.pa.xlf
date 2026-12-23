@@ -2662,70 +2662,30 @@
         <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਊਜ਼ਰ ਪੰਨਾ ਖੋਲ੍ਹੋ ਵੈੱਬ ਐਪ ਡੀਬੱਗ ਡੀਬੱਗਰ</target>
         <note>Settings' search: the words that find the row “Browser”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="TurnOn">
-        <source>Turn On</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਚਾਲੂ ਕਰੋ</target>
-        <note>A first-time question's answer that turns what it asks about on (Test Continuously?, Tidy C# Files as You Save?).</note>
-      </trans-unit>
       <trans-unit id="NotNow">
         <source>Not Now</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹੁਣ ਨਹੀਂ</target>
         <note>A first-time question's answer that leaves what it asks about off for now.</note>
       </trans-unit>
-      <trans-unit id="ContinuousTestingTitle">
-        <source>Test Continuously?</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਲਗਾਤਾਰ ਟੈਸਟ ਕਰਨਾ ਹੈ?</target>
-        <note>The first-time question asked as tests first run in a repository: its title.</note>
-      </trans-unit>
       <trans-unit id="ContinuousTestingAsked">
-        <source>Passenger can build this repository's tests in a folder of its own as you save, and run again only the tests that run what changed, each line showing whether its tests pass. It takes a little more memory than the tests take, and tests that write to a database, files or containers do so at each save. {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਤੁਹਾਡੇ ਸੰਭਾਲਦੇ ਸਮੇਂ ਇਸ ਰਿਪੋਜ਼ਟਰੀ ਦੇ ਟੈਸਟ ਆਪਣੇ ਇੱਕ ਫੋਲਡਰ ਵਿੱਚ ਬਿਲਡ ਕਰ ਸਕਦਾ ਹੈ, ਅਤੇ ਸਿਰਫ਼ ਉਹ ਟੈਸਟ ਦੁਬਾਰਾ ਚਲਾ ਸਕਦਾ ਹੈ ਜੋ ਬਦਲੇ ਹੋਏ ਨੂੰ ਚਲਾਉਂਦੇ ਹਨ, ਹਰ ਲਾਈਨ ਦਿਖਾਉਂਦੀ ਹੈ ਕਿ ਉਸ ਦੇ ਟੈਸਟ ਪਾਸ ਹੁੰਦੇ ਹਨ ਜਾਂ ਨਹੀਂ। ਇਹ ਟੈਸਟਾਂ ਤੋਂ ਥੋੜ੍ਹੀ ਵੱਧ ਮੈਮਰੀ ਲੈਂਦਾ ਹੈ, ਅਤੇ ਡਾਟਾਬੇਸ, ਫ਼ਾਈਲਾਂ ਜਾਂ ਕੰਟੇਨਰਾਂ ਵਿੱਚ ਲਿਖਣ ਵਾਲੇ ਟੈਸਟ ਹਰ ਸੰਭਾਲਣ 'ਤੇ ਅਜਿਹਾ ਕਰਦੇ ਹਨ। {place} ਇਸ ਨੂੰ ਬਾਅਦ ਵਿੱਚ ਬਦਲਦਾ ਹੈ।</target>
-        <note>The first-time question Test Continuously?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Unit Tests).</note>
-      </trans-unit>
-      <trans-unit id="SaveFormattingTitle">
-        <source>Tidy C# Files as You Save?</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਸੰਭਾਲਦੇ ਸਮੇਂ C# ਫ਼ਾਈਲਾਂ ਤਰਤੀਬ ਵਿੱਚ ਕਰਨੀਆਂ ਹਨ?</target>
-        <note>The first-time question asked at the first save of a C# file in a repository: its title.</note>
+        <source>Run the tests a change affects each time you save? Tests that write to a database, files or containers will do so at each save.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਵਾਰ ਸੰਭਾਲਣ 'ਤੇ ਉਹ ਟੈਸਟ ਚਲਾਓ ਜਿਨ੍ਹਾਂ 'ਤੇ ਤਬਦੀਲੀ ਦਾ ਅਸਰ ਪੈਂਦਾ ਹੈ? ਡਾਟਾਬੇਸ, ਫ਼ਾਈਲਾਂ ਜਾਂ ਕੰਟੇਨਰਾਂ ਵਿੱਚ ਲਿਖਣ ਵਾਲੇ ਟੈਸਟ ਹਰ ਸੰਭਾਲਣ 'ਤੇ ਅਜਿਹਾ ਕਰਨਗੇ।</target>
+        <note>A question Passenger asks once in a repository, in a banner over the results of the first tests run there; answered by Test Continuously or Not Now.</note>
       </trans-unit>
       <trans-unit id="SaveFormattingAsked">
-        <source>Passenger can tidy each C# file as you save it, before writing it, each change one step of Undo; autosave never does. What you choose applies in every folder, and {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਹਰ C# ਫ਼ਾਈਲ ਨੂੰ ਸੰਭਾਲਦੇ ਸਮੇਂ, ਲਿਖਣ ਤੋਂ ਪਹਿਲਾਂ, ਤਰਤੀਬ ਵਿੱਚ ਕਰ ਸਕਦਾ ਹੈ, ਹਰ ਤਬਦੀਲੀ ਅਣਕੀਤਾ ਕਰੋ ਦਾ ਇੱਕ ਕਦਮ; ਆਟੋਸੇਵ ਕਦੇ ਨਹੀਂ ਕਰਦਾ। ਤੁਹਾਡੀ ਚੋਣ ਹਰ ਫੋਲਡਰ ਵਿੱਚ ਲਾਗੂ ਹੁੰਦੀ ਹੈ, ਅਤੇ {place} ਇਸ ਨੂੰ ਬਾਅਦ ਵਿੱਚ ਬਦਲਦਾ ਹੈ।</target>
-        <note>The first-time question Tidy C# Files as You Save?: its words, {place} the Settings page that changes it (Settings | Editor | Saving).</note>
-      </trans-unit>
-      <trans-unit id="RunWithHotReloadTitle">
-        <source>Run with Hot Reload?</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੀ Hot Reload ਨਾਲ ਚਲਾਉਣਾ ਹੈ?</target>
-        <note>The first-time question asked at the first Run or Debug in a repository of a program Hot Reload reaches: its title.</note>
+        <source>Reformat each C# file as you save it, in every folder?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਫੋਲਡਰ ਵਿੱਚ, ਹਰ C# ਫ਼ਾਈਲ ਨੂੰ ਸੰਭਾਲਦੇ ਸਮੇਂ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ?</target>
+        <note>A question Passenger asks once in a repository, in a banner over the editors, after a whole C# file was reformatted by hand; answered by Reformat on Save or Not Now.</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadAsked">
-        <source>Passenger can run your programs with Hot Reload: a save applies your changes to the program as it runs, without starting it again, and a change it cannot apply starts it again. Debugging applies them as it always does. It applies to Run in every folder, and {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਤੁਹਾਡੇ ਪ੍ਰੋਗਰਾਮ Hot Reload ਨਾਲ ਚਲਾ ਸਕਦਾ ਹੈ: ਸੰਭਾਲਣ 'ਤੇ ਤੁਹਾਡੀਆਂ ਤਬਦੀਲੀਆਂ ਚੱਲਦੇ ਪ੍ਰੋਗਰਾਮ 'ਤੇ ਲਾਗੂ ਹੁੰਦੀਆਂ ਹਨ, ਉਸ ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕੀਤੇ ਬਿਨਾਂ, ਅਤੇ ਜੋ ਤਬਦੀਲੀ ਲਾਗੂ ਨਹੀਂ ਹੋ ਸਕਦੀ ਉਹ ਉਸ ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ। ਡੀਬੱਗ ਕਰਨਾ ਉਨ੍ਹਾਂ ਨੂੰ ਹਮੇਸ਼ਾ ਵਾਂਗ ਲਾਗੂ ਕਰਦਾ ਹੈ। ਇਹ ਹਰ ਫੋਲਡਰ ਵਿੱਚ ਚਲਾਓ 'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ, ਅਤੇ {place} ਇਸ ਨੂੰ ਬਾਅਦ ਵਿੱਚ ਬਦਲਦਾ ਹੈ।</target>
-        <note>The first-time question Run with Hot Reload?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Hot Reload).</note>
+        <source>This program runs without Hot Reload, so what you saved is not in it yet. Run with Hot Reload from now on, in every folder?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਪ੍ਰੋਗਰਾਮ Hot Reload ਤੋਂ ਬਿਨਾਂ ਚੱਲ ਰਿਹਾ ਹੈ, ਇਸ ਲਈ ਤੁਸੀਂ ਜੋ ਸੰਭਾਲਿਆ ਉਹ ਅਜੇ ਇਸ ਵਿੱਚ ਨਹੀਂ ਹੈ। ਹੁਣ ਤੋਂ ਹਰ ਫੋਲਡਰ ਵਿੱਚ Hot Reload ਨਾਲ ਚਲਾਓ?</target>
+        <note>A question Passenger asks once in a repository, in a banner over a running program's console, as C# it runs is first saved; answered by Run Again with Hot Reload or Not Now.</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadYes">
-        <source>Run with Hot Reload</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload ਨਾਲ ਚਲਾਓ</target>
-        <note>The first-time question Run with Hot Reload?: its answer that turns it on and runs.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningTitle">
-        <source>Sign Your Commits?</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਆਪਣੇ ਕਮਿਟ ਸਾਈਨ ਕਰਨੇ ਹਨ?</target>
-        <note>The first-time question asked at the first commit git's configuration signs nothing of: its title.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningAsked">
-        <source>Git signs none of your commits, and a signature shows a commit is yours.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git ਤੁਹਾਡੇ ਕਿਸੇ ਵੀ ਕਮਿਟ ਨੂੰ ਸਾਈਨ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ ਸਾਈਨੇਚਰ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਕਮਿਟ ਤੁਹਾਡਾ ਹੈ।</target>
-        <note>The first-time question Sign Your Commits?: its words where no key was found.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningYes">
-        <source>Set Up…</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੈੱਟ ਅੱਪ ਕਰੋ…</target>
-        <note>The first-time question Sign Your Commits?: its answer that opens Commit Signing…</note>
-      </trans-unit>
-      <trans-unit id="GodotScriptEditorTitle">
-        <source>Make Passenger Godot's Script Editor?</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੀ Passenger ਨੂੰ Godot ਦਾ ਸਕ੍ਰਿਪਟ ਐਡੀਟਰ ਬਣਾਉਣਾ ਹੈ?</target>
-        <note>The first-time question asked as the first Godot project opens: its title.</note>
+        <source>Run Again with Hot Reload</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload ਨਾਲ ਦੁਬਾਰਾ ਚਲਾਓ</target>
+        <note>The Yes of the question whether programs run with Hot Reload: a link in its banner, which turns it on and starts the program again.</note>
       </trans-unit>
       <trans-unit id="GodotScriptEditorAsked">
         <source>Godot's editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project.</source>
@@ -2737,30 +2697,10 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸੈਟਿੰਗਾਂ ਲਿਖੋ</target>
         <note>The first-time question Make Passenger Godot's Script Editor?: its answer that writes Godot's editor settings.</note>
       </trans-unit>
-      <trans-unit id="DecidedByEditorConfig">
-        <source>{label}: this file's .editorconfig sets {set}, which every save follows.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{label}: ਇਸ ਫ਼ਾਈਲ ਦੀ .editorconfig {set} ਸੈੱਟ ਕਰਦੀ ਹੈ, ਜਿਸ ਦੀ ਹਰ ਸੰਭਾਲਣਾ ਪਾਲਣਾ ਕਰਦਾ ਹੈ।</target>
-        <note>A first-time question (Tidy C# Files as You Save?): under it, in place of a setting's box, why the setting is not its to choose; {label} the setting's row, {set} the .editorconfig line as key = value.</note>
-      </trans-unit>
       <trans-unit id="OpenFolderToChoose">
         <source>Open a folder to choose this for its repository</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੀ ਰਿਪੋਜ਼ਟਰੀ ਲਈ ਇਸ ਨੂੰ ਚੁਣਨ ਵਾਸਤੇ ਕੋਈ ਫੋਲਡਰ ਖੋਲ੍ਹੋ</target>
         <note>Settings: why a first-time question's row (Test continuously) is greyed while the window has no folder open.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningWhere">
-        <source>your global git config ({file}) or this repository's own (.git/config)</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀ ਗਲੋਬਲ git config ({file}) ਜਾਂ ਇਸ ਰਿਪੋਜ਼ਟਰੀ ਦੀ ਆਪਣੀ (.git/config)</target>
-        <note>The first-time question Sign Your Commits?: where Set Up… may set signing, {file} the global git config's path.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningNoKey">
-        <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found no SSH or GPG key of yours: make one with ssh-keygen -t ed25519, then Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git ਤੁਹਾਡੇ ਕਿਸੇ ਵੀ ਕਮਿਟ ਨੂੰ ਸਾਈਨ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ ਸਾਈਨੇਚਰ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਕਮਿਟ ਤੁਹਾਡਾ ਹੈ। Passenger ਨੂੰ ਤੁਹਾਡੀ ਕੋਈ SSH ਜਾਂ GPG ਕੁੰਜੀ ਨਹੀਂ ਮਿਲੀ: ssh-keygen -t ed25519 ਨਾਲ ਇੱਕ ਬਣਾਓ, ਫਿਰ ਸੈੱਟ ਅੱਪ ਕਰੋ… ਉਸ ਨਾਲ ਤੁਹਾਡੇ ਕਮਿਟ ਸਾਈਨ ਕਰਦਾ ਹੈ, {where} ਵਿੱਚ ਸੈੱਟ, ਜਿਵੇਂ ਤੁਸੀਂ ਉੱਥੇ ਚੁਣੋ।</target>
-        <note>The first-time question Sign Your Commits?: its words where no key of the person's was found; {where} is CommitSigningWhere.</note>
-      </trans-unit>
-      <trans-unit id="CommitSigningKey">
-        <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found your {kind, select, ssh {SSH} other {GPG}} key {key}: Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git ਤੁਹਾਡੇ ਕਿਸੇ ਵੀ ਕਮਿਟ ਨੂੰ ਸਾਈਨ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ ਸਾਈਨੇਚਰ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਕਮਿਟ ਤੁਹਾਡਾ ਹੈ। Passenger ਨੂੰ ਤੁਹਾਡੀ {kind, select, ssh {SSH} other {GPG}} ਕੁੰਜੀ {key} ਮਿਲੀ: ਸੈੱਟ ਅੱਪ ਕਰੋ… ਉਸ ਨਾਲ ਤੁਹਾਡੇ ਕਮਿਟ ਸਾਈਨ ਕਰਦਾ ਹੈ, {where} ਵਿੱਚ ਸੈੱਟ, ਜਿਵੇਂ ਤੁਸੀਂ ਉੱਥੇ ਚੁਣੋ।</target>
-        <note>The first-time question Sign Your Commits?: its words naming the key found, {kind} ssh or gpg, {key} the key as shown; {where} is CommitSigningWhere.</note>
       </trans-unit>
       <trans-unit id="SettingsTitle">
         <source>Settings</source>
@@ -4648,6 +4588,26 @@
         <source>columns</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਮ</target>
         <note>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousTestingYes">
+        <source>Test Continuously</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਗਾਤਾਰ ਟੈਸਟ ਕਰੋ</target>
+        <note>The Yes of the question whether to run the tests a change affects at each save: a link in its banner.</note>
+      </trans-unit>
+      <trans-unit id="SaveFormattingYes">
+        <source>Reformat on Save</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੰਭਾਲਣ 'ਤੇ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ</target>
+        <note>The Yes of the question whether each save reformats C# files: a link in its banner.</note>
+      </trans-unit>
+      <trans-unit id="QuestionLeft">
+        <source>Nothing was changed; it stays in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ ਬਦਲਿਆ ਗਿਆ; ਇਹ {place} ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ</target>
+        <note>The status bar, after Not Now to a question Passenger asked by itself, or its closing: {place} is where it can be turned on whenever wanted (Settings | Editor | Saving, or an action in the menus). The question is not asked again.</note>
+      </trans-unit>
+      <trans-unit id="OpenPage">
+        <source>open {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} ਖੋਲ੍ਹੋ</target>
+        <note>What a click on the status bar's words does, worded after "Click to": opens the page of Settings {place} names.</note>
       </trans-unit>
     </body>
   </file>

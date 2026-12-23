@@ -165,6 +165,8 @@
             <app:Banner Name="UnsavedBanner" Wraps="True" />
             <!-- That MSBuild reaches none of the processes it starts, and what goes without them (MainWindow.Nodes.cs). -->
             <app:Banner Name="NodesBanner" Wraps="True" />
+            <!-- A question Passenger asks once of its own accord about the folder or its files (MainWindow.Questions.cs). -->
+            <app:Banner Name="QuestionBanner" Wraps="True" />
             <!-- Tool windows round the editor: stripes of their buttons down both edges. -->
             <docking:DockHost Name="Dock">
                 <docking:DockHost.Center>

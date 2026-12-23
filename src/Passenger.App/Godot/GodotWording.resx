@@ -789,8 +789,8 @@
     <comment>A kind of a Godot project's layers, as its Layer Names settings group them (2D Physics); said inside a layer's words (2D physics layer 3).</comment>
   </data>
   <data name="ScriptEditorOffered" xml:space="preserve">
-    <value>Godot {version}'s editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project. Write Settings writes these into {file}, keeping the rest; Godot's editor takes them as it next starts. {action} in the Tools menu does it later.</value>
-    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question asked once as a Godot project opens; {file} is Godot's editor settings file, {action} the action's title; Write Settings is the answer's words.</comment>
+    <value>Open Godot {version}'s scripts in Passenger? Write Settings puts that into {file} and keeps the rest of it; Godot's editor takes it as it next starts.</value>
+    <comment>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question asked once as a Godot project opens, in a banner; {file} is Godot's editor settings file; Write Settings is the answer's words.</comment>
   </data>
   <data name="FindingEditorSettings" xml:space="preserve">
     <value>Finding Godot and its editor settings</value>

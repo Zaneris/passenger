@@ -297,6 +297,13 @@ public sealed class CodeAssist
         remove => context.Navigated -= value;
     }
 
+    /// <summary>Reformat Code laid out a whole file.</summary>
+    public event EventHandler<OpenDocument>? ReformattedWhole
+    {
+        add => actions.ReformattedWhole += value;
+        remove => actions.ReformattedWhole -= value;
+    }
+
     /// <summary>Find Usages' answer, for the Find window: what was searched for and where it is used.</summary>
     public event EventHandler<UsagesFound>? UsagesFound
     {
