@@ -45,7 +45,7 @@ public sealed record FolderChanges(IReadOnlySet<string> Paths, bool Structure, b
 
 /// <summary>Watches a folder for what other programs change in it (a terminal's <c>git pull</c>, an agent's edits,
 /// <c>dotnet new</c>), handing the changes over on the UI thread. Build output, dependencies and Git's folder are passed
-/// over, except Git's folder come or gone, its HEAD, index and refs (<see cref="GitState.Moves"/>), a linked
+/// over, except Git's folder come or gone, what says its state moved (<see cref="GitState.Moves"/>), a linked
 /// worktree's there (<see cref="Vcs.GitWatcher.WorktreeMoves"/>) and a restore's
 /// assets; where each folder is watched on its own (Linux), they are never watched at all but for Git's and each obj
 /// itself, and a folder made later is watched as it appears, what was written in it before then taken as made with it. A
@@ -169,7 +169,7 @@ public sealed class FolderWatcher : WatchedTree
     }
 
     /// <summary>Whether a folder is watched where each is watched on its own: the open folder and the kept folders under
-    /// it, of Git's store only its top, the folders of its refs, whose files say a commit or checkout happened, and the
+    /// it, of Git's store only its top, the folders its state is kept in (<see cref="GitState.Keeps"/>), and the
     /// folders of its linked worktrees, which say what each has checked out, and of
     /// build output only the folders a restore writes its assets in (<see cref="HoldsRestores"/>).</summary>
     protected override bool Kept(string path)
@@ -180,7 +180,7 @@ public sealed class FolderWatcher : WatchedTree
             return path == folder;
         }
         ReadOnlySpan<char> first = First(parts, out ReadOnlySpan<char> rest);
-        return first.SequenceEqual(".git") ? First(parts, out _).Length == parts.Length || GitState.HoldsRefs(First(rest, out _)) || Vcs.GitWatcher.HoldsWorktrees(rest)
+        return first.SequenceEqual(".git") ? First(parts, out _).Length == parts.Length || GitState.Keeps(First(rest, out _)) || Vcs.GitWatcher.HoldsWorktrees(rest)
             : !IgnoredFolders.AnyIn(folder, parts) || HoldsRestores(parts);
     }
 

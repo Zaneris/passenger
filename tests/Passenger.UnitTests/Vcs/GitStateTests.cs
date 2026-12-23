@@ -38,10 +38,43 @@ public sealed class GitStateTests : IDisposable
             ("another branch of a name as long checked out in one tick", () => Changes(read, "HEAD", "ref: refs/heads/next\n")),
             ("the index written again as long in one tick", () => Changes(read, "index", "DIRC and later")),
             ("a ref made", () => Changes(read, "refs/tags/made", $"{One}\n")),
-            ("a table of a reftable repository made", () => Changes(read, "reftable/tables.list", "one.ref\n")));
+            ("a table of a reftable repository made", () => Changes(read, "reftable/tables.list", "one.ref\n")),
+            ("a merge that changes no file begun", () => Changes(read, "MERGE_HEAD", $"{Two}\n")),
+            ("a rebase stopped at a commit", () => Changes(read, "rebase-merge/stopped-sha", $"{Two}\n")));
+        Write("rebase-apply/0001", "a patch of a rebase, which says nothing of where it stands");
+        Assert.Equal(read, Held());
 
         Assert.NotEqual(read, GitState.Held([git], "another working tree"));
         Assert.NotEqual(GitState.Held([git], "a", "b"), GitState.Held([git], "ab", ""));
+    }
+
+    /// <summary>What moves and is put back between two looks leaves what is held as it was, and is told by the folders' times,
+    /// which a file git keeps beside its state leaves alone.</summary>
+    [Fact]
+    public void What_moved_and_moved_back_between_two_looks_is_told()
+    {
+        Cases.All(
+            ("a merge begun and gone", () => MovesBack("MERGE_HEAD", ".")),
+            ("a branch made and deleted", () => MovesBack("refs/heads/made", "refs/heads")),
+            ("a rebase's stop and its next step", () => MovesBack("rebase-merge/stopped-sha", "rebase-merge")),
+            ("another worktree's lock put and taken off", () => MovesBack("worktrees/other/locked", "worktrees/other")));
+        UInt128 written = GitState.Written([git]);
+        Write("logs/refs/heads/main", "what git writes beside its state");
+        Assert.Equal(written, GitState.Written([git]));
+    }
+
+    /// <summary>A file made in a folder last written long ago, then taken away again.</summary>
+    private void MovesBack(string name, string folder)
+    {
+        Directory.CreateDirectory(At(folder));
+        Directory.CreateDirectory(At("logs/refs/heads"));
+        Directory.SetLastWriteTimeUtc(At(folder), DateTime.UnixEpoch);
+        (UInt128 held, UInt128 written) = (Held(), GitState.Written([git]));
+        Assert.Equal(written, GitState.Written([git]));
+        Write(name, $"{Two}\n");
+        File.Delete(At(name));
+        Assert.Equal(held, Held());
+        Assert.NotEqual(written, GitState.Written([git]));
     }
 
     /// <summary>A file changed, its length kept where it was there and its times always, then put back: what git keeps is

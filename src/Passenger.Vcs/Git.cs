@@ -1194,29 +1194,30 @@ public sealed partial class Git
         return RunAsync(Root, [.. signer?.Signing.Before ?? [], .. arguments], environment: given, asker: signer?.Asker);
     }
 
-    /// <summary>What git keeps of what the tree is in the middle of, all that <see cref="MergeStateAsync"/> reads: a merge that
-    /// changes no file, or its end, moves nothing else.</summary>
-    private static readonly string[] MergeKept =
-    [
-        "MERGE_MSG", "MERGE_HEAD", "REBASE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD",
-        .. ((string[])["rebase-merge", "rebase-apply"]).SelectMany(folder => ((string[])["head-name", "onto", "stopped-sha", "done"]).Select(name => System.IO.Path.Combine(folder, name))),
-    ];
-
     /// <summary>What says the repository's state moved, as it is now (<see cref="GitState.Held"/>), with its linked worktrees,
-    /// what the tree is in the middle of, where its working tree's own <c>.git</c> leads, and the working tree that
-    /// <paramref name="from"/>, the folder it was opened from, is found in now: two alike have nothing between them to read.
-    /// Off the window's thread.</summary>
-    public UInt128 StateHeld(string from)
+    /// where its working tree's own <c>.git</c> leads, and the working tree that <paramref name="from"/>, the folder it was
+    /// opened from, is found in now: two alike have nothing between them to read. Off the window's thread.</summary>
+    public UInt128 StateHeld(string from) => Looked(() =>
+    {
+        string own = System.IO.Path.Combine(Root, ".git");
+        return GitState.Held(StateFolders, LinkedWorktreesStamp, File.Exists(own) ? File.ReadAllText(own) : string.Empty, WorkspaceTrust.WorkTreeOf(from) ?? string.Empty);
+    });
+
+    /// <summary>When the repository's state was last written (<see cref="GitState.Written"/>): alike before and after a read,
+    /// what it read is of the one state. Off the window's thread.</summary>
+    public UInt128 StateWritten() => Looked(() => GitState.Written(StateFolders));
+
+    private IEnumerable<string> StateFolders => ((string[])[GitDir, CommonDir]).Distinct(PathNames.Comparer);
+
+    /// <summary>A look at the state, one that met it changing like no other, so what is heard then is read.</summary>
+    private static UInt128 Looked(Func<UInt128> look)
     {
         try
         {
-            string own = System.IO.Path.Combine(Root, ".git");
-            return GitState.Held(((string[])[GitDir, CommonDir]).Distinct(PathNames.Comparer), [LinkedWorktreesStamp, File.Exists(own) ? File.ReadAllText(own) : string.Empty,
-                WorkspaceTrust.WorkTreeOf(from) ?? string.Empty, .. MergeKept.Select(name => Read(name) is { } kept ? $"{name} {kept}" : name)]);
+            return look();
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            // Changing as it was looked at: like no other, so what is heard is read.
             return (UInt128)System.Diagnostics.Stopwatch.GetTimestamp();
         }
     }

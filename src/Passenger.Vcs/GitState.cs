@@ -5,24 +5,33 @@ using System.Text;
 
 namespace Passenger.Vcs;
 
-/// <summary>What in Git's folder says the repository's state moved when it changes: HEAD, the index, packed refs, and the
-/// folders its refs are kept in. Named here once, for what is watched there and for what it holds (<see cref="Held"/>).</summary>
+/// <summary>What in Git's folder says the repository's state moved when it changes: HEAD, the index, packed refs, the
+/// folders its refs are kept in, and what a merge, a rebase, a cherry-pick or a revert under way keeps. Named here once, for
+/// what is watched there and for what it holds (<see cref="Held"/>).</summary>
 public static class GitState
 {
-    private static readonly string[] Files = ["HEAD", "index", "packed-refs"];
+    /// <summary>With what git keeps of a merge, a cherry-pick, a revert or a rebase's stop: its start changes these alone where it
+    /// changes no file, and its end takes them away last, or alone (git merge --quit).</summary>
+    private static readonly string[] Files = ["HEAD", "index", "packed-refs", "MERGE_HEAD", "MERGE_MSG", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD"];
 
     /// <summary>The loose refs', and a reftable repository's tables (Git 2.45's reftable, which writes nothing else as a commit
     /// or a checkout moves a ref).</summary>
     private static readonly string[] Folders = ["refs", "reftable"];
 
+    /// <summary>A rebase's, by its backend.</summary>
+    private static readonly string[] RebaseFolders = ["rebase-merge", "rebase-apply"];
+
+    /// <summary>What of a rebase's folder says where it stands: its patches and its list of commits to come say nothing of it.</summary>
+    private static readonly string[] RebaseFiles = ["head-name", "onto", "stopped-sha", "done"];
+
     /// <summary>What git ends a file's name with while it writes the next in its place.</summary>
     private const string Lock = ".lock";
 
-    /// <summary>Whether a name in Git's folder is that of a folder its refs are kept in.</summary>
-    public static bool HoldsRefs(ReadOnlySpan<char> name) => Names(Folders, name);
+    /// <summary>Whether a name in Git's folder is that of a folder its state is kept in: its refs, or a rebase under way.</summary>
+    public static bool Keeps(ReadOnlySpan<char> name) => Names(Folders, name) || Names(RebaseFolders, name);
 
     /// <summary>Whether a name in Git's folder says Git's state moved when what it names changes.</summary>
-    public static bool Moves(ReadOnlySpan<char> name) => Names(Files, name) || HoldsRefs(name);
+    public static bool Moves(ReadOnlySpan<char> name) => Names(Files, name) || Keeps(name);
 
     private static bool Names(string[] names, ReadOnlySpan<char> name)
     {
@@ -48,7 +57,8 @@ public static class GitState
         {
             foreach (string folder in gitFolders)
             {
-                foreach (string file in Files.Select(name => Path.Combine(folder, name)).Where(File.Exists).Concat(Folders.Select(name => Path.Combine(folder, name)).Where(Directory.Exists).SelectMany(RefsIn)))
+                IEnumerable<string> files = Files.Concat(RebaseFolders.SelectMany(kept => RebaseFiles.Select(name => Path.Combine(kept, name)))).Select(name => Path.Combine(folder, name)).Where(File.Exists);
+                foreach (string file in files.Concat(Folders.Select(name => Path.Combine(folder, name)).Where(Directory.Exists).SelectMany(RefsIn)))
                 {
                     Say(hash, file);
                     using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0, FileOptions.SequentialScan);
@@ -68,6 +78,26 @@ public static class GitState
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
+        }
+        return BinaryPrimitives.ReadUInt128LittleEndian(hash.GetHashAndReset());
+    }
+
+    /// <summary>When a name was last made, moved or taken away in each folder that Git's state is kept in, its linked worktrees'
+    /// too, as a hash: git writes a file beside the one it replaces, so alike before and after a read, nothing of the state
+    /// moved while it ran, not even there and back, which leaves what it holds (<see cref="Held"/>) as it was. Off the
+    /// window's thread.</summary>
+    internal static UInt128 Written(IEnumerable<string> gitFolders)
+    {
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        EnumerationOptions every = new() { RecurseSubdirectories = true, AttributesToSkip = 0 };
+        foreach (string folder in gitFolders)
+        {
+            string[] kept = [.. Folders.Concat(RebaseFolders).Append("worktrees").Select(name => Path.Combine(folder, name)).Where(Directory.Exists)];
+            foreach (string each in kept.Concat(kept.SelectMany(own => Directory.EnumerateDirectories(own, "*", every))).Order(StringComparer.Ordinal).Prepend(folder))
+            {
+                Say(hash, each);
+                Count(hash, Directory.GetLastWriteTimeUtc(each).Ticks);
+            }
         }
         return BinaryPrimitives.ReadUInt128LittleEndian(hash.GetHashAndReset());
     }

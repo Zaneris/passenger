@@ -4396,7 +4396,8 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>With the system's word of changes held back, as a busy machine's comes seconds late, the branches panel has at
     /// once a branch the window made and a worktree another program added, which Open Worktree… just read; the word of both,
-    /// once it comes, has nothing read again; and what another program does after it is read, a merge of no file's too.</summary>
+    /// once it comes, has nothing read again; and what another program does after it is read, a merge of no file's too, its end
+    /// where that alone is written, and its start and end where the window read between them before the system told of either.</summary>
     private void What_the_window_did_or_read_itself_shows_at_once_and_costs_nothing_as_the_system_tells_of_it_late()
     {
         File.WriteAllText(Path.Combine(folder, ".gitignore"), "logs/\n");
@@ -4428,10 +4429,28 @@ public sealed partial class VcsTests : IDisposable
 
             // Another program's change is read, a merge that changes no file and its end too, which leave the index as it was.
             TestGit.Run(added, "commit", "-q", "--allow-empty", "-m", "Made in the worktree");
-            Git("merge", "-q", "-s", "ours", "--no-commit", "w");
+            Merge();
             Ui.WaitFor(() => window.Vcs.Merge.Operation == MergeOperation.Merge, "another program's merge, which changes no file, to be shown under way");
             Git("merge", "--abort");
             Ui.WaitFor(() => window.Vcs.Merge.Operation == MergeOperation.None, "its end to be shown");
+            Merge();
+            Ui.WaitFor(() => window.Vcs.Merge.Operation == MergeOperation.Merge, "a second merge to be shown under way");
+            Git("merge", "--quit");
+            Ui.WaitFor(() => window.Vcs.Merge.Operation == MergeOperation.None, "the end of a merge let go of, which writes neither the index nor a ref, to be shown");
+            using (window.FolderWatcher.HoldBack())
+            {
+                TaskCompletionSource asks = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                Task begun = window.Vcs.HoldNextRead(asks.Task);
+                Task between = window.Vcs.RefreshAsync();
+                Ui.PumpUntil(() => begun.IsCompleted, "the read to begin");
+                Merge();
+                asks.SetResult();
+                Ui.Await(between, "the read of the merge begun under it");
+                Assert.True(window.Vcs.Merge.Operation == MergeOperation.Merge, "The read passed over the merge begun before it asked git, so what was to be checked was not");
+                Git("merge", "--abort");
+                Ui.WaitFor(() => window.FolderWatcher.HeldBack > 0, "the system to tell of the merge and its end, held back");
+            }
+            Ui.WaitFor(() => window.Vcs.Merge.Operation == MergeOperation.None, "the end of a merge read half way, told of late with its start, to be shown");
             reads = window.Vcs.StatusReads;
             Git("commit", "-q", "--allow-empty", "-m", "Made outside");
             Ui.WaitFor(() => window.Vcs.StatusReads > reads, "another program's commit read as the system tells of it");
@@ -4440,6 +4459,9 @@ public sealed partial class VcsTests : IDisposable
         {
             window.Close();
         }
+
+        // The worktree's branch merged by another program, no file changed, and left uncommitted.
+        void Merge() => Git("merge", "-q", "-s", "ours", "--no-commit", "w");
     }
 
     /// <summary>What changed until now heard of by the window, as the system tells of changes in their order: a file made last

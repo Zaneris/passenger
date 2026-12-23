@@ -279,9 +279,14 @@ public sealed class VcsController : IDisposable
     /// history was last read: a worktree made, removed or checked out anew moves no ref, yet the branches and the log list it.</summary>
     private (UInt128 Refs, string? Head, string Worktrees)? knownHistory;
 
-    /// <summary>The repository, and what says its state moved as it was when the last read of the history began
-    /// (<see cref="Git.StateHeld"/>): what is heard of it later says nothing new while it is the same, whoever moved it.</summary>
-    private (Git Repository, UInt128 State)? historyState;
+    /// <summary>The repository, and what says its state moved as every read since the last of the history found it
+    /// (<see cref="Git.StateHeld"/>, written when <see cref="Git.StateWritten"/> says): what is heard of it later says nothing
+    /// new while it is the same, whoever moved it. Null once it moved as it was read, or before a read of the status alone,
+    /// so what is shown may be of a state between.</summary>
+    private (Git Repository, UInt128 Written, UInt128 State)? historyState;
+
+    /// <summary>The read under way, done once it has ended; null with none.</summary>
+    private Task? underWay;
 
     /// <summary>Whether Git's own state moving is heard, by the folder watcher where Git's folder is the open folder's .git
     /// and by <see cref="gitWatchers"/> where it is elsewhere, so files changed alone leave the history unread.</summary>
@@ -557,14 +562,22 @@ public sealed class VcsController : IDisposable
     public Task FolderChangedAsync(bool gitMoved, IReadOnlyCollection<string>? paths = null, bool lost = false)
     {
         UiThread.Check();
-        return gitMoved && !lost && git is { } moved && historyState is { } read && read.Repository == moved ? HeardMovedAsync(moved, paths) : ChangedAsync(gitMoved, paths);
+        return gitMoved && !lost && git is { } moved ? HeardMovedAsync(moved, paths) : ChangedAsync(gitMoved, paths);
     }
 
-    /// <summary>Git's state heard to move: the change is what it is without it where the state is as last read.</summary>
+    /// <summary>Git's state heard to move: the change is what it is without it where the state is as last read, which a read
+    /// under way says once it has ended.</summary>
     private async Task HeardMovedAsync(Git repository, IReadOnlyCollection<string>? paths)
     {
+        using (BackgroundWork.Scope())
+        {
+            while (underWay is { } running)
+            {
+                await running.Ended();
+            }
+        }
         string from = lookIn ?? repository.Root;
-        UInt128 state = await BackgroundWork.Run(() => repository.StateHeld(from));
+        UInt128? state = historyState is null ? null : await BackgroundWork.Run(() => repository.StateHeld(from));
         if (git != repository)
         {
             // Another folder was opened meanwhile: this is the last one's.
@@ -653,6 +666,7 @@ public sealed class VcsController : IDisposable
                 historyAsked = false;
                 lookAgain = false;
                 long began = Stopwatch.GetTimestamp();
+                underWay = answered.Task;
                 try
                 {
                     await ReadOnceAsync(history, again);
@@ -664,6 +678,7 @@ public sealed class VcsController : IDisposable
                 }
                 finally
                 {
+                    underWay = null;
                     lastReadEnded = Stopwatch.GetTimestamp();
                     lastReadTook = Stopwatch.GetElapsedTime(began, lastReadEnded);
                 }
@@ -729,7 +744,13 @@ public sealed class VcsController : IDisposable
             {
                 // Before git is asked, so what moves meanwhile is heard as new.
                 string from = lookIn ?? repository.Root;
-                historyState = (repository, await BackgroundWork.Run(() => repository.StateHeld(from)));
+                historyState = await BackgroundWork.Run(() => (repository, repository.StateWritten(), repository.StateHeld(from)));
+            }
+            if (readHeld is { } held)
+            {
+                readHeld = null;
+                held.Begun.SetResult();
+                await held.Until;
             }
             begun = ++readsBegun;
             status = await repository.StatusAsync();
@@ -738,17 +759,15 @@ public sealed class VcsController : IDisposable
             refs = history ? await repository.RefsAsync() : null;
             worktrees = history ? repository.LinkedWorktreesStamp : null;
             divergence = await DivergenceAsync(repository, status, refs ?? knownHistory?.Refs);
+            if (historyState is { } before && before.Written != await BackgroundWork.Run(repository.StateWritten))
+            {
+                historyState = null;
+            }
         }
         catch (InvalidOperationException failed)
         {
             failure = RefusedException.Of(failed);
             historyState = null;
-        }
-        if (readHeld is { } held)
-        {
-            readHeld = null;
-            held.Answered.SetResult();
-            await held.Until;
         }
         if (git != repository)
         {
@@ -846,16 +865,16 @@ public sealed class VcsController : IDisposable
         return holding.Task;
     }
 
-    /// <summary>What the next read of the status waits for once git has answered it (<see cref="HoldNextRead"/>).</summary>
-    private (Task Until, TaskCompletionSource Answered)? readHeld;
+    /// <summary>What the next read of the status waits for before git is asked (<see cref="HoldNextRead"/>).</summary>
+    private (Task Until, TaskCompletionSource Begun)? readHeld;
 
-    /// <summary>Holds the next read of the status, once git has answered it, from landing until <paramref name="until"/>
-    /// ends, for a test of what the tree does meanwhile: done once git has answered.</summary>
+    /// <summary>Holds the next read of the status, once begun, from asking git until <paramref name="until"/> ends, for a test
+    /// of what the tree does meanwhile: done once it has begun.</summary>
     public Task HoldNextRead(Task until)
     {
-        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        readHeld = (until, answered);
-        return answered.Task;
+        TaskCompletionSource begun = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        readHeld = (until, begun);
+        return begun.Task;
     }
 
     /// <summary>Looks for the open folder's working tree again, taking what is found where it is not what the window holds (a
