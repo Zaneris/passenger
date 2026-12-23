@@ -571,6 +571,9 @@ pointer's "never" is a rule.
   settings reach a Testing Platform host through `PlatformRunSettings`, never `--settings`; the person's `GODOT_BIN`
   wins; GUT's tests chosen by `GutRuns.Hook`; a stack shown through `ShownStack`, a tally `RunSummary.Tally`; an
   explicit test runs only where named (`TestController.Choice.Named`).
+- **Rider and IntelliJ IDEA keymaps.** Import alone through `KeymapImportAsk` (`JetBrainsKeymaps`, `IntelliJKeymapFile`,
+  `KeymapImport`, `RiderActionMap`): Settings' Keymap page's `ImportKeymap` and first start's fourth question; tests name
+  another JetBrains folder through `JetBrainsKeymaps.Variable` (#3427).
 - **The rest.** `Packages` is every package change's one path, one command of Undo and one Local History set over its
   own files (`LocalHistory.Over`, never `During`); `CentralWrites` under central package management, never dotnet add
   package; the versions a project is offered `OfferedVersions`, never a prerelease flag of one's own; a package a project is pinned to moves by its central version alone (`FolderPackages.MoveCentralAsync`); the
