@@ -61,6 +61,7 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("a worktrees Passenger nobody sees keeps and sends only what the person lets theirs",
             t => t.A_worktrees_Passenger_nobody_sees_keeps_and_sends_only_what_the_person_lets_theirs());
         Flow.StepApart<PassengerFolderTests>("a team file git does not track moves in as the folder opens and one it tracks only by the persons move", t => t.A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move());
+        Flow.StepApart<PassengerFolderTests>("team files stay where they are while git cannot say which it tracks", t => t.Team_files_stay_where_they_are_while_git_cannot_say_which_it_tracks());
         Flow.StepApart<PassengerFolderTests>("a repositorys settings say over the persons where it may set them and settings shows and changes them under this repository", t => t.A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository());
     }
 
@@ -90,6 +91,31 @@ public sealed class PassengerFolderTests : IDisposable
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>With the index, then the repository, not reading as the folder opens, the runs Git tracks would pass for a file
+    /// it does not; opened again with both whole, they are known for what they are.</summary>
+    private void Team_files_stay_where_they_are_while_git_cannot_say_which_it_tracks()
+    {
+        string runs = Path.Combine(folder, Passenger.Workspace.RunsFile.FileName);
+        File.WriteAllText(runs, "{ \"passengerRuns\": 1, \"runs\": [ { \"name\": \"Web\", \"parts\": [ { \"command\": \"echo hi\" } ] } ] }\n");
+        TestGit.Init(folder);
+        foreach (string file in new[] { "index", "HEAD" })
+        {
+            string damaged = Path.Combine(folder, ".git", file);
+            byte[] whole = File.ReadAllBytes(damaged);
+            File.WriteAllText(damaged, "junk\n");
+            MainWindow window = Keeping(folder);
+            Ui.Settle();
+            string? said = window.Status;
+            window.Close();
+            File.WriteAllBytes(damaged, whole);
+            Assert.True(File.Exists(runs), $"With Git's {file} not reading, the runs it tracks were moved into the .passenger, which would delete them from everyone's checkout: \"{said}\"");
+            MainWindow again = Keeping(folder);
+            Ui.WaitFor(() => again.Actions.WhyNot(AppActions.MoveTeamFilesIn, again.Actions.Context()) is null, $"the move of the runs Git tracks offered once Git's {file} reads again");
+            Assert.True(File.Exists(runs), $"Once Git's {file} read again, the runs it tracks were moved by Passenger alone");
+            again.Close();
         }
     }
 

@@ -1,5 +1,6 @@
 using Passenger.App.Editors;
 using Passenger.Core;
+using Passenger.Vcs;
 
 namespace Passenger.App;
 
@@ -23,10 +24,36 @@ public partial class MainWindow
         IReadOnlyList<(string From, string To)> left = await BackgroundWork.Run(() => State.TeamFiles.Left(folder));
         Vcs.VcsController vcs = session.Vcs;
         await vcs.Opened;
-        IReadOnlyList<(string Mode, string Blob)?> tracked = left.Count > 0 && vcs.Repository is { } git
-            ? await git.IndexEntriesAsync([.. left.Select(l => l.From)]) : [.. left.Select(_ => ((string, string)?)null)];
-        if (folder != session.Folder || left.Count == 0)
+        if (left.Count == 0)
         {
+            return;
+        }
+        IReadOnlyList<(string Mode, string Blob)?> tracked = [.. left.Select(_ => ((string, string)?)null)];
+        Words? unread = null;
+        if (vcs.Repository is { } git)
+        {
+            try
+            {
+                tracked = await git.IndexEntriesAsync([.. left.Select(l => l.From)]);
+            }
+            catch (GitUnreadException failed)
+            {
+                unread = failed.Why;
+            }
+        }
+        else if (await BackgroundWork.Run(() => FoldersUp.From(folder).Any(f => FoldersUp.Found(f, ".git") is not null)))
+        {
+            // There is a repository, which git did not open.
+            unread = vcs.NoRepository;
+        }
+        if (folder != session.Folder)
+        {
+            return;
+        }
+        if (unread is not null)
+        {
+            // Which of them Git tracks is not known, so none is moved before a later opening.
+            status.Text = unread;
             return;
         }
         (string From, string To)[] untracked = [.. left.Where((_, at) => tracked[at] is null)];
