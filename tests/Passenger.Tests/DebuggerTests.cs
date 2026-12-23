@@ -5418,40 +5418,22 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         OwnProcess adapter = default;
         try
         {
-            // A failure comes back as the run's answer: thrown, it would end this test on the window's thread (below).
-            (OwnProcess Program, OwnProcess Debugger, Task? Ended, Exception? Failed) run = await HeadlessUnitTestSession.GetOrStartForAssembly(typeof(DebuggerTests).Assembly).Dispatch(() =>
+            Task? ends = null;
+            await OpenWindows.InAppApartAsync(() =>
             {
-                // As every window test starts and ends (TestsLeaveNothingBehind), its window closed however the run ends.
-                BackgroundWork.Forget();
-                OpenWindows.Watch();
-                try
-                {
-                    // No language server: nothing it starts on this dispatcher is left for a later window to take up.
-                    MainWindow window = OpenSleeper(started, languageServer: false);
-                    StartDebugging(window);
-                    OwnProcess program = OwnProcess.Of(Running(window, started));
-                    Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Running }, "the session to say the program runs");
-                    OwnProcess debugger = OwnProcess.Of(window.Debugger.Session!.AdapterProcessId);
-                    // Stopped where it stands, it answers neither Stop nor the close, which kills both after its limit.
-                    program.Suspend("The program");
-                    window.Perform(AppActions.Stop);
-                    window.Close();
-                    return (program, debugger, window.Ended, (Exception?)null);
-                }
-                catch (Exception failed)
-                {
-                    OpenWindows.CloseAll();
-                    return (default, default, null, failed);
-                }
-            }, TestContext.Current.CancellationToken);
-            // Off the window's thread, where the session ends a run: a test ending there holds it in the runner's wait for the next.
-            await Task.Yield();
-            if (run.Failed is not null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(run.Failed);
-            }
-            (debuggee, adapter) = (run.Program, run.Debugger);
-            Task ended = run.Ended ?? throw new InvalidOperationException("The window closed with no end to wait for");
+                // No language server: nothing it starts on this dispatcher is left for a later window to take up.
+                MainWindow window = OpenSleeper(started, languageServer: false);
+                StartDebugging(window);
+                debuggee = OwnProcess.Of(Running(window, started));
+                Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Running }, "the session to say the program runs");
+                adapter = OwnProcess.Of(window.Debugger.Session!.AdapterProcessId);
+                // Stopped where it stands, it answers neither Stop nor the close, which kills both after its limit.
+                debuggee.Suspend("The program");
+                window.Perform(AppActions.Stop);
+                window.Close();
+                ends = window.Ended;
+            });
+            Task ended = ends ?? throw new InvalidOperationException("The window closed with no end to wait for");
 
             Assert.True(await Waiting.Within(ended, MainWindow.EndLimit + TimeSpan.FromSeconds(5).Scaled(), TestContext.Current.CancellationToken, scaled: false),
                 "The window closed without ending what it started within its limit, so the IDE's process would not end");

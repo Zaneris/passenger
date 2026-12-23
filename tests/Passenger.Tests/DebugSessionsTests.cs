@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -109,6 +110,8 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             t.Leaving_a_program_Hot_Reload_changed_asks_first_and_stops_it_rather_than_leave_it_frozen();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<DebugSessionsTests>("a window a failed test left asking about such a program is closed after it, the program and its debugger ended", () => new DebugSessionsTests(pair),
+            t => t.A_window_a_failed_test_left_asking_about_such_a_program_is_closed_after_it_the_program_and_its_debugger_ended());
         Flow.StepApart<DebugSessionsTests>("a rude edit restarts its own program though another program's stop takes the window as it is applied", () => new DebugSessionsTests(pair), t =>
         {
             t.A_rude_edit_restarts_its_own_program_though_another_programs_stop_takes_the_window_as_it_is_applied();
@@ -461,22 +464,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         Process? program = null;
         try
         {
-            string built = EnsureFirstBuilt(window);
-            window.Debugger.Breakpoints.Toggle(Counter, Pair.Next);
-            ProcessStartInfo start = ChildProcesses.Command(built, []);
-            start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
-            start.Environment[RuntimeVariables.ModifiableAssemblies] = RuntimeVariables.ModifiableAssembliesDebug;
-            start.RedirectStandardOutput = true;
-            program = ChildProcesses.Start(start);
-            Assert.Null(Ui.Await(window.Debugger.AttachAsync(program.Id, "First", hotReload: true), "the debugger to attach"));
-            Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && window.Debugger.Stop is not null, "First to stop in Counter.Next");
-            DebugSession first = window.Debugger.Session!;
-            window.OpenFile(Counter);
-            HotReloadOutcome? before = window.Debugger.LastApplied;
-            Typing.Replace(window, "value + 1", "value + 2");
-            Ui.Run(window, AppActions.ApplyHotReloadChanges);
-            Assert.True(window.Debugger.LastApplied != before && window.Debugger.LastApplied?.Result == HotReloadResult.Applied, $"The edit was not applied: {window.Debugger.LastApplied?.Said}");
-            Assert.True(window.Debugger.HotReloadChanged(first), "The debugger did not take First for a program Hot Reload changed");
+            DebugSession first = AttachedAndChanged(window, ref program);
 
             CloseSolution(window);
             ChoiceDialog asked = AskedToStop(window);
@@ -517,6 +505,61 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
                 program.Dispose();
             }
         }
+    }
+
+    /// <summary>What a test that fails leaves when it is thrown out of a debug session: the window it closes on its way out
+    /// asks about the program Hot Reload changed instead of closing. After it the window is closed all the same, the
+    /// question with it, and the program and its debugger have ended, so nothing of it goes on in the next test's app.</summary>
+    private void A_window_a_failed_test_left_asking_about_such_a_program_is_closed_after_it_the_program_and_its_debugger_ended()
+    {
+        MainWindow window = pair.Open(Counter, seen: true);
+        Process? program = null;
+        try
+        {
+            DebugSession first = AttachedAndChanged(window, ref program);
+            int adapter = first.AdapterProcessId;
+            window.Close();
+            AskedToStop(window);
+
+            Assert.True(OpenWindows.CloseAll(), "The work of the window left had not all landed once it was closed");
+            Assert.True(OpenWindows.Unclosed() is null && !window.IsVisible && !PassengerApp.Windows.Contains(window),
+                "The window a failed test left asking whether to stop its program stayed open, so it would go on in the next test's app");
+            Assert.True(window.Ended is { IsCompletedSuccessfully: true }, "What the window started was not waited out");
+            Assert.False(DotnetProcesses.Runs(program), "The program the window debugged ran on after it");
+            Assert.False(Processes.IsRunning(adapter), "The window's debugger ran on after it");
+        }
+        finally
+        {
+            window.Close();
+            if (program is not null)
+            {
+                ChildProcesses.Kill(program);
+                program.Dispose();
+            }
+        }
+    }
+
+    /// <summary>First started held, there in <paramref name="program"/> at once for the test to end, attached to, stopped in Counter.Next, and its
+    /// code changed there by Hot Reload: its session.</summary>
+    private DebugSession AttachedAndChanged(MainWindow window, [NotNull] ref Process? program)
+    {
+        string built = EnsureFirstBuilt(window);
+        window.Debugger.Breakpoints.Toggle(Counter, Pair.Next);
+        ProcessStartInfo start = ChildProcesses.Command(built, []);
+        start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
+        start.Environment[RuntimeVariables.ModifiableAssemblies] = RuntimeVariables.ModifiableAssembliesDebug;
+        start.RedirectStandardOutput = true;
+        program = ChildProcesses.Start(start);
+        Assert.Null(Ui.Await(window.Debugger.AttachAsync(program.Id, "First", hotReload: true), "the debugger to attach"));
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && window.Debugger.Stop is not null, "First to stop in Counter.Next");
+        DebugSession first = window.Debugger.Session!;
+        window.OpenFile(Counter);
+        HotReloadOutcome? before = window.Debugger.LastApplied;
+        Typing.Replace(window, "value + 1", "value + 2");
+        Ui.Run(window, AppActions.ApplyHotReloadChanges);
+        Assert.True(window.Debugger.LastApplied != before && window.Debugger.LastApplied?.Result == HotReloadResult.Applied, $"The edit was not applied: {window.Debugger.LastApplied?.Said}");
+        Assert.True(window.Debugger.HotReloadChanged(first), "The debugger did not take First for a program Hot Reload changed");
+        return first;
     }
 
     /// <summary>File, Close Solution, as a person chooses it.</summary>

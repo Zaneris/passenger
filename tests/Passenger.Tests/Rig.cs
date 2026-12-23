@@ -745,6 +745,10 @@ public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
                 // Removed whatever else the test failed on: one left running slows every test after it.
                 containers = Docker.LeftBy(test);
             }
+            if (IsWindowTest(methodUnderTest) && OpenWindows.Unclosed() is { } unclosed)
+            {
+                throw new InvalidOperationException($"{test.TestDisplayName} left windows that did not close: {unclosed}");
+            }
             if (containers.Count > 0)
             {
                 throw new InvalidOperationException($"{test.TestDisplayName} left the run's containers running, removed now: {string.Join("; ", containers)}");
@@ -868,6 +872,7 @@ public static class OpenWindows
         }
         Open.Clear();
         Ending.Clear();
+        unclosed.Clear();
         lock (followed)
         {
             ranUnlike.Clear();
@@ -892,11 +897,55 @@ public static class OpenWindows
         };
     }
 
-    /// <summary>Closes every window still open, the last opened first, unsaved (a failed step may have taken its folder, where
-    /// a save refused would ask and keep it open into the next test), waits for what each started to end, and what each the
-    /// test closed itself started (its own limit kills what will not), then for their background work to land. A window left
-    /// open leaves no warm server for the next test: the one it would keep is ended with the rest. Whether it all landed:
-    /// work that never does, the next window test lets go of as it starts.</summary>
+    /// <summary>What went wrong closing the test's windows, for <see cref="Unclosed"/>.</summary>
+    private static readonly List<string> unclosed = [];
+
+    /// <summary>The windows of the test that did not close as they should, and why, told once; null for none. Apart from
+    /// <see cref="CloseAll"/>, which a test calls as it unwinds a failure of its own, whose place no other may take.</summary>
+    public static string? Unclosed()
+    {
+        string? said = unclosed.Count == 0 ? null : string.Join("\n", unclosed);
+        unclosed.Clear();
+        return said;
+    }
+
+    /// <summary>Runs steps in an app of their own, whose loop is gone once they are done, for a test that is no window test
+    /// and looks at what is left after it: the windows they leave open are closed, though they failed, and what every window
+    /// started is waited out there only where one was left or <paramref name="waitForEnds"/> says. Their failure is thrown
+    /// off the window's thread, where a test ending holds the session in the runner's wait for the next.</summary>
+    public static async Task InAppApartAsync(Action steps, bool waitForEnds = false)
+    {
+        (Exception? failed, string? left) = await HeadlessUnitTestSession.GetOrStartForAssembly(typeof(OpenWindows).Assembly).Dispatch(() =>
+        {
+            BackgroundWork.Forget();
+            Watch();
+            Exception? thrown = null;
+            try
+            {
+                steps();
+            }
+            catch (Exception error)
+            {
+                thrown = error;
+            }
+            if (waitForEnds || thrown is not null || Open.Count > 0)
+            {
+                CloseAll();
+            }
+            return (thrown, Unclosed());
+        }, TestContext.Current.CancellationToken);
+        await Task.Yield();
+        if (failed is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(left is null ? failed : new AggregateException(failed, new InvalidOperationException(left)));
+        }
+        Assert.True(left is null, left);
+    }
+
+    /// <summary>Closes every window still open, the last opened first, unsaved (a failed step may have taken its folder), one
+    /// that refuses, asking about a program it holds or a change, once what it asks has gone, so none stands on in the next
+    /// test's app; then waits for what each, and each the test closed itself, started to end (its own limit kills what will
+    /// not; no warm server is left) and for their background work. Whether that all landed.</summary>
     public static bool CloseAll()
     {
         if (!Dispatcher.UIThread.CheckAccess())
@@ -904,30 +953,52 @@ public static class OpenWindows
             throw new InvalidOperationException("Windows left open can only be closed on their own thread");
         }
         List<Task> ending = [.. Ending.Where(ended => !ended.IsCompleted)];
+        HashSet<Window> refused = [];
         while (Open.Count > 0)
         {
             Window last = Open[^1];
-            Open.RemoveAt(Open.Count - 1);
-            if (last.IsVisible)
+            bool again = !refused.Add(last);
+            try
             {
                 if (last is Passenger.App.MainWindow left)
                 {
                     left.Autosaves = false;
                 }
-                last.Close();
-                if (last is Passenger.App.MainWindow { Ended: { } ended } closed)
+                if (again)
                 {
-                    ending.Add(closed.WarmServer is { } warm ? ended.ContinueWith(_ => warm.Drop(), TaskScheduler.Default).Unwrap() : ended);
+                    // A save still landing holds its window open, and closes it once it has.
+                    Ui.Pumped(() => !Open.Contains(last) || BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit);
+                    Ui.CloseWhateverItAsks(last);
                 }
+                else
+                {
+                    last.Close();
+                }
+            }
+            catch (Exception error)
+            {
+                unclosed.Add($"Closing the test's {last.GetType().Name} \"{last.Title}\" failed: {error}");
+            }
+            if (!again && Open.Contains(last))
+            {
+                // What it asks instead stands over it now, and goes first.
+                continue;
+            }
+            if (Open.Remove(last))
+            {
+                unclosed.Add($"The test's {last.GetType().Name} \"{last.Title}\" stayed open though closed as the system's shutdown closes it, so it goes on in the next test's app");
+            }
+            if (last is Passenger.App.MainWindow { Ended: { } ended } closed)
+            {
+                ending.Add(closed.WarmServer is { } warm ? ended.ContinueWith(_ => warm.Drop(), TaskScheduler.Default).Unwrap() : ended);
             }
         }
         Ending.Clear();
-        if (ending.Count == 0 && BackgroundWork.Pending == 0)
+        if (ending.Count > 0 || BackgroundWork.Pending > 0)
         {
-            return true;
+            Task? endingAll = ending.Count == 1 ? ending[0] : ending.Count > 1 ? Task.WhenAll(ending) : null;
+            Ui.Pumped(() => ending.All(e => e.IsCompleted) && BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit + Landing.Scaled(), scaled: false, wakeOn: endingAll);
         }
-        Task? endingAll = ending.Count == 1 ? ending[0] : ending.Count > 1 ? Task.WhenAll(ending) : null;
-        Ui.Pumped(() => ending.All(e => e.IsCompleted) && BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit + Landing.Scaled(), scaled: false, wakeOn: endingAll);
         return BackgroundWork.Pending == 0;
     }
 }
@@ -2017,11 +2088,16 @@ public static class Ui
 
     /// <summary>Closes a window as the application's shutdown does (the application menu's Quit on macOS): its owned windows
     /// asked first, each with the same reason.</summary>
-    public static void CloseAsQuit(Window window)
+    public static void CloseAsQuit(Window window) => Close(window, WindowCloseReason.ApplicationShutdown, whateverItAsks: false);
+
+    /// <summary>Closes a window as the system's shutdown does, which asks nothing, and though it refuses that too.</summary>
+    public static void CloseWhateverItAsks(Window window) => Close(window, WindowCloseReason.OSShutdown, whateverItAsks: true);
+
+    private static void Close(Window window, WindowCloseReason reason, bool whateverItAsks)
     {
         MethodInfo close = typeof(Window).GetMethod("CloseCore", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Avalonia no longer closes a window for the system's shutdown through Window.CloseCore");
-        close.Invoke(window, [WindowCloseReason.ApplicationShutdown, false, false]);
+        close.Invoke(window, [reason, false, whateverItAsks]);
     }
 
     /// <summary>Has the system end Passenger, as its signal does once it reaches the window's thread (<see
