@@ -454,20 +454,24 @@ through `MainWindow.CallPerson`. A recent one's menu is `RecentMenu.Of`, a filte
 menu row of a name and a muted detail `MenuChoice.Detailed`.
 - **Editors.** `EditorArea`: a file in two windows is one `OpenDocument`; one whose folder was removed under it is in
   `EditorArea.LeftBehind`, written only by its own Save, and holds back no build, run or commit; a file opens through
-  `MainWindow.OpenFile(path, opened)`; a jump is `CodeEditor.GoTo`; every editor through `ForEachEditor`; the one close
-  `CloseTab`; tabs of one name told apart only through `EditorArea.ToldApart`, files of one name `NamesApart`; the file
-  shown `EditorArea.ActiveFile`, the one a shown tab is of `OpenDocument.FilePath`, never `Active?.Path`, Recent Files following every file brought to the front (`Editors.ActiveChanged`), never
-  `OpenFile` alone, a tab of no file `OpenDocument.OfNoFile` (a diff only through `MainWindow.ShowDiff`, its
-  sides' places only through `DiffPanes.ForFile`'s `places`, every place with lines written by `LinePlaces`; a tool window only through `DockHost.EditorTabs`; neither in `Documents`); editor settings taken through
-  `MainWindow.TakeEditorSettings` (`EditorSettingsTaken`); a pause after a key only in `TypingPauses`; a colour's swatch is an inline hint of its own (`InlayHintKind.Swatch`, `DocumentDecorations.Swatches`, from
-  `ColourSwatches`), opened through `CodeEditor.SwatchClicked` or Choose Color… (`EditorFix.Opens`, never offered to
-  agents), a web colour written in its server's form (`textDocument/colorPresentation`); code shown to
-  read a `ColouredCode`; a file's own pane by `EditorArea.LayoutOf`/`SetLayout` over `PaneKind`, resting through
-  `RestingViews`. An SVG preview is a `ZoomedPicture`, never a bitmap; an HTML preview is never made in a window nobody
-  sees, its page never leaves itself (`HtmlPreview.Leaving`), its white the web view's own (`DrawGround`), never CSS; a
-  Markdown preview leads the editor only after the person's own input in it, a block's words past
-  `LongMarkdownText.Longest` drawn as `MarkdownLines` parts from `MarkdownWords`, its selection and accessible text whole
-  across them, and a changed block's control takes its new version through `Markdown.Retake`.
+  `MainWindow.OpenFile(path, opened)`; a jump is `CodeEditor.GoTo`; every editor through `ForEachEditor`; the one
+  close `CloseTab`; tabs of one name told apart only through `EditorArea.ToldApart`, files of one name `NamesApart`;
+  the file shown `EditorArea.ActiveFile`, the one a shown tab is of `OpenDocument.FilePath`, never `Active?.Path`,
+  Recent Files following every file brought to the front (`Editors.ActiveChanged`), never `OpenFile` alone, a tab of
+  no file `OpenDocument.OfNoFile` (a diff only through `MainWindow.ShowDiff`, one whose versions are read first
+  through `ReadDiffAsync`, never after an await of its own, a `DiffNotice` in its place meanwhile, its sides' places
+  only through `DiffPanes.ForFile`'s `places`, every place with lines written by `LinePlaces`; a tool window only
+  through `DockHost.EditorTabs`; neither in `Documents`); editor settings taken through
+  `MainWindow.TakeEditorSettings` (`EditorSettingsTaken`); a pause after a key only in `TypingPauses`; a colour's
+  swatch is an inline hint of its own (`InlayHintKind.Swatch`, `DocumentDecorations.Swatches`, from `ColourSwatches`),
+  opened through `CodeEditor.SwatchClicked` or Choose Color… (`EditorFix.Opens`, never offered to agents), a web
+  colour written in its server's form (`textDocument/colorPresentation`); code shown to read a `ColouredCode`; a
+  file's own pane by `EditorArea.LayoutOf`/`SetLayout` over `PaneKind`, resting through `RestingViews`. An SVG preview
+  is a `ZoomedPicture`, never a bitmap; an HTML preview is never made in a window nobody sees, its page never leaves
+  itself (`HtmlPreview.Leaving`), its white the web view's own (`DrawGround`), never CSS; a Markdown preview leads the
+  editor only after the person's own input in it, a block's words past `LongMarkdownText.Longest` drawn as
+  `MarkdownLines` parts from `MarkdownWords`, its selection and accessible text whole across them, and a changed
+  block's control takes its new version through `Markdown.Retake`.
 - **Docking.** The tool-window layout is the person's one (`StateStore.Layout`, `MainWindow.KeepDock`), a folder keeping
   none (#2894); a theme's default (`DockHost.UseDefault`) is never laid over a kept layout or what the person placed. A
   kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a window leaves
