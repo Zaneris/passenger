@@ -874,9 +874,12 @@ Each names the class that handles it, whose own comments say more.
 - **MSBuild**: a project built on another node comes back with no `Directory`, so an item's path is asked only through
   `DesignTimeBuilds.PathOf` (#2866); a path carries backslashes off Windows too (`BuildReads.Separated`); its locator
   takes DOTNET_ROOT's installation first (`Dotnet.Apart`); a Remove glob is unescaped twice (`ItemPaths`); a build
-  through another spelling of a project's path deletes what the first wrote (an inherited PWD, #413, #537), and a reused
-  node carries the earlier spelling; it keeps no idle node unless nice is 0; a target another build of the round failed
-  is skipped with no error logged. Off Windows a VB build's `/define:` arrives with `/"` (`VisualBasicArguments`).
+  through another spelling of a project's path deletes what the first wrote (an inherited PWD, #413, #537), and a
+  reused node carries the earlier spelling; it keeps no idle node unless nice is 0; a target another build of the
+  round failed is skipped with no error logged. Off Windows a VB build's `/define:` arrives with `/"`
+  (`VisualBasicArguments`); a build's runtime configuration is two files with .NET 11's SDK, and a Debug build's
+  `.runtimeconfig.dev.json` wins; one published with AOT has its limits in the Debug build too (`RuntimeSwitches`),
+  which only a copy lifts (#3544).
 - **Build and tools.** `tests/BlazorGraphs`' lock files hold what the SDK implies, so a servicing SDK moves them
   (NU1004, #2671): never commit the two a build rewrites. Rust crates take cargo from CARGO_HOME, `~/.cargo`, else the
   PATH (`FindCargo`, CargoTargetsTests); cargo's `strip = true` can leave an Apple dylib dyld refuses
