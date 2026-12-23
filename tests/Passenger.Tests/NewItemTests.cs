@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Explorer;
+using Passenger.App.Settings;
 using Passenger.App.Templates;
 using Passenger.App.Vcs;
 using Passenger.App.Workspace;
@@ -247,7 +248,8 @@ public sealed class NewItemTests : IDisposable
 
     /// <summary>A Windows Forms project's New Item has one row for Passenger's five C# types, Class, its end naming the
     /// others, and none of dotnet new's own five, which More options offers to make each instead; a search for interface
-    /// lists that row with Interface chosen, its end naming Interface alone; the Type row chooses another form.</summary>
+    /// lists that row with Interface chosen, its end naming Interface alone; the Type row chooses another form. So it does in
+    /// every language, the row never naming itself.</summary>
     private void One_row_holds_Passengers_C_sharp_types_its_end_naming_its_forms_a_search_for_one_choosing_it_and_dotnet_news_twin_under_More_options() =>
         InFormsNewItem((_, dialog) =>
         {
@@ -259,6 +261,11 @@ public sealed class NewItemTests : IDisposable
             Ui.Settle();
             Assert.True(dialog.Chosen is { Own: not null, Name: "Interface" } && RowEnd(dialog, "class") == types[1],
                 $"A search for interface chose {dialog.Chosen?.Name} ({(dialog.Chosen?.Own is null ? "dotnet new's" : "Passenger's")}), the row's end saying '{RowEnd(dialog, "class")}', not Passenger's Interface named alone");
+            dialog.Query = "class";
+            Ui.Settle();
+            Assert.True(!RowEnd(dialog, "class").Split(", ").Contains(types[0]), $"A search for class lists {types[0]}'s row naming itself at its end: '{RowEnd(dialog, "class")}'");
+            dialog.Query = "interface";
+            Ui.Settle();
             dialog.TypeChooser.SelectedItem = dialog.Listed.First(t => t is { Own: not null, Name: "Struct" });
             Ui.Settle();
             Assert.Equal("Struct", dialog.Chosen?.Name);
@@ -267,10 +274,11 @@ public sealed class NewItemTests : IDisposable
             Ui.Settle();
             Assert.True(dialog.Chosen is { Own: null, ShortName: "struct" } && dialog.Command.StartsWith("dotnet new struct ", StringComparison.Ordinal),
                 $"Made by dotnet new left {dialog.Chosen?.ShortName} chosen, running '{dialog.Command}', not dotnet new's struct");
-        });
+        }, [UiLanguage.English, .. ((string[])["de", "fr"]).Select(tag => UiLanguage.Of(tag, LanguageSetting.Carried)!)]);
 
-    /// <summary>A Windows Forms project of its own, restored, its New Item open on it for <paramref name="check"/>, then closed.</summary>
-    private void InFormsNewItem(Action<MainWindow, NewItemDialog> check)
+    /// <summary>A Windows Forms project of its own, restored, its New Item open on it for <paramref name="check"/>, then closed, in
+    /// each of these <paramref name="languages"/> in turn, or in English alone.</summary>
+    private void InFormsNewItem(Action<MainWindow, NewItemDialog> check, params UiLanguage[] languages)
     {
         string forms = Path.Combine(PathNames.Canonical(place), "Shop.Forms");
         Directory.CreateDirectory(forms);
@@ -281,21 +289,26 @@ public sealed class NewItemTests : IDisposable
         try
         {
             Ui.WaitFor(() => window.Projects is [{ Evaluated: not null }], "the project evaluated", TimeSpan.FromMinutes(3));
-            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Forms"));
-            Ui.Run(window, AppActions.NewItem);
-            NewItemDialog dialog = Opened(window);
-            try
+            foreach (UiLanguage language in languages.DefaultIfEmpty(UiLanguage.English))
             {
-                check(window, dialog);
-            }
-            finally
-            {
-                dialog.Cancel();
-                Ui.Settle();
+                UiLanguage.Put(language);
+                Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Forms"));
+                Ui.Run(window, AppActions.NewItem);
+                NewItemDialog dialog = Opened(window);
+                try
+                {
+                    check(window, dialog);
+                }
+                finally
+                {
+                    dialog.Cancel();
+                    Ui.Settle();
+                }
             }
         }
         finally
         {
+            UiLanguage.Put(LanguageSetting.InForce(null));
             window.Close();
         }
     }

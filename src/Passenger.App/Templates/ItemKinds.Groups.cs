@@ -115,7 +115,8 @@ public static partial class ItemKinds
     {
         if (forms[0].Own is not null)
         {
-            return new TemplateFamily(forms[0].Name, [.. forms.Select(t => t with { Family = forms[0].Name, TypeName = t.Titled.Shown })]) { Said = forms[0].Titled };
+            ProjectTemplate[] types = [.. forms.Select(t => t with { Family = forms[0].Name, TypeName = t.Titled.Shown })];
+            return new TemplateFamily(forms[0].Name, types) { Said = forms[0].Titled, NamedFor = types[0] };
         }
         string name = Stem(Named(forms[0], kind))!.Value.Stem;
         return new TemplateFamily(name, [.. forms.Select(t => t with { Family = name, TypeName = Stem(Named(t, kind))!.Value.Form })

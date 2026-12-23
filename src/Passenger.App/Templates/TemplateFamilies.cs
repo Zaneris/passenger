@@ -11,6 +11,10 @@ public sealed record TemplateFamily(string Name, IReadOnlyList<ProjectTemplate> 
     /// written; <see cref="Name"/> stays what the family is known by.</summary>
     public Words Said { get; init; } = Words.Verbatim(Name);
 
+    /// <summary>The one of its Types the row itself is named for (Class, of Passenger's own types), which the row never
+    /// names again beside its name; null where the row's name is none of theirs.</summary>
+    public ProjectTemplate? NamedFor { get; init; }
+
     /// <summary>Whether none of it is installed yet: every Type comes with a package dotnet new has not got.</summary>
     public bool NotInstalled => Types.All(t => t.Pack is not null);
 

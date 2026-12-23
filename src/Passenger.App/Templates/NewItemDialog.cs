@@ -758,8 +758,8 @@ public sealed class NewItemDialog : IdeWindow
             Words? refused = Unmade(row);
             ShownWords.Set(name, TextBlock.TextProperty, family.Said);
             name.Classes.Set(StyleClasses.Muted, refused is not null);
-            IReadOnlyList<ProjectTemplate> forms = named.GetValueOrDefault(family) ?? [.. family.Types.Where(t => t.TypeName != family.Name)];
-            ShownWords.Set(from, TextBlock.TextProperty, family.Types.Count > 1 ? Words.Joined(", ", [.. forms.Select(t => Words.Verbatim(t.TypeName))]) : null);
+            ProjectTemplate[] forms = [.. (named.GetValueOrDefault(family) ?? family.Types).Where(t => !ReferenceEquals(t, family.NamedFor))];
+            ShownWords.Set(from, TextBlock.TextProperty, family.Types.Count > 1 && forms.Length > 0 ? Words.Joined(", ", [.. forms.Select(t => Words.Verbatim(t.TypeName))]) : null);
             item[ShownWords.TipProperty] = refused ?? (row.Own is not null ? TemplateWords.OwnTip(row.Titled) : TemplateWords.DotnetNewTip(row.Name, row.ShortName));
         });
     }
