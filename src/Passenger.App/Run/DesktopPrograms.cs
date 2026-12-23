@@ -44,9 +44,6 @@ public static class DesktopPrograms
     /// <summary>What a <c>dotnet run</c> of a project no window has loaded is, nothing having been read of it.</summary>
     public static Words UnreadProject => LaunchWords.UnreadProject;
 
-    /// <summary>The switch in a program's runtime configuration that turns its startup hooks off (StartupHookSupport).</summary>
-    private const string StartupHooksSwitch = "System.StartupHookProvider.IsSupported";
-
     /// <summary>The UI frameworks that make a program a desktop app, with what such an app is called: the assembly found beside
     /// it, and the package a project takes the framework by, or a package named under it.</summary>
     private static readonly (string File, Words Called, string Package)[] Frameworks =
@@ -289,5 +286,5 @@ public static class DesktopPrograms
 
     /// <summary>What keeps startup hooks out of a program: a build that turned them off in its runtime configuration; null
     /// where they go in.</summary>
-    private static Words? HooksOff(string file) => RuntimeConfig.Read(file)?.Switch(StartupHooksSwitch) == false ? LaunchWords.HooksOff : null;
+    private static Words? HooksOff(string file) => RuntimeConfig.Read(file)?.Switch(RuntimeSwitches.StartupHooks) == false ? LaunchWords.HooksOff : null;
 }

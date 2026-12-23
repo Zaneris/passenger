@@ -142,12 +142,16 @@ internal abstract class ChildPreviewHost : IPreviewHost
             ? (null, Refusals.X86RuntimeMissing(root, lacking)) : (new X86Start(root, null), null);
     }
 
+    /// <summary>A folder yet to be made for what one previewer alone loads, its maker's to <see cref="Forget"/>, and swept
+    /// (<see cref="SweepCopies"/>) once this Passenger is gone.</summary>
+    internal static string NewCopy() => Path.Combine(Copies, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Guid.NewGuid():N}"));
+
     /// <summary>A build's folder copied for a previewer (Windows Forms' designer too) to load from, and the build as it stood;
     /// null, having said why through <paramref name="say"/>, when it could not be copied.</summary>
     internal static async Task<(PreviewedBuild Build, string Shadow)?> CopyAsync(Action<Words> say, string built)
     {
         say(XamlWords.Copying(Words.Verbatim(Path.GetFileName(built))));
-        string shadow = Path.Combine(Copies, string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}-{Guid.NewGuid():N}"));
+        string shadow = NewCopy();
         try
         {
             PreviewedBuild copied = await BackgroundWork.Run(() =>
@@ -298,7 +302,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
     }
 
     /// <summary>Copies left by an IDE that is no longer running (one that crashed, or could not delete them as it ended).</summary>
-    private static void SweepCopies()
+    internal static void SweepCopies()
     {
         if (!Directory.Exists(Copies))
         {

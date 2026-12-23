@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Passenger.Core;
 
@@ -27,7 +28,7 @@ public sealed record RuntimeConfig(string? TargetFramework, IReadOnlyList<(strin
     {
         try
         {
-            using FileStream stream = File.OpenRead(Path.ChangeExtension(assembly, ".runtimeconfig.json"));
+            using FileStream stream = File.OpenRead(PathOf(assembly));
             using JsonDocument read = JsonDocument.Parse(stream, LenientJson.Document);
             JsonElement? options = JsonMembers.Object(read.RootElement, "runtimeOptions");
             List<JsonElement> named = [.. JsonMembers.Items(options, "frameworks"), .. JsonMembers.Items(options, "includedFrameworks")];
@@ -94,4 +95,33 @@ public sealed record RuntimeConfig(string? TargetFramework, IReadOnlyList<(strin
     /// <summary>A switch its configProperties set (System.StartupHookProvider.IsSupported), true or false in any letter
     /// case, as JSON's or as text; null for one they do not set.</summary>
     public bool? Switch(string name) => Properties.TryGetValue(name, out string? value) && bool.TryParse(value, out bool on) ? on : null;
+
+    /// <summary>The runtimeconfig.json of a built assembly with each of <paramref name="switches"/> its build turns off turned
+    /// on, and the rest as the build wrote it, for a program Passenger runs on the build's configuration but which is not the
+    /// build's own; null where the build turns none of them off, or has no configuration that reads.</summary>
+    public static byte[]? TurnedOn(string assembly, IReadOnlyList<string> switches)
+    {
+        if (Read(assembly) is not { } config || switches.Where(name => config.Switch(name) == false).ToList() is not { Count: > 0 } off)
+        {
+            return null;
+        }
+        try
+        {
+            JsonNode? root = JsonNode.Parse(File.ReadAllText(PathOf(assembly)), documentOptions: LenientJson.Document);
+            JsonNode properties = root!["runtimeOptions"]!["configProperties"]!;
+            foreach (string name in off)
+            {
+                properties[name] = true;
+            }
+            return Encoding.UTF8.GetBytes(root.ToJsonString());
+        }
+        // ArgumentException: a name written twice, which a JsonNode refuses.
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Where a built assembly's runtime configuration is.</summary>
+    private static string PathOf(string assembly) => Path.ChangeExtension(assembly, ".runtimeconfig.json");
 }

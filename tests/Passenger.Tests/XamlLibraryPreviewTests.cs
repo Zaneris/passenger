@@ -7,7 +7,8 @@ using Passenger.Core;
 namespace Passenger.Tests;
 
 /// <summary>A shared view from Avalonia's cross-platform template (<c>dotnet new avalonia.xplat</c>) previews in its
-/// desktop head even when the library emits a runtime configuration. Build for XAML Preview builds the head and the
+/// desktop head even when the library emits a runtime configuration and the head turns off what one published with AOT
+/// does. Build for XAML Preview builds the head and the
 /// view renders at its design size and at a phone's size. A step of <see cref="XamlTests"/>' preview flow.</summary>
 internal static class XamlLibraryPreviewTests
 {
@@ -21,6 +22,11 @@ internal static class XamlLibraryPreviewTests
             Directory.Delete(Path.Combine(folder, head), recursive: true);
         }
         File.WriteAllText(Path.Combine(folder, "XApp.slnx"), "<Solution>\n  <Project Path=\"XApp.Desktop/XApp.Desktop.csproj\" />\n  <Project Path=\"XApp/XApp.csproj\" />\n</Solution>\n");
+        // What PublishAot turns off in a Debug build too, set by itself: the AOT compiler's packages are in no feed of the tests'.
+        string desktop = Path.Combine(folder, "XApp.Desktop", "XApp.Desktop.csproj");
+        string project = File.ReadAllText(desktop);
+        File.WriteAllText(desktop, project.Insert(project.IndexOf("</PropertyGroup>", StringComparison.Ordinal),
+            "  <DynamicCodeSupport>false</DynamicCodeSupport>\n    <StartupHookSupport>false</StartupHookSupport>\n  "));
         string library = Path.Combine(folder, "XApp", "XApp.csproj");
         TimeSpan buildLimit = TimeSpan.FromMinutes(2);
         ChildResult built = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
@@ -45,6 +51,11 @@ internal static class XamlLibraryPreviewTests
             Ui.WaitFor(() => XamlTests.DrawnAt(preview, new Size(800, 450)), () => $"the view drawn at its design size in the desktop head's build; it is {preview.FrameSize}, "
                 + $"{preview.Frame?.PixelSize} pixels: {preview.Status} {preview.Error}", TimeSpan.FromMinutes(4));
             Assert.Null(preview.Error);
+            RuntimeConfig head = RuntimeConfig.Read(Path.Combine(folder, "XApp.Desktop", "bin", "Debug", TestProjects.Framework, "XApp.Desktop.dll"))!;
+            Assert.True(head.Switch(RuntimeSwitches.DynamicCode) == false && head.Switch(RuntimeSwitches.StartupHooks) == false,
+                "The desktop head's build turns nothing off, so this says nothing of the preview of an app published with AOT");
+            // Passenger's inspector places them, which goes into the previewer as a startup hook.
+            Ui.WaitFor(() => preview.Elements.Any(e => e.Box.Width > 0), () => $"the view's elements placed on its frame; there are {preview.Elements.Count}", TimeSpan.FromMinutes(1));
 
             Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
             Assert.True(pane.Sizes.IsVisible, "A shared view's preview offers no phone or tablet size");
