@@ -94,7 +94,9 @@ Passenger's state folder keeps two kinds of thing, never `.passenger`:
 - **Where it can't be made.** A disk's root, your home folder, a package's folder, or a folder Passenger cannot write
   keeps its state in the state folder.
 - **Only on your own state.** An agent's `--mcp` Passenger, a test's, or a Passenger launched from Passenger keeps its own
-  state and never writes `.passenger`. Any Passenger on a trusted folder reads its repository's settings.
+  state and never writes `.passenger`. Any Passenger on a trusted folder reads its repository's settings; one that answers
+  an agent about a worktree leaves `solutionWideAnalysis` off, whatever the repository sets, until the agent asks for the
+  solution's problems.
 - **Team files.** An earlier Passenger kept `passenger-runs.json` and `passenger-layers.json` at the folder's top.
   - One Git doesn't track moves in as the folder opens.
   - One Git tracks stays where it is: moving it would delete it from everyone's checkout at the next pull. Passenger

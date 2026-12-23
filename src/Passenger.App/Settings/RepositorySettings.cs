@@ -73,8 +73,10 @@ public sealed class RepositorySettings : IDisposable
     /// <summary>The file changed, by this window or another program.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>The members the file sets, as written.</summary>
-    public IReadOnlyDictionary<string, JsonElement> Values => document.Value.Values;
+    /// <summary>The members the file sets, as written; without solution-wide analysis in a Passenger that answers about a
+    /// worktree (<see cref="Mcp.McpProxy.Worktree"/>), which begins it only as an agent asks for the solution's problems.</summary>
+    public IReadOnlyDictionary<string, JsonElement> Values => Mcp.McpProxy.Worktree is null ? document.Value.Values
+        : document.Value.Values.Where(v => AppSettings.PropertyNamed(v.Key) != nameof(AppSettings.SolutionWideAnalysis)).ToDictionary(StringComparer.Ordinal);
 
     /// <summary>The person's settings with those the repository may set put over them, each object's entries one by one; the
     /// file's members a repository may not set are said once (<see cref="StateFile.Refused"/>), and a value of the wrong

@@ -160,13 +160,17 @@ public sealed class McpWorktreesTests : McpRig
     }
 
     /// <summary>What answers about a worktree trusts its top alone, whatever is asked of it: another repository opened there is
-    /// not trusted, so none of its code runs, and started on a folder outside its worktree it opens nothing.</summary>
+    /// not trusted, so none of its code runs, and started on a folder outside its worktree it opens nothing. Of the settings
+    /// its repository sets it leaves solution-wide analysis off, which would cost the machine most of what it takes.</summary>
     [Fact]
     public async Task A_Passenger_that_answers_about_a_worktree_trusts_it_alone_and_opens_nothing_outside_it()
     {
         await MadeAsync();
         string other = await StrangerAsync();
+        TestFolders.Write(inside, ".passenger/settings.json", "{ \"version\": 1, \"reformatOnSave\": true, \"solutionWideAnalysis\": true }\n");
         await using McpClient client = await Start(["--mcp", inside], environment: new() { [McpProxy.WorktreeVariable] = inside }, languageServer: false);
+        await Until(async () => await SettingAsync("reformatOnSave"), "the repository's settings to be in force");
+        Assert.False(await SettingAsync("solutionWideAnalysis"), "The repository turned solution-wide analysis on in a Passenger that answers about a worktree");
 
         Assert.Equal("trusted", (await Call(client, McpTools.Workspace)).GetProperty("trust").GetString());
         Assert.Equal(Refusals.Untrusted.English, (await Call(client, McpTools.Open, new() { ["path"] = other })).GetProperty("trust").GetString());
@@ -176,6 +180,9 @@ public sealed class McpWorktreesTests : McpRig
         Process outside = StartPassenger(["--mcp", other], environment: new() { [McpProxy.WorktreeVariable] = inside }, languageServer: false);
         await Until(() => !DotnetProcesses.Runs(outside), "a Passenger started outside its worktree to end");
         Assert.Equal(2, outside.ExitCode);
+
+        async Task<bool> SettingAsync(string name) => (await Call(client, McpTools.Settings)).GetProperty("settings").EnumerateArray()
+            .Single(s => s.GetProperty("name").GetString() == name).GetProperty("value").GetBoolean();
     }
 
     /// <summary>Whose code answers is looked at as each call comes, not as git last listed it: another repository put where a
