@@ -30,6 +30,19 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-22
 
+- `VcsTests`' `Commits_and_branch_switches_made_outside_are_followed_by_the_bars_colours_log_and_branch`, step 6, CI
+  51193032695 (Windows report shard 3), at 466e6dce2: "Waited 225 s for its end to be shown". **A race in the IDE**: a
+  read took Git's state for known as it stood when it began, before the merge it then showed, so once that was aborted
+  the state was as noted and its end was taken for already read (2 rounds in 40 of the same on the Windows VM, none in
+  120 since; 5af70967f).
+- `McpLongAnswersTests`' `An_agents_answers_hold_to_their_limit_however_large_the_code_saying_what_they_left_out_and_how_to_read_on`,
+  the same run (Linux report shard 6, Windows report shard 3): "saying: 4,772 more symbols left out: kind, within or a
+  longer query narrows them". **The test itself**: it held the exact words, which named find_symbol's new within
+  (d0f3e6ce7); it holds the numbers and the arguments named (339fc2c22).
+- `AboutMacOSRulesTests`' `A_report_class_that_reaches_macOSs_own_behaviour_is_marked_to_run_there_and_a_marked_one_reaches_it`,
+  the same run (Linux report shard 4, Windows report shard 1): "LiveChangesTests reaches macOS's own behaviour, yet
+  macOS's report lane passes it over". **The test itself**: LiveChangesTests asked which system it ran on only to put
+  the menus' place back (5da5222a8); it puts back what it found (fc749f14e).
 - `HotReloadEditsTests`' `Hot_Reload_applies_each_kind_of_edit_as_the_runtime_allows_and_frames_part_way_finish_in_their_old_code`,
   CI 51193032695 (Windows report shard 4), at 466e6dce2: "No test of the test host 3216 began or ended for 9 minutes",
   ended by blame, 31 classes after it unreached. **A fault of the IDE**, no hang: each of its steps stops the program
