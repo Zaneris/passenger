@@ -770,6 +770,12 @@
     <Style Selector="TextBox /template/ ScrollViewer#PART_ScrollViewer[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter, ScrollViewer.clearOfBar[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter">
         <Setter Property="Grid.ColumnSpan" Value="1" />
     </Style>
+    <!-- A text box whose lines wrap keeps the upright bar's room beside them whether it shows or not: a bar that took that
+         room as it came could stay for the one line more its own coming had made. -->
+    <Style Selector="TextBox[TextWrapping=Wrap] /template/ ScrollViewer#PART_ScrollViewer[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter">
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+        <Setter Property="Margin" Value="{DynamicResource Passenger.ScrollBarRoom}" />
+    </Style>
     <!-- Words in a row that gives way when narrow (a list's row, the toolbar) end in an ellipsis, never cut mid-letter. -->
     <Style Selector="app|ShrinkingRow > TextBlock">
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />

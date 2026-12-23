@@ -192,8 +192,7 @@ public sealed class LiveChangesTests : IDisposable
     /// window it is pictured in and, for a tool window, how it is hidden and shown again.</summary>
     private void Walk(Action<string, Window, (Action Hide, Action Show)?> at)
     {
-        // So wide that a commit's hash fits beside its details' scrollbar: wrapped for the bar's room, it takes a line that keeps the bar.
-        MainWindow window = Ui.OpenFolder(folder, width: 1500, height: 720, languageServer: false, autosaves: false,
+        MainWindow window = Ui.OpenFolder(folder, width: 1100, height: 720, languageServer: false, autosaves: false,
             engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(folder, "no-docker")));
         try
         {

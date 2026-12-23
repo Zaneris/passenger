@@ -36,6 +36,7 @@
     <!-- How broad a bar is, and its thumb at rest and under the pointer; the editor's bar is broader, as it carries the
          error stripe's marks. -->
     <x:Double x:Key="Passenger.ScrollBarSize">10</x:Double>
+    <Thickness x:Key="Passenger.ScrollBarRoom">0,0,10,0</Thickness>
     <x:Double x:Key="Passenger.EditorScrollBarSize">14</x:Double>
     <x:Double x:Key="Passenger.ScrollThumbSize">6</x:Double>
     <x:Double x:Key="Passenger.ScrollThumbHoverSize">8</x:Double>
