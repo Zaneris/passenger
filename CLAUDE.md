@@ -361,15 +361,17 @@ pointer's "never" is a rule.
   `FrameworkDependencies.TargetingPacks`, never `<framework>.Ref`.
 - `Passenger.Lsp`: the LSP client (StreamJsonRpc, whose types never leave the project); `LspDocument` (never a change
   between a "\r\n"'s halves; sends in turn, `LanguageServer.NotifyApart`); a request a server cancels by itself is
-  asked again only in `LanguageServer.RequestAsync`; a server's file URI
-  `DocumentUris.WrittenPath`; Roslyn's server's language `ServerLocales`, its load and restore lines read only through `LoaderWords` (in its own words, never
-  its English alone; a reload settled by `LoadsEnded` too, a restore by `RestoreEnded`); a server title matched through `ServerTitles`,
-  never by its English, its words to an agent `LspDocument.EnglishAsync`; a project-wide pull waits its project's turn
-  (`RoslynSession.ProjectWideTurnAsync`); Roslyn's server (`RoslynServer.targets`); the web servers under `web/` (to
-  move a pin: edit `WebServers/package.json`, `npm install --package-lock-only --ignore-scripts`, the notices' "Inside
-  web/"). Visual Basic is carried beside the server at `RoslynVisualBasicVersion` (`tools/Passenger.RoslynPatch`'s
-  `Carried`) and answered by the protocol alone (`LspDocument.IsVisualBasic`): what is C#'s own asks `IsCSharp`, never
-  "not Razor". The server's languages are those `ServerLocales.NeverSpoken` leaves.
+  asked again only in `LanguageServer.RequestAsync`; F#'s server takes messages sent together in any order, so its
+  texts go whole, a save or close through `LanguageServer.NotifyAlone`, and a check ends at its own word
+  (`PushPace.SaysWhenDone`); a server's file URI `DocumentUris.WrittenPath`; Roslyn's server's language
+  `ServerLocales`, its load and restore lines read only through `LoaderWords` (in its own words, never its English
+  alone; a reload settled by `LoadsEnded` too, a restore by `RestoreEnded`); a server title matched through
+  `ServerTitles`, never by its English, its words to an agent `LspDocument.EnglishAsync`; a project-wide pull waits
+  its project's turn (`RoslynSession.ProjectWideTurnAsync`); Roslyn's server (`RoslynServer.targets`); the web servers
+  under `web/` (to move a pin: edit `WebServers/package.json`, `npm install --package-lock-only --ignore-scripts`, the
+  notices' "Inside web/"). Visual Basic is carried beside the server at `RoslynVisualBasicVersion`
+  (`tools/Passenger.RoslynPatch`'s `Carried`) and answered by the protocol alone (`LspDocument.IsVisualBasic`): what
+  is C#'s own asks `IsCSharp`, never "not Razor". The server's languages are those `ServerLocales.NeverSpoken` leaves.
 - `Passenger.Roslyn.Extension`: Passenger's handlers inside Roslyn's server (`src/Publicize.targets`); a handler reads
   the solution, never changes it; a root and its semantic model `SyntaxReads.BoundAsync`, a document by path
   `SyntaxReads.DocumentIdsOf`.
@@ -849,15 +851,15 @@ Each names the class that handles it, whose own comments say more.
   unknown name with Helvetica (`WindowFonts`); TMPDIR goes through the /var link, so a test's path is
   `PathNames.Canonical` and its project built by its real path.
 - **Watchers.** .NET's watcher on macOS passes over FSEvents' dropped events and FSEvents falls minutes behind unsaid:
-  a folder is watched only through `WatchedTree`, a lone file through `WatchedFile` (its owner says what it writes
-  first, `WatchedFile.Writing`), never a bare `FileSystemWatcher` (WatcherRulesTests; a test holds the system's word
-  back by `WatchedTree.HoldBack`), each looked at again as a window comes in front (`MainWindow.AddLookingAgain`). A
-  state folder inside the open folder is passed over by its canonical path (`LocalHistory.Open`); Local History's
-  `changes.log` is shared by every Passenger, written only under `LocalHistory.HoldToChange`. `WatchLag`'s beat holds
-  every `WatchedFile` not disposed, and its window with it (#3085). Windows never tells a folder's watch of that
-  folder's own rename (`SharedWatch`'s `Above`) and refuses to rename a folder with a handle open below it, so a lone
-  file is watched there through `SharedWatch`; a folder that moved is found by what it is, `FolderPlace`, never by
-  name.
+  a folder is watched only through `WatchedTree`, a lone file through `WatchedFile`, whose folder is read alone on
+  Windows (`SharedWatch`), (its owner says what it writes first, `WatchedFile.Writing`), never a bare
+  `FileSystemWatcher` (WatcherRulesTests; a test holds the system's word back by `WatchedTree.HoldBack`), each looked
+  at again as a window comes in front (`MainWindow.AddLookingAgain`). A state folder inside the open folder is passed
+  over by its canonical path (`LocalHistory.Open`); Local History's `changes.log` is shared by every Passenger,
+  written only under `LocalHistory.HoldToChange`. `WatchLag`'s beat holds every `WatchedFile` not disposed, and its
+  window with it (#3085). Windows never tells a folder's watch of that folder's own rename (`SharedWatch`'s `Above`)
+  and refuses to rename a folder with a handle open below it, so a lone file is watched there through `SharedWatch`; a
+  folder that moved is found by what it is, `FolderPlace`, never by name.
 - **Linux**: file systems tell letter case apart; X11 tells a window's state only once its window manager took it
   (`IdeWindow.ShowsIn`, #2891); Ubuntu 26.04's coreutils (uutils) refuse to run under another name, so a stand-in is a
   script; pkexec in a container reaches no polkit daemon (#3081).
