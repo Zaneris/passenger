@@ -2015,6 +2015,14 @@ public sealed class AspireAppRun : ServiceRun
                     return LaunchWords.DidNotStartAgainWithin(name, Durations.Words(limit));
                 }
             }
+            // A start that ended other than by Stop leaves its session ending: said after the restart, its end would be the last word.
+            foreach (AspireResourceRun start in round)
+            {
+                if ((start.DebugTab?.Session ?? start.Debugged) is { State: not DebugState.Ended } own)
+                {
+                    await own.Over.WaitAsync(cancel);
+                }
+            }
         }
         return null;
     }

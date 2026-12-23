@@ -1914,6 +1914,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
             replicas.Show(unheld);
             replicas.Choose(second);
+            // Its session ends after its next start has landed, and must not have the last word of the restart.
+            replicas.Late[second] = OwnProcess.Of(debugged.DebugTab!.Session!.AdapterProcessId);
             FindAction(window, "Run Service without Debugger");
             Ui.WaitFor(() => window.Status is { } status && status.StartsWith($"apiservice-{second} of {config}", StringComparison.Ordinal),
                 () => $"Run without Debugger of the second replica to say what it did ({window.Status})", TimeSpan.FromMinutes(2));
@@ -2074,6 +2076,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             backend.OnCommand = command =>
             {
                 string instance = command.ResourceName["apiservice-".Length..];
+                OwnProcess? debugger = Late.TryRemove(instance, out OwnProcess late) ? late : null;
+                debugger?.Suspend("the replica's debugger");
                 if (command.CommandName is "resource-stop" or "resource-restart")
                 {
                     running[instance].Kill();
@@ -2081,7 +2085,17 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 if (command.CommandName is "resource-start" or "resource-restart")
                 {
                     string[]? given = Arguments.GetValueOrDefault(instance);
-                    starts.Enqueue(Waiting.Apart(() => project.StartApiAsync("apiservice", environment: Told(instance), subscribe: false, arguments: given)));
+                    starts.Enqueue(Waiting.Apart(async () =>
+                    {
+                        try
+                        {
+                            return await project.StartApiAsync("apiservice", environment: Told(instance), subscribe: false, arguments: given);
+                        }
+                        finally
+                        {
+                            debugger?.Resume("the replica's debugger");
+                        }
+                    }));
                 }
             };
             return programs;
@@ -2089,6 +2103,10 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
         /// <summary>The arguments a replica's next starts are given, by its instance (none where it has none).</summary>
         public System.Collections.Concurrent.ConcurrentDictionary<string, string[]> Arguments { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The debugger of a replica, by its instance, that hears of its program's end only once the start after it has
+        /// been answered: suspended for the replica's next command until then.</summary>
+        public System.Collections.Concurrent.ConcurrentDictionary<string, OwnProcess> Late { get; } = new(StringComparer.Ordinal);
 
         /// <summary>What DCP tells a replica's start of its instance.</summary>
         private static Dictionary<string, string> Told(string instance) => new() { [OtelVariables.ResourceAttributes] = $"service.instance.id={instance}" };
