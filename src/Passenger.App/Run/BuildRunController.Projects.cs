@@ -26,9 +26,8 @@ public sealed partial class BuildRunController
     /// start.</summary>
     private readonly Dictionary<string, (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<Words> Notes)> profileStarts = new(StringComparer.Ordinal);
 
-    /// <summary>The parts of runs of several parts and the copies of games Run runs (<see cref="PartRun.Copy"/>), in tabs of
-    /// the Run window, in the order they were started, those of a run started since gone.</summary>
-    private readonly List<PartRun> partRuns = [];
+    /// <summary>The folder's (<see cref="ProjectSession.PartRuns"/>), which end with it.</summary>
+    private List<PartRun> partRuns => session.PartRuns;
 
     /// <summary>The parts of runs of several parts and the copies of games in tabs of the Run window.</summary>
     public IReadOnlyList<PartRun> PartRuns => partRuns;
@@ -64,11 +63,19 @@ public sealed partial class BuildRunController
         {
             return debug ? LaunchWords.CannotDebugHere(chosen.Name, why) : LaunchWords.CannotRunHere(chosen.Name, why);
         }
-        // A start of it again ends its last, as a configuration's start does.
+        // A start of it again ends its last, as a configuration's start does, one that waits for that given up.
+        await TakeOverAsync(chosen.Name, work);
+        if (session.IsEnded || work.IsStopped)
+        {
+            return Canceled(work, chosen.Name);
+        }
         if (IsRunningConfiguration(chosen.Name))
         {
             work.Say(LaunchWords.EndingLastStart(chosen.Name));
-            await EndProjectsAsync(chosen.Name);
+            if (!await EndsAsync(chosen.Name, work, says => EndProjectsAsync(chosen.Name, says)))
+            {
+                return Canceled(work, chosen.Name);
+            }
             if (session.IsEnded)
             {
                 return Refusals.SolutionClosed;
@@ -250,7 +257,7 @@ public sealed partial class BuildRunController
                         if (launched.Plan?.Dashboard == dashboards[i])
                         {
                             // Debug's own Stop of the session takes it down (DebugController.StopAsync).
-                            Keep(Take(ref dashboards[i]), ended, () => false, said => launched.Console.Say(said));
+                            Keep(Take(ref dashboards[i]), ended, () => launched.Session?.EndedAsAsked == true, said => launched.Console.Say(said));
                         }
                     }
                 }
@@ -380,7 +387,7 @@ public sealed partial class BuildRunController
             {
                 return (null, [], named.IndexOfAny(['/', '\\']) >= 0 ? LaunchWords.ProgramNotFound(named) : LaunchWords.ProgramNotOnPath(named));
             }
-            return (ChildProcesses.Command(program, words.Skip(1), folder), [], null);
+            return (ChildProcesses.TakesAsking(ChildProcesses.Command(program, words.Skip(1), folder)), [], null);
         }
         work.Say(LaunchWords.ReadingPackage(session.Configurations.NameOf(part)));
         (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> needs) = await PackageReadAsync(top, part.Project);
@@ -395,6 +402,10 @@ public sealed partial class BuildRunController
         (ProcessStartInfo? start, Words? problem) = part.Kind == RunPartKind.Install
             ? ScriptRuns.Install(package, node)
             : ScriptRuns.Start(package, part.Script, CommandLine.Split(part.Arguments), node);
+        if (start is not null && part.Kind == RunPartKind.Script)
+        {
+            ChildProcesses.TakesAsking(start);
+        }
         return (start, needs, problem);
     }
 
@@ -446,7 +457,7 @@ public sealed partial class BuildRunController
     {
         if (ShownOwnPart() is { } part)
         {
-            await RestartPartAsync(part);
+            await RerunPartAsync(part);
             return;
         }
         await RerunConsoleAsync();
@@ -457,7 +468,9 @@ public sealed partial class BuildRunController
     {
         if (ShownOwnPart() is { } part)
         {
+            GiveUp(a => a.Name == part.Run);
             part.Stop();
+            SayStopping(part);
             return;
         }
         StopConsole();
@@ -472,22 +485,43 @@ public sealed partial class BuildRunController
     {
         if (ShownOverConsole() is { } part)
         {
-            await RestartPartAsync(part);
+            await RerunPartAsync(part);
             return;
         }
         await RerunAsync();
+    }
+
+    /// <summary>Rerun of a part whose tab is shown, the others running on; asked for again while it shuts down to start again,
+    /// it is ended at once.</summary>
+    private async Task RerunPartAsync(PartRun part)
+    {
+        if (awaited.FirstOrDefault(a => a.Part == part && GoesOn(a)) is { } shutting)
+        {
+            shutting.EndNow();
+            return;
+        }
+        await RestartPartAsync(part);
     }
 
     /// <summary>The Run console's own Stop: the part the Run window shows over the console ended alone (a Compose part's
     /// containers taken down), else what the console runs.</summary>
     public void StopConsole()
     {
-        if (ShownOverConsole() is { } part)
+        PartRun? part = ShownOverConsole();
+        string stopped = part?.Run ?? ran;
+        GiveUp(a => a.Name == stopped || part is null && a.Start == AppActions.RunProgram && a.Name == session.Configurations.Chosen?.Name);
+        IRunningProgram stopping = part is not null ? part : session.Runner;
+        stopping.Stop();
+        SayStopping(stopping);
+    }
+
+    /// <summary>Has each start that waits for the programs a Stop of the Run window's ends start nothing.</summary>
+    private void GiveUp(Predicate<Awaited> stopped)
+    {
+        foreach (Awaited each in awaited.FindAll(stopped))
         {
-            part.Stop();
-            return;
+            each.GivenUp = true;
         }
-        session.Runner.Stop();
     }
 
     /// <summary>The part of a run of several parts the Run window shows whose console is the window's own, or null.</summary>
@@ -511,12 +545,12 @@ public sealed partial class BuildRunController
     }
 
     /// <summary>Ends the parts a run of several parts runs in tabs of the Run window, done once each has ended.</summary>
-    private Task EndPartRunsAsync(string? run = null)
+    private Task EndPartRunsAsync(string? run = null, Func<Words>? says = null)
     {
         List<PartRun> ending = [.. partRuns.Where(p => (run is null || p.Run == run) && p.IsRunning)];
         foreach (PartRun part in ending)
         {
-            part.Stop();
+            part.Stop(says);
         }
         return Task.WhenAll(ending.Select(p => p.Ended));
     }
@@ -545,8 +579,17 @@ public sealed partial class BuildRunController
             bool hotReloaded = session.Debug.Running.Any(r => r.Name == part.Name);
             if (part.IsRunning)
             {
-                part.Stop();
-                await part.Ended;
+                Task ended = part.Ended;
+                if (!await EndsAsync(part.Run, work, Stopped, part))
+                {
+                    return false;
+                }
+
+                Task Stopped(Func<Words> says)
+                {
+                    part.Stop(says);
+                    return ended;
+                }
             }
             part.Console.Clear();
             Words? refused;
@@ -692,8 +735,10 @@ public sealed partial class BuildRunController
         using (BackgroundWork.Scope())
         {
             parts.Say(LaunchWords.RestartingToApply(running.Name));
-            running.Stop();
-            await running.Ended;
+            if (!await EndsAsync(its.Profile.Name, work, Stopped))
+            {
+                return false;
+            }
             BuiltEdits? edits = null;
             (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(its.Project, null, work, reading: () =>
             {
@@ -723,6 +768,12 @@ public sealed partial class BuildRunController
                 profileStarts[its.Profile.Name] = (last.Debugged, [.. last.Ran.Select(r => r == running ? again[0] : r)], last.Notes);
             }
             return restarted;
+
+            Task Stopped(Func<Words> says)
+            {
+                running.Stop(says);
+                return running.Ended;
+            }
         }
     }
 
@@ -734,8 +785,8 @@ public sealed partial class BuildRunController
             ? ([.. started.Debugged], [.. started.Ran], [.. started.Notes]) : ([], [], []);
 
     /// <summary>Ends what a multi-project configuration's last start runs and debugs, done once each has ended.</summary>
-    private Task EndProjectsAsync(string name) =>
-        Task.WhenAll([EndCopyRunsAsync(name), EndPartRunsAsync(name), .. session.Debug.CopiesOf(name).Select(c => session.Debug.StopAsync(c.Tab))]);
+    private Task EndProjectsAsync(string name, Func<Words> says) =>
+        Task.WhenAll([EndCopyRunsAsync(name, says), EndPartRunsAsync(name, says), .. session.Debug.CopiesOf(name).Select(c => session.Debug.StopAsync(c.Tab, now: false, says))]);
 
     /// <summary>Hot Reload's restart of one project a multi-project configuration debugs, for an edit it cannot apply: its
     /// session stopped, its project built again, and it launched in its tab's place among the others, which debug on. Null once
@@ -749,7 +800,10 @@ public sealed partial class BuildRunController
         using (work)
         using (BackgroundWork.Scope())
         {
-            await session.Debug.StopAsync(name);
+            if (!await EndsAsync(profile.Name, work, says => session.Debug.StopAsync(name, says)))
+            {
+                return StoppedRestarting(name);
+            }
             BuiltEdits? edits = null;
             try
             {
@@ -766,7 +820,7 @@ public sealed partial class BuildRunController
                 Words? refused = await LaunchDebuggedAsync(configuration, plan with { Name = name, Copy = new GameCopy(profile.Name, place) }, work, Take(ref edits), copies: profile.Name);
                 if (refused is null && session.Debug.Tabs.FirstOrDefault(t => t.Name == name && t.Plan?.Dashboard == plan.Dashboard) is { } tab)
                 {
-                    Keep(plan.Dashboard, DebugEnded(session.Debug.SessionNamed(name)), () => false, said => tab.Console.Say(said));
+                    Keep(plan.Dashboard, DebugEnded(session.Debug.SessionNamed(name)), () => tab.Session?.EndedAsAsked == true, said => tab.Console.Say(said));
                 }
                 else
                 {

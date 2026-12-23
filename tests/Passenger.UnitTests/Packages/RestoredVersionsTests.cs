@@ -130,4 +130,17 @@ public class RestoredVersionsTests
             Assert.Empty(restored.DependenciesOf("net10.0", "Missing"));
         }));
 
+
+    [Fact]
+    public void A_lock_file_holds_the_packages_of_every_framework_and_never_a_project()
+    {
+        IReadOnlySet<string> held = LockedPackages.Read(new MemoryStream(Encoding.UTF8.GetBytes("""
+            { "version": 2, "dependencies": {
+                "net10.0": { "Vendor.Kit": { "type": "Direct", "resolved": "1.0.0" }, "lib": { "type": "Project", "dependencies": { "Vendor.Charts": "[1.0.0, )" } } },
+                "net11.0": { "Vendor.Other": { "type": "CentralTransitive", "requested": "[1.0.0, )", "resolved": "1.0.0" } } } }
+            """)));
+        Assert.True(held.SetEquals(["vendor.kit", "vendor.other"]) && held.Contains("VENDOR.OTHER"),
+            $"The lock file holds [{string.Join(", ", held)}], so a change of a package it holds would leave it as it was, or a project's own change would not");
+        Assert.True(LockedPackages.Read(new MemoryStream(Encoding.UTF8.GetBytes("{ \"dependencies\": "))).Count == 0, "A lock file cut short was read as holding something");
+    }
 }

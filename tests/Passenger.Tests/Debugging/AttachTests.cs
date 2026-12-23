@@ -19,15 +19,13 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
     /// attach ends first, and an attach to a program that is not .NET refused saying why.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_attaches_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("a program held at its start is let go by the attach and its breakpoints first pass is seen", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_is_let_go_by_the_attach_and_its_breakpoints_first_pass_is_seen());
-        await Flow.StepApartAsync("a program attached to runs on when the client goes without disconnecting and can be attached to again", () => new AttachTests(testOutputHelper), t => t.A_program_attached_to_runs_on_when_the_client_goes_without_disconnecting_and_can_be_attached_to_again());
-        await Flow.StepApartAsync("a running program is the debuggers once configurationDone answers so a pause at once stops it", () => new AttachTests(testOutputHelper), t => t.A_running_program_is_the_debuggers_once_configurationDone_answers_so_a_pause_at_once_stops_it());
-        await Flow.StepApartAsync("an attached programs end says its exit code where the system tells it and makes none up", () => new AttachTests(testOutputHelper), t => t.An_attached_programs_end_says_its_exit_code_where_the_system_tells_it_and_makes_none_up());
-        await Flow.StepApartAsync("a program held at its start runs on when its attach ends before taking hold of it", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_runs_on_when_its_attach_ends_before_taking_hold_of_it());
-        await Flow.StepApartAsync("an attach to a program that is not dotnet fails its configurationDone saying why", () => new AttachTests(testOutputHelper), t => t.An_attach_to_a_program_that_is_not_dotnet_fails_its_configurationDone_saying_why());
-    }
+    public Task The_gates_attaches_hold_as_one_flow() => Flow.ApartAllAsync(4, () => new AttachTests(testOutputHelper),
+        ("a program held at its start is let go by the attach and its breakpoints first pass is seen", t => t.A_program_held_at_its_start_is_let_go_by_the_attach_and_its_breakpoints_first_pass_is_seen()),
+        ("a program attached to runs on when the client goes without disconnecting and can be attached to again", t => t.A_program_attached_to_runs_on_when_the_client_goes_without_disconnecting_and_can_be_attached_to_again()),
+        ("a running program is the debuggers once configurationDone answers so a pause at once stops it", t => t.A_running_program_is_the_debuggers_once_configurationDone_answers_so_a_pause_at_once_stops_it()),
+        ("an attached programs end says its exit code where the system tells it and makes none up", t => t.An_attached_programs_end_says_its_exit_code_where_the_system_tells_it_and_makes_none_up()),
+        ("a program held at its start runs on when its attach ends before taking hold of it", t => t.A_program_held_at_its_start_runs_on_when_its_attach_ends_before_taking_hold_of_it()),
+        ("an attach to a program that is not dotnet fails its configurationDone saying why", t => t.An_attach_to_a_program_that_is_not_dotnet_fails_its_configurationDone_saying_why()));
 
     private async Task A_program_held_at_its_start_is_let_go_by_the_attach_and_its_breakpoints_first_pass_is_seen()
     {
@@ -141,11 +139,78 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
     /// could not let go is told as still waiting; an attach whose diagnostic port fails as it is asked says why and
     /// that the program was not let go.</summary>
     [Fact]
-    public async Task A_program_held_at_its_start_is_let_go_or_told_as_waiting_however_its_attach_ends()
+    public Task A_program_held_at_its_start_is_let_go_or_told_as_waiting_however_its_attach_ends() => Flow.ApartAllAsync(4, () => new AttachTests(testOutputHelper),
+        ("a program held at its start whose runtime starts after its attach ended runs on", t => t.A_program_held_at_its_start_whose_runtime_starts_after_its_attach_ended_runs_on()),
+        ("a program held at its start that its attach's end could not let go is told as still waiting", t => t.A_program_held_at_its_start_that_its_attachs_end_could_not_let_go_is_told_as_still_waiting()),
+        ("an attach whose diagnostic port fails as it is asked says why and that the program was not let go", t => t.An_attach_whose_diagnostic_port_fails_as_it_is_asked_says_why_and_that_the_program_was_not_let_go()),
+        ("an attach to a program whose runtimes debugging library will not load says why with the loaders reason", t => t.An_attach_to_a_program_whose_runtimes_debugging_library_will_not_load_says_why_with_the_loaders_reason()));
+
+    /// <summary>A program on a .NET whose own debugging library the loader refuses (a stand-in runtime, its DBI cut short) is
+    /// refused at configurationDone in Passenger's words, naming the library and the loader's reason, which the Debug window
+    /// and an agent read, never as dbgshim's debug component missing (#3250).</summary>
+    private async Task An_attach_to_a_program_whose_runtimes_debugging_library_will_not_load_says_why_with_the_loaders_reason()
     {
-        await Flow.StepApartAsync<AttachTests>("a program held at its start whose runtime starts after its attach ended runs on", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_whose_runtime_starts_after_its_attach_ended_runs_on());
-        await Flow.StepApartAsync<AttachTests>("a program held at its start that its attach's end could not let go is told as still waiting", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_that_its_attachs_end_could_not_let_go_is_told_as_still_waiting());
-        await Flow.StepApartAsync<AttachTests>("an attach whose diagnostic port fails as it is asked says why and that the program was not let go", () => new AttachTests(testOutputHelper), t => t.An_attach_whose_diagnostic_port_fails_as_it_is_asked_says_why_and_that_the_program_was_not_let_go());
+        string root = PathNames.Canonical(TestFolders.Create("standin-dotnet-"));
+        try
+        {
+            string real = Dotnet.Root();
+            string shared = Path.Combine(real, "shared", "Microsoft.NETCore.App");
+            string version = Path.GetFileName(VersionOrder.Newest(Directory.GetDirectories(shared).Where(d => Path.GetFileName(d).StartsWith("10.", StringComparison.Ordinal)))
+                ?? throw new Xunit.Sdk.XunitException($"{shared} holds no .NET 10, which the program runs on"));
+            string fxr = VersionOrder.Newest(Directory.GetDirectories(Path.Combine(real, "host", "fxr")))!;
+            string runtime = Path.Combine(root, "shared", "Microsoft.NETCore.App", version);
+            CopyFolder(Path.Combine(shared, version), runtime);
+            CopyFolder(fxr, Path.Combine(root, "host", "fxr", Path.GetFileName(fxr)));
+            string dbi = PathNames.Canonical(Assert.Single(Directory.GetFiles(runtime), f => Path.GetFileName(f) is "mscordbi.dll" or "libmscordbi.dylib" or "libmscordbi.so"));
+            File.Delete(dbi);
+            File.WriteAllText(dbi, "not a library\n");
+
+            ProcessStartInfo start = ChildProcesses.Command(Debuggees.Apphost("PassengerCases"), ["flood"]);
+            foreach (string variable in start.Environment.Keys.Where(k => k.StartsWith(RuntimeVariables.Root, StringComparison.Ordinal)).ToList())
+            {
+                start.Environment.Remove(variable);
+            }
+            start.Environment[RuntimeVariables.Root] = root;
+            start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
+            start.RedirectStandardOutput = true;
+            Process program = ChildProcesses.Start(start);
+            try
+            {
+                _ = program.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+                await using DebugSession host = DebugSession.ForAttach(testOutputHelper, program);
+                await host
+                    .InitializeAsync()
+                    .AttachAsync(program.Id)
+                    .WaitForInitializedEvent();
+                DapException failed = await Assert.ThrowsAsync<DapException>(() => host.ConfigurationDoneAsync());
+                // The refusal's own words around the loader's reason, which only the system words.
+                string[] around = DebuggerWords.DebuggingLibraryRefused(library: dbi, why: Words.Verbatim("\n")).English.Split('\n');
+                Assert.True(around.Length == 2 && around.All(part => failed.Reason.Contains(part, StringComparison.Ordinal))
+                    && failed.Reason.IndexOf(around[0], StringComparison.Ordinal) < failed.Reason.LastIndexOf(around[1], StringComparison.Ordinal),
+                    $"An attach to a program whose runtime's DBI the loader refuses failed saying \"{failed.Reason}\", not which library and why");
+            }
+            finally
+            {
+                ChildProcesses.Kill(program);
+            }
+        }
+        finally
+        {
+            TestFolders.Delete(root);
+        }
+
+        static void CopyFolder(string from, string to)
+        {
+            Directory.CreateDirectory(to);
+            foreach (string file in Directory.GetFiles(from))
+            {
+                File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+            }
+            foreach (string folder in Directory.GetDirectories(from))
+            {
+                CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)));
+            }
+        }
     }
 
     /// <summary>As above, for a program whose runtime opens its diagnostic port only after the attach has ended, as one a

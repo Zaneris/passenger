@@ -254,7 +254,7 @@ public partial class MainWindow
         designs[document] = shown;
         pane.ComponentChosen += (_, chosen) =>
         {
-            announcer.Tell(Said(chosen).Shown, Urgency.Polite, pane);
+            announcer.Tell(Said(chosen), Urgency.Polite, pane);
             FollowChoice(shown, chosen.Field);
         };
         pane.EditRequested += (_, edit) => IdeErrors.Observe(EditDesignAsync(shown, edit));
@@ -439,7 +439,7 @@ public partial class MainWindow
             }
             shown.Design.Inspect(name);
             shown.Pane.Choose(name);
-            announcer.Tell(renamed.Said.Shown, Urgency.Polite, shown.Pane);
+            announcer.Tell(renamed.Said, Urgency.Polite, shown.Pane);
         }
         finally
         {
@@ -562,7 +562,7 @@ public partial class MainWindow
             shown.Pane.Choose(chosen);
             FollowChoice(shown, chosen);
         }
-        announcer.Tell((shown.Pane.Chosen is { } now && edit.Kind != DesignEditKinds.Delete ? FormWords.EditDone(title, Said(now)) : title).Shown, Urgency.Polite, shown.Pane);
+        announcer.Tell(shown.Pane.Chosen is { } now && edit.Kind != DesignEditKinds.Delete ? FormWords.EditDone(title, Said(now)) : title, Urgency.Polite, shown.Pane);
         return done;
     }
 

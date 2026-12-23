@@ -10,11 +10,16 @@ using Passenger.Editor;
 
 namespace Passenger.App.Settings;
 
+/// <summary>The tools the window's folder lets any agent use unasked (Allow Always), as Settings shows them and what takes
+/// back those it no longer lists: the tools as kept, and <see cref="Apply"/> given those Settings showed and those it lists
+/// now, answering those kept then.</summary>
+public sealed record AllowedAgentTools(AgentToolsAllowedState Kept, Func<AgentToolsAllowedState, AgentToolsAllowedState, AgentToolsAllowedState> Apply);
+
 /// <summary>The Agents page: the agents on this computer, each with whether it is connected and its Connect and Disconnect
 /// (<see cref="AgentConnector"/>), which show what they change and ask first; Enable MCP Server and the folders agents
 /// join unasked (each Always for this folder the window's question kept, each taken back by its row's ×,
-/// <see cref="ListTable"/>); and how to set up each agent by hand with this copy of Passenger, its own path in every
-/// command and configuration, each with a Copy button, a search for an agent's name keeping that agent's setups alone.</summary>
+/// <see cref="ListTable"/>), and the open folder's tools allowed always likewise; and how to set up each agent by hand with
+/// this copy of Passenger, each with a Copy button, a search for an agent's name keeping that agent's setups alone.</summary>
 public sealed partial class SettingsDialog
 {
     /// <summary>The agents' setups the page shows, by their headings, in its order.</summary>
@@ -22,6 +27,15 @@ public sealed partial class SettingsDialog
 
     /// <summary>The folders agents join unasked, as the page's table shows them, each with its ×.</summary>
     public ListTable AgentFolders { get; } = new(SettingsWords.FolderColumn, SettingsWords.Remove, SettingsWords.NoAgentFolders);
+
+    /// <summary>The tools the open folder lets any agent use unasked, each with its ×, every tool at once named as its question names it.</summary>
+    public ListTable AllowedTools { get; } = new(SettingsWords.ToolColumn, SettingsWords.Remove, SettingsWords.NoAllowedTools);
+
+    /// <summary>What the window's folder keeps of the tools allowed always and takes them back; null where it keeps none.</summary>
+    private readonly AllowedAgentTools? allowedTools;
+
+    /// <summary>The tools allowed always as the dialog opened on them or last applied them.</summary>
+    private AgentToolsAllowedState allowedApplied = new();
 
     /// <summary>Each setup's Copy button, by its heading.</summary>
     public IReadOnlyDictionary<string, CopyButton> CopyButtons => copyButtons;
@@ -68,6 +82,16 @@ public sealed partial class SettingsDialog
         Add(AgentsPage, SettingsWords.AgentFoldersLabel, new StackPanel { MaxWidth = OptionRow.EditorWidth, Children = { AgentFolders } },
             SettingsWords.AgentFoldersWords(SettingsWords.McpWords), SettingsWords.AgentFoldersNote, property: nameof(AppSettings.AgentFolders),
             again: () => AgentFolders.Set([], Working.AgentFolders));
+        if (allowedTools is not null)
+        {
+            allowedApplied = allowedTools.Kept;
+            ListAllowedTools();
+            AllowedTools.Changed += (_, _) => FollowAnswers();
+            ShownWords.Set(AllowedTools, Avalonia.Automation.AutomationProperties.NameProperty, SettingsWords.AllowedToolsLabel);
+            Add(AgentsPage, SettingsWords.AllowedToolsLabel, new StackPanel { MaxWidth = OptionRow.EditorWidth, Children = { AllowedTools } },
+                SettingsWords.AllowedToolsWords(SettingsWords.McpWords), SettingsWords.AllowedToolsNote,
+                personsAlone: Refusals.NotTheRepositorys(SettingsWords.AllowedToolsLabel, Refusals.PersonsAgents));
+        }
 
         Control heading = Column(new StackPanel
         {
@@ -93,26 +117,36 @@ public sealed partial class SettingsDialog
             options.Add(new Option(AgentsPage, title, () => block, [setupWords, words]));
         }
         Words runIn = setup.RunIn is { } shell ? Words.Verbatim(shell) : SettingsWords.RunInTerminal;
-        Setup(Words.Verbatim("Claude Code"), setup.ClaudeCode, SettingsWords.ClaudeCodeNote(runIn), SettingsWords.ClaudeCodeWords);
-        Setup(SettingsWords.McpJsonTitle, setup.McpJson, SettingsWords.McpJsonNote, SettingsWords.McpJsonWords);
-        Setup(Words.Verbatim("Claude Desktop"), setup.ClaudeDesktop,
-            setup.Folder is null ? SettingsWords.ClaudeDesktopNoteNoFolder(AgentSetup.FolderPlaceholder) : SettingsWords.ClaudeDesktopNote,
-            SettingsWords.ClaudeDesktopWords);
-        Setup(Words.Verbatim("Codex"), setup.Codex, SettingsWords.CodexNote(runIn), SettingsWords.CodexWords);
-        Setup(SettingsWords.CodexTomlTitle, setup.CodexToml, SettingsWords.CodexTomlNote, SettingsWords.CodexTomlWords);
-        Setup(SettingsWords.ChatGptDesktopTitle, setup.ChatGptDesktop, SettingsWords.ChatGptDesktopNote, SettingsWords.ChatGptDesktopWords);
-        Setup(Words.Verbatim("GitHub Copilot"), setup.Copilot, SettingsWords.CopilotNote, SettingsWords.CopilotWords);
-        Setup(Words.Verbatim("GitHub Copilot CLI"), setup.CopilotCli, SettingsWords.CopilotCliNote(runIn), SettingsWords.CopilotCliWords);
-        Setup(Words.Verbatim("Antigravity"), setup.Antigravity, SettingsWords.AntigravityNote, SettingsWords.AntigravityWords);
-        Setup(Words.Verbatim("Grok Build"), setup.GrokBuild, SettingsWords.GrokBuildNote(AgentSetup.WorkspaceFolder), SettingsWords.GrokBuildWords);
-        Setup(AgentWords.GrokBuildTerminal, setup.GrokBuildTerminal, SettingsWords.GrokBuildTerminalNote(runIn), SettingsWords.GrokBuildTerminalWords);
-        Setup(Words.Verbatim("OpenCode"), setup.OpenCode, SettingsWords.OpenCodeNote, SettingsWords.OpenCodeWords);
-        Setup(Words.Verbatim("OpenCode 2"), setup.OpenCode2, SettingsWords.OpenCode2Note, SettingsWords.OpenCode2Words);
-        Setup(Words.Verbatim("Pi"), setup.Pi, SettingsWords.PiNote(runIn), SettingsWords.PiWords);
-        Setup(Words.Verbatim("T3 Code"), setup.T3Code, SettingsWords.T3CodeNote, SettingsWords.T3CodeWords);
+        foreach (AgentSetupShown shown in AgentSurface.All.SelectMany(agent => agent.Setups))
+        {
+            Setup(shown.Title, shown.Text(setup), shown.Note(setup, runIn), shown.SearchWords);
+        }
         // The heading shows over whichever setups a search keeps: an agent's name finds its own, the words they share all.
         setUp.Words = found;
         AgentSetups = setups;
+    }
+
+    /// <summary>The tools allowed always as last applied, each by what it does in the person's words, every tool at once by
+    /// the words its question uses.</summary>
+    private void ListAllowedTools() =>
+        AllowedTools.Set([], [.. allowedApplied.Allowed.OrderBy(key => ToolShown(key)?.Shown ?? key, Collation.Shown)], ToolShown);
+
+    /// <summary>A tool's row as the person reads it, which the rows sort by; null for a tool Passenger no longer has.</summary>
+    private static Words? ToolShown(string key) => key == McpTools.RequestFullAccess ? SettingsWords.EveryTool : ToolsInWords.Does(key)?.Capitalized();
+
+    /// <summary>Whether a tool allowed always was taken off the table since it was last applied.</summary>
+    private bool AllowedWaiting => allowedTools is not null && allowedApplied.Allowed.Except(AllowedTools.Names, StringComparer.Ordinal).Any();
+
+    /// <summary>The tools taken off the table taken back, the table then listing what the folder keeps.</summary>
+    private void ApplyAllowedTools()
+    {
+        if (allowedTools is null || !AllowedWaiting)
+        {
+            return;
+        }
+        HashSet<string> listed = new(AllowedTools.Names, StringComparer.Ordinal);
+        allowedApplied = allowedTools.Apply(allowedApplied, new AgentToolsAllowedState { Allowed = [.. allowedApplied.Allowed.Where(listed.Contains)] });
+        ListAllowedTools();
     }
 
     /// <summary>The agents on this computer, where the window connects agents, listed while Offer to connect installed

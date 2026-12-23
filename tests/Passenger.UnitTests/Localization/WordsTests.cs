@@ -22,6 +22,7 @@ public class WordsTests
         ("a culture reaches the nearest carried language of its chain, never across a change of script, else English", A_culture_reaches_the_nearest_carried_language_never_across_a_script),
         ("the system's languages are followed to the first that reaches a carried one", The_systems_languages_are_followed_to_the_first_that_reaches_a_carried_one),
         ("a message says its arguments, plurals and numbers in its language", A_message_says_its_arguments_plurals_and_numbers_in_its_language),
+        ("the name in a message is known by where its argument stands, in every language", The_name_in_a_message_is_known_by_where_its_argument_stands),
         ("a translation waiting or naming other arguments gives way to the English", A_translation_waiting_or_naming_other_arguments_gives_way_to_the_English),
         ("lists, whiles, sizes and numbers are said by the language's CLDR patterns, in English by Passenger's own", Lists_whiles_sizes_and_numbers_are_said_by_the_languages_CLDR_patterns),
         ("the pseudo-locale accents, lengthens and brackets a resource's words and leaves names alone", The_pseudo_locale_accents_lengthens_and_brackets_words_and_leaves_names_alone),
@@ -33,16 +34,31 @@ public class WordsTests
         ("words sort by the person's language's collation and match ignoring accents and case", Words_sort_by_their_languages_collation_and_match_ignoring_accents));
 
     /// <summary>The languages Core's words carry that the moments, order and matching rows read, beside this project's own.</summary>
-    private static UiLanguage Spoken(string tag) => UiLanguage.Of(tag, [.. new[] { "de", "fr", "ja", "tr", "zh-Hans" }.Select(CultureInfo.GetCultureInfo)])
-        ?? throw new InvalidOperationException($"{tag} reaches no language Core carries");
+    private static readonly IReadOnlyList<CultureInfo> CarriedByCore = [.. new[] { "de", "fr", "ja", "tr", "zh-Hans" }.Select(CultureInfo.GetCultureInfo)];
+
+    private static UiLanguage Spoken(string tag) => UiLanguage.Of(tag, CarriedByCore) ?? throw new InvalidOperationException($"{tag} reaches no language Core carries");
+
+    /// <summary>A language Core carries whose dates and times are written in the patterns given here, never the machine's own,
+    /// which .NET may lay over a culture's (a person's 12-hour clock), so a row reads alike on every system.</summary>
+    private static UiLanguage Written(string tag, string day, string clock, string point, string am = "", string pm = "")
+    {
+        CultureInfo culture = (CultureInfo)CultureInfo.GetCultureInfo(tag).Clone();
+        DateTimeFormatInfo format = culture.DateTimeFormat;
+        (format.ShortDatePattern, format.ShortTimePattern, format.LongTimePattern, format.AMDesignator, format.PMDesignator) = (day, clock, clock + ":ss", am, pm);
+        // A pattern's '/' and ':' are the culture's separators, which a person's own settings may change too.
+        (format.DateSeparator, format.TimeSeparator) = ("/", ":");
+        culture.NumberFormat.NumberDecimalSeparator = point;
+        return UiLanguage.Of(culture, CarriedByCore) ?? throw new InvalidOperationException($"{tag} reaches no language Core carries");
+    }
 
     private static void A_moment_is_said_in_the_persons_culture()
     {
         DateTime at = new(2026, 3, 9, 15, 45, 7, 123);
         DateTimeOffset instant = new(at);
-        UiLanguage german = Spoken("de");
-        UiLanguage french = Spoken("fr");
-        UiLanguage chinese = Spoken("zh-Hans");
+        UiLanguage german = Written("de", "dd.MM.yyyy", "HH:mm", ",");
+        UiLanguage french = Written("fr", "dd/MM/yyyy", "HH:mm", ",");
+        UiLanguage chinese = Written("zh-Hans", "yyyy/M/d", "HH:mm", ".");
+        UiLanguage twelveHours = Written("zh-Hans", "yyyy/M/d", "tth:mm", ".", "上午", "下午");
         System.Text.Json.JsonSerializerOptions options = new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
         KeptWords kept = System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(Moments.Words(instant).Keep(), options), options)!;
         Cases.Each(
@@ -54,6 +70,7 @@ public class WordsTests
             ("a time to the millisecond, in German", Moments.Words(instant, MomentParts.ClockMilliseconds).In(german), "15:45:07,123"),
             ("a date and time, in French", Moments.Words(instant).In(french), "09/03/2026 à 15:45"),
             ("a date and time, in Chinese", Moments.Words(instant).In(chinese), "2026/3/9 15:45"),
+            ("a date and time on the person's own 12-hour clock, in Chinese", Moments.Words(instant).In(twelveHours), "2026/3/9 下午3:45"),
             ("a database's reading to its fraction, in German", Moments.Read(at).In(german), "09.03.2026 15:45:07,123"),
             ("a moment today, in German", Moments.Words(new DateTimeOffset(DateTime.Today.AddHours(9)), MomentParts.Recent).In(german), "Heute 09:00"),
             ("a moment yesterday, in Chinese", Moments.Words(new DateTimeOffset(DateTime.Today.AddDays(-1).AddHours(9)), MomentParts.Recent).In(chinese), "昨天 09:00"),
@@ -150,7 +167,12 @@ public class WordsTests
             {
                 continue;
             }
-            System.Xml.Linq.XElement root = System.Xml.Linq.XDocument.Load(file).Root!;
+            string raw = File.ReadAllText(file);
+            if (!raw.Contains('|') && !raw.Contains('›') && !raw.Contains("&#", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            System.Xml.Linq.XElement root = System.Xml.Linq.XDocument.Parse(raw).Root!;
             IEnumerable<(string Key, string? Said, string? Note)> units = english
                 ? root.Elements("data").Select(d => ((string)d.Attribute("name")!, (string?)d.Element("value"), (string?)d.Element("comment")))
                 : root.Descendants(xliff + "trans-unit").Select(u => ((string)u.Attribute("id")!, (string?)u.Element(xliff + "target"), (string?)null));
@@ -287,6 +309,21 @@ public class WordsTests
             ("a sentence as a clause, in French", TestWords.NotAProject("Api").Uncapitalized().In(canada), "api n'est pas un projet"),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
     }
+
+    private static void The_name_in_a_message_is_known_by_where_its_argument_stands() => Cases.Each(
+    [
+        ("a name at the start, in English", TestWords.NotAProject("Api"), UiLanguage.English, "Api"),
+        ("the longer of two, at the end, in French", TestWords.Stopped("Api", "disk full"), In("fr"), "disk full"),
+        ("the name in the words another message takes, in French", TestWords.Stopped(TestWords.NotAProject("Greenhouse.Core"), "full"), In("fr"), "Greenhouse.Core"),
+        ("past the pseudo-locale's bracket", TestWords.Stopped("Api", "full"), In(UiLanguage.PseudoTag), "full"),
+        ("none in a count's words", TestWords.FilesFound(1500), In("fr"), null),
+        ("none in words that take no argument", TestWords.Greeting, In("fr"), null),
+        ("none told in verbatim words, all name", (Words)"feature/longer", UiLanguage.English, null),
+    ], row =>
+    {
+        string? named = row.Item2.NameIn(row.Item3) is (int start, int length) ? row.Item2.In(row.Item3).Substring(start, length) : null;
+        Assert.True(named == row.Item4, $"{row.Item1}: \"{row.Item2.In(row.Item3)}\" holds the name \"{named ?? "none"}\", not \"{row.Item4 ?? "none"}\"");
+    }, row => row.Item1);
 
     private static void Lists_whiles_sizes_and_numbers_are_said_by_the_languages_CLDR_patterns()
     {

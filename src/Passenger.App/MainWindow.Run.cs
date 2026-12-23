@@ -549,10 +549,10 @@ public partial class MainWindow
         return problem;
     }
 
-    /// <summary>Starts in a tab of the Terminal window, named for the configuration being debugged, the program the debugger
-    /// asks for (its runInTerminal request): held at its start by the variables the debugger gives it until the debugger
+    /// <summary>Starts in a tab of the Terminal window, named for the configuration being debugged, the plan's program as the
+    /// debugger asks for it (its runInTerminal request): held at its start by the variables the debugger gives it until the debugger
     /// has hold of it.</summary>
-    private Task<TerminalRun> RunForDebugger(string name, Dap.RunInTerminalArguments arguments)
+    private Task<TerminalRun> RunForDebugger(LaunchPlan plan, Dap.RunInTerminalArguments arguments)
     {
         if (arguments.Args is not [string program, ..])
         {
@@ -561,7 +561,7 @@ public partial class MainWindow
         IEnumerable<string> rest = arguments.Args.Skip(1);
         // A program named without a folder (a .dll's "dotnet") is the one the IDE builds with, or one on the PATH.
         System.Diagnostics.ProcessStartInfo start = ChildProcesses.Command(program is "dotnet" ? Core.Dotnet.Host(arguments.Cwd ?? Folder) : program, rest, arguments.Cwd ?? Folder, arguments.Env);
-        return ShowInTerminal(name, start);
+        return ShowInTerminal(plan.Name, plan.Asked(start));
     }
 
     /// <summary>Runs a program in a tab of the Terminal window and shows the window on it: the tab first, so a window opened
@@ -573,9 +573,14 @@ public partial class MainWindow
         return starting;
     }
 
-    /// <summary>Run, from its key, the toolbar or the Run window: what stopped it, if anything, is in the status bar.</summary>
+    /// <summary>Run, from its key, the toolbar or the Run window: what stopped it, if anything, is in the status bar. Asked
+    /// for again while it waits for the last run to shut down, it waits no longer (<see cref="BuildRunController.Hurry"/>).</summary>
     private void RunSelected()
     {
+        if (buildRun.Hurry(AppActions.RunProgram))
+        {
+            return;
+        }
         AskHotReload();
         IdeErrors.Observe(RunAsync());
     }
@@ -626,9 +631,14 @@ public partial class MainWindow
     private Task RerunAsync() => buildRun.RerunAsync();
 
     /// <summary>Debug, from its key or the toolbar: what stopped it, if anything, goes to the status bar. With
-    /// <paramref name="record"/>, the program records its calls or not as it says, whatever Settings says.</summary>
+    /// <paramref name="record"/>, the program records its calls or not as it says, whatever Settings says. Asked for again
+    /// while it waits for the last to shut down, it waits no longer (<see cref="BuildRunController.Hurry"/>).</summary>
     public void DebugSelected(bool? record = null)
     {
+        if (buildRun.Hurry(AppActions.Debug))
+        {
+            return;
+        }
         AskHotReload();
         IdeErrors.Observe(record is bool on ? session.Debug.StartingAsync(on, Debug) : Debug());
 
@@ -667,14 +677,19 @@ public partial class MainWindow
     }
 
     /// <summary>The toolbar widget names the configuration chosen, greyed with why when it cannot launch here, and says it
-    /// runs while a run of it is up.</summary>
+    /// runs while a run of it is up, in its tip where the toolbar stands in a row.</summary>
     private void ShowChosenConfiguration(RunConfigurations configurations)
     {
         RunConfiguration? chosen = configurations.Chosen;
         Words? why = chosen is null ? null : configurations.WhyNotHere(chosen);
-        ShownWords.Set(RunConfigName, TextBlock.TextProperty, chosen is null ? LaunchWords.NoConfigurations : Shown(chosen));
+        Words standing = chosen is null ? LaunchWords.NoConfigurations : Shown(chosen);
+        Words named = chosen is null ? standing : Words.Verbatim(chosen.Name);
+        // In the toolbar's row the name alone, so the buttons after it stand still as a program starts; whether it runs, its tip says.
+        ShownWords.Set(RunConfigName, TextBlock.TextProperty, ToolbarInRow ? named : standing);
         RunConfigName.Classes.Set(StyleClasses.Muted, why is not null);
-        ShownWords.Set(RunConfigButton, ToolTip.TipProperty, why is null ? LaunchWords.RunConfigurationTip : LaunchWords.CannotRunHere(chosen!.Name, why));
+        RunConfigButton[ShownWords.NameProperty] = chosen is null ? LaunchWords.NoConfigurations : LaunchWords.RunConfigurationNamed(standing);
+        ShownWords.Set(RunConfigButton, ToolTip.TipProperty, why is not null ? LaunchWords.CannotRunHere(chosen!.Name, why)
+            : ToolbarInRow && standing.English != named.English ? standing : LaunchWords.RunConfigurationTip);
     }
 
 

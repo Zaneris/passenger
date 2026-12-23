@@ -62,13 +62,18 @@ public sealed class ErrorFiles
     /// <summary>The projects' evaluations changed: each file with errors counted again in the projects that hold it now.</summary>
     public void ProjectsChanged()
     {
+        Dictionary<string, int> was = new(inProject, PathNames.Comparer);
         inProject.Clear();
         counted.Clear();
         foreach (string file in files)
         {
             Counted(file, errors: true);
         }
-        Changed?.Invoke(this, EventArgs.Empty);
+        // Only a project's count marks a row here, so the rows are marked again only where one moved.
+        if (was.Count != inProject.Count || was.Any(w => inProject.GetValueOrDefault(w.Key) != w.Value))
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>A file with errors counted in the projects holding it, or taken out of those it was counted in.</summary>

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -14,10 +15,10 @@ using Passenger.Xaml.Features;
 namespace Passenger.App.Xaml;
 
 /// <summary>A colour picker over a swatch: a square of saturation and brightness for the hue chosen on the bar under
-/// it, an alpha bar, the colour before and after, and its hex to read or type. Choose (or Enter) gives the colour,
-/// Cancel or Escape leaves it; over a colour that cannot be written, Choose is greyed, saying why, and Enter gives nothing.
-/// Each colour it moves to is told as it moves (<see cref="Changing"/>). Its gradients are the colours being chosen; its
-/// chrome is the theme's. Over a narrow editor it is held to the editor's width (<see cref="Within"/>), and in one too
+/// it, an alpha bar, each dragged across or stepped by the arrows, the colour before and after, and its hex to read or type.
+/// Choose (or Enter) gives the colour, Cancel or Escape leaves it; over a colour that cannot be written, Choose is greyed,
+/// saying why, and Enter gives nothing. Each colour it moves to is told as it moves (<see cref="Changing"/>). Its gradients
+/// are the colours being chosen; its chrome is the theme's. Over a narrow editor it is held to the editor's width (<see cref="Within"/>), and in one too
 /// short for it under or over its line, to the room there (<see cref="WithinHeight"/>).</summary>
 public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHeardPopup
 {
@@ -49,9 +50,9 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
         Padding = PopupFrame.Inset;
         (h, s, v) = ToHsv(start);
         a = start.A;
-        square = new ShadeSquare(this) { Height = ShadesHeight };
-        hue = new HueBar(this) { Height = 14 };
-        this.alpha = new AlphaBar(this) { Height = 14, IsVisible = alpha };
+        square = new ShadeSquare(this) { Height = ShadesHeight, [ShownWords.NameProperty] = XamlWords.Shade };
+        hue = new HueBar(this) { Height = 14, [ShownWords.NameProperty] = XamlWords.Hue };
+        this.alpha = new AlphaBar(this) { Height = 14, IsVisible = alpha, [ShownWords.NameProperty] = XamlWords.Opacity };
         // The swatches as tall as the field and buttons beside them, rounded as they are.
         Border before = new() { Width = 28, Height = 28, Background = new SolidColorBrush(ToColor(start)) };
         after = new Border { Width = 28, Height = 28 };
@@ -108,7 +109,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
         square.Height = Math.Clamp(ShadesHeight - (DesiredSize.Height - room), LeastShades, ShadesHeight);
     }
 
-    /// <summary>The square of saturation and brightness, which the pointer drags across.</summary>
+    /// <summary>The square of saturation and brightness, which the pointer drags across and the arrows step over.</summary>
     public Control Shades => square;
 
     /// <summary>The colour the picker moved to, as the pointer drags or the hex is typed.</summary>
@@ -165,9 +166,11 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
         {
             TypedText.Set(hex, colour.Hex);
         }
-        square.InvalidateVisual();
-        hue.InvalidateVisual();
-        alpha.InvalidateVisual();
+        foreach (Area area in (Area[])[square, hue, alpha])
+        {
+            area.InvalidateVisual();
+            area.TellMoved();
+        }
         if (shown)
         {
             Changing?.Invoke(this, colour);
@@ -181,7 +184,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
             Chosen?.Invoke(this, null);
             e.Handled = true;
         }
-        else if (e.Key == Key.Enter)
+        else if (e.Key == Key.Enter && e.Source is not Button { IsDefault: false })
         {
             if (chooses)
             {
@@ -275,17 +278,69 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
     }
 
     /// <summary>A control the pointer drags across, which takes the place it is pressed or dragged to as a fraction of
-    /// its width and height.</summary>
+    /// its width and height, and the arrows step along, a hundredth of it at a time (a tenth with Shift), Home and End to its
+    /// ends; a screen reader meets it as a slider (<see cref="AreaPeer"/>).</summary>
     private abstract class Area : Control
     {
+        private AreaPeer? peer;
+
         protected Area(ColourPicker picker)
         {
             Picker = picker;
+            Focusable = true;
             Cursor = new Cursor(StandardCursorType.Cross);
             Tokens.Follow(this, InvalidateVisual);
         }
 
         protected ColourPicker Picker { get; }
+
+        /// <summary>Where the colour stands on it now, as fractions of its width and height.</summary>
+        public abstract Point Place { get; }
+
+        /// <summary>The number a screen reader hears at its right edge (360 degrees of hue, 100 % of opacity).</summary>
+        public virtual double Most => 100;
+
+        /// <summary>The number a screen reader hears where it stands now.</summary>
+        public double Number => Math.Round(Place.X * Most);
+
+        /// <summary>What a screen reader hears in its number's place, where it chooses more than one; null for a bar.</summary>
+        public virtual Passenger.Core.Words? Said => null;
+
+        /// <summary>Tells a reader where it stands now, where one reads it.</summary>
+        public void TellMoved() => peer?.Moved();
+
+        /// <summary>Takes the place along its width a reader sets.</summary>
+        public void Along(double x) => At(Math.Clamp(x, 0, 1), Place.Y);
+
+        protected override AutomationPeer OnCreateAutomationPeer() => peer = new AreaPeer(this);
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.Handled || (e.KeyModifiers & ~KeyModifiers.Shift) != KeyModifiers.None)
+            {
+                return;
+            }
+            double step = e.KeyModifiers == KeyModifiers.Shift ? 0.1 : 0.01;
+            Point? to = e.Key switch
+            {
+                Key.Left => Place.WithX(Place.X - step),
+                Key.Right => Place.WithX(Place.X + step),
+                Key.Up => Raised(step),
+                Key.Down => Raised(-step),
+                Key.Home => Place.WithX(0),
+                Key.End => Place.WithX(1),
+                _ => null,
+            };
+            if (to is { } place)
+            {
+                At(Math.Clamp(place.X, 0, 1), Math.Clamp(place.Y, 0, 1));
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>Where Up or Down takes it: on along a bar, as Right and Left do.</summary>
+        protected virtual Point Raised(double by) => Place.WithX(Place.X + by);
 
         /// <summary>A token's brush as the area draws, in the theme in force.</summary>
         protected IBrush Token(string key) => Tokens.Brush(this, key);
@@ -303,6 +358,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
 
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
+            Focus(NavigationMethod.Pointer);
             e.Pointer.Capture(this);
             Take(e.GetPosition(this));
             e.Handled = true;
@@ -322,9 +378,59 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
             At(Math.Clamp(point.X / Math.Max(1, Bounds.Width), 0, 1), Math.Clamp(point.Y / Math.Max(1, Bounds.Height), 0, 1));
     }
 
+    /// <summary>An area as a screen reader meets it: a slider, a bar's of its number (<see cref="Area.Most"/>), the square's
+    /// saying both of what it chooses (<see cref="Area.Said"/>).</summary>
+    private sealed class AreaPeer(Area area) : ControlAutomationPeer(area), IRangeValueProvider, IValueProvider
+    {
+        private (double Number, string? Words) told = (area.Number, area.Said?.Shown);
+
+        double IRangeValueProvider.Value => area.Number;
+
+        public double Minimum => 0;
+
+        public double Maximum => area.Most;
+
+        public double SmallChange => area.Most / 100;
+
+        public double LargeChange => area.Most / 10;
+
+        public bool IsReadOnly => area.Said is not null;
+
+        string? IValueProvider.Value => area.Said?.Shown;
+
+        public void SetValue(double value) => area.Along(value / area.Most);
+
+        /// <summary>Refused: two numbers are no one text to set, and the hex beside it takes a colour whole.</summary>
+        [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
+        public void SetValue(string? value) => throw new InvalidOperationException("A shade is set by its keys or its hex");
+
+        /// <summary>Tells a reader where the area stands now, where that changed.</summary>
+        public void Moved()
+        {
+            (double number, string? words) = told;
+            told = (area.Number, area.Said?.Shown);
+            if (told != (number, words))
+            {
+                PeerChanges.Tell(this, RangeValuePatternIdentifiers.ValueProperty, number, told.Number);
+                PeerChanges.Tell(this, ValuePatternIdentifiers.ValueProperty, words, told.Words);
+            }
+        }
+
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Slider;
+
+        protected override object? GetProviderCore(Type providerType) =>
+            providerType == (area.Said is null ? typeof(IValueProvider) : typeof(IRangeValueProvider)) ? null : base.GetProviderCore(providerType);
+    }
+
     /// <summary>Saturation left to right, brightness bottom to top, over the hue chosen.</summary>
     private sealed class ShadeSquare(ColourPicker picker) : Area(picker)
     {
+        public override Point Place => new(Picker.s, 1 - Picker.v);
+
+        public override Passenger.Core.Words? Said => XamlWords.ShadeSaid(saturation: Numbers.Percent(Picker.s * 100, 0), brightness: Numbers.Percent(Picker.v * 100, 0));
+
+        protected override Point Raised(double by) => Place.WithY(Place.Y - by);
+
         protected override void At(double x, double y) => Picker.Pick(shade: (x, 1 - y));
 
         public override void Render(DrawingContext context)
@@ -353,6 +459,10 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
     /// <summary>The hues, red through the spectrum back to red.</summary>
     private sealed class HueBar(ColourPicker picker) : Area(picker)
     {
+        public override Point Place => new(Picker.h / 360, 0);
+
+        public override double Most => 360;
+
         protected override void At(double x, double y) => Picker.Pick(hueAt: Math.Min(359.9, x * 360));
 
         public override void Render(DrawingContext context)
@@ -376,6 +486,8 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
     /// <summary>The colour from clear to opaque.</summary>
     private sealed class AlphaBar(ColourPicker picker) : Area(picker)
     {
+        public override Point Place => new(Picker.a / 255.0, 0);
+
         protected override void At(double x, double y) => Picker.Pick(alphaAt: x);
 
         public override void Render(DrawingContext context)

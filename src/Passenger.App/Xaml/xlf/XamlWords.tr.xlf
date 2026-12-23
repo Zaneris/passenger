@@ -287,6 +287,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Renk</target>
         <note>What a screen reader is told of the colour picker.</note>
       </trans-unit>
+      <trans-unit id="Hue">
+        <source>Hue</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ton</target>
+        <note>The accessible name of the colour picker's bar of hues, whose value is in degrees, 0 to 360.</note>
+      </trans-unit>
+      <trans-unit id="Shade">
+        <source>Saturation and brightness</source>
+        <target state="translated" state-qualifier="leveraged-mt">Doygunluk ve parlaklık</target>
+        <note>The accessible name of the colour picker's square, which chooses the colour's saturation across and its brightness up.</note>
+      </trans-unit>
+      <trans-unit id="ShadeSaid">
+        <source>saturation {saturation}, brightness {brightness}</source>
+        <target state="translated" state-qualifier="leveraged-mt">doygunluk {saturation}, parlaklık {brightness}</target>
+        <note>What a screen reader hears of where the colour picker's square stands, after its name (Shade): each a percentage ("60%").</note>
+      </trans-unit>
+      <trans-unit id="Opacity">
+        <source>Opacity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Opaklık</target>
+        <note>The accessible name of the colour picker's bar from clear to opaque, whose value is 0 to 100.</note>
+      </trans-unit>
       <trans-unit id="PhoneTurned">
         <source>Phone, turned</source>
         <target state="translated" state-qualifier="leveraged-mt">Telefon, döndürülmüş</target>

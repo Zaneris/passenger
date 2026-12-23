@@ -1,5 +1,6 @@
 using System.Globalization;
 using Passenger.App.Mcp;
+using Passenger.App.Settings;
 using Passenger.Core;
 
 namespace Passenger.App.Agents;
@@ -30,10 +31,21 @@ public sealed record AgentFile(EntryShape Shape, Func<AgentMachine, string> Path
 /// <summary>A configuration file an agent reads in a project's folder, by its path below the folder.</summary>
 public sealed record AgentProjectFile(EntryShape Shape, string Path, Func<AgentSetup, string>? Entry = null, Func<AgentSetup, string>? Later = null);
 
-/// <summary>An agent Passenger can be connected to, as its maker documents it (<see cref="All"/> is the table, one entry
-/// for each configuration, the surfaces the maker says share it together): the command its CLI runs by, the folders that
-/// say one of its surfaces is installed, the files it reads for every folder and in a project's, the first of each with
-/// an entry the one Passenger's goes in, and its own commands that add and remove a server, which write its file for it.</summary>
+/// <summary>A setup Settings › Agents shows for an agent: its heading, its command or configuration as the running copy
+/// writes it (<see cref="AgentSetup"/>), the note under it, given where its commands run (<see cref="AgentSetup.RunIn"/>'s
+/// words), and the words a search finds it by; the site's agents page shows its text as code, but where
+/// <see cref="OnSite"/> is false.</summary>
+public sealed record AgentSetupShown(Words Title, Func<AgentSetup, string> Text, Func<AgentSetup, Words, Words> Note, Words SearchWords)
+{
+    public bool OnSite { get; init; } = true;
+}
+
+/// <summary>An agent Passenger can be connected to, as its maker documents it, one entry each (<see cref="All"/> is the
+/// table, one entry for each configuration, the surfaces the maker says share it together): the command its CLI runs by,
+/// the folders that say one of its surfaces is installed, the files it reads for every folder and in a project's, the
+/// first of each with an entry the one Passenger's goes in, its own commands that add and remove a server, which write
+/// its file for it, and the setups Settings › Agents shows for it, in its order (RegistrationRulesTests holds the site's
+/// agents page to them).</summary>
 public sealed record AgentSurface(string Id, Words Name, string Source)
 {
     /// <summary>The name every agent knows Passenger's server by.</summary>
@@ -68,6 +80,9 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
     /// <summary>The first major version of it that reads a file's <see cref="AgentFile.Later"/> entry.</summary>
     public int LaterFrom { get; init; }
 
+    /// <summary>The setups Settings › Agents shows for it, in order.</summary>
+    public IReadOnlyList<AgentSetupShown> Setups { get; init; } = [];
+
     private static readonly IReadOnlyList<string> Remove = ["mcp", "remove", Server];
 
     private static IReadOnlyList<string> Serving(AgentSetup setup) => ["--", setup.Executable, "--mcp-attach"];
@@ -83,12 +98,23 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Project = [new(EntryShape.McpServers, ".mcp.json", s => s.McpJson)],
             Adds = s => ["mcp", "add", "--scope", "user", Server, .. Serving(s)],
             Removes = Remove,
+            Setups =
+            [
+                new(Words.Verbatim("Claude Code"), s => s.ClaudeCode, (_, runIn) => SettingsWords.ClaudeCodeNote(runIn), SettingsWords.ClaudeCodeWords),
+                new(SettingsWords.McpJsonTitle, s => s.McpJson, (_, _) => SettingsWords.McpJsonNote, SettingsWords.McpJsonWords),
+            ],
         },
         new("claude-desktop", Words.Verbatim("Claude Desktop"), "https://modelcontextprotocol.io/docs/develop/connect-local-servers")
         {
             Folders = m => [m.InApplicationSettings("Claude")],
             Everywhere = [new(EntryShape.McpServers, m => m.InApplicationSettings("Claude", "claude_desktop_config.json"), s => s.ClaudeDesktop)],
             NamesFolder = true,
+            Setups =
+            [
+                new(Words.Verbatim("Claude Desktop"), s => s.ClaudeDesktop,
+                    (s, _) => s.Folder is null ? SettingsWords.ClaudeDesktopNoteNoFolder(AgentSetup.FolderPlaceholder) : SettingsWords.ClaudeDesktopNote,
+                    SettingsWords.ClaudeDesktopWords),
+            ],
         },
         new("codex", Words.Verbatim("Codex"), "https://learn.chatgpt.com/docs/extend/mcp")
         {
@@ -96,6 +122,13 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Folders = m => [m.Under("CODEX_HOME", [".codex"])],
             Everywhere = [new(EntryShape.Toml, m => m.Under("CODEX_HOME", [".codex"], "config.toml"), s => s.CodexToml)],
             Project = [new(EntryShape.Toml, ".codex/config.toml", s => s.CodexToml)],
+            Setups =
+            [
+                new(Words.Verbatim("Codex"), s => s.Codex, (_, runIn) => SettingsWords.CodexNote(runIn), SettingsWords.CodexWords),
+                new(SettingsWords.CodexTomlTitle, s => s.CodexToml, (_, _) => SettingsWords.CodexTomlNote, SettingsWords.CodexTomlWords),
+                // The ChatGPT desktop app's Add server takes the executable alone, which the site's page names in its words.
+                new(SettingsWords.ChatGptDesktopTitle, s => s.ChatGptDesktop, (_, _) => SettingsWords.ChatGptDesktopNote, SettingsWords.ChatGptDesktopWords) { OnSite = false },
+            ],
         },
         new("copilot", Words.Verbatim("GitHub Copilot"), "https://code.visualstudio.com/docs/agents/reference/mcp-configuration")
         {
@@ -105,6 +138,11 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Project = [new(EntryShape.McpServers, ".mcp.json", s => s.McpJson), new(EntryShape.McpServers, ".github/mcp.json")],
             Adds = s => ["mcp", "add", "--timeout", AgentSetup.CopilotTimeout.ToString(CultureInfo.InvariantCulture), Server, .. Serving(s)],
             Removes = Remove,
+            Setups =
+            [
+                new(Words.Verbatim("GitHub Copilot"), s => s.Copilot, (_, _) => SettingsWords.CopilotNote, SettingsWords.CopilotWords),
+                new(Words.Verbatim("GitHub Copilot CLI"), s => s.CopilotCli, (_, runIn) => SettingsWords.CopilotCliNote(runIn), SettingsWords.CopilotCliWords),
+            ],
         },
         new("antigravity", Words.Verbatim("Antigravity"), "https://antigravity.google/docs/mcp")
         {
@@ -112,12 +150,17 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Folders = m => [m.InHome(".gemini", "antigravity"), m.InHome(".gemini", "antigravity-cli"), m.InHome(".gemini", "antigravity-ide")],
             Everywhere = [new(EntryShape.McpServers, m => m.InHome(".gemini", "config", "mcp_config.json"), s => s.Antigravity)],
             Project = [new(EntryShape.McpServers, ".agents/mcp_config.json", s => s.Antigravity)],
+            Setups = [new(Words.Verbatim("Antigravity"), s => s.Antigravity, (_, _) => SettingsWords.AntigravityNote, SettingsWords.AntigravityWords)],
         },
         new("grok-build", Words.Verbatim("Grok Build"), "https://docs.grok.com/build/agents-window/mcp")
         {
             Folders = m => [m.InHome(".cursor")],
             Everywhere = [new(EntryShape.McpServers, m => m.InHome(".cursor", "mcp.json"))],
             Project = [new(EntryShape.McpServers, ".cursor/mcp.json", s => s.GrokBuild)],
+            Setups =
+            [
+                new(Words.Verbatim("Grok Build"), s => s.GrokBuild, (_, _) => SettingsWords.GrokBuildNote(AgentSetup.WorkspaceFolder), SettingsWords.GrokBuildWords),
+            ],
         },
         new("grok-build-terminal", AgentWords.GrokBuildTerminal, "https://docs.grok.com/build/features/mcp-servers")
         {
@@ -127,6 +170,10 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Project = [new(EntryShape.Toml, ".grok/config.toml"), new(EntryShape.McpServers, ".cursor/mcp.json"), new(EntryShape.McpServers, ".mcp.json")],
             Adds = s => ["mcp", "add", Server, .. Serving(s)],
             Removes = Remove,
+            Setups =
+            [
+                new(AgentWords.GrokBuildTerminal, s => s.GrokBuildTerminal, (_, runIn) => SettingsWords.GrokBuildTerminalNote(runIn), SettingsWords.GrokBuildTerminalWords),
+            ],
         },
         new("opencode", Words.Verbatim("OpenCode"), "https://opencode.ai/docs/config")
         {
@@ -144,6 +191,11 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
                 new(EntryShape.OpenCode, "opencode.json", s => s.OpenCode, s => s.OpenCode2), new(EntryShape.OpenCode, "opencode.jsonc", s => s.OpenCode, s => s.OpenCode2),
                 new(EntryShape.OpenCode, ".opencode/opencode.json"), new(EntryShape.OpenCode, ".opencode/opencode.jsonc"),
             ],
+            Setups =
+            [
+                new(Words.Verbatim("OpenCode"), s => s.OpenCode, (_, _) => SettingsWords.OpenCodeNote, SettingsWords.OpenCodeWords),
+                new(Words.Verbatim("OpenCode 2"), s => s.OpenCode2, (_, _) => SettingsWords.OpenCode2Note, SettingsWords.OpenCode2Words),
+            ],
         },
         new("pi", Words.Verbatim("Pi"), "https://docs.pi.dev/latest/mcp")
         {
@@ -153,11 +205,13 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Project = [new(EntryShape.McpServers, ".pi/mcp.json")],
             Adds = s => ["mcp", "add", Server, "--exposure", "direct", .. Serving(s)],
             Removes = Remove,
+            Setups = [new(Words.Verbatim("Pi"), s => s.Pi, (_, runIn) => SettingsWords.PiNote(runIn), SettingsWords.PiWords)],
         },
         new("t3-code", Words.Verbatim("T3 Code"), "https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md")
         {
             Folders = m => [m.InHome(".t3", "userdata")],
             Everywhere = [new(EntryShape.McpServers, m => m.InHome(".t3", "userdata", "settings.json"), s => s.T3Code)],
+            Setups = [new(Words.Verbatim("T3 Code"), s => s.T3Code, (_, _) => SettingsWords.T3CodeNote, SettingsWords.T3CodeWords)],
         },
     ];
 }

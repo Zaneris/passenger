@@ -1,15 +1,19 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Passenger.Editor;
 
 namespace Passenger.App.Vcs;
 
 /// <summary>A diff in a window of its own over the IDE's; Escape closes it.</summary>
 public sealed class DiffWindow : IdeWindow, IDiffHost
 {
+    /// <summary>Its diff takes the keys as it opens, not a field.</summary>
+    public override bool GivesKeysAsItOpens => false;
+
     public DiffWindow(DiffContent shown, DiffView view)
     {
         Shown = shown;
-        Title = shown.Title;
+        this[ShownWords.TitleProperty] = shown.Title;
         Width = 1200;
         Height = 760;
         MinWidth = 600;

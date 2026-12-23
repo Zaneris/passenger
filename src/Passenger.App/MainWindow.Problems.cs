@@ -18,7 +18,9 @@ namespace Passenger.App;
 /// apart. A link in a problem (an advisory) opens in the browser.</summary>
 public partial class MainWindow
 {
+    /// <summary>The file Problems' File tab lists, and the diff's tab shown while one is.</summary>
     private OpenDocument? problemsFile;
+    private OpenDocument? problemsDiff;
 
     private void AddProblems()
     {
@@ -30,7 +32,112 @@ public partial class MainWindow
             ("Navigate", 3, 2), words: ["Go to Next Error in Solution"]);
         Add(AppActions.PreviousErrorInSolution, ActionTitles.PreviousErrorInSolution, ActionGroups.Navigate, _ => StepSolutionErrors(forward: false), _ => WhyNotStepSolutionErrors(),
             ("Navigate", 3, 3), words: ["Go to Previous Error in Solution"]);
+        Add(AppActions.RefreshProblems, ActionTitles.RefreshProblems, ActionGroups.Code, _ => IdeErrors.Observe(RefreshProblemsAsync()),
+            _ => session.CSharp is null ? session.WhyNoCSharp : null, words: ["Check Problems Again", "Reanalyze Solution"]);
         AddInspections();
+    }
+
+    /// <summary>The Problems window's view, its Refresh asking for <see cref="AppActions.RefreshProblems"/> and greyed as it is.</summary>
+    private ProblemsView MakeProblemsView()
+    {
+        ProblemsView view = new(Bottom.Problems);
+        view.ActionRequested += (_, action) => Request(action);
+        ActionButtons.Greys(view.Refresh, AppActions.RefreshProblems, actions!);
+        view.Refresh.AttachedToVisualTree += (_, _) => ShowAnalysis();
+        return view;
+    }
+
+    /// <summary>Problems' Refresh: the folder's files looked at again for what went unheard, the projects whose design-time
+    /// builds read what has changed since (their packages or references) loaded again, and the solution analyzed anew, the
+    /// solution's errors told once that round has listed them.</summary>
+    private async Task RefreshProblemsAsync()
+    {
+        if (BeginWork(AppActions.RefreshProblems, WindowWords.ProblemsLookingAgain) is not { } working)
+        {
+            return;
+        }
+        using (working)
+        {
+            await LookAgainAsync();
+            IReadOnlyList<string> fallen = await session.DesignTimeBuilds.FallenAsync();
+            if (session.CSharp is not { } csharp)
+            {
+                working.Tell(false, session.WhyNoCSharp);
+                return;
+            }
+            if (fallen.Count > 0)
+            {
+                working.Say(WindowWords.ProblemsLoadingAgain(fallen.Count));
+                csharp.Reload(fallen);
+            }
+            if (!csharp.SolutionWide)
+            {
+                working.Tell(true, WindowWords.ProblemsRefreshedUnanalysed);
+                return;
+            }
+            working.Say(WindowWords.ProblemsAnalysingAnew);
+            csharp.AnalyseAnew();
+            TaskCompletionSource analysed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Heard(object? sender, EventArgs e)
+            {
+                if (!csharp.IsAnalysing)
+                {
+                    analysed.TrySetResult();
+                }
+            }
+            csharp.AnalysingChanged += Heard;
+            try
+            {
+                if (csharp.IsAnalysing)
+                {
+                    await analysed.Task;
+                }
+            }
+            finally
+            {
+                csharp.AnalysingChanged -= Heard;
+            }
+            working.Tell(true, WindowWords.ProblemsRefreshed(Bottom.Problems.SolutionErrors));
+        }
+    }
+
+    /// <summary>How long a round of the analysis after its first must run before the window shows it checking: a round a key
+    /// begins ends sooner in most solutions, so typing never has the sign come and go.</summary>
+    private static readonly TimeSpan CheckingShownAfter = TimeSpan.FromSeconds(1);
+
+    /// <summary>Shows that a round past <see cref="CheckingShownAfter"/> is checking, once it has run that long.</summary>
+    private Debounce? checkingShows;
+
+    /// <summary>Whether the status bar and Problems show the analysis checking the solution again.</summary>
+    private bool checkingShown;
+
+    /// <summary>The analysis began or ended a round after its first: shown once it has run <see cref="CheckingShownAfter"/>,
+    /// taken away at once as it ends.</summary>
+    private void FollowChecking(CSharpService service)
+    {
+        if (service.IsChecking)
+        {
+            if (!checkingShown && checkingShows is not { IsWaiting: true })
+            {
+                checkingShows ??= new Debounce(CheckingShownAfter, () =>
+                {
+                    if (session.CSharp is { IsChecking: true } && !checkingShown)
+                    {
+                        checkingShown = true;
+                        ShowAnalysis();
+                    }
+                    return Task.CompletedTask;
+                }, unheld: "the sign that the analysis checks again, which a settle never waits for, as later rounds are no background work");
+                checkingShows.Restart();
+            }
+            return;
+        }
+        checkingShows?.Stop();
+        if (checkingShown)
+        {
+            checkingShown = false;
+            ShowAnalysis();
+        }
     }
 
     /// <summary>Next or Previous Error in Solution: the solution's error after the caret (before it, going back) as Problems'
@@ -108,6 +215,13 @@ public partial class MainWindow
                 ShowAnalysis();
             }
         };
+        service.CheckingChanged += (_, _) =>
+        {
+            if (session.CSharp == service)
+            {
+                FollowChecking(service);
+            }
+        };
         service.SolutionWide = settings.SolutionWideAnalysis;
         service.SolutionProblemsChanged += (_, files) =>
         {
@@ -127,14 +241,27 @@ public partial class MainWindow
         };
     }
 
+    /// <summary>Problems' File tab lists the file the tab shown stands for: its own, a diff's the file it is of while that is
+    /// open, in a tab or held by the diff. One standing for no open file (a tool window's, DB Deck's, a commit's diff of a
+    /// file not open) says nothing of a file's problems: the tab keeps the file it listed while that is still open.</summary>
     private void FollowActiveFile()
     {
         if (problemsFile is not null)
         {
             problemsFile.PropertyChanged -= OnProblemsFileChanged;
         }
-        // A tool window's editor tab is no file: the File tab keeps the one it listed while that is still open.
-        problemsFile = Editors.Active is { Tool: not null } ? (problemsFile is { } listed && Editors.TabDocuments.Contains(listed) ? listed : null) : Editors.Active;
+        if (problemsDiff is not null)
+        {
+            problemsDiff.PropertyChanged -= OnProblemsDiffChanged;
+        }
+        OpenDocument? shown = Editors.Active;
+        problemsDiff = shown?.Diff is null ? null : shown;
+        if (problemsDiff is not null)
+        {
+            problemsDiff.PropertyChanged += OnProblemsDiffChanged;
+        }
+        problemsFile = Editors.ActiveFile ?? (shown?.FilePath is { } path ? Editors.Find(path) : null)
+            ?? (shown is not null && problemsFile is { } listed && Editors.Documents.Contains(listed) ? listed : null);
         if (problemsFile is not null)
         {
             problemsFile.PropertyChanged += OnProblemsFileChanged;
@@ -143,6 +270,15 @@ public partial class MainWindow
         ShowFileProblems();
         ShowFileProblemCounts();
         ShowUncheckedProblems();
+    }
+
+    /// <summary>The diff shown took another file's diff in its tab, as the Commit window's choice moves.</summary>
+    private void OnProblemsDiffChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(OpenDocument.Diff))
+        {
+            FollowActiveFile();
+        }
     }
 
     /// <summary>Problems' File and Toolset tabs say why nothing checked what they would list: a C# file shown with no C#
@@ -329,7 +465,7 @@ public partial class MainWindow
     /// why, as Problems' File tab does; nothing with no file of text shown.</summary>
     private void ShowFileProblemCounts()
     {
-        if (problemsFile is not { HoldsText: true } file)
+        if (Editors.ActiveFile is null || problemsFile is not { HoldsText: true } file)
         {
             FileProblemsButton.IsVisible = false;
             ProblemsWidget.IsVisible = AnalysisButton.IsVisible;
@@ -372,19 +508,23 @@ public partial class MainWindow
     }
 
     /// <summary>The status bar's analysis glyph, the solution's, beside the file's counts: muted while off, a turning ring
-    /// while its first round is under way, with the errors found so far, then green, or red with the solution's error
-    /// count.</summary>
+    /// while its first round is under way, or a later one has run a moment (<see cref="FollowChecking"/>), with the errors
+    /// found so far, then green, or red with the solution's error count; Problems' Refresh turns its ring then too.</summary>
     private void ShowAnalysis()
     {
         int errors = Bottom.Problems.ListsSolution ? Bottom.Problems.SolutionErrors : 0;
-        bool analysing = settings.SolutionWideAnalysis && session.CSharp is { IsAnalysing: true };
+        bool analysing = settings.SolutionWideAnalysis && (session.CSharp is { IsAnalysing: true } || (checkingShown && session.CSharp is { IsChecking: true }));
+        if (Dock.Windows.FirstOrDefault(w => w.Id == ToolWindowIds.Problems) is { IsBuilt: true } && !ActionButtons.IsWorking(ProblemsWindow.Refresh))
+        {
+            ActionButtons.Ring(ProblemsWindow.Refresh, analysing);
+        }
         (string brush, string text, Words tip) = !settings.SolutionWideAnalysis
-            ? (TokenKeys.TextMuted, string.Empty, WindowWords.AnalysisOffTip)
+            ? (TokenKeys.StatusBar_Icon, string.Empty, WindowWords.AnalysisOffTip)
             : analysing
-                ? (TokenKeys.Test_Passed, errors > 0 ? Numbers.Said(errors) : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
+                ? (TokenKeys.StatusBar_Passed, errors > 0 ? Numbers.Said(errors) : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
             : errors == 0
-                ? (TokenKeys.Test_Passed, string.Empty, WindowWords.AnalysisNoErrorsTip)
-                : (TokenKeys.Error, Numbers.Said(errors), WindowWords.AnalysisErrorsTip(errors));
+                ? (TokenKeys.StatusBar_Passed, string.Empty, WindowWords.AnalysisNoErrorsTip)
+                : (TokenKeys.StatusBar_Error, Numbers.Said(errors), WindowWords.AnalysisErrorsTip(errors));
         AnalysisIcon.Bind(PathIcon.ForegroundProperty, AnalysisIcon.GetResourceObservable(brush));
         AnalysisIcon.IsVisible = !analysing;
         AnalysisWorking.IsVisible = analysing;

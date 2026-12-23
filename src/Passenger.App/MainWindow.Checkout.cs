@@ -202,7 +202,7 @@ public partial class MainWindow
             return RefusedChange(refused);
         }
         if (!await ConfirmAsync(VcsWords.DiscardChangesTitle, LostWords(changes).Aggregate(asked, Clauses.Apart),
-            VcsWords.DiscardAnswerDo, ToolWindows.CommitView.FileList(changes, vcs.Repository), Refusals.DiscardIsThePersons))
+            VcsWords.DiscardAnswerDo, ToolWindows.CommitView.FileList(changes, vcs.Repository), lasting: LostForGood(changes), Refusals.DiscardIsThePersons))
         {
             return null;
         }
@@ -223,11 +223,15 @@ public partial class MainWindow
         {
             yield return VcsWords.UnversionedToTrash;
         }
-        if (changes.Any(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added)))
+        if (LostForGood(changes))
         {
             yield return unversioned ? VcsWords.OthersCannotBeUndone : VcsWords.CannotBeUndone;
         }
     }
+
+    /// <summary>Whether a rollback of <paramref name="changes"/> loses what no Undo brings back: a change of a file Git has,
+    /// which goes back to Git's text, where a new file goes to the Trash and one added stays on disk.</summary>
+    private static bool LostForGood(IReadOnlyList<FileChange> changes) => changes.Any(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added));
 
     /// <summary>A checkout's outcome, after which a stash made as the branch now checked out was left, as the person asked,
     /// is unstashed.</summary>

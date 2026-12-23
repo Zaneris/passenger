@@ -15,15 +15,13 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
     /// none of it.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_breakpoints_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("a breakpoint set before its module loads is told pending then bound at its statement", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_set_before_its_module_loads_is_told_pending_then_bound_at_its_statement());
-        await Flow.StepApartAsync("a breakpoint given a column stops at the statement at that column", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_given_a_column_stops_at_the_statement_at_that_column());
-        await Flow.StepApartAsync("a breakpoint on a line of several statements stops at the first", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_on_a_line_of_several_statements_stops_at_the_first());
-        await Flow.StepApartAsync("a breakpoint inside a statement of several lines stops at its start", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_inside_a_statement_of_several_lines_stops_at_its_start());
-        await Flow.StepApartAsync("a breakpoint set once its symbols have loaded is answered with where it bound", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_set_once_its_symbols_have_loaded_is_answered_with_where_it_bound());
-        await Flow.StepApartAsync("a breakpoint in a file named as the programs in another folder binds to none of it", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_in_a_file_named_as_the_programs_in_another_folder_binds_to_none_of_it());
-    }
+    public Task The_gates_breakpoints_hold_as_one_flow() => Flow.ApartAllAsync(4, () => new BreakpointTests(testOutputHelper),
+        ("a breakpoint set before its module loads is told pending then bound at its statement", t => t.A_breakpoint_set_before_its_module_loads_is_told_pending_then_bound_at_its_statement()),
+        ("a breakpoint given a column stops at the statement at that column", t => t.A_breakpoint_given_a_column_stops_at_the_statement_at_that_column()),
+        ("a breakpoint on a line of several statements stops at the first", t => t.A_breakpoint_on_a_line_of_several_statements_stops_at_the_first()),
+        ("a breakpoint inside a statement of several lines stops at its start", t => t.A_breakpoint_inside_a_statement_of_several_lines_stops_at_its_start()),
+        ("a breakpoint set once its symbols have loaded is answered with where it bound", t => t.A_breakpoint_set_once_its_symbols_have_loaded_is_answered_with_where_it_bound()),
+        ("a breakpoint in a file named as the programs in another folder binds to none of it", t => t.A_breakpoint_in_a_file_named_as_the_programs_in_another_folder_binds_to_none_of_it()));
 
     private async Task A_breakpoint_set_before_its_module_loads_is_told_pending_then_bound_at_its_statement()
     {
@@ -245,12 +243,10 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
     /// <summary>A breakpoint given a lambda's column stops inside the lambda each time it runs, one in a file compiled into
     /// two assemblies stops in each, and one in a library loaded from memory stops there by its symbols named relative.</summary>
     [Fact]
-    public async Task A_breakpoint_stops_in_a_lambdas_column_in_each_assembly_of_its_file_and_in_a_library_loaded_from_memory()
-    {
-        await Flow.StepApartAsync<BreakpointTests>("a breakpoint given a lambda's column stops inside the lambda each time it runs", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_given_a_lambdas_column_stops_inside_the_lambda_each_time_it_runs());
-        await Flow.StepApartAsync<BreakpointTests>("a breakpoint in a file compiled into two assemblies stops in each", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_in_a_file_compiled_into_two_assemblies_stops_in_each());
-        await Flow.StepApartAsync<BreakpointTests>("a breakpoint in a library loaded from memory stops by its symbols named from the programs folder", () => new BreakpointTests(testOutputHelper), t => t.A_breakpoint_in_a_library_loaded_from_memory_stops_by_its_symbols_named_from_the_programs_folder());
-    }
+    public Task A_breakpoint_stops_in_a_lambdas_column_in_each_assembly_of_its_file_and_in_a_library_loaded_from_memory() => Flow.ApartAllAsync(4, () => new BreakpointTests(testOutputHelper),
+        ("a breakpoint given a lambda's column stops inside the lambda each time it runs", t => t.A_breakpoint_given_a_lambdas_column_stops_inside_the_lambda_each_time_it_runs()),
+        ("a breakpoint in a file compiled into two assemblies stops in each", t => t.A_breakpoint_in_a_file_compiled_into_two_assemblies_stops_in_each()),
+        ("a breakpoint in a library loaded from memory stops by its symbols named from the programs folder", t => t.A_breakpoint_in_a_library_loaded_from_memory_stops_by_its_symbols_named_from_the_programs_folder()));
 
     private async Task A_breakpoint_given_a_lambdas_column_stops_inside_the_lambda_each_time_it_runs()
     {

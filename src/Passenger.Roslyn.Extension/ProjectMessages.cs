@@ -36,6 +36,13 @@ public static class ProjectMethods
     public const string AnalyzerCopiesVariable = "PASSENGER_ANALYZER_COPIES";
 }
 
+/// <summary>What Passenger's extension says in the server's log, which a reader of the log finds by these words.</summary>
+public static class ServerNotes
+{
+    /// <summary>The start of the line saying the server's heap was collected and given back once its work stopped.</summary>
+    public const string Collected = "Collected once its work stopped";
+}
+
 /// <summary>The projects to load (or load again), in order, the solution they are of, and the global properties a restore
 /// the server runs from then on is given (the folder's build configuration: none for the one MSBuild takes given none;
 /// null leaving them as they were).</summary>
@@ -146,5 +153,20 @@ public sealed record ProjectDiagnostic(
 }
 
 /// <summary>A server's answer that it has Passenger's loader: the words its log says a project's load ended in when the load
-/// met no problem, in its own language, with <c>{0}</c> where the project's path goes.</summary>
-public sealed record LoaderReady([property: JsonPropertyName("loaded")] string Loaded);
+/// met no problem, with <c>{0}</c> where the project's path goes, and a batch of loads ended in, with <c>{0}</c> its count
+/// and <c>{1}</c> its time, each in its own language; and those of a restore it runs (<see cref="RestoreWords"/>).</summary>
+public sealed record LoaderReady([property: JsonPropertyName("loaded")] string Loaded, [property: JsonPropertyName("batch")] string? Batch = null)
+{
+    [JsonPropertyName("restore")]
+    public RestoreWords? Restore { get; init; }
+}
+
+/// <summary>The words a server's log and progress say a restore in, in its own language: its work's title; the stage each
+/// path's restore is said under (<c>{0}</c> the file's name), before ": " and each line of it; its start and its failure,
+/// each with <c>{0}</c> the path restored; and its end.</summary>
+public sealed record RestoreWords(
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("stage")] string Stage,
+    [property: JsonPropertyName("running")] string Running,
+    [property: JsonPropertyName("failed")] string Failed,
+    [property: JsonPropertyName("complete")] string Complete);

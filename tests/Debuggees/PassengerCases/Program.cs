@@ -165,6 +165,11 @@ if (args is ["targeted"])
 	Targeted.Run();
 	return;
 }
+if (args is ["heaps"])
+{
+	Heaps.Run();
+	return;
+}
 if (args is ["wrapped"])
 {
 	Traces.Wrapped();

@@ -21,13 +21,21 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
     /// <summary>The same solution with each project as <paramref name="map"/> gives it (evaluated), its folders kept.</summary>
     public SolutionModel WithProjects(Func<ProjectModel, ProjectModel> map) => this with { Entries = Mapped(Entries, map) };
 
-    private static List<SolutionEntry> Mapped(IEnumerable<SolutionEntry> entries, Func<ProjectModel, ProjectModel> map) =>
-        [.. entries.Select(entry => entry switch
+    /// <summary>The entries each mapped, into a list of their size: a batch of evaluations landing maps every one.</summary>
+    private static List<SolutionEntry> Mapped(IReadOnlyList<SolutionEntry> entries, Func<ProjectModel, ProjectModel> map)
+    {
+        List<SolutionEntry> mapped = new(entries.Count);
+        for (int i = 0; i < entries.Count; i++)
         {
-            ProjectModel project => map(project),
-            SolutionFolder folder => folder with { Children = Mapped(folder.Children, map) },
-            _ => entry,
-        })];
+            mapped.Add(entries[i] switch
+            {
+                ProjectModel project => map(project),
+                SolutionFolder folder => folder with { Children = Mapped(folder.Children, map) },
+                _ => entries[i],
+            });
+        }
+        return mapped;
+    }
 
     /// <summary>Reads a solution, its own path and its projects' named as the file system names them
     /// (<see cref="PathNames.Canonical"/>), whatever letter case or links the solution's lines use.</summary>
@@ -296,15 +304,6 @@ public sealed record ProjectModel(
     bool Exists,
     bool DeclaredTest = false) : SolutionEntry(Name)
 {
-    /// <summary>VSTest's test SDK and adapters, and what makes a Microsoft.Testing.Platform application: xUnit v3's packages,
-    /// TUnit's, and the platform's own build package.</summary>
-    private static readonly HashSet<string> TestPackages = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Microsoft.NET.Test.Sdk", "xunit.runner.visualstudio", "NUnit3TestAdapter", "MSTest.TestAdapter", "MSTest", "gdUnit4.test.adapter",
-        "xunit.v3", "xunit.v3.mtp-v1", "xunit.v3.mtp-v2", "xunit.v3.mtp-off", "xunit.v3.core", "xunit.v3.core.mtp-v1", "xunit.v3.core.mtp-v2",
-        "xunit.v3.core.mtp-off", "TUnit", "TUnit.Engine", "Microsoft.Testing.Platform.MSBuild",
-    };
-
     private readonly string path = Path;
 
     /// <summary>Its project file, by its canonical path.</summary>
@@ -376,16 +375,22 @@ public sealed record ProjectModel(
 
     /// <summary>Whether it holds tests VSTest or Microsoft.Testing.Platform runs: it says so (IsTestProject, MSTest.Sdk), or
     /// references a test SDK, an adapter or a Testing Platform test framework.</summary>
-    public bool IsTestProject => DeclaredTest || Packages.Any(p => TestPackages.Contains(p.Name));
+    public bool IsTestProject => Tests.Of(this);
+
+    /// <summary><see cref="IsTestProject"/>, read once for each model: every pass over the projects as evaluations land asks it.</summary>
+    private static readonly ProjectFact<bool> Tests = new(project => project.DeclaredTest || project.Packages.Any(p => TestFrameworks.TestPackages.Contains(p.Name)));
 
     /// <summary>Whether it is a project Unity generated for a test assembly, whose tests Unity's editor runs, never VSTest.</summary>
     public bool IsUnityTests => Evaluated?.UnityTests == true;
 
     /// <summary>Whether it builds something that runs: an executable or an Android app (<see cref="IsAndroidApp"/>), not a
     /// library, a test or a Blazor Web App's client (<see cref="IsBrowserClient"/>).</summary>
-    public bool IsRunnable => (string.Equals(OutputType, "Exe", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(OutputType, "WinExe", StringComparison.OrdinalIgnoreCase)
-        || IsAndroidApp) && !IsTestProject && !IsBrowserClient;
+    public bool IsRunnable => Runs.Of(this);
+
+    /// <summary><see cref="IsRunnable"/>, read once for each model.</summary>
+    private static readonly ProjectFact<bool> Runs = new(project => (string.Equals(project.OutputType, "Exe", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(project.OutputType, "WinExe", StringComparison.OrdinalIgnoreCase)
+        || project.IsAndroidApp) && !project.IsTestProject && !project.IsBrowserClient);
 
     /// <summary>Whether its program runs as a Windows app package, as evaluated: a Windows App SDK project whose build lays
     /// out its MSIX package (<see cref="MSBuildNames.EnableMsixTooling"/>) of a package type other than None.</summary>
@@ -445,26 +450,38 @@ public sealed record ProjectModel(
         {
             return found;
         }
-
-        // The first project at each path wins, and taking it out when found breaks cycles.
-        Dictionary<string, ProjectModel> remaining = new(projects.Count, PathNames.Comparer);
-        foreach (ProjectModel project in projects)
-        {
-            remaining.TryAdd(project.Path, project);
-        }
-        remaining.Remove(Path);
-
+        PathPlaces places = PathPlaces.Of(projects);
+        // Each path once, itself none, which breaks cycles.
+        HashSet<string> seen = new(PathNames.Comparer) { Path };
         for (int i = 0; i < found.Count; i++)
         {
             foreach (string reference in found[i].ProjectReferences)
             {
-                if (remaining.Remove(reference, out ProjectModel? referenced))
+                if (places.At.TryGetValue(reference, out int at) && seen.Add(reference))
                 {
-                    found.Add(referenced);
+                    found.Add(projects[at]);
                 }
             }
         }
         return found;
+    }
+
+    /// <summary>Whether two lists hold projects of the same paths at the same places: a workspace before and after a batch of
+    /// evaluations lands in it, whose models differ only where the batch's do.</summary>
+    public static bool SamePaths(IReadOnlyList<ProjectModel> one, IReadOnlyList<ProjectModel> other)
+    {
+        if (one.Count != other.Count)
+        {
+            return false;
+        }
+        for (int i = 0; i < one.Count; i++)
+        {
+            if (!ReferenceEquals(one[i].Path, other[i].Path) && !PathNames.Same(one[i].Path, other[i].Path))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// <summary>Its folder, then those of the projects it references, through those among <paramref name="projects"/>, each
@@ -477,7 +494,10 @@ public sealed record ProjectModel(
 
     /// <summary>The folder of the Godot project Godot.NET.Sdk builds it for, where its project.godot is, as evaluated: Godot
     /// runs what it builds. Null for a project of any other SDK, one naming a Godot folder too (<see cref="NamedGodotFolder"/>).</summary>
-    public string? GodotFolder => IsScriptGame || BuiltByGodotSdk ? NamedGodotFolder : null;
+    public string? GodotFolder => GodotFolders.Of(this);
+
+    /// <summary><see cref="GodotFolder"/>, read once for each model, as evaluated.</summary>
+    private static readonly ProjectFact<string?> GodotFolders = new(project => project.IsScriptGame || project.BuiltByGodotSdk ? project.NamedGodotFolder : null);
 
     /// <summary>The folder of the Godot project its evaluation names (GodotProjectDir), whatever SDK builds it: a Godot.NET.Sdk
     /// game's, or the game a plain .NET project runs as a program of its own (a host loading Godot as a library), whose
@@ -492,7 +512,7 @@ public sealed record ProjectModel(
 
     /// <summary>What keeps its build from reaching its Godot folder, as its evaluation says (<see cref="GodotProject.WhyNotBuiltFor"/>);
     /// null for a build that reaches it, and for a project of any other SDK.</summary>
-    public string? GodotLayoutProblem => !IsScriptGame && GodotFolder is { } folder && Property(CarriedProperties.GodotProjectDir) is { } written
+    public string? GodotLayoutProblem => GodotFolder is { } folder && !IsScriptGame && Property(CarriedProperties.GodotProjectDir) is { } written
         ? GodotProject.WhyNotBuiltFor(System.IO.Path.GetFileName(Path), Folder, folder, written, Property(CarriedProperties.GodotProjectDirBase64), Property(CarriedProperties.TargetPath))
         : null;
 

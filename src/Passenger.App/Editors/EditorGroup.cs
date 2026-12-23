@@ -90,6 +90,9 @@ public sealed class EditorGroup : DockPanel
     private EditorTab? active;
     private EditorTabsPlace tabsPlace;
 
+    /// <summary>The line of the page's edge the tabs across the top stand on, past the strip's inset.</summary>
+    private readonly Border tabLine = Panels.Line(VerticalAlignment.Bottom);
+
     /// <summary>The table over the editor for a CSV or workbook, made as the group first shows one.</summary>
     private TableViewer? tables;
 
@@ -139,11 +142,14 @@ public sealed class EditorGroup : DockPanel
             {
                 Children =
                 {
+                    tabLine,
                     new DockPanel { Children = { hiddenTabs, layoutModes, stripView } },
                     new ThemeBackdrop(BackgroundPlaces.Frame),
                 },
             },
         };
+        tabBar.Styles.Add(MarkedEdge());
+        tabBar.SizeChanged += (_, _) => FollowEdge();
         bannerLink = banner.Link(null, () => active?.Document.NoticeAction?.Run());
         bannerLink.Name = "BannerLink";
         bannerLink.IsVisible = false;
@@ -352,7 +358,7 @@ public sealed class EditorGroup : DockPanel
         Database.SqlConsole? console = document is not null && Database.SqlConsole.Speaks(document.Language) ? area.ConsoleOf?.Invoke(document) : null;
         Control? pane = kind is null || layout.View == PaneView.Editor ? null : kind switch
         {
-            PaneKind.Markdown => markdown ??= new MarkdownPreview(Editor, area),
+            PaneKind.Markdown => markdown ??= area.Zooming(new MarkdownPreview(Editor, area)),
             PaneKind.Svg => svg ??= new SvgPreview(),
             PaneKind.Html => html ??= new HtmlPreview(area),
             PaneKind.Form => area.DesignOf?.Invoke(document!),
@@ -442,14 +448,40 @@ public sealed class EditorGroup : DockPanel
             hiddenTabs[DockProperty] = down ? Dock.Bottom : Dock.Right;
             layoutModes[DockProperty] = down ? Dock.Top : Dock.Right;
             tabBar.Styles.Clear();
-            if (down)
-            {
-                tabBar.Styles.Add(SideShadows(value));
-            }
+            tabBar.Styles.Add(down ? SideShadows(value) : MarkedEdge());
+            FollowEdge();
             // Every tab made again for the new direction.
             ReusedRows.Use(strip, Tab);
             RevealActive();
         }
+    }
+
+    /// <summary>The line round the group's page (<see cref="Panels"/>), which its holder lays over it: under its tabs across the
+    /// top, whose strip draws it along their foot, or beside those down a side.</summary>
+    internal Border Edge { get; } = Panels.Edge();
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == Panels.GapProperty)
+        {
+            FollowEdge();
+        }
+    }
+
+    private void FollowEdge()
+    {
+        bool across = tabsPlace == EditorTabsPlace.Top;
+        tabBar.Classes.Set(StyleClasses.Apart, Panels.GetGap(this) > 0);
+        tabLine.IsVisible = across;
+        tabLine.Margin = new Thickness(-tabBar.Padding.Left, 0, -tabBar.Padding.Right, 0);
+        Edge.BorderThickness = across ? Hairlines.OpenAbove : Hairlines.Round;
+        Edge.Margin = tabsPlace switch
+        {
+            EditorTabsPlace.Left => new Thickness(tabBar.Bounds.Width, 0, 0, 0),
+            EditorTabsPlace.Right => new Thickness(0, 0, tabBar.Bounds.Width, 0),
+            _ => new Thickness(0, Math.Max(0, tabBar.Bounds.Height - Hairlines.Width), 0, 0),
+        };
     }
 
     /// <summary>The most of a group's width its tabs down a side take, so a narrow group (a small window's, a split's) keeps
@@ -465,6 +497,15 @@ public sealed class EditorGroup : DockPanel
             tabBar.MaxWidth = most;
         }
         return base.MeasureOverride(availableSize);
+    }
+
+    /// <summary>The open tab's chosen mark in a row across the top: along the edge the theme gives a breadth, its foot, or its
+    /// top where the tab is joined to the editor under it.</summary>
+    private Style MarkedEdge()
+    {
+        Style mark = new(x => x.OfType<Border>().Class(StyleClasses.Tab).Child().OfType<Panel>().Child().OfType<ChosenMark>());
+        mark.Setters.Add(new Setter(ChosenMark.SideProperty, tabBar.GetResourceObservable(TokenKeys.TabMark, edges => edges is Thickness { Top: > 0 } ? Dock.Top : Dock.Bottom).ToBinding()));
+        return mark;
     }
 
     /// <summary>The theme's open tab down a side: a line its shadow draws inside the tab along its top drawn along the
@@ -563,7 +604,7 @@ public sealed class EditorGroup : DockPanel
     /// <summary>What shows in the editor's place for a tab that is no text to edit: a diff, an asset's preview, or release
     /// notes rendered.</summary>
     private Control PreviewOf(OpenDocument document) =>
-        document.DatabaseTab is { } database ? database.Make() : document.Tool is { } tool ? tool.Make() : document.Diff is { } diff ? diff.Make() : document.Asset is { } asset ? new AssetPreviewControl(asset) : new ReleaseNotesView(document, area.Browse);
+        document.DatabaseTab is { } database ? database.Make() : document.Tool is { } tool ? tool.Make() : document.Diff is { } diff ? diff.Make() : document.Asset is { } asset ? new AssetPreviewControl(asset) : area.Zooming(new ReleaseNotesView(document, area.Browse));
 
     /// <summary>The diff this group shows while it shows a diff's tab, else null.</summary>
     public Vcs.DiffView? Diff => preview as Vcs.DiffView;
@@ -657,6 +698,7 @@ public sealed class EditorGroup : DockPanel
             return;
         }
         (SelectionSet selections, Vector scroll) = views.TryGetValue(document, out (SelectionSet Selections, Vector Scroll) view) ? view : (document.Selections, document.Scroll);
+        Editor.SetGuideSource(document.Language.Blocks, document.Conventions["max_line_length"]);
         ThemeLanguages.Follow(Editor, document.Language.Id);
         Editor.LineCommentPrefix = document.Language.LineComment;
         Editor.BlockComment = document.Language.BlockComment;
@@ -668,7 +710,7 @@ public sealed class EditorGroup : DockPanel
         // Its decorations are the file's, which every editor showing it reads.
         Editor.Show(document.Text, selections, scroll, document.SoftWrap, document.Decorations);
         Editor.Highlighter = document.Highlighter;
-        AutomationProperties.SetName(Editor, document.Title);
+        ShownWords.SetName(Editor, document.Titled);
         Gutter.Show(document);
         FollowReadOnly(document);
         ShowBanner(document);
@@ -719,6 +761,7 @@ public sealed class EditorGroup : DockPanel
             tables.Refused += (_, why) => area.Refuse(why);
         }
         tables.Show(file);
+        ShownWords.SetName(tables.View, document.Titled);
     }
 
     /// <summary>The page of a Godot project over its project.godot's editor (its bar whichever shows), or none for any other file.</summary>
@@ -938,6 +981,7 @@ public sealed class EditorGroup : DockPanel
                 ShowBanner(document);
                 break;
             case nameof(OpenDocument.Path):
+                Editor.SetGuideSource(document.Language.Blocks, document.Conventions["max_line_length"]);
                 ShowTable(document);
                 FollowReadOnly(document);
                 ShowBanner(document);
@@ -951,6 +995,7 @@ public sealed class EditorGroup : DockPanel
             case nameof(OpenDocument.Indentation):
                 Editor.Indent = document.Indentation.Options;
                 Editor.LineLength = LineLengthOf(document);
+                Editor.SetGuideSource(document.Language.Blocks, document.Conventions["max_line_length"]);
                 break;
             case nameof(OpenDocument.SoftWrap):
                 Editor.SoftWrap = document.SoftWrap;
@@ -1031,14 +1076,13 @@ public sealed class EditorGroup : DockPanel
         void Paint(EditorTab tab)
         {
             OpenDocument document = tab.Document;
-            // A tool window's tab says its window's words, again as the language changes.
-            ShownWords.Set(name, TextBlock.TextProperty, document.Tool?.Window.Title ?? Words.Verbatim(document.Title));
+            ShownWords.Set(name, TextBlock.TextProperty, document.Titled);
             told.Text = area.ToldApart(document);
             told.IsVisible = told.Text is not null;
             icon.DataKey = document.IconKey;
             icon.ForegroundKey = document.IconBrushKey;
-            ShownWords.Set(border, ToolTip.TipProperty, document.Tool?.Window.Title ?? (document.DatabaseTab is not null ? Words.Verbatim(document.Title)
-                : document.Follows ? EditorWords.FollowsCommitChoice(Words.Verbatim(document.Path)) : Words.Verbatim(document.Path)));
+            ShownWords.Set(border, ToolTip.TipProperty, document.Tool is not null || document.DatabaseTab is not null ? document.Titled
+                : document.Follows ? EditorWords.FollowsCommitChoice(Words.Verbatim(document.Path)) : Words.Verbatim(document.Path));
             border.Classes.Set(StyleClasses.Follows, document.Follows);
             border.Classes.Set(StyleClasses.Modified, document.IsModified || document.HasPending);
             Database.DatabaseMark mark = area.MarkOf?.Invoke(document) ?? Database.DatabaseMark.None;

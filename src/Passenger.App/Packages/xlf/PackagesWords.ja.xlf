@@ -352,10 +352,15 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} の復元</target>
         <note>A project's restore as Undo names it.</note>
       </trans-unit>
-      <trans-unit id="DoesNotRestore">
-        <source>{project} does not restore with the versions the run moved: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} は、実行で移動したバージョンでは復元されません: {why}</target>
-        <note>Why a package update failed: a project it moved does not restore.</note>
+      <trans-unit id="DoNotRestore">
+        <source>{projects} {count, plural, one {does} other {do}} not restore with this change: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{projects} はこの変更では復元できません: {why}}}</target>
+        <note>After a package change: the projects it reached whose restore failed with it, and why; {count} is how many projects.</note>
+      </trans-unit>
+      <trans-unit id="RestoringReached">
+        <source>Restoring {projects} with this change…</source>
+        <target state="translated" state-qualifier="leveraged-mt">この変更で {projects} を復元しています…</target>
+        <note>A package change's stage, and a line of the NuGet window's log: the other projects it reaches restored, their lock files written again.</note>
       </trans-unit>
       <trans-unit id="RestoreFailed">
         <source>its restore failed</source>
@@ -431,6 +436,11 @@
         <source>Reference {package}'s fixed version for {frameworks}</source>
         <target state="translated" state-qualifier="leveraged-mt">{frameworks} 用に {package} の修正済みバージョンを参照</target>
         <note>A fix on a project file's mark of a vulnerable package it gets only through others, in some of its target frameworks (net10.0, net9.0).</note>
+      </trans-unit>
+      <trans-unit id="MoveFixedVersion">
+        <source>Move {package} to its fixed version in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} で {package} を修正済みバージョンに移動</target>
+        <note>A fix on a project file's mark of a vulnerable package it gets only through others, where its central version in {file} (Directory.Packages.props) moves it.</note>
       </trans-unit>
       <trans-unit id="BroughtInVulnerable">
         <source>{versions} brought in by {packages} has a known vulnerability</source>

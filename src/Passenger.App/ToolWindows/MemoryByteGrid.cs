@@ -199,7 +199,7 @@ internal sealed class MemoryByteGrid : ScrollViewer
         string at = MemoryAddresses.Show(address + (ulong)selected);
         string hex = value.ToString("X2", CultureInfo.InvariantCulture);
         Words said = value is >= 33 and <= 126 ? ToolWindowWords.ByteShowing(at, hex, ((char)value).ToString()) : ToolWindowWords.ByteChosen(at, hex);
-        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said.Shown, Urgency.Polite, this);
+        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said, Urgency.Polite, this);
     }
 
     private void PaintSelection(int start, int count)

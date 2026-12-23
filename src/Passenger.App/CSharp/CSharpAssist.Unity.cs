@@ -246,7 +246,7 @@ internal sealed partial class CSharpAssist
         });
         IReadOnlyList<CompletionItem> items = [.. (CSharpDocument.NamesOf(names, read.Kind) ?? (read.Kind == UnityNameKind.Tag ? UnityProjectNames.BuiltInTags : []))
             .Where(n => read.Kind != UnityNameKind.Scene || !n.Contains('/', StringComparison.Ordinal))
-            .Select(n => new CompletionItem { Label = n, Kind = CompletionItemKind.Constant, Detail = defining, FilterText = n, SortText = " " + n })];
+            .Select(n => new CompletionItem { Label = n, Kind = CompletionItemKind.Constant, Said = Words.Verbatim(defining), FilterText = n, SortText = " " + n })];
         string tail = caret < end ? asked.GetText(caret, end - caret) : string.Empty;
         return items.Count == 0 ? null : new CodeCompletion.OwnItems(start, items, tail) { WordCharacters = UnityNameCharacters };
     }

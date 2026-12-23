@@ -107,15 +107,30 @@
         <target state="translated" state-qualifier="leveraged-mt">não fica abaixo de {least}: abaixo disso, as menores palavras perdem a forma das letras numa tela que o sistema não escala</target>
         <note>A clause said of the display scale, in its Settings note (after “It”) and in an agent's refusal of a smaller one (after the setting's name, the scale refused and the place of its row); {least} is the least scale, as 75%; a screen the system does not scale is one at the system's own 100%.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarLabel">
-        <source>Show main menu as a menu bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostrar menu principal como barra de menus</target>
-        <note>Settings row label: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookLabel">
+        <source>Main menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">Menu principal</target>
+        <note>Settings row label: MainMenuLook.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarNote">
-        <source>File, Edit, View and the rest side by side on the toolbar rather than behind its button. Those the toolbar has no room for go behind the button after them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arquivo, Editar, Exibir e os demais lado a lado na barra de ferramentas, em vez de atrás do botão dela. Os que não cabem na barra de ferramentas ficam atrás do botão que vem depois deles.</target>
-        <note>Settings row note: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookNote">
+        <source>File, Edit, View and the rest behind one button on the toolbar, or side by side as a menu bar. Those the bar has no room for go behind the button after them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arquivo, Editar, Exibir e os demais atrás de um botão na barra de ferramentas ou lado a lado como barra de menus. Os que não cabem na barra ficam atrás do botão que vem depois deles.</target>
+        <note>Settings row note: MainMenuLook.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarLabel">
+        <source>Toolbar</source>
+        <target state="translated" state-qualifier="leveraged-mt">Barra de ferramentas</target>
+        <note>Settings row label: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNote">
+        <source>At the title bar's two ends, or in a row of its own under it that starts at the left: New Item, Open, Save, Undo, Redo, the run buttons and the branch.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nas duas pontas da barra de título, ou em uma linha própria abaixo dela que começa à esquerda: Novo Item, Abrir, Salvar, Desfazer, Refazer, os botões de execução e o branch.</target>
+        <note>Settings row note on Windows and Linux: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNoteInTitleBar">
+        <source>At the title bar's two ends, or in a row that starts at its left: New Item, Open, Save, Undo, Redo, the run buttons and the branch, the search at its right.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nas duas pontas da barra de título, ou em uma linha que começa à esquerda dela: Novo Item, Abrir, Salvar, Desfazer, Refazer, os botões de execução e o branch, com a pesquisa à direita.</target>
+        <note>Settings row note on macOS, whose title bar holds the row: Toolbar.</note>
       </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
@@ -312,6 +327,16 @@
         <target state="translated" state-qualifier="leveraged-mt">O tamanho do código em pontos. Até você definir um, vale o tamanho do tema, senão 13; {place} volta a ele.</target>
         <note>Settings row note: EditorFontSize; {place} is where Reset Font Size is in the menus (View | Active Editor | Reset Font Size).</note>
       </trans-unit>
+      <trans-unit id="MarkdownFontSizeLabel">
+        <source>Markdown font size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tamanho da fonte do Markdown</target>
+        <note>Settings row label: MarkdownFontSize.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownFontSizeNote">
+        <source>The size in points of the words in a Markdown file's preview and in {notes}, their headings and code keeping their proportions. Where {keys} changes the font size, it changes this over them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O tamanho em pontos do texto da visualização de um arquivo Markdown e de {notes}; títulos e código mantêm suas proporções. Onde {keys} altera o tamanho da fonte, sobre eles altera este.</target>
+        <note>Settings row note: MarkdownFontSize; {notes} is What's New's title (Help | What's New), the release notes Passenger shows; {keys} is the modifier held with the mouse wheel (Ctrl+Mouse Wheel), as in the row above it, “Change font size with {keys}”.</note>
+      </trans-unit>
       <trans-unit id="EditorLineSpacingLabel">
         <source>Line spacing</source>
         <target state="translated" state-qualifier="leveraged-mt">Espaçamento de linha</target>
@@ -332,10 +357,30 @@
         <target state="translated" state-qualifier="leveraged-mt">Ativar ligaduras</target>
         <note>Settings row label: Ligatures.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersLabel">
-        <source>Show line numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostrar números de linha</target>
-        <note>Settings row label: ShowLineNumbers.</note>
+      <trans-unit id="LineNumbersLabel">
+        <source>Line numbers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Números de linha</target>
+        <note>Settings row label: how the gutter beside the code numbers its lines (Off, On, Relative).</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOff">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Desativados</target>
+        <note>Settings | Editor | Line numbers: the choice that shows no line numbers, and no gutter beside the code.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOn">
+        <source>On</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ativados</target>
+        <note>Settings | Editor | Line numbers: the choice that shows each line's own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersRelative">
+        <source>Relative</source>
+        <target state="translated" state-qualifier="leveraged-mt">Relativos</target>
+        <note>Settings | Editor | Line numbers: the choice that numbers each line by how many lines it is from the caret's line, which shows its own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersNote">
+        <source>Relative shows how many lines each line is from the caret's, a closed fold counting as one, and the caret's line its own number. In Vim mode, {number} and {relativenumber} change it too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Relativos mostra a quantas linhas cada linha está da linha do cursor, contando uma região dobrada como uma só, e a linha do cursor com seu próprio número. No modo Vim, {number} e {relativenumber} também o alteram.</target>
+        <note>Settings row note: Line numbers. {number} and {relativenumber} are Vim's commands, kept as written: “:set number” and “:set relativenumber”.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarLabel">
         <source>Show navigation bar</source>
@@ -366,6 +411,26 @@
         <source>Each key does what Vim mode does with it, or what the keymap does.</source>
         <target state="translated" state-qualifier="leveraged-mt">Cada tecla faz o que o modo Vim faz com ela ou o que o mapeamento de teclado faz.</target>
         <note>Settings row note: VimKeysToKeymap.</note>
+      </trans-unit>
+      <trans-unit id="VimrcLabel">
+        <source>Vim mode's mappings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mapeamentos do modo Vim</target>
+        <note>Settings row label: Vim mode's mappings file (vimrc), which maps keys as Vim's own vimrc does.</note>
+      </trans-unit>
+      <trans-unit id="VimrcOpen">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abrir</target>
+        <note>Settings | Typing | Vim mode's mappings: the button that opens the mappings file in an editor tab.</note>
+      </trans-unit>
+      <trans-unit id="VimrcNote">
+        <source>Vim mode reads its key mappings from {file}, again each time it is saved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O modo Vim lê os mapeamentos de teclas de {file}, de novo a cada vez que é salvo.</target>
+        <note>Settings row note: Vim mode's mappings; {file} the mappings file's path (the vimrc beside settings.json).</note>
+      </trans-unit>
+      <trans-unit id="VimrcWords">
+        <source>vim vimrc mappings map keys file leader nnoremap</source>
+        <target state="translated" state-qualifier="leveraged-mt">vim vimrc mapeamentos teclas arquivo leader nnoremap</target>
+        <note>Settings' search: the words that find the row “Vim mode's mappings”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CloseTagsLabel">
         <source>Close tags on '&gt;' and '&lt;/'</source>
@@ -1108,8 +1173,8 @@
         <note>Settings row label: McpServer.</note>
       </trans-unit>
       <trans-unit id="McpServerNote">
-        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for the agent's session.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Agentes iniciados com passenger --mcp-attach podem usar esta janela sem pedir permissão: ler e alterar arquivos, compilar, executar e depurar, usar o Git, o NuGet e o terminal. Desativado, a janela pergunta antes de deixar cada agente entrar. De qualquer forma, a janela pergunta antes de cada chamada de uma ferramenta que altere algo além de salvar, parar e avançar passo a passo, a menos que você tenha permitido essa ferramenta, ou todas as ferramentas a pedido do agente, durante a sessão do agente.</target>
+        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for longer than one call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Agentes iniciados com passenger --mcp-attach podem usar esta janela sem pedir permissão: ler e alterar arquivos, compilar, executar e depurar, usar o Git, o NuGet e o terminal. Desativado, a janela pergunta antes de deixar cada agente entrar. De qualquer forma, a janela pergunta antes de cada chamada de uma ferramenta que altere algo além de salvar, parar e avançar passo a passo, a menos que você tenha permitido essa ferramenta, ou todas as ferramentas a pedido do agente, por mais de uma chamada.</target>
         <note>Settings row note: McpServer.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsLabel">
@@ -1302,6 +1367,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Em C#, o ';' que termina uma instrução formata a instrução, a '''}''' que fecha um bloco formata o bloco, e {enter} entre uma '''{''' e a '''}''' dela coloca a '''{''' onde o layout do bloco a põe, como Reformatar Código faz; um único Desfazer desfaz a tecla e a formatação juntas. Um ';' no cabeçalho de um loop for, em uma string ou em um comentário fica como foi digitado.</target>
         <note>Settings row note: FormatOnType; {enter} is the key; a brace is quoted as '''{''' to stand for itself between quotes.</note>
       </trans-unit>
+      <trans-unit id="WheelLinesLabel">
+        <source>Lines a wheel notch scrolls</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linhas por passo da roda</target>
+        <note>Settings row label: WheelLines, how many lines one notch of the mouse wheel scrolls.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesNote">
+        <source>How far a notch scrolls the editor, the Terminal, consoles, tables, completion's list and the tabs: as the system's mouse settings say (3 lines where they say nothing), or the lines set here.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quanto um passo da roda do mouse rola o editor, o terminal, os consoles, as tabelas, a lista de preenchimento e as guias: o que as configurações de mouse do sistema dizem (3 linhas onde não dizem nada), ou as linhas definidas aqui.</target>
+        <note>Settings row note: WheelLines.</note>
+      </trans-unit>
+      <trans-unit id="FromTheSystem">
+        <source>From the system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Do sistema</target>
+        <note>Settings: the choice of a value that follows the system's own setting (the lines a mouse wheel notch scrolls).</note>
+      </trans-unit>
       <trans-unit id="WheelZoomLabel">
         <source>Change font size with {keys}</source>
         <target state="translated" state-qualifier="leveraged-mt">Alterar o tamanho da fonte com {keys}</target>
@@ -1487,10 +1567,15 @@
         <target state="translated" state-qualifier="leveraged-mt">escala da tela zoom tamanho da fonte maior menor reduzir interface acessibilidade monitor porcentagem</target>
         <note>Settings' search: the words that find the row “Display scale”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarWords">
-        <source>main menu bar hamburger file edit view toolbar ribbon menus</source>
-        <target state="translated" state-qualifier="leveraged-mt">menu principal barra de menus hambúrguer arquivo editar exibir barra de ferramentas faixa de opções menus</target>
-        <note>Settings' search: the words that find the row “Show main menu as a menu bar”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="MainMenuLookWords">
+        <source>show main menu as a menu bar hamburger button file edit view toolbar ribbon menus layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">mostrar menu principal como barra de menus hambúrguer botão arquivo editar exibir barra de ferramentas faixa de opções menus layout disposição</target>
+        <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarWords">
+        <source>toolbar row title bar buttons new open save undo redo run debug search standard layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">barra de ferramentas linha barra de título botões novo abrir salvar desfazer refazer executar depurar pesquisar padrão layout disposição</target>
+        <note>Settings' search: the words that find the row “Toolbar”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
@@ -1647,6 +1732,11 @@
         <target state="translated" state-qualifier="leveraged-mt">tamanho da fonte fonte texto</target>
         <note>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="MarkdownFontSizeWords">
+        <source>markdown preview what's new release notes font size text zoom larger smaller reading</source>
+        <target state="translated" state-qualifier="leveraged-mt">markdown visualização novidades notas de versão tamanho da fonte texto zoom maior menor leitura</target>
+        <note>Settings' search: the words that find the row “Markdown font size”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="EditorLineSpacingWords">
         <source>font line height</source>
         <target state="translated" state-qualifier="leveraged-mt">fonte altura da linha espaçamento entrelinhas</target>
@@ -1662,10 +1752,10 @@
         <target state="translated" state-qualifier="leveraged-mt">fonte ligaduras setas</target>
         <note>Settings' search: the words that find the row “Enable ligatures”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersWords">
-        <source>gutter appearance</source>
-        <target state="translated" state-qualifier="leveraged-mt">números de linha margem aparência</target>
-        <note>Settings' search: the words that find the row “Show line numbers”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="LineNumbersWords">
+        <source>gutter appearance show relative relativenumber hybrid</source>
+        <target state="translated" state-qualifier="leveraged-mt">números de linha margem aparência mostrar relativos relativenumber híbrido</target>
+        <note>Settings' search: the words that find the row “Line numbers”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarWords">
         <source>breadcrumbs path namespace type member outline structure jump appearance</source>
@@ -1791,6 +1881,11 @@
         <source>whitespace spaces tabs dots arrows invisible characters appearance</source>
         <target state="translated" state-qualifier="leveraged-mt">espaço em branco espaços tabulações pontos setas caracteres invisíveis aparência</target>
         <note>Settings' search: the words that find the row “Show whitespaces”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesWords">
+        <source>mouse wheel scroll lines notch speed system</source>
+        <target state="translated" state-qualifier="leveraged-mt">roda mouse rolar linhas passo velocidade sistema</target>
+        <note>Settings' search: the words that find the row “Lines a wheel notch scrolls”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WheelZoomWords">
         <source>zoom font size mouse wheel scroll ctrl control command cmd</source>
@@ -2232,6 +2327,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Claro</target>
         <note>Settings | Dark or light: the name of the choice Light.</note>
       </trans-unit>
+      <trans-unit id="MainMenuLookButtonChoice">
+        <source>Behind a button</source>
+        <target state="translated" state-qualifier="leveraged-mt">Atrás de um botão</target>
+        <note>Settings | Main menu: the name of the choice Button.</note>
+      </trans-unit>
+      <trans-unit id="MainMenuLookMenuBarChoice">
+        <source>Menu bar</source>
+        <target state="translated" state-qualifier="leveraged-mt">Barra de menus</target>
+        <note>Settings | Main menu: the name of the choice MenuBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarTitleBarChoice">
+        <source>At the title bar's ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nas pontas da barra de título</target>
+        <note>Settings | Toolbar: the name of the choice TitleBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarRowChoice">
+        <source>In a row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Em uma linha</target>
+        <note>Settings | Toolbar: the name of the choice Row.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>
         <target state="translated" state-qualifier="leveraged-mt">Topo</target>
@@ -2657,6 +2772,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Pesquisar configurações</target>
         <note>Settings: the search field over the pages, its accessible name and placeholder.</note>
       </trans-unit>
+      <trans-unit id="SearchKeymap">
+        <source>Action name or shortcut</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nome da ação ou atalho</target>
+        <note>Settings: the search field over the pages while the Keymap page shows, its accessible name and placeholder, saying it finds an action by its name or by a shortcut's keys. Short: the field is about 25 letters wide.</note>
+      </trans-unit>
       <trans-unit id="ClearSearch">
         <source>Clear Search</source>
         <target state="translated" state-qualifier="leveraged-mt">Limpar Pesquisa</target>
@@ -2957,55 +3077,110 @@
         <target state="translated" state-qualifier="leveraged-mt">Aparência</target>
         <note>Settings: the name of the page Appearance in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="AppearancePageAbout">
+        <source>The theme, its colors and fonts, and how large the window draws</source>
+        <target state="translated" state-qualifier="leveraged-mt">O tema, suas cores e fontes, e o tamanho com que a janela é desenhada</target>
+        <note>Settings: what the page Appearance is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="LayoutPage">
         <source>Layout</source>
         <target state="translated" state-qualifier="leveraged-mt">Layout</target>
         <note>Settings: the name of the page Appearance | Layout in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="LayoutPageAbout">
+        <source>Where the main menu, editor tabs and tool windows stand, and how a wide window lays them out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Onde ficam o menu principal, as guias do editor e as janelas de ferramentas, e como uma janela larga as organiza</target>
+        <note>Settings: what the page Appearance | Layout is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="AccessibilityPage">
         <source>Accessibility</source>
         <target state="translated" state-qualifier="leveraged-mt">Acessibilidade</target>
         <note>Settings: the name of the page Accessibility in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="AccessibilityPageAbout">
+        <source>High Contrast, colors that tell states apart, and sounds that mark what happens</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alto Contraste, cores que distinguem estados e sons que marcam o que acontece</target>
+        <note>Settings: what the page Accessibility is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="GeneralPage">
         <source>General</source>
         <target state="translated" state-qualifier="leveraged-mt">Geral</target>
         <note>Settings: the name of the page General in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="GeneralPageAbout">
+        <source>Passenger's language, what it does as it starts and closes, and its updates</source>
+        <target state="translated" state-qualifier="leveraged-mt">O idioma do Passenger, o que ele faz ao iniciar e ao fechar, e suas atualizações</target>
+        <note>Settings: what the page General is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="TrustPage">
         <source>Trusted Folders</source>
         <target state="translated" state-qualifier="leveraged-mt">Pastas Confiáveis</target>
         <note>Settings: the name of the page General | Trusted Folders in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="TrustPageAbout">
+        <source>The folders you said to trust or not: a folder's code runs only once you trust it</source>
+        <target state="translated" state-qualifier="leveraged-mt">As pastas em que você disse confiar ou não: o código de uma pasta só é executado depois que você confia nela</target>
+        <note>Settings: what the page General | Trusted Folders is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="DiscordPage">
         <source>Discord</source>
         <target state="translated" state-qualifier="leveraged-mt">Discord</target>
         <note>Settings: the name of the page General | Discord in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="DiscordPageAbout">
+        <source>What Discord shows your friends of what you work on</source>
+        <target state="translated" state-qualifier="leveraged-mt">O que o Discord mostra aos seus amigos sobre o que você está fazendo</target>
+        <note>Settings: what the page General | Discord is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="DiagnosticsPage">
         <source>Diagnostics</source>
         <target state="translated" state-qualifier="leveraged-mt">Diagnóstico</target>
         <note>Settings: the name of the page General | Diagnostics in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="DiagnosticsPageAbout">
+        <source>What Passenger's logs keep, for finding out what went wrong</source>
+        <target state="translated" state-qualifier="leveraged-mt">O que os logs do Passenger guardam, para descobrir o que deu errado</target>
+        <note>Settings: what the page General | Diagnostics is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="KeymapPage">
         <source>Keymap</source>
         <target state="translated" state-qualifier="leveraged-mt">Mapeamento de Teclado</target>
         <note>Settings: the name of the page Keymap in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="KeymapPageAbout">
+        <source>The keys and mouse shortcuts that run each action, from the keymap you choose</source>
+        <target state="translated" state-qualifier="leveraged-mt">As teclas e os atalhos do mouse que executam cada ação, do mapeamento de teclado escolhido</target>
+        <note>Settings: what the page Keymap is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="EditorPage">
         <source>Editor</source>
         <target state="translated" state-qualifier="leveraged-mt">Editor</target>
         <note>Settings: the name of the page Editor in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="EditorPageAbout">
+        <source>How code looks in the editor: its font, line numbers, whitespace and braces, and what the mouse does</source>
+        <target state="translated" state-qualifier="leveraged-mt">Como o código aparece no editor: fonte, números de linha, espaços em branco e chaves, e o que o mouse faz</target>
+        <note>Settings: what the page Editor is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="TypingPage">
         <source>Typing</source>
         <target state="translated" state-qualifier="leveraged-mt">Digitação</target>
         <note>Settings: the name of the page Editor | Typing in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="TypingPageAbout">
+        <source>What the editor does as you type: Vim mode, closing tags and brackets, a method's parentheses</source>
+        <target state="translated" state-qualifier="leveraged-mt">O que o editor faz enquanto você digita: modo Vim, fechamento de tags e colchetes, os parênteses de um método</target>
+        <note>Settings: what the page Editor | Typing is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="AnalysisPage">
         <source>Analysis and Hints</source>
         <target state="translated" state-qualifier="leveraged-mt">Análise e Dicas</target>
         <note>Settings: the name of the page Editor | Analysis and Hints in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="AnalysisPageAbout">
+        <source>Checking the code as you work, and the hints, signposts and documentation shown beside it</source>
+        <target state="translated" state-qualifier="leveraged-mt">A verificação do código enquanto você trabalha, e as dicas, sinalizações e documentação mostradas ao lado</target>
+        <note>Settings: what the page Editor | Analysis is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="CodeFoldingPage">
         <source>Code Folding</source>
@@ -3016,6 +3191,11 @@
         <source>Saving</source>
         <target state="translated" state-qualifier="leveraged-mt">Salvamento</target>
         <note>Settings: the name of the page Editor | Saving in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="SavingPageAbout">
+        <source>When files are saved, and what is tidied as they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quando os arquivos são salvos e o que é arrumado ao salvá-los</target>
+        <note>Settings: what the page Editor | Saving is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="CodeStylePage">
         <source>Code Style</source>
@@ -3067,25 +3247,50 @@
         <target state="translated" state-qualifier="leveraged-mt">Modelos Dinâmicos</target>
         <note>Settings: the name of the page Editor | Live Templates in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="LiveTemplatesPageAbout">
+        <source>Snippets a short name expands into as you type, and where each is offered</source>
+        <target state="translated" state-qualifier="leveraged-mt">Trechos em que um nome curto se expande enquanto você digita, e onde cada um é oferecido</target>
+        <note>Settings: what the page Editor | Live Templates is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="PostfixPage">
         <source>Postfix Completion</source>
         <target state="translated" state-qualifier="leveraged-mt">Autocompletar Pós-fixado</target>
         <note>Settings: the name of the page Editor | Postfix Completion in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="PostfixPageAbout">
+        <source>Templates that wrap the expression before a dot as you type the template's name after it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modelos que envolvem a expressão antes de um ponto quando você digita o nome do modelo depois dele</target>
+        <note>Settings: what the page Editor | Postfix Completion is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="ExplorerPage">
         <source>Explorer</source>
         <target state="translated" state-qualifier="leveraged-mt">Explorador</target>
         <note>Settings: the name of the page Explorer in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="ExplorerPageAbout">
+        <source>How the Explorer opens files, follows the editor, and shows files and folders</source>
+        <target state="translated" state-qualifier="leveraged-mt">Como o Explorador abre arquivos, acompanha o editor e mostra arquivos e pastas</target>
+        <note>Settings: what the page Explorer is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="TerminalPage">
         <source>Terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">Terminal</target>
         <note>Settings: the name of the page Terminal in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="TerminalPageAbout">
+        <source>The shell the Terminal starts, its font and cursor, and copying from it</source>
+        <target state="translated" state-qualifier="leveraged-mt">O shell que o terminal inicia, sua fonte e seu cursor, e a cópia a partir dele</target>
+        <note>Settings: what the page Terminal is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="VersionControlPage">
         <source>Version Control</source>
         <target state="translated" state-qualifier="leveraged-mt">Controle de Versão</target>
         <note>Settings: the name of the page Version Control in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="VersionControlPageAbout">
+        <source>Where diffs open and how they show differences, and what a checkout does with your changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Onde as comparações abrem e como mostram as diferenças, e o que um check-out faz com suas alterações</target>
+        <note>Settings: what the page Version Control is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="BuildRunDebugPage">
         <source>Build, Run and Debug</source>
@@ -3182,15 +3387,30 @@
         <target state="translated" state-qualifier="leveraged-mt">ESLint</target>
         <note>Settings: the name of the page Languages and Frameworks | Web | ESLint in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="EslintPageAbout">
+        <source>The ESLint package a project's files are checked with, and fixing them as you save</source>
+        <target state="translated" state-qualifier="leveraged-mt">O pacote ESLint com que os arquivos de um projeto são verificados, e sua correção ao salvar</target>
+        <note>Settings: what the page Languages and Frameworks | Web | ESLint is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="PrettierPage">
         <source>Prettier</source>
         <target state="translated" state-qualifier="leveraged-mt">Prettier</target>
         <note>Settings: the name of the page Languages and Frameworks | Web | Prettier in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="PrettierPageAbout">
+        <source>The Prettier package a project's files are laid out with, and when it runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">O pacote Prettier com que os arquivos de um projeto são formatados, e quando ele é executado</target>
+        <note>Settings: what the page Languages and Frameworks | Web | Prettier is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="AgentsPage">
         <source>Agents</source>
         <target state="translated" state-qualifier="leveraged-mt">Agentes</target>
         <note>Settings: the name of the page Agents in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="AgentsPageAbout">
+        <source>Connecting AI agents to Passenger, and how to set up each one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectar agentes de IA ao Passenger e como configurar cada um</target>
+        <note>Settings: what the page Agents is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="ToolDisabledChoice">
         <source>Disabled {tool} configuration</source>
@@ -3281,6 +3501,36 @@
         <source>Always for this folder, in the question a window asks an agent, puts its folder here: agents then join that folder's window without the question. Remove takes it back once you choose OK or Apply, and an agent on its window is asked again at its next call.</source>
         <target state="translated" state-qualifier="leveraged-mt">Sempre para esta pasta, na pergunta que uma janela faz a um agente, coloca a pasta dele aqui: os agentes então entram na janela dessa pasta sem a pergunta. Remover a tira daqui quando você escolhe OK ou Aplicar, e um agente na janela dela é consultado de novo na próxima chamada.</target>
         <note>Settings row note: Folders agents join unasked.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsLabel">
+        <source>Tools allowed always in this folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ferramentas sempre permitidas nesta pasta</target>
+        <note>Settings row label: Tools allowed always in this folder (Agents): the agents' tools whose question the person answered Allow Always.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsWords">
+        <source>{pageWords} allow always tool allowed every tool unasked take back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{pageWords} permitir sempre ferramenta permitida todas as ferramentas sem perguntar revogar</target>
+        <note>Settings' search: the words that find the row “Tools allowed always in this folder”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsNote">
+        <source>Allow Always, in the question an agent's tool asks, puts the tool here: any agent then uses it in this folder without asking. Remove takes it back once you choose OK or Apply, and the tool asks again at its next call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Permitir Sempre, na pergunta que a ferramenta de um agente faz, coloca a ferramenta aqui: qualquer agente então a usa nesta pasta sem perguntar. Remover a tira daqui quando você escolhe OK ou Aplicar, e a ferramenta pergunta de novo na próxima chamada.</target>
+        <note>Settings row note: Tools allowed always in this folder.</note>
+      </trans-unit>
+      <trans-unit id="NoAllowedTools">
+        <source>None: each tool asks before it changes something</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma: cada ferramenta pergunta antes de mudar algo</target>
+        <note>Settings | Agents | Tools allowed always in this folder: what the empty list says.</note>
+      </trans-unit>
+      <trans-unit id="EveryTool">
+        <source>Every tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">Todas as ferramentas</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the row of every tool at once, which an agent asks for in one request.</note>
+      </trans-unit>
+      <trans-unit id="ToolColumn">
+        <source>Tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ferramenta</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the title of the table's column of agents' tools, by their names (edit, build).</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgent">
         <source>Set up an agent</source>
@@ -4338,6 +4588,66 @@
         <source>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} tem o pacote {newer} do Passenger, posterior ao {version} que este Passenger traz, que o deixa como está</target>
         <note>The Unity package's row's note where the open project has a later package than Passenger carries.</note>
+      </trans-unit>
+      <trans-unit id="GuidesOff">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Desativadas</target>
+        <note>Settings | Editor | Indentation guides: the choice that shows no guides.</note>
+      </trans-unit>
+      <trans-unit id="GuidesPlain">
+        <source>One color</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uma cor</target>
+        <note>Settings | Editor | Indentation guides: the choice that draws every guide in one quiet color.</note>
+      </trans-unit>
+      <trans-unit id="GuidesLevels">
+        <source>Color by level</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cor por nível</target>
+        <note>Settings | Editor | Indentation guides: the choice that draws each nesting level's guide in its brackets' color, as rainbow braces are.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesLabel">
+        <source>Indentation guides</source>
+        <target state="translated" state-qualifier="leveraged-mt">Guias de recuo</target>
+        <note>Settings row label: the vertical lines down each block of code, at its indentation.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesWords">
+        <source>indent nesting block vertical lines rainbow</source>
+        <target state="translated" state-qualifier="leveraged-mt">recuo aninhamento bloco linhas verticais arco-íris</target>
+        <note>Settings search words for the indentation guides' row, space-separated.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerLabel">
+        <source>Show line length guide</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar guia de comprimento da linha</target>
+        <note>Settings row label: a vertical line at the column a line of code should not pass.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerWords">
+        <source>ruler right margin maximum column</source>
+        <target state="translated" state-qualifier="leveraged-mt">régua margem direita coluna máxima</target>
+        <note>Settings search words for the line length guide's row, space-separated.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnLabel">
+        <source>Default line length</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comprimento padrão da linha</target>
+        <note>Settings row label: the column the line length guide stands at where a file names no length of its own.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnWords">
+        <source>ruler column max_line_length</source>
+        <target state="translated" state-qualifier="leveraged-mt">régua coluna max_line_length</target>
+        <note>Settings search words for the default line length's row, space-separated; max_line_length is an .editorconfig key, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnNote">
+        <source>At 0, the guide shows only where a file names a length.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Com 0, a guia só aparece onde um arquivo indica um comprimento.</target>
+        <note>Settings: the note under the default line length's row, before the sentence naming the .editorconfig key that says over it.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerOff">
+        <source>The line length guide is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">A guia de comprimento da linha está desativada</target>
+        <note>Why the default line length's row is greyed: the line length guide is switched off.</note>
+      </trans-unit>
+      <trans-unit id="UnitColumns">
+        <source>columns</source>
+        <target state="translated" state-qualifier="leveraged-mt">colunas</target>
+        <note>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</note>
       </trans-unit>
     </body>
   </file>

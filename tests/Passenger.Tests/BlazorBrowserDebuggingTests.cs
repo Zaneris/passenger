@@ -17,37 +17,13 @@ namespace Passenger.Tests;
 /// browser's network service ended as it loaded is loaded again. A browser that ends as it starts ends its session
 /// within seconds. The apps are the SDK's templates, restored from the package cache tests/BlazorGraphs fills. Skipped
 /// without a Chromium browser. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
-public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDisposable, IClassFixture<StandInAppHost>
+[Collection(ProcessAlone.Name)]
+public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBrowserApps apps)
+    : IDisposable, IClassFixture<StandInAppHost>, IClassFixture<BlazorBrowserApps>
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("blazor-browser-"));
 
     public void Dispose() => TestFolders.Delete(folder);
-
-    /// <summary>The longest dotnet new may take.</summary>
-    private static readonly TimeSpan Limit = TimeSpan.FromMinutes(3);
-
-    /// <summary>The component the browser renders: its OnInitialized sets its fields a line at a time.</summary>
-    private const string Counter = """
-        @page "/counter"
-        @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
-
-        <p role="status">Current count: @currentCount</p>
-
-        @code {
-            private int currentCount;
-            private string greeting = "hello";
-            private string Loud => greeting.ToUpperInvariant();
-
-            protected override void OnInitialized()
-            {
-                currentCount = 41;
-                currentCount++;
-                greeting = greeting + " world";
-            }
-        }
-
-        """;
 
     private static void SkipWithoutBrowser() =>
         Assert.SkipWhen(ChromiumBrowsers.Find(null) is null, "No Chromium browser (Chrome, Edge, Chromium or Brave) is on this machine to debug WebAssembly in");
@@ -57,29 +33,40 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
     [AvaloniaFact]
     public void Debug_in_a_browser_that_ends_as_it_starts_ends_its_session()
     {
-        Flow.StepApart(nameof(Debug_in_a_browser_that_ends_as_it_starts_ends_its_session_within_seconds_in_the_browsers_own_words), () => new BlazorBrowserDebuggingTests(appHost),
+        Flow.StepApart(nameof(Debug_in_a_browser_that_ends_as_it_starts_ends_its_session_within_seconds_in_the_browsers_own_words), () => new BlazorBrowserDebuggingTests(appHost, apps),
             test => test.Debug_in_a_browser_that_ends_as_it_starts_ends_its_session_within_seconds_in_the_browsers_own_words());
     }
 
-    /// <summary>A Blazor app's WebAssembly component stops in the browser beside its server, standalone or started by
-    /// an AppHost, the browser waking no updater.</summary>
+    /// <summary>A Blazor Web App's server and WebAssembly component both stop in one run and recover when the
+    /// browser's network service ends while fetching its .NET code.</summary>
     [AvaloniaFact]
-    public void A_blazor_apps_webassembly_stops_in_the_browser()
+    public void A_Blazor_Web_Apps_server_and_WebAssembly_component_stop_and_recover_from_a_network_service_crash()
     {
-        Flow.StepApart(nameof(A_Blazor_Web_Apps_server_and_its_WebAssembly_component_both_stop_in_one_run_each_in_its_own_tab), () => new BlazorBrowserDebuggingTests(appHost),
+        Flow.StepApart(nameof(A_Blazor_Web_Apps_server_and_its_WebAssembly_component_both_stop_in_one_run_each_in_its_own_tab), () => new BlazorBrowserDebuggingTests(appHost, apps),
             test => test.A_Blazor_Web_Apps_server_and_its_WebAssembly_component_both_stop_in_one_run_each_in_its_own_tab());
         OpenWindows.CloseAll();
-        Flow.StepApart(nameof(A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_shows_its_field_and_folds_a_librarys_frames), () => new BlazorBrowserDebuggingTests(appHost),
+        Flow.StepApart(nameof(A_page_whose_browsers_network_service_ends_as_it_fetches_its_dotnet_code_is_loaded_again_and_its_component_stops), () => new BlazorBrowserDebuggingTests(appHost, apps),
+            test => test.A_page_whose_browsers_network_service_ends_as_it_fetches_its_dotnet_code_is_loaded_again_and_its_component_stops());
+    }
+
+    /// <summary>A standalone WebAssembly app steps, inspects fields and folds library frames, and an AppHost-started
+    /// Blazor Web App's component stops in the browser beside its server.</summary>
+    [AvaloniaFact]
+    public void A_standalone_WebAssembly_app_and_an_AppHost_started_Blazor_Web_App_stop_in_the_browser()
+    {
+        Flow.StepApart(nameof(A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_shows_its_field_and_folds_a_librarys_frames), () => new BlazorBrowserDebuggingTests(appHost, apps),
             test => test.A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_shows_its_field_and_folds_a_librarys_frames());
         OpenWindows.CloseAll();
-        Flow.StepApart(nameof(The_browser_a_page_is_debugged_in_starts_no_updater_as_it_runs), () => new BlazorBrowserDebuggingTests(appHost),
-            test => test.The_browser_a_page_is_debugged_in_starts_no_updater_as_it_runs());
-        OpenWindows.CloseAll();
-        Flow.StepApart(nameof(A_page_whose_browsers_network_service_ends_as_it_fetches_its_dotnet_code_is_loaded_again_and_its_component_stops), () => new BlazorBrowserDebuggingTests(appHost),
-            test => test.A_page_whose_browsers_network_service_ends_as_it_fetches_its_dotnet_code_is_loaded_again_and_its_component_stops());
-        OpenWindows.CloseAll();
-        Flow.StepApart(nameof(A_Blazor_Web_App_an_AppHost_starts_debugged_has_its_WebAssembly_component_stop_in_the_browser), () => new BlazorBrowserDebuggingTests(appHost),
+        Flow.StepApart(nameof(A_Blazor_Web_App_an_AppHost_starts_debugged_has_its_WebAssembly_component_stop_in_the_browser), () => new BlazorBrowserDebuggingTests(appHost, apps),
             test => test.A_Blazor_Web_App_an_AppHost_starts_debugged_has_its_WebAssembly_component_stop_in_the_browser());
+    }
+
+    /// <summary>The browser a Blazor WebAssembly page is debugged in starts no updater while running.</summary>
+    [AvaloniaFact]
+    public void The_browser_a_page_is_debugged_in_starts_no_updater()
+    {
+        Flow.StepApart(nameof(The_browser_a_page_is_debugged_in_starts_no_updater_as_it_runs), () => new BlazorBrowserDebuggingTests(appHost, apps),
+            test => test.The_browser_a_page_is_debugged_in_starts_no_updater_as_it_runs());
     }
 
     /// <summary>A Blazor Web App's server stops at its layout's breakpoint as the browser asks for the page, and once it goes
@@ -88,16 +75,12 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
     private void A_Blazor_Web_Apps_server_and_its_WebAssembly_component_both_stop_in_one_run_each_in_its_own_tab()
     {
         SkipWithoutBrowser();
-        Make("blazor", "Bwa", "--interactivity", "WebAssembly", "--no-https");
-        string layout = Path.Combine(folder, "Bwa", "Components", "Layout", "MainLayout.razor");
-        File.AppendAllText(layout, "\n@code {\n    private string served = \"on the server\";\n\n    protected override void OnInitialized()\n    {\n        served = served.ToUpperInvariant();\n    }\n}\n");
-        string counter = Path.Combine(folder, "Bwa.Client", "Pages", "Counter.razor");
-        File.WriteAllText(counter, Counter);
+        string layout = apps.BwaLayout;
+        string counter = apps.BwaCounter;
         using HeldPort port = new();
-        Profile(Path.Combine(folder, "Bwa", "Properties", "launchSettings.json"), port.Port, HeldPort.GateIn(folder));
-        Gate(Path.Combine(folder, "Bwa"));
-        Restore.Run(Path.Combine(folder, "Bwa", "Bwa.csproj"));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        string gate = HeldPort.GateIn(folder);
+        apps.ProfileBwa(port.Port, gate: gate);
+        MainWindow window = Ui.OpenFolder(apps.BwaFolder, languageServer: false);
         try
         {
             Ui.WaitFor(() => window.Projects.Count == 2 && window.Projects.All(p => p.IsEvaluated) && window.Configurations.Any(c => c.Name == "Bwa: http"),
@@ -110,7 +93,7 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
             window.Debugger.Breakpoints.Set(counter, set, null);
 
             Ui.Launched(window, window.DebugAsync(), "Bwa to build and start under the debugger", TimeSpan.FromMinutes(3));
-            port.LetGo(HeldPort.GateIn(folder));
+            port.LetGo(gate);
             Ui.WaitFor(() => window.Debugger.Session is { Engine: DebugEngine.Managed, State: DebugState.Paused } && Stopped(window, layout) == served || BrowserRefused(window),
                 () => $"the server to stop in its layout as the browser asks for the page ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
             Assert.False(BrowserRefused(window), $"No browser asks for the page, as none started: {Ui.Said(window)}");
@@ -137,17 +120,12 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
     private void A_page_whose_browsers_network_service_ends_as_it_fetches_its_dotnet_code_is_loaded_again_and_its_component_stops()
     {
         SkipWithoutBrowser();
-        Make("blazor", "Bwa", "--interactivity", "WebAssembly", "--no-https");
-        string counter = Path.Combine(folder, "Bwa.Client", "Pages", "Counter.razor");
-        File.WriteAllText(counter, Counter);
+        string counter = apps.BwaCounter;
         using HeldPort port = new();
-        string settings = Path.Combine(folder, "Bwa", "Properties", "launchSettings.json");
-        Profile(settings, port.Port, HeldPort.GateIn(folder));
-        Gate(Path.Combine(folder, "Bwa"));
+        string gate = HeldPort.GateIn(folder);
         string held = Path.Combine(folder, "code-held");
-        HoldCode(Path.Combine(folder, "Bwa"), settings, held);
-        Restore.Run(Path.Combine(folder, "Bwa", "Bwa.csproj"));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        apps.ProfileBwa(port.Port, gate: gate, codeHeld: held);
+        MainWindow window = Ui.OpenFolder(apps.BwaFolder, languageServer: false);
         try
         {
             Ui.WaitFor(() => window.Projects.Count == 2 && window.Projects.All(p => p.IsEvaluated) && window.Configurations.Any(c => c.Name == "Bwa: http"),
@@ -158,8 +136,8 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
             window.Debugger.Breakpoints.Set(counter, set, null);
 
             Ui.Launched(window, window.DebugAsync(), "Bwa to build and start under the debugger", TimeSpan.FromMinutes(3));
-            port.LetGo(HeldPort.GateIn(folder));
-            Ui.WaitFor(() => File.Exists(held + Asked) || BrowserRefused(window),
+            port.LetGo(gate);
+            Ui.WaitFor(() => File.Exists(held + BlazorBrowserApps.Asked) || BrowserRefused(window),
                 () => $"the page to ask for its .NET code ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)}; the browser said: {BrowserSaid()})", TimeSpan.FromMinutes(3));
             Assert.False(BrowserRefused(window), $"No browser asks for the page, as none started: {Ui.Said(window)}");
             int ended = Ui.Await(Waiting.Apart(EndNetworkService), "the browser's network service to be ended");
@@ -188,21 +166,16 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
         SkipWithoutBrowser();
         appHost.Reset();
         appHost.BuildApi();
-        string made = PathNames.Canonical(Directory.CreateDirectory(appHost.PathOf("Bwa")).FullName);
-        MakeIn(made, "blazor", "Bwa", "--interactivity", "WebAssembly", "--no-https");
-        string counter = Path.Combine(made, "Bwa.Client", "Pages", "Counter.razor");
-        File.WriteAllText(counter, Counter);
+        string counter = apps.BwaCounter;
+        string server = apps.BwaServer;
+        string client = apps.BwaClient;
         // Held from every other program until the service, started, waits at its gate.
         using HeldPort port = new();
-        string gate = HeldPort.GateIn(made);
-        Profile(Path.Combine(made, "Bwa", "Properties", "launchSettings.json"), port.Port);
-        Gate(Path.Combine(made, "Bwa"));
-        string server = PathNames.Canonical(Path.Combine(made, "Bwa", "Bwa.csproj"));
-        Restore.Run(server);
-        ChildResult built = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", server, "-nologo", "-v:q"]), limit: Limit.Scaled()), "Bwa's build", Limit + TestFolders.Spare);
-        Assert.True(built.Succeeded, $"Bwa did not build: {built.Output}{built.Error}");
+        string gate = HeldPort.GateIn(folder);
+        apps.ProfileBwa(port.Port);
+        string appHostRoot = PathNames.Canonical(appHost.Folder);
         TestFolders.Write(appHost.Folder, "StandIn.slnx", $"<Solution>\n  <Project Path=\"{StandInAppHost.Name}/{StandInAppHost.Name}.csproj\" />\n  <Project Path=\"{StandInAppHost.Api}/{StandInAppHost.Api}.csproj\" />\n"
-            + "  <Project Path=\"Bwa/Bwa/Bwa.csproj\" />\n  <Project Path=\"Bwa/Bwa.Client/Bwa.Client.csproj\" />\n</Solution>\n");
+            + $"  <Project Path=\"{Path.GetRelativePath(appHostRoot, server)}\" />\n  <Project Path=\"{Path.GetRelativePath(appHostRoot, client)}\" />\n</Solution>\n");
         AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(appHost.KeyFile), "the stand-in resource service");
         appHost.Serve(backend);
         MainWindow window = appHost.Open(appHost.Program, languageServer: false);
@@ -246,19 +219,12 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
     {
         SkipWithoutBrowser();
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in for dotnet dev-certs is a shell script");
-        Make("blazor", "Bwa", "--interactivity", "WebAssembly", "--no-https");
-        string settings = Path.Combine(folder, "Bwa", "Properties", "launchSettings.json");
-        // Its server's port of the system's choosing: the page refused, nothing asks it.
-        Profile(settings, 0);
-        // Its page over HTTPS; the server listening over HTTP, so it starts whatever certificate this machine has.
-        JsonNode launch = JsonNode.Parse(File.ReadAllText(settings))!;
+        // Its page over HTTPS; the server listening over HTTP on a system port, so it starts whatever certificate this machine has.
         int port = AspireApp.FreePort();
-        launch["profiles"]!["http"]!["launchUrl"] = $"https://localhost:{port}/counter";
-        File.WriteAllText(settings, launch.ToJsonString());
-        Restore.Run(Path.Combine(folder, "Bwa", "Bwa.csproj"));
+        apps.ProfileBwa(0, launchUrl: $"https://localhost:{port.ToString(System.Globalization.CultureInfo.InvariantCulture)}/counter");
         string certificates = TestFolders.Create("dev-certs-");
         File.WriteAllText(Path.Combine(certificates, "check"), "7");
-        MainWindow window = ContainerRunsTests.Open(folder, devCertificates: DevCerts.In(certificates));
+        MainWindow window = ContainerRunsTests.Open(apps.BwaFolder, devCertificates: DevCerts.In(certificates));
         try
         {
             Ui.WaitFor(() => window.Projects.Count == 2 && window.Projects.All(p => p.IsEvaluated) && window.Configurations.Any(c => c.Name == "Bwa: http"),
@@ -286,17 +252,11 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
     private void A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_shows_its_field_and_folds_a_librarys_frames()
     {
         SkipWithoutBrowser();
-        Make("blazorwasm", "Wasm");
-        string counter = Path.Combine(folder, "Pages", "Counter.razor");
-        File.WriteAllText(counter, Counter.Replace("@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))\n", string.Empty, StringComparison.Ordinal)
-            .Replace(Initialized, Initialized + CallingBack, StringComparison.Ordinal));
-        string library = PathNames.Canonical(TestFolders.Create("blazor-library-"));
-        Library(library, Path.Combine(folder, "Wasm.csproj"));
+        string counter = apps.WasmCounter;
         // The development server has no code of the test's to wait at a gate: its port is held until Debug begins its build.
         using HeldPort port = new();
-        Profile(Path.Combine(folder, "Properties", "launchSettings.json"), port.Port);
-        Restore.Run(Path.Combine(folder, "Wasm.csproj"));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        apps.ProfileWasm(port.Port);
+        MainWindow window = Ui.OpenFolder(apps.WasmFolder, languageServer: false);
         // The browser found, told to keep its own log of every request it makes.
         string netLog = Path.Combine(folder, "net-log.json");
         window.ApplySettings(window.Settings with { Browser = $"\"{ChromiumBrowsers.Find(null)!.Program}\" --log-net-log={netLog}" });
@@ -326,7 +286,6 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
         finally
         {
             End(window);
-            TestFolders.Delete(library);
         }
         // Its own log of every connection it made: to this machine alone (the app, the debug proxy, the test run's dead proxy).
         Ui.WaitFor(() => File.Exists(netLog), "the browser's network log");
@@ -342,11 +301,9 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
     private void The_browser_a_page_is_debugged_in_starts_no_updater_as_it_runs()
     {
         SkipWithoutBrowser();
-        Make("blazorwasm", "Wasm");
         using HeldPort port = new();
-        Profile(Path.Combine(folder, "Properties", "launchSettings.json"), port.Port);
-        Restore.Run(Path.Combine(folder, "Wasm.csproj"));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        apps.ProfileWasm(port.Port);
+        MainWindow window = Ui.OpenFolder(apps.WasmFolder, languageServer: false);
         string tag = $"[{ChromiumBrowsers.Find(null)!.Name}] ";
         int logged = Ui.Shared(IdeLog.PathOf(IdeLog.Debugger)).Length;
         List<string> updaters = [];
@@ -431,15 +388,13 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
     /// within seconds, saying it in the browser's own words and its exit code, rather than waiting for a page.</summary>
     private void Debug_in_a_browser_that_ends_as_it_starts_ends_its_session_within_seconds_in_the_browsers_own_words()
     {
-        Make("blazorwasm", "Wasm");
         // The browser starts once the page listens; the development server has no code of the test's to wait at a gate, so its
         // port is held until Debug begins its build.
         using HeldPort port = new();
-        Profile(Path.Combine(folder, "Properties", "launchSettings.json"), port.Port);
-        Restore.Run(Path.Combine(folder, "Wasm.csproj"));
+        apps.ProfileWasm(port.Port);
         const string Words = "[4242:4242:1102/120000.000000:ERROR:ozone_platform_x11.cc(240)] Missing X server or $DISPLAY";
         string browser = ExitingBrowser(Words);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        MainWindow window = Ui.OpenFolder(apps.WasmFolder, languageServer: false);
         try
         {
             window.ApplySettings(window.Settings with { Browser = browser });
@@ -474,48 +429,6 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
         File.WriteAllText(program, $"#!/bin/sh\necho '{words}' >&2\nexit 3\n");
         File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return program;
-    }
-
-    /// <summary>The last line of the component's OnInitialized, after which the standalone app calls the library.</summary>
-    private const string Initialized = "        greeting = greeting + \" world\";\n";
-
-    /// <summary>The standalone app's call of the library, its callback a line of its own.</summary>
-    private const string CallingBack = "        Library.Twice.Call(() =>\n        {\n            greeting = greeting + \"!\";\n        });\n";
-
-    /// <summary>A library of the test's in <paramref name="library"/>, outside the app's folder, whose Twice.Call calls its
-    /// callback twice through a method of its own; <paramref name="project"/> references it built for release, as a package
-    /// is, so its module is neither the folder's nor built for debugging.</summary>
-    private static void Library(string library, string project)
-    {
-        TestFolders.Write(library, "Library.csproj",
-            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
-        TestFolders.Write(library, "Twice.cs", """
-            using System;
-            using System.Runtime.CompilerServices;
-
-            namespace Library;
-
-            public static class Twice
-            {
-                [MethodImpl(MethodImplOptions.NoInlining)]
-                public static void Call(Action action)
-                {
-                    Again(action);
-                    Again(action);
-                }
-
-                [MethodImpl(MethodImplOptions.NoInlining)]
-                private static void Again(Action action)
-                {
-                    action();
-                }
-            }
-
-            """);
-        string text = File.ReadAllText(project);
-        Assert.Contains("</Project>", text, StringComparison.Ordinal);
-        File.WriteAllText(project, text.Replace("</Project>", $"  <ItemGroup>\n    <ProjectReference Include=\"{Path.Combine(library, "Library.csproj")}\" "
-            + "SetConfiguration=\"Configuration=Release\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
     }
 
     /// <summary>At a stop in the callback the library calls: the library's two frames between the callback and the
@@ -561,68 +474,6 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
         Ui.WaitFor(() => read.IsCompleted && loud.ReadAs is not null, "Loud's getter to be read");
         Assert.True(loud.ReadAs is { Value: "\"HELLO\"", Type: "string" },
             $"Loud's getter read as {loud.ReadAs!.Value} ({loud.ReadAs.Type}), where it returns \"HELLO\"");
-    }
-
-    /// <summary>The app's http profile at the port given (0: one of the system's choosing), opening the counter's page, its
-    /// program told of the gate it waits at before it listens where one is given (<see cref="HeldPort"/>).</summary>
-    private static void Profile(string settings, int port, string? gate = null)
-    {
-        JsonNode launch = JsonNode.Parse(File.ReadAllText(settings))!;
-        JsonNode http = launch["profiles"]!["http"]!;
-        http["applicationUrl"] = port == 0 ? "http://127.0.0.1:0" : $"http://localhost:{port}";
-        http["launchUrl"] = "counter";
-        http["launchBrowser"] = false;
-        if (gate is not null)
-        {
-            ((http["environmentVariables"] ??= new JsonObject()).AsObject())[HeldPort.GateVariable] = gate;
-        }
-        File.WriteAllText(settings, launch.ToJsonString());
-    }
-
-    /// <summary>The server project's Program.cs made to wait at its gate before it listens (<see cref="HeldPort.Gated"/>).</summary>
-    private static void Gate(string project)
-    {
-        string program = Path.Combine(project, "Program.cs");
-        File.WriteAllText(program, HeldPort.Gated(File.ReadAllText(program)));
-    }
-
-    /// <summary>What a server of <see cref="HoldCode"/> writes after its held file's name once the page first asks for its code.</summary>
-    private const string Asked = ".asked";
-
-    /// <summary>The server project's Program.cs made to hold each request for the page's .NET code (a .wasm file) until the
-    /// file <paramref name="held"/> is there, writing <see cref="Asked"/> after its name at the first; its http profile in
-    /// <paramref name="settings"/> names the file to the program.</summary>
-    private static void HoldCode(string project, string settings, string held)
-    {
-        string program = Path.Combine(project, "Program.cs");
-        string text = File.ReadAllText(program);
-        const string Built = "var app = builder.Build();";
-        Assert.Contains(Built, text, StringComparison.Ordinal);
-        File.WriteAllText(program, text.Replace(Built, Built + "\n" + $$"""
-            if (System.Environment.GetEnvironmentVariable("CODE_HELD") is { Length: > 0 } codeHeld)
-            {
-                int asked = 0;
-                app.Use(async (context, next) =>
-                {
-                    if (context.Request.Path.Value?.EndsWith(".wasm", System.StringComparison.Ordinal) == true)
-                    {
-                        if (System.Threading.Interlocked.Exchange(ref asked, 1) == 0)
-                        {
-                            System.IO.File.WriteAllText(codeHeld + "{{Asked}}", string.Empty);
-                        }
-                        while (!System.IO.File.Exists(codeHeld))
-                        {
-                            await System.Threading.Tasks.Task.Delay(50);
-                        }
-                    }
-                    await next();
-                });
-            }
-
-            """, StringComparison.Ordinal));
-        JsonNode launch = JsonNode.Parse(File.ReadAllText(settings))!;
-        ((launch["profiles"]!["http"]!["environmentVariables"] ??= new JsonObject()).AsObject())["CODE_HELD"] = held;
-        File.WriteAllText(settings, launch.ToJsonString());
     }
 
     /// <summary>Ends the network service of the browser this process started for debugging, alone, as a crash ends it: each
@@ -679,21 +530,224 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
         }
         window.Close();
     }
+}
 
-    /// <summary>The app of an SDK template, made in the test's folder without its restore, restoring from the package cache alone.</summary>
-    private void Make(string template, string name, params string[] options) => MakeIn(folder, template, name, options);
+/// <summary>The Blazor Web App and standalone WebAssembly app <see cref="BlazorBrowserDebuggingTests"/> shares across its
+/// steps, made, restored and built once in parallel: each step only writes the http launch profile it runs with, gating
+/// ports and holding .wasm requests through environment variables.</summary>
+public sealed class BlazorBrowserApps : IAsyncLifetime
+{
+    /// <summary>What a server made with code-holding writes after its held file's name once the page first asks for its code.</summary>
+    public const string Asked = ".asked";
 
-    /// <summary>The app of an SDK template made in a folder of the test's (<see cref="Make(string, string, string[])"/>).</summary>
-    private static void MakeIn(string folder, string template, string name, params string[] options)
+    /// <summary>The longest dotnet new or dotnet build may take.</summary>
+    private static readonly TimeSpan Limit = TimeSpan.FromMinutes(3);
+
+    /// <summary>The component the browser renders: its OnInitialized sets its fields a line at a time.</summary>
+    private const string Counter = """
+        @page "/counter"
+        @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+        <p role="status">Current count: @currentCount</p>
+
+        @code {
+            private int currentCount;
+            private string greeting = "hello";
+            private string Loud => greeting.ToUpperInvariant();
+
+            protected override void OnInitialized()
+            {
+                currentCount = 41;
+                currentCount++;
+                greeting = greeting + " world";
+            }
+        }
+
+        """;
+
+    private const string Initialized = "        greeting = greeting + \" world\";\n";
+    private const string CallingBack = "        Library.Twice.Call(() =>\n        {\n            greeting = greeting + \"!\";\n        });\n";
+
+    private string wasmLaunchSettings = string.Empty;
+    private string bwaLaunchSettings = string.Empty;
+    private string? bwaFolder;
+    private string? libraryFolder;
+
+    public string WasmFolder { get; private set; } = string.Empty;
+
+    public string WasmCounter => Path.Combine(WasmFolder, "Pages", "Counter.razor");
+
+    public string BwaFolder => bwaFolder ?? throw new InvalidOperationException("Bwa was not created because no Chromium browser was found");
+
+    public string BwaServer => Path.Combine(BwaFolder, "Bwa", "Bwa.csproj");
+
+    public string BwaClient => Path.Combine(BwaFolder, "Bwa.Client", "Bwa.Client.csproj");
+
+    public string BwaLayout => Path.Combine(BwaFolder, "Bwa", "Components", "Layout", "MainLayout.razor");
+
+    public string BwaCounter => Path.Combine(BwaFolder, "Bwa.Client", "Pages", "Counter.razor");
+
+    public async ValueTask InitializeAsync()
     {
-        Ui.AwaitPumped(Waiting.Apart(async () =>
+        List<Task> tasks = [PrepareWasmAsync()];
+        if (ChromiumBrowsers.Find(null) is not null)
         {
-            ChildResult made = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
-                ["new", template, "--output", folder, "--name", name, "--framework", TestProjects.Framework, "--no-restore", .. options]), limit: Limit);
-            Assert.True(made.Succeeded, $"dotnet new {template} did not make the test's app (exit code {made.ExitCode}):\n{made.Output}{made.Error}");
-            return made;
-        }), $"dotnet new {template} to make the test's app", Limit + TestFolders.Spare);
+            tasks.Add(PrepareBwaAsync());
+        }
+        await Task.WhenAll(tasks);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        if (WasmFolder.Length > 0)
+        {
+            TestFolders.Delete(WasmFolder);
+        }
+        if (libraryFolder is not null)
+        {
+            TestFolders.Delete(libraryFolder);
+        }
+        if (bwaFolder is not null)
+        {
+            TestFolders.Delete(bwaFolder);
+        }
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>Writes Wasm's http launch profile for <paramref name="port"/> from the clean template.</summary>
+    public void ProfileWasm(int port) => WriteProfile(Path.Combine(WasmFolder, "Properties", "launchSettings.json"), wasmLaunchSettings, port, null, null, null);
+
+    /// <summary>Writes Bwa's http launch profile from the clean template with the port, URL, gate and hold file given.</summary>
+    public void ProfileBwa(int port, string? gate = null, string? codeHeld = null, string? launchUrl = null) =>
+        WriteProfile(Path.Combine(BwaFolder, "Bwa", "Properties", "launchSettings.json"), bwaLaunchSettings, port, gate, codeHeld, launchUrl);
+
+    private async Task PrepareWasmAsync()
+    {
+        string folder = PathNames.Canonical(TestFolders.Unowned("blazor-wasm-"));
+        string library = PathNames.Canonical(TestFolders.Unowned("blazor-library-"));
+        await TestFolders.PrepareAsync(async () =>
+        {
+            await MakeAsync(folder, "blazorwasm", "Wasm");
+            string counter = Path.Combine(folder, "Pages", "Counter.razor");
+            File.WriteAllText(counter, Counter.Replace("@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))\n", string.Empty, StringComparison.Ordinal)
+                .Replace(Initialized, Initialized + CallingBack, StringComparison.Ordinal));
+            WriteLibrary(library, Path.Combine(folder, "Wasm.csproj"));
+            wasmLaunchSettings = File.ReadAllText(Path.Combine(folder, "Properties", "launchSettings.json"));
+            string project = Path.Combine(folder, "Wasm.csproj");
+            await Restore.RunAsync(project);
+            await BuildAsync(project);
+            WasmFolder = folder;
+            libraryFolder = library;
+        }, folder, library);
+    }
+
+    private async Task PrepareBwaAsync()
+    {
+        string folder = PathNames.Canonical(TestFolders.Unowned("blazor-bwa-"));
+        await TestFolders.PrepareAsync(async () =>
+        {
+            await MakeAsync(folder, "blazor", "Bwa", "--interactivity", "WebAssembly", "--no-https");
+            string layout = Path.Combine(folder, "Bwa", "Components", "Layout", "MainLayout.razor");
+            File.AppendAllText(layout, "\n@code {\n    private string served = \"on the server\";\n\n    protected override void OnInitialized()\n    {\n        served = served.ToUpperInvariant();\n    }\n}\n");
+            File.WriteAllText(Path.Combine(folder, "Bwa.Client", "Pages", "Counter.razor"), Counter);
+            string serverDir = Path.Combine(folder, "Bwa");
+            string program = Path.Combine(serverDir, "Program.cs");
+            string text = HeldPort.Gated(File.ReadAllText(program));
+            const string Built = "var app = builder.Build();";
+            Assert.Contains(Built, text, StringComparison.Ordinal);
+            File.WriteAllText(program, text.Replace(Built, Built + "\n" + $$"""
+                if (System.Environment.GetEnvironmentVariable("CODE_HELD") is { Length: > 0 } codeHeld)
+                {
+                    int asked = 0;
+                    app.Use(async (context, next) =>
+                    {
+                        if (context.Request.Path.Value?.EndsWith(".wasm", System.StringComparison.Ordinal) == true)
+                        {
+                            if (System.Threading.Interlocked.Exchange(ref asked, 1) == 0)
+                            {
+                                System.IO.File.WriteAllText(codeHeld + "{{Asked}}", string.Empty);
+                            }
+                            while (!System.IO.File.Exists(codeHeld))
+                            {
+                                await System.Threading.Tasks.Task.Delay(50);
+                            }
+                        }
+                        await next();
+                    });
+                }
+
+                """, StringComparison.Ordinal));
+            bwaLaunchSettings = File.ReadAllText(Path.Combine(serverDir, "Properties", "launchSettings.json"));
+            string server = Path.Combine(serverDir, "Bwa.csproj");
+            await Restore.RunAsync(server);
+            await BuildAsync(server);
+            bwaFolder = folder;
+        }, folder);
+    }
+
+    private static void WriteProfile(string settings, string template, int port, string? gate, string? codeHeld, string? launchUrl)
+    {
+        JsonNode launch = JsonNode.Parse(template)!;
+        JsonNode http = launch["profiles"]!["http"]!;
+        http["applicationUrl"] = port == 0 ? "http://127.0.0.1:0" : $"http://localhost:{port.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        http["launchUrl"] = launchUrl ?? "counter";
+        http["launchBrowser"] = false;
+        if (gate is not null)
+        {
+            ((http["environmentVariables"] ??= new JsonObject()).AsObject())[HeldPort.GateVariable] = gate;
+        }
+        if (codeHeld is not null)
+        {
+            ((http["environmentVariables"] ??= new JsonObject()).AsObject())["CODE_HELD"] = codeHeld;
+        }
+        File.WriteAllText(settings, launch.ToJsonString());
+    }
+
+    private static void WriteLibrary(string library, string project)
+    {
+        TestFolders.Write(library, "Library.csproj",
+            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+        TestFolders.Write(library, "Twice.cs", """
+            using System;
+            using System.Runtime.CompilerServices;
+
+            namespace Library;
+
+            public static class Twice
+            {
+                [MethodImpl(MethodImplOptions.NoInlining)]
+                public static void Call(Action action)
+                {
+                    Again(action);
+                    Again(action);
+                }
+
+                [MethodImpl(MethodImplOptions.NoInlining)]
+                private static void Again(Action action)
+                {
+                    action();
+                }
+            }
+
+            """);
+        string text = File.ReadAllText(project);
+        Assert.Contains("</Project>", text, StringComparison.Ordinal);
+        File.WriteAllText(project, text.Replace("</Project>", $"  <ItemGroup>\n    <ProjectReference Include=\"{Path.Combine(library, "Library.csproj")}\" "
+            + "SetConfiguration=\"Configuration=Release\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
+    }
+
+    private static async Task MakeAsync(string folder, string template, string name, params string[] options)
+    {
+        ChildResult made = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
+            ["new", template, "--output", folder, "--name", name, "--framework", TestProjects.Framework, "--no-restore", .. options]), limit: Limit.Scaled());
+        Assert.True(made.Succeeded, $"dotnet new {template} did not make the test's app (exit code {made.ExitCode}):\n{made.Output}{made.Error}");
         TestFolders.Write(folder, "nuget.config", "<configuration>\n  <packageSources><clear /><add key=\"local\" value=\"feed\" /></packageSources>\n</configuration>\n");
         Directory.CreateDirectory(Path.Combine(folder, "feed"));
+    }
+
+    private static async Task BuildAsync(string project)
+    {
+        ChildResult built = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", project, "-nologo", "-v:q", "--no-restore"]), limit: Limit.Scaled());
+        Assert.True(built.Succeeded, $"{Path.GetFileName(project)} did not build: {built.Output}{built.Error}");
     }
 }

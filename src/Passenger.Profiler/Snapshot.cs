@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Etlx;
+using Microsoft.Diagnostics.Tracing.Parsers.Clr;
 using Passenger.Core;
 
 namespace Passenger.Profiler;
@@ -52,6 +53,11 @@ public sealed class CallNode(string name, string module, CallNode? parent, Metho
     public CallNode? Parent { get; } = parent;
     public int Total { get; internal set; }
     public int Self { get; internal set; }
+
+    /// <summary>What its share is worked out from, and its place among its caller's others: all its time, or a GDScript
+    /// function's own alone, as the functions it called stand beside it, never under it.</summary>
+    public int Shared => Script is null ? Total : Self;
+
     public IReadOnlyCollection<CallNode> Children => children is not null ? children.Values : Ordered;
 
     /// <summary>The children, the heaviest first, as the call tree lists them.</summary>
@@ -79,12 +85,24 @@ public sealed class CallNode(string name, string module, CallNode? parent, Metho
     private static CallNode[] Sorted(Dictionary<(string Name, string Module, MethodCode? Code), CallNode> children)
     {
         CallNode[] sorted = [.. children.Values];
-        Array.Sort(sorted, static (a, b) => a.Total != b.Total ? b.Total.CompareTo(a.Total)
+        Array.Sort(sorted, static (a, b) => a.Shared != b.Shared ? b.Shared.CompareTo(a.Shared)
             : string.CompareOrdinal(a.Name, b.Name) is var named and not 0 ? named
             : string.CompareOrdinal(a.Module, b.Module) is var moduled and not 0 ? moduled
             : (a.Code?.Token ?? 0).CompareTo(b.Code?.Token ?? 0));
         return sorted;
     }
+}
+
+/// <summary>A stretch's call tree: its top rows (<see cref="Snapshot.Calls"/>), and each row's share of all their time
+/// together, so the shares of one caller's rows never add up to more than its own.</summary>
+public sealed class CallTree(IReadOnlyList<CallNode> tops)
+{
+    private readonly int whole = tops.Sum(t => t.Total);
+
+    public IReadOnlyList<CallNode> Tops { get; } = tops;
+
+    /// <summary>A row's share, from 0 to 1.</summary>
+    public double Share(CallNode node) => whole > 0 ? (double)node.Shared / whole : 0;
 }
 
 /// <summary>A method's share of the run, all threads together: samples in it and no deeper (Self), and samples with it
@@ -200,7 +218,7 @@ public sealed class Snapshot
 
     private Snapshot(IReadOnlyList<(int Thread, SampleRun[] Runs)> runs, IReadOnlyList<int[]> stacks, IReadOnlyList<(string Method, string Module)> frames,
         IReadOnlyList<MethodCode?> codes, IReadOnlyDictionary<int, string> threadNames, IReadOnlyList<AllocationTick> ticks, IReadOnlyList<Collection> collections,
-        IReadOnlyList<UiFrame> uiFrames, GameProfile? game, AsyncRecord? tasks, double startMs, double endMs, string trace, Snapshot? whole)
+        IReadOnlyList<UiFrame> uiFrames, GameProfile? game, AsyncRecord? tasks, double sampleMs, double startMs, double endMs, string trace, Snapshot? whole)
     {
         this.runs = runs;
         this.stacks = stacks;
@@ -232,12 +250,12 @@ public sealed class Snapshot
             }
         }
         Samples = samples;
-        SampleMs = whole?.SampleMs ?? Period(runs);
+        SampleMs = sampleMs;
         (All, HotSpots, IReadOnlyDictionary<int, CallNode> byId) = Build(counted);
         Threads = All.Ordered;
         Collections = [.. collections.Where(c => c.AtMs >= startMs && c.AtMs <= endMs)];
         UiFrames = whole is null ? uiFrames : [.. uiFrames.Where(f => f.StartMs >= startMs && f.StartMs <= endMs)];
-        GameFrames = game is null ? [] : whole is null ? game.Frames : [.. game.Frames.Where(f => f.EndMs >= startMs && f.StartMs <= endMs)];
+        GameFrames = game is null ? [] : whole is null ? game.Frames : [.. game.Frames.Where(f => f.EndMs > startMs && f.StartMs < endMs)];
         Allocations = Allocated([.. ticks.Where(t => t.AtMs >= startMs && t.AtMs <= endMs)]);
         Async = tasks?.Within(startMs, endMs) ?? [];
         timeline = new(() => Lines(byId));
@@ -300,8 +318,14 @@ public sealed class Snapshot
     /// <summary>What the read of the async operations left out past its room, the whole run's; null where it kept them all.</summary>
     public AsyncCut? AsyncLeftOut => Whole.tasks?.Cut;
 
-    /// <summary>A Godot game's frames in the stretch, in order, as Godot's own profiler measured them; none for any other program.</summary>
+    /// <summary>A Godot game's frames in the stretch, in order, as Godot's own profiler measured them, one that only ends as it
+    /// begins or begins as it ends left out; none for any other program.</summary>
     public IReadOnlyList<GameFrame> GameFrames { get; }
+
+    /// <summary>The call tree of the stretch: a root per thread, then, for a Godot game, its GDScript and Godot's own work in
+    /// the stretch's frames (<see cref="GameProfile.CallRoots"/>).</summary>
+    public CallTree Calls() => new(game is null || GameFrames.Count == 0 ? Threads
+        : [.. Threads, .. game.CallRoots(GameFrames, Samples > 0 ? Joined(GameFrames).FrameMs : [], SampleMs)]);
 
     /// <summary>Every thread under one root, whose total is every sample: what the flame graph spans.</summary>
     public CallNode All { get; }
@@ -326,7 +350,7 @@ public sealed class Snapshot
     /// rather than with its samples.</summary>
     public int Runs => runs.Sum(t => t.Runs.Length);
 
-    /// <summary>How long a sample stands for: the time between the sampler's passes over the busiest thread, the whole run's.
+    /// <summary>How long a sample stands for: the time between the sampler's passes, the whole run's (<see cref="Passes"/>).
     /// The runtime asks for one a millisecond, but a loaded machine, or a program run at background priority (whose
     /// timers macOS coalesces), gets fewer, so a count is turned into time by this rather than read as milliseconds.</summary>
     public double SampleMs { get; }
@@ -354,25 +378,31 @@ public sealed class Snapshot
         Snapshot whole = Whole;
         double from = Math.Max(whole.StartMs, Math.Min(fromMs, toMs));
         double to = Math.Min(whole.EndMs, Math.Max(fromMs, toMs));
-        return new Snapshot(whole.runs, whole.stacks, whole.frames, whole.codes, whole.threadNames, whole.ticks, whole.allCollections, whole.allUiFrames, whole.game, whole.tasks, from, to, whole.TracePath, whole);
+        return new Snapshot(whole.runs, whole.stacks, whole.frames, whole.codes, whole.threadNames, whole.ticks, whole.allCollections, whole.allUiFrames, whole.game, whole.tasks, whole.SampleMs, from, to, whole.TracePath, whole);
     }
 
     /// <summary>A run of one thread built without a trace, from the stacks it was caught at, each frame a method's full name
     /// as the runtime writes it (its parameters' types in full) with its module and code, from where it was caught to the
-    /// thread's first, and how many samples caught it there, one a millisecond.</summary>
-    internal static Snapshot Of(IReadOnlyList<((string Method, string Module, MethodCode? Code)[] Frames, int Samples)> caught)
+    /// thread's first, and how many samples caught it there, one a millisecond; no frames for passes of the sampler that
+    /// caught no .NET code. A Godot game's has its frames beside them (<paramref name="game"/>).</summary>
+    internal static Snapshot Of(IReadOnlyList<((string Method, string Module, MethodCode? Code)[] Frames, int Samples)> caught, GameProfile? game = null)
     {
         FrameTable table = new();
         List<int[]> stacks = [];
         List<SampleRun> taken = [];
-        double at = 0;
+        Passes passes = default;
         foreach (((string Method, string Module, MethodCode? Code)[] frames, int samples) in caught)
         {
-            stacks.Add([.. frames.Select(f => table.Number(f.Method, f.Module, Pretty(f.Method), f.Code))]);
-            taken.Add(new SampleRun(at, at + samples - 1, stacks.Count - 1, samples));
-            at += samples;
+            double at = passes.Count;
+            if (frames.Length > 0)
+            {
+                stacks.Add([.. frames.Select(f => table.Number(f.Method, f.Module, Pretty(f.Method), f.Code))]);
+                taken.Add(new SampleRun(at, at + samples - 1, stacks.Count - 1, samples));
+            }
+            passes = new Passes(passes.Count + samples, 0, at + samples - 1);
         }
-        return new Snapshot([(1, [.. taken])], stacks, table.Named, table.Codes, new Dictionary<int, string>(), [], [], [], null, null, 0, Math.Max(0, at - 1), string.Empty, null);
+        (int, SampleRun[])[] runs = [(1, [.. taken])];
+        return new Snapshot(runs, stacks, table.Named, table.Codes, new Dictionary<int, string>(), [], [], [], game, null, Period(runs, passes), 0, passes.LastMs, string.Empty, null);
     }
 
     /// <summary>When a method was on a sampled stack, first to last, or null when it never was: what the timeline shows
@@ -447,10 +477,19 @@ public sealed class Snapshot
     /// tolerance, far short of a sample's step.</summary>
     private const double Apart = 1e-6;
 
-    /// <summary>The mean time between the busiest thread's samples, which the sampler takes on every pass it makes; a
-    /// millisecond, as asked for, when there are too few to measure.</summary>
-    private static double Period(IReadOnlyList<(int Thread, SampleRun[] Runs)> taken)
+    /// <summary>The sampler's passes over a run: how many, and when the first and the last were. Each stops the program a
+    /// moment, which the runtime tells, and catches the threads in .NET code then: a game's one thread, in the engine's own
+    /// code most of its time, is passed over far more often than it is caught.</summary>
+    private readonly record struct Passes(int Count, double FirstMs, double LastMs);
+
+    /// <summary>The mean time between the sampler's passes; in a trace that tells none, between the busiest thread's
+    /// samples; a millisecond, as asked for, when there are too few to measure.</summary>
+    private static double Period(IReadOnlyList<(int Thread, SampleRun[] Runs)> taken, Passes passes)
     {
+        if (passes.Count >= 2 && passes.LastMs > passes.FirstMs)
+        {
+            return (passes.LastMs - passes.FirstMs) / (passes.Count - 1);
+        }
         if (taken.Count == 0)
         {
             return 1;
@@ -686,6 +725,7 @@ public sealed class Snapshot
             AsyncReader tasks = new(data => stacks[Stack(data)], names.Named, names.Codes, asyncRoom ?? HeapGraph.Room.AtHand().Bytes);
             (int Number, int Generation, string Reason, double At)? collecting = null;
             double? suspended = null;
+            Passes passes = default;
             // An index of no events is never walked: TraceEvent reads on past its end, making events up as it goes.
             IEnumerable<TraceEvent> events = log.EventCount == 0 ? [] : log.Events;
             foreach (TraceEvent data in events)
@@ -711,6 +751,11 @@ public sealed class Snapshot
                             break;
                         case "GC/SuspendEEStart":
                             suspended = data.TimeStampRelativeMSec;
+                            // Neither a GC nor any other of the runtime's named reasons: the sampler's.
+                            if (data.PayloadByName("Reason") is GCSuspendEEReason.SuspendOther)
+                            {
+                                passes = new Passes(passes.Count + 1, passes.Count == 0 ? suspended.Value : passes.FirstMs, suspended.Value);
+                            }
                             break;
                         case "GC/RestartEEStop" when collecting is { } gc:
                             collections.Add(new Collection(gc.Number, gc.Generation, gc.Reason, gc.At, suspended is { } from ? data.TimeStampRelativeMSec - from : 0));
@@ -755,7 +800,7 @@ public sealed class Snapshot
             IEnumerable<double> ends = kept.Select(t => t.Runs.Max(r => r.ToMs)).Concat(drawn.Select(f => f.EndMs)).Concat(played.Select(f => f.EndMs)).Concat(marks);
             double first = starts.DefaultIfEmpty(0).Min();
             double end = ends.DefaultIfEmpty(0).Max();
-            return new Snapshot(kept, stacks, names.Named, names.Codes, threads, ticks, collections, drawn, game, tasks.Finish(end), first, end, nettrace, null)
+            return new Snapshot(kept, stacks, names.Named, names.Codes, threads, ticks, collections, drawn, game, tasks.Finish(end), Period(kept, passes), first, end, nettrace, null)
             {
                 cutShort = cutShort,
                 lostEvents = through.Lost,
@@ -851,7 +896,7 @@ public sealed class Snapshot
         IReadOnlyList<GameFrame> played = game?.Frames ?? [];
         double first = played.Select(f => f.StartMs).DefaultIfEmpty(0).Min();
         double end = played.Select(f => f.EndMs).DefaultIfEmpty(0).Max();
-        return new Snapshot([], [], [], [], new Dictionary<int, string>(), [], [], [], game, null, first, end, nettrace, null);
+        return new Snapshot([], [], [], [], new Dictionary<int, string>(), [], [], [], game, null, Period([], default), first, end, nettrace, null);
     }
 
     /// <summary>Stacks compared by their frames, so one caught again is the one kept, and looked up by a walk's frames

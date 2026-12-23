@@ -39,6 +39,14 @@ public enum VimRequestKind
 
     /// <summary>A command line of several commands joined by '|', run in turn in the file shown as one change.</summary>
     Commands,
+
+    /// <summary>:set of number or relativenumber: the line numbers its options now say (<see cref="VimOptions.Numbers"/>)
+    /// put in force as the host's setting.</summary>
+    LineNumbers,
+
+    /// <summary>Insert mode's CTRL-N and CTRL-P: the code's list of choices opened, or its next (a positive count) or
+    /// previous choice taken while it is open.</summary>
+    Complete,
 }
 
 /// <summary>A request of the host: what to do, the file to open (or the action to run), and how many steps.</summary>
@@ -46,6 +54,10 @@ public sealed record VimRequest(VimRequestKind Kind, string? Path = null, int Co
 {
     /// <summary>The lines = names, first and last (from zero), each stretch apart, in order.</summary>
     public IReadOnlyList<(int First, int Last)> Lines { get; init; } = [];
+
+    /// <summary>For =, the display column each caret keeps once its lines are laid out (<see cref="Vim.AtColumn"/>),
+    /// one per caret in order.</summary>
+    public IReadOnlyList<int> Columns { get; init; } = [];
 }
 
 /// <summary>The command line (: / ?) typed in the status bar's place, searching with / ? n N * #, marks set by m and gone
@@ -138,16 +150,7 @@ public sealed partial class Vim
                 typed.Clear();
                 return VimResult.Held;
             case VimKeys.CtrlW:
-                int end = typed.Length;
-                while (end > 0 && typed[end - 1] == ' ')
-                {
-                    end--;
-                }
-                while (end > 0 && typed[end - 1] != ' ')
-                {
-                    end--;
-                }
-                typed.Length = end;
+                typed.Length = WordStartBefore(typed);
                 return VimResult.Held;
             case VimKeys.Up or VimKeys.Down:
                 int at = Math.Clamp(back + (key == VimKeys.Up ? 1 : -1), 0, history.Count);
@@ -168,6 +171,23 @@ public sealed partial class Vim
             typed.Append(character);
         }
         return VimResult.Held;
+    }
+
+    /// <summary>Where the word before the command line's end begins, which Ctrl-W takes back: the blanks before the end,
+    /// then a run of one kind, a word's characters or punctuation, as Vim's word motions part them.</summary>
+    private static int WordStartBefore(StringBuilder typed)
+    {
+        int end = typed.Length;
+        while (end > 0 && VimMotions.IsBlank(typed[end - 1]))
+        {
+            end--;
+        }
+        bool word = end > 0 && WordCharacters.IsWord(typed[end - 1]);
+        while (end > 0 && !VimMotions.IsBlank(typed[end - 1]) && (WordCharacters.Extends(typed[end - 1]) || WordCharacters.IsWord(typed[end - 1]) == word))
+        {
+            end--;
+        }
+        return end;
     }
 
     /// <summary>/ or ? ended with Enter: the pattern (the last one where none is typed) and its offset kept as the last

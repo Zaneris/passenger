@@ -9,6 +9,7 @@ namespace Passenger.Tests;
 /// <summary>An agent's migrations, through the tools it has: the Migrations actions by ide_action with what they would ask the
 /// person as input, answering the context's migrations; and what keeps dotnet ef from working refused with its fixes, which
 /// code_actions lists on the startup project's file and apply_code_action makes.</summary>
+[Collection(Beside.Name)]
 public sealed class McpMigrationsTests : McpRig
 {
     /// <summary>An agent's migrations as one flow, each step one test's check in an instance of its own: what dotnet ef
@@ -19,11 +20,13 @@ public sealed class McpMigrationsTests : McpRig
     [Fact]
     public async Task An_agents_migrations_run_dotnet_ef_as_the_window_does_fixing_what_it_lacks_and_stopping_one_call_alone()
     {
-        await Flow.StepApartAsync("an agent fixes what dotnet ef lacks through code actions then adds and applies a migration", () => new McpMigrationsTests(), t => t.An_agent_fixes_what_dotnet_ef_lacks_through_code_actions_then_adds_and_applies_a_migration());
-        await Flow.StepApartAsync("an agents Add Migration takes its output folder after its name and keeps it for the context", () => new McpMigrationsTests(), t => t.An_agents_Add_Migration_takes_its_output_folder_after_its_name_and_keeps_it_for_the_context());
-        await Flow.StepApartAsync("an agent chooses the environment dotnet ef runs in by name and one that names none is refused", () => new McpMigrationsTests(), t => t.An_agent_chooses_the_environment_dotnet_ef_runs_in_by_name_and_one_that_names_none_is_refused());
-        await Flow.StepApartAsync("an agents update of one of EF Cores packages moves the set and says which provider it left behind", () => new McpMigrationsTests(), t => t.An_agents_update_of_one_of_EF_Cores_packages_moves_the_set_and_says_which_provider_it_left_behind());
-        await Flow.StepApartAsync("an agent giving up on a migrations call stops that call alone and the run under way goes on", () => new McpMigrationsTests(), t => t.An_agent_giving_up_on_a_migrations_call_stops_that_call_alone_and_the_run_under_way_goes_on());
+        ShopApp.EnsureFeeds();
+        await Flow.ApartAllAsync(3, () => new McpMigrationsTests(),
+            ("an agent fixes what dotnet ef lacks through code actions then adds and applies a migration", t => t.An_agent_fixes_what_dotnet_ef_lacks_through_code_actions_then_adds_and_applies_a_migration()),
+            ("an agents Add Migration takes its output folder after its name and keeps it for the context", t => t.An_agents_Add_Migration_takes_its_output_folder_after_its_name_and_keeps_it_for_the_context()),
+            ("an agent chooses the environment dotnet ef runs in by name and one that names none is refused", t => t.An_agent_chooses_the_environment_dotnet_ef_runs_in_by_name_and_one_that_names_none_is_refused()),
+            ("an agent giving up on a migrations call stops that call alone and the run under way goes on", t => t.An_agent_giving_up_on_a_migrations_call_stops_that_call_alone_and_the_run_under_way_goes_on()),
+            ("an agents update of one of EF Cores packages moves the set and says which provider it left behind", t => t.An_agents_update_of_one_of_EF_Cores_packages_moves_the_set_and_says_which_provider_it_left_behind()));
     }
 
     private async Task An_agent_fixes_what_dotnet_ef_lacks_through_code_actions_then_adds_and_applies_a_migration()

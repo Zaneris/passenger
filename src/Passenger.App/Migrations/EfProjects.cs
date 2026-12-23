@@ -19,6 +19,14 @@ public sealed class EfProjects(Func<ProjectModel, RestoredVersions> restored)
     /// <summary>Each C# file's read, with the stamp and options it was read at; the read's thread's alone.</summary>
     private Dictionary<string, (FileStamp Stamp, CSharpParseOptions Options, EfFileRead Read)> files = new(PathNames.Comparer);
 
+    /// <summary>Whether each project's restore holds EF Core, by its path, with the model it was asked for; the read's thread's
+    /// alone, asked again only for another model of it or a restore of it heard since (<see cref="restoredSince"/>).</summary>
+    private readonly Dictionary<string, (ProjectModel Model, bool Holds)> restoreHolds = new(PathNames.Comparer);
+
+    /// <summary>The folders of the projects whose restore was written since the last read began; null for changes the
+    /// folder's watcher lost, which any restore may be among.</summary>
+    private HashSet<string>? restoredSince = new(PathNames.Comparer);
+
     /// <summary>What a read is asked for after the one under way.</summary>
     private Ask? asked;
 
@@ -42,6 +50,11 @@ public sealed class EfProjects(Func<ProjectModel, RestoredVersions> restored)
     /// <summary>Each project's read as the last read of it found it, whole or of it alone.</summary>
     private IReadOnlyList<EfProjectRead> latest = [];
 
+    /// <summary>How many projects' restores the reads asked of: a test's count of a read asking only what changed.</summary>
+    public int RestoresAsked => Volatile.Read(ref restoresAsked);
+
+    private int restoresAsked;
+
     /// <summary>Whether EF Core reaches a project here though no evaluation says so: its restore holds EF Core.</summary>
     public bool ReachedByRestore { get; private set; }
 
@@ -56,6 +69,30 @@ public sealed class EfProjects(Func<ProjectModel, RestoredVersions> restored)
 
     /// <summary>A read landed, with no other asked for since.</summary>
     public event EventHandler? Landed;
+
+    /// <summary>What the folder's watcher heard of restores (each project's assets file it found written, or changes it lost),
+    /// which the next read asks those projects' restores again for.</summary>
+    public void Restored(IReadOnlyCollection<string> assets, bool lost)
+    {
+        UiThread.Check();
+        if (lost)
+        {
+            restoredSince = null;
+            return;
+        }
+        foreach (string file in assets)
+        {
+            // An assets file is the project's obj folder's, or a folder's below it: the project's is above that obj.
+            for (string? at = Path.GetDirectoryName(file); at is not null; at = Path.GetDirectoryName(at))
+            {
+                if (Path.GetFileName(at).Equals("obj", StringComparison.OrdinalIgnoreCase))
+                {
+                    restoredSince?.Add(Path.GetDirectoryName(at)!);
+                    break;
+                }
+            }
+        }
+    }
 
     /// <summary>Reads the projects, <paramref name="whole"/> or the <paramref name="chosen"/> one's files alone, only where the
     /// last read landed, under way or asked for read them so no longer: a whole read covers one of the chosen alone.</summary>
@@ -107,7 +144,9 @@ public sealed class EfProjects(Func<ProjectModel, RestoredVersions> restored)
             {
                 asked = null;
                 underWay = ask;
-                (IReadOnlyList<EfProjectRead> read, bool byRestore) = await BackgroundWork.Run(() => ReadOf(ask));
+                HashSet<string>? restored = restoredSince;
+                restoredSince = new(PathNames.Comparer);
+                (IReadOnlyList<EfProjectRead> read, bool byRestore) = await BackgroundWork.Run(() => ReadOf(ask, restored));
                 if (ask.Whole && (Whole is not { } before || before.Count != read.Count || !before.Zip(read).All(r => r.First.SameAs(r.Second))))
                 {
                     Whole = read;
@@ -145,20 +184,30 @@ public sealed class EfProjects(Func<ProjectModel, RestoredVersions> restored)
     }
 
     /// <summary>A read: which projects EF Core reaches, and what the C# files of those it reads declare; the files no longer
-    /// among them let go where it is whole.</summary>
-    private (IReadOnlyList<EfProjectRead> Read, bool ByRestore) ReadOf(Ask ask)
+    /// among them let go where it is whole. <paramref name="restoredNow"/>: the folders of projects restored since the read
+    /// before, null for any.</summary>
+    private (IReadOnlyList<EfProjectRead> Read, bool ByRestore) ReadOf(Ask ask, HashSet<string>? restoredNow)
     {
         IReadOnlyList<ProjectModel> all = ask.Projects;
         bool evaluated = all.Any(EfTargets.UsesEf);
         bool byRestore = false;
+        if (restoredNow is null)
+        {
+            restoreHolds.Clear();
+        }
         Dictionary<string, (FileStamp, CSharpParseOptions, EfFileRead)> filesNow = new(PathNames.Comparer);
         List<(ProjectModel, IReadOnlyList<(string, EfFileRead)>)> reached = [];
         foreach (ProjectModel project in all)
         {
             bool read = ask.Whole || PathNames.Same(project.Path, ask.Chosen ?? string.Empty);
-            bool reaches = EfTargets.ReachesEf(project, all);
+            // A project not read tells only whether a restore brings EF Core where no evaluation says so, once that is known.
+            if (!read && (evaluated || byRestore))
+            {
+                continue;
+            }
+            bool reaches = evaluated && EfTargets.ReachesEf(project, all);
             // The restore asked only where the evaluations say nothing of EF Core, or where the project's files are read.
-            if (!reaches && (read || !evaluated && !byRestore) && restored(project).Holds(EfRestore.Core))
+            if (!reaches && RestoreHolds(project, restoredNow))
             {
                 reaches = true;
                 byRestore |= !evaluated;
@@ -190,6 +239,20 @@ public sealed class EfProjects(Func<ProjectModel, RestoredVersions> restored)
             }
         }
         return (EfTargets.Resolve(reached), byRestore);
+    }
+
+    /// <summary>Whether a project's restore holds EF Core, as last asked of this model of it unless it was restored since.</summary>
+    private bool RestoreHolds(ProjectModel project, HashSet<string>? restoredNow)
+    {
+        if (restoreHolds.TryGetValue(project.Path, out (ProjectModel Model, bool Holds) asked) && ReferenceEquals(asked.Model, project)
+            && restoredNow?.Contains(project.Folder) == false)
+        {
+            return asked.Holds;
+        }
+        Interlocked.Increment(ref restoresAsked);
+        bool holds = restored(project).Holds(EfRestore.Core);
+        restoreHolds[project.Path] = (project, holds);
+        return holds;
     }
 
     /// <summary>A C# file's read, taken from the last where neither it nor its options changed; null for one that cannot be read.</summary>

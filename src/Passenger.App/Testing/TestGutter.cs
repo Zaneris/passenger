@@ -14,7 +14,8 @@ namespace Passenger.App.Testing;
 /// file reads no other; the Unit Tests window's tree takes the same read (<see cref="Read"/>). An open GDScript file of a
 /// Godot project carrying GUT is read for GUT's tests as its typing pauses (<see cref="GutScripts"/>), and an open .feature
 /// file of a test project for its feature, rules, scenarios and example rows, each marked from the start and run by the tests
-/// the runner or the code-behind's <c>#line</c> directives say are on its lines, a row by its outline's test's row. The icons
+/// the runner or the code-behind's <c>#line</c> directives say are on its lines, a row by its outline's test's row; an open
+/// Razor component where the finder last read its C# writes tests (<see cref="ComponentPlaces"/>). The icons
 /// follow the Unit Tests window at once when tests are found or a run begins or ends, and at most every 150 ms while its
 /// results come in (a pause would never come in a long run); with no test known, and none known before, nothing follows.</summary>
 public sealed class TestGutter
@@ -85,6 +86,12 @@ public sealed class TestGutter
             declared.Reading.Restart();
             return;
         }
+        if (IsComponent(document))
+        {
+            Index();
+            Colour(document, declared);
+            return;
+        }
         document.Parsed += (_, parsed) => ReadParse(document, parsed);
         if (document.Syntax?.Newest is { } now)
         {
@@ -101,6 +108,9 @@ public sealed class TestGutter
 
     /// <summary>The test projects a file is one of (<see cref="TestFinder.ProjectsOf"/>), whose tests alone its names mark.</summary>
     public Func<string, IReadOnlySet<string>>? ProjectsOf { get; set; }
+
+    /// <summary>Where a Razor component's file holds tests, as its C# was last read (<see cref="TestFinder.ComponentPlaces"/>).</summary>
+    public Func<string, FilePlaces?>? ComponentPlaces { get; set; }
 
     private static readonly IReadOnlySet<string> NoProjects = new HashSet<string>();
 
@@ -188,6 +198,8 @@ public sealed class TestGutter
 
     private static bool IsFeature(OpenDocument document) => Bdd.FeatureChecks.IsFeature(document.Path);
 
+    private static bool IsComponent(OpenDocument document) => document.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The example row on a .feature file's line, with the outline it is a row of, as the file was last read; null on
     /// any other line.</summary>
     public (DeclaredPlace Outline, ExampleRow Row)? RowAt(OpenDocument document, int line)
@@ -208,12 +220,12 @@ public sealed class TestGutter
     /// <summary>The example rows a .feature file was last read to hold.</summary>
     public IReadOnlyList<ExampleRow> RowsOf(OpenDocument document) => files.TryGetValue(document, out Declared? file) ? file.Rows : [];
 
-    /// <summary>The scenario, else the rule, else the feature a .feature file's line is in, as the file was last read; null in
-    /// any other file, or outside them.</summary>
-    public DeclaredPlace? FeatureTestAt(OpenDocument document, int line)
+    /// <summary>The scenario, else the rule, else the feature a .feature file's line is in, as the file was last read, or the
+    /// test, else the class, a Razor component's line is in, as it was last marked; null in any other file, or outside them.</summary>
+    public DeclaredPlace? WrittenTestAt(OpenDocument document, int line)
     {
         UiThread.Check();
-        if (!IsFeature(document) || !files.TryGetValue(document, out Declared? file))
+        if (!(IsFeature(document) || IsComponent(document)) || !files.TryGetValue(document, out Declared? file))
         {
             return null;
         }
@@ -327,8 +339,11 @@ public sealed class TestGutter
     {
         if (document.Syntax is null && file.Reading is null)
         {
+            // A component's tests are where its C#'s line directives place them, its compiler's lines taken to the editor's.
             file.Tests = FileTests.None;
-            file.Places = FilePlaces.None;
+            file.Places = IsComponent(document) && ComponentPlaces?.Invoke(document.Path) is { } written
+                ? Edited(written, CSharp.ServerPlaces.Compiled(document.Path, document.Text.Snapshot)) : FilePlaces.None;
+            file.Marked = file.Places.Types.Concat(file.Places.Methods).Select(p => p.Line).ToHashSet();
         }
         HashSet<int> testLines = new(file.Tests.Tests.Count + file.Tests.Types.Count);
         foreach (DeclaredTest test in file.Tests.Tests)
@@ -406,6 +421,10 @@ public sealed class TestGutter
             return methods;
         }
     }
+
+    /// <summary>Places whose lines a compiler counted (from zero) as the editor counts them, a type's whole file as it was.</summary>
+    private static FilePlaces Edited(FilePlaces places, Passenger.Lsp.ServerLines? compiled) => compiled is null ? places
+        : new(places.Types, [.. places.Methods.Select(m => m with { Line = compiled.EditorLineOf(m.Line), First = compiled.EditorLineOf(m.First), Last = compiled.EditorLineOf(m.Last) })]);
 
     /// <summary>The tests indexed by a place's name, a nested type's '+' read as '.': looked up by its characters, so a place
     /// no test is known by makes no string.</summary>

@@ -442,9 +442,10 @@ public sealed class NavigationBar
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        IReadOnlyList<Button> shown = Buttons;
+        // One the bar has no room for is no stop.
+        Button[] shown = [.. Buttons.Where(KeyboardNavigation.GetIsTabStop)];
         int at = -1;
-        for (int i = 0; i < shown.Count; i++)
+        for (int i = 0; i < shown.Length; i++)
         {
             at = shown[i].IsKeyboardFocusWithin ? i : at;
         }
@@ -455,9 +456,9 @@ public sealed class NavigationBar
         int to = e.Key switch
         {
             Key.Left => Math.Max(0, at - 1),
-            Key.Right => Math.Min(shown.Count - 1, at + 1),
+            Key.Right => Math.Min(shown.Length - 1, at + 1),
             Key.Home => 0,
-            Key.End => shown.Count - 1,
+            Key.End => shown.Length - 1,
             _ => -1,
         };
         if (to >= 0)

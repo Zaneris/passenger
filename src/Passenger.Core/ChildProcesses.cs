@@ -13,12 +13,13 @@ using Microsoft.Win32.SafeHandles;
 namespace Passenger.Core;
 
 /// <summary>Every program Passenger starts is started here, one way: no shell and no window, an input of its own (never
-/// the IDE's), UTF-8 streams (on Windows the IDE's console too, in UTF-8: <see cref="SharedConsole"/>), none of a git
-/// hook's repository variables, its folder's PWD as the disk names it, and a line in the log when it fails or takes a
-/// while, or for every one with the debug log on (<see cref="Started"/>, <see cref="Ended"/>): one the IDE ended itself
-/// (<see cref="Kill"/>, <see cref="Ending"/>) did not fail, nor did a question whose exit code is its answer. None
-/// outlives the IDE, however the IDE ends (<see cref="Lifeline"/>). A program run in the terminal is taken on
-/// (<see cref="Adopt"/>), and one that must outlive the IDE starts apart (<see cref="StartApart"/>).</summary>
+/// the IDE's), UTF-8 streams (on Windows the IDE's console too, in UTF-8: <see cref="SharedConsole"/>; a line of output
+/// that is no UTF-8 read in the system's code page: <see cref="ChildEncoding"/>), none of a git hook's repository
+/// variables, its folder's PWD as the disk names it, and a line in the log when it fails or takes a while, or for every
+/// one with the debug log on (<see cref="Started"/>, <see cref="Ended"/>): one the IDE ended itself (<see cref="Kill"/>,
+/// <see cref="Ending"/>) did not fail, nor did a question whose exit code is its answer. None outlives the IDE, however
+/// the IDE ends (<see cref="Lifeline"/>). A program run in the terminal is taken on (<see cref="Adopt"/>), and one that
+/// must outlive the IDE starts apart (<see cref="StartApart"/>).</summary>
 public static partial class ChildProcesses
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
@@ -266,7 +267,7 @@ public static partial class ChildProcesses
     {
         try
         {
-            string first = Dotnet.PathFolder(Dotnet.Root(folder), state);
+            string first = Dotnet.PathFolder(Dotnet.HostFolder(folder), state);
             start.Environment["PATH"] = Programs.FirstOnPath(start.Environment.TryGetValue("PATH", out string? path) ? path ?? string.Empty : string.Empty, first);
         }
         catch (Exception unlent) when (unlent is IOException or UnauthorizedAccessException)
@@ -355,11 +356,11 @@ public static partial class ChildProcesses
         start.StandardInputEncoding ??= Utf8;
         if (start.RedirectStandardOutput)
         {
-            start.StandardOutputEncoding ??= Utf8;
+            start.StandardOutputEncoding ??= ChildEncoding.OfSystem;
         }
         if (start.RedirectStandardError)
         {
-            start.StandardErrorEncoding ??= Utf8;
+            start.StandardErrorEncoding ??= ChildEncoding.OfSystem;
         }
         Lifeline.Prepare(start);
         string command = Display(start);

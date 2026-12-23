@@ -631,20 +631,22 @@ public sealed partial class CodeEditor
     private int AboveKept(int line, int sub) => sub < 0 ? Math.Min(-sub, Rows.AboveOf(line)) : 0;
 
     /// <summary>Changes what the rows are made of, keeping the offset at the view's top on the row at the top, or the row
-    /// above its line it was; a view at the text's top stays there, so rows coming above the first line show.</summary>
-    private void KeepTopLine(Action change)
+    /// above its line it was; a view at the text's top stays there, so rows coming above the first line show. Rows that
+    /// only move (<paramref name="onlyMoved"/>) are drawn again only where their own drawing changed.</summary>
+    private void KeepTopLine(Action change, bool onlyMoved = false)
     {
+        Action redraw = onlyMoved ? RedrawChanged : Redraw;
         if (Bounds.Height <= 0 || rowMap is not { } before || !ReferenceEquals(before.Folds.Text, document.Snapshot))
         {
             change();
-            Redraw();
+            redraw();
             return;
         }
         if (scroll.Y <= 0)
         {
             change();
             UpdateScrollBars();
-            Redraw();
+            redraw();
             // The rows below moved though the view did not: a host placing things by them hears of it as when scrolled.
             TellRowsMoved();
             return;
@@ -658,13 +660,14 @@ public sealed partial class CodeEditor
         int row = RowOfOffset(text, anchor, beforeWrap: false).Row - (line < text.LineCount ? AboveKept(line, sub) : 0);
         scroll = new Vector(scroll.X, Math.Clamp((row * metrics.LineHeight) + Math.Min(within, metrics.LineHeight - 1), 0, MaxScrollY));
         UpdateScrollBars();
-        Redraw();
+        redraw();
         TellRowsMoved();
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
+        bool seen = SawCaret(e.PreviousSize.Height);
         if (softWrap && wraps is { } map && map.Width != WrapWidth)
         {
             // The text wraps at the new width, on screen at once; the line at the top stays at the top.
@@ -674,7 +677,45 @@ public sealed partial class CodeEditor
         rowsStale = true;
         // The bars measured at arrange took the size before it: Bounds is set only once arranged.
         UpdateScrollBars();
+        HoldCaret(seen);
         PrepareFrame();
+    }
+
+    /// <summary>The caret's line kept in sight where it was <paramref name="seen"/> before the rows or the view's room changed
+    /// (<see cref="SawCaret"/>): the lines above it wrapped at the width as they come on screen, whose rows may push it past
+    /// the view's foot again, until it stands there.</summary>
+    private void HoldCaret(bool seen)
+    {
+        for (int screens = 0; seen && Bounds.Height > 0 && screens < MostHeld; screens++)
+        {
+            WrapOnScreen();
+            int caret = selections.Primary.Caret;
+            double top = RowOfOffset(document.Snapshot, caret, LeansBack(caret)).Row * metrics.LineHeight;
+            double at = HeldInSight.Follow(scroll.Y, top, metrics.LineHeight, Bounds.Height - horizontal.DesiredSize.Height);
+            if (at == scroll.Y)
+            {
+                return;
+            }
+            ScrollTo(new Vector(scroll.X, at));
+        }
+    }
+
+    /// <summary>The most screens of lines wrapped to hold the caret's line, which stood within one of the view's top.</summary>
+    private const int MostHeld = 8;
+
+    /// <summary>Whether the caret's row stood whole in a view so high, clear of the sideways bar over its foot, in the rows as
+    /// they were last made: those of the width before too, which asking for the rows now would wrap again.</summary>
+    private bool SawCaret(double height)
+    {
+        TextSnapshot text = document.Snapshot;
+        if (rowMap is not { } rows || !ReferenceEquals(rows.Folds.Text, text))
+        {
+            return false;
+        }
+        int caret = selections.Primary.Caret;
+        int line = text.GetLineFromOffset(caret);
+        int sub = rows.Folds.IsHidden(line) ? 0 : SubRowOf(rows.Wraps?[line], Math.Min(caret, text.GetLine(line).End) - text.GetLineStart(line), LeansBack(caret));
+        return HeldInSight.Sees(scroll.Y, (rows.RowOf(line) + sub) * metrics.LineHeight, metrics.LineHeight, height - horizontal.DesiredSize.Height);
     }
 
     /// <summary>Ahead of everyone who hears of an edit (<see cref="TextDocument.ChangedFirst"/>): the decorations' hints and

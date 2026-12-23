@@ -68,6 +68,10 @@ public sealed partial class CodeEditor
     /// <summary>Vim's mode now, or null with Vim mode off: for the status bar.</summary>
     public VimMode? VimModeShown => vim?.Mode;
 
+    /// <summary>Where visual mode's main cursor stands while it shows its selections, which end past it (a linewise one at
+    /// the next line's start): for the status bar's place; null outside visual mode.</summary>
+    public TextPosition? VimCursorPosition => vim?.VisualCursor(selections) is int cursor ? document.Snapshot.GetPosition(cursor) : null;
+
     /// <summary>The keys of a Vim command typed so far ("2d"), and the register q records into, empty with none or Vim
     /// mode off.</summary>
     public string VimPending => vim is null ? string.Empty : vim.Recording is { } register ? $"{vim.Pending} recording @{register}".TrimStart() : vim.Pending;
@@ -94,14 +98,15 @@ public sealed partial class CodeEditor
 
     /// <summary>A key through Vim mode before any keymap: true when Vim took it, with <paramref name="action"/> (one of
     /// <see cref="EditorActions"/>) for the host to run <paramref name="repeat"/> times as its keymap would, so undo stays
-    /// the window's. A modifier pressed alone, every key while an input method composes, and on the command line a key the
-    /// input method took or one that types (its text, a dead key's composed with the next, comes as text input) are left
-    /// to the keymap.</summary>
+    /// the window's. A modifier pressed alone, every key while an input method composes, and on the command line, in
+    /// replace mode and for a command waiting for its character a key the input method took or one that types (its text,
+    /// a dead key's composed with the next, comes as text input) are left to the keymap.</summary>
     public bool PressVim(KeyEventArgs e, out string? action, out int repeat)
     {
         action = null;
         repeat = 0;
-        if (vim is null || KeymapDispatcher.IsModifierOnly(e.Key) || Composition.Length > 0 || (vim.CommandLine is not null && (e.Key == Key.ImeProcessed || Types(e))))
+        if (vim is null || KeymapDispatcher.IsModifierOnly(e.Key) || Composition.Length > 0
+            || (vim is { CommandLine: not null } or { Mode: VimMode.Replace } or { AwaitsCharacter: true } && (e.Key == Key.ImeProcessed || Types(e))))
         {
             // A modifier pressed on its own comes before the key it changes, so it must not end a count or operator.
             return false;
@@ -201,6 +206,50 @@ public sealed partial class CodeEditor
         FollowInputMethod();
     }
 
+    /// <summary>Text replace mode types over: a key's, an input method's committed text, a dead key's character. A stretch
+    /// the input method chose before the caret (press and hold's letter) is taken back first, as Backspace takes it.</summary>
+    private void TypeOverInReplaceMode(string typed)
+    {
+        inputMethod?.Committed();
+        if (selections.Primary.Length > 0 && vim is { Mode: VimMode.Replace } held)
+        {
+            int chosen = document.Snapshot.GetText(selections.Primary.Start, selections.Primary.Length).EnumerateRunes().Count();
+            SetSelections(selections.With(s => Selection.At(s.End)), reveal: false);
+            for (int i = 0; i < chosen; i++)
+            {
+                FollowVim(held.Press(VimKeys.Backspace, document.Snapshot, selections, VimView), VimMode.Replace);
+            }
+        }
+        foreach (System.Text.Rune rune in typed.EnumerateRunes())
+        {
+            if (vim is not { Mode: VimMode.Replace } replacing)
+            {
+                break;
+            }
+            FollowVim(replacing.Press(rune.ToString(), document.Snapshot, selections, VimView), VimMode.Replace);
+        }
+        VimModeChanged?.Invoke(this, EventArgs.Empty);
+        FollowVimTimeout();
+    }
+
+    /// <summary>Text given to a command waiting for its character (r, f, m, a register's name): a key's, an input method's
+    /// committed text, a dead key's character, each character pressed while one is waited for.</summary>
+    private void TypeToVimCommand(string typed)
+    {
+        inputMethod?.Committed();
+        foreach (System.Text.Rune rune in typed.EnumerateRunes())
+        {
+            if (vim is not { AwaitsCharacter: true } waiting)
+            {
+                break;
+            }
+            VimMode was = waiting.Mode;
+            FollowVim(waiting.Press(rune.ToString(), document.Snapshot, selections, VimView), was);
+        }
+        VimModeChanged?.Invoke(this, EventArgs.Empty);
+        FollowVimTimeout();
+    }
+
     /// <summary>The host laid out the lines Vim's = asked for (<paramref name="request"/>) as the step of undo
     /// <paramref name="step"/>, whatever keys came while it worked.</summary>
     public void FollowVimLayout(VimRequest request, object? step) => vim?.LaidOut(request, step);
@@ -231,7 +280,17 @@ public sealed partial class CodeEditor
         {
             followingVim = false;
         }
+        if (vim?.AwaitsMotion == true != caretAwaitsMotion)
+        {
+            // An operator begun or ended changes the caret's shape alone, which the overlay draws, shown at once.
+            caretAwaitsMotion = !caretAwaitsMotion;
+            RestartBlink();
+            RedrawOverlay();
+        }
     }
+
+    /// <summary>Whether the caret was last asked drawn as an operator waiting for its motion.</summary>
+    private bool caretAwaitsMotion;
 
     private void FollowVimResult(VimResult result, VimMode was)
     {
@@ -240,7 +299,7 @@ public sealed partial class CodeEditor
             // Undo puts back carets at the visual stretches' starts, never the stretches themselves.
             Selections = selections.With(s => Selection.At(s.Start));
         }
-        bool entering = was is not (VimMode.Insert or VimMode.Replace) && vim?.Mode is VimMode.Insert or VimMode.Replace;
+        bool entering = was is not (VimMode.Insert or VimMode.Replace) && vim?.Mode is VimMode.Insert or VimMode.Replace && !result.ResumesInsert;
         if (entering)
         {
             FollowVimMode();
@@ -342,11 +401,11 @@ public sealed partial class CodeEditor
         VimSaid?.Invoke(this, new VimMessage(said, Error: false));
     }
 
-    /// <summary>An input method composes in insert mode and on the command line alone, never at normal mode's commands; a
-    /// composition the command line closed under is dropped.</summary>
+    /// <summary>An input method composes in insert and replace mode, on the command line and for a command waiting for its
+    /// character alone, never at normal mode's commands; a composition the command line closed under is dropped.</summary>
     private void FollowVimComposing()
     {
-        bool composes = vim is null or { Mode: VimMode.Insert } or { CommandLine: not null };
+        bool composes = vim is null or { Mode: VimMode.Insert or VimMode.Replace } or { CommandLine: not null } or { AwaitsCharacter: true };
         if (Avalonia.Input.InputMethod.GetIsInputMethodEnabled(this) != composes)
         {
             if (!composes)
@@ -494,6 +553,14 @@ public sealed partial class CodeEditor
         }
     }
 
+    /// <summary>Whether a press is Escape to Vim mode, which takes Ctrl+[ as Escape, as Vim and a terminal do; false with
+    /// Vim mode off.</summary>
+    public bool IsVimEscape(KeyEventArgs e) => vim is not null && (IsEscape(e) || IsCtrlBracket(e));
+
+    private static bool IsEscape(KeyEventArgs e) => e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None;
+
+    private static bool IsCtrlBracket(KeyEventArgs e) => e.Key == Key.OemOpenBrackets && e.KeyModifiers == KeyModifiers.Control;
+
     /// <summary>Whether a press types a character: one of its own with no modifier but Shift, AltGr's on Windows, Option's
     /// on macOS.</summary>
     private static bool Types(KeyEventArgs e) =>
@@ -515,8 +582,8 @@ public sealed partial class CodeEditor
     ];
 
     /// <summary>A key press in Vim's notation: a character typed with no modifier but Shift (or the AltGr a layout types
-    /// it with), Escape, Backspace, Enter, Tab, Ctrl and a letter, one of <see cref="NamedKeys"/>; anything else a name Vim
-    /// mode leaves to the keymap.</summary>
+    /// it with), Escape (Ctrl+[ too), Backspace, Enter, Tab, Ctrl and a letter, one of <see cref="NamedKeys"/>; anything
+    /// else a name Vim mode leaves to the keymap.</summary>
     private static string VimKey(KeyEventArgs e)
     {
         KeyModifiers held = e.KeyModifiers & ~KeyModifiers.Shift;
@@ -526,7 +593,7 @@ public sealed partial class CodeEditor
         }
         return held switch
         {
-            KeyModifiers.None when e.Key == Key.Escape => VimKeys.Escape,
+            _ when IsEscape(e) || IsCtrlBracket(e) => VimKeys.Escape,
             // Named so normal mode takes them: on to the keymap they would type a line break or a tab.
             KeyModifiers.None when e.Key == Key.Back => VimKeys.Backspace,
             KeyModifiers.None when e.Key == Key.Enter => VimKeys.Enter,
@@ -557,6 +624,7 @@ public sealed partial class CodeEditor
         document.BreakUndoGroup();
         FollowVimComposing();
         VimModeChanged?.Invoke(this, EventArgs.Empty);
+        RestartBlink();
         RedrawOverlay();
     }
 
@@ -583,9 +651,9 @@ public sealed partial class CodeEditor
     /// <summary>Where visual mode's block carets stand: its cursors, while the selections shown are its own.</summary>
     private IReadOnlyList<int> VisualCursors => vim is { } v && Vim.IsVisual(v.Mode) ? v.VisualCursors(selections) : [];
 
-    /// <summary>Normal mode's block over the character at the caret, as wide as it is drawn (a tab's stretch, a wide
-    /// character's two cells), one cell at a line's end.</summary>
-    private void DrawBlockCaret(DrawingContext context, TextSnapshot text, int caret, int row, double x, double y, double left)
+    /// <summary>A caret over the character at it, as wide as the character is drawn (a tab's stretch, a wide character's two
+    /// cells), one cell at a line's end: normal mode's block, or a line under it as broad as the bar caret.</summary>
+    private void DrawCellCaret(DrawingContext context, TextSnapshot text, int caret, int row, double x, double y, double left, CaretShape shape)
     {
         double width = metrics.CharWidth;
         int next = TextNavigation.NextGrapheme(text, caret);
@@ -606,6 +674,12 @@ public sealed partial class CodeEditor
             }
         }
         Rect block = new(Math.Round(left + x), y, Math.Max(1, Math.Round(left + x + width) - Math.Round(left + x)), metrics.LineHeight);
+        if (shape == CaretShape.Underline)
+        {
+            double thickness = Math.Min(CaretWidth, block.Height);
+            context.FillRectangle(palette.Caret, new Rect(block.X, block.Bottom - thickness, block.Width, thickness));
+            return;
+        }
         context.FillRectangle(palette.BlockCaret, block);
         context.DrawRectangle(null, palette.PenOf(palette.Caret, 1), block.Deflate(0.5));
     }
@@ -668,6 +742,19 @@ public sealed partial class CodeEditor
         {
             VimHostChange[] taken = [.. hostChanges];
             hostChanges.Clear();
+            return taken;
+        }
+
+        /// <summary>The edits the editor's Backspace made in insert mode, for Vim mode to take (<see cref="TakeBackspaced"/>).</summary>
+        private readonly List<TextEdit> backspaced = [];
+
+        /// <summary>The editor's own Backspace made <paramref name="edits"/> in insert mode, which Vim mode takes at its next key.</summary>
+        public void Backspaced(IReadOnlyList<TextEdit> edits) => backspaced.AddRange(edits);
+
+        public IReadOnlyList<TextEdit> TakeBackspaced()
+        {
+            TextEdit[] taken = [.. backspaced];
+            backspaced.Clear();
             return taken;
         }
 
@@ -745,6 +832,10 @@ public sealed partial class CodeEditor
                 editor.SetFolded(i => folded[i]);
             }
         }
+
+        public int RowsShown(TextSnapshot text) => Math.Max(1, (int)Math.Floor(editor.Bounds.Height / editor.metrics.LineHeight));
+
+        public void Scroll(int rows) => editor.ScrollTo(editor.scroll + new Vector(0, rows * editor.metrics.LineHeight));
 
         public int LineShown(TextSnapshot text, VimScreenLine at, int count)
         {

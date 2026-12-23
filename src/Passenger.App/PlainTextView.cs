@@ -30,7 +30,7 @@ public sealed class PlainTextView : UserControl
             IsReadOnly = true,
             ReadOnlyWhy = Refusals.OnlyToRead(KeyWords.Of(Avalonia.Input.Key.Escape)),
             LineCommentPrefix = null,
-            ShowLineNumbers = false,
+            LineNumbers = LineNumbering.Off,
             ShowErrorStripe = false,
             SoftWrap = true,
             FontSize = TypeRamp.Code,

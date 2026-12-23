@@ -50,7 +50,137 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         Flow.StepApart<ProjectWindowsTests>("quitting closes every window and a start reopens each on the persons one layout with both windows changes but not one closed alone", t => t.Quitting_closes_every_window_and_a_start_reopens_each_on_the_persons_one_layout_with_both_windows_changes_but_not_one_closed_alone());
         Flow.StepApart<ProjectWindowsTests>("a solution the system hands Passenger opens from a second window in front whose solution was closed", t => t.A_solution_the_system_hands_Passenger_opens_from_a_second_window_in_front_whose_solution_was_closed());
         Flow.StepApart<ProjectWindowsTests>("a quit that asks about a read only files changes carries on once answered and a start reopens every window", t => t.A_quit_that_asks_about_a_read_only_files_changes_carries_on_once_answered_and_a_start_reopens_every_window());
+        Flow.StepApart<ProjectWindowsTests>("the system ending Passenger closes every window asking nothing and keeps what was typed the layout and each solution", t => t.The_system_ending_Passenger_closes_every_window_asking_nothing_and_keeps_what_was_typed_the_layout_and_each_solution());
         Flow.StepApart<ProjectWindowsTests>("a setting changed in one window shows in the other and both changes are kept in settings json", t => t.A_setting_changed_in_one_window_shows_in_the_other_and_both_changes_are_kept_in_settings_json());
+    }
+
+    /// <summary>A folder or file opened below the solution that names its project says so in a banner naming the solution,
+    /// as what the window counts, finds and builds is the folder's alone, its Open Solution opening the solution here with
+    /// the files open kept in their tabs; a folder holding its solution, or one no solution above names, says nothing (#3400).
+    /// As one flow, each step in an instance of its own.</summary>
+    [AvaloniaFact]
+    public void A_folder_or_file_opened_below_its_solution_says_so_offering_to_open_the_solution()
+    {
+        Flow.StepApart<ProjectWindowsTests>("a projects folder opened below its solution names the solution in a banner whose Hide hides it",
+            t => t.A_projects_folder_opened_below_its_solution_names_the_solution_in_a_banner_whose_Hide_hides_it());
+        Flow.StepApart<ProjectWindowsTests>("a file the system hands Passenger from a folder inside a project below its solution names the solution",
+            t => t.A_file_the_system_hands_Passenger_from_a_folder_inside_a_project_below_its_solution_names_the_solution());
+        Flow.StepApart<ProjectWindowsTests>("the banners Open Solution opens the solution in the window keeping the files open in their tabs",
+            t => t.The_banners_Open_Solution_opens_the_solution_in_the_window_keeping_the_files_open_in_their_tabs());
+        Flow.StepApart<ProjectWindowsTests>("a folder holding its solution shows no banner however it was opened",
+            t => t.A_folder_holding_its_solution_shows_no_banner_however_it_was_opened());
+        Flow.StepApart<ProjectWindowsTests>("a folder whose project no solution above names shows no banner",
+            t => t.A_folder_whose_project_no_solution_above_names_shows_no_banner());
+    }
+
+    /// <summary>The shop the banner's steps open: a solution naming Lib, a library with a file in a folder of its own, and
+    /// beside them a project and a folder of notes the solution does not name. Its Service.cs.</summary>
+    private string Shop()
+    {
+        string lib = Path.Combine(alpha, "Lib");
+        TestFolders.Write(lib, "Lib.csproj", TestProjects.Library());
+        TestFolders.Write(lib, "Models/Order.cs", "namespace Lib.Models;\n\npublic sealed class Order\n{\n}\n");
+        TestFolders.Write(alpha, "Tools/Tools.csproj", TestProjects.Console());
+        TestFolders.Write(alpha, "Notes/Plan.md", "# Plan\n");
+        TestFolders.Write(alpha, "Shop.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        return TestFolders.Write(lib, "Service.cs", "namespace Lib;\n\npublic static class Service\n{\n}\n");
+    }
+
+    /// <summary>The banner naming the shop's solution, as the person reads it.</summary>
+    private static string NamesShop => WindowWords.PartOfSolutionAbove("Shop.slnx").Shown;
+
+    private void A_projects_folder_opened_below_its_solution_names_the_solution_in_a_banner_whose_Hide_hides_it()
+    {
+        Shop();
+        MainWindow window = Started(LaunchOptions.Empty with { Folder = Path.Combine(alpha, "Lib") }, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.SolutionAboveSaid == NamesShop, () => $"the banner naming Shop.slnx above the project's folder, not '{window.SolutionAboveSaid}'");
+            Ui.ClickButton(window, WindowWords.HideBanner.Shown);
+            Ui.Settle();
+            Assert.True(window.SolutionAboveSaid is null, $"The banner's Hide left it saying '{window.SolutionAboveSaid}'");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void A_file_the_system_hands_Passenger_from_a_folder_inside_a_project_below_its_solution_names_the_solution()
+    {
+        Shop();
+        string order = PathNames.Canonical(Path.Combine(alpha, "Lib", "Models", "Order.cs"));
+        MainWindow window = Started(LaunchOptions.Empty with { Folder = Path.GetDirectoryName(order), Files = [order] }, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.SolutionAboveSaid == NamesShop && window.EditorArea.ActiveFile is { } shown && PathNames.Same(shown.Path, order),
+                () => $"Order.cs open with the banner naming Shop.slnx, not '{window.SolutionAboveSaid}' over {window.EditorArea.ActiveFile?.Path}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void The_banners_Open_Solution_opens_the_solution_in_the_window_keeping_the_files_open_in_their_tabs()
+    {
+        string service = PathNames.Canonical(Shop());
+        string order = PathNames.Canonical(Path.Combine(alpha, "Lib", "Models", "Order.cs"));
+        MainWindow window = Started(LaunchOptions.Empty with { Folder = Path.Combine(alpha, "Lib") }, languageServer: false);
+        try
+        {
+            window.OpenFile(order);
+            window.OpenFile(service);
+            Ui.WaitFor(() => window.SolutionAboveSaid == NamesShop, () => $"the banner naming Shop.slnx, not '{window.SolutionAboveSaid}'");
+            Ui.ClickButton(window, WindowWords.OpenSolutionAbove.Shown);
+            string[] Open() => [.. window.EditorArea.Documents.Where(d => !d.OfNoFile).Select(d => Path.GetFileName(d.Path)).Order(StringComparer.Ordinal)];
+            Ui.WaitFor(() => window.WorkspaceModel?.OpenedAs is { } opened && Path.GetFileName(opened) == "Shop.slnx"
+                && window.EditorArea.ActiveFile is { } shown && PathNames.Same(shown.Path, service) && Open().SequenceEqual(["Order.cs", "Service.cs"]),
+                () => $"Shop.slnx open in the window with Order.cs and Service.cs in tabs, Service.cs in front, not {window.WorkspaceModel?.OpenedAs} with [{string.Join(", ", Open())}], "
+                    + $"{window.EditorArea.ActiveFile?.Path} in front");
+            Ui.Settle();
+            Assert.True(window.SolutionAboveSaid is null, $"The banner still says '{window.SolutionAboveSaid}' with its solution open");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void A_folder_holding_its_solution_shows_no_banner_however_it_was_opened()
+    {
+        Shop();
+        foreach (string opened in (string[])[alpha, Path.Combine(alpha, "Shop.slnx")])
+        {
+            MainWindow window = Started(LaunchOptions.Empty with { Folder = alpha, Workspace = File.Exists(opened) ? PathNames.Canonical(opened) : null }, languageServer: false);
+            try
+            {
+                Ui.Settle();
+                Assert.True(window.SolutionAboveSaid is null, $"The shop's folder opened by {Path.GetFileName(opened)} shows the banner '{window.SolutionAboveSaid}'");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    private void A_folder_whose_project_no_solution_above_names_shows_no_banner()
+    {
+        Shop();
+        foreach (string folder in (string[])[Path.Combine(alpha, "Tools"), Path.Combine(alpha, "Notes")])
+        {
+            MainWindow window = Started(LaunchOptions.Empty with { Folder = folder }, languageServer: false);
+            try
+            {
+                Ui.Settle();
+                Assert.True(window.SolutionAboveSaid is null, $"{Path.GetFileName(folder)}, which Shop.slnx above does not name, shows the banner '{window.SolutionAboveSaid}'");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
     }
 
     private void Two_solutions_open_in_windows_of_their_own_each_with_its_explorer_language_server_colours_diagnostics_build_and_run()
@@ -100,10 +230,13 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
     }
 
     /// <summary>A second window closed with a file open and tool windows shown (the Terminal's shell, Git, Problems, Local
-    /// History, Find): the window and its session go, held by nothing the first window or the process keeps.</summary>
+    /// History, Find): the window and its session go, held by nothing the first window or the process keeps, and a key in
+    /// the first window costs what it did before however many such windows came and went (#3134).</summary>
     private void A_window_closed_is_let_go_with_its_session()
     {
         File.WriteAllText(Path.Combine(beta, "One.cs"), "class One { }\n");
+        string notes = Path.Combine(alpha, "Notes.txt");
+        File.WriteAllText(notes, string.Concat(Enumerable.Range(0, 200).Select(i => $"The {i}th note of the window that stays open\n")));
         MainWindow first = Started(LaunchOptions.Empty with { Folder = alpha }, languageServer: false);
         try
         {
@@ -111,11 +244,49 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
             Ui.Collected(window, "the closed window to be let go: held by the process or the window still open, each window closed "
                 + "would keep its editors, tool windows and their output for good");
             Ui.Collected(session, "the closed window's session to be let go: its workspace, Git, index and services kept for good");
+            long before = KeyBytes(first, notes);
+            const int Windows = 6;
+            for (int i = 0; i < Windows; i++)
+            {
+                OpenedAndClosed(first, beta);
+            }
+            long after = KeyBytes(first, notes);
+            TestContext.Current.TestOutputHelper?.WriteLine($"A key in the window still open allocated {before:N0} bytes on its thread, and {after:N0} once {Windows} more windows had come and gone");
+            Assert.True(after <= before + 768, $"A key in the window still open allocated {after:N0} bytes on its thread once {Windows} more windows "
+                + $"had come and gone, where it allocated {before:N0} before them: each window closed leaves something every key walks");
         }
         finally
         {
             first.Close();
         }
+    }
+
+    /// <summary>The least a key in the middle of a plain text file allocates on the window's thread with its frame, of twelve,
+    /// each key taken out again unmeasured, so the line every measure types in stays as long.</summary>
+    private static long KeyBytes(MainWindow window, string file)
+    {
+        window.OpenFile(file);
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string text = editor.Document.Snapshot.ToString();
+        editor.Selections = SelectionSet.Single(text.Length / 2);
+        editor.Focus();
+        Ui.Settle();
+        GC.Collect(1, GCCollectionMode.Forced, blocking: true);
+        long least = long.MaxValue;
+        for (int i = 0; i < 12; i++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            window.KeyTextInput("x");
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+            Ui.Settle();
+            Ui.Press(window, "BACK_SPACE");
+        }
+        Assert.Equal(text, editor.Document.Snapshot.ToString());
+        return least;
     }
 
     /// <summary>A second window on a folder with a file open and tool windows shown, then closed: held only weakly here.</summary>
@@ -559,6 +730,54 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         }
     }
 
+    /// <summary>The system asks Passenger to end (<see cref="SystemEnd"/>) with a dialog open, each close asked about by its
+    /// setting and changes in a read-only file no save takes: every window closes and none asks, what was typed the moment
+    /// before is on disk, and a start reopens each solution on the layout just changed.</summary>
+    private void The_system_ending_Passenger_closes_every_window_asking_nothing_and_keeps_what_was_typed_the_layout_and_each_solution()
+    {
+        string plan = TestFolders.Write(alpha, "Plan.txt", "plan\n");
+        string locked = TestFolders.Write(beta, "Locked.txt", "locked\n");
+        File.SetAttributes(locked, FileAttributes.ReadOnly);
+        try
+        {
+            MainWindow first = Started(LaunchOptions.Empty with { Folder = alpha }, languageServer: false);
+            MainWindow second = InNewWindow(first, beta);
+            first.ApplySettings(first.Settings with { ConfirmBeforeClosing = ConfirmClosing.EveryWindow });
+            Type(first, plan);
+            Type(second, locked);
+            bool built = second.DockHost.IsShown(ToolWindowIds.Build);
+            second.DockHost.Toggle(ToolWindowIds.Build);
+            SettingsDialog open = first.ShowSettings();
+            Ui.Draw();
+
+            Ui.EndedBySystem();
+            Assert.True(PassengerApp.Windows.Count == 0 && !first.IsVisible && !second.IsVisible && !open.IsVisible,
+                $"The system asked Passenger to end, and {PassengerApp.Windows.Count} windows stayed open: [{string.Join("; ", first.OwnedWindows.Concat(second.OwnedWindows).Select(w => w.Title))}]");
+            Assert.True(File.ReadAllText(plan) == "typed plan\n", $"What was typed the moment before the system ended Passenger is lost: Plan.txt holds \"{File.ReadAllText(plan)}\"");
+            Assert.Equal("locked\n", File.ReadAllText(locked));
+
+            MainWindow again = Started(LaunchOptions.Empty, languageServer: false);
+            MainWindow beside = Assert.Single(PassengerApp.Windows, w => w != again);
+            Assert.True((again.Folder, beside.Folder) == (PathNames.Canonical(alpha), PathNames.Canonical(beta)) && again.DockHost.IsShown(ToolWindowIds.Build) != built,
+                $"A start after the system's end opened {again.Folder} and {beside.Folder}, the Build window {(again.DockHost.IsShown(ToolWindowIds.Build) ? "shown" : "hidden")} as before it was {(built ? "hidden" : "shown")}");
+            again.ApplySettings(again.Settings with { ConfirmBeforeClosing = ConfirmClosing.Never });
+            PassengerApp.Quit();
+        }
+        finally
+        {
+            File.SetAttributes(locked, FileAttributes.Normal);
+        }
+
+        static void Type(MainWindow window, string file)
+        {
+            window.OpenFile(file);
+            Ui.Settle();
+            window.EditorArea.CodeEditor.Focus();
+            window.KeyTextInput("typed ");
+            Assert.True(window.EditorArea.Active is { IsModified: true }, $"What was typed in {file} was saved at once, so nothing here could be lost");
+        }
+    }
+
     private void A_setting_changed_in_one_window_shows_in_the_other_and_both_changes_are_kept_in_settings_json()
     {
         using IDisposable theme = TestsTheme();
@@ -614,7 +833,7 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
 
 /// <summary>Another folder opened in a window over one that runs and debugs its program: both programs end, the Run, Debug
 /// and Problems windows are emptied, and Run is the second folder's. Debugs through the window, so the class runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ProjectWindowDebuggingTests : ProjectWindowsFolders
 {
     /// <summary>Opening another folder in a window ends what the first ran and Run runs the second's own, and a window

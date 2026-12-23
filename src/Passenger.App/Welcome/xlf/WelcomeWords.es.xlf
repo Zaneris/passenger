@@ -104,6 +104,26 @@ Aquí se muestran las soluciones, los proyectos y las carpetas que abra</target>
         <target state="translated" state-qualifier="leveraged-mt">No encontrado</target>
         <note>A recent solution's mark where its file or folder is gone.</note>
       </trans-unit>
+      <trans-unit id="RemoveMissing">
+        <source>Remove Missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quitar los no encontrados</target>
+        <note>A link beside the Welcome page's Recent solutions heading, there while any of them is marked Missing: takes all of those marked off the list.</note>
+      </trans-unit>
+      <trans-unit id="OtherWorktrees">
+        <source>Other worktrees of {repository}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Otros worktrees de {repository}</target>
+        <note>The Welcome page's heading over a Git repository's worktrees to open, where the worktree the window showed was removed from disk; {repository} is the repository's folder name.</note>
+      </trans-unit>
+      <trans-unit id="MainWorktree">
+        <source>Main worktree</source>
+        <target state="translated" state-qualifier="leveraged-mt">Worktree principal</target>
+        <note>At the end of a worktree's row on the Welcome page: the repository's main one, which holds the repository itself.</note>
+      </trans-unit>
+      <trans-unit id="Worktree">
+        <source>Worktree</source>
+        <target state="translated" state-qualifier="leveraged-mt">Worktree</target>
+        <note>At the end of a worktree's row on the Welcome page: one linked to the repository, in a folder of its own.</note>
+      </trans-unit>
       <trans-unit id="SolutionFilter">
         <source>Solution Filter</source>
         <target state="translated" state-qualifier="leveraged-mt">Filtro de solución</target>

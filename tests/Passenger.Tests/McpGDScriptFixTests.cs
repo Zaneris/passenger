@@ -10,8 +10,8 @@ namespace Passenger.Tests;
 
 /// <summary>An agent's code_actions in a GDScript lists the fixes Show Fixes and Refactorings offers there, in its order and words,
 /// and apply_code_action makes one as the window does, saved, the person's one Undo taking it back. Godot's server for the
-/// script starts where a Godot is found (its user folders the test's), so run alone; the fixes need none.</summary>
-[Collection(Alone.Name)]
+/// script starts where a Godot is found (its user folders the test's), so run in ProcessAlone; the fixes need none.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class McpGDScriptFixTests : McpRig
 {
     private const string Script = "extends Node\n\n\nfunc _ready() -> void:\n\tvar unused := 1\n";
@@ -45,7 +45,7 @@ public sealed class McpGDScriptFixTests : McpRig
             Assert.Equal(offered, listed);
 
             Task<JsonElement> prefixing = Waiting.Apart(() => Call(client, McpTools.ApplyCodeAction, new(place) { ["title"] = "Prefix 'unused' with an underscore" }));
-            Press(Question(window, "the question for the agent's first fix"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's first fix"), McpWords.AllowUntilClose.English);
             Assert.Equal("Applied 'Prefix 'unused' with an underscore' to main.gd", Await(prefixing, "the underscore's fix").GetString());
             Assert.Equal(Script.Replace("var unused", "var _unused", StringComparison.Ordinal), File.ReadAllText(script));
             Undo(window, document);

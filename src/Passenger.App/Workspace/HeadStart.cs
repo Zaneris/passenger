@@ -115,9 +115,14 @@ public sealed class HeadStart
         }
     }
 
-    /// <summary>The folder's project host; null when it will not start, which the session says as it asks for it.</summary>
+    /// <summary>The folder's project host; null for a folder with no solution or project, or when it will not start.</summary>
     private async Task<ProjectHost?> HostAsync()
     {
+        WorkspaceModel read = await Read;
+        if (read.Solution is null && Projects(read).Count == 0)
+        {
+            return null;
+        }
         try
         {
             return await ProjectHosts.ForAsync(Folder);
@@ -141,7 +146,7 @@ public sealed class HeadStart
         {
             return read;
         }
-        Dictionary<string, EvaluatedProject> evaluated = (await Evaluations).Projects;
+        IReadOnlyDictionary<string, EvaluatedProject> evaluated = (await Evaluations).Projects;
         return read.WithProjects(p => evaluated.TryGetValue(p.Path, out EvaluatedProject? project) ? ProjectModel.From(p.Path, project) : p);
     }
 
@@ -197,7 +202,7 @@ public sealed class HeadStart
         try
         {
             WorkspaceModel read = await AsEvaluatedAsync();
-            if (await hosting is not { } host || Projects(read) is not { Count: > 0 } projects)
+            if (Projects(read) is not { Count: > 0 } projects || await hosting is not { } host)
             {
                 return new ProjectModelCache();
             }
@@ -232,7 +237,7 @@ public sealed class HeadStart
         try
         {
             WorkspaceModel read = await AsBuiltAsync();
-            if (await hosting is not { } host || Loaded(read) is not { Count: > 0 } projects)
+            if (Loaded(read) is not { Count: > 0 } projects || await hosting is not { } host)
             {
                 return new ProjectBuildCache();
             }
@@ -267,7 +272,7 @@ public sealed class HeadStart
     /// that still stands taken as it is, the rest made by the host (<paramref name="make"/>: given those to make and where
     /// each one made lands, it answers how many it made and in how many seconds), and the log told which, in the kind's
     /// words (<paramref name="verb"/>, with <paramref name="after"/> following the folder).</summary>
-    private async Task<Dictionary<string, T>> TakenOrMadeAsync<T>(ProjectHost host, List<string> projects, Dictionary<string, T>? before, Func<string, T, bool> stands,
+    private async Task<Dictionary<string, T>> TakenOrMadeAsync<T>(ProjectHost host, List<string> projects, IReadOnlyDictionary<string, T>? before, Func<string, T, bool> stands,
         string verb, string after, Func<List<string>, Action<string, T>, Task<(int Made, double Seconds)>> make)
     {
         Dictionary<string, T> all = new(StringComparer.Ordinal);

@@ -151,7 +151,8 @@ public static class UnityScripts
                 return DefinitionNamespace(definition);
             }
         }
-        return FileText.Load(Path.Combine(project, EditorSettings)) is { } settings ? SettingsNamespace(settings.Text) : string.Empty;
+        string settings = Path.Combine(project, EditorSettings);
+        return File.Exists(settings) && FileText.Load(settings) is { } read ? SettingsNamespace(read.Text) : string.Empty;
     }
 
     /// <summary>The root namespace an Editor settings asset's text names; empty for none.</summary>

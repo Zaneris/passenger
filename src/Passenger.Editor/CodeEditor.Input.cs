@@ -12,9 +12,6 @@ namespace Passenger.Editor;
 
 public sealed partial class CodeEditor
 {
-    /// <summary>Wheel and trackpad travel per unit of delta.</summary>
-    private const double WheelStep = 50;
-
     /// <summary>How long the pointer rests before a hover card is asked for.</summary>
     private static readonly TimeSpan HoverDelay = TimeSpan.FromMilliseconds(500);
 
@@ -99,6 +96,16 @@ public sealed partial class CodeEditor
             }
             return;
         }
+        if (vim is { AwaitsCharacter: true })
+        {
+            // A command waiting for its character takes it as the command line takes what is typed.
+            e.Handled = true;
+            if (Printable(e.Text) is { Length: > 0 } given)
+            {
+                TypeToVimCommand(given);
+            }
+            return;
+        }
         if (IsReadOnly)
         {
             // Outside Vim's insert mode the text is a command's, taken at the key press.
@@ -106,6 +113,16 @@ public sealed partial class CodeEditor
             {
                 RefuseTyping();
                 e.Handled = true;
+            }
+            return;
+        }
+        if (vim is { Mode: Editor.VimMode.Replace })
+        {
+            // Replace mode types over with what is typed, as the command line takes it.
+            e.Handled = true;
+            if (Printable(e.Text) is { Length: > 0 } over)
+            {
+                TypeOverInReplaceMode(over);
             }
             return;
         }
@@ -204,7 +221,7 @@ public sealed partial class CodeEditor
             e.Handled = true;
             return;
         }
-        if (point.Properties.IsRightButtonPressed && point.Position.X < GutterWidth && GutterClicked is not null && ShowLineNumbers)
+        if (point.Properties.IsRightButtonPressed && point.Position.X < GutterWidth && GutterClicked is not null && ShowsNumbers)
         {
             int line = LineAtY(point.Position.Y);
             if (line < document.Snapshot.LineCount)
@@ -265,6 +282,11 @@ public sealed partial class CodeEditor
             e.Handled = true;
             return;
         }
+        if (left && point.Position.X >= GutterWidth && ClickSwatch(point.Position))
+        {
+            e.Handled = true;
+            return;
+        }
         if (left)
         {
             PressLink(point.Position, e.KeyModifiers, e.ClickCount);
@@ -277,7 +299,7 @@ public sealed partial class CodeEditor
         KeyModifiers mods = e.KeyModifiers;
 
         int pressed = LineAtY(point.Position.Y);
-        if (point.Position.X < GutterWidth && ShowLineNumbers && pressed < text.LineCount)
+        if (point.Position.X < GutterWidth && ShowsNumbers && pressed < text.LineCount)
         {
             drag = default;
             if (PressColumns(new GutterClick(pressed, mods, point.Position, Context: false), e.Pointer))
@@ -286,7 +308,7 @@ public sealed partial class CodeEditor
                 return;
             }
         }
-        if (point.Position.X < GutterWidth && GutterClicked is not null && ShowLineNumbers)
+        if (point.Position.X < GutterWidth && GutterClicked is not null && ShowsNumbers)
         {
             if (pressed < text.LineCount)
             {
@@ -376,6 +398,7 @@ public sealed partial class CodeEditor
         Cursor = position.X < GutterWidth || drag.Mode == DragMode.Gutter ? Cursor.Default : IbeamCursor;
         FollowLinks(position, drag.Mode != DragMode.None && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed);
         FollowAbove(position);
+        FollowSwatch(position);
         pointer = position;
         RefreshNumberHover();
         FollowGesture(e.KeyModifiers);
@@ -483,34 +506,20 @@ public sealed partial class CodeEditor
     /// <summary>Whether Ctrl+wheel (Cmd+wheel on macOS) asks for a bigger or smaller font rather than scrolling.</summary>
     public bool ZoomsWithWheel { get; set; }
 
-    /// <summary>The wheel turned with Ctrl (Cmd on macOS) while <see cref="ZoomsWithWheel"/>: by how many points the host
-    /// makes the font bigger (or, below zero, smaller).</summary>
+    /// <summary>The wheel turned with Ctrl (Cmd on macOS), or a pinch, while <see cref="ZoomsWithWheel"/>
+    /// (<see cref="WheelZoom"/>): by how many points the host makes the font bigger (or, below zero, smaller).</summary>
     public event EventHandler<int>? ZoomRequested;
-
-    /// <summary>What a trackpad's small turns add up to, until they make a point of zoom.</summary>
-    private double wheelZoom;
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        if (ZoomsWithWheel && e.KeyModifiers.HasFlag(Keystroke.Command))
+        // A zooming turn, taken before it came here (WheelZoom.Over).
+        if (e.Handled)
         {
-            wheelZoom += e.Delta.Y;
-            int points = (int)Math.Truncate(wheelZoom);
-            if (points != 0)
-            {
-                wheelZoom -= points;
-                ZoomRequested?.Invoke(this, points);
-            }
-            e.Handled = true;
             return;
         }
-        Vector delta = e.Delta;
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && delta.X == 0)
-        {
-            delta = new Vector(delta.Y, 0);
-        }
-        ScrollTo(scroll - delta * WheelStep);
+        Vector rows = WheelSteps.Rows(e, new Size(metrics.CharWidth, metrics.LineHeight), Viewport.Height / metrics.LineHeight);
+        ScrollTo(scroll - new Vector(rows.X * metrics.CharWidth, rows.Y * metrics.LineHeight));
         e.Handled = true;
     }
 
@@ -534,7 +543,7 @@ public sealed partial class CodeEditor
         if (hoverAt.X < GutterWidth)
         {
             int rested = LineAtY(hoverAt.Y);
-            if (!standing.IsPointerOver && ShowLineNumbers && rested < document.Snapshot.LineCount && GutterHovered is not null)
+            if (!standing.IsPointerOver && ShowsNumbers && rested < document.Snapshot.LineCount && GutterHovered is not null)
             {
                 hovering = true;
                 GutterHovered(this, new GutterClick(rested, KeyModifiers.None, hoverAt, Context: false));

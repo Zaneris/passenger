@@ -81,9 +81,9 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
                 '#' => (ids, CompletionItemKind.Value),
                 _ => (elements, CompletionItemKind.Keyword),
             };
-            string detail = $"in {Path.GetFileName(markup)}";
+            Words said = AssistWords.InFileDetail(Words.Verbatim(Path.GetFileName(markup)));
             return names.Count == 0 ? null
-                : new CodeCompletion.OwnItems(start, [.. names.Select(n => new CompletionItem { Label = n, Kind = kind, Detail = detail, SortText = "!" + n })], null);
+                : new CodeCompletion.OwnItems(start, [.. names.Select(n => new CompletionItem { Label = n, Kind = kind, Said = said, SortText = "!" + n })], null);
         }, cancel);
     }
 
@@ -215,30 +215,21 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
             IdeErrors.Observe(completion.Start(null));
         }
         // A script's call shows its signature after its bracket or comma; any file's closing bracket or semicolon hides it.
-        if (web.Kind is WebServerKind.TypeScript or WebServerKind.Html or WebServerKind.GDScript or WebServerKind.FSharp || last is ')' or ';')
+        if (WebServers.Of(web.Kind).ShowsSignatures || last is ')' or ';')
         {
             parameters.AfterTyped(last);
         }
     }
 
-    /// <summary>A character of a web language's name beyond an identifier's: CSS's and HTML's '-' (background-color,
-    /// --accent, data-id), JavaScript's '$', a Dockerfile's flags' '-' (--from), YAML's keys' and names' '-' and '.'
-    /// (x-common, my-api), GDScript's by Godot's identifier rule (a mark carrying a name on), F#'s prime (x'), and in JSON
-    /// the quotes a property's name is written in.</summary>
-    public static bool IsWebWordChar(WebDocument web, char c) => web.Kind switch
-    {
-        WebServerKind.Css or WebServerKind.Html or WebServerKind.Dockerfile => c == '-',
-        WebServerKind.TypeScript => c == '$',
-        WebServerKind.Yaml => c is '-' or '.',
-        WebServerKind.GDScript => GDScriptTokenizer.MayContinueIdentifier(c),
-        WebServerKind.FSharp => c == '\'',
-        _ => c is '"' or '-' or '.' or '@' or '/',
-    };
+    /// <summary>A character of a web language's name beyond an identifier's, as its server's entry says
+    /// (<see cref="WebServer.WordChar"/>).</summary>
+    public static bool IsWebWordChar(WebDocument web, char c) => WebServers.Of(web.Kind).WordChar(c);
 
-    /// <summary>A character of a web language's name: a GDScript's by Godot's identifier rule alone, another's an
-    /// identifier's (<see cref="AssistContext.IsIdentifierChar"/>) or one of its own (<see cref="IsWebWordChar"/>).</summary>
+    /// <summary>A character of a web language's name: by its own rule where its entry has one (GDScript's, Godot's
+    /// identifier rule), else an identifier's (<see cref="AssistContext.IsIdentifierChar"/>) or one of its own
+    /// (<see cref="IsWebWordChar"/>).</summary>
     public static bool IsWebNameChar(WebDocument web, char c) =>
-        web.Kind == WebServerKind.GDScript ? GDScriptTokenizer.MayContinueIdentifier(c) : AssistContext.IsIdentifierChar(c) || IsWebWordChar(web, c);
+        WebServers.Of(web.Kind).NameChar is { } own ? own(c) : AssistContext.IsIdentifierChar(c) || IsWebWordChar(web, c);
 
     private int WebWordStart(WebDocument web, int caret) => WebWordStart(web, Editor.Document.Snapshot, caret);
 

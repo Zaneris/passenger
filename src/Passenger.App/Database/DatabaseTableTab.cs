@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Passenger.App.Containers;
 using Passenger.App.Tables;
@@ -16,6 +17,11 @@ namespace Passenger.App.Database;
 /// A row is found again by its primary key, so a table without one, or a connection marked read-only, takes no change.</summary>
 public sealed class DatabaseTableTab : IDatabaseTab
 {
+    private static readonly int[] PageSizes = [50, DatabaseClient.PageSize, 250, 500, 1000];
+
+    /// <summary>The page box's least width, the room of a page of three digits.</summary>
+    private const double LeastPageBox = 50;
+
     private readonly DatabaseController owner;
     private readonly ActionWork work;
     private readonly DatabaseSource connection;
@@ -28,6 +34,8 @@ public sealed class DatabaseTableTab : IDatabaseTab
     private CancellationTokenSource? operation;
     private DatabaseSchema? schema;
     private DatabaseRows? rows;
+    private int pageSize = DatabaseClient.PageSize;
+    private long? total;
     private PendingTable? shown;
     private DatabaseFilter? filter;
     private PendingEdits edits = PendingEdits.None;
@@ -70,7 +78,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     public Guid Connection => connection.Id;
     public DatabaseTable Table { get; }
     public string Database { get; }
-    public string Title => Containers.ContainerSecrets.InSaid($"{Table.Name} · {Now.Name}");
+    public Words Title => Words.Verbatim(Containers.ContainerSecrets.InSaid($"{Table.Name} · {Now.Name}"));
 
     public Words ShownAs => DatabaseWords.ShownAsTable;
 
@@ -88,10 +96,10 @@ public sealed class DatabaseTableTab : IDatabaseTab
     public PendingEdits Edits => edits;
 
     /// <summary>Whether it shows a collection's documents rather than a table's rows.</summary>
-    public bool HoldsDocuments => DatabaseKinds.HoldsDocuments(connection.Kind);
+    public bool HoldsDocuments => connection.Engine.HoldsDocuments;
 
     /// <summary>What a row is, as its bar and menus name it (<see cref="DatabaseNouns"/>).</summary>
-    public string Noun => connection.Kind == DatabaseKind.DynamoDb ? DatabaseNouns.Item : HoldsDocuments ? DatabaseNouns.Document : DatabaseNouns.Row;
+    public string Noun => connection.Engine.RowNoun;
 
     /// <summary>How many rows (a collection's documents) its changes change, delete and add, said in a line.</summary>
     public Words EditsSaid => edits.Pending(Noun);
@@ -103,10 +111,24 @@ public sealed class DatabaseTableTab : IDatabaseTab
     /// that it reads now.</summary>
     public Words Said => operation is null ? said : DatabaseWords.ReadingTable;
 
-    /// <summary>What its rows come to, said over them: the page shown, then its changes not yet written; null before a page is read.</summary>
-    public Words? Summary => rows is not { } page ? null
-        : (page.More ? (Func<double, double, Words>)DatabaseWords.RowsShownMore : DatabaseWords.RowsShown)(page.Offset + (page.RowCount > 0 ? 1 : 0), page.Offset + page.RowCount)
-            is var read && edits.IsEmpty ? read : DatabaseWords.StatusWithChanges(read, EditsSaid);
+    /// <summary>Pending changes over the grid. A store without a page selector shows its range here too.</summary>
+    public Words? Summary
+    {
+        get
+        {
+            if (rows is not { } page || SqlPages)
+            {
+                return edits.IsEmpty ? null : EditsSaid;
+            }
+            Words range = (page.More ? (Func<double, double, Words>)DatabaseWords.RowsShownMore : DatabaseWords.RowsShown)(
+                page.Offset + (page.RowCount > 0 ? 1 : 0), page.Offset + page.RowCount);
+            return edits.IsEmpty ? range : DatabaseWords.StatusWithChanges(range, EditsSaid);
+        }
+    }
+
+    private bool SqlPages => connection.Engine.SpeaksSql;
+    private long PageNumber => (rows?.Offset ?? 0) / pageSize + 1;
+    private long PageCount => total is > 0 ? (total.Value - 1) / pageSize + 1 : 0;
 
     /// <summary>The connection as it stands now, its mark too, opening the tab's database.</summary>
     private DatabaseSource Now => (owner.Find(connection.Id) ?? connection).In(Database);
@@ -117,7 +139,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
     /// <summary>Why the table takes no change: its connection marked read-only, or no primary key to find a row again by.</summary>
     public Words? WhyNotEdited => Now.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(Now.Name)
-        : !DatabaseKinds.EditsRows(Now.Kind) ? Refusals.NoRowEdits(DatabaseKinds.Title(Now.Kind))
+        : !Now.Engine.EditsRows ? Refusals.NoRowEdits(Now.Engine.Title)
         : schema is not null && !schema.Columns.Any(c => c.Primary) ? Refusals.NoPrimaryKey(Table.ToString()) : null;
 
     private Words? Busy => operation is not null || !Valid ? Refusals.DatabaseBusy : null;
@@ -150,7 +172,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
     /// <summary>Why another page may not be read now: a document database's changes not written, which stand by the page's
     /// own fields, as another page of its documents may hold others in another order.</summary>
-    private Words? WhyNotLeavePage => !edits.IsEmpty && DatabaseKinds.HoldsDocuments(Now.Kind) ? Refusals.DocumentChangesPending : null;
+    private Words? WhyNotLeavePage => !edits.IsEmpty && Now.Engine.HoldsDocuments ? Refusals.DocumentChangesPending : null;
 
     /// <summary>Why the rows may not be read again now (Read Again, a filter applied or cleared), each greying its action.</summary>
     public Words? WhyNotRead => Busy ?? WhyNotLeavePage;
@@ -159,26 +181,82 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
     public Words? WhyNotNext => WhyNotRead ?? (rows?.More == true ? null : Refusals.NoNextPage);
 
+    private Words? WhyNotSqlPage => !SqlPages ? Refusals.NotSql(connection.Engine.Title) : rows is null ? Refusals.DatabaseBusy : WhyNotRead;
+
+    public Words? WhyNotFirst => WhyNotSqlPage ?? WhyNotPrevious;
+
+    public Words? WhyNotCount => WhyNotSqlPage;
+
+    public Words? WhyNotLast => WhyNotSqlPage ?? (total is null ? Refusals.CountRowsFirst : PageNumber >= PageCount ? Refusals.NoNextPage : null);
+
     public Words? WhyNotStop => operation is null ? Refusals.DatabaseNotReading : null;
 
     public Words? WhyNotFilter => WhyNotRead ?? (filterSet is null ? Refusals.DatabaseBusy : null);
 
     /// <summary>The page shown read again, as filtered and sorted.</summary>
-    public void ReadAgain() => IdeErrors.Observe(LoadAsync(rows?.Offset ?? 0, filter));
+    public void ReadAgain() => IdeErrors.Observe(ReadAgainAsync());
 
-    public void PreviousPage() => IdeErrors.Observe(LoadAsync(Math.Max(0, (rows?.Offset ?? 0) - DatabaseClient.PageSize), filter));
+    public void FirstPage() => IdeErrors.Observe(LoadAsync(0, filter));
 
-    public void NextPage() => IdeErrors.Observe(LoadAsync((rows?.Offset ?? 0) + DatabaseClient.PageSize, filter));
+    public void PreviousPage() => IdeErrors.Observe(LoadAsync(Math.Max(0, (rows?.Offset ?? 0) - pageSize), filter));
+
+    public void NextPage() => IdeErrors.Observe(LoadAsync((rows?.Offset ?? 0) + pageSize, filter));
+
+    public void LastPage()
+    {
+        if (WhyNotLast is null)
+        {
+            IdeErrors.Observe(LoadAsync((PageCount - 1) * pageSize, filter));
+        }
+    }
+
+    /// <summary>Reads the page of that number, one past the last refused and the page shown kept.</summary>
+    private void GoToPage(long number)
+    {
+        if (number < 1 || number > long.MaxValue / pageSize || total is not null && number > PageCount)
+        {
+            Say(Refusals.InvalidTablePage);
+            return;
+        }
+        IdeErrors.Observe(LoadAsync((number - 1) * pageSize, filter));
+    }
+
+    public void CountRows()
+    {
+        if (WhyNotCount is not null || schema is not { } read || rows is not { } page)
+        {
+            return;
+        }
+        IdeErrors.Observe(RunAsync(AppActions.DatabaseTableCount, DatabaseWords.CountingRows(Table.ToString()), async cancel =>
+        {
+            DatabaseSource source = Now;
+            DatabaseFilter? applied = filter;
+            long count = await BackgroundWork.Run(() => DatabaseClient.CountAsync(source, read, applied, cancel), cancel);
+            cancel.ThrowIfCancellationRequested();
+            // A change on the server can put the displayed range past the end of the new count.
+            if (!Fits(page, count))
+            {
+                page = await FetchAsync(source, read, page.Offset, pageSize, applied, sort, refresh: true, cancel);
+                cancel.ThrowIfCancellationRequested();
+                Show(page);
+            }
+            total = Fits(page, count) ? count : null;
+            said = DatabaseWords.RowsCount(count);
+        }));
+    }
+
+    private static bool Fits(DatabaseRows page, long count) =>
+        page.More ? count > page.Offset + page.RowCount : count == page.Offset + page.RowCount;
 
     /// <summary>Stops the read or write under way.</summary>
     public void Stop() => operation?.Cancel();
 
-    /// <summary>The first page read again through the bar's filter.</summary>
+    /// <summary>The first page read again through the bar's filter, none where it asks for rows holding nothing.</summary>
     public void ApplyFilter()
     {
         if (filterSet?.Invoke() is { } set)
         {
-            IdeErrors.Observe(LoadAsync(0, set));
+            IdeErrors.Observe(LoadAsync(0, set is { Operator: DatabaseFilters.Contains, Value.Length: 0 } ? null : set));
         }
     }
 
@@ -190,31 +268,63 @@ public sealed class DatabaseTableTab : IDatabaseTab
     }
 
     /// <summary>Reads a page of the table, filtered and sorted as asked; refused where its changes may not leave the page shown.</summary>
-    public Task LoadAsync(int offset = 0, DatabaseFilter? next = null)
+    public Task LoadAsync(long offset = 0, DatabaseFilter? next = null) => LoadAsync(offset, next, pageSize);
+
+    private Task LoadAsync(long offset, DatabaseFilter? next, int size, bool refresh = false)
     {
         if (WhyNotLeavePage is { } why)
         {
             Say(why);
             return Task.CompletedTask;
         }
-        return Read(offset, next);
+        return Read(offset, next, size, refresh);
     }
 
-    private Task Read(int offset, DatabaseFilter? next) => RunAsync(AppActions.DatabaseOpenTable, DatabaseWords.ReadingTableNamed(Table.ToString()), async cancel =>
+    private Task Read(long offset, DatabaseFilter? next, int size, bool refresh) => RunAsync(AppActions.DatabaseOpenTable, DatabaseWords.ReadingTableNamed(Table.ToString()), async cancel =>
     {
         DatabaseSource source = Now;
         DatabaseSchema read = schema ?? await BackgroundWork.Run(() => DatabaseClient.SchemaAsync(source, Table, cancel), cancel);
         (string Column, bool Descending)? order = sort;
-        DatabaseRows page = await BackgroundWork.Run(() => DatabaseClient.PageAsync(source, read, offset, cancel, next, order), cancel);
+        DatabaseRows page = await FetchAsync(source, read, offset, size, next, order, refresh, cancel);
         cancel.ThrowIfCancellationRequested();
+        long end = page.Offset + page.RowCount;
+        if (refresh || next != filter || total is { } counted && !Fits(page, counted))
+        {
+            total = null;
+        }
+        if (SqlPages && offset > 0 && page.RowCount == 0 && !refresh)
+        {
+            throw new RefusedException(Refusals.InvalidTablePage);
+        }
         schema = read;
+        pageSize = size;
         Show(page);
         filter = next;
-        said = (page.More ? (Func<Words, double, double, Words>)DatabaseWords.TablePageMore : DatabaseWords.TablePage)(Table.ToString(), offset + (page.RowCount > 0 ? 1 : 0), offset + page.RowCount);
+        said = (page.More ? (Func<Words, double, double, Words>)DatabaseWords.TablePageMore : DatabaseWords.TablePage)(Table.ToString(), page.Offset + (page.RowCount > 0 ? 1 : 0), end);
     });
 
+    /// <summary>A refresh or a submission may find that the last page disappeared. A jump past the end, on the
+    /// other hand, leaves the current page visible.</summary>
+    private static Task<DatabaseRows> FetchAsync(DatabaseSource source, DatabaseSchema schema, long offset, int size, DatabaseFilter? filter,
+        (string Column, bool Descending)? sort, bool refresh, CancellationToken cancel) => BackgroundWork.Run(async () =>
+    {
+        DatabaseRows page = await DatabaseClient.PageAsync(source, schema, offset, size, cancel, filter, sort);
+        return refresh && offset > 0 && page.RowCount == 0 && source.Engine.SpeaksSql
+            ? await DatabaseClient.PageAsync(source, schema, 0, size, cancel, filter, sort) : page;
+    }, cancel);
+
     /// <summary>Reads the page shown again, as its filter and sort read it.</summary>
-    public Task ReadAgainAsync() => LoadAsync(rows?.Offset ?? 0, filter);
+    public Task ReadAgainAsync() => LoadAsync(rows?.Offset ?? 0, filter, pageSize, refresh: true);
+
+    /// <summary>The filter its rows are read through, in words, its value's secrets masked; null for none.</summary>
+    private Words? FilterSaid => filter switch
+    {
+        null => null,
+        { Operator: DatabaseFilters.IsNull } => DatabaseWords.FilterIsNull(filter.Column),
+        { Operator: DatabaseFilters.IsNotNull } => DatabaseWords.FilterIsNotNull(filter.Column),
+        { Operator: DatabaseFilters.EqualTo } => DatabaseWords.FilterEquals(filter.Column, ContainerSecrets.InSaid(filter.Value)),
+        _ => DatabaseWords.FilterHolds(filter.Column, ContainerSecrets.InSaid(filter.Value)),
+    };
 
     /// <summary>The rows an export of the tab writes, every one of its table's as its filter and sort read them; null until
     /// its columns are read.</summary>
@@ -226,15 +336,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
         DatabaseSource source = Now;
         (string sql, List<(string Name, object? Value)> parameters) = DatabaseClient.Selecting(source, read, filter, sort);
-        Words? which = filter switch
-        {
-            null => null,
-            { Operator: DatabaseFilters.IsNull } => DatabaseWords.FilterIsNull(filter.Column),
-            { Operator: DatabaseFilters.IsNotNull } => DatabaseWords.FilterIsNotNull(filter.Column),
-            { Operator: DatabaseFilters.EqualTo } => DatabaseWords.FilterEquals(filter.Column, ContainerSecrets.InSaid(filter.Value)),
-            _ => DatabaseWords.FilterHolds(filter.Column, ContainerSecrets.InSaid(filter.Value)),
-        };
-        Words said = (which, sort) switch
+        Words said = (FilterSaid, sort) switch
         {
             (null, null) => DatabaseWords.ExportsTable(Table.ToString(), source.Named),
             (null, { Descending: false } by) => DatabaseWords.ExportsTableSorted(Table.ToString(), by.Column, source.Named),
@@ -290,6 +392,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 return;
             }
             edits = PendingEdits.None;
+            total = null;
             done.Clear();
             undone.Clear();
             Words written = writing.Written(Noun);
@@ -297,7 +400,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             (string Column, bool Descending)? order = sort;
             try
             {
-                Show(await BackgroundWork.Run(() => DatabaseClient.PageAsync(source, read, page.Offset, cancel, filter, order), cancel));
+                Show(await FetchAsync(source, read, page.Offset, pageSize, filter, order, refresh: true, cancel));
             }
             catch (Exception stopped) when (cancel.IsCancellationRequested && stopped is OperationCanceledException or System.Data.Common.DbException)
             {
@@ -511,6 +614,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     public Control Make()
     {
         CellGrid cells = new() { Name = "DatabaseTabResults" };
+        ShownWords.SetName(cells, Title);
         grid = cells;
         ToolDropDown columns = new() { Name = "DatabaseFilterColumn", [ShownWords.NameProperty] = DatabaseWords.FilterColumnName, [ShownWords.TipProperty] = DatabaseWords.FilterColumnName };
         ComboBoxItem[] comparisons = [.. new[] { (DatabaseFilters.Contains, DatabaseWords.FilterContains), (DatabaseFilters.EqualTo, DatabaseWords.FilterEqualsChoice),
@@ -537,9 +641,9 @@ public sealed class DatabaseTableTab : IDatabaseTab
         clear.Name = "DatabaseClearFilter";
         Button refresh = ToolButtons.Of(AppActions.DatabaseTableReadAgain, IconKeys.Rerun, ActionTitles.DatabaseTableReadAgain, request);
         refresh.Name = "DatabaseReadAgain";
-        Button previous = ToolButtons.Of(AppActions.DatabaseTablePreviousPage, IconKeys.ArrowUp, ActionTitles.DatabaseTablePreviousPage, request);
+        Button previous = ToolButtons.Of(AppActions.DatabaseTablePreviousPage, IconKeys.PreviousPage, ActionTitles.DatabaseTablePreviousPage, request);
         previous.Name = "DatabasePreviousPage";
-        Button next = ToolButtons.Of(AppActions.DatabaseTableNextPage, IconKeys.ArrowDown, ActionTitles.DatabaseTableNextPage, request);
+        Button next = ToolButtons.Of(AppActions.DatabaseTableNextPage, IconKeys.NextPage, ActionTitles.DatabaseTableNextPage, request);
         next.Name = "DatabaseNextPage";
         Button cancel = ToolButtons.Of(AppActions.DatabaseTableStop, IconKeys.Stop, ActionTitles.DatabaseTableStop, request);
         cancel.Name = "DatabaseTableCancel";
@@ -548,6 +652,11 @@ public sealed class DatabaseTableTab : IDatabaseTab
         Button submit = ToolButtons.Of(AppActions.DatabaseSubmit, IconKeys.Commit, ActionTitles.DatabaseSubmit, request);
         Button revert = ToolButtons.Of(AppActions.DatabaseRevert, IconKeys.Rollback, ActionTitles.DatabaseRevert, request);
         Button export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, ActionTitles.DatabaseExport, request);
+        add.Name = "DatabaseAddRow";
+        delete.Name = "DatabaseDeleteRows";
+        submit.Name = "DatabaseSubmit";
+        revert.Name = "DatabaseRevert";
+        export.Name = "DatabaseExport";
         filterSet = () => columns.SelectedItem is string column && comparison.SelectedItem is ComboBoxItem { Tag: string op }
             ? new DatabaseFilter(column, value.Text ?? string.Empty, op) : null;
         filterCleared = () => value.Text = string.Empty;
@@ -574,22 +683,84 @@ public sealed class DatabaseTableTab : IDatabaseTab
         };
         Button more = ToolButtons.Of(IconKeys.More, DatabaseWords.MoreTableActions);
         more.Name = "DatabaseTableMore";
-        more.Click += (_, _) => MoreMenu().ShowAt(more);
-        // One row: the filter's fields narrow first, then the parts go whole from the last back, each still in More's menu.
+        Action? paintPages = null;
+        Action filterFromMenu;
+        // The filter's fields move together, so a column chooser never stands alone, into More's popup once the bar lets them go.
         columns[ShrinkingRow.LeastProperty] = 64;
-        value[ShrinkingRow.LeastProperty] = 80;
+        value[ShrinkingRow.LeastProperty] = SearchBox.InBar.Least;
         ShrinkingRow.SetKeepsWidth(comparison, true);
+        ShrinkingRow chosen = new() { Spacing = Gaps.Tight, Children = { columns, comparison, value } };
+        ShrinkingRow fields = new() { Spacing = Gaps.Tight, Children = { chosen } };
+        AddTools(fields, apply, clear);
+        Panel slot = new() { Name = "DatabaseFilterPlace", Children = { fields } };
+        ShrinkingRow.SetHandsBack(slot, true);
+        Control rowsRule = ToolBars.Rule();
+        Control filterRule = ToolBars.Rule();
+        ShrinkingRow.SetGoesWith(rowsRule, add);
+        ShrinkingRow.SetGoesWith(filterRule, slot);
+        ShrinkingRow.SetKeepsWidth(cancel, true);
+        // The bar gives way from its end back: pager's ends, page size, count, filter, rows' tools, Submit and Revert, Read Again.
         ShrinkingRow bar = new() { Name = "DatabaseTableBar", Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Small, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
-        foreach (Control control in new Control[] { refresh, previous, next, cancel, export, ToolBars.Rule(), add, delete, submit, revert, ToolBars.Rule(), columns, comparison, value, apply, clear })
+        Control[] steps = SqlPages ? Array.Empty<Control>() : new Control[] { previous, next };
+        Control[] pager = SqlPages ? Paging(previous, next, out paintPages) : Array.Empty<Control>();
+        foreach (Control part in (Control[])[refresh, .. steps, submit, revert, add, delete, export, slot])
         {
-            ShrinkingRow.SetGoesWhole(control, true);
-            bar.Children.Add(control);
+            ShrinkingRow.SetGoesWhole(part, true);
         }
-        bar.Children.Add(more);
+        foreach (Control part in (Control[])[refresh, .. steps, cancel, submit, revert, rowsRule, add, delete, export, filterRule, slot, more, .. pager])
+        {
+            bar.Children.Add(part);
+        }
+        Border frame = new() { Classes = { StyleClasses.Popup }, Padding = PopupFrame.Inset, Width = PopupFrame.Medium };
+        PopupFrame.HoldKeys(frame);
+        Popup filterPopup = new() { Child = frame, PlacementTarget = more, Placement = PlacementMode.BottomEdgeAlignedLeft, IsLightDismissEnabled = true };
+        Button applyAsked = PopupFrame.Action(SharedWords.Apply, () => request(AppActions.DatabaseTableFilter));
+        Button clearAsked = PopupFrame.Action(DatabaseWords.ClearFilter, () => request(AppActions.DatabaseTableClearFilter));
+        ShrinkingRow asked = new() { Spacing = Gaps.Tight, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Children = { applyAsked, clearAsked } };
+        ShrinkingRow inPopup = new() { Spacing = Gaps.Tight, Children = { asked } };
+        frame.Child = inPopup;
+        frame.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                filterPopup.IsOpen = false;
+                e.Handled = true;
+            }
+        };
+        filterPopup.Opened += (_, _) =>
+        {
+            // The value takes what the popup's width leaves beside the rest, each measured whole as the popup styles it.
+            inPopup.Measure(Size.Infinity);
+            double room = frame.Width - frame.Padding.Left - frame.Padding.Right - frame.BorderThickness.Left - frame.BorderThickness.Right;
+            value.Width = Math.Max(ShrinkingRow.GetLeast(value), value.DesiredSize.Width + room - inPopup.DesiredSize.Width);
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => KeysRule.GiveAsItOpens(frame), Avalonia.Threading.DispatcherPriority.Loaded);
+        };
+        filterPopup.Closed += (_, _) =>
+        {
+            inPopup.Children.Remove(chosen);
+            fields.Children.Insert(0, chosen);
+            value.Width = double.NaN;
+            slot.Width = double.NaN;
+        };
+        filterFromMenu = () =>
+        {
+            if (!ShrinkingRow.HasGone(slot))
+            {
+                request(AppActions.DatabaseTableFilter);
+                return;
+            }
+            // The same fields, so what was chosen stays; the slot keeps its room meanwhile, so the bar stands as it was.
+            slot.Width = slot.DesiredSize.Width;
+            fields.Children.Remove(chosen);
+            inPopup.Children.Insert(0, chosen);
+            filterPopup.IsOpen = true;
+            value.Focus();
+        };
+        more.Click += (_, _) => MoreMenu().ShowAt(more);
         // Before its first page, what the tab's work came to in the grid's place: that it reads, or why it could not.
         GridPlace place = new(cells) { Name = "DatabaseTabPlace" };
         Control body = place;
-        if (DatabaseKinds.HoldsDocuments(connection.Kind))
+        if (connection.Engine.HoldsDocuments)
         {
             // A collection's documents: the grid of their fields, and the chosen one whole beside it.
             DocumentTree tree = new() { Name = "DatabaseTabDocument" };
@@ -599,7 +770,13 @@ public sealed class DatabaseTableTab : IDatabaseTab
             cells.TableChanged += (_, _) => FollowChoice();
             body = new PaneSplit(place, tree, "3*,1,2*");
         }
-        DockPanel page = TablePage.Of(body, TablePage.Bar(bar), header, marked, summary);
+        // A filter in force said where the changes waiting are, its × clearing it.
+        FilterChip chip = new(ActionTitles.DatabaseTableClearFilter) { Name = "DatabaseTabFilter", Margin = new Thickness(0, 0, Gaps.Small, 0), [DockPanel.DockProperty] = Dock.Left };
+        chip.Cleared += (_, _) => request(AppActions.DatabaseTableClearFilter);
+        DockPanel said = new() { Margin = summary.Margin, Children = { chip, summary } };
+        summary.Margin = default;
+        DockPanel page = TablePage.Of(body, TablePage.Bar(bar), header, marked, said);
+        page.Children.Insert(0, filterPopup);
         EventHandler following = (_, _) => Paint();
         page.AttachedToVisualTree += (_, _) =>
         {
@@ -610,15 +787,38 @@ public sealed class DatabaseTableTab : IDatabaseTab
         Paint();
         return page;
 
+        static void AddTools(ShrinkingRow row, params Control[] controls)
+        {
+            foreach (Control control in controls)
+            {
+                ShrinkingRow.SetGoesWhole(control, true);
+                row.Children.Add(control);
+            }
+        }
+
         // Every part of the bar as an item, so what a narrow bar lets go of is still a click away.
         MenuFlyout MoreMenu()
         {
             MenuFlyout menu = new() { Placement = Avalonia.Controls.PlacementMode.BottomEdgeAlignedRight };
-            foreach (Control item in new Control[]
-            {
+            // Where its rows read in SQL, its first and last pages, its count and its page size, in the pager's order.
+            Control[] before = SqlPages
+                ? new Control[] { ListMenus.Keyed(ActionTitles.DatabaseTableFirstPage, AppActions.DatabaseTableFirstPage, () => request(AppActions.DatabaseTableFirstPage), WhyNotFirst) }
+                : [];
+            Control[] after = SqlPages
+                ? new Control[]
+                {
+                    ListMenus.Keyed(ActionTitles.DatabaseTableLastPage, AppActions.DatabaseTableLastPage, () => request(AppActions.DatabaseTableLastPage), WhyNotLast),
+                    ListMenus.Keyed(ActionTitles.DatabaseTableCount, AppActions.DatabaseTableCount, () => request(AppActions.DatabaseTableCount), WhyNotCount),
+                    ListMenus.Sub(DatabaseWords.RowsPerPage, PageSizes.Select(size => ListMenus.Toggle(DatabaseWords.PerPage(size), size == pageSize, _ => ResizePage(size), WhyNotRead))),
+                }
+                : [];
+            foreach (Control item in (Control[])
+            [
                 ListMenus.Keyed(ActionTitles.DatabaseTableReadAgain, AppActions.DatabaseTableReadAgain, () => request(AppActions.DatabaseTableReadAgain), WhyNotRead),
+                .. before,
                 ListMenus.Keyed(ActionTitles.DatabaseTablePreviousPage, AppActions.DatabaseTablePreviousPage, () => request(AppActions.DatabaseTablePreviousPage), WhyNotPrevious),
                 ListMenus.Keyed(ActionTitles.DatabaseTableNextPage, AppActions.DatabaseTableNextPage, () => request(AppActions.DatabaseTableNextPage), WhyNotNext),
+                .. after,
                 ListMenus.Keyed(ActionTitles.DatabaseTableStop, AppActions.DatabaseTableStop, () => request(AppActions.DatabaseTableStop), WhyNotStop),
                 ListMenus.Keyed(ActionTitles.DatabaseExport, AppActions.DatabaseExport, () => request(AppActions.DatabaseExport), schema is null ? Refusals.DatabaseBusy : null),
                 ListMenus.Keyed(ActionTitles.DatabaseImport, AppActions.DatabaseImport, () => request(AppActions.DatabaseImport), WhyNotImport),
@@ -628,9 +828,9 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 ListMenus.Keyed(ActionTitles.DatabaseSubmit, AppActions.DatabaseSubmit, () => request(AppActions.DatabaseSubmit), WhyNotSubmit),
                 ListMenus.Keyed(ActionTitles.DatabaseRevert, AppActions.DatabaseRevert, () => request(AppActions.DatabaseRevert), WhyNotRevert),
                 new Separator(),
-                ListMenus.Keyed(ActionTitles.DatabaseTableFilter, AppActions.DatabaseTableFilter, () => request(AppActions.DatabaseTableFilter), WhyNotFilter),
+                ListMenus.Keyed(ShrinkingRow.HasGone(slot) ? DatabaseWords.ApplyFilterAsked : ActionTitles.DatabaseTableFilter, AppActions.DatabaseTableFilter, filterFromMenu, WhyNotFilter),
                 ListMenus.Keyed(ActionTitles.DatabaseTableClearFilter, AppActions.DatabaseTableClearFilter, () => request(AppActions.DatabaseTableClearFilter), WhyNotFilter),
-            })
+            ])
             {
                 menu.Items.Add(item);
             }
@@ -640,6 +840,10 @@ public sealed class DatabaseTableTab : IDatabaseTab
         void Paint()
         {
             bool idle = operation is null && Valid;
+            if (!idle)
+            {
+                filterPopup.IsOpen = false;
+            }
             string? chosen = columns.SelectedItem as string ?? filter?.Column;
             columns.ItemsSource = schema?.Columns.Select(c => c.Name).ToArray() ?? [];
             columns.SelectedItem = chosen is not null && schema?.Columns.Any(c => c.Name == chosen) == true ? chosen : schema?.Columns.FirstOrDefault()?.Name;
@@ -667,9 +871,145 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 _ => null,
             });
             MutedText.Say(summary, Summary);
+            chip.Words = FilterSaid;
+            said.IsVisible = chip.IsVisible || summary.IsVisible;
+            // Submit and Revert stay on the bar while changes wait, going last of all while none does.
+            if (ShrinkingRow.GetGoesWhole(submit) != edits.IsEmpty)
+            {
+                ShrinkingRow.SetGoesWhole(submit, edits.IsEmpty);
+                ShrinkingRow.SetGoesWhole(revert, edits.IsEmpty);
+                bar.InvalidateMeasure();
+            }
+            paintPages?.Invoke();
             ShownWords.Set(header, TextBlock.TextProperty, Header is { } read ? Containers.ContainerSecrets.InSaid(read) : Words.Verbatim(string.Empty));
             header.IsVisible = Header is not null;
         }
+    }
+
+    private void ResizePage(int size)
+    {
+        if (size != pageSize && rows is { } page && WhyNotRead is null)
+        {
+            // Keep the first visible row in the new page.
+            IdeErrors.Observe(LoadAsync(page.Offset / size * size, filter, size));
+        }
+    }
+
+    /// <summary>The pager's parts, which stand at the bar's end: Count rows, the page size, and the pages, the first and the
+    /// last going first, then the page size and Count rows, each still in More.</summary>
+    private Control[] Paging(Button previous, Button next, out Action paint)
+    {
+        Button first = ToolButtons.Of(AppActions.DatabaseTableFirstPage, IconKeys.FirstPage, ActionTitles.DatabaseTableFirstPage, request);
+        first.Name = "DatabaseFirstPage";
+        Button last = ToolButtons.Of(AppActions.DatabaseTableLastPage, IconKeys.LastPage, ActionTitles.DatabaseTableLastPage, request);
+        last.Name = "DatabaseLastPage";
+        Button count = new() { Name = "DatabaseCountRows", Classes = { StyleClasses.Link, StyleClasses.Caption }, Margin = new Thickness(0, 0, Gaps.Tight, 0) };
+        ActionTips.Set(count, AppActions.DatabaseTableCount, ActionTitles.DatabaseTableCount);
+        ActionButtons.Mark(count, AppActions.DatabaseTableCount);
+        count.Click += (_, _) => request(AppActions.DatabaseTableCount);
+        ToolDropDown sizes = new()
+        {
+            Name = "DatabasePageSize", ItemsSource = DropDown.Choices(PageSizes.Select(size => DatabaseWords.PerPage(size))),
+            [ShownWords.NameProperty] = DatabaseWords.PageSize,
+        };
+        sizes.SelectionChanged += (_, _) =>
+        {
+            if (sizes.SelectedIndex >= 0)
+            {
+                ResizePage(PageSizes[sizes.SelectedIndex]);
+            }
+        };
+        NumericUpDown number = NumberBoxes.Counting(new NumericUpDown
+        {
+            Name = "DatabasePageNumber", Minimum = 1, ClipValueToMinMax = true, ShowButtonSpinner = false, AllowSpin = false, Width = LeastPageBox, MinWidth = 0,
+            TextAlignment = Avalonia.Media.TextAlignment.Center,
+            [ShownWords.NameProperty] = DatabaseWords.GoToPage, [ShownWords.TipProperty] = DatabaseWords.GoToPage,
+        });
+        // The page shown and the most there are, set here alone, so a value the person gave is told from them.
+        bool showing = false;
+        void ShowPage(bool anew = false)
+        {
+            showing = true;
+            number.Maximum = total is null ? long.MaxValue / pageSize : Math.Max(1, PageCount);
+            if (anew)
+            {
+                number.Value = null;
+            }
+            if (number.Value != PageNumber)
+            {
+                number.Value = PageNumber;
+            }
+            showing = false;
+        }
+        number.ValueChanged += (_, e) =>
+        {
+            if (!showing && e.NewValue is { } asked && asked != PageNumber)
+            {
+                GoToPage(decimal.ToInt64(decimal.Truncate(asked)));
+            }
+        };
+        number.GotFocus += (_, e) => (e.Source as TextBox)?.SelectAll();
+        number.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                // Nothing, or the page shown once kept to the bounds, reads as the page shown again.
+                if (number.Value is not { } asked || asked == PageNumber)
+                {
+                    ShowPage(anew: true);
+                }
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                ShowPage(anew: true);
+                grid?.Focus();
+                e.Handled = true;
+            }
+        };
+        TextBlock pages = MutedText.Of(Words.Verbatim(string.Empty));
+        pages.Name = "DatabasePageCount";
+        pages.Margin = new Thickness(Gaps.Hair, 0);
+        Control[] parts = [count, sizes, first, previous, number, pages, next, last];
+        ShrinkingRow.SetAtEnd(count, true);
+        ShrinkingRow.SetGoesWhole(count, true);
+        ShrinkingRow.SetGoesWhole(sizes, true);
+        ShrinkingRow.SetGoesWhole(last, true);
+        ShrinkingRow.SetGoesWith(first, last);
+        ShrinkingRow.SetKeepsWidth(previous, true);
+        ShrinkingRow.SetKeepsWidth(next, true);
+        ShrinkingRow.SetKeepsWidth(pages, true);
+        string? fitted = null;
+        paint = () =>
+        {
+            foreach (Control part in parts)
+            {
+                part.IsVisible = rows is not null && (part != pages || PageCount > 0);
+            }
+            ShownWords.Set(count, ContentControl.ContentProperty, total is { } matched ? DatabaseWords.RowsCount(matched) : DatabaseWords.CountRows);
+            ShownWords.Set(pages, TextBlock.TextProperty, PageCount > 0 ? DatabaseWords.PageTotal(PageCount) : null);
+            // As wide as the most pages there are, or the page shown while they are uncounted, written in its own font.
+            string widest = Math.Max(PageNumber, PageCount).ToString(number.FormatString, number.NumberFormat);
+            if (widest != fitted)
+            {
+                fitted = widest;
+                using Avalonia.Media.TextFormatting.TextLayout laid = new(widest, new Avalonia.Media.Typeface(Avalonia.Controls.Documents.TextElement.GetFontFamily(number),
+                    Avalonia.Controls.Documents.TextElement.GetFontStyle(number), Avalonia.Controls.Documents.TextElement.GetFontWeight(number)),
+                    Avalonia.Controls.Documents.TextElement.GetFontSize(number), null);
+                number.Width = Math.Max(LeastPageBox, Math.Ceiling(laid.Width) + number.Padding.Left + number.Padding.Right + number.BorderThickness.Left + number.BorderThickness.Right);
+            }
+            if (!Reading)
+            {
+                sizes.SelectedIndex = Array.IndexOf(PageSizes, pageSize);
+            }
+            ShowPage();
+            ToolButtons.Grey(number, WhyNotRead);
+            ToolButtons.Grey(sizes, WhyNotRead);
+            ToolButtons.Grey(first, WhyNotFirst, ActionTips.Of(first));
+            ToolButtons.Grey(last, WhyNotLast, ActionTips.Of(last));
+            ToolButtons.Grey(count, WhyNotCount, ActionTips.Of(count));
+        };
+        return parts;
     }
 
     public void Dispose()

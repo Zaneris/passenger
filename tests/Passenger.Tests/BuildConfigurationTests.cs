@@ -20,182 +20,166 @@ public sealed class BuildConfigurationTests
         + "        System.Console.WriteLine(\"optimized\");\n#endif\n    }\n}\n";
 
     /// <summary>The configuration chosen greys code it leaves out, and Build, Run, a launch profile and a test run
-    /// build and start each project as the solution maps it, as one flow, each step the check one test made in an
-    /// instance of its own.</summary>
+    /// build and start each project as the solution maps it, as one flow restoring projects in parallel and sharing one
+    /// window.</summary>
     [AvaloniaFact]
     public void The_configuration_chosen_builds_and_runs_each_project_as_its_solution_maps_it()
     {
-        Flow.StepApart<BuildConfigurationTests>("release chosen in the widget greys debug code and the next build builds into bin release", t => t.Release_chosen_in_the_widget_greys_debug_code_and_the_next_build_builds_into_bin_release());
-        Flow.StepApart<BuildConfigurationTests>("Run under release starts the program its release build made", t => t.Run_under_release_starts_the_program_its_release_build_made());
-        Flow.StepApart<BuildConfigurationTests>("a solutions configuration is offered and builds each project as it maps it (\"All.slnx\")", t => t.A_solutions_configuration_is_offered_and_builds_each_project_as_it_maps_it("All.slnx"));
-        Flow.StepApart<BuildConfigurationTests>("Run under the solutions default builds and starts the app as the default maps it", t => t.Run_under_the_solutions_default_builds_and_starts_the_app_as_the_default_maps_it());
-        Flow.StepApart<BuildConfigurationTests>("Run under staging builds the library the app references as the solution maps it", t => t.Run_under_staging_builds_the_library_the_app_references_as_the_solution_maps_it());
-        Flow.StepApart<BuildConfigurationTests>("Run of a launch profile under staging builds its projects together each as the solution maps it", t => t.Run_of_a_launch_profile_under_staging_builds_its_projects_together_each_as_the_solution_maps_it());
-        Flow.StepApart<BuildConfigurationTests>("a test run under release runs the tests release build", t => t.A_test_run_under_release_runs_the_tests_release_build());
+        (string releaseFolder, string releaseProgram, string releaseTarget) = WriteHello("configuration-release-");
+        (string runFolder, _, string runTarget) = WriteHello("configuration-run-");
+        (string solutionFolder, string solutionTarget) = WriteSolution("All.slnx");
+        (string defaultMappedFolder, string defaultMappedTarget) = WriteMapping("configuration-default-mapped-");
+        (string stagingMappedFolder, string stagingMappedTarget) = WriteMapping("configuration-references-mapped-");
+        (string togetherMappedFolder, string togetherMappedTarget) = WriteMapping("configuration-together-mapped-", second: true);
+        (string testsFolder, string testsTarget) = WriteTests();
+        Ui.AwaitPumped(StartRestores(releaseTarget, runTarget, solutionTarget, defaultMappedTarget, stagingMappedTarget, togetherMappedTarget, testsTarget),
+            "restoring the build configuration test projects", Restore.Limit * 2 + TestFolders.Spare);
+
+        MainWindow window = Ui.OpenFolder(releaseFolder, languageServer: false);
+        try
+        {
+            Flow.Step("release chosen in the widget greys debug code and the next build builds into bin release",
+                () => Release_chosen_in_the_widget_greys_debug_code_and_the_next_build_builds_into_bin_release(window, releaseFolder, releaseProgram));
+            SwitchTo(window, runFolder);
+            Flow.Step("Run under release starts the program its release build made",
+                () => Run_under_release_starts_the_program_its_release_build_made(window, runFolder));
+            SwitchTo(window, solutionFolder);
+            Flow.Step("a solutions configuration is offered and builds each project as it maps it (\"All.slnx\")",
+                () => A_solutions_configuration_is_offered_and_builds_each_project_as_it_maps_it(window, solutionFolder));
+            SwitchTo(window, defaultMappedFolder);
+            Flow.Step("Run under the solutions default builds and starts the app as the default maps it",
+                () => Run_under_the_solutions_default_builds_and_starts_the_app_as_the_default_maps_it(window, defaultMappedFolder));
+            SwitchTo(window, stagingMappedFolder);
+            Flow.Step("Run under staging builds the library the app references as the solution maps it",
+                () => Run_under_staging_builds_the_library_the_app_references_as_the_solution_maps_it(window, stagingMappedFolder));
+            SwitchTo(window, togetherMappedFolder);
+            Flow.Step("Run of a launch profile under staging builds its projects together each as the solution maps it",
+                () => Run_of_a_launch_profile_under_staging_builds_its_projects_together_each_as_the_solution_maps_it(window, togetherMappedFolder));
+            SwitchTo(window, testsFolder);
+            Flow.Step("a test run under release runs the tests release build",
+                () => A_test_run_under_release_runs_the_tests_release_build(window, testsFolder));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>The configuration chosen is kept with the folder through its projects' evaluation afresh, Godot's own
-    /// offered and never Release, and the language server answers as it compiles the file, as one flow, each step in an
-    /// instance of its own.</summary>
+    /// offered and never Release, and the language server answers as it compiles the file, as one flow.</summary>
     [AvaloniaFact]
     public void The_configuration_chosen_is_kept_with_the_folder_and_answers_the_language_server()
     {
-        Flow.StepApart<BuildConfigurationTests>("the configuration chosen is kept with the folder and a window opening it again builds as it", t => t.The_configuration_chosen_is_kept_with_the_folder_and_a_window_opening_it_again_builds_as_it());
-        Flow.StepApart<BuildConfigurationTests>("the configuration kept stands while the folder opened again finds and evaluates its projects afresh", t => t.The_configuration_kept_stands_while_the_folder_opened_again_finds_and_evaluates_its_projects_afresh());
-        Flow.StepApart<BuildConfigurationTests>("a project declaring godots configurations offers them and never release", t => t.A_project_declaring_godots_configurations_offers_them_and_never_release());
-        Flow.StepApart<BuildConfigurationTests>("the language server answers as the configuration chosen compiles the file", t => t.The_language_server_answers_as_the_configuration_chosen_compiles_the_file());
-        Flow.StepApart<BuildConfigurationTests>("a window opening a mapped solution afresh builds and loads each project once", t => t.A_window_opening_a_mapped_solution_afresh_builds_and_loads_each_project_once());
+        (string serverFolder, string serverProgram, string serverTarget) = WriteServerProject();
+        (string mappedFolder, string mappedLib, string mappedApp, string mappedUses, string mappedTarget) = WriteMappedServerProject();
+        Task restores = StartRestores(serverTarget, mappedTarget);
+        try
+        {
+            Flow.StepApart<BuildConfigurationTests>("the configuration chosen is kept with the folder and a window opening it again builds as it", t => t.The_configuration_chosen_is_kept_with_the_folder_and_a_window_opening_it_again_builds_as_it());
+            Flow.StepApart<BuildConfigurationTests>("the configuration kept stands while the folder opened again finds and evaluates its projects afresh", t => t.The_configuration_kept_stands_while_the_folder_opened_again_finds_and_evaluates_its_projects_afresh());
+            Flow.StepApart<BuildConfigurationTests>("a project declaring godots configurations offers them and never release", t => t.A_project_declaring_godots_configurations_offers_them_and_never_release());
+            Ui.AwaitPumped(restores, "restoring the language server configuration projects", Restore.Limit + TestFolders.Spare);
+            Flow.Step("the language server answers as the configuration chosen compiles the file",
+                () => The_language_server_answers_as_the_configuration_chosen_compiles_the_file(serverFolder, serverProgram));
+            Flow.Step("a window opening a mapped solution afresh builds and loads each project once",
+                () => A_window_opening_a_mapped_solution_afresh_builds_and_loads_each_project_once(mappedFolder, mappedLib, mappedApp, mappedUses));
+        }
+        finally
+        {
+            if (!restores.IsCompleted)
+            {
+                Ui.AwaitPumped(ObserveAsync(restores), "pending configuration restores to finish", Restore.Limit + TestFolders.Spare);
+            }
+        }
     }
 
     /// <summary>A console project with no solution offers Debug and Release, Debug chosen; Release chosen in the widget's
     /// menu greys the code under #if DEBUG and draws the #else as code once the project is evaluated again, and Build then
     /// builds into bin/Release, never bin/Debug.</summary>
-    private void Release_chosen_in_the_widget_greys_debug_code_and_the_next_build_builds_into_bin_release()
+    private static void Release_chosen_in_the_widget_greys_debug_code_and_the_next_build_builds_into_bin_release(MainWindow window, string folder, string program)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("configuration-release-"));
-        TestFolders.Write(folder, "Hello/Hello.csproj", TestProjects.Console());
-        string program = TestFolders.Write(folder, "Hello/Program.cs", Program);
-        Restore.Run(Path.Combine(folder, "Hello", "Hello.csproj"));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            window.OpenFile(program);
-            OpenDocument document = window.EditorArea.Active!;
-            Ui.WaitFor(() => Offered(window) == "Debug, Release", () => $"Debug and Release offered, where the widget offers {Offered(window)}");
-            Button widget = window.FindControl<Button>("BuildConfigButton")!;
-            Assert.True(widget.IsEffectivelyVisible, "The build configuration's widget is hidden while the project offers Debug and Release");
-            Assert.Equal("Debug", window.FindControl<TextBlock>("BuildConfigName")!.Text);
-            Ui.WaitFor(() => !Disabled(document, "\"debug\"") && Disabled(document, "\"optimized\""), "the code under #if DEBUG drawn as code, as Debug compiles it");
+        window.OpenFile(program);
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.WaitFor(() => Offered(window) == "Debug, Release", () => $"Debug and Release offered, where the widget offers {Offered(window)}");
+        Button widget = window.FindControl<Button>("BuildConfigButton")!;
+        Assert.True(widget.IsEffectivelyVisible, "The build configuration's widget is hidden while the project offers Debug and Release");
+        Assert.Equal("Debug", window.FindControl<TextBlock>("BuildConfigName")!.Text);
+        Ui.WaitFor(() => !Disabled(document, "\"debug\"") && Disabled(document, "\"optimized\""), "the code under #if DEBUG drawn as code, as Debug compiles it");
 
-            Choose(window, "Release");
-            Assert.StartsWith("Builds, runs and tests build as Release", window.Status, StringComparison.Ordinal);
-            Assert.False(window.IsBuilding, "Choosing Release began a build");
-            Ui.WaitFor(() => Disabled(document, "\"debug\"") && !Disabled(document, "\"optimized\""),
-                "the code under #if DEBUG greyed and the #else drawn as code once Release is chosen");
+        Choose(window, "Release");
+        Assert.StartsWith("Builds, runs and tests build as Release", window.Status, StringComparison.Ordinal);
+        Assert.False(window.IsBuilding, "Choosing Release began a build");
+        Ui.WaitFor(() => Disabled(document, "\"debug\"") && !Disabled(document, "\"optimized\""),
+            "the code under #if DEBUG greyed and the #else drawn as code once Release is chosen");
 
-            window.Perform(AppActions.Build);
-            Ui.WaitFor(() => !window.IsBuilding, "the build", TimeSpan.FromMinutes(2));
-            Assert.True(window.Status == "Build succeeded", $"The build did not succeed: {Ui.Said(window)}");
-            Assert.True(File.Exists(Path.Combine(folder, "Hello", "bin", "Release", TestProjects.Framework, "Hello.dll")), "Build under Release did not build into bin/Release");
-            Assert.False(File.Exists(Path.Combine(folder, "Hello", "bin", "Debug", TestProjects.Framework, "Hello.dll")), "Build under Release built into bin/Debug");
-        }
-        finally
-        {
-            window.Close();
-        }
+        window.Perform(AppActions.Build);
+        Ui.WaitFor(() => !window.IsBuilding, "the build", TimeSpan.FromMinutes(2));
+        Assert.True(window.Status == "Build succeeded", $"The build did not succeed: {Ui.Said(window)}");
+        Assert.True(File.Exists(Path.Combine(folder, "Hello", "bin", "Release", TestProjects.Framework, "Hello.dll")), "Build under Release did not build into bin/Release");
+        Assert.False(File.Exists(Path.Combine(folder, "Hello", "bin", "Debug", TestProjects.Framework, "Hello.dll")), "Build under Release built into bin/Debug");
     }
 
     /// <summary>Release chosen, Run builds the program and starts the one its Release build made, which runs its #else.</summary>
-    private void Run_under_release_starts_the_program_its_release_build_made()
+    private static void Run_under_release_starts_the_program_its_release_build_made(MainWindow window, string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("configuration-run-"));
-        TestFolders.Write(folder, "Hello/Hello.csproj", TestProjects.Console());
-        TestFolders.Write(folder, "Hello/Program.cs", Program);
-        Restore.Run(Path.Combine(folder, "Hello", "Hello.csproj"));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => Offered(window) == "Debug, Release", () => $"Debug and Release offered, where the widget offers {Offered(window)}");
-            Choose(window, "Release");
-            string? refused = Ui.Await(window.RunAsync(), "the run", TimeSpan.FromMinutes(2))?.English;
-            Assert.True(refused is null, $"Run under Release did not start: {refused}");
-            Ui.WaitFor(() => !window.Runner.IsRunning, "the program to end");
-            string output = window.BottomPanel.Run.Document.Snapshot.ToString();
-            Assert.True(output.Contains("optimized", StringComparison.Ordinal) && output.Contains(Path.Combine("bin", "Release"), StringComparison.Ordinal),
-                $"Run under Release did not start the program its Release build made:\n{output}");
-            Assert.False(File.Exists(Path.Combine(folder, "Hello", "bin", "Debug", TestProjects.Framework, "Hello.dll")), "Run under Release built into bin/Debug");
-        }
-        finally
-        {
-            window.Close();
-        }
+        Ui.WaitFor(() => Offered(window) == "Debug, Release", () => $"Debug and Release offered, where the widget offers {Offered(window)}");
+        Choose(window, "Release");
+        string? refused = Ui.Await(window.RunAsync(), "the run", TimeSpan.FromMinutes(2))?.English;
+        Assert.True(refused is null, $"Run under Release did not start: {refused}");
+        Ui.WaitFor(() => !window.Runner.IsRunning, "the program to end");
+        string output = window.BottomPanel.Run.Document.Snapshot.ToString();
+        Assert.True(output.Contains("optimized", StringComparison.Ordinal) && output.Contains(Path.Combine("bin", "Release"), StringComparison.Ordinal),
+            $"Run under Release did not start the program its Release build made:\n{output}");
+        Assert.False(File.Exists(Path.Combine(folder, "Hello", "bin", "Debug", TestProjects.Framework, "Hello.dll")), "Run under Release built into bin/Debug");
     }
 
     /// <summary>A .sln and a .slnx declaring Staging beside Debug and Release offer the three; Staging chosen, Build builds
     /// the solution as its Staging maps each project: the app in Staging, the library it references in Release, and the tool
     /// it leaves out of the build not at all.</summary>
-    private void A_solutions_configuration_is_offered_and_builds_each_project_as_it_maps_it(string solution)
+    private static void A_solutions_configuration_is_offered_and_builds_each_project_as_it_maps_it(MainWindow window, string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("configuration-solution-"));
-        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console("<Configurations>Debug;Release;Staging</Configurations>")
-            .With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
-        TestFolders.Write(folder, "App/Program.cs", "class Program\n{\n    static void Main() => System.Console.WriteLine(Lib.Name);\n}\n");
-        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
-        TestFolders.Write(folder, "Lib/Lib.cs", "public static class Lib\n{\n    public const string Name = \"lib\";\n}\n");
-        TestFolders.Write(folder, "Tool/Tool.csproj", TestProjects.Library());
-        TestFolders.Write(folder, "Tool/Tool.cs", "public static class Tool\n{\n}\n");
-        TestFolders.Write(folder, solution, solution.EndsWith(".slnx", StringComparison.Ordinal) ? Slnx : Sln);
-        Restore.Run(Path.Combine(folder, solution));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => Offered(window) == "Debug, Release, Staging", () => $"Debug, Release and Staging offered, where the widget offers {Offered(window)}");
-            Choose(window, "Staging");
+        Ui.WaitFor(() => Offered(window) == "Debug, Release, Staging", () => $"Debug, Release and Staging offered, where the widget offers {Offered(window)}");
+        Choose(window, "Staging");
 
-            window.Perform(AppActions.Build);
-            Ui.WaitFor(() => !window.IsBuilding, "the build", TimeSpan.FromMinutes(2));
-            Assert.True(window.Status == "Build succeeded", $"The build did not succeed: {Ui.Said(window)}");
-            Assert.True(File.Exists(Output(folder, "App", "Staging")), "The solution's Staging did not build the app in Staging");
-            Assert.True(File.Exists(Output(folder, "Lib", "Release")), "The solution's Staging did not build the library in Release, as it maps it");
-            Assert.False(File.Exists(Output(folder, "Lib", "Staging")), "The solution's Staging built the library in Staging, which it maps to Release");
-            Assert.False(Directory.Exists(Path.Combine(folder, "Tool", "bin")), "The solution's Staging built the tool it leaves out of the build");
-        }
-        finally
-        {
-            window.Close();
-        }
+        window.Perform(AppActions.Build);
+        Ui.WaitFor(() => !window.IsBuilding, "the build", TimeSpan.FromMinutes(2));
+        Assert.True(window.Status == "Build succeeded", $"The build did not succeed: {Ui.Said(window)}");
+        Assert.True(File.Exists(Output(folder, "App", "Staging")), "The solution's Staging did not build the app in Staging");
+        Assert.True(File.Exists(Output(folder, "Lib", "Release")), "The solution's Staging did not build the library in Release, as it maps it");
+        Assert.False(File.Exists(Output(folder, "Lib", "Staging")), "The solution's Staging built the library in Staging, which it maps to Release");
+        Assert.False(Directory.Exists(Path.Combine(folder, "Tool", "bin")), "The solution's Staging built the tool it leaves out of the build");
     }
 
     /// <summary>A solution whose default, Debug, maps its app to Release: Run builds and starts the app's Release build, as
     /// the solution's Build builds it, the library it references built as Debug.</summary>
-    private void Run_under_the_solutions_default_builds_and_starts_the_app_as_the_default_maps_it()
+    private static void Run_under_the_solutions_default_builds_and_starts_the_app_as_the_default_maps_it(MainWindow window, string folder)
     {
-        string folder = Mapping("configuration-default-mapped-");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => Offered(window) == "Debug, Release, Staging", () => $"Debug, Release and Staging offered, where the widget offers {Offered(window)}");
-            Assert.Equal("Debug", window.FindControl<TextBlock>("BuildConfigName")!.Text);
-            string output = RunToItsEnd(window);
-            Assert.True(output.Contains("app Release, lib Debug", StringComparison.Ordinal),
-                $"Run under the solution's Debug did not start the app as Release and its library as Debug, as Debug maps them:\n{output}");
-            Assert.True(File.Exists(Output(folder, "App", "Release")), "Run under the solution's Debug did not build the app into bin/Release, as Debug maps it");
-            Assert.False(File.Exists(Output(folder, "App", "Debug")), "Run under the solution's Debug built the app as Debug, which Debug maps to Release");
-        }
-        finally
-        {
-            window.Close();
-        }
+        Ui.WaitFor(() => Offered(window) == "Debug, Release, Staging", () => $"Debug, Release and Staging offered, where the widget offers {Offered(window)}");
+        Assert.Equal("Debug", window.FindControl<TextBlock>("BuildConfigName")!.Text);
+        string output = RunToItsEnd(window);
+        Assert.True(output.Contains("app Release, lib Debug", StringComparison.Ordinal),
+            $"Run under the solution's Debug did not start the app as Release and its library as Debug, as Debug maps them:\n{output}");
+        Assert.True(File.Exists(Output(folder, "App", "Release")), "Run under the solution's Debug did not build the app into bin/Release, as Debug maps it");
+        Assert.False(File.Exists(Output(folder, "App", "Debug")), "Run under the solution's Debug built the app as Debug, which Debug maps to Release");
     }
 
     /// <summary>Staging chosen, which maps the app to Staging and the library it references to Release: Run builds the app as
     /// Staging and the library as Release, and the program runs both so, never a Staging build of the library.</summary>
-    private void Run_under_staging_builds_the_library_the_app_references_as_the_solution_maps_it()
+    private static void Run_under_staging_builds_the_library_the_app_references_as_the_solution_maps_it(MainWindow window, string folder)
     {
-        string folder = Mapping("configuration-references-mapped-");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => Offered(window) == "Debug, Release, Staging", () => $"Debug, Release and Staging offered, where the widget offers {Offered(window)}");
-            Choose(window, "Staging");
-            string output = RunToItsEnd(window);
-            Assert.True(output.Contains("app Staging, lib Release", StringComparison.Ordinal),
-                $"Run under Staging did not start the app as Staging with its library as Release, as Staging maps them:\n{output}");
-            Assert.True(File.Exists(Output(folder, "Lib", "Release")), "Run under Staging did not build the library into bin/Release, as Staging maps it");
-            Assert.False(File.Exists(Output(folder, "Lib", "Staging")), "Run under Staging built the library as Staging, which Staging maps to Release");
-        }
-        finally
-        {
-            window.Close();
-        }
+        Ui.WaitFor(() => Offered(window) == "Debug, Release, Staging", () => $"Debug, Release and Staging offered, where the widget offers {Offered(window)}");
+        Choose(window, "Staging");
+        string output = RunToItsEnd(window);
+        Assert.True(output.Contains("app Staging, lib Release", StringComparison.Ordinal),
+            $"Run under Staging did not start the app as Staging with its library as Release, as Staging maps them:\n{output}");
+        Assert.True(File.Exists(Output(folder, "Lib", "Release")), "Run under Staging did not build the library into bin/Release, as Staging maps it");
+        Assert.False(File.Exists(Output(folder, "Lib", "Staging")), "Run under Staging built the library as Staging, which Staging maps to Release");
     }
 
     /// <summary>Staging chosen and a launch profile starting the app and a second one, which Staging maps to Release: Run
     /// builds the two in one build, each as Staging maps it, and the library both reference as Release, never as Staging.</summary>
-    private void Run_of_a_launch_profile_under_staging_builds_its_projects_together_each_as_the_solution_maps_it()
+    private static void Run_of_a_launch_profile_under_staging_builds_its_projects_together_each_as_the_solution_maps_it(MainWindow window, string folder)
     {
-        string folder = Mapping("configuration-together-mapped-", second: true);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
             Ui.WaitFor(() => Offered(window) == "Debug, Release, Staging", () => $"Debug, Release and Staging offered, where the widget offers {Offered(window)}");
@@ -217,14 +201,36 @@ public sealed class BuildConfigurationTests
                 Assert.Null(window.Actions.Run(AppActions.StopAll)?.Shown);
                 Ui.WaitFor(() => !window.IsRunning, "the profile's programs to end");
             }
-            window.Close();
         }
     }
 
-    /// <summary>A restored solution of an app and the library it references, which prints the configuration each was built
-    /// as: its Debug maps the app to Release, its Staging maps the library to Release. With <paramref name="second"/>, a second
-    /// app referencing the library, which Staging maps to Release, and a launch profile, Both, starting the two apps.</summary>
-    private static string Mapping(string prefix, bool second = false)
+    /// <summary>Writes the Hello console project into a fresh folder and returns the folder, program path and restore target.</summary>
+    private static (string Folder, string Program, string Target) WriteHello(string prefix)
+    {
+        string folder = PathNames.Canonical(TestFolders.Create(prefix));
+        TestFolders.Write(folder, "Hello/Hello.csproj", TestProjects.Console());
+        string program = TestFolders.Write(folder, "Hello/Program.cs", Program);
+        return (folder, program, Path.Combine(folder, "Hello", "Hello.csproj"));
+    }
+
+    /// <summary>Writes the three-project solution into a fresh folder and returns the folder and restore target.</summary>
+    private static (string Folder, string Target) WriteSolution(string solution)
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("configuration-solution-"));
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console("<Configurations>Debug;Release;Staging</Configurations>")
+            .With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "App/Program.cs", "class Program\n{\n    static void Main() => System.Console.WriteLine(Lib.Name);\n}\n");
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Lib/Lib.cs", "public static class Lib\n{\n    public const string Name = \"lib\";\n}\n");
+        TestFolders.Write(folder, "Tool/Tool.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Tool/Tool.cs", "public static class Tool\n{\n}\n");
+        TestFolders.Write(folder, solution, solution.EndsWith(".slnx", StringComparison.Ordinal) ? Slnx : Sln);
+        return (folder, Path.Combine(folder, solution));
+    }
+
+    /// <summary>Writes the mapped solution of an app and the library it references, returning the folder and restore target.
+    /// With <paramref name="second"/>, adds a second app referencing the library and a launch profile starting both.</summary>
+    private static (string Folder, string Target) WriteMapping(string prefix, bool second = false)
     {
         string folder = PathNames.Canonical(TestFolders.Create(prefix));
         foreach (string app in second ? (string[])["App", "Second"] : ["App"])
@@ -259,9 +265,81 @@ public sealed class BuildConfigurationTests
             TestFolders.Write(folder, "Mapped.slnLaunch", "[\n  {\n    \"Name\": \"Both\",\n    \"Projects\": [\n      { \"Path\": \"App\\\\App.csproj\", \"Action\": \"Start\" },\n"
                 + "      { \"Path\": \"Second\\\\Second.csproj\", \"Action\": \"Start\" }\n    ]\n  }\n]\n");
         }
-        Restore.Run(Path.Combine(folder, "Mapped.slnx"));
-        return folder;
+        return (folder, Path.Combine(folder, "Mapped.slnx"));
     }
+
+    /// <summary>Writes the xUnit Release-only test project into a fresh folder and returns the folder and restore target.</summary>
+    private static (string Folder, string Target) WriteTests()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("configuration-tests-"));
+        TestFolders.Write(folder, "Built.Tests/Built.Tests.csproj", TestProjects.Library("<ImplicitUsings>enable</ImplicitUsings>").With(
+            $"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n"
+            + $"    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n"
+            + $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Built.Tests/BuiltTests.cs", "using Xunit;\n\nnamespace Built.Tests;\n\npublic class BuiltTests\n{\n    [Fact]\n"
+            + "    public void Built_as_release()\n    {\n#if DEBUG\n        Assert.Fail(\"built as Debug\");\n#endif\n"
+            + "        Assert.Contains(Path.Combine(\"bin\", \"Release\"), AppContext.BaseDirectory);\n    }\n}\n");
+        return (folder, Path.Combine(folder, "Built.Tests"));
+    }
+
+    /// <summary>Writes the conditional-error console project for the language server step.</summary>
+    private static (string Folder, string Program, string Target) WriteServerProject()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("configuration-server-"));
+        TestFolders.Write(folder, "Hello/Hello.csproj", TestProjects.Console());
+        string program = TestFolders.Write(folder, "Hello/Program.cs",
+            "class Program\n{\n    static void Main()\n    {\n#if DEBUG\n        Lacking();\n#else\n        Missing();\n#endif\n    }\n}\n");
+        return (folder, program, Path.Combine(folder, "Hello", "Hello.csproj"));
+    }
+
+    /// <summary>Writes the Debug2-mapped solution for the fresh language server load step.</summary>
+    private static (string Folder, string Lib, string App, string Uses, string Target) WriteMappedServerProject()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("configuration-mapped-"));
+        string lib = TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library("<Configurations>Debug;Debug2</Configurations>"));
+        TestFolders.Write(folder, "Lib/Greeter.cs", "namespace Lib;\n\npublic static class Greeter\n{\n    public static string Greet() => \"hello\";\n}\n");
+        string app = TestFolders.Write(folder, "App/App.csproj", TestProjects.Library().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
+        string uses = TestFolders.Write(folder, "App/Uses.cs", "namespace App;\n\npublic static class Uses\n{\n    public static string Twice() => Lib.Greeter.Greet() + Missing();\n}\n");
+        TestFolders.Write(folder, "Shop.slnx", McpNavigationTests.Debug2Solution(("App/App.csproj", false), ("Lib/Lib.csproj", true)));
+        return (folder, lib, app, uses, Path.Combine(folder, "Shop.slnx"));
+    }
+
+    /// <summary>Starts restoring <paramref name="targets"/> in parallel with bounded concurrency off the UI thread.</summary>
+    private static Task StartRestores(params string[] targets)
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        return Waiting.Apart(async () =>
+        {
+            using SemaphoreSlim limit = new(4, 4);
+            await Task.WhenAll(targets.Select(async target =>
+            {
+                await limit.WaitAsync(cancel);
+                try
+                {
+                    await Restore.RunAsync(target);
+                }
+                finally
+                {
+                    limit.Release();
+                }
+            }));
+        }, cancel);
+    }
+
+    /// <summary>Switches the shared window cleanly to the next pre-restored folder.</summary>
+    private static void SwitchTo(MainWindow window, string folder)
+    {
+        window.OpenContextMenu?.Close();
+        window.EditorArea.CloseAll();
+        Ui.SwitchFolder(window, folder, "the next build configuration folder to open");
+    }
+
+    /// <summary>Awaits <paramref name="task"/> suppressing its exception so cleanup waits for background restores.</summary>
+    private static Task ObserveAsync(Task task) => task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing).GetAwaiter().IsCompleted
+        ? Task.CompletedTask
+        : WaitQuietlyAsync(task);
+
+    private static async Task WaitQuietlyAsync(Task task) => await task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
     /// <summary>Run of the configuration chosen, waited for until its program ends: what the Run window shows of it.</summary>
     private static string RunToItsEnd(MainWindow window)
@@ -423,13 +501,8 @@ public sealed class BuildConfigurationTests
 
     /// <summary>The C# language server follows the choice: under Debug it says the error in the code under #if DEBUG and
     /// nothing of the #else's, and once Release is chosen the other way round, as Release compiles the file.</summary>
-    private void The_language_server_answers_as_the_configuration_chosen_compiles_the_file()
+    private static void The_language_server_answers_as_the_configuration_chosen_compiles_the_file(string folder, string program)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("configuration-server-"));
-        TestFolders.Write(folder, "Hello/Hello.csproj", TestProjects.Console());
-        string program = TestFolders.Write(folder, "Hello/Program.cs",
-            "class Program\n{\n    static void Main()\n    {\n#if DEBUG\n        Lacking();\n#else\n        Missing();\n#endif\n    }\n}\n");
-        Restore.Run(Path.Combine(folder, "Hello", "Hello.csproj"));
         MainWindow window = Ui.OpenFolder(folder);
         try
         {
@@ -458,15 +531,8 @@ public sealed class BuildConfigurationTests
     /// ahead: its first evaluations and design-time builds wait for the configuration it opens on, so each project is built
     /// at design time once, the library as the solution maps it, the language server loads each once, and the app's use of
     /// the library is known (#2926).</summary>
-    private void A_window_opening_a_mapped_solution_afresh_builds_and_loads_each_project_once()
+    private static void A_window_opening_a_mapped_solution_afresh_builds_and_loads_each_project_once(string folder, string lib, string app, string uses)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("configuration-mapped-"));
-        string lib = TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library("<Configurations>Debug;Debug2</Configurations>"));
-        TestFolders.Write(folder, "Lib/Greeter.cs", "namespace Lib;\n\npublic static class Greeter\n{\n    public static string Greet() => \"hello\";\n}\n");
-        string app = TestFolders.Write(folder, "App/App.csproj", TestProjects.Library().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
-        string uses = TestFolders.Write(folder, "App/Uses.cs", "namespace App;\n\npublic static class Uses\n{\n    public static string Twice() => Lib.Greeter.Greet() + Missing();\n}\n");
-        TestFolders.Write(folder, "Shop.slnx", McpNavigationTests.Debug2Solution(("App/App.csproj", false), ("Lib/Lib.csproj", true)));
-        Restore.Run(Path.Combine(folder, "Shop.slnx"));
         MainWindow window = Ui.OpenFolder(folder);
         try
         {
@@ -490,34 +556,17 @@ public sealed class BuildConfigurationTests
 
     /// <summary>Release chosen, Run All builds the test project as Release and runs its Release build, whose test passes
     /// only there, building nothing as Debug.</summary>
-    private void A_test_run_under_release_runs_the_tests_release_build()
+    private static void A_test_run_under_release_runs_the_tests_release_build(MainWindow window, string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("configuration-tests-"));
-        TestFolders.Write(folder, "Built.Tests/Built.Tests.csproj", TestProjects.Library("<ImplicitUsings>enable</ImplicitUsings>").With(
-            $"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n"
-            + $"    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n"
-            + $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n  </ItemGroup>\n"));
-        TestFolders.Write(folder, "Built.Tests/BuiltTests.cs", "using Xunit;\n\nnamespace Built.Tests;\n\npublic class BuiltTests\n{\n    [Fact]\n"
-            + "    public void Built_as_release()\n    {\n#if DEBUG\n        Assert.Fail(\"built as Debug\");\n#endif\n"
-            + "        Assert.Contains(Path.Combine(\"bin\", \"Release\"), AppContext.BaseDirectory);\n    }\n}\n");
-        Restore.Run(Path.Combine(folder, "Built.Tests"));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => Offered(window) == "Debug, Release", () => $"Debug and Release offered, where the widget offers {Offered(window)}");
-            Choose(window, "Release");
-            Assert.True(window.Perform(AppActions.RunAllTests), $"Run All did not run: {window.Status}");
-            Ui.WaitFor(() => !window.Tests.IsBusy && Built(window) is { State: not Passenger.App.Testing.TestState.NotRun },
-                () => $"the run of the test: {Ui.Said(window)}", TimeSpan.FromMinutes(3));
-            Assert.True(Built(window) is { State: Passenger.App.Testing.TestState.Passed },
-                $"The test passing only in a Release build did not pass under Release: {Built(window)?.Details}{Ui.BuildErrors(window)}");
-            Assert.True(File.Exists(Path.Combine(folder, "Built.Tests", "bin", "Release", TestProjects.Framework, "Built.Tests.dll")), "The test run under Release did not build into bin/Release");
-            Assert.False(Directory.Exists(Path.Combine(folder, "Built.Tests", "bin", "Debug")), "The test run under Release built into bin/Debug");
-        }
-        finally
-        {
-            window.Close();
-        }
+        Ui.WaitFor(() => Offered(window) == "Debug, Release", () => $"Debug and Release offered, where the widget offers {Offered(window)}");
+        Choose(window, "Release");
+        Assert.True(window.Perform(AppActions.RunAllTests), $"Run All did not run: {window.Status}");
+        Ui.WaitFor(() => !window.Tests.IsBusy && Built(window) is { State: not Passenger.App.Testing.TestState.NotRun },
+            () => $"the run of the test: {Ui.Said(window)}", TimeSpan.FromMinutes(3));
+        Assert.True(Built(window) is { State: Passenger.App.Testing.TestState.Passed },
+            $"The test passing only in a Release build did not pass under Release: {Built(window)?.Details}{Ui.BuildErrors(window)}");
+        Assert.True(File.Exists(Path.Combine(folder, "Built.Tests", "bin", "Release", TestProjects.Framework, "Built.Tests.dll")), "The test run under Release did not build into bin/Release");
+        Assert.False(Directory.Exists(Path.Combine(folder, "Built.Tests", "bin", "Debug")), "The test run under Release built into bin/Debug");
 
         static Passenger.App.Testing.TestNode? Built(MainWindow window) =>
             window.Tests.Tree.Roots.SelectMany(r => r.Methods).FirstOrDefault(m => m.Name == "Built_as_release");

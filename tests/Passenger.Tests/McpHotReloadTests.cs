@@ -8,7 +8,7 @@ namespace Passenger.Tests;
 
 /// <summary>An agent's Hot Reload: the edits it made in the editor applied to the program it debugs, and an edit the
 /// runtime cannot take named at its line, the program restarted for it only when asked.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
 {
     /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
@@ -17,30 +17,45 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
     public McpHotReloadTests(RestoredFolders folders)
         : base(folders) => restored = folders;
 
-    /// <summary>An agent's Hot Reload as one flow, each step one test's check in an instance of its own: a stop at an
-    /// exception type, run to a line, a move back and changes applied with each rude edit told, a second reload naming
-    /// only the file it sent, and changes applied under dotnet watch saying what it made of them.</summary>
+    /// <summary>An agent's Hot Reload as one flow, sharing one session across the debugger checks while dotnet watch
+    /// runs alongside: a second reload naming only the file it sent, a stop at an exception type, run to a line, a move
+    /// back and changes applied with each rude edit told, and changes applied under dotnet watch.</summary>
     [Fact]
     public async Task An_agents_Hot_Reload_applies_its_changes_and_says_each_rude_edit_under_the_debugger_or_dotnet_watch()
     {
-        await Flow.StepApartAsync("an agent stops at an exception type runs to a line moves back and applies hot reload changes told each rude edit at its line", () => new McpHotReloadTests(restored), t => t.An_agent_stops_at_an_exception_type_runs_to_a_line_moves_back_and_applies_hot_reload_changes_told_each_rude_edit_at_its_line());
-        await Flow.StepApartAsync("an agents second hot reload names only the file it sent", () => new McpHotReloadTests(restored), t => t.An_agents_second_hot_reload_names_only_the_file_it_sent());
-        await Flow.StepApartAsync("an agent applies hot reload changes to what run runs under dotnet watch and is told what dotnet watch made of them", () => new McpHotReloadTests(restored), t => t.An_agent_applies_hot_reload_changes_to_what_run_runs_under_dotnet_watch_and_is_told_what_dotnet_watch_made_of_them());
+        restored.Expect(3);
+        await Flow.ApartAllAsync(2, () => new McpHotReloadTests(restored),
+            ("hot reload under the debugger and rude edits", async t =>
+            {
+                await t.TakeFolderAsync();
+                (string program, string helper) = t.SnapshotSum();
+                t.Write("Program.cs", "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += Helper.Twice(i) + Other.Half(i);\n}\nConsole.WriteLine($\"total {total}\");\n");
+                t.Write("Helper.cs", "static class Helper\n{\n    public static int Twice(int value)\n    {\n        return value * 2;\n    }\n}\n");
+                t.Write("Other.cs", "static class Other\n{\n    public static int Half(int value)\n    {\n        return value / 2;\n    }\n}\n");
+                await using McpClient client = await t.Start(["--mcp", t.Folder]);
+
+                await t.An_agents_second_hot_reload_names_only_the_file_it_sent(client);
+                await t.Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4, ["remove"] = true });
+                await t.An_agent_stops_at_an_exception_type_runs_to_a_line_moves_back_and_applies_hot_reload_changes_told_each_rude_edit_at_its_line(client, program, helper);
+            }),
+            ("an agent applies hot reload changes to what run runs under dotnet watch and is told what dotnet watch made of them",
+                t => t.An_agent_applies_hot_reload_changes_to_what_run_runs_under_dotnet_watch_and_is_told_what_dotnet_watch_made_of_them()));
     }
 
     /// <summary>An agent's debugging with no window, its tools' answers each checked once: an exception breakpoint on a type,
     /// listed and stopping where that type is thrown, and one that never stops answered inactive; Run to Cursor and Set Next
     /// Statement, moves in a row each answered with its own line; and Hot Reload of an edit made while paused, then of one
     /// the runtime cannot take, named at its line and the program restarted for it only when asked.</summary>
-    private async Task An_agent_stops_at_an_exception_type_runs_to_a_line_moves_back_and_applies_hot_reload_changes_told_each_rude_edit_at_its_line()
+    private async Task An_agent_stops_at_an_exception_type_runs_to_a_line_moves_back_and_applies_hot_reload_changes_told_each_rude_edit_at_its_line(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
-        Write("Program.cs", "int total = 0;\ntotal += 1;\ntotal += 10;\ntotal += 100;\nfor (int turn = 1; turn <= 2; turn++)\n{\n"
-            + "    try { throw new ArgumentException(\"argument\"); } catch (ArgumentException) { }\n"
-            + "    try { throw new InvalidOperationException($\"operation {turn}\"); } catch (InvalidOperationException) { }\n}\n"
-            + "for (int i = 1; i <= 3; i++)\n{\n    total += Helper.Twice(i);\n}\nConsole.WriteLine($\"total {total}\");\n");
-        Write("Helper.cs", "static class Helper\n{\n    static int calls;\n\n    public static int Twice(int value)\n    {\n        calls++;\n        return value * 2;\n    }\n}\n");
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetSum(program, helper,
+            ("Program.cs", "int total = 0;\ntotal += 1;\ntotal += 10;\ntotal += 100;\nfor (int turn = 1; turn <= 2; turn++)\n{\n"
+                + "    try { throw new ArgumentException(\"argument\"); } catch (ArgumentException) { }\n"
+                + "    try { throw new InvalidOperationException($\"operation {turn}\"); } catch (InvalidOperationException) { }\n}\n"
+                + "for (int i = 1; i <= 3; i++)\n{\n    total += Helper.Twice(i);\n}\nConsole.WriteLine($\"total {total}\");\n"),
+            ("Helper.cs", "static class Helper\n{\n    static int calls;\n\n    public static int Twice(int value)\n    {\n        calls++;\n        return value * 2;\n    }\n}\n"));
+        // Force any open Program.cs tab from the previous debug stop to take the rewritten disk text immediately.
+        await Call(client, McpTools.EditorText, new() { ["path"] = "Program.cs" });
         await Call(client, McpTools.BreakpointSet, new() { ["exception"] = "System.InvalidOperationException" });
         // Listed with "Any exception", the new one in every scenario.
         JsonElement[] exceptions = [.. (await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" })).EnumerateArray()
@@ -113,13 +128,8 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Two applies, each of an edit to another file, answer each with the file it sent alone: the second names
     /// only its own file, not the one the first already sent.</summary>
-    private async Task An_agents_second_hot_reload_names_only_the_file_it_sent()
+    private async Task An_agents_second_hot_reload_names_only_the_file_it_sent(McpClient client)
     {
-        await TakeFolderAsync();
-        Write("Program.cs", "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += Helper.Twice(i) + Other.Half(i);\n}\nConsole.WriteLine($\"total {total}\");\n");
-        Write("Helper.cs", "static class Helper\n{\n    public static int Twice(int value)\n    {\n        return value * 2;\n    }\n}\n");
-        Write("Other.cs", "static class Other\n{\n    public static int Half(int value)\n    {\n        return value / 2;\n    }\n}\n");
-        await using McpClient client = await Start(["--mcp", Folder]);
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4 });
         Assert.StartsWith("Program.cs:4:", (await Call(client, McpTools.DebugStart)).GetProperty("location").GetString(), StringComparison.Ordinal);
 
@@ -142,6 +152,7 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
     [AvaloniaFact]
     public void An_agents_hot_reload_on_the_persons_window_is_its_apply_hot_reload_changes_shown_as_its_work()
     {
+        restored.Expect(3);
         File.WriteAllText(Path.Combine(Folder, "Helper.cs"),
             "static class Helper\n{\n    public static int Twice(int value)\n    {\n        return value * 2;\n    }\n}\n");
         MainWindow window = AgentsWindow(Folder);
@@ -168,7 +179,7 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
 
             client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
             Task<JsonElement> applying = Waiting.Apart(() => Call(client, McpTools.HotReload));
-            Press(Question(window, "the question for the agent's hot_reload"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's hot_reload"), McpWords.AllowUntilClose.English);
             JsonElement applied = Await(applying, "the agent's hot_reload");
             Assert.True(applied.GetProperty("result").GetString() == "applied" && applied.GetProperty("methods").GetInt32() == 1, $"The agent's edit was not applied: {applied}");
             Assert.True(worked.Contains("Applying Hot Reload changes…"), $"The agent's apply did not show as Apply Hot Reload Changes' work; it showed: {string.Join(" | ", worked)}");

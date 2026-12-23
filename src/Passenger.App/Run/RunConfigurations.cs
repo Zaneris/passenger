@@ -16,6 +16,13 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     public static Words Place => MainMenu.PlaceOf("Run", ActionTitles.EditConfigurations);
 
     private List<RunConfiguration> own = [];
+
+    /// <summary>What making the list keeps for the next batch of evaluations (<see cref="GenerationKept"/>).</summary>
+    private readonly GenerationKept generation = new();
+
+    /// <summary>The solution's projects by their place in it, taken once for each read of its file (<see cref="FirstListed"/>),
+    /// by what it was read from: a batch of evaluations landing gives the solution anew, its projects as evaluated.</summary>
+    private (string Solution, IReadOnlyList<Passenger.Host.Stamp> Read, Dictionary<string, int> Places)? listed;
     private StateDocument<RunConfigurationsState>? kept;
 
     /// <summary>Where the secret values of the configurations are kept apart from them, where they are kept in the folder's
@@ -131,9 +138,42 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     public void Configure(IReadOnlyList<ProjectModel> projects) => Configure(projects, picked ? preferred : null);
 
     /// <summary>Makes the list again as a batch of evaluations lands: from the launch files as last read, asking the disk
-    /// nothing on the window's thread (<see cref="FileLook"/>), each file then asked again apart and the list made again
-    /// where any changed since.</summary>
-    public void ConfigureAsKept(IReadOnlyList<ProjectModel> projects) => Configure(projects, picked ? preferred : null, asKept: true);
+    /// nothing on the window's thread (<see cref="FileLook"/>), each file read for it then asked again apart and the list
+    /// made again where any changed since; <paramref name="filesMoved"/>, where a file may have come, gone or changed with
+    /// nothing saying which, every file any of the list was read from, however long ago.</summary>
+    public void ConfigureAsKept(IReadOnlyList<ProjectModel> projects, bool filesMoved = false) =>
+        Configure(projects, picked ? preferred : null, asKept: true, filesMoved);
+
+    /// <summary>The configuration of the program the solution lists first, in its own order, a project's first where it makes
+    /// several; null with no solution, or none of its projects making one. A batch landing asks this of the configurations
+    /// made alone: the solution's places are taken once for each read of its file.</summary>
+    private RunConfiguration? FirstListed(IReadOnlyList<RunConfiguration> generated)
+    {
+        if (workspace?.Invoke() is not { Solution: { } solution } read)
+        {
+            return null;
+        }
+        if (listed is not { } kept || !ReferenceEquals(kept.Read, read.ReadFrom) || !PathNames.Same(kept.Solution, solution.Path))
+        {
+            Dictionary<string, int> places = new(PathNames.Comparer);
+            foreach (ProjectModel project in solution.Projects)
+            {
+                places.TryAdd(project.Path, places.Count);
+            }
+            kept = (solution.Path, read.ReadFrom, places);
+            listed = kept;
+        }
+        RunConfiguration? first = null;
+        int least = int.MaxValue;
+        for (int i = 0; i < generated.Count; i++)
+        {
+            if (generated[i].Kind == RunKind.Project && kept.Places.TryGetValue(generated[i].Project, out int place) && place < least)
+            {
+                (first, least) = (generated[i], place);
+            }
+        }
+        return first;
+    }
 
     /// <summary>Why a configuration cannot launch here among the projects loaded now, as the toolbar's menu greys it; null
     /// when it can.</summary>
@@ -146,37 +186,60 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>Makes the list from the launch files as they stand, each parsed again only once its stamp moved; <paramref
     /// name="asKept"/>, as last read instead (<see cref="ConfigureAsKept"/>).</summary>
-    private void Configure(IReadOnlyList<ProjectModel> projects, string? keep, bool asKept = false)
+    private void Configure(IReadOnlyList<ProjectModel> projects, string? keep, bool asKept = false, bool filesMoved = false)
     {
         this.projects = projects;
-        FileLook? look = asKept ? FileLook.Begin() : null;
+        if (!asKept)
+        {
+            generation.Forget();
+        }
+        FileLook look = FileLook.Begin(asKept);
+        IReadOnlyList<RunConfiguration> generated;
         using (look)
         {
-            IReadOnlyList<RunConfiguration> generated = [.. RunConfiguration.Generate(projects, workspace?.Invoke(), SingleFileAppHosts, Packages).Select(Edited)];
-            (Profiles, IReadOnlyList<Words> problems) = Solution is { } solution ? Read(solution, [.. generated.Select(g => g.Name), .. own.Select(o => o.Name)]) : ([], []);
-            (FileRuns, Words? fileProblem) = folder is not null ? ReadRuns(folder, [.. generated.Select(g => g.Name), .. Profiles.Select(p => p.Name), .. own.Select(o => o.Name)]) : ([], null);
+            generated = [.. RunConfiguration.Generate(projects, workspace?.Invoke(), SingleFileAppHosts, Packages, generation).Select(Edited)];
+            (Profiles, IReadOnlyList<Words> problems) = Solution is { } solution ? Read(solution, generated.Select(g => g.Name).Concat(own.Select(o => o.Name))) : ([], []);
+            (FileRuns, Words? fileProblem) = folder is not null ? ReadRuns(folder, generated.Select(g => g.Name).Concat(Profiles.Select(p => p.Name)).Concat(own.Select(o => o.Name))) : ([], null);
             ProfileProblems = fileProblem is null ? problems : [.. problems, fileProblem];
             All = [.. generated, .. Profiles, .. FileRuns, .. own];
         }
-        // With none picked, an AppHost's before its services', which it runs as the person means.
-        Chosen = All.FirstOrDefault(c => string.Equals(c.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? All.FirstOrDefault(c => c.Aspire) ?? All.FirstOrDefault();
-        made++;
+        // With none picked, an AppHost's before its services', then the first program the solution lists, as Visual Studio's.
+        Chosen = All.FirstOrDefault(c => string.Equals(c.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? All.FirstOrDefault(c => c.Aspire)
+            ?? FirstListed(generated) ?? All.FirstOrDefault();
+        generation.Read.Take(look);
         Changed?.Invoke(this, EventArgs.Empty);
-        if (look is not null)
+        if (asKept)
         {
-            IdeErrors.Observe(LookAgainAsync(look, made));
+            IdeErrors.Observe(LookAgainAsync(filesMoved ? generation.Read.Copied() : look, generation.Forgotten));
         }
     }
 
-    /// <summary>How many times the list was made, so a look at what an earlier one read changes nothing once a later one is made.</summary>
-    private int made;
+    /// <summary>How many looks at the launch files are under way (<see cref="LookAgainAsync"/>).</summary>
+    private int looking;
+
+    /// <summary>What was kept (<see cref="GenerationKept.Forgotten"/>) as a look found a file of it changed; null for none.</summary>
+    private int? moved;
 
     /// <summary>The launch files a list was made from asked again off the window's thread, and the list made again where any
-    /// changed since, the one chosen kept while it is there, unless a later one has been made meanwhile.</summary>
+    /// changed since, the one chosen kept while it is there. A list made meanwhile may have kept what those files made, so
+    /// what a look found stands until the files are read anew; the looks a stream of batches begins make it again once.</summary>
     private async Task LookAgainAsync(FileLook look, int asOf)
     {
-        if (await BackgroundWork.Run(look.Again) && asOf == made)
+        looking++;
+        try
         {
+            if (await BackgroundWork.Run(look.Again) && asOf == generation.Forgotten)
+            {
+                moved = asOf;
+            }
+        }
+        finally
+        {
+            looking--;
+        }
+        if (looking == 0 && moved == generation.Forgotten)
+        {
+            generation.Forget();
             Configure(projects, picked ? preferred : Chosen?.Name, asKept: true);
         }
     }
@@ -198,13 +261,14 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     }
 
     /// <summary>Configurations read from a file, each named as the file names it unless another configuration is
-    /// (<paramref name="taken"/>) or one read before it, which the file's name for it stays.</summary>
+    /// (<paramref name="taken"/>, read only where the file names any) or one read before it, which the file's name for it stays.</summary>
     private static IReadOnlyList<RunConfiguration> Named(IEnumerable<RunConfiguration> read, IEnumerable<string> taken)
     {
-        HashSet<string> names = new(taken, StringComparer.OrdinalIgnoreCase);
+        HashSet<string>? names = null;
         List<RunConfiguration> named = [];
         foreach (RunConfiguration configuration in read)
         {
+            names ??= new(taken, StringComparer.OrdinalIgnoreCase);
             string name = RunConfiguration.UniqueName(configuration.Name, names);
             names.Add(name);
             named.Add(configuration with { Name = name });

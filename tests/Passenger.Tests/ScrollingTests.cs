@@ -43,15 +43,17 @@ public sealed class ScrollingTests : IClassFixture<ScrollingTests.Project>
                 TimeSpan.FromMinutes(4));
             // The gutter's marks on the lines the scrolls go through.
             TextSnapshot text = editor.Document.Snapshot;
+            string open = window.EditorArea.Active!.Path;
             for (int line = 3; line < 400; line += 7)
             {
                 editor.Selections = SelectionSet.Single(text.GetLineStart(line) + 8);
-                Ui.Run(window, AppActions.ToggleBreakpoint);
+                window.Perform(AppActions.ToggleBreakpoint);
                 if (line % 3 == 0)
                 {
-                    Ui.Run(window, AppActions.ToggleBookmark);
+                    window.Bookmarks.Toggle(open, line);
                 }
             }
+            Ui.Settle();
             Assert.True(editor.LineMarks.Count > 50 && editor.Bookmarks.Count > 15, $"{file} shows {editor.LineMarks.Count} breakpoints and {editor.Bookmarks.Count} bookmarks");
         }
         foreach (bool wrapping in new[] { false, true })
@@ -97,7 +99,7 @@ public sealed class ScrollingTests : IClassFixture<ScrollingTests.Project>
     /// the rounds.</summary>
     private sealed class Scrolls(MainWindow window, string path, bool wrapping)
     {
-        /// <summary>A wheel's step (two lines and a half), and a step of about a screen.</summary>
+        /// <summary>A wheel's step (the lines a notch moves), and a step of about a screen.</summary>
         public static readonly string[] Kinds = ["a wheel's step", "a step a screen long"];
 
         private readonly Dictionary<string, (long Bytes, long Formatted, long Coloured, long Shapes)> least = Kinds.ToDictionary(k => k, _ => (long.MaxValue, long.MaxValue, long.MaxValue, long.MaxValue));
@@ -128,7 +130,7 @@ public sealed class ScrollingTests : IClassFixture<ScrollingTests.Project>
             window.MouseWheel(over, new Vector(0, 100_000));
             Ui.Settle();
             Assert.Equal(0, editor.LinesShown.First);
-            double screen = Math.Floor(editor.Bounds.Height / 50);
+            double screen = Math.Floor(editor.Bounds.Height / (WheelSteps.InForce.Lines * editor.LineHeight));
             Measure(editor, over, Kinds[0], 1, 40);
             Measure(editor, over, Kinds[1], screen, 6);
             Rectangles = editor.StripeRectangles;

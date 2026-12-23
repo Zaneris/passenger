@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.Editors;
 using Passenger.App.Explorer;
 using Passenger.App.Templates;
@@ -34,14 +35,21 @@ public partial class MainWindow
         : Folder;
 
     /// <summary>New Item for a folder: the dialog over this window, listing what the folder takes (<see cref="ItemTargetOf"/>),
-    /// and what it made added once it closes.</summary>
+    /// opening on the template made from last there where the window keeps its state, and what it made added once it closes,
+    /// its template kept as made from last.</summary>
     public NewItemDialog ShowNewItem(string folder)
     {
-        NewItemDialog dialog = new(ItemTargetOf(folder), TemplatesFolder(folder));
+        ItemTarget target = ItemTargetOf(folder);
+        string place = ItemKinds.PlaceOf(target);
+        NewItemDialog dialog = new(target, TemplatesFolder(folder), keepsWorkspace ? state!.Templates.Value.Items.GetValueOrDefault(place) : null);
         dialog.Closed += (_, _) =>
         {
             if (dialog.Made is { } made)
             {
+                if (keepsWorkspace && dialog.Chosen is { } chosen)
+                {
+                    state!.Templates.Set(state.Templates.Value.MadeItem(place, ItemKinds.KeyOf(chosen)));
+                }
                 Task<Words?> adding = AddItemAsync(made);
                 ItemAdded = adding;
                 IdeErrors.Observe(adding);
@@ -52,8 +60,9 @@ public partial class MainWindow
     }
 
     /// <summary>What a folder takes, as New Item and Add's New read it: its project's language (C# but for an F# or VB
-    /// project's; none outside a project), the namespace its code takes, the items its project's kind puts first, and the Unity
-    /// project whose assets or packages it holds.</summary>
+    /// project's; none outside a project), how its code is written (<see cref="OwnStyleFor"/>), the items its project's
+    /// kind puts first (a Unity project's scripts ahead of them), the project dotnet new finds for it, with its evaluation
+    /// (<see cref="TemplateConstraints.ProjectFor"/>), and the Unity project whose assets or packages it holds.</summary>
     private ItemTarget ItemTargetOf(string folder)
     {
         string full = PathNames.Canonical(folder);
@@ -64,8 +73,25 @@ public partial class MainWindow
             ".vbproj" => "VB",
             _ => "C#",
         };
+        FoundProject found = TemplateConstraints.ProjectFor(full, path => Projects.FirstOrDefault(p => PathNames.Same(p.Path, path))?.Evaluated);
         string? unity = session.CompanionsOf(Path.Combine(full, "_")) is { Engine: GameEngine.Unity } engine ? engine.Folder : null;
-        return new ItemTarget(full, PathNames.Shown(full, Folder), language, NamespaceFor(full), ItemKinds.FirstOf(project), unity);
+        IReadOnlyList<string> first = [.. unity is null ? [] : OwnTemplates.UnityItems, .. ItemKinds.FirstOf(project)];
+        return new ItemTarget(full, PathNames.Shown(full, Folder), language, OwnStyleFor(full), first, found, Folder, unity);
+    }
+
+    /// <summary>How a folder's C# is written, as Passenger's own templates write it: the namespace its code takes, a namespace
+    /// file-scoped where its C# takes one (C# 10 and later) and its .editorconfig asks for no braces, and whether its project's
+    /// SDK gives it implicit usings.</summary>
+    private OwnStyle OwnStyleFor(string into)
+    {
+        string full = PathNames.Canonical(into);
+        string code = Path.Combine(full, "Code.cs");
+        bool takes = Editors.ParseOptions(code).LanguageVersion >= LanguageVersion.CSharp10;
+        // A value's word before any severity (block_scoped:warning).
+        bool braces = EditorConfig.Word(EditorConfig.For(code)["csharp_style_namespace_declarations"])?.Split(':')[0] == "block_scoped";
+        bool implicitUsings = ProjectOf(full)?.Property(MSBuildNames.ImplicitUsings) is { } given
+            && (given.Equals("enable", StringComparison.OrdinalIgnoreCase) || given.Equals("true", StringComparison.OrdinalIgnoreCase));
+        return new OwnStyle(NamespaceFor(full), takes && !braces, implicitUsings);
     }
 
     /// <summary>The folder whose SDK's templates are read: the solution's, else the open folder, else the one given.</summary>
@@ -73,7 +99,8 @@ public partial class MainWindow
 
     /// <summary>Add's New for a row, as its submenu opens: the common kinds its folder takes (<see cref="ItemKinds.Common"/>)
     /// of the templates read so far, each asking a name alone and made where New Type and New Item make them, a group
-    /// apart from the one before; every one greyed saying why where nothing new goes.</summary>
+    /// apart from the one before; every one greyed saying why where nothing new goes. The solution's, and a solution
+    /// folder's, end greyed saying a project's own items (a class, a form, a window) are made from its row.</summary>
     private IReadOnlyList<ListedItem> NewKinds(ExplorerNode? row)
     {
         if (row is null || NewGoesIn(row) is not { } into)
@@ -86,7 +113,11 @@ public partial class MainWindow
         foreach (IReadOnlyList<ProjectTemplate> group in ItemKinds.Common(target, ProjectTemplates.Ready(TemplatesFolder(into))))
         {
             bool apart = kinds.Count > 0;
-            kinds.AddRange(group.Select((kind, at) => new ListedItem(kind.Titled, () => AskKind(target, kind)) { WhyNot = whyNot, Apart = apart && at == 0 }));
+            kinds.AddRange(group.Select((kind, at) => new ListedItem(kind.Titled, () => AskKind(target, kind)) { WhyNot = whyNot ?? ItemKinds.WhyNot(target, kind) ?? ItemKinds.Untrusted(target, kind), Apart = apart && at == 0 }));
+        }
+        if (row.Kind is NodeKind.Solution or NodeKind.SolutionFolder && Projects.Count > 0)
+        {
+            kinds.Add(new ListedItem(WindowWords.ProjectItemsInMenu, () => { }) { WhyNot = WindowWords.ProjectItemsFromRow, Apart = kinds.Count > 0 });
         }
         return kinds;
     }
@@ -96,9 +127,14 @@ public partial class MainWindow
     /// namespace where it takes one, what it made added as New Item adds it.</summary>
     private void AskKind(ItemTarget target, ProjectTemplate kind)
     {
-        if (kind.Own is { } own)
+        if (kind.Own is { Beside.Count: 0 } own)
         {
             AskName(WindowWords.NewItemTitle(kind.Titled), string.Empty, name => CreateOwn(target.Folder, name, own));
+            return;
+        }
+        if (kind.Own is { } several)
+        {
+            AskName(WindowWords.NewItemTitle(kind.Titled), string.Empty, name => CreateOwnFilesAsync(target, kind.Titled, name, several));
             return;
         }
         TemplateVariant variant = kind.Variant(target.Language, null);
@@ -115,7 +151,7 @@ public partial class MainWindow
             Words? whyNot;
             try
             {
-                (made, whyNot) = await ItemKinds.RunAsync(kind, target.Folder, name, ItemKinds.Arguments(kind, variant, name, target.Folder, space, []), closed.Token);
+                (made, whyNot, _) = await ItemKinds.RunAsync(kind, target.Folder, name, ItemKinds.Arguments(kind, variant, name, target.Folder, space, []), closed.Token);
             }
             catch (OperationCanceledException)
             {
@@ -133,10 +169,35 @@ public partial class MainWindow
         popups.Show(popup, _ => { });
     }
 
-    /// <summary>What New Item made, one command Undo takes back whole: Passenger's own file written, or what dotnet new
+    /// <summary>One of Passenger's own templates that makes files beside its own (a form's designer file, a window's
+    /// code-behind), from Add's New: of the name given, a C# name where it declares a type, none of its files there yet, made
+    /// as New Item makes it (<see cref="AddItemAsync"/>), one command Undo takes back whole. Null once made, else why not.</summary>
+    private async Task<Words?> CreateOwnFilesAsync(ItemTarget target, Words titled, string name, OwnTemplate own)
+    {
+        string bare = own.Bare(name.Trim());
+        if (ProjectNames.Problem(bare, "Item", namesCode: false) is { } problem)
+        {
+            return problem;
+        }
+        if (own.DeclaresType && !SyntaxFacts.IsValidIdentifier(bare))
+        {
+            return WindowWords.NotACSharpName(bare);
+        }
+        IReadOnlyList<(string Path, string Text)> files = own.Files(target.Folder, bare, target.Style);
+        if (files.FirstOrDefault(f => Path.Exists(f.Path)) is { Path: { } there })
+        {
+            return TemplateWords.AlreadyThere(Path.GetFileName(there));
+        }
+        Task<Words?> adding = AddItemAsync(new MadeItem(bare, titled, [], [], files));
+        ItemAdded = adding;
+        return await adding;
+    }
+
+    /// <summary>What New Item made, one command Undo takes back whole: Passenger's own files written, or what dotnet new
     /// wrote taken in (its files made, its folders made whole, those a project or a shared project takes only by an item
-    /// given one, the item of a folder its project kept empty taken out), then followed and opened, the first in front. Null once
-    /// added, else why not.</summary>
+    /// given one, the item of a folder its project kept empty taken out), then followed and opened, the first in front, of
+    /// Passenger's own its first alone (a form, a window), what it made beside it opened from there. Null once added, else
+    /// why not.</summary>
     private async Task<Words?> AddItemAsync(MadeItem made)
     {
         List<string> files = [.. made.Files];
@@ -144,25 +205,25 @@ public partial class MainWindow
         {
             if (made.Own.Count > 0)
             {
-                foreach ((string path, _) in made.Own)
-                {
-                    recording.Made(path);
-                }
+                (string Path, string Text)[] texts = [.. made.Own, .. made.Companions];
+                string written = texts[0].Path;
                 try
                 {
-                    Following([.. made.Own.Select(o => o.Path)], () =>
+                    Following([.. texts.Select(t => t.Path)], () =>
                     {
-                        foreach ((string path, string text) in made.Own)
+                        foreach ((string path, string text) in texts)
                         {
+                            written = path;
+                            recording.Made(path);
                             FileText.SaveNew(path, text);
                         }
                     });
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    return Said(await recording.TakenBackAsync(NotMade(Path.GetFileName(made.Own[0].Path), error)));
+                    return Said(await recording.TakenBackAsync(NotMade(Path.GetFileName(written), error)));
                 }
-                files.Add(PathNames.Canonical(made.Own[0].Path));
+                files.AddRange(made.Own.Select(o => PathNames.Canonical(o.Path)));
             }
             foreach (string file in made.Files)
             {
@@ -184,7 +245,7 @@ public partial class MainWindow
             }
         }
         // Opened last first, so the first is in front.
-        foreach (string file in Enumerable.Reverse(files))
+        foreach (string file in Enumerable.Reverse(made.Own.Count > 0 ? [.. files.Take(1)] : files))
         {
             OpenFile(file);
         }

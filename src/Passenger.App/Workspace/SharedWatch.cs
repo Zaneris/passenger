@@ -266,10 +266,12 @@ internal sealed unsafe partial class SharedWatch : IDisposable
         protected void Hand(string path, uint flags) => Reading.Hand(path, flags, Top);
 
         /// <summary>The system's watch failed, which hears nothing more: the folders it read for are read by a watcher started
-        /// again where the folder is still there, else by none, and each told of the failure.</summary>
+        /// again where the folder is still there, else by none, and each told of the failure, or, where none reads it now, that
+        /// the folder went.</summary>
         protected void Failing()
         {
             List<SharedWatch> reading;
+            bool again = false;
             lock (Gate)
             {
                 if (!Open.Remove(this))
@@ -284,6 +286,7 @@ internal sealed unsafe partial class SharedWatch : IDisposable
                     try
                     {
                         Start(Top, reading);
+                        again = true;
                     }
                     catch (IOException error)
                     {
@@ -291,7 +294,8 @@ internal sealed unsafe partial class SharedWatch : IDisposable
                     }
                 }
             }
-            reading.ForEach(e => e.Take(Top, FolderEvents.Failed));
+            // One made again in its place since is watched by nothing until those told look.
+            reading.ForEach(e => e.Take(Top, again ? FolderEvents.Failed : FolderEvents.RootChanged));
         }
     }
 

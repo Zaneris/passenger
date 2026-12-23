@@ -147,6 +147,9 @@ public sealed partial class TerminalSession : IAsyncDisposable
     /// code, which is 0 for one a signal ended on macOS and Linux.</summary>
     public event EventHandler<int>? Exited;
 
+    /// <summary>The signal that ended the shell on macOS and Linux, known as <see cref="Exited"/> is raised; 0 for any other end.</summary>
+    public int ExitSignal { get; private set; }
+
     public bool IsRunning { get; private set; }
 
     /// <summary>Whether anything was written to the program since it started (typed, pasted, run), the screen's answers to
@@ -218,11 +221,11 @@ public sealed partial class TerminalSession : IAsyncDisposable
         pty = await PseudoTerminals.StartAsync(options);
         IsRunning = true;
         IPseudoTerminal started = pty;
-        started.Exited += (_, code) => Ended(code);
+        started.Exited += (_, code) => Ended(code, started.ExitSignal);
         // Watched from its start on, a program that ends at once may have ended unheard before the line above.
         if (started.HasExited)
         {
-            Ended(started.ExitCode);
+            Ended(started.ExitCode, started.ExitSignal);
         }
         Stream reader = pty.ReaderStream;
         controller = OperatingSystem.IsWindows() ? null : (reader as FileStream)?.SafeFileHandle;
@@ -461,10 +464,11 @@ public sealed partial class TerminalSession : IAsyncDisposable
     }
 
     /// <summary>The shell has ended, as its pseudo-terminal tells or as its start found: told on the window's thread once.</summary>
-    private void Ended(int exitCode)
+    private void Ended(int exitCode, int signal)
     {
         if (Interlocked.Exchange(ref endTold, 1) == 0)
         {
+            ExitSignal = signal;
             Dispatcher.UIThread.Post(() => AfterLastOutput(exitCode));
         }
     }

@@ -402,6 +402,7 @@ public sealed class LaunchHandOffTests
         window.OpenFolder(notes);
         Ui.Settle();
         TestFolders.Delete(gone);
+        Ui.Await(window.LookAtRecentAsync(), "the recent ones looked at on disk");
 
         (string Path, RecentShortcut Shortcut)[] listed = [.. window.Shortcuts];
 

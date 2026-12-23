@@ -8,7 +8,10 @@ namespace Passenger.UnitTests.Lsp;
 
 /// <summary>A test host's conversation written through one buffer kept for it: every message comes out as a pipe writes it,
 /// a request of thousands of tests takes no array of its length from the shared pool, which a thread other than the one
-/// that gave it back misses, nor does a long string a language server is sent, a project's design-time builds.</summary>
+/// that gave it back misses, nor does a long string a language server is sent, a project's design-time builds. It runs alone:
+/// while it counts the shared pool's rents, each rent on any thread is told to its listener on that thread, as that thread's
+/// allocation.</summary>
+[Collection(Alone.Name)]
 public class ContiguousWriterTests
 {
     /// <summary>A run's request of 2,000 tests, as a test host is asked to run them: about 300 KB.</summary>

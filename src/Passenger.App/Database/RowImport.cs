@@ -159,14 +159,14 @@ public static class RowImport
             throw new RefusedException(Refusals.NoColumnImported);
         }
         string make = $"CREATE TABLE {table} ({string.Join(", ", mapped.Select(c => $"{SqlText.QuotedName(kind, c.Into!)} {c.Type}"))})";
-        if (!DatabaseKinds.HasTransactions(kind))
+        if (!kind.Engine.HasTransactions)
         {
-            throw new RefusedException(Refusals.NoImport(DatabaseKinds.Title(kind)));
+            throw new RefusedException(Refusals.NoImport(kind.Engine.Title));
         }
         await using DbConnection connection = await DatabaseClient.OpenAsync(source, cancel);
         using CancellationTokenRegistration interrupt = DatabaseClient.Interrupt(connection, cancel);
-        // MySQL's and Snowflake's CREATE TABLE commits its transaction: made before it, it is dropped where nothing is written.
-        bool madeApart = choice.Made && kind is DatabaseKind.MySql or DatabaseKind.Snowflake;
+        // A CREATE TABLE that commits its transaction is made before it, and dropped where nothing is written.
+        bool madeApart = choice.Made && kind.Engine.SchemaChangesCommit;
         if (madeApart)
         {
             await ExecuteAsync(make, null);
@@ -343,17 +343,15 @@ public static class RowImport
                 return new Cell(DBNull.Value, false);
             }
             Type wanted = Wanted(type);
-            if (DatabaseKinds.SpeaksPostgres(kind) && wanted == typeof(string))
+            if (kind.Engine.SpeaksPostgres && wanted == typeof(string))
             {
                 return new Cell(text, true);
             }
             return ImportTypes.TryConvert(text, wanted, out object value) ? new Cell(value, false) : null;
         }
 
-        // Text SQLite takes by its column's affinity; bytes as bytes; the others' a value of the type their driver reads the column as.
-        Type Wanted((Type Type, string Name) type) => ImportTypes.IsBinary(type.Type, type.Name) ? typeof(byte[])
-            : kind == DatabaseKind.Sqlite && type.Name.Contains("bool", StringComparison.OrdinalIgnoreCase) ? typeof(bool)
-            : DatabaseKinds.SpeaksPostgres(kind) || kind == DatabaseKind.Sqlite ? typeof(string) : type.Type;
+        // Bytes as bytes; the rest as its engine takes a value of the column.
+        Type Wanted((Type Type, string Name) type) => ImportTypes.IsBinary(type.Type, type.Name) ? typeof(byte[]) : kind.Engine.ImportedAs(type.Type, type.Name);
 
         static void Give(DbParameter parameter, Cell cell)
         {

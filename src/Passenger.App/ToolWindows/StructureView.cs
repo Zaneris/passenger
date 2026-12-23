@@ -316,7 +316,7 @@ public sealed class StructureView : DockPanel
         // Roslyn's server gives a constructor a method's kind, its name with no type after it as every method of its has.
         SymbolKind kind = symbol.Kind == SymbolKind.Method && type is null && name.EndsWith(')') && !name.StartsWith('~') ? SymbolKind.Constructor
             // The JSON and YAML servers give an object a module's kind, F#'s server (and TypeScript's) a namespace one too.
-            : symbol.Kind == SymbolKind.Module && Web.WebLanguages.LanguageOf(path) is { Kind: Web.WebServerKind.Json or Web.WebServerKind.Yaml } ? SymbolKind.Object
+            : symbol.Kind == SymbolKind.Module && Web.WebServers.Serving(Languages.Language.ForPath(path)) is { NamesObjects: true } ? SymbolKind.Object
             : symbol.Kind == SymbolKind.Module && DeclaredAsNamespace(lines, symbol) ? SymbolKind.Namespace
             : symbol.Kind;
         return new SymbolRow(name, type is null ? null : Words.Verbatim($": {type}"), null, kind, path,

@@ -7,6 +7,7 @@ namespace Passenger.Tests;
 /// Fixes and Refactorings: outline gives the scene's nodes, script and connections, and the open scene's connection to a method its
 /// script lacks lists the method's making, which makes it in the script, saved, so the scene's mark goes; and outline names
 /// an imported model a node instances. Without a Godot 4 .NET build, the fix skips saying why.</summary>
+[Collection(Beside.Name)]
 public sealed class McpGodotFixTests : McpRig
 {
     [Fact]

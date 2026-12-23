@@ -34,9 +34,15 @@ public static class Spelling
 
     /// <summary>The names among <paramref name="candidates"/> near a name, letter case aside: an edit or two away (one for a
     /// name of three letters or fewer), nearest first, then by name, three at most, never the name itself.</summary>
-    public static IReadOnlyList<string> Near(string name, IEnumerable<string> candidates)
+    public static IReadOnlyList<string> Near(string name, IEnumerable<string> candidates) => Within(name, candidates, name.Length <= 3 ? 1 : 2);
+
+    /// <summary>The three names among <paramref name="candidates"/> nearest a name, as <see cref="Near"/> orders them, however
+    /// far apart: where the name must be one of a known few (an action's id), those it most likely meant.</summary>
+    public static IReadOnlyList<string> Nearest(string name, IEnumerable<string> candidates) => Within(name, candidates, int.MaxValue);
+
+    /// <summary>The three names nearest a name, letter case aside, at most <paramref name="most"/> edits away.</summary>
+    private static IReadOnlyList<string> Within(string name, IEnumerable<string> candidates, int most)
     {
-        int most = name.Length <= 3 ? 1 : 2;
         string folded = name.ToLowerInvariant();
         return [.. candidates.Where(c => c != name).Distinct(StringComparer.Ordinal)
             .Select(c => (Name: c, Apart: Distance(c.ToLowerInvariant(), folded)))

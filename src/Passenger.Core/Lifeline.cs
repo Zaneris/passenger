@@ -456,6 +456,16 @@ internal static partial class Lifeline
         }
     }
 
+    /// <summary>Sends SIGINT to every process of a child's group still listed, as a terminal does for Ctrl+C: whether one was
+    /// there to take it. False on Windows, which has no groups listed.</summary>
+    public static bool Interrupt(int group)
+    {
+        lock (Gate)
+        {
+            return Groups.Contains(group) && Libc.Signal(-group, ChildProcesses.Interrupt) == 0;
+        }
+    }
+
     /// <summary>Kills every process now in a group still listed: whether the system found one to kill.</summary>
     private static bool Signalled(int group)
     {

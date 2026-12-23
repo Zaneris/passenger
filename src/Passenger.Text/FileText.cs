@@ -40,7 +40,11 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     /// <summary>A file's bytes as text, as <see cref="Load"/> reads them (Local History's versions of a file):
     /// <paramref name="configured"/> is the encoding its .editorconfig names, asked only of bytes that are not UTF-8.</summary>
-    public static FileText? FromBytes(ReadOnlySpan<byte> bytes, Encoding? chosen = null, Func<FileEncoding?>? configured = null)
+    public static FileText? FromBytes(ReadOnlySpan<byte> bytes, Encoding? chosen = null, Func<FileEncoding?>? configured = null) =>
+        FromBytes(bytes, chosen, configured, FileEncoding.EightBit);
+
+    /// <summary>A file's bytes as text on a system that reads bytes not UTF-8 in <paramref name="system"/>.</summary>
+    internal static FileText? FromBytes(ReadOnlySpan<byte> bytes, Encoding? chosen, Func<FileEncoding?>? configured, FileEncoding system)
     {
         if (Bom(bytes) is { } bom)
         {
@@ -60,7 +64,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         }
         catch (DecoderFallbackException)
         {
-            Encoding eightBit = configured?.Invoke() is { IsUnicode: false } named ? named.Encoding : FileEncoding.EightBit.Encoding;
+            Encoding eightBit = configured?.Invoke() is { IsUnicode: false } named ? named.Encoding : system.Encoding;
             // Latin-1 reads every byte, for one the 8-bit encoding has no character for.
             return Strict(eightBit, bytes) is { } text ? Held(text, eightBit, false) : Held(Encoding.Latin1.GetString(bytes), Encoding.Latin1, false);
         }
@@ -701,10 +705,10 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         }
     }
 
-    /// <summary>A write made again while Windows refuses it because another program has the file open sharing no writes,
-    /// as a build or a project load reading it does for a moment; any other failure, or that one past two seconds, is
-    /// thrown. Off the caller's thread, which never waits for it.</summary>
-    internal static async Task WhileHeldAsync(Action write)
+    /// <summary>A write or a delete made again while Windows refuses it because another program has the file open sharing
+    /// neither, as a build, a project load or a scan of a file just made does for a moment; any other failure, or that one
+    /// past two seconds, is thrown. Off the caller's thread, which never waits for it.</summary>
+    public static async Task WhileHeldAsync(Action write)
     {
         for (int attempt = 1; ; attempt++)
         {

@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger on Linux: install the free C# and .NET IDE";
     export const description = "How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall.";
-    export const modified = "2026-12-15";
+    export const modified = "2026-12-23";
     export const nav = {
         label: "Pages",
         links: [
@@ -25,10 +25,11 @@
     <h2>1. What it needs</h2>
     <p>A 64-bit Intel or Arm machine with a desktop, and:</p>
     <ul>
-        <li><strong>A .NET SDK for the projects you open, .NET 8 or later</strong>, from Microsoft's
-            Linux packages or install script, with <code>dotnet</code> on your PATH (or <code>DOTNET_ROOT</code> naming its
-            folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its
-            own language server, project host and debugger run on the .NET it carries.</li>
+        <li><strong>A .NET SDK for the projects you open, .NET <Version of="dotnet.least" /> or later</strong>, from your distribution's
+            packages, Microsoft's or its install script. Passenger finds it where they put it, or where your PATH or
+            <code>DOTNET_ROOT</code> names it, and with .NET in two places, a folder takes the one whose SDK builds it.
+            Passenger builds and runs your projects with it, and without one names the
+            one that is missing. Its own language server, project host and debugger run on the .NET it carries.</li>
         <li><strong>Git</strong>, the X11 and fontconfig libraries, and a font, which most desktops already have.
             Passenger carries its own faces, Inter for the window and JetBrains Mono for code, and draws the characters
             they lack (other scripts, many symbols, emoji) in the fonts fontconfig lists. On a Wayland desktop, Passenger runs through XWayland.</li>

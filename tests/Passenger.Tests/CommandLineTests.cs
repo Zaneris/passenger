@@ -34,6 +34,17 @@ public sealed class CommandLineTests : IDisposable
         TestFolders.Delete(settings);
     }
 
+    /// <summary>Runs independent CLI checks apart in their own instances, up to four at once.</summary>
+    private static Task EachApartConcurrentAsync(IEnumerable<(string Name, Func<CommandLineTests, Task> Check)> rows) =>
+        Cases.EachConcurrentAsync(4, rows, async row =>
+        {
+            using CommandLineTests apart = new();
+            await row.Check(apart);
+        }, row => row.Name);
+
+    private static IEnumerable<(string Name, Func<CommandLineTests, Task> Check)> Rows<T>(string label, IEnumerable<T> items, Func<CommandLineTests, T, Task> check) =>
+        items.Select<T, (string Name, Func<CommandLineTests, Task> Check)>(row => ($"{label} ({row})", t => check(t, row)));
+
     /// <summary>The gate's malformed flags and variables as one table each: each row a value of the wrong form or a
     /// flag its mode does not take, ending Passenger with exit code 2 and the reason before anything starts, every row
     /// run and each that fails named.</summary>
@@ -41,9 +52,18 @@ public sealed class CommandLineTests : IDisposable
     [AvaloniaFact]
     public async Task The_gates_malformed_flags_and_variables_hold_as_one_table()
     {
-        await Flow.StepAsync("a malformed value or a flag its mode does not take ends Passenger with exit code 2 and the reason", () => Cases.EachAsync<(string, string)>([("--screenshot out.png --scale NaN", "--scale takes a number from 0.5 to 8, not 'NaN'"), ("--screenshot out.png --size 400x300", "--size is at least the window's smallest, 960x500, not '400x300'"), ("--screenshot out.png --size 3000x3000 --scale 8", "--size 3000x3000 at --scale 8 is 24000x24000 pixels, more than 16384 a side"), ("--screenshot out.png --crop 0,0,2000,100", "--crop 0,0,2000,100 reaches past the 1600x1000 window"), ("--screenshot out.png --key 1000", "--key takes a keystroke such as cmd+shift+L, not '1000': unknown key '1000'"), ("--screenshot out.png --file Typo.cs", "--file 'Typo.cs' does not exist"), ("--screenshot missing/out.png", "--screenshot 'missing/out.png' would be written to a folder that does not exist"), ("notes.txt --caret +2:1 --screenshot out.png", "--caret takes LINE or LINE:COLUMN from 1, not '+2:1'"), (". notes.txt --screenshot out.png", "'notes.txt' would be a second folder or file after '.'; Passenger opens one, and more files with --file"), ("--screenshot out.png --theme dark --theme light", "--theme is given twice"), ("--screenshot out.png --file-icons default", "unknown flag '--file-icons'"), ("--no-mcp --screenshot out.png", "--no-mcp stops a window listening for agents, and --screenshot's lets in only its own --agent"), ("--screenshot out.png --agent no-agent-by-this-name", "--agent's program 'no-agent-by-this-name' is neither a file nor on the PATH"), ("--mcp --size 1600x1000", "--size is for a --screenshot, and none is asked for"), ("--mcp --mcp-attach", "--mcp starts a Passenger of its own and --mcp-attach joins a running one; give one of them"), ("--mcp-attach . --file notes.txt", "--mcp-attach joins a running Passenger's window and takes only its process id and a folder, not --file"), ("--mcp-attach 99999999999 .", "--mcp-attach takes the process id of a running Passenger, not '99999999999'"), ("--headless --mcp", "--headless is a person's window with nobody at it, a test run's"), (". --new-window", "--new-window opens a window with nothing open, and takes nothing else, not ."), ("--screenshot out.png --language xx", "--language takes en, de, es, fr, hi, it, ja, pa, pt, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --look sakura", "--look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --scheme relative/../folder::Dusk", "--scheme 'relative/../folder::Dusk' names no source Passenger reads")], row => Flow.StepApartAsync($"a malformed value or a flag its mode does not take ends Passenger with exit code 2 and the reason ({row})", () => new CommandLineTests(), t => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2))));
-        await Flow.StepAsync("a malformed variable ends Passenger with exit code 2 and the reason before anything starts", () => Cases.EachAsync<(string, string, string)>([(global::Passenger.Dap.AdapterEnvironment.EvaluationTimeoutVariable, "3s", Milliseconds), (global::Passenger.App.Mcp.AgentCall.EveryVariable, "-1000", Milliseconds), (global::Passenger.App.Mcp.McpHost.LanguageServerVariable, "no", "off or on"), (global::Passenger.Core.Waits.ScaleVariable, "0", "a number above 0")], row => Flow.StepApartAsync($"a malformed variable ends Passenger with exit code 2 and the reason before anything starts ({row})", () => new CommandLineTests(), t => t.A_malformed_variable_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2, row.Item3))));
-        await Flow.StepAsync("a malformed flag is said in the system's language", () => Cases.EachAsync<(string, string)>([("--screenshot out.png --theme dark --theme light", "--theme ist zweimal angegeben"), ("--screenshot out.png --key 1000", "--key erwartet einen Tastenanschlag wie cmd+shift+L, nicht „1000“: unbekannte Taste „1000“"), ("--run", "--run startet eine Ausführungskonfiguration des Ordners")], row => A_malformed_flag_is_said_in_the_systems_language(row.Item1, row.Item2)));
+        await EachApartConcurrentAsync(
+        [
+            .. Rows<(string, string)>("a malformed value or a flag its mode does not take ends Passenger with exit code 2 and the reason",
+                [("--screenshot out.png --scale NaN", "--scale takes a number from 0.5 to 8, not 'NaN'"), ("--screenshot out.png --size 400x300", "--size is at least the window's smallest, 960x500, not '400x300'"), ("--screenshot out.png --size 3000x3000 --scale 8", "--size 3000x3000 at --scale 8 is 24000x24000 pixels, more than 16384 a side"), ("--screenshot out.png --crop 0,0,2000,100", "--crop 0,0,2000,100 reaches past the 1600x1000 window"), ("--screenshot out.png --key 1000", "--key takes a keystroke such as cmd+shift+L, not '1000': unknown key '1000'"), ("--screenshot out.png --file Typo.cs", "--file 'Typo.cs' does not exist"), ("--screenshot missing/out.png", "--screenshot 'missing/out.png' would be written to a folder that does not exist"), ("notes.txt --caret +2:1 --screenshot out.png", "--caret takes LINE or LINE:COLUMN from 1, not '+2:1'"), (". notes.txt --screenshot out.png", "'notes.txt' would be a second folder or file after '.'; Passenger opens one, and more files with --file"), ("--screenshot out.png --theme dark --theme light", "--theme is given twice"), ("--screenshot out.png --file-icons default", "unknown flag '--file-icons'"), ("--no-mcp --screenshot out.png", "--no-mcp stops a window listening for agents, and --screenshot's lets in only its own --agent"), ("--screenshot out.png --agent no-agent-by-this-name", "--agent's program 'no-agent-by-this-name' is neither a file nor on the PATH"), ("--mcp --size 1600x1000", "--size is for a --screenshot, and none is asked for"), ("--mcp --mcp-attach", "--mcp starts a Passenger of its own and --mcp-attach joins a running one; give one of them"), ("--mcp-attach . --file notes.txt", "--mcp-attach joins a running Passenger's window and takes only its process id and a folder, not --file"), ("--mcp-attach 99999999999 .", "--mcp-attach takes the process id of a running Passenger, not '99999999999'"), ("--headless --mcp", "--headless is a person's window with nobody at it, a test run's"), (". --new-window", "--new-window opens a window with nothing open, and takes nothing else, not ."), ("--screenshot out.png --language xx", "--language takes en, de, es, fr, hi, it, ja, pa, pt, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --look sakura", "--look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --scheme relative/../folder::Dusk", "--scheme 'relative/../folder::Dusk' names no source Passenger reads")],
+                (t, row) => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2)),
+            .. Rows<(string, string, string)>("a malformed variable ends Passenger with exit code 2 and the reason before anything starts",
+                [(global::Passenger.Dap.AdapterEnvironment.EvaluationTimeoutVariable, "3s", Milliseconds), (global::Passenger.App.Mcp.AgentCall.EveryVariable, "-1000", Milliseconds), (global::Passenger.App.Mcp.McpHost.LanguageServerVariable, "no", "off or on"), (global::Passenger.Core.Waits.ScaleVariable, "0", "a number above 0")],
+                (t, row) => t.A_malformed_variable_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2, row.Item3)),
+            .. Rows<(string, string)>("a malformed flag is said in the system's language",
+                [("--screenshot out.png --theme dark --theme light", "--theme ist zweimal angegeben"), ("--screenshot out.png --key 1000", "--key erwartet einen Tastenanschlag wie cmd+shift+L, nicht „1000“: unbekannte Taste „1000“"), ("--run", "--run startet eine Ausführungskonfiguration des Ordners")],
+                (t, row) => t.A_malformed_flag_is_said_in_the_systems_language(row.Item1, row.Item2)),
+        ]);
     }
 
     /// <summary>The gate's screenshot steps and a double-clicked solution as one flow: a crop and a click at the
@@ -53,10 +73,11 @@ public sealed class CommandLineTests : IDisposable
     [AvaloniaFact]
     public async Task The_gates_screenshot_steps_and_a_double_click_hold_as_one_flow()
     {
-        await Flow.StepApartAsync("a screenshot named with the file before its folder and a click at the corner is taken at its crop, AppKit's own arguments left to AppKit", () => new CommandLineTests(), t => t.A_screenshot_named_with_the_file_before_its_folder_and_a_click_at_the_corner_is_taken_at_its_crop_AppKits_own_arguments_left_to_AppKit());
-        await Flow.StepApartAsync("a screenshot step clicks a control by its name or runs an action by its id and a name neither has ends it with exit code 2", () => new CommandLineTests(), t => t.A_screenshot_step_clicks_a_control_by_its_name_or_runs_an_action_by_its_id_and_a_name_neither_has_ends_it_with_exit_code_2());
-        await Flow.StepApartAsync("a screenshot with window buttons shows the traffic lights a person sees on macOS and changes nothing elsewhere", () => new CommandLineTests(), t => t.A_screenshot_with_window_buttons_shows_the_traffic_lights_a_person_sees_on_macOS_and_changes_nothing_elsewhere());
-        await Flow.StepApartAsync("a screenshot s agent uses the window s tools unasked through mcp attach and one that fails takes no picture", () => new CommandLineTests(), t => t.A_screenshot_s_agent_uses_the_window_s_tools_unasked_through_mcp_attach_and_one_that_fails_takes_no_picture());
+        await Flow.ApartAllAsync(4, () => new CommandLineTests(),
+            ("a screenshot s agent uses the window s tools unasked through mcp attach and one that fails takes no picture", t => t.A_screenshot_s_agent_uses_the_window_s_tools_unasked_through_mcp_attach_and_one_that_fails_takes_no_picture()),
+            ("a screenshot with window buttons shows the traffic lights a person sees on macOS and changes nothing elsewhere", t => t.A_screenshot_with_window_buttons_shows_the_traffic_lights_a_person_sees_on_macOS_and_changes_nothing_elsewhere()),
+            ("a screenshot step clicks a control by its name or runs an action by its id and a name neither has ends it with exit code 2", t => t.A_screenshot_step_clicks_a_control_by_its_name_or_runs_an_action_by_its_id_and_a_name_neither_has_ends_it_with_exit_code_2()),
+            ("a screenshot named with the file before its folder and a click at the corner is taken at its crop, AppKit's own arguments left to AppKit", t => t.A_screenshot_named_with_the_file_before_its_folder_and_a_click_at_the_corner_is_taken_at_its_crop_AppKits_own_arguments_left_to_AppKit()));
         Flow.StepApart<CommandLineTests>("a solution or project given as a double click gives it opens as the workspace and neither as text", t => t.A_solution_or_project_given_as_a_double_click_gives_it_opens_as_the_workspace_and_neither_as_text());
     }
 
@@ -66,28 +87,46 @@ public sealed class CommandLineTests : IDisposable
     [AvaloniaFact]
     public async Task A_caret_a_run_or_a_variable_given_wrongly_ends_Passenger_with_exit_code_2_saying_why()
     {
-        await Flow.StepAsync("a caret counted from zero takes zero based and one without it is refused with exit code 2", () => Cases.EachAsync<(string, string)>([("--screenshot out.png --zero-based", "--zero-based says --caret counts its line and column from 0, and no --caret is given"), ("notes.txt --caret 0:0 --screenshot out.png", "--caret takes LINE or LINE:COLUMN from 1, not '0:0'")], row => Flow.StepApartAsync($"a caret counted from zero takes zero based and one without it is refused with exit code 2 ({row})", () => new CommandLineTests(), t => t.A_caret_counted_from_zero_takes_zero_based_and_one_without_it_is_refused_with_exit_code_2(row.Item1, row.Item2))));
-        await Flow.StepAsync("Run or debug with no folder before it or in a mode with no window of its own ends Passenger with exit code 2 and the reason", () => Cases.EachAsync<(string, string)>([("--run", "--run starts a run configuration of the folder Passenger opens, and none is given: passenger FOLDER --run [NAME], the folder first"), (". --run --debug", "--run and --debug each start a run configuration; give one of them"), ("--mcp . --run", "--mcp does not take --run; its agent starts a configuration with its run"), ("--mcp-attach . --debug", "--mcp-attach joins a running Passenger's window and takes only its process id and a folder, not --debug")], row => Flow.StepApartAsync($"Run or debug with no folder before it or in a mode with no window of its own ends Passenger with exit code 2 and the reason ({row})", () => new CommandLineTests(), t => t.Run_or_debug_with_no_folder_before_it_or_in_a_mode_with_no_window_of_its_own_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2))));
-        await Flow.StepAsync("a worktree named with a path or outside any repository ends Passenger with exit code 2 and the reason", () => Cases.EachAsync<(string, string)>([("--worktree feature-x .", "--worktree opens a worktree of the repository Passenger is started in, and takes no folder or file, not '.'"), ("--worktree feature-x", "--worktree opens a worktree of the repository Passenger is started in, and '")], row => Flow.StepApartAsync($"a worktree named with a path or outside any repository ends Passenger with exit code 2 and the reason ({row})", () => new CommandLineTests(), t => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2))));
-        await Flow.StepAsync("a malformed variable of the language server's load or of a typing pause ends Passenger with exit code 2 and the reason", () => Cases.EachAsync<(string, string, string)>([(global::Passenger.App.CSharp.CSharpService.SlowLoadVariable, "5m", Milliseconds), (global::Passenger.App.Editors.TypingPauses.Variable, "0", Milliseconds)], row => Flow.StepApartAsync($"a malformed variable of the language server's load or of a typing pause ends Passenger with exit code 2 and the reason ({row})", () => new CommandLineTests(), t => t.A_malformed_variable_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2, row.Item3))));
-        await Flow.StepAsync("a screenshot's language, theme or picture step given wrongly ends Passenger with exit code 2 and the reason", () => Cases.EachAsync<(string, string)>([("--screenshot out.png --set-language xx", "--set-language takes en, de, es, fr, hi, it, ja, pa, pt, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --set-theme dusk", "--set-theme takes dark, light or system, not 'dusk'"), ("--screenshot out.png --set-look sakura", "--set-look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --picture missing/first.png", "--picture 'missing/first.png' would be written to a folder that does not exist"), ("--mcp --picture out.png", "--picture is for a --screenshot, and none is asked for")], row => Flow.StepApartAsync($"a screenshot's language, theme or picture step given wrongly ends Passenger with exit code 2 and the reason ({row})", () => new CommandLineTests(), t => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2))));
-        await Flow.StepAsync("a variable naming no https address for a host ends Passenger with exit code 2 and the reason before anything starts", () => Cases.EachAsync<(string, string)>([(global::Passenger.App.Updates.ReleaseFeed.Variable, "http://192.0.2.10/repos/Zaneris/passenger/releases")], row => Flow.StepApartAsync($"a variable naming no https address for a host ends Passenger with exit code 2 and the reason before anything starts ({row})", () => new CommandLineTests(), t => t.A_variable_naming_no_https_address_for_a_host_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2))));
+        await EachApartConcurrentAsync(
+        [
+            .. Rows<(string, string)>("a caret counted from zero takes zero based and one without it is refused with exit code 2",
+                [("--screenshot out.png --zero-based", "--zero-based says --caret counts its line and column from 0, and no --caret is given"), ("notes.txt --caret 0:0 --screenshot out.png", "--caret takes LINE or LINE:COLUMN from 1, not '0:0'")],
+                (t, row) => t.A_caret_counted_from_zero_takes_zero_based_and_one_without_it_is_refused_with_exit_code_2(row.Item1, row.Item2)),
+            .. Rows<(string, string)>("Run or debug with no folder before it or in a mode with no window of its own ends Passenger with exit code 2 and the reason",
+                [("--run", "--run starts a run configuration of the folder Passenger opens, and none is given: passenger FOLDER --run [NAME], the folder first"), (". --run --debug", "--run and --debug each start a run configuration; give one of them"), ("--mcp . --run", "--mcp does not take --run; its agent starts a configuration with its run"), ("--mcp-attach . --debug", "--mcp-attach joins a running Passenger's window and takes only its process id and a folder, not --debug")],
+                (t, row) => t.Run_or_debug_with_no_folder_before_it_or_in_a_mode_with_no_window_of_its_own_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2)),
+            .. Rows<(string, string)>("a worktree named with a path or outside any repository ends Passenger with exit code 2 and the reason",
+                [("--worktree feature-x .", "--worktree opens a worktree of the repository Passenger is started in, and takes no folder or file, not '.'"), ("--worktree feature-x", "--worktree opens a worktree of the repository Passenger is started in, and '")],
+                (t, row) => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2)),
+            .. Rows<(string, string, string)>("a malformed variable of the language server's load or of a typing pause ends Passenger with exit code 2 and the reason",
+                [(global::Passenger.App.CSharp.CSharpService.SlowLoadVariable, "5m", Milliseconds), (global::Passenger.App.Editors.TypingPauses.Variable, "0", Milliseconds)],
+                (t, row) => t.A_malformed_variable_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2, row.Item3)),
+            .. Rows<(string, string)>("a screenshot's language, theme or picture step given wrongly ends Passenger with exit code 2 and the reason",
+                [("--screenshot out.png --set-language xx", "--set-language takes en, de, es, fr, hi, it, ja, pa, pt, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --wait-for #", "--wait-for "), ("--screenshot out.png --set-theme dusk", "--set-theme takes dark, light or system, not 'dusk'"), ("--screenshot out.png --set-look sakura", "--set-look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --picture missing/first.png", "--picture 'missing/first.png' would be written to a folder that does not exist"), ("--mcp --picture out.png", "--picture is for a --screenshot, and none is asked for")],
+                (t, row) => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2)),
+            .. Rows<(string, string)>("a variable naming no https address for a host ends Passenger with exit code 2 and the reason before anything starts",
+                [(global::Passenger.App.Updates.ReleaseFeed.Variable, "http://192.0.2.10/repos/Zaneris/passenger/releases")],
+                (t, row) => t.A_variable_naming_no_https_address_for_a_host_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2)),
+        ]);
     }
 
-    /// <summary>A screenshot wears the look named, types a key as the character it makes, opens on the settings kept
-    /// where its state is named, ends where a crop reaches past a dialog, writes no file its steps type into but one a
-    /// step saves, and pictures its one window in another language or theme as a start in it draws it, as one flow,
-    /// each step the check one test made in an instance of its own.</summary>
+    /// <summary>A screenshot wears the look named, types a key as the character it makes, runs an action by its id, opens
+    /// on the settings kept where its state is named, ends where a crop reaches past a dialog, writes no file its steps
+    /// type into but one a step saves, and pictures its one window in another language or theme as a start in it draws
+    /// it, as one flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public async Task A_screenshot_wears_its_look_types_its_keys_on_the_settings_kept_and_writes_only_what_it_saves()
     {
-        await Flow.StepApartAsync("look names a theme Passenger carries by its word and a screenshot wears it", () => new CommandLineTests(), t => t.Look_names_a_theme_Passenger_carries_by_its_word_and_a_screenshot_wears_it());
-        await Flow.StepApartAsync("a crop reaching past the dialog the steps left in front ends the screenshot with exit code 2 saying so", () => new CommandLineTests(), t => t.A_crop_reaching_past_the_dialog_the_steps_left_in_front_ends_the_screenshot_with_exit_code_2_saying_so());
-        await Flow.StepApartAsync("a screenshot s key takes a key as the character it types so meta comma opens settings", () => new CommandLineTests(), t => t.A_screenshot_s_key_takes_a_key_as_the_character_it_types_so_meta_comma_opens_settings());
-        await Flow.StepApartAsync("a screenshot opens on the settings kept where its state is named and its keys type shifted characters", () => new CommandLineTests(), t => t.A_screenshot_opens_on_the_settings_kept_where_its_state_is_named_and_its_keys_type_shifted_characters());
-        await Flow.StepApartAsync("a screenshot's picture in another language is the one a window started in it draws", () => new CommandLineTests(), t => t.A_screenshots_picture_in_another_language_is_the_one_a_window_started_in_it_draws());
-        await Flow.StepApartAsync("a screenshot's picture after a theme change is the one a window started in it draws", () => new CommandLineTests(), t => t.A_screenshots_picture_after_a_theme_change_is_the_one_a_window_started_in_it_draws());
-        await Flow.StepApartAsync("a screenshot writes no file its steps type into but one a step saves and says so and leaves no state of its own behind", () => new CommandLineTests(), t => t.A_screenshot_writes_no_file_its_steps_type_into_but_one_a_step_saves_and_says_so_and_leaves_no_state_of_its_own_behind());
+        await Flow.ApartAllAsync(4, () => new CommandLineTests(),
+            ("a screenshot's picture after a theme change is the one a window started in it draws", t => t.A_screenshots_picture_after_a_theme_change_is_the_one_a_window_started_in_it_draws()),
+            ("a screenshot writes no file its steps type into but one a step saves and says so and leaves no state of its own behind", t => t.A_screenshot_writes_no_file_its_steps_type_into_but_one_a_step_saves_and_says_so_and_leaves_no_state_of_its_own_behind()),
+            ("a screenshot's picture in another language is the one a window started in it draws", t => t.A_screenshots_picture_in_another_language_is_the_one_a_window_started_in_it_draws()),
+            ("a screenshot waits for what its steps bring and one that never comes ends it keeping the window as it stood", t => t.A_screenshot_waits_for_what_its_steps_bring_and_one_that_never_comes_ends_it_keeping_the_window_as_it_stood()),
+            ("a screenshot opens on the settings kept where its state is named and its keys type shifted characters", t => t.A_screenshot_opens_on_the_settings_kept_where_its_state_is_named_and_its_keys_type_shifted_characters()),
+            ("a screenshot step runs an action by its id and an id no action has ends it with exit code 2 naming the nearest", t => t.A_screenshot_step_runs_an_action_by_its_id_and_an_id_no_action_has_ends_it_with_exit_code_2_naming_the_nearest()),
+            ("a screenshot s key takes a key as the character it types so meta comma opens settings", t => t.A_screenshot_s_key_takes_a_key_as_the_character_it_types_so_meta_comma_opens_settings()),
+            ("a crop reaching past the dialog the steps left in front ends the screenshot with exit code 2 saying so", t => t.A_crop_reaching_past_the_dialog_the_steps_left_in_front_ends_the_screenshot_with_exit_code_2_saying_so()),
+            ("look names a theme Passenger carries by its word and a screenshot wears it", t => t.Look_names_a_theme_Passenger_carries_by_its_word_and_a_screenshot_wears_it()));
     }
 
     /// <summary>A start failing before its log is set up leaves why in the log folder and the next start says it once,
@@ -96,9 +135,10 @@ public sealed class CommandLineTests : IDisposable
     [AvaloniaFact]
     public async Task A_start_that_fails_says_why_once_and_a_relative_state_folder_is_where_it_started()
     {
-        await Flow.StepApartAsync("a start failing before its log is set up leaves why in the log once and the next start says it once", () => new CommandLineTests(), t => t.A_start_failing_before_its_log_is_set_up_leaves_why_in_the_log_once_and_the_next_start_says_it_once());
-        await Flow.StepApartAsync("a relative state folder is named from where Passenger started and one that cannot be made ends the start saying so", () => new CommandLineTests(), t => t.A_relative_state_folder_is_named_from_where_Passenger_started_and_one_that_cannot_be_made_ends_the_start_saying_so());
-        await Flow.StepApartAsync("a portable copy keeps its state in its data folder and writes nothing outside it but the temporary folder", () => new CommandLineTests(), t => t.A_portable_copy_keeps_its_state_in_its_data_folder_and_writes_nothing_outside_it_but_the_temporary_folder());
+        await Flow.ApartAllAsync(3, () => new CommandLineTests(),
+            ("a portable copy keeps its state in its data folder and writes nothing outside it but the temporary folder", t => t.A_portable_copy_keeps_its_state_in_its_data_folder_and_writes_nothing_outside_it_but_the_temporary_folder()),
+            ("a start failing before its log is set up leaves why in the log once and the next start says it once", t => t.A_start_failing_before_its_log_is_set_up_leaves_why_in_the_log_once_and_the_next_start_says_it_once()),
+            ("a relative state folder is named from where Passenger started and one that cannot be made ends the start saying so", t => t.A_relative_state_folder_is_named_from_where_Passenger_started_and_one_that_cannot_be_made_ends_the_start_saying_so()));
     }
 
     private async Task A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(string arguments, string reason)
@@ -190,7 +230,7 @@ public sealed class CommandLineTests : IDisposable
         Assert.True(code == 0 && File.Exists(Path.Combine(folder, "out.png")), $"The screenshot after a click on RunConfigButton was not taken: exit code {code}\n{error}");
 
         (code, error) = await Run(". --click-name Nothing --screenshot nothing.png");
-        Assert.True(code == 2 && error.Contains("screenshot: --click-name Nothing: no control named Nothing is shown in the window, and no action has it as its id", StringComparison.Ordinal)
+        Assert.True(code == 2 && error.Contains("screenshot: --click-name Nothing: no control named Nothing is shown in the window", StringComparison.Ordinal)
             && !File.Exists(Path.Combine(folder, "nothing.png")),
             $"A click on a name no control has was to end the screenshot with exit code 2 saying so; it exited {code} and wrote:\n{error}");
 
@@ -214,6 +254,38 @@ public sealed class CommandLineTests : IDisposable
         Assert.True(code == 2 && error.Contains("screenshot: --crop 0,950,800,40 reaches past the", StringComparison.Ordinal)
             && error.Contains("window the steps left in front (Settings)", StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "cut.png")),
             $"A crop past the Settings dialog in front was to end the screenshot with exit code 2 saying so; it exited {code} and wrote:\n{error}");
+    }
+
+    /// <summary>A screenshot's --click-name given an action's id no control shown is named by runs the action as Find Action
+    /// does, the steps after it going to what it opened: Settings, whose search for IntelliJ shows its Keymap choice to
+    /// click. An id no action has ends the screenshot with exit code 2 naming the nearest ids, and takes no picture.</summary>
+    private async Task A_screenshot_step_runs_an_action_by_its_id_and_an_id_no_action_has_ends_it_with_exit_code_2_naming_the_nearest()
+    {
+        (int code, string error) = await Run([".", "--click-name", AppActions.ShowSettings, "--type", "IntelliJ", "--click-name", "KeymapChoice", "--size", "1600x1000", "--scale", "1",
+            "--screenshot", "settings.png"], settings);
+        Assert.True(code == 0 && File.Exists(Path.Combine(folder, "settings.png")),
+            $"--click-name {AppActions.ShowSettings} was to open Settings, whose search for IntelliJ shows its Keymap choice to click; the run exited {code} and wrote:\n{error}");
+
+        string misspelt = AppActions.ShowSettings.Remove(AppActions.ShowSettings.Length - 2, 1);
+        (code, error) = await Run([".", "--click-name", misspelt, "--screenshot", "nothing.png"], settings);
+        Assert.True(code == 2 && error.Contains(AppActions.ShowSettings, StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "nothing.png")),
+            $"--click-name {misspelt}, an id no action has, was to end the screenshot with exit code 2 naming {AppActions.ShowSettings} among the nearest ids; it exited {code} and wrote:\n{error}");
+    }
+
+    /// <summary>A screenshot's --wait-for goes on once an element shows, or none does, once words an editor shows do, and once the
+    /// window stands still; one naming what never comes ends the screenshot with exit code 1 saying which, its picture of the window as it
+    /// stood kept, rather than picturing a step's work half done.</summary>
+    private async Task A_screenshot_waits_for_what_its_steps_bring_and_one_that_never_comes_ends_it_keeping_the_window_as_it_stood()
+    {
+        File.WriteAllText(Path.Combine(folder, "plan.md"), "# Plan\n\nWater the two benches.\n");
+        (int code, string error) = await Run([".", "--file", "plan.md", "--wait-for", "\"the two benches\"", "--wait-for", "no #KeymapChoice", "--click-name", AppActions.ShowSettings, "--type", "IntelliJ", "--wait-for", "#KeymapChoice",
+            "--wait-for", "still", "--size", "1600x1000", "--scale", "1", "--screenshot", "settings.png"], settings);
+        Assert.True(code == 0 && File.Exists(Path.Combine(folder, "settings.png")),
+            $"The file's words, Settings' Keymap choice and the window standing still were each to be waited for and come; the run exited {code} and wrote:\n{error}");
+
+        (code, error) = await Run([".", "--wait-for", "#KeymapChoice", "--screenshot", "never.png"], settings, new Dictionary<string, string> { [Waits.ScaleVariable] = "0.02" });
+        Assert.True(code == 1 && error.Contains("--wait-for #KeymapChoice", StringComparison.Ordinal) && File.Exists(Path.Combine(folder, "never.png")),
+            $"With Settings never opened, its Keymap choice was to end the screenshot with exit code 1 naming it, the window as it stood kept; it exited {code} and wrote:\n{error}");
     }
 
     /// <summary>A screenshot's --key takes a key a US keyboard types as that character, as the keymap's own keys are read:
@@ -606,12 +678,13 @@ public sealed class CommandLineTests : IDisposable
     public async Task On_a_Linux_short_of_fonts_or_of_a_display_a_start_says_what_it_lacks_and_what_gives_it()
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "fontconfig gives the fonts, and the environment a window's display, on Linux alone");
-        await Flow.StepAsync("a start where fontconfig lists no font draws in the carried fonts and says why naming fc-cache",
-            A_start_where_fontconfig_lists_no_font_draws_in_the_carried_fonts_and_says_why_naming_fc_cache);
-        await Flow.StepAsync("a language no installed font draws is greyed in Settings and refused on the command line and to an agent, and one kept gives way",
-            A_language_no_installed_font_draws_is_greyed_in_Settings_and_refused_on_the_command_line_and_to_an_agent_and_one_kept_gives_way);
-        await Flow.StepAsync("a start that can reach no display ends saying what it looked for and what gives it one, and keeps no crash",
-            A_start_that_can_reach_no_display_ends_saying_what_it_looked_for_and_what_gives_it_one_and_keeps_no_crash);
+        await Flow.ApartAllAsync(3, () => new CommandLineTests(),
+            ("a language no installed font draws is greyed in Settings and refused on the command line and to an agent, and one kept gives way",
+                t => t.A_language_no_installed_font_draws_is_greyed_in_Settings_and_refused_on_the_command_line_and_to_an_agent_and_one_kept_gives_way()),
+            ("a start where fontconfig lists no font draws in the carried fonts and says why naming fc-cache",
+                t => t.A_start_where_fontconfig_lists_no_font_draws_in_the_carried_fonts_and_says_why_naming_fc_cache()),
+            ("a start that can reach no display ends saying what it looked for and what gives it one, and keeps no crash",
+                t => t.A_start_that_can_reach_no_display_ends_saying_what_it_looked_for_and_what_gives_it_one_and_keeps_no_crash()));
     }
 
     /// <summary>A person's start that can reach no X display ends before Avalonia is set up with exit code 2, saying on
@@ -713,15 +786,24 @@ public sealed class CommandLineTests : IDisposable
             string release = File.Exists("/etc/os-release") ? await File.ReadAllTextAsync("/etc/os-release", TestContext.Current.CancellationToken) : string.Empty;
             bool debian = release.Split('\n').Any(l => l is "ID=ubuntu" or "ID=debian" or "ID_LIKE=debian");
             (string Tag, string Name, string Package)[] undrawn = [("zh-Hans", "Simplified Chinese", "fonts-noto-cjk"), ("ja", "Japanese", "fonts-noto-cjk"), ("hi", "Hindi", "fonts-noto-core"), ("pa", "Punjabi", "fonts-noto-core")];
-            foreach ((string tag, string name, string package) in undrawn)
+            await Cases.EachConcurrentAsync(2, undrawn, async row =>
             {
-                (int code, string error) = await Run(["notes.txt", "--language", tag, "--size", "960x500", "--scale", "1", "--screenshot", $"{tag}.png"], state, environment);
-                string? refused = error.Split('\n').FirstOrDefault(l => l.StartsWith($"passenger: --language {tag}: No installed font draws {name}: install one", StringComparison.Ordinal));
-                Assert.True(code == 2 && refused is not null && !File.Exists(Path.Combine(folder, $"{tag}.png")),
-                    $"--language {tag}, which no installed font draws, was to be refused as a malformed flag is, saying why; it exited {code}, saying: {error}");
-                Assert.True(!debian || refused.EndsWith($"as with sudo apt install {package}, then start Passenger again", StringComparison.Ordinal),
-                    $"On a Debian or Ubuntu the words were to name {package}, the package of {name}'s fonts: {refused}");
-            }
+                (string tag, string name, string package) = row;
+                string checkState = TestFolders.Create("undrawn-refused-");
+                try
+                {
+                    (int code, string error) = await Run(["notes.txt", "--language", tag, "--size", "960x500", "--scale", "1", "--screenshot", $"{tag}.png"], checkState, environment);
+                    string? refused = error.Split('\n').FirstOrDefault(l => l.StartsWith($"passenger: --language {tag}: No installed font draws {name}: install one", StringComparison.Ordinal));
+                    Assert.True(code == 2 && refused is not null && !File.Exists(Path.Combine(folder, $"{tag}.png")),
+                        $"--language {tag}, which no installed font draws, was to be refused as a malformed flag is, saying why; it exited {code}, saying: {error}");
+                    Assert.True(!debian || refused.EndsWith($"as with sudo apt install {package}, then start Passenger again", StringComparison.Ordinal),
+                        $"On a Debian or Ubuntu the words were to name {package}, the package of {name}'s fonts: {refused}");
+                }
+                finally
+                {
+                    TestFolders.Delete(checkState);
+                }
+            }, row => row.Tag);
 
             // Kept from before, with Visual Studio Code's keys, whose Ctrl+, opens Settings, searched for its Language row.
             await File.WriteAllTextAsync(Path.Combine(state, StateStore.SettingsFile), new System.Text.Json.Nodes.JsonObject
@@ -959,7 +1041,8 @@ public sealed class CommandLineTests : IDisposable
     }
 
     /// <summary>What a start needs of the tests' Passenger copied into <paramref name="copy"/>: the files beside it, the
-    /// folders of its natives for this system, without symbols; none of the servers, debugger or previewers it starts later.</summary>
+    /// folders of its natives for this system and Roslyn's compiler, which it takes from the server's folder, without symbols;
+    /// none of the servers, debugger or previewers it starts later.</summary>
     private static string PortableCopy(string copy)
     {
         string from = Path.GetDirectoryName(Passenger)!;
@@ -968,7 +1051,9 @@ public sealed class CommandLineTests : IDisposable
             ? Directory.EnumerateDirectories(Path.Combine(from, "runtimes")).Where(each => Path.GetFileName(each).StartsWith(system, StringComparison.Ordinal))
             : [];
         string[] beside = [.. ((string[])["amd64", "arm64", "x86", "bin"]).Select(name => Path.Combine(from, name)).Where(Directory.Exists)];
-        foreach (string file in Directory.EnumerateFiles(from).Concat(beside.Concat(natives).SelectMany(each => Directory.EnumerateFiles(each, "*", SearchOption.AllDirectories))))
+        IEnumerable<string> compiler = Directory.EnumerateFiles(Path.Combine(from, "roslyn"), "Microsoft.CodeAnalysis*.dll")
+            .Where(each => Path.GetFileNameWithoutExtension(each) is "Microsoft.CodeAnalysis" or "Microsoft.CodeAnalysis.CSharp");
+        foreach (string file in Directory.EnumerateFiles(from).Concat(compiler).Concat(beside.Concat(natives).SelectMany(each => Directory.EnumerateFiles(each, "*", SearchOption.AllDirectories))))
         {
             if (file.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase))
             {

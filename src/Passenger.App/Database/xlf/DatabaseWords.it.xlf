@@ -87,6 +87,51 @@
         <target state="translated" state-qualifier="leveraged-mt">Righe {first, number, integer}–{last, number, integer} · altre disponibili</target>
         <note>Over a table tab's rows: the page shown where the table has more rows after it, {first} and {last} its first and last rows' numbers.</note>
       </trans-unit>
+      <trans-unit id="PageTotal">
+        <source>of {pages, number, integer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">di {pages, number, integer}</target>
+        <note>Follows the editable page number in the SQL table toolbar after a count, as in 2 of 5.</note>
+      </trans-unit>
+      <trans-unit id="CountRows">
+        <source>Count rows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conta righe</target>
+        <note>The short label on the table tab for Count Matching Rows.</note>
+      </trans-unit>
+      <trans-unit id="CountingRows">
+        <source>Counting matching rows in {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conteggio delle righe corrispondenti in {table}</target>
+        <note>The stage while an SQL table tab asks for an exact count.</note>
+      </trans-unit>
+      <trans-unit id="PageSize">
+        <source>Rows per page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Righe per pagina</target>
+        <note>The name of the table tab's page size selector.</note>
+      </trans-unit>
+      <trans-unit id="PerPage">
+        <source>{size, number, integer} per page</source>
+        <target state="translated" state-qualifier="leveraged-mt">{size, number, integer} per pagina</target>
+        <note>A choice of how many rows to read at a time.</note>
+      </trans-unit>
+      <trans-unit id="GoToPage">
+        <source>Go to page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vai alla pagina</target>
+        <note>The table tab's page number field. Enter goes to the requested page.</note>
+      </trans-unit>
+      <trans-unit id="ClearFilter">
+        <source>Clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cancella</target>
+        <note>The filter popup's link that clears the table tab's filter, as Clear Table Data Filter does: the popup that More opens where the bar has let the filter's fields go.</note>
+      </trans-unit>
+      <trans-unit id="ApplyFilterAsked">
+        <source>Apply Table Data Filter…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Applica il filtro dei dati della tabella…</target>
+        <note>More's item for Apply Table Data Filter where the table tab's bar has let the filter's fields go: it opens them in a popup to fill in first.</note>
+      </trans-unit>
+      <trans-unit id="RowsPerPage">
+        <source>Rows per Page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Righe per pagina</target>
+        <note>More's submenu of the page sizes a table tab reads, in Title Case as a menu's items are.</note>
+      </trans-unit>
       <trans-unit id="TablePage">
         <source>{table} · rows {first, number, integer}–{last, number, integer}</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} · righe {first, number, integer}–{last, number, integer}</target>
@@ -665,6 +710,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <target state="translated" state-qualifier="leveraged-mt">Accesso eseguito a Microsoft Entra ID come {account}</target>
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
+      <trans-unit id="DiagramTableTip">
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, {keys, plural, =0 {no foreign keys} one {# foreign key} other {# foreign keys}}; {referred, plural, =0 {no foreign key refers to it} one {# foreign key refers to it} other {# foreign keys refer to it}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# colonna} other {# colonne}}, {keys, plural, =0 {nessuna chiave esterna} one {# chiave esterna} other {# chiavi esterne}}; {referred, plural, =0 {nessuna chiave esterna vi fa riferimento} one {# chiave esterna vi fa riferimento} other {# chiavi esterne vi fanno riferimento}}</target>
+        <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
+      </trans-unit>
       <trans-unit id="CopiedDiagram">
         <source>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">Diagramma di {count, plural, one {# tabella} many {# di tabelle} other {# tabelle}} copiato come diagramma entità-relazione Mermaid</target>
@@ -1078,6 +1128,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <target state="translated" state-qualifier="leveraged-mt">Trigger</target>
         <note>A group of DB Deck's tree: a table's triggers.</note>
       </trans-unit>
+      <trans-unit id="PartitionsGroup">
+        <source>Partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Partizioni</target>
+        <note>A group of DB Deck's tree: a partitioned table's partitions, each a table of its own holding the rows whose key falls within its bound.</note>
+      </trans-unit>
       <trans-unit id="TablesGroup">
         <source>Tables</source>
         <target state="translated" state-qualifier="leveraged-mt">Tabelle</target>
@@ -1132,6 +1187,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <source>No triggers</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun trigger</target>
         <note>A note of DB Deck's tree where a group holds none: triggers.</note>
+      </trans-unit>
+      <trans-unit id="NoPartitions">
+        <source>No partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna partizione</target>
+        <note>A note of DB Deck's tree where a group holds none: a partitioned table's partitions.</note>
       </trans-unit>
       <trans-unit id="NoTables">
         <source>No tables</source>
@@ -1514,13 +1574,13 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <note>The connection dialog's label: the Entra ID tenant.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNote">
-        <source>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Viene creato un token IAM per ogni connessione dalle credenziali del profilo, e vengono letti utente e password di un segreto per ciascuna; Passenger non ne conserva nessuno. Un profilo che accede tramite IAM Identity Center esegue l’accesso con Accedi… nel menu della connessione.</target>
+        <source>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni connessione riceve un nuovo token o rilegge il segreto, e Passenger non ne conserva nessuno. Per accedere a IAM Identity Center, usa Accedi… nel menu della connessione.</target>
         <note>The connection dialog's note under the AWS sign-in.</note>
       </trans-unit>
       <trans-unit id="EntraSignInNote">
-        <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Per ogni connessione viene chiesto a Microsoft Entra ID un token dell’account, con il nome dell’account come utente se sopra non ne viene indicato alcuno. Accedi esegue l’accesso con un account nella pagina di Entra nel browser; l’accesso viene conservato nell’archivio credenziali del sistema, mai in un file. I server elencati sono quelli contenuti nelle tue sottoscrizioni.</target>
+        <source>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni connessione chiede un nuovo token a Microsoft Entra ID. Accedi apre la pagina di Entra nel browser e conserva l’accesso nell’archivio credenziali del sistema.</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">
@@ -1714,8 +1774,8 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <note>The connection dialog's Azure server choice: the host given above.</note>
       </trans-unit>
       <trans-unit id="EnvironmentProfile">
-        <source>The environment's, else the default</source>
-        <target state="translated" state-qualifier="leveraged-mt">Quello dell’ambiente, altrimenti quello predefinito</target>
+        <source>Environment, else default</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ambiente o predefinito</target>
         <note>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</note>
       </trans-unit>
       <trans-unit id="NamedAt">
@@ -1819,9 +1879,9 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <note>The question whether a connection's cloud sign-in goes to a server that is none of the cloud's own: {asked} is the question's first sentence (Orders now points to a different server.), {cloud} is Azure or AWS.</note>
       </trans-unit>
       <trans-unit id="SignsInTo">
-        <source>{server} · {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{server} · {where}</target>
-        <note>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</note>
+        <source>{where} · {server}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} · {server}</target>
+        <note>After a connection's name in DB Deck's tree: where it was found, then the server its cloud sign-in is sent to, last, so a row too narrow for it keeps the host's end.</note>
       </trans-unit>
       <trans-unit id="SignInServerTitle">
         <source>Send Your Sign-In to a Different Server?</source>
@@ -1912,6 +1972,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <source>Into table</source>
         <target state="translated" state-qualifier="leveraged-mt">Nella tabella</target>
         <note>The export dialog's label: the table SQL inserts write into.</note>
+      </trans-unit>
+      <trans-unit id="ExportReplaces">
+        <source>Replaces the {file} there now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sostituisce il file {file} già presente lì</target>
+        <note>Export Data's note under its file field while the file it names is there: the export writes over it. {file} is the file's name.</note>
       </trans-unit>
       <trans-unit id="ExportButton">
         <source>Export</source>

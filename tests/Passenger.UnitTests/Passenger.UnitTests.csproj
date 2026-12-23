@@ -72,6 +72,8 @@
     <Compile Include="../../src/Passenger.App/Vcs/WorktreeRow.cs" Link="App/WorktreeRow.cs" />
     <!-- How a document in a folder's .passenger writes the paths it holds from the folder's top and reads them back whole. -->
     <Compile Include="../../src/Passenger.App/State/KeptPaths.cs" Link="App/KeptPaths.cs" />
+    <!-- Where a recent solution stands on disk, its worktree let go of by Git or its drive away, compiled in as those are. -->
+    <Compile Include="../../src/Passenger.App/Welcome/RecentPlaces.cs" Link="App/RecentPlaces.cs" />
     <!-- The suppressors Passenger's extension gives a Unity project, held to what they suppress in code compiled in memory. -->
     <ProjectReference Include="../../src/Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" />
     <!-- Where completion offers Unity's messages in a script and how it writes one, from the extension's own reading. -->
@@ -93,12 +95,16 @@
     <Compile Include="../../src/Passenger.App/TabsInSight.cs" Link="App/TabsInSight.cs" />
     <!-- How the dock's places share the frame's room, by their leasts and what each has to show. -->
     <Compile Include="../../src/Passenger.App/Docking/DockShares.cs" Link="App/DockShares.cs" />
+    <Compile Include="../../src/Passenger.App/CSharp/ImportableNames.cs" Link="App/ImportableNames.cs" />
     <!-- How a Linux install for everyone is put in place as root, from what an update's readying found. -->
     <Compile Include="../../src/Passenger.App/Updates/RootInstalls.cs" Link="App/RootInstalls.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
+    <!-- Each database engine's words, what its queries are read by, without its driver's part. -->
+    <Compile Include="../../src/Passenger.App/Database/Engines/*.cs" Exclude="../../src/Passenger.App/Database/Engines/*.Driver.cs" LinkBase="App/Engines" />
     <!-- MSAL cache persistence and credential-store cleanup, held to in-memory operations on every platform. -->
     <Compile Include="../../src/Passenger.App/Database/AzureTokenCache.cs" Link="App/AzureTokenCache.cs" />
     <Compile Include="../../src/Passenger.App/Database/CloudHosts.cs" Link="App/CloudHosts.cs" />
+    <Compile Include="../../src/Passenger.App/Database/SqlServerClrTypes.cs" Link="App/SqlServerClrTypes.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
     <Compile Include="../../src/Passenger.App/Database/CassandraFaults.cs" Link="App/CassandraFaults.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlNames.cs" Link="App/SqlNames.cs" />
@@ -120,6 +126,7 @@
     <Compile Include="../../src/Passenger.App/Database/SchemaCompare.cs" Link="App/SchemaCompare.cs" />
     <Compile Include="../../src/Passenger.App/Database/DiagramLayout.cs" Link="App/DiagramLayout.cs" />
     <Compile Include="../../src/Passenger.App/Mermaid.cs" Link="App/Mermaid.cs" />
+    <Compile Include="../../src/Passenger.App/GraphNodes.cs" Link="App/GraphNodes.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseFailures.cs" Link="App/DatabaseFailures.cs" />
     <Compile Include="../../src/Passenger.App/Database/NetezzaConnections.cs" Link="App/NetezzaConnections.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Database/DatabaseWords.resx" WordsNamespace="Passenger.App.Database" />
@@ -186,13 +193,16 @@
   </ItemGroup>
 
   <!-- Which projects the Migrations window offers dotnet ef, from the projects and their C# files' text alone, the folders it
-       offers Add Migration, the names of EF Core's packages it reads, and where it finds dotnet-ef's package, compiled in
-       since their project is the app's. -->
+       offers Add Migration, the names of EF Core's packages it reads, where it finds dotnet-ef's package, and the version it
+       offers another maker's provider, compiled in since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Migrations/EfTargets.cs" Link="App/EfTargets.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfOutputFolders.cs" Link="App/EfOutputFolders.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfRestore.cs" Link="App/EfRestore.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfTools.cs" Link="App/EfTools.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfProviders.cs" Link="App/EfProviders.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Migrations/MigrationsWords.resx" WordsNamespace="Passenger.App.Migrations" />
+    <EmbeddedResource Include="../../src/Passenger.App/Migrations/MigrationsWords.resx" LogicalName="Passenger.App.Migrations.MigrationsWords.resources" WordsNamespace="Passenger.App.Migrations" />
   </ItemGroup>
 
   <!-- What a theme file says, read from its JSON alone against a table of tokens, a theme source as its words name it, a
@@ -219,12 +229,6 @@
     <Compile Include="../../src/Passenger.App/Theme/OpenVsx.cs" Link="App/OpenVsx.cs" />
   </ItemGroup>
 
-  <!-- How many colours rainbow braces cycle through, and which a depth takes, from numbers alone, compiled in since its
-       project is the languages'. -->
-  <ItemGroup>
-    <Compile Include="../../src/Passenger.Languages/CSharp/BraceLevels.cs" Link="Languages/BraceLevels.cs" />
-  </ItemGroup>
-
   <!-- Which typeface a setting of the window's font names, read as words alone, compiled in since its project is the
        app's. -->
   <ItemGroup>
@@ -245,10 +249,9 @@
     <EmbeddedResource Include="../../src/Passenger.App/CrashText.resx" LogicalName="Passenger.App.CrashText.resources" WordsNamespace="Passenger.App" />
   </ItemGroup>
 
-  <!-- The recent ones as the taskbar's jump list and the Dock's menu list them, a mapping alone, and freedesktop's
-       recently used list as Passenger changes it, as XML. -->
+  <!-- What tells the entries of a list apart that share a name, from names and paths alone, and freedesktop's recently used
+       list as Passenger changes it, as XML. -->
   <ItemGroup>
-    <Compile Include="../../src/Passenger.App/Welcome/RecentShortcut.cs" Link="App/RecentShortcut.cs" />
     <Compile Include="../../src/Passenger.App/Workspace/NamesApart.cs" Link="App/NamesApart.cs" />
     <Compile Include="../../src/Passenger.App/Welcome/RecentlyUsed.cs" Link="App/RecentlyUsed.cs" />
   </ItemGroup>
@@ -297,6 +300,7 @@
     <Compile Include="../../src/Passenger.Inspector/InspectorSays.cs" Link="Inspector/InspectorSays.cs" />
     <Compile Include="../../src/Passenger.Inspector/ElementTrees.cs" Link="Inspector/ElementTrees.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/AppQuery.cs" Link="App/AppQuery.cs" />
+    <Compile Include="../../src/Passenger.App/LiveTree/AwaitedElement.cs" Link="App/AwaitedElement.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/InspectorSaid.cs" Link="App/InspectorSaid.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/LiveTree/InspectorWords.resx" WordsNamespace="Passenger.App.LiveTree" />
     <EmbeddedResource Include="../../src/Passenger.App/LiveTree/InspectorWords.resx" LogicalName="Passenger.App.LiveTree.InspectorWords.resources" WordsNamespace="Passenger.App.LiveTree" />
@@ -501,6 +505,7 @@
     <Compile Include="../../src/Passenger.Lsp/Registrations.cs" Link="Lsp/Registrations.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionPriorities.cs" Link="Lsp/CompletionPriorities.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionKinds.cs" Link="Lsp/CompletionKinds.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionItemNames.cs" Link="Roslyn/CompletionItemNames.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionOrder.cs" Link="Lsp/CompletionOrder.cs" />
   </ItemGroup>
 
@@ -521,11 +526,12 @@
   </ItemGroup>
 
   <!-- What the extension keeps by a solution's documents and projects, each workspace's apart, and each document's read
-       while what it was read from stands, over Roslyn's own workspaces, compiled in since its project is built against
-       Roslyn's server. -->
+       while what it was read from stands, once the person's questions under way have been answered, over Roslyn's own workspaces,
+       compiled in since its project is built against Roslyn's server. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Roslyn.Extension/SolutionKept.cs" Link="Roslyn/SolutionKept.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/DocumentReadsKept.cs" Link="Roslyn/DocumentReadsKept.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/AskedFirst.cs" Link="Roslyn/AskedFirst.cs" />
   </ItemGroup>
 
   <!-- The dependency map: what the extension reads of each use by the compiler's binding, over Roslyn's own workspaces,
@@ -598,7 +604,6 @@
     <Compile Include="../../src/Passenger.App/Testing/TestsAtCaret.cs" Link="App/TestsAtCaret.cs" />
     <Compile Include="../../src/Passenger.App/Testing/TestCode.cs" Link="App/TestCode.cs" />
     <Compile Include="../../src/Passenger.App/Testing/PlatformRunSettings.cs" Link="App/PlatformRunSettings.cs" />
-    <Compile Include="../../src/Passenger.App/Testing/NUnitSettings.cs" Link="App/NUnitSettings.cs" />
     <Compile Include="../../src/Passenger.App/Testing/GoDotTests.cs" Link="App/GoDotTests.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Testing/TestingWords.resx" WordsNamespace="Passenger.App.Testing" />
     <EmbeddedResource Include="../../src/Passenger.App/Testing/TestingWords.resx" LogicalName="Passenger.App.Testing.TestingWords.resources" WordsNamespace="Passenger.App.Testing" />
@@ -615,7 +620,7 @@
        compiled in since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Testing/TestModel.cs" Link="App/TestModel.cs" />
-    <Compile Include="../../src/Passenger.App/Testing/XunitExplicit.cs" Link="App/XunitExplicit.cs" />
+    <Compile Include="../../src/Passenger.App/Testing/ExplicitOptions.cs" Link="App/ExplicitOptions.cs" />
     <Compile Include="../../src/Passenger.App/Testing/FailureStacks.cs" Link="App/FailureStacks.cs" />
     <Compile Include="../../src/Passenger.App/Testing/BrokenRuns.cs" Link="App/BrokenRuns.cs" />
     <Compile Include="../../src/Passenger.App/Testing/Coverage.cs" Link="App/Coverage.cs" />
@@ -640,6 +645,7 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Workspace/MSBuildQuestions.cs" Link="App/MSBuildQuestions.cs" />
     <Compile Include="../../src/Passenger.App/Run/Devices/DeviceTarget.cs" Link="App/DeviceTarget.cs" />
+    <Compile Include="../../src/Passenger.App/Run/Devices/DevicePlatforms.cs" Link="App/DevicePlatforms.cs" />
     <Compile Include="../../src/Passenger.App/Run/Devices/AndroidApp.cs" Link="App/AndroidApp.cs" />
     <Compile Include="../../src/Passenger.App/Run/Devices/SimulatorApp.cs" Link="App/SimulatorApp.cs" />
     <Compile Include="../../src/Passenger.App/Run/Devices/AndroidEnvironment.cs" Link="App/AndroidEnvironment.cs" />
@@ -785,6 +791,12 @@
     <Compile Include="../../src/Passenger.App/Mcp/AskedArguments.cs" Link="App/AskedArguments.cs" />
   </ItemGroup>
 
+  <!-- How many Passengers answer an agent about other worktrees at once, and which makes room, compiled in since its
+       project is the app's. -->
+  <ItemGroup>
+    <Compile Include="../../src/Passenger.App/Mcp/WorktreeRoom.cs" Link="App/WorktreeRoom.cs" />
+  </ItemGroup>
+
   <!-- The command lines Settings give an agent to add Passenger with, from the executable's path and the shell alone, and
        the agents found on a machine with what each holds of Passenger and what connecting each would run or write, from
        a stand-in home's files alone, compiled in since their project is the app's, with the words they say
@@ -799,6 +811,9 @@
     <Compile Include="../../src/Passenger.App/Agents/AgentPlans.cs" Link="App/AgentPlans.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Agents/AgentWords.resx" WordsNamespace="Passenger.App.Agents" />
     <EmbeddedResource Include="../../src/Passenger.App/Agents/AgentWords.resx" LogicalName="Passenger.App.Agents.AgentWords.resources" WordsNamespace="Passenger.App.Agents" />
+    <!-- Each agent's entry names its Settings › Agents setup's note and search words. -->
+    <AdditionalFiles Include="../../src/Passenger.App/Settings/SettingsWords.resx" WordsNamespace="Passenger.App.Settings" />
+    <EmbeddedResource Include="../../src/Passenger.App/Settings/SettingsWords.resx" LogicalName="Passenger.App.Settings.SettingsWords.resources" WordsNamespace="Passenger.App.Settings" />
   </ItemGroup>
 
   <!-- Where a copy of a source generator's code goes and whose project it is, from their names alone, and what a C# file

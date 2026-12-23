@@ -361,7 +361,7 @@ public sealed class BreakpointPopup : UserControl
                 Spacing = Gaps.Wide,
                 Children =
                 {
-                    new TextBlock { Text = breakpoint.Location, Classes = { StyleClasses.PaneTitle } },
+                    new TextBlock { [ShownWords.TextProperty] = breakpoint.Named, Classes = { StyleClasses.PaneTitle } },
                     Properties,
                     DialogFooter.Row(DialogFooter.Listed(more, done), remove),
                 },
@@ -483,7 +483,8 @@ public sealed class BreakpointsWindow : UserControl
                 e.Handled = true;
             }
         }, RoutingStrategies.Bubble);
-        AttachedToVisualTree += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => ListKeys.Hold(list), Avalonia.Threading.DispatcherPriority.Loaded);
+        // The keys open on its chosen breakpoint, as the popups' rule gives them.
+        KeysRule.SetFirstKeys(this, list);
         properties.Submitted += (_, _) => properties.Apply(store);
         properties.Dismissed += (_, _) => Close();
 

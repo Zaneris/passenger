@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/zh-Hans/accessibility"/>
     <meta property="og:title" content="配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能"/>
     <meta property="og:description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。"/>
-    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-98d12a86.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-661f2148.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能"/>
     <meta name="twitter:description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。"/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-98d12a86.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-661f2148.png"/>
     <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>工作时随时播报</h2>
-            <p class="intro">你工作时屏幕上的变化会告诉你的屏幕阅读器，而按键焦点仍停留在你所在的位置。</p>
+            <p class="intro">你工作时屏幕上的变化会用你使用 Passenger 的语言告诉你的屏幕阅读器，而按键焦点仍停留在你所在的位置。</p>
             <dl class="facts">
                 <div>
                     <dt>Passenger 告诉你的内容</dt>
@@ -177,7 +177,15 @@
                 </div>
                 <div>
                     <dt>卡片与修复</dt>
-                    <dd>由按键打开的卡片（“快速文档”或“快速计算表达式”）会在出现时朗读，修复和重构列表会在你浏览时朗读。</dd>
+                    <dd>由按键打开的卡片（“快速文档”或“快速计算表达式”）会在出现时朗读。修复和重构列表会在打开时播报一次，之后有更多条目加入时只播报新的数量，并会在你浏览时朗读。</dd>
+                </div>
+                <div>
+                    <dt>搜索和列表</dt>
+                    <dd>你停顿时，搜索会说出找到了什么，之后方向键每次选中的内容也会播报。行会说明其复选框是否已勾选，灰显的行会说明为何不能选择。</dd>
+                </div>
+                <div>
+                    <dt>图表和关系图</dt>
+                    <dd>图表会说出最新值、最小值和最大值；在依赖关系图、类图或架构图中，方向键可在节点之间移动，每个节点都会按其提示中的内容播报。</dd>
                 </div>
                 <div>
                     <dt>树</dt>
@@ -205,6 +213,10 @@
                 <div>
                     <dt>按名称运行任何操作</dt>
                     <dd>“查找操作”可以按名称运行 IDE 的任何操作，“全局搜索”“转到文件”和“转到符号”可以找到其余一切。</dd>
+                </div>
+                <div>
+                    <dt>看得见的焦点</dt>
+                    <dd>接管键盘的对话框或弹出窗口，打开时焦点会落在能显示焦点的控件上，下拉列表也有与按钮相同的焦点环。左右方向键可在对话框的按钮之间移动；不应被误按 Enter 同意的问题，打开时焦点在“取消”上。</dd>
                 </div>
                 <div>
                     <dt>列表</dt>
@@ -239,7 +251,7 @@
                 </div>
                 <div>
                     <dt>更大</dt>
-                    <dd>“设置” | “外观”中的显示缩放会在系统缩放的基础上把整个界面放大，代码的字号和字体也由你选择。</dd>
+                    <dd>“设置” | “外观”中的显示缩放会在系统缩放的基础上把整个界面放大，代码的字号和字体也由你选择，补全、卡片和参数信息中的代码也按该字号显示。</dd>
                 </div>
                 <div>
                     <dt>平稳</dt>
@@ -250,7 +262,7 @@
 
         <section id="limits">
             <h2>尚未支持</h2>
-            <p class="intro">屏幕阅读器用户在 0.5.7 中仍会遇到的问题。如果还有其他困扰，请<a href="https://github.com/Zaneris/passenger/issues">提交 issue</a>，并注明你的系统和屏幕阅读器。</p>
+            <p class="intro">屏幕阅读器用户在 0.5.9 中仍会遇到的问题。如果还有其他困扰，请<a href="https://github.com/Zaneris/passenger/issues">提交 issue</a>，并注明你的系统和屏幕阅读器。</p>
             <ul class="limits">
                 <li><strong>在 Linux 上</strong>，按字符和单词朗读、跟随选择，以及可靠地听到 Passenger 告诉你的内容。</li>
             </ul>

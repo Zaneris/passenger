@@ -21,7 +21,7 @@ namespace Passenger.Tests;
 /// as a step and each part once the one before it is ready, restarts one part alone and ends all on Stop, and debugs its
 /// .NET parts, a part waiting for a debugged one's line hearing it from its start. It debugs through the window, so run
 /// alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class SolutionLaunchProfileTests(RestoredFolders folders) : IClassFixture<RestoredFolders>, IDisposable
 {
     private const string Both = "Both";
@@ -54,9 +54,11 @@ public sealed class SolutionLaunchProfileTests(RestoredFolders folders) : IClass
         try
         {
             Ui.Launched(window, window.RunAsync(), "the profile's projects to start", TimeSpan.FromMinutes(3));
+            // Api writes its frame after its greeting, apart, so the frame is waited for too.
             Ui.WaitFor(() => window.RunParts.Select(r => r.Name).SequenceEqual(["Api: second", "Worker"])
-                    && Text(window.RunParts[0]).Contains("Api says second", StringComparison.Ordinal) && Text(window.RunParts[1]).Contains("Worker up", StringComparison.Ordinal),
-                () => $"each project to run in its own tab, Api in the launch profile the file names ({Runs(window)}; {window.Status})", TimeSpan.FromMinutes(1));
+                    && Text(window.RunParts[0]).Contains("Api says second", StringComparison.Ordinal) && Text(window.RunParts[0]).Contains(":line ", StringComparison.Ordinal)
+                    && Text(window.RunParts[1]).Contains("Worker up", StringComparison.Ordinal),
+                () => $"each project to run in its own tab, Api in the launch profile the file names, its frame written ({Runs(window)}; {window.Status})", TimeSpan.FromMinutes(1));
             Assert.True(window.Status == "Running Both: Api: second and Worker, each in a tab of the Run window", $"The status bar says {window.Status}");
             Assert.False(window.Debugger.IsDebugging, "Run of the profile debugged a project");
 

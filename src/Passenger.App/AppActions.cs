@@ -268,6 +268,7 @@ public static class AppActions
     // VS Code's and IntelliJ IDEA's keymaps give the editor's Start New Line Before, Start New Line and Split Line, so a SQL
     // file takes theirs (KeysIn).
     public const string DatabaseConsole = "app.database.console";
+    public const string DatabaseNewConsole = "app.database.newConsole";
     public const string DatabaseRun = "app.database.run";
     // Stop Statement, Rider's Console.Jdbc.Cancel, on Stop's keys in a console running a statement (KeysIn).
     public const string DatabaseRunStop = "app.database.runStop";
@@ -285,11 +286,14 @@ public static class AppActions
     public const string DatabaseRevert = "app.database.revert";
     public const string DatabaseAddRow = "app.database.addRow";
     public const string DatabaseDeleteRows = "app.database.deleteRows";
-    // A table's page read again, the page before or after it, its read stopped, and its filter applied or cleared, as its
-    // bar's buttons and its More menu run them: no key of Rider's for any.
+    // A table's page read again, its first page, the one before or after it and its last, its rows counted, its read
+    // stopped, and its filter applied or cleared, as its bar's buttons and its More menu run them: no key of Rider's for any.
     public const string DatabaseTableReadAgain = "app.database.tableReadAgain";
+    public const string DatabaseTableFirstPage = "app.database.tableFirstPage";
     public const string DatabaseTablePreviousPage = "app.database.tablePreviousPage";
     public const string DatabaseTableNextPage = "app.database.tableNextPage";
+    public const string DatabaseTableLastPage = "app.database.tableLastPage";
+    public const string DatabaseTableCount = "app.database.tableCount";
     public const string DatabaseTableStop = "app.database.tableStop";
     public const string DatabaseTableFilter = "app.database.tableFilter";
     public const string DatabaseTableClearFilter = "app.database.tableClearFilter";
@@ -438,6 +442,7 @@ public static class AppActions
     public const string ManageNuGetForSolution = "app.explorer.manageNuGetForSolution";
     public const string ManageUserSecrets = "app.explorer.manageUserSecrets";
     public const string EditProjectFile = "app.explorer.editProjectFile";
+    public const string EditSolutionFile = "app.explorer.editSolutionFile";
     public const string UnloadProject = "app.explorer.unloadProject";
     public const string ReloadProject = "app.explorer.reloadProject";
     public const string IncludeInProject = "app.explorer.includeInProject";
@@ -539,6 +544,10 @@ public static class AppActions
 
     // Passenger's own: the team files an earlier Passenger kept at a folder's top, which Git tracks, moved into its .passenger; no keys.
     public const string MoveTeamFilesIn = "app.moveTeamFilesIn";
+
+    // Problems' Refresh: the disk looked at again, projects whose packages or references changed loaded again, the solution
+    // analyzed anew. No keys of Rider's.
+    public const string RefreshProblems = "app.problems.refresh";
 
     // The C# language server started again in place of the one running, or of one left stopped for ending too often: no
     // key of Rider's.
@@ -743,6 +752,10 @@ public static class AppActions
     public const string CopyReference = "app.copyReference";
     public const string SmartTypeCompletion = "app.code.smartTypeCompletion";
 
+    // Copy Path with Line, Passenger's own and keyless: a file's path and the caret's line or the selection's lines, what
+    // stands at the caret aside, in the editor, a diff's side and a merge's result.
+    public const string CopyPathWithLine = "app.copyPathWithLine";
+
     // Rider's Git.CreateNewBranch, Git.Commit.And.Push.Executor and Vcs.QuickListPopupAction, bound as its keymaps bind them
     // (RiderKeys): a branch made from the head, a commit pushed as it is made, and the Git menu's actions in a popup.
     public const string NewBranch = "app.vcs.newBranch";
@@ -845,6 +858,8 @@ public static class AppActions
     public const string ShowDependencyMap = "app.showDependencyMap";
     // Every level the Dependency Map shows read again from the code: no key of Rider's.
     public const string DependencyMapReadAgain = "app.dependencyMap.readAgain";
+    // The map or class diagram shown copied as Mermaid's text, as Aspire's graph and a schema's diagram are: no key of Rider's.
+    public const string DependencyMapMermaid = "app.dependencyMap.mermaid";
     // A class diagram in the Dependency Map: the type at the caret, the Explorer's file or the map's node shown in one (a
     // .cd file opened as one), its chosen type's bases, derived types and held types added, it removed, the diagram saved
     // as a .cd, its .cd's text opened in the editor, and closed: no keys of Rider's.

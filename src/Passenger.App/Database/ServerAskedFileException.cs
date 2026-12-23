@@ -11,5 +11,5 @@ public sealed class ServerAskedFileException(DatabaseKind kind) : DbException(Sa
 
     /// <summary>Why a server of <paramref name="kind"/> gets no file, and what moves rows from and to one.</summary>
     public static Words Said(DatabaseKind kind) =>
-        Refusals.ServerAskedFile(DatabaseKinds.Title(kind), ActionTitles.DatabaseImport.TrimmedEnd('…'), ActionTitles.DatabaseExport.TrimmedEnd('…'));
+        Refusals.ServerAskedFile(kind.Engine.Title, ActionTitles.DatabaseImport.TrimmedEnd('…'), ActionTitles.DatabaseExport.TrimmedEnd('…'));
 }

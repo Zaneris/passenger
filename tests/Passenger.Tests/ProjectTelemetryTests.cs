@@ -39,13 +39,14 @@ public sealed class ProjectTelemetryTests : McpRig
     }
 
     /// <summary>A project run that collects no telemetry as one flow, each step one test's check in an instance of its
-    /// own: one with no container engine saying why and running as it would, and one inheriting an OTLP endpoint left
-    /// to it, starting no dashboard.</summary>
+    /// own: one with no container engine saying why and running as it would, and one inheriting an OTLP endpoint or
+    /// given one by its appsettings left to it, starting no dashboard.</summary>
     [AvaloniaFact]
     public void A_project_run_that_cannot_or_need_not_collect_its_telemetry_runs_as_it_would_saying_why()
     {
         Flow.StepApart<ProjectTelemetryTests>("a project run that collects its logs and traces with no container engine says why and runs as it would", t => t.A_project_run_that_collects_its_logs_and_traces_with_no_container_engine_says_why_and_runs_as_it_would());
         Flow.StepApart<ProjectTelemetryTests>("a project run that inherits an OTLP endpoint is left to it and starts no dashboard", t => t.A_project_run_that_inherits_an_OTLP_endpoint_is_left_to_it_and_starts_no_dashboard());
+        Flow.StepApart<ProjectTelemetryTests>("a project run whose environments appsettings name an OTLP endpoint is left to it naming the setting and its file", t => t.A_project_run_whose_environments_appsettings_name_an_OTLP_endpoint_is_left_to_it_naming_the_setting_and_its_file());
     }
 
     private void A_project_runs_logs_and_traces_show_in_its_dashboards_Telemetry_tab_and_reach_an_agent_and_Stop_leaves_nothing_of_the_dashboard()
@@ -161,27 +162,48 @@ public sealed class ProjectTelemetryTests : McpRig
     /// left to go there and no dashboard is started for it.</summary>
     private void A_project_run_that_inherits_an_OTLP_endpoint_is_left_to_it_and_starts_no_dashboard()
     {
-        using HeldPort held = new();
-        int port = held.Port;
-        string folder = Shop(port);
-        MainWindow window = ContainerRunsTests.Open(folder, engine: new ContainerEngine(cli: null, search: false));
-        Collect(window);
         string? had = Environment.GetEnvironmentVariable(OtelVariables.ExporterEndpoint);
         OwnEnvironment.Set(OtelVariables.ExporterEndpoint, "http://collector.passenger-test.invalid:4318");
         try
         {
-            string? refused = Ui.Await(window.RunAsync(), "the project to run on its inherited endpoint", TimeSpan.FromMinutes(5))?.English;
+            LeftToItsEndpoint(_ => { }, OtelVariables.ExporterEndpoint);
+        }
+        finally
+        {
+            OwnEnvironment.Set(OtelVariables.ExporterEndpoint, had);
+        }
+    }
+
+    /// <summary>OpenTelemetry for .NET reads an endpoint from the app's configuration too: one the appsettings file of the
+    /// environment its launch profile runs it in names sends its records there, so they are left to go there, the run
+    /// naming the setting and its file, and no dashboard is started for it.</summary>
+    private void A_project_run_whose_environments_appsettings_name_an_OTLP_endpoint_is_left_to_it_naming_the_setting_and_its_file() =>
+        LeftToItsEndpoint(folder => TestFolders.Write(folder, "Web/appsettings.Development.json",
+            $"{{\n  \"{OtelVariables.ExporterEndpoint}\": \"http://collector.passenger-test.invalid:4317\"\n}}\n"), $"{OtelVariables.ExporterEndpoint} in appsettings.Development.json");
+
+    /// <summary>web run collecting its logs and traces with no container engine, its folder given what <paramref name="write"/>
+    /// writes: its records left to go where its own <paramref name="setting"/> says, the run saying so, and no dashboard started.</summary>
+    private static void LeftToItsEndpoint(Action<string> write, string setting)
+    {
+        using HeldPort held = new();
+        int port = held.Port;
+        string folder = Shop(port);
+        write(folder);
+        MainWindow window = ContainerRunsTests.Open(folder, engine: new ContainerEngine(cli: null, search: false));
+        Collect(window);
+        try
+        {
+            string? refused = Ui.Await(window.RunAsync(), "the project to run on its own endpoint", TimeSpan.FromMinutes(5))?.English;
             Assert.True(refused is null, $"{refused}{Ui.BuildErrors(window)}\n{ContainerRunsTests.Run(window)}");
             held.LetGo(HeldPort.GateIn(folder));
             string? answered = null;
             Assert.True(Ui.Pumped(() => (answered = Answer(port)) == "in stock", TimeSpan.FromMinutes(1)), $"web did not answer: {answered}\n{ContainerRunsTests.Run(window)}");
             string said = ContainerRunsTests.Run(window);
-            Assert.Contains($"{Name} sends its logs and traces where its own {OtelVariables.ExporterEndpoint} says, so Passenger's dashboard is not started for it", said, StringComparison.Ordinal);
+            Assert.Contains($"{Name} sends its logs and traces where its own {setting} says, so Passenger's dashboard is not started for it", said, StringComparison.Ordinal);
             Assert.Empty(window.Session.Dashboards);
         }
         finally
         {
-            OwnEnvironment.Set(OtelVariables.ExporterEndpoint, had);
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.IsRunning, "Stop to end the project's run");
         }
@@ -207,7 +229,8 @@ public sealed class ProjectTelemetryTests : McpRig
             held.LetGo(HeldPort.GateIn(folder));
             project = Assert.Single(window.Session.Dashboards).ProjectName;
             RunPane run = window.BottomPanel.RunWindow;
-            ToggleButton tab = run.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name == "runTelemetryTab");
+            // In the Run window's header, beside its title.
+            ToggleButton tab = window.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name == "runTelemetryTab");
             Assert.True(tab.IsEffectivelyVisible, "The Run window offers no Telemetry tab for a run that collects logs and traces");
             Ui.Pumped(() => Answer(port) is not null, TimeSpan.FromMinutes(1));
             Ui.WaitFor(() => !window.IsRunning, $"web to end with its error\n{ContainerRunsTests.Run(window)}", TimeSpan.FromMinutes(1));
@@ -239,7 +262,7 @@ public sealed class ProjectTelemetryTests : McpRig
         }
         Assert.Equal(string.Empty, Docker.Run("network", "ls", "-q", "--filter", $"label=com.docker.compose.project={project}"));
         Ui.WaitFor(() => window.Session.Dashboards.Count == 0, "the session to let go of the dashboard");
-        Ui.WaitFor(() => !window.BottomPanel.RunWindow.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "runTelemetryTab" && t.IsEffectivelyVisible),
+        Ui.WaitFor(() => !window.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "runTelemetryTab" && t.IsEffectivelyVisible),
             "the Run window's Telemetry tab to go with the dashboard");
         window.Close();
     }
@@ -296,7 +319,7 @@ public sealed class ProjectTelemetryTests : McpRig
             Task<JsonElement> looked = Waiting.Apart(() => Call(client, McpTools.Workspace));
             Press(Admission(window, "the window to ask whether the agent may work there"), McpWords.Allow.English);
             Await(looked, "the agent's look at the workspace");
-            JsonElement ran = Asked(window, client, McpTools.Run, "run a configuration", new() { ["telemetry"] = true, ["waitSeconds"] = 120 });
+            JsonElement ran = Asked(window, client, McpTools.Run, new() { ["telemetry"] = true, ["waitSeconds"] = 120 });
             Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The agent's run with telemetry answered: {ran}");
             Assert.True(window.Configurations.Single(c => c.Name == Name).Telemetry,
                 "An agent's run with telemetry left its configuration collecting nothing, so its next run and telemetry have no logs");

@@ -26,6 +26,15 @@ public sealed partial class Vim
     /// <summary>The column the caret's j and k aimed at as . was pressed, which the change it makes again aims its j or k at.</summary>
     private int? againAim;
 
+    /// <summary>The column j and k aim at from each caret . takes a visual stretch again from, while it does; else empty.</summary>
+    private int[] againAims = [];
+
+    /// <summary>Whether the command began where :&gt; or :&lt; left the carets (<see cref="aimedByShift"/>).</summary>
+    private bool afterShift;
+
+    /// <summary>The carets a command began at and the columns their j and k aimed at then, where they aimed any.</summary>
+    private (SelectionSet Carets, int[] Columns)? runAims;
+
     private static readonly HashSet<string> SingleMotions =
         ["h", "l", "j", "k", "0", "^", "$", "|", "w", "W", "b", "B", "e", "E", "G", ";", ",", "%", "{", "}", "(", ")", "H", "M", "L", VimKeys.Backspace, VimKeys.Enter, " ", "+", "-", "_", "n", "N", "*", "#"];
 
@@ -34,11 +43,12 @@ public sealed partial class Vim
     /// <summary>The motions [ and ] begin: by sections ([[ ]] [] ][) and to an unmatched brace or parenthesis ([{ ]} [( ]).</summary>
     private static readonly HashSet<string> BracketMotions = ["[[", "]]", "[]", "][", "[{", "]}", "[(", "])", "[z", "]z"];
 
-    private static readonly HashSet<string> Simple = ["x", "X", "s", "S", "C", "D", "Y", "J", "~", "i", "a", "I", "A", "o", "O", "u", "p", "P", ".", "v", "V", VimKeys.CtrlV, "R", VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.Tab];
+    private static readonly HashSet<string> Simple = ["x", "X", "s", "S", "C", "D", "Y", "J", "~", "i", "a", "I", "A", "o", "O", "u", "p", "P", ".", "v", "V", VimKeys.CtrlV, "R", VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.Tab, VimKeys.CtrlD, VimKeys.CtrlU,
+        VimKeys.CtrlA, VimKeys.CtrlX, VimKeys.CtrlE, VimKeys.CtrlY, VimKeys.CtrlF, VimKeys.CtrlB, VimKeys.CtrlL];
 
     /// <summary>The commands that change the text, or begin insert or replace mode, without an operator: refused alone where the
     /// text refuses changes (x and its kind are operators' and refused by the operator).</summary>
-    private static readonly HashSet<string> Changing = ["i", "a", "I", "gI", "gi", "A", "o", "O", "R", "u", "p", "P", "gp", "gP", "r", "J", "gJ", "~"];
+    private static readonly HashSet<string> Changing = ["i", "a", "I", "gI", "gi", "A", "o", "O", "R", "u", "p", "P", "gp", "gP", "r", "J", "gJ", "~", VimKeys.CtrlA, VimKeys.CtrlX];
 
     /// <summary>The commands g begins that are neither motions nor operators.</summary>
     private static readonly HashSet<string> GCommands = ["v", "J", "p", "P", "I", "i"];
@@ -254,6 +264,9 @@ public sealed partial class Vim
     {
         int n = Math.Max(command.Count, 1);
         int[]? aims = wantedFor is { } known && known.SameAs(selections) ? wanted : null;
+        runAims = aims is null ? null : (selections, aims);
+        afterShift = aimedByShift is { } byShift && byShift.SameAs(selections);
+        aimedByShift = null;
         if (command is not { Operator: null, Name: "j" or "k" or "$" or "m" })
         {
             // Any other command but setting a mark sets the column j and k aim for afresh, even where the caret stays.
@@ -305,6 +318,23 @@ public sealed partial class Vim
                 return Asked(VimRequestKind.Older) with { Request = new VimRequest(VimRequestKind.Older, Count: n) };
             case VimKeys.CtrlI or VimKeys.Tab:
                 return Asked(VimRequestKind.Newer) with { Request = new VimRequest(VimRequestKind.Newer, Count: n) };
+            case VimKeys.CtrlD or VimKeys.CtrlU:
+                return Scrolled(text, selections, command.Count, command.Name == VimKeys.CtrlD, view);
+            case VimKeys.CtrlE or VimKeys.CtrlY:
+                return ScrolledLines(text, selections, n, command.Name == VimKeys.CtrlE, view);
+            case VimKeys.CtrlF or VimKeys.CtrlB:
+                return Paged(text, selections, n, command.Name == VimKeys.CtrlF, view);
+            case VimKeys.CtrlL:
+                // Nothing to redraw: the editor draws what changes.
+                return VimResult.Held;
+            case VimKeys.CtrlA or VimKeys.CtrlX:
+                if (AddedTo(text, selections, command.Name == VimKeys.CtrlA ? n : -n) is not { } added)
+                {
+                    // One that finds no number is the change . makes again all the same, as Vim's.
+                    Remember(command);
+                    return VimResult.Held;
+                }
+                return Changed(command, added);
             case "j" or "k" or "gj" or "gk" when command.Operator is null:
                 return Vertically(text, selections, command.Name is "j" or "gj" ? n : -n, command.Name.StartsWith('g'), view);
             case "x":
@@ -449,6 +479,7 @@ public sealed partial class Vim
 
     private VimResult MoveTo(Command command, TextSnapshot text, SelectionSet selections, IVimView view)
     {
+        int[] aims = [.. selections.Items.Select(s => AimOf(text, s.Caret, view.Indent.TabWidth))];
         bool any = false;
         SelectionSet moved = selections.With(s =>
         {
@@ -471,6 +502,7 @@ public sealed partial class Vim
         {
             "$" => Aimed(moved, [.. Enumerable.Repeat(int.MaxValue, moved.Count)]),
             "|" => Aimed(moved, [.. Enumerable.Repeat(Math.Max(command.Count, 1) - 1, moved.Count)]),
+            _ when KeepsColumn(command) => Aimed(moved, aims),
             _ => new VimResult(true, moved),
         };
         int from = selections.Primary.Caret;
@@ -557,9 +589,9 @@ public sealed partial class Vim
                 }
                 return back;
             case "gg":
-                return Line(text, count == 0 ? 0 : Math.Min(count - 1, VimMotions.LastLine(text, breakEnds)));
+                return KeptLine(text, count == 0 ? 0 : Math.Min(count - 1, VimMotions.LastLine(text, breakEnds)), caret, operating, view);
             case "G":
-                return Line(text, count == 0 ? VimMotions.LastLine(text, breakEnds) : Math.Min(count - 1, VimMotions.LastLine(text, breakEnds)));
+                return KeptLine(text, count == 0 ? VimMotions.LastLine(text, breakEnds) : Math.Min(count - 1, VimMotions.LastLine(text, breakEnds)), caret, operating, view);
             case "j" or "k" or "+" or "-" or VimKeys.Enter or "_":
                 long lines = command.Name switch { "j" or "+" or VimKeys.Enter => n, "_" => n - 1, _ => -n };
                 if (VimMotions.LinesAway(text, caret, lines, breakEnds, folded) is not { } line)
@@ -593,7 +625,9 @@ public sealed partial class Vim
             case ";" or ",":
                 return lastFind is { } find ? VimMotions.Find(text, caret, n, find.Target, find.Back != (command.Name == ","), find.Till, again: true) : null;
             case "%":
-                return VimMotions.MatchPair(text, caret, count, breakEnds);
+                // With a count, to that much of the way through the file, its column kept.
+                return count > 0 && VimMotions.MatchPair(text, caret, count, breakEnds) is { } matched
+                    ? KeptLine(text, text.GetLineFromOffset(matched.Offset), caret, operating, view) : VimMotions.MatchPair(text, caret, count, breakEnds);
             case "{" or "}":
                 return VimMotions.Paragraph(text, caret, n, command.Name == "}", breakEnds, folded);
             case "[[" or "]]" or "[]" or "][":
@@ -617,7 +651,7 @@ public sealed partial class Vim
                 return MarkTarget(text, argument!, exact: command.Name == "`", view);
             case "H" or "M" or "L":
                 VimScreenLine at = command.Name switch { "H" => VimScreenLine.Top, "L" => VimScreenLine.Bottom, _ => VimScreenLine.Middle };
-                return Line(text, Math.Clamp(view.LineShown(text, at, n), 0, VimMotions.LastLine(text, breakEnds)));
+                return KeptLine(text, Math.Clamp(view.LineShown(text, at, n), 0, VimMotions.LastLine(text, breakEnds)), caret, operating, view);
         }
         return null;
     }
@@ -661,6 +695,59 @@ public sealed partial class Vim
     /// <summary>A line's first non-blank, a closed fold's first line's for any line of it.</summary>
     private VimTarget Line(TextSnapshot text, int line) => new(VimMotions.FirstNonBlank(text, Shown(line).First, breakEnds), VimMotionKind.Linewise);
 
+    /// <summary>The motions that take a caret to a line keeping its column, as Neovim's 'nostartofline' has them: G, gg, H,
+    /// M, L and % with a count.</summary>
+    private static bool KeepsColumn(Command command) => command.Name is "G" or "gg" or "H" or "M" or "L" || command is { Name: "%", Count: > 0 };
+
+    /// <summary>A line reached keeping the caret's column (<see cref="KeptColumn"/>), linewise: an operator's j and k aim
+    /// where it has one.</summary>
+    private VimTarget KeptLine(TextSnapshot text, int line, int caret, bool operating, IVimView view) =>
+        new(KeptColumn(text, line, operating && operatorAim is { } aim ? aim : AimOf(text, caret, view.Indent.TabWidth), view.Indent.TabWidth), VimMotionKind.Linewise);
+
+    /// <summary>Where a caret lands on a line G, gg, H, M, L, a count's %, a line's address, :m, :t, a linewise d and
+    /// &lt;, &gt; and = take it, as Neovim's 'nostartofline' leaves it: at the column j and k aim for, on a short line's
+    /// last character, at its end after $; a closed fold's first line for any line of it.</summary>
+    private int KeptColumn(TextSnapshot text, int line, int aim, int tabWidth) => AtColumn(text, Shown(line).First, aim, tabWidth, breakEnds);
+
+    /// <summary>Where a normal-mode caret stands on a line at a column j and k aim for: on a short line's last character, at
+    /// its end for <see cref="int.MaxValue"/> ($).</summary>
+    public static int AtColumn(TextSnapshot text, int line, int aim, int tabWidth, bool breakEnds) =>
+        Settled(text, aim == int.MaxValue ? text.GetLine(line).End : VimMotions.OffsetAtColumn(text, line, aim, tabWidth), breakEnds);
+
+    /// <summary>The column a linewise d, &lt;, &gt; or = from a caret keeps, as Neovim's 'nostartofline' keeps it: the visual
+    /// cursor's for a stretch of visual mode, else an operator's j and k aim, else the caret's own.</summary>
+    private int LinewiseAim(TextSnapshot text, Stretch stretch, int caret, int tabWidth) =>
+        stretch.Aim >= 0 ? stretch.Aim : operatorAim ?? AimOf(text, caret, tabWidth);
+
+    /// <summary><see cref="Stretch.Aim"/> for :d's lines, which leaves the caret on the line's first non-blank whatever the
+    /// column, as Vim's :d does.</summary>
+    private const int FirstNonBlankAim = -2;
+
+    /// <summary>The column j and k aimed a caret the command began at at; null where they aimed it at none, the caret's
+    /// own standing for it until it moves.</summary>
+    private int? AimedAt(int caret)
+    {
+        if (runAims is var (carets, columns))
+        {
+            for (int i = 0; i < carets.Count && i < columns.Length; i++)
+            {
+                if (carets.Items[i].Caret == caret)
+                {
+                    return columns[i];
+                }
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The column j and k aim for from a caret the command began at: the one they aimed it at, else its own.</summary>
+    private int AimOf(TextSnapshot text, int caret, int tabWidth) => AimedAt(caret) ?? AimFrom(text, caret, tabWidth);
+
+    /// <summary>The column within <paramref name="line"/> a column j and k aim for stands at: its end for
+    /// <see cref="int.MaxValue"/> ($), or where the line is shorter.</summary>
+    private static int ColumnOn(TextSnapshot text, int line, int aim, int tabWidth) =>
+        (aim == int.MaxValue ? text.GetLine(line).End : VimMotions.OffsetAtColumn(text, line, aim, tabWidth)) - text.GetLineStart(line);
+
     private VimResult Vertically(TextSnapshot text, SelectionSet selections, int lines, bool rows, IVimView view)
     {
         int tab = view.Indent.TabWidth;
@@ -680,6 +767,113 @@ public sealed partial class Vim
         }
         SelectionSet result = SelectionSet.Create(moved, selections.PrimaryIndex);
         return result.SameAs(selections) ? VimResult.Held : Aimed(result, columns);
+    }
+
+    /// <summary>CTRL-D and CTRL-U: the view scrolled down or up by 'scroll' lines, half the rows it shows until a count sets
+    /// it, and each caret as many lines on, its column kept as Neovim's 'nostartofline' keeps it; held where a caret is on
+    /// the last line (the first for CTRL-U).</summary>
+    private VimResult Scrolled(TextSnapshot text, SelectionSet selections, int count, bool down, IVimView view)
+    {
+        int lines = ScrollLines(text, count, view);
+        if (selections.Items.Any(s => VimMotions.LinesAway(text, s.Caret, down ? 1 : -1, breakEnds, folded) is null))
+        {
+            return VimResult.Held;
+        }
+        int tab = view.Indent.TabWidth;
+        int[] aims = [.. selections.Items.Select(s => AimOf(text, s.Caret, tab))];
+        SelectionSet moved = selections.With(s => Selection.At(KeptColumn(text, VimMotions.LinesAway(text, s.Caret, down ? lines : -lines, breakEnds, folded)!.Value, AimOf(text, s.Caret, tab), tab)));
+        view.Scroll(down ? lines : -lines);
+        return Aimed(moved, aims);
+    }
+
+    /// <summary>CTRL-E and CTRL-Y: the view scrolled <paramref name="lines"/> rows down or up, the carets left where they
+    /// are while their line stays shown, else taken to the top (the bottom for CTRL-Y) line shown at the column j and k
+    /// aim for.</summary>
+    private VimResult ScrolledLines(TextSnapshot text, SelectionSet selections, int lines, bool down, IVimView view)
+    {
+        view.Scroll(down ? lines : -lines);
+        int edge = view.LineShown(text, down ? VimScreenLine.Top : VimScreenLine.Bottom, 1);
+        int line = text.GetLineFromOffset(selections.Primary.Caret);
+        int away = ShownLinesBetween(line, edge);
+        return down ? (line >= edge ? VimResult.Held : Vertically(text, selections, away, rows: false, view))
+            : (line <= edge ? VimResult.Held : Vertically(text, selections, -away, rows: false, view));
+    }
+
+    /// <summary>CTRL-F and CTRL-B: the view scrolled a page down or up for each of <paramref name="pages"/>, two lines
+    /// kept in sight of the page left (to the text's last line alone at the top where its end is shown), and the caret on
+    /// the top (the bottom for CTRL-B) line shown, its column kept as Neovim's 'nostartofline' keeps it; held where the
+    /// view cannot go.</summary>
+    private VimResult Paged(TextSnapshot text, SelectionSet selections, int pages, bool down, IVimView view)
+    {
+        int last = VimMotions.LastLine(text, breakEnds);
+        int top = view.LineShown(text, VimScreenLine.Top, 1);
+        if (down ? top >= last : top == 0)
+        {
+            return VimResult.Held;
+        }
+        int page = Math.Max(1, view.RowsShown(text) - 2);
+        long rows = view.LineShown(text, VimScreenLine.Bottom, 1) >= last && down ? text.LineCount : (long)page * pages;
+        view.Scroll((int)Math.Min(rows, text.LineCount) * (down ? 1 : -1));
+        int edge = view.LineShown(text, down ? VimScreenLine.Top : VimScreenLine.Bottom, 1);
+        int aim = AimOf(text, selections.Primary.Caret, view.Indent.TabWidth);
+        return Aimed(SelectionSet.Single(KeptColumn(text, Math.Min(edge, last), aim, view.Indent.TabWidth)), [aim]);
+    }
+
+    /// <summary>How many lines Vim mode counts from one line to another, a closed fold's lines one.</summary>
+    private int ShownLinesBetween(int from, int to)
+    {
+        (int low, int high) = from <= to ? (from, to) : (to, from);
+        int hidden = folded.Sum(f => Math.Max(0, Math.Min(f.Last, high) - Math.Max(f.First, low + 1) + 1));
+        return high - low - hidden;
+    }
+
+    /// <summary>CTRL-A and CTRL-X: the number at or after each caret on its line (<see cref="VimNumbers"/>) with
+    /// <paramref name="amount"/> added, the caret on its last character, [ where the first began, ] on the last one's
+    /// last character and . at its line's start; null where no caret has a number to its right.</summary>
+    private EditPlan? AddedTo(TextSnapshot text, SelectionSet selections, long amount)
+    {
+        List<TextEdit> edits = [];
+        foreach (Selection s in selections.Items)
+        {
+            LineSpan line = VimMotions.LineOf(text, s.Caret);
+            string written = text.GetText(line.Start, line.Length);
+            if (VimNumbers.AtCursor(written, s.Caret - line.Start) is not { } number
+                || (edits.Count > 0 && edits[^1].End > line.Start + number.Start))
+            {
+                continue;
+            }
+            edits.Add(new TextEdit(line.Start + number.Start, number.End - number.Start, VimNumbers.Added(written, number, amount, ref hexUpper)));
+        }
+        if (edits.Count == 0)
+        {
+            return null;
+        }
+        TextSnapshot after = text.Apply(edits);
+        List<Selection> carets = [];
+        int moved = 0;
+        foreach (TextEdit edit in edits)
+        {
+            carets.Add(Selection.At(edit.Start + moved + edit.Text.Length - 1));
+            moved += edit.Text.Length - edit.Length;
+        }
+        LandAt('[', after, edits[0].Start);
+        LandAt(']', after, carets[^1].Caret);
+        LandAt('.', after, after.GetLineStart(after.GetLineFromOffset(edits[0].Start)));
+        return new EditPlan(edits, SelectionSet.Create(carets, Math.Min(selections.PrimaryIndex, carets.Count - 1)), EditKind.Other);
+    }
+
+    /// <summary>Whether the last hexadecimal number CTRL-A or CTRL-X changed had an upper-case letter last, which one with no
+    /// letter is written in.</summary>
+    private bool hexUpper;
+
+    /// <summary>The lines CTRL-D and CTRL-U go: Vim's 'scroll', which a count given either sets, else half the rows shown.</summary>
+    private int ScrollLines(TextSnapshot text, int count, IVimView view)
+    {
+        if (count > 0)
+        {
+            scrollLines = count;
+        }
+        return scrollLines ?? Math.Max(1, view.RowsShown(text) / 2);
     }
 
     /// <summary>The column j and k aim for from a caret that aims for none yet: its own, but the first on a closed fold's
@@ -709,6 +903,7 @@ public sealed partial class Vim
     {
         ranOutAt = null;
         reachedPast = null;
+        madeLinewise = false;
         int n = Math.Max(command.Count, 1);
         if (command.Forced is "v" or "V")
         {
@@ -731,7 +926,8 @@ public sealed partial class Vim
             // A yank leaves the caret, at a column j and k aim at short of the end; a change of case over one line goes to its first non-blank.
             int landing = own > first ? text.GetLineStart(first)
                 : n == 1 && op != "y" ? Math.Min(caret, VimMotions.FirstNonBlank(text, first, breakEnds))
-                : op == "y" && operatorAim is { } aim and not int.MaxValue ? Settled(text, VimMotions.OffsetAtColumn(text, first, aim, view.Indent.TabWidth), breakEnds) : caret;
+                : op == "y" && operatorAim is { } aim and not int.MaxValue && !afterShift
+                    ? Settled(text, VimMotions.OffsetAtColumn(text, first, aim, view.Indent.TabWidth), breakEnds) : caret;
             return (new VimSpan(text.GetLineStart(first), text.GetLineStart(last), true), landing, false);
         }
         if (command.Name is "i" or "a")
@@ -747,6 +943,7 @@ public sealed partial class Vim
             VimSpan found = Unfolded(text, around, paragraphs: command.Argument == "p");
             // A sentence or words taken as whole lines still leave a yank or a change of case where they began.
             VimSpan taken = command.Argument == "s" ? VimTextObjects.EndingInFirstColumn(text, found) : found;
+            madeLinewise = taken.Linewise && command.Argument is "{" or "}" or "(" or ")" or "[" or "]" or "<" or ">" or "b" or "B" or "s";
             int landing = words && found.Linewise ? VimTextObjects.WordsStart(text, caret, n, inner, big, breakEnds, unit) ?? found.Start : found.Start;
             // Words that end before their last place take an empty line's place no more than any other exclusive end.
             return (taken, landing, words && !VimTextObjects.WordsExclusive(text, caret, n, inner, big, breakEnds, unit));
@@ -788,7 +985,8 @@ public sealed partial class Vim
             {
                 return null;
             }
-            int to = op != "y" ? VimMotions.FirstNonBlank(text, line, breakEnds)
+            // A yank's and a shift's end in the caret's column, as Neovim's 'nostartofline' keeps it; another's at the first non-blank.
+            int to = op is not ("y" or ">" or "<") ? VimMotions.FirstNonBlank(text, line, breakEnds)
                 : n == 1 && operatorAim is null ? caret : VimMotions.OffsetAtColumn(text, line, operatorAim is { } aim ? aim : AimFrom(text, caret, tab), tab);
             return (caret, new VimTarget(to, VimMotionKind.Linewise));
         }
@@ -915,6 +1113,7 @@ public sealed partial class Vim
             reachedPast = stopLine;
             if (VimMotions.InIndent(text, start))
             {
+                madeLinewise = true;
                 return (new VimSpan(text.GetLineStart(startLine), text.GetLineStart(stopLine - 1), true), start, false);
             }
             stop = text.GetLine(stopLine - 1).End;

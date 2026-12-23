@@ -1,5 +1,5 @@
 {
-  "$comment": "tools/versions.py's holds and upstream fixes. A hold names a pin as just versions --pins names it, why it stays, the day that was last reasoned (just versions --check fails 60 days after), and either the version it holds below (a release at or past it ends the hold) or the line it follows (its newest is asked within it). An upstream item is an issue or pull request a workaround of the repository waits on, with what it is for, and, where a package carries the fix, the package and the version taken, whose build commit a merged fix is looked for in; one whose workaround is gone says when and what showed it (done), and is asked no more.",
+  "$comment": "tools/versions.py's holds and upstream fixes. A hold names a pin as just versions --pins names it, why it stays, the day that was last reasoned (just versions --check fails 60 days after), and either the version it holds below (a release at or past it ends the hold) or the line it follows (its newest is asked within it); one kept only until right after a release of Passenger's names it (after), and just versions --check fails once that release is out. An upstream item is an issue or pull request a workaround of the repository waits on, with what it is for, and, where a package carries the fix, the package and the version taken, whose build commit a merged fix is looked for in; one whose workaround is gone says when and what showed it (done), and is asked no more.",
   "holds": [
     {
       "pin": "nuget:Avalonia (AvaloniaOlderVersion)",
@@ -18,78 +18,6 @@
       "why": "the first Avalonia 12, which the hooks into an app are compiled against so they call nothing an older 12 lacks",
       "reasoned": "2026-12-12",
       "below": "13.0.0"
-    },
-    {
-      "pin": "nuget:Avalonia",
-      "why": "12.2.2 came out hours before 0.5.6 and changes what Passenger works around or reaches into (scroll bars, popups, tooltips, accessibility and the headless platform), which needs a round of tests of its own: the move is 0.6.0's (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Desktop",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Fonts.Inter",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.HarfBuzz",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Headless",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Headless.XUnit",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Markup.Xaml.Loader",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Skia",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Templates (AvaloniaTemplatesVersion)",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Templates (New Project)",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Themes.Fluent",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
-    },
-    {
-      "pin": "nuget:Avalonia.Themes.Fluent2",
-      "why": "goes with Avalonia, at its version (#3123)",
-      "reasoned": "2026-12-15",
-      "below": "12.2.3"
     },
     {
       "pin": "nuget:Aspire.Hosting.AppHost (Aspire13Version)",
@@ -154,6 +82,15 @@
       "why": "the version xunit.v3 3.2's common package names, which the repository's tests stay on",
       "reasoned": "2026-12-12",
       "below": "12.0.0"
+    },
+    {
+      "pin": "nuget:Mono.Cecil (FixieMonoCecilVersion)",
+      "why": "the least Mono.Cecil Fixie's adapter at 4.2.0 names, which a restore of the tests' Fixie project resolves",
+      "reasoned": "2026-12-20",
+      "while": {
+        "pin": "nuget:Fixie (FixieVersion)",
+        "newest": "4.2.0"
+      }
     },
     {
       "pin": "nuget:xunit.analyzers (XunitTwoAnalyzersVersion)",
@@ -456,6 +393,13 @@
       }
     },
     {
+      "pin": "nuget:Microsoft.Diagnostics.NETCore.Client",
+      "why": "0.2.756701, published on 2026-12-22 as 0.5.9 was being prepared, waits for the move right after 0.5.9, which needs nothing of it: the debugger's attach and the profiler's recording keep the 0.2.750501 their tests ran on; held below 0.3.0, so a later 0.2 build waits with it",
+      "reasoned": "2026-12-22",
+      "below": "0.3.0",
+      "after": "0.5.9"
+    },
+    {
       "pin": "nuget:Microsoft.Build",
       "why": "compiled against the oldest MSBuild an SDK the project host loads carries (8.0.4xx's 17.11)",
       "reasoned": "2026-12-12",
@@ -505,145 +449,85 @@
       "line": "10.0"
     },
     {
-      "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-      "why": "17.0.2 was published hours before 0.5.7, a release of security fixes alone, after its runs began: it moves right after 0.5.7, with the packages its templates write",
-      "reasoned": "2026-12-16",
-      "line": "17.0.1"
-    },
-    {
-      "pin": "nuget:Aspire.Hosting.AppHost (AspireTemplatesVersion)",
-      "why": "goes with Aspire.ProjectTemplates, at its version, right after 0.5.7",
-      "reasoned": "2026-12-16",
-      "line": "17.0.1"
-    },
-    {
       "pin": "nuget:Microsoft.AspNetCore.OpenApi",
-      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "why": "what Aspire 17.0.2's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "nuget:Microsoft.Extensions.ApiDescription.Server",
-      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "why": "what Aspire 17.0.2's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "nuget:Microsoft.Extensions.Http.Resilience",
-      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "why": "what Aspire 17.0.2's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "nuget:Microsoft.Extensions.ServiceDiscovery",
-      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "why": "what Aspire 17.0.2's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "nuget:OpenTelemetry.Exporter.OpenTelemetryProtocol",
-      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "why": "what Aspire 17.0.2's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "nuget:OpenTelemetry.Extensions.Hosting",
-      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "why": "what Aspire 17.0.2's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "nuget:OpenTelemetry.Instrumentation.AspNetCore",
-      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "why": "what Aspire 17.0.2's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "nuget:OpenTelemetry.Instrumentation.Http",
-      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "why": "what Aspire 17.0.2's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "nuget:OpenTelemetry.Instrumentation.Runtime",
-      "why": "what Aspire 17.0.1's templates write, which the tests' Aspire folders restore",
+      "why": "what Aspire 17.0.2's templates write, which the tests' Aspire folders restore",
       "reasoned": "2026-12-12",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
-    },
-    {
-      "pin": "nuget:AWSSDK.DynamoDBv2",
-      "why": "published on the evening of 0.5.6's release, after its CI ran and its packages were checked; it ships in the app, so a move would release what no run has tested: it moves right after 0.5.6, whichever 4.1 is newest then (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.RDS",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.Redshift",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.RedshiftServerless",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SecretsManager",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SecurityToken",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SSO",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SSOOIDC",
-      "why": "goes with AWSSDK.DynamoDBv2, in one move right after 0.5.6 (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "4.2.0"
     },
     {
       "pin": "nuget:DuckDB.NET.Data.Full",
@@ -677,32 +561,32 @@
     },
     {
       "pin": "npm:typescript (typescript5) [tests/Passenger.Tests/NodePackages/package.json]",
-      "why": "what Aspire 17.0.1's TypeScript AppHost template installs",
+      "why": "what Aspire 17.0.2's TypeScript AppHost template installs",
       "reasoned": "2026-12-12",
       "line": "5",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "npm:@types/node [tests/Passenger.Tests/NodePackages/package.json]",
-      "why": "what Aspire 17.0.1's TypeScript AppHost template installs",
+      "why": "what Aspire 17.0.2's TypeScript AppHost template installs",
       "reasoned": "2026-12-12",
       "line": "22",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
       "pin": "npm:vscode-jsonrpc [tests/Passenger.Tests/NodePackages/package.json]",
-      "why": "what Aspire 17.0.1's TypeScript AppHost template installs",
+      "why": "what Aspire 17.0.2's TypeScript AppHost template installs",
       "reasoned": "2026-12-12",
       "line": "8",
       "while": {
         "pin": "nuget:Aspire.ProjectTemplates (New Project)",
-        "newest": "17.0.1"
+        "newest": "17.0.2"
       }
     },
     {
@@ -760,16 +644,16 @@
       "line": "10.0"
     },
     {
-      "pin": "vim:VimTests' Vim",
-      "why": "published on the evening of 0.5.6's release, after its CI ran, and only VimTests uses it: it moves right after 0.5.6, to whichever 9.2 patch is newest then (#3095)",
-      "reasoned": "2026-12-15",
-      "below": "9.3.0"
-    },
-    {
       "pin": "android:platform",
       "why": "the platform .NET for Android 37 builds against (platforms;android-37.0)",
       "reasoned": "2026-12-12",
       "below": "38"
+    },
+    {
+      "pin": "unity:tests' editor",
+      "why": "the Unity 7 installed on the Mac the tests run on, whose own runtimes UnityRuntimeTests debugs programs on; 7000.0.0b2 is taken once it is installed there through Unity Hub and UnityRuntimeTests pass on it",
+      "reasoned": "2026-12-20",
+      "below": "7000.0.0b3"
     }
   ],
   "upstream": [
@@ -836,12 +720,12 @@
       "for": "a picture above 96 DPI drawn into a 96-DPI bitmap under a scale (Pictures.Take)"
     },
     {
-      "item": "AvaloniaUI/Avalonia#22704",
-      "for": "every scrollbar's thumb a ScrollThumb of Passenger's own (#2914)"
-    },
-    {
       "item": "AvaloniaUI/Avalonia#19829",
       "for": "a tip at the pointer placed through PointerTips"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#23103",
+      "for": "every scrollbar's thumb a ScrollThumb of Passenger's own, as Track's thumb drifts from the pointer under layout rounding"
     },
     {
       "item": "AvaloniaUI/Avalonia.Headless.Integrations#3",

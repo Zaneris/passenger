@@ -162,7 +162,7 @@ public sealed class MarkedCode
             {
                 Reach();
             }
-            return new Size(Math.Min(whole, availableSize.Width), size.Height);
+            return availableSize.Width < whole ? size.WithWidth(availableSize.Width) : FittingWords.Fitted(size.WithWidth(whole));
         }
 
         protected override Size ArrangeOverride(Size finalSize)

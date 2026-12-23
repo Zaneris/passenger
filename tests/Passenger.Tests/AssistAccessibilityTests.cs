@@ -35,11 +35,12 @@ public sealed class AssistAccessibilityTests : IClassFixture<AssistAccessibility
         Flow.StepApart("completion is a list called completion its choice said as it opens and as down moves it and its closing said", () => new AssistAccessibilityTests(project), t => t.Completion_is_a_list_called_completion_its_choice_said_as_it_opens_and_as_down_moves_it_and_its_closing_said());
         Flow.StepApart("a narrowed choice is heard once however late the list asked again for the name comes", () => new AssistAccessibilityTests(project), t => t.A_narrowed_choice_is_heard_once_however_late_the_list_asked_again_for_the_name_comes());
         Flow.StepApart("a choice moved while the list is asked again stays on its item as the answer comes and enter puts it in", () => new AssistAccessibilityTests(project), t => t.A_choice_moved_while_the_list_is_asked_again_stays_on_its_item_as_the_answer_comes_and_enter_puts_it_in());
+        Flow.StepApart("rows that join completion by themselves are heard by how many there are and never the choice again", () => new AssistAccessibilityTests(project), t => t.Rows_that_join_completion_by_themselves_are_heard_by_how_many_there_are_and_never_the_choice_again());
         Flow.StepApart("documentation asked as the list is answered again is heard for the item chosen", () => new AssistAccessibilityTests(project), t => t.Documentation_asked_as_the_list_is_answered_again_is_heard_for_the_item_chosen());
         Flow.StepApart("parameter info says its signature then the parameter as a comma is typed and as the caret moves back", () => new AssistAccessibilityTests(project), t => t.Parameter_info_says_its_signature_then_the_parameter_as_a_comma_is_typed_and_as_the_caret_moves_back());
         Flow.StepApart("a card a key shows is heard and one the pointer brings never", () => new AssistAccessibilityTests(project), t => t.A_card_a_key_shows_is_heard_and_one_the_pointer_brings_never());
         Flow.StepApart("read as text opens the carets problem and its card as text and Escape gives the editor its keys back at the caret", () => new AssistAccessibilityTests(project), t => t.Read_as_text_opens_the_carets_problem_and_its_card_as_text_and_Escape_gives_the_editor_its_keys_back_at_the_caret());
-        Flow.StepApart("the fixes list is read as completion is and the rename box is named by its caption", () => new AssistAccessibilityTests(project), t => t.The_fixes_list_is_read_as_completion_is_and_the_rename_box_is_named_by_its_caption());
+        Flow.StepApart("the fixes list is read as completion is its choice heard once as more fixes join it and the rename box is named by its caption", () => new AssistAccessibilityTests(project), t => t.The_fixes_list_is_read_as_completion_is_its_choice_heard_once_as_more_join_it_and_the_rename_box_is_named_by_its_caption());
     }
 
     private void Completion_is_a_list_called_completion_its_choice_said_as_it_opens_and_as_down_moves_it_and_its_closing_said()
@@ -166,6 +167,59 @@ public sealed class AssistAccessibilityTests : IClassFixture<AssistAccessibility
         Ui.Settle();
         string line = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Trim();
         Assert.True(line.StartsWith($"Helper.{chosen}", StringComparison.Ordinal), $"Enter on {chosen}, chosen as the list asked again came, put in \"{line}\"");
+        window.Close();
+    }
+
+    /// <summary>The types of namespaces not imported, held until the list's choice was heard, join the rows in scope under
+    /// that choice, which is not heard again: how many rows there are now is, once they have stood.</summary>
+    private void Rows_that_join_completion_by_themselves_are_heard_by_how_many_there_are_and_never_the_choice_again()
+    {
+        MainWindow window = project.Open("Program.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "int result = Helper.Twice(2);");
+        editor.Focus();
+        Ui.Press(window, "ENTER");
+        // Roslyn lists the types of namespaces not imported once it has indexed them, so the name is typed again until it has.
+        Ui.WaitFor(() =>
+        {
+            window.KeyTextInput("S");
+            Ui.Settle();
+            window.KeyTextInput("t");
+            Ui.Settle();
+            bool indexed = window.Assist.CompletionLabels.Contains("StringBuilder");
+            Ui.Press(window, "ESCAPE");
+            Ui.Press(window, "BACK_SPACE");
+            Ui.Press(window, "BACK_SPACE");
+            if (!indexed)
+            {
+                Ui.Hold(TimeSpan.FromMilliseconds(250), "a pause before the name is typed again, as a person retries");
+            }
+            return indexed;
+        }, "StringBuilder, of a namespace Program.cs does not import, in a statement's list");
+        List<(string Words, AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.LaterCompletion, _ => true, released.Task);
+        string chosen;
+        int inScope;
+        try
+        {
+            window.KeyTextInput("S");
+            Ui.AwaitPumped(held, "the types of namespaces not imported, come and held unanswered");
+            window.KeyTextInput("t");
+            Ui.PumpUntil(() => window.Assist.CompletionNarrowedBy == "St" && !Announcer.Of(window)!.IsGathering && heard.Count > 0, "the rows in scope narrowed by St and their choice heard");
+            (chosen, inScope) = (window.Assist.CompletionChosen!, window.Assist.CompletionLabels.Count);
+            heard.Clear();
+        }
+        finally
+        {
+            released.TrySetResult();
+        }
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Count > inScope, "the types of namespaces not imported joining the list");
+        Ui.Settle();
+        int joined = window.Assist.CompletionLabels.Count;
+        Assert.True(window.Assist.CompletionChosen == chosen && heard is [(var counted, AutomationLiveSetting.Polite)] && counted == App.CSharp.AssistWords.ListCounted(joined).Shown,
+            $"{joined - inScope} rows joining {inScope} under {chosen}, {window.Assist.CompletionChosen} chosen now, were heard as {AccessibilityTests.Said(heard)}, not by how many there are");
+        Ui.Press(window, "ESCAPE");
         window.Close();
     }
 
@@ -348,7 +402,9 @@ public sealed class AssistAccessibilityTests : IClassFixture<AssistAccessibility
         window.Close();
     }
 
-    private void The_fixes_list_is_read_as_completion_is_and_the_rename_box_is_named_by_its_caption()
+    /// <summary>The fixes' list opens on what the server finds first, the rest held until it was heard: its title and choice
+    /// are heard once, and what joins by how many there are now; Down says the next choice at once.</summary>
+    private void The_fixes_list_is_read_as_completion_is_its_choice_heard_once_as_more_join_it_and_the_rename_box_is_named_by_its_caption()
     {
         MainWindow window = project.Open("Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -356,14 +412,31 @@ public sealed class AssistAccessibilityTests : IClassFixture<AssistAccessibility
         List<(string Words, AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
         Ui.PlaceAfter(editor, "Missi");
         editor.Focus();
-        Ui.Run(window, AppActions.QuickFix);
-        Ui.WaitFor(() => window.Assist.Offered.Count > 1, "the fixes for Missing");
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction,
+            static asked => asked is Passenger.Lsp.CodeActionParams { Part: Passenger.Roslyn.Extension.CodeActionParts.Next }, released.Task);
+        IReadOnlyList<string> offered;
+        IReadOnlyList<string> details;
+        string opening;
+        try
+        {
+            Ui.Run(window, AppActions.QuickFix, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted && window.Assist.Offered.Count > 0 && heard.Count > 0, "the first fixes for Missing listed and heard, the rest held");
+            (offered, details) = (window.Assist.Offered, window.Assist.OfferedDetails);
+            opening = $"{window.Assist.OfferedTitle}, {Chosen(0)}";
+        }
+        finally
+        {
+            released.TrySetResult();
+        }
+        int first = offered.Count;
+        Ui.WaitFor(() => window.Assist.Offered.Count > first, "the rest of the fixes for Missing joining the list");
         Ui.Settle();
-        IReadOnlyList<string> offered = window.Assist.Offered;
-        IReadOnlyList<string> details = window.Assist.OfferedDetails;
+        (offered, details) = (window.Assist.Offered, window.Assist.OfferedDetails);
         string title = window.Assist.OfferedTitle!;
-        Assert.True(heard is [(var opened, AutomationLiveSetting.Polite)] && opened == $"{title}, {Chosen(0)}",
-            $"The fixes' list opening on {offered[0]} was heard as {AccessibilityTests.Said(heard)}");
+        Assert.True(heard[0] == (opening, AutomationLiveSetting.Polite) && heard[^1] == (App.CSharp.AssistWords.ListCounted(offered.Count).Shown, AutomationLiveSetting.Polite)
+            && heard.Count(h => h.Words.Contains(offered[0], StringComparison.Ordinal)) == 1,
+            $"The fixes' list opening on {offered[0]}, {first} fixes growing to {offered.Count}, was heard as {AccessibilityTests.Said(heard)}, not its choice once and then how many there are");
         AutomationPeer[] met = [.. AccessibilityTests.Walk(ControlAutomationPeer.CreatePeerForElement(window))];
         AutomationPeer list = met.FirstOrDefault(peer => peer.GetAutomationControlType() == AutomationControlType.List && peer.GetName() == title)
             ?? throw new Xunit.Sdk.XunitException($"A walk of the window meets no list called {title}, only: {AccessibilityTests.Heard(met.Where(peer => peer.GetAutomationControlType() == AutomationControlType.List))}");

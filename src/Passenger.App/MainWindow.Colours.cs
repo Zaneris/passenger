@@ -11,10 +11,11 @@ using Passenger.Xaml.Features;
 
 namespace Passenger.App;
 
-/// <summary>The gutter's colour swatches: a click on one opens the colour picker beside it, and the colour chosen is
-/// written back as the colour was written (a hex value, a name, a C# call's arguments), where it is written: the line's
-/// own value, or for a resource a brush names, its definition in another file. One undo step. Where that is a file shown
-/// read-only, the picker shows the colour with Choose greyed, saying why.</summary>
+/// <summary>The colours' swatches, one before each colour a file writes or names: a click on one, or Choose Color… at the
+/// caret, opens the colour picker beside it, and the colour chosen is written back as that colour was written (a hex
+/// value, a name, a C# call's arguments, a web server's own form), where it is written: its own text, or for a resource a
+/// brush names, its definition in another file. One undo step. Where that is a file shown read-only, the picker shows the
+/// colour with Choose greyed, saying why.</summary>
 public partial class MainWindow
 {
     private ColourPicker? picker;
@@ -22,37 +23,62 @@ public partial class MainWindow
     /// <summary>The colour the open picker has, as hex; null while none is open.</summary>
     public string? PickingColour => picker?.Colour.Hex;
 
-    /// <summary>A press on a line's swatch opens the picker for it; whether the press was on one.</summary>
-    private bool PickColour(CodeEditor editor, OpenDocument document, GutterClick click)
+    /// <summary>The picker opened for a swatch clicked, by its chip's box in the editor: for the colour the file's own
+    /// swatch there stands for now, as the text before it has moved it since it was found.</summary>
+    private void PickColour(CodeEditor editor, OpenDocument document, InlayHint clicked, Rect box)
     {
-        if (click.Context || document.ColourMarks.FirstOrDefault(m => m.Line == click.Line) is not { Data: ColourUse use })
+        if (document.Swatches.FirstOrDefault(s => s.Offset == clicked.Offset) is { Data: ColourAt found } swatch)
         {
-            return false;
+            PickColour(editor, document, found.Moved(swatch.Offset - found.Range.Start), new Point(box.X, box.Y));
         }
-        if (use.WriteRange is null)
+    }
+
+    private void PickColour(CodeEditor editor, OpenDocument document, ColourAt colour, Point at)
+    {
+        if (colour.Use is { WriteRange: null })
         {
             status.Text = WindowWords.BrushColourFixed;
-            return true;
+            return;
         }
         ClosePicker();
-        Swatch swatch = Swatch.Of(Editors, use.WritePath ?? document.Path, use.WriteRange.Value);
-        ColourPicker opened = new(use.Colour, Unwritable(document, use));
+        string path = colour.Use?.WritePath ?? document.Path;
+        Swatch swatch = Swatch.Of(Editors, path, colour.Use?.WriteRange ?? colour.Range);
+        ColourPicker opened = new(colour.Colour, Unwritable(document, path));
         picker = opened;
         opened.DetachedFromVisualTree += (_, _) => swatch.Held?.Remove();
         Editors.AssistLayer.Children.Add(opened);
-        assist.PlaceAtLine(opened, new Point(click.Position.X, editor.PointOf(editor.Document.Snapshot.GetLineStart(click.Line)).Y), ClosePicker);
-        opened.Chosen += (_, colour) =>
+        assist.PlaceAtLine(opened, at, ClosePicker);
+        opened.Chosen += (_, chosen) =>
         {
             // Read before the picker goes, which lets go of the swatch's text.
             TextRange? now = swatch.Now(Editors);
             ClosePicker();
             editor.Focus();
-            if (colour is { } chosen)
+            if (chosen is { } made)
             {
-                IdeErrors.Observe(WriteColourAsync(document, use, swatch with { Range = now ?? swatch.Range }, chosen));
+                Swatch written = swatch with { Range = now ?? swatch.Range };
+                IdeErrors.Observe(colour.Use is { } use ? WriteColourAsync(document, use, written, made) : WriteServedColourAsync(document, colour, written, made));
             }
         };
-        return true;
+    }
+
+    /// <summary>Choose Color… at a place of a file where a colour is written: Passenger's own fix there, which opens the
+    /// picker for it by its swatch; none where no colour is.</summary>
+    private IReadOnlyList<EditorFix> ColourFixes(OpenDocument file, int offset)
+    {
+        if (ColourSwatches.At(file.Swatches, offset) is not ({ } swatch, { } colour))
+        {
+            return [];
+        }
+        return [new EditorFix(WindowWords.ChooseColour, Words.Code(colour.Colour.Hex), colour.Range, string.Empty)
+        {
+            Opens = () =>
+            {
+                CodeEditor editor = Editors.CodeEditor;
+                Rect? box = editor.SwatchBox(swatch.Offset);
+                PickColour(editor, file, colour, box is { } chip ? new Point(chip.X, chip.Y) : editor.PointOf(swatch.Offset));
+            },
+        }];
     }
 
     private void ClosePicker()
@@ -65,7 +91,7 @@ public partial class MainWindow
     }
 
     /// <summary>Why a swatch's colour cannot be written where it is: that file is shown read-only; null when it can.</summary>
-    private Words? Unwritable(OpenDocument document, ColourUse use) => Editors.Find(use.WritePath ?? document.Path)?.ReadOnlyWhy;
+    private Words? Unwritable(OpenDocument document, string path) => (Editors.Find(path) ?? document).ReadOnlyWhy;
 
     /// <summary>Where a swatch's colour is written as its picker opens: the file, the open file holding it then, the stretch
     /// it is written in, held there through what changes that file meanwhile, and the text it holds (null where the stretch
@@ -92,7 +118,7 @@ public partial class MainWindow
     {
         string path = swatch.Path;
         OpenDocument? open = Editors.Find(path);
-        if (Unwritable(document, use) is { } why)
+        if (Unwritable(document, path) is { } why)
         {
             status.Text = WindowWords.ColourLeftAsItWas(why);
             return;
@@ -136,5 +162,43 @@ public partial class MainWindow
             }
         }
         status.Text = path != document.Path ? WindowWords.ColourSetIn(colour.Hex, Path.GetFileName(path)) : WindowWords.ColourSet(colour.Hex);
+    }
+
+    /// <summary>A colour written where a web server found one, in that colour's own form as the server writes it (#hex,
+    /// rgb(), hsl()), a name as hex unless the colour chosen is still the name's; nothing where the text there is no longer
+    /// what it was as the picker opened.</summary>
+    private async Task WriteServedColourAsync(OpenDocument document, ColourAt colour, Swatch swatch, Argb chosen)
+    {
+        if (Unwritable(document, document.Path) is { } why)
+        {
+            status.Text = WindowWords.ColourLeftAsItWas(why);
+            return;
+        }
+        TextSnapshot text = document.Text.Snapshot;
+        TextRange range = swatch.Range;
+        string? written = range.End <= text.Length ? text.GetText(range) : null;
+        if (written is null || written != swatch.Was || session.Web?.For(document)?.Lsp is not { } lsp)
+        {
+            status.Text = WindowWords.ColourEditedMeanwhile;
+            return;
+        }
+        if (KnownColours.Parse(written) == chosen)
+        {
+            return;
+        }
+        Lsp.LspColor asked = new(chosen.R / 255d, chosen.G / 255d, chosen.B / 255d, chosen.A / 255d);
+        IReadOnlyList<Lsp.ColorPresentation> forms;
+        using (BackgroundWork.Scope())
+        {
+            forms = await lsp.ColourPresentationsAsync(asked, range);
+        }
+        if (document.Text.Snapshot != text)
+        {
+            status.Text = WindowWords.ColourEditedMeanwhile;
+            return;
+        }
+        string replacement = ColourSwatches.InFormOf(written, forms) ?? chosen.Hex.ToLowerInvariant();
+        WorkspaceEdits.ApplyTo(Editors, document, [new TextEdit(range.Start, range.Length, replacement)]);
+        status.Text = WindowWords.ColourSet(chosen.Hex);
     }
 }

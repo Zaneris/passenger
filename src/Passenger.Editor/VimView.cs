@@ -43,6 +43,13 @@ public interface IVimView
     /// bottom one), or of the middle row shown.</summary>
     int LineShown(TextSnapshot text, VimScreenLine at, int count);
 
+    /// <summary>CTRL-D and CTRL-U: how many rows the view shows whole, half of which they scroll unless a count says.</summary>
+    int RowsShown(TextSnapshot text);
+
+    /// <summary>CTRL-D and CTRL-U: the view scrolled <paramref name="rows"/> rows down (up where negative), as far as the
+    /// text goes.</summary>
+    void Scroll(int rows);
+
     /// <summary>Where the mark <paramref name="name"/> stands in the text now, carried through the edits since it was
     /// set; null where it was never set.</summary>
     int? Mark(char name, TextSnapshot text);
@@ -70,6 +77,10 @@ public interface IVimView
     /// turn while Vim mode stood in normal mode, the last where nothing changed the text since: given once, then none till
     /// the next.</summary>
     IReadOnlyList<VimHostChange> TakeChanges();
+
+    /// <summary>The edits the host's own Backspace made in insert mode since Vim mode last asked, in the text before them (a
+    /// whole indent's blanks, a pair's both ends): given once, then none till the next.</summary>
+    IReadOnlyList<TextEdit> TakeBackspaced();
 
     /// <summary>The lines closed folds hide in <paramref name="text"/>, in order and never touching, each shown on the
     /// line before it: what Vim mode takes as one line with that line (<see cref="TextEditing.ShownLine"/>).</summary>
@@ -141,6 +152,13 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
         };
     }
 
+    /// <summary>Every line, as no screen cuts the text short.</summary>
+    public int RowsShown(TextSnapshot text) => VimMotions.LastLine(text, KeepsFinalLineBreak) + 1;
+
+    public void Scroll(int rows)
+    {
+    }
+
     public int? Mark(char name, TextSnapshot text) => marked?.Marks.Place(name, text);
 
     public void SetMark(char name, int offset, TextSnapshot text)
@@ -173,6 +191,19 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     {
         VimHostChange[] taken = [.. hostChanges];
         hostChanges.Clear();
+        return taken;
+    }
+
+    /// <summary>The edits a host's Backspace made in insert mode, for Vim mode to take (<see cref="TakeBackspaced"/>).</summary>
+    private readonly List<TextEdit> backspaced = [];
+
+    /// <summary>The host's own Backspace made <paramref name="edits"/> in insert mode, which Vim mode takes at its next key.</summary>
+    public void Backspaced(IReadOnlyList<TextEdit> edits) => backspaced.AddRange(edits);
+
+    public IReadOnlyList<TextEdit> TakeBackspaced()
+    {
+        TextEdit[] taken = [.. backspaced];
+        backspaced.Clear();
         return taken;
     }
 

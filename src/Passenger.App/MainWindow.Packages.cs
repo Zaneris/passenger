@@ -98,27 +98,20 @@ public partial class MainWindow
     }
 
     /// <summary>How a package change ended, in the status bar in place of its stage: one that failed with what became of
-    /// its files, a click opening the NuGet window, or the Unity Packages window for a Unity project's.</summary>
+    /// its files, or one done that left projects it reached unrestored, a click opening the NuGet window, or the Unity
+    /// Packages window for a Unity project's.</summary>
     private void SayChanged(PackageOutcome outcome)
     {
-        if (outcome.Done)
-        {
-            Say(PackagesWords.ChangeDone(outcome.Name));
-        }
-        else if (outcome.Refused is { } why)
-        {
-            Say(PackagesWords.ChangeRefused(outcome.Name, why));
-        }
-        else
-        {
-            Say(outcome.Left is { } left ? PackagesWords.ChangeFailedLeftLog(outcome.Name, left) : PackagesWords.ChangeFailedLog(outcome.Name),
-                StatusPlace.Window(Dock, outcome.Manifest is null ? ToolWindowIds.NuGet : ToolWindowIds.UnityPackages));
-        }
+        StatusPlace? shows = outcome.Refused is not null || outcome is { Done: true, Unrestored: null } ? null
+            : StatusPlace.Window(Dock, outcome.Manifest is null ? ToolWindowIds.NuGet : ToolWindowIds.UnityPackages);
+        Say(outcome.Ending, shows);
     }
 
-    /// <summary>A transitive fix's title: the package referenced at its fixed version, in the frameworks named where it goes
-    /// in only some of the project's.</summary>
-    private static Words FixTitle(string package, IReadOnlyList<string> frameworks) => frameworks.Count == 0
+    /// <summary>A transitive fix's title: the package's central version moved where the project is pinned to it, else the
+    /// package referenced at its fixed version, in the frameworks named where it goes in only some of the project's.</summary>
+    private static Words FixTitle(Passenger.Workspace.ProjectModel project, string package, IReadOnlyList<string> frameworks) =>
+        FolderPackages.MayPin(project, package) ? PackagesWords.MoveFixedVersion(Words.Verbatim(package), MSBuild.CentralPackages.PlacesOf(project)[package].Named)
+        : frameworks.Count == 0
         ? PackagesWords.ReferenceFixedVersion(Words.Verbatim(package))
         : PackagesWords.ReferenceFixedVersionFor(Words.Verbatim(package), Words.Verbatim(string.Join(", ", frameworks)));
 
@@ -132,7 +125,7 @@ public partial class MainWindow
             return [];
         }
         ProjectSession at = session;
-        return [.. document.ExposedAt(offset).Select(e => new CSharp.EditorFix(FixTitle(e.Id, TransitiveFix.FrameworksOf(e.Uses,
+        return [.. document.ExposedAt(offset).Select(e => new CSharp.EditorFix(FixTitle(project, e.Id, TransitiveFix.FrameworksOf(e.Uses,
                 [.. FolderPackages.References(project).Where(r => r.Id.Equals(e.Id, StringComparison.OrdinalIgnoreCase)).Select(r => r.Version)], project.TargetFrameworks)),
             PackagesWords.BroughtInVulnerable(Plural.Listed(Words.Names(e.Uses.Select(u => u.Version).Distinct(StringComparer.OrdinalIgnoreCase))),
                 Plural.Listed(Words.Names(e.Uses.SelectMany(u => u.BroughtBy).Distinct(StringComparer.OrdinalIgnoreCase)))),
@@ -159,7 +152,7 @@ public partial class MainWindow
                 }
                 PackageOutcome outcome = await at.Packages.InstallAsync(project, fix.Id, fix.Version, frameworks: fix.Frameworks);
                 return outcome.Done
-                    ? new CSharp.RefactorOutcome(PackagesWords.ChangeDone(outcome.Name), null, [.. outcome.Changed.Select(f => new CSharp.RefactoredFile(f, CSharp.RefactoredChange.Changed, []))], [])
+                    ? new CSharp.RefactorOutcome(outcome.Unrestored is { } unrestored ? Clauses.Then(PackagesWords.ChangeDone(outcome.Name), unrestored) : PackagesWords.ChangeDone(outcome.Name), null, [.. outcome.Changed.Select(f => new CSharp.RefactoredFile(f, CSharp.RefactoredChange.Changed, []))], [])
                     : CSharp.RefactorOutcome.Refused(outcome.Failure(PackagesWords.ChangeFailed(outcome.Name)) ?? PackagesWords.ChangeFailed(outcome.Name));
             },
         })];

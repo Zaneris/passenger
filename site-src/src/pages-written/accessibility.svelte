@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger with a screen reader: accessibility in a free C# IDE";
     export const description = "What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.";
-    export const modified = "2026-12-16";
+    export const modified = "2026-12-23";
     export const nav = {
         label: "Pages",
         links: [
@@ -61,8 +61,8 @@
 
         <section id="heard">
             <h2>Heard as you work</h2>
-            <p class="intro">What changes on the screen as you work is told to your screen reader, while the keys stay
-                where you are.</p>
+            <p class="intro">What changes on the screen as you work is told to your screen reader, in the language you read
+                Passenger in, while the keys stay where you are.</p>
             <dl class="facts">
                 <div>
                     <dt>What Passenger tells you</dt>
@@ -83,8 +83,19 @@
                 </div>
                 <div>
                     <dt>Cards and fixes</dt>
-                    <dd>A card a key opens, Quick Documentation or Quick Evaluate Expression, is read as it shows, and the
-                        list of fixes and refactorings speaks as you move through it.</dd>
+                    <dd>A card a key opens, Quick Documentation or Quick Evaluate Expression, is read as it shows. The list
+                        of fixes and refactorings is told once as it opens, then only its new count as more arrive, and
+                        speaks as you move through it.</dd>
+                </div>
+                <div>
+                    <dt>Searches and lists</dt>
+                    <dd>A search says what it found once you pause, then each choice the arrows make. A row says whether its
+                        box is ticked, and a grayed one says why it can't be chosen.</dd>
+                </div>
+                <div>
+                    <dt>Charts and graphs</dt>
+                    <dd>A chart says its latest, least and most, and the arrows go from node to node in a dependency map, a
+                        diagram or a schema, each node told as its tip says it.</dd>
                 </div>
                 <div>
                     <dt>Trees</dt>
@@ -125,6 +136,12 @@
                     <dt>Every action by name</dt>
                     <dd>Find Action runs any of the IDE's actions by its name, and Search Everywhere, Go to File and Go to
                         Symbol find the rest.</dd>
+                </div>
+                <div>
+                    <dt>Focus you can see</dt>
+                    <dd>A dialog or a popup that takes the keys opens on a control that shows it has them, and drop-downs
+                        wear the ring buttons do. Left and Right move along a dialog's buttons, and a question a stray
+                        Enter shouldn't agree to opens on Cancel.</dd>
                 </div>
                 <div>
                     <dt>Lists</dt>
@@ -169,7 +186,8 @@
                 <div>
                     <dt>Larger</dt>
                     <dd>Settings | Appearance's display scale draws the whole interface larger on top of your system's
-                        scaling, and the code's size and font are yours to choose.</dd>
+                        scaling, and the code's size and font are yours to choose, completion, cards and Parameter Info
+                        showing code at that size too.</dd>
                 </div>
                 <div>
                     <dt>Steady</dt>
@@ -182,7 +200,7 @@
 
         <section id="limits">
             <h2>Not there yet</h2>
-            <p class="intro">What a screen reader user still meets in 0.5.7. If something else stands in your way, please
+            <p class="intro">What a screen reader user still meets in 0.5.9. If something else stands in your way, please
                 <a href="https://github.com/Zaneris/passenger/issues">open an issue</a> naming your system and screen
                 reader.</p>
             <ul class="limits">

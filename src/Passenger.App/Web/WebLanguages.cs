@@ -163,6 +163,27 @@ public sealed class WebLanguages : IAsyncDisposable
     /// the person's own editor joined meanwhile where one is open on the project.</summary>
     public bool GodotHeadlessAtOpen { get; init; }
 
+    /// <summary>Whether a file is one .NET reads as configuration (<see cref="AppSettingsFiles.Is(string, IReadOnlyList{string})"/>),
+    /// whose reader takes comments and trailing commas: a JSON one is told its server as JSON with comments, its trailing
+    /// commas left unmarked (<see cref="WebDocument.Configuration"/>).</summary>
+    public Func<string, bool>? ReadAsConfiguration { get; init; }
+
+    /// <summary>Whether a JSON file is read as configuration (<see cref="ReadAsConfiguration"/>).</summary>
+    private bool IsConfiguration(string path, WebServerKind kind) => kind == WebServerKind.Json && ReadAsConfiguration?.Invoke(path) == true;
+
+    /// <summary>Which files .NET reads as configuration changed (<see cref="ReadAsConfiguration"/>): an open JSON file read
+    /// otherwise now is told its server again as it is read, its marks standing until the server's next.</summary>
+    public void ConfigurationChanged()
+    {
+        UiThread.Check();
+        foreach ((OpenDocument document, WebDocument features) in documents.Where(d => d.Value.Configuration != IsConfiguration(d.Key.Path, d.Value.Kind)).ToList())
+        {
+            CarriedMarks carried = features.Carried;
+            Detach(document);
+            Attach(document, carried);
+        }
+    }
+
     /// <summary>The GDScript servers asked for since they were last let go, whose starts may be headless editors.</summary>
     private readonly HashSet<ServerPlace> godotAsked = [];
 
@@ -250,33 +271,11 @@ public sealed class WebLanguages : IAsyncDisposable
     public static (WebServerKind Kind, string LanguageId)? LanguageOf(string path)
     {
         Language language = Language.ForPath(path);
-        WebServerKind? kind = language.Service switch
-        {
-            LanguageService.TypeScript => WebServerKind.TypeScript,
-            LanguageService.Html => WebServerKind.Html,
-            LanguageService.Css => WebServerKind.Css,
-            LanguageService.Json => WebServerKind.Json,
-            LanguageService.Dockerfile => WebServerKind.Dockerfile,
-            LanguageService.Yaml => WebServerKind.Yaml,
-            LanguageService.GDScript => WebServerKind.GDScript,
-            LanguageService.FSharp => WebServerKind.FSharp,
-            _ => null,
-        };
-        return kind is { } server ? (server, language.IdOf(path)) : null;
+        return WebServers.Serving(language) is { } server ? (server.Kind, language.IdOf(path)) : null;
     }
 
     /// <summary>A server's name as the status bar and banner say it.</summary>
-    public static string Name(WebServerKind kind) => kind switch
-    {
-        WebServerKind.TypeScript => "TypeScript",
-        WebServerKind.Html => "HTML",
-        WebServerKind.Css => "CSS",
-        WebServerKind.Dockerfile => "Dockerfile",
-        WebServerKind.Yaml => "YAML",
-        WebServerKind.GDScript => "GDScript",
-        WebServerKind.FSharp => "F#",
-        _ => "JSON",
-    };
+    public static string Name(WebServerKind kind) => WebServers.Of(kind).Name;
 
     /// <summary>Gives an open file its server's features, now or once the server has started (starting it if it has not).</summary>
     public void Attach(OpenDocument document) => Attach(document, CarriedMarks.None);
@@ -291,10 +290,12 @@ public sealed class WebLanguages : IAsyncDisposable
             return;
         }
         ServerPlace place = new(language.Kind, language.Kind == WebServerKind.GDScript ? Godot.GodotScripts.ProjectOf(document.Path) : null);
-        WebDocument features = new(document, language.Kind, language.LanguageId, before)
+        bool configuration = IsConfiguration(document.Path, language.Kind);
+        WebDocument features = new(document, language.Kind, configuration ? Language.JsonWithComments : language.LanguageId, before)
         {
             Stylesheets = Stylesheets, GodotProject = place.Project, AskServer = language.Kind == WebServerKind.GDScript ? () => AskGodot(document) : null,
             HintsShown = () => (settings().ParameterHints, settings().TypeHints),
+            Configuration = configuration,
         };
         documents[document] = features;
         if (gdscriptIdle.Remove(place, out CancellationTokenSource? waiting))
@@ -501,6 +502,7 @@ public sealed class WebLanguages : IAsyncDisposable
         && LackOf(features, document)?.Folder is { } where && !installing.Contains(where) ? where : null;
 
     /// <summary>The install a folder's package manager runs ("npm install"), as its lockfile or packageManager field says.</summary>
+    [VerbatimWords("a command line, as a shell takes it")]
     public string InstallOf(string where) => $"{NodeProjects.ProgramOf(ManagerOf(where))} install";
 
     /// <summary>The package manager that installs a package's folder, as its lockfile or packageManager field says.</summary>
@@ -765,7 +767,7 @@ public sealed class WebLanguages : IAsyncDisposable
         trusted = true;
         Tools.Reset();
         IdeErrors.Observe(Prettier.ResetAsync());
-        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => s.Key.Kind is WebServerKind.TypeScript or WebServerKind.FSharp).ToList())
+        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => WebServers.Of(s.Key.Kind).RunsFolders).ToList())
         {
             Replace(place, server);
         }
@@ -785,7 +787,7 @@ public sealed class WebLanguages : IAsyncDisposable
         trusted = false;
         Tools.Reset();
         IdeErrors.Observe(Prettier.ResetAsync());
-        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => s.Key.Kind is WebServerKind.TypeScript or WebServerKind.FSharp
+        foreach ((ServerPlace place, NodeServer server) in servers.Where(s => WebServers.Of(s.Key.Kind).RunsFolders
             || s.Key.Kind == WebServerKind.GDScript && (godotAsked.Contains(s.Key) || GodotHeadlessAtOpen)).ToList())
         {
             godotAsked.Remove(place);
@@ -819,23 +821,19 @@ public sealed class WebLanguages : IAsyncDisposable
         {
             return server;
         }
-        WebServerKind kind = place.Kind;
+        WebServer kind = WebServers.Of(place.Kind);
         NodeServer made = null!;
-        made = new NodeServer(Name(kind), place.Project ?? folder, NodeAsync, restarts ?? new ServerRestarts())
+        made = new NodeServer(kind.Name, place.Project ?? folder, NodeAsync, restarts ?? new ServerRestarts())
         {
-            Package = Path.Combine(Modules, Package(kind), "package.json"),
-            Unpacked = kind is not (WebServerKind.GDScript or WebServerKind.FSharp),
+            // A server served elsewhere reads no package.json.
+            Package = kind.Package is { } package ? Path.Combine(Modules, package, "package.json") : string.Empty,
+            Unpacked = kind.Package is not null,
             Changed = () => StateChanged?.Invoke(this, EventArgs.Empty),
-            PreloadNeeds = kind == WebServerKind.Yaml ? JsonSchemas.YamlPreloadNode : null,
+            PreloadNeeds = kind.PreloadNeeds,
             Missing = () => Missing(kind),
             Command = node => Starting(kind, node),
-            Refused = node => Refused(kind, node),
-            Elsewhere = kind switch
-            {
-                WebServerKind.GDScript => () => GodotStart(place),
-                WebServerKind.FSharp => FSharpStart,
-                _ => null,
-            },
+            Refused = kind.Refuses,
+            Elsewhere = kind.Elsewhere is { } elsewhere ? () => elsewhere(this, place.Project) : null,
             Configure = language => ConfigureAsync(kind, language),
             Listen = started => started.Server.TypeScriptVersion += (_, _) => UiThread.Post(() => StateChanged?.Invoke(this, EventArgs.Empty)),
             Started = started => Started(place, started),
@@ -856,15 +854,16 @@ public sealed class WebLanguages : IAsyncDisposable
 
     /// <summary>A project's GDScript server, on the Godot Settings names as its start begins: the person's editor's, or a
     /// headless editor's once one was asked for.</summary>
-    private Func<CancellationToken, Task<LanguageSession>> GodotStart(ServerPlace place)
+    internal Func<CancellationToken, Task<LanguageSession>> GodotStart(string? project)
     {
+        ServerPlace place = new(WebServerKind.GDScript, project);
         (string? setting, IReadOnlyDictionary<string, string> environment) = (settings().GodotExecutable, GodotEnvironment);
         bool headless = (godotAsked.Contains(place) || GodotHeadlessAtOpen) && WorkspaceTrust.Trusts(place.Project ?? folder);
         return cancel => Godot.GodotScripts.StartAsync(place.Project, setting, environment, LogFolder, headless, cancel);
     }
 
     /// <summary>F#'s server, made as its start begins: on the folder's .NET where the folder is trusted then, else none.</summary>
-    private Func<CancellationToken, Task<LanguageSession>> FSharpStart()
+    internal Func<CancellationToken, Task<LanguageSession>> FSharpStart()
     {
         (bool trusts, string state) = (trusted, FSharpState);
         return cancel => FSharpServer.StartAsync(folder, trusts, state, LogFolder, cancel);
@@ -917,28 +916,13 @@ public sealed class WebLanguages : IAsyncDisposable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Why a server cannot start that this build is to blame for: its package, or Passenger's preload for the
-    /// Dockerfile or YAML server, is not beside the app.</summary>
-    private static Words? Missing(WebServerKind kind) =>
-        kind is WebServerKind.GDScript or WebServerKind.FSharp ? null
-        : !File.Exists(Script(kind)) ? WebWords.ServerMissingFromApp(Script(kind))
-        : Preload(kind) is { } preload && !File.Exists(preload) ? WebWords.PartMissingFromApp(preload)
+    /// <summary>Why a server cannot start that this build is to blame for: its package, or Passenger's preload for it
+    /// (<see cref="WebServer.Preload"/>), is not beside the app.</summary>
+    private static Words? Missing(WebServer kind) =>
+        kind.ScriptPath is not { } script ? null
+        : !File.Exists(script) ? WebWords.ServerMissingFromApp(script)
+        : kind.Preload?.Invoke() is { } preload && !File.Exists(preload) ? WebWords.PartMissingFromApp(preload)
         : null;
-
-    /// <summary>Passenger's preload a server runs with, null for none: the Dockerfile server's, which keeps it from Docker Hub
-    /// unless Settings allows it (<see cref="DockerHubTags"/>), and the YAML server's, which has it ask Passenger for each
-    /// schema's file rather than read it itself (<see cref="JsonSchemas.YamlPreload"/>).</summary>
-    private static string? Preload(WebServerKind kind) => kind switch
-    {
-        WebServerKind.Dockerfile => DockerHubTags.Preload,
-        WebServerKind.Yaml => JsonSchemas.YamlPreload,
-        _ => null,
-    };
-
-    /// <summary>Why a server cannot run on a runtime that runs its script: the YAML server's preload has its imports
-    /// resolved through <c>module.registerHooks</c>, which Bun lacks.</summary>
-    private static Words? Refused(WebServerKind kind, NodeRuntime node) =>
-        kind == WebServerKind.Yaml && node.Kind == ScriptRuntime.Bun ? WebWords.YamlNeedsHooks(NodeRuntime.SettingsPlace) : null;
 
     /// <summary>A server that cannot run: its files keep their colours and say why in their banner, the status bar in a
     /// few words.</summary>
@@ -966,36 +950,13 @@ public sealed class WebLanguages : IAsyncDisposable
     private static Words Notice(Language language, Words problem) =>
         language == Language.Dockerfile ? WebWords.DockerfileColoursOnly(problem) : WebWords.ColoursOnly(language.Name, problem);
 
-    /// <summary>The npm package a server is, whose package.json says which Node.js it needs.</summary>
-    private static string Package(WebServerKind kind) => kind switch
+    /// <summary>How a server starts, as its entry says (<see cref="WebServer"/>): its script on the folder's runtime in the
+    /// folder, with its options and preload, TypeScript's in a trusted Plug'n'Play project with its .pnp.cjs, the project's
+    /// own tsserver where the folder is trusted, else the carried one; a trusted project's TypeScript 7 is its own server.</summary>
+    private ServerStart Starting(WebServer kind, NodeRuntime node)
     {
-        WebServerKind.TypeScript => "typescript-language-server",
-        WebServerKind.Dockerfile => "dockerfile-language-server-nodejs",
-        WebServerKind.Yaml => "yaml-language-server",
-        _ => "vscode-langservers-extracted",
-    };
-
-    /// <summary>The script of a server's package that runs it.</summary>
-    private static string Script(WebServerKind kind) => kind switch
-    {
-        WebServerKind.TypeScript => Path.Combine(Modules, "typescript-language-server", "lib", "cli.mjs"),
-        WebServerKind.Html => Path.Combine(Modules, "vscode-langservers-extracted", "lib", "html-language-server", "node", "htmlServerMain.js"),
-        WebServerKind.Css => Path.Combine(Modules, "vscode-langservers-extracted", "lib", "css-language-server", "node", "cssServerMain.js"),
-        WebServerKind.Dockerfile => Path.Combine(Modules, "dockerfile-language-server-nodejs", "lib", "server.js"),
-        // Its module rather than its bin script, which has no extension for Node.js to read as a module by.
-        WebServerKind.Yaml => Path.Combine(Modules, "yaml-language-server", "out", "src", "server.js"),
-        _ => Path.Combine(Modules, "vscode-langservers-extracted", "lib", "json-language-server", "node", "jsonServerMain.js"),
-    };
-
-    /// <summary>How a server starts: its script on the folder's runtime in the folder, with the options its package documents
-    /// and its preload (<see cref="Preload"/>), TypeScript's in a trusted Plug'n'Play project with its .pnp.cjs. TypeScript's
-    /// never installs type packages from npm (automatic type acquisition) behind the person's back, and renames a name where
-    /// it is declared and everywhere it is used from any of them (an import's too, else renamed alone, aliased), answering
-    /// from its project once loaded rather than from the open files alone; a trusted project's TypeScript 7 is its own server.</summary>
-    private ServerStart Starting(WebServerKind kind, NodeRuntime node)
-    {
-        ProjectTypeScript? own = kind == WebServerKind.TypeScript && trusted ? OwnTypeScript(folder, node) : null;
-        if (kind == WebServerKind.TypeScript)
+        ProjectTypeScript? own = kind.Kind == WebServerKind.TypeScript && trusted ? OwnTypeScript(folder, node) : null;
+        if (kind.Kind == WebServerKind.TypeScript)
         {
             ownTypeScript = own;
             nativeSettings = own is { Native: true, Unserved: null } ? new NativeTypeScriptSettings() : null;
@@ -1004,41 +965,19 @@ public sealed class WebLanguages : IAsyncDisposable
         {
             return NativeStarting(native, node, settings);
         }
-        string? pnp = kind == WebServerKind.TypeScript && trusted ? YarnPnp.ManifestFor(folder) : null;
-        ProcessStartInfo process = node.Start(Script(kind), ["--stdio"], folder, Preload(kind), pnp);
-        if (kind == WebServerKind.Dockerfile && DockerHubTags.Told(asksDockerHub, DockerHub) is { } told)
+        string? pnp = kind.Kind == WebServerKind.TypeScript && trusted ? YarnPnp.ManifestFor(folder) : null;
+        ProcessStartInfo process = node.Start(kind.ScriptPath!, ["--stdio"], folder, kind.Preload?.Invoke(), pnp);
+        if (kind.Kind == WebServerKind.Dockerfile && DockerHubTags.Told(asksDockerHub, DockerHub) is { } told)
         {
             process.Environment[DockerHubTags.Variable] = told;
         }
-        object? options = kind switch
-        {
-            WebServerKind.TypeScript => new
-            {
-                hostInfo = "Passenger",
-                disableAutomaticTypingAcquisition = true,
-                // One tsserver (a second would answer from the open files alone), the project's own only in a folder trusted.
-                tsserver = new { logVerbosity = "off", useSyntaxServer = "never", path = own is { Native: false } tsserver ? tsserver.Path : CarriedTsserver },
-                preferences = new { includeCompletionsForModuleExports = true, includeCompletionsForImportStatements = true, providePrefixAndSuffixTextForRename = false },
-            },
-            WebServerKind.Html => new { provideFormatter = true, embeddedLanguages = new { css = true, javascript = true } },
-            WebServerKind.Css => new { provideFormatter = true },
-            // Both read their settings from workspace/configuration alone.
-            WebServerKind.Dockerfile or WebServerKind.Yaml => null,
-            // Every schema asked of Passenger, a file's too, so none is read from another machine.
-            _ => new { provideFormatter = true, handledSchemaProtocols = Array.Empty<string>() },
-        };
+        // One tsserver (a second would answer from the open files alone), the project's own only in a folder trusted.
+        object? options = kind.Options(own is { Native: false } tsserver ? tsserver.Path : CarriedTsserver);
         return new ServerStart(process, folder, LogFolder, ClientCapabilities.Web, options)
         {
-            Configuration = section => Section(kind, section),
-            Content = kind is WebServerKind.Json or WebServerKind.Yaml ? Schemas.ContentAsync : null,
-            // How each server's pushes follow a change, since none names the version a push answers.
-            Pushes = kind switch
-            {
-                WebServerKind.Dockerfile => new PushPace(EachText: true, TimeSpan.Zero),
-                WebServerKind.Yaml => new PushPace(EachText: false, TimeSpan.FromMilliseconds(200)),
-                WebServerKind.TypeScript => new PushPace(EachText: false, TimeSpan.FromMilliseconds(200), QuietWhenClean: true),
-                _ => PushPace.Latest,
-            },
+            Configuration = kind.Section,
+            Content = kind.AsksSchemas ? Schemas.ContentAsync : null,
+            Pushes = kind.Pushes,
         };
     }
 
@@ -1052,37 +991,6 @@ public sealed class WebLanguages : IAsyncDisposable
             Configuration = settings.Answer,
         };
 
-    /// <summary>What a server's <c>workspace/configuration</c> is answered: the CSS server's validation on for each of its
-    /// languages, the HTML server's for its styles and scripts, the YAML server's settings (<see cref="YamlSettings"/>),
-    /// the rest left to its defaults (the Dockerfile server's checks and layout among them). TypeScript's
-    /// <c>formattingOptions</c> stays unanswered: its server keeps a file's first answer while it runs, so each file tells
-    /// its tsserver how it indents itself, again as that changes (<see cref="WebDocument"/>).</summary>
-    private static object? Section(WebServerKind kind, string? section) => (kind, section) switch
-    {
-        (WebServerKind.Css, "css" or "scss" or "less") => new { validate = true },
-        (WebServerKind.Html, "html") => new { validate = new { scripts = true, styles = true }, format = new { enable = true } },
-        (WebServerKind.Html, "css") => new { validate = true },
-        (WebServerKind.Yaml, "yaml") => YamlSettings,
-        _ => null,
-    };
-
-    /// <summary>The YAML server's settings: checks, completion, hover and formatting on; the Compose specification's schema,
-    /// carried, for compose files; Compose's merge tags known; and nothing fetched by the server itself, neither
-    /// SchemaStore's catalogue nor Kubernetes' schemas (a schema a file names over HTTP is asked of <see cref="JsonSchemas"/>,
-    /// as the JSON server's are, once <c>yaml/registerContentRequest</c> has told it to, and a schema's file through its
-    /// preload).</summary>
-    private static readonly object YamlSettings = new
-    {
-        validate = true,
-        completion = true,
-        hover = true,
-        format = new { enable = true },
-        schemaStore = new { enable = false },
-        kubernetesCRDStore = new { enable = false },
-        customTags = new[] { "!reset scalar", "!reset sequence", "!reset mapping", "!override sequence", "!override mapping" },
-        schemas = new Dictionary<string, string[]> { [JsonSchemas.ComposeUri] = JsonSchemas.ComposeFiles },
-    };
-
     /// <summary>Holds the next server's configuring, its process started, until <paramref name="until"/> ends, for a test of
     /// what goes on meanwhile; its process's id once it is held.</summary>
     public Task<int> HoldNextConfigure(Task until)
@@ -1092,7 +1000,7 @@ public sealed class WebLanguages : IAsyncDisposable
         return holding.Task;
     }
 
-    private async Task ConfigureAsync(WebServerKind kind, LanguageServer server)
+    private async Task ConfigureAsync(WebServer kind, LanguageServer server)
     {
         if (configureHeld is { } hold)
         {
@@ -1100,50 +1008,9 @@ public sealed class WebLanguages : IAsyncDisposable
             hold.Holding.SetResult(server.ProcessId);
             await hold.Until;
         }
-        // Godot's server reads no settings of the client's; F#'s is told its own as it starts (FSharpServer).
-        if (kind is not (WebServerKind.GDScript or WebServerKind.FSharp))
+        if (kind.Configure is { } configure)
         {
-            await Configure(kind, server);
-        }
-    }
-
-    /// <summary>The settings a server reads from <c>workspace/didChangeConfiguration</c> rather than asks for, sent once it
-    /// has started: the JSON server's validation and formatting, and which schema each well-known file takes; and the YAML
-    /// server's word that Passenger answers for schemas over HTTP.</summary>
-    private static async Task Configure(WebServerKind kind, LanguageServer server)
-    {
-        switch (kind)
-        {
-            case WebServerKind.Json:
-                await server.NotifyAsync(LspMethods.DidChangeConfiguration, new
-                {
-                    settings = new { json = new { validate = new { enable = true }, format = new { enable = true }, schemas = Array.Empty<object>() }, http = new { } },
-                });
-                // Its one parameter, the list, as the protocol's positional parameters.
-                await server.NotifyAsync("json/schemaAssociations", new[] { JsonSchemas.Notification });
-                break;
-            case WebServerKind.Html:
-                await server.NotifyAsync(LspMethods.DidChangeConfiguration, new
-                {
-                    settings = new { html = new { format = new { enable = true }, validate = new { scripts = true, styles = true } }, css = new { validate = true } },
-                });
-                break;
-            case WebServerKind.Css:
-                await server.NotifyAsync(LspMethods.DidChangeConfiguration, new
-                {
-                    settings = new { css = new { validate = true }, scss = new { validate = true }, less = new { validate = true } },
-                });
-                break;
-            case WebServerKind.Yaml:
-                // Has the server ask Passenger for a schema named over HTTP rather than download it.
-                await server.NotifyAsync("yaml/registerContentRequest", new { });
-                break;
-            case WebServerKind.Dockerfile:
-                await server.NotifyAsync(LspMethods.DidChangeConfiguration, new { settings = new { } });
-                break;
-            default:
-                await server.NotifyAsync(LspMethods.DidChangeConfiguration, new { settings = new { } });
-                break;
+            await configure(server);
         }
     }
 

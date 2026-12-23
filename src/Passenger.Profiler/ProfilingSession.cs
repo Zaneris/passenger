@@ -461,6 +461,7 @@ public sealed class ProfilingSession : IAsyncDisposable
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         start.RedirectStandardInput = true;
+        ChildEncoding.ForTyping(start);
         ChildProcesses.WithVariables(start, target.Environment);
         if (port is not null)
         {

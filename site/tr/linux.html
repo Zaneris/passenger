@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/tr/linux"/>
     <meta property="og:title" content="Linux’ta Passenger: ücretsiz C# ve .NET IDE’sini yükleyin"/>
     <meta property="og:description" content="C# ve .NET için bir IDE olan Passenger’ı Linux’a nasıl yükleyeceğiniz: neye ihtiyaç duyduğu, ardından indirme, yükleme, güncelleştirme ve kaldırma."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-11ef8f4c.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Linux’ta Passenger: ücretsiz C# ve .NET IDE’sini yükleyin"/>
     <meta name="twitter:description" content="C# ve .NET için bir IDE olan Passenger’ı Linux’a nasıl yükleyeceğiniz: neye ihtiyaç duyduğu, ardından indirme, yükleme, güncelleştirme ve kaldırma."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-11ef8f4c.png"/>
     <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -123,7 +123,7 @@
     <h2>1. Neye ihtiyaç duyar</h2>
     <p>Masaüstü olan 64 bit bir Intel veya Arm makine ve:</p>
     <ul>
-        <li><strong>Açtığınız projeler için bir .NET SDK, .NET 8 veya sonrası</strong>; Microsoft’un Linux paketlerinden veya yükleme betiğinden, PATH’inizde <code>dotnet</code> ile (ya da klasörünü adlandıran <code>DOTNET_ROOT</code> ile). Passenger projelerinizi onunla derler ve çalıştırır; yoksa eksik olanı adıyla söyler. Kendi dil sunucusu, proje konağı ve hata ayıklayıcısı taşıdığı .NET üzerinde çalışır.</li>
+        <li><strong>Açtığınız projeler için bir .NET SDK, .NET <data value="dotnet.least">8</data> veya sonrası</strong>; dağıtımınızın paketlerinden, Microsoft’unkilerden ya da onun yükleme betiğinden. Passenger onu bunların koyduğu yerde ya da PATH’inizin veya <code>DOTNET_ROOT</code>’un gösterdiği yerde bulur; .NET iki yerdeyse bir klasör, SDK’sı onu derleyeni alır. Passenger projelerinizi onunla derler ve çalıştırır; yoksa eksik olanı adıyla söyler. Kendi dil sunucusu, proje konağı ve hata ayıklayıcısı taşıdığı .NET üzerinde çalışır.</li>
         <li>Çoğu masaüstünde zaten bulunan <strong>Git</strong>, X11 ve fontconfig kitaplıkları ve bir yazı tipi. Passenger kendi yazı yüzlerini taşır, pencere için Inter ve kod için JetBrains Mono; bunlarda eksik olan karakterleri (diğer yazı sistemleri, birçok sembol, emoji) fontconfig’in listelediği yazı tipleriyle çizer. Bir Wayland masaüstünde Passenger XWayland üzerinden çalışır.</li>
         <li>Yalnızca JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile’lar ve YAML için <strong>Node.js</strong> ya da onu kullanan bir klasör için Bun (TypeScript için <data value="node.least.typescript">22.22.2</data> veya sonrası, YAML için <data value="node.least.yaml.0">22.15.0</data> veya sonrası). Dağıtımınızın paketi daha eski olabilir; Ayarlar | Diller ve Çerçeveler | Web kullanılacak olanı adlandırabilir.</li>
         <li>Yalnızca HTML önizlemesi için <strong>WebKitGTK 4.1</strong>; önizleme, eksik olduğu yerde bunu söyler.</li>

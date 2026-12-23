@@ -42,7 +42,11 @@ public static class CallerOrder
 }
 
 /// <summary>One of a hierarchy's two directions: its toggle's label and how a node's next level is found.</summary>
-public sealed record HierarchyDirection(Words Label, Func<HierarchyItem, Task<IReadOnlyList<HierarchyNode>>> Load);
+public sealed record HierarchyDirection(Words Label, Func<HierarchyItem, Task<IReadOnlyList<HierarchyNode>>> Load)
+{
+    /// <summary>What its levels go without (a project that may add to them did not load), said over the tree; null for none.</summary>
+    public Words? Without { get; init; }
+}
 
 /// <summary>A row of the tree: a node at its depth, open or not, its next level found the first time it opens.</summary>
 public sealed class HierarchyRow(HierarchyNode node, int depth) : Observable, ITreeRow
@@ -103,6 +107,9 @@ public sealed class HierarchyView : DockPanel
     /// <summary>The symbol's name and the toggles, shown only once there is a hierarchy: an empty bar says nothing.</summary>
     private readonly Border bar;
 
+    /// <summary>What the direction shown goes without, over the tree (<see cref="HierarchyDirection.Without"/>).</summary>
+    private readonly TextBlock summary = MutedText.Summary();
+
     private (HierarchyDirection First, HierarchyDirection Second)? directions;
     private HierarchyNode? root;
 
@@ -119,6 +126,7 @@ public sealed class HierarchyView : DockPanel
         bar = ToolBars.Top(top);
         bar.IsVisible = false;
         Children.Add(bar);
+        Children.Add(summary);
         list = new TreeList
         {
             Classes = { StyleClasses.Tree },
@@ -160,6 +168,9 @@ public sealed class HierarchyView : DockPanel
     /// <summary>Which direction the tree goes: the first toggle's or the second's.</summary>
     public bool IsFirst => ways.Choice;
 
+    /// <summary>What it says over the tree, in the language in force; null while it says nothing.</summary>
+    public string? Summary => summary.IsVisible ? summary.Text : null;
+
     /// <summary>Shows a symbol's hierarchy, the first direction (or with <paramref name="first"/> false the second) open from the top.</summary>
     public Task ShowAsync(Words heading, HierarchyNode top, HierarchyDirection one, HierarchyDirection other, bool first = true)
     {
@@ -183,6 +194,7 @@ public sealed class HierarchyView : DockPanel
         {
             return;
         }
+        MutedText.Say(summary, directions is { } going ? (first ? going.First : going.Second).Without : null);
         rows.Clear();
         HierarchyRow top = new(root, 0);
         rows.Add(top);

@@ -93,12 +93,22 @@ public sealed class ProfilerCommands
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowProfiler,
+            Tools = () => view?.Pages,
             Menus = [new MenuPlace("Tools", 0, 1)],
+            ExpandAll = () => view?.ExpandAll(),
+            CollapseAll = () => view?.CollapseAll(),
+            TreeShown = () => view?.TreeShown == true,
         };
         parts.Dock.Add(window);
-        parts.Actions.Add(new IdeAction(AppActions.Profile, ActionTitles.Profile, ActionGroups.Run, context => IdeErrors.Observe(ProfileReportingAsync()))
+        parts.Actions.Add(new IdeAction(AppActions.Profile, ActionTitles.Profile, ActionGroups.Run, context =>
         {
-            WhyNot = _ => WhyNotProfile(Session) ?? (Session.Configurations.Chosen is null ? Session.NothingTo("profile")
+            if (!parts.Builds().Hurry(AppActions.Profile))
+            {
+                IdeErrors.Observe(ProfileReportingAsync());
+            }
+        })
+        {
+            WhyNot = _ => parts.Builds().Hurries(AppActions.Profile) ? null : WhyNotProfile(Session) ?? (Session.Configurations.Chosen is null ? Session.NothingTo("profile")
                 : Session.Configurations.Chosen is { IsMultiple: true } several ? LaunchPlan.SeveralProjects(several.Name)
                 : Session.Configurations.Chosen is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name)
                 : Session.Configurations.Chosen is { UnityEditor: true } unity ? Refusals.UnityEditorProfiled(unity.Name)
@@ -129,6 +139,7 @@ public sealed class ProfilerCommands
     private ProfilerView Make()
     {
         ProfilerView made = view = new ProfilerView();
+        made.TreeShownChanged += (_, _) => window.FollowTree();
         made.AsyncPage.RecordsNow = () => Tasks;
         made.StopRequested += (_, _) => IdeErrors.Observe(SnapshotAsync());
         made.ActionRequested += (_, action) =>
@@ -284,10 +295,11 @@ public sealed class ProfilerCommands
         folder.Profiled is { Run.HasExited: false } program ? ProfilingWords.GoesOn(program.Name) : null;
 
     /// <summary>Why Profile cannot start a program now: the Run console it writes to is another configuration's program's,
-    /// running or about to, whose output it would clear and whose typing it would take. What runs of the configuration
+    /// running or about to, whose output it would clear and whose typing it would take, but for a Run of the same that waits
+    /// for the last to shut down, whose place it takes. What runs of the configuration
     /// profiled is ended first (<see cref="BuildRunController.EndRunningAsync"/>).</summary>
     private Words? RunConsoleTaken(ProjectSession folder, RunConfiguration? chosen) =>
-        parts.Actions.Work.Of(AppActions.RunProgram) is { } running ? ActionWork.Busy(running)
+        parts.Actions.Work.Of(AppActions.RunProgram) is { } running && !(chosen is not null && parts.Builds().Awaits(chosen.Name)) ? ActionWork.Busy(running)
         : folder.Runner.IsRunning && (chosen is null || !parts.Builds().RunsOwnProgram(chosen.Name)) ? ProfilingWords.RunConsoleTaken
         : null;
 
@@ -504,7 +516,7 @@ public sealed class ProfilerCommands
         }
         catch (Exception failed) when (failed is ProfilingException or OperationCanceledException)
         {
-            tab.Stop();
+            tab.End();
             throw;
         }
     }
@@ -896,7 +908,7 @@ public sealed class ProfilerCommands
     /// <summary>A program in a container to profile there: by its name in its container, its file's name its program's, its
     /// PDBs' paths made this machine's through <paramref name="paths"/>.</summary>
     private static AttachTarget InContainer(DotnetProcess program, ContainerPaths paths, bool resume) =>
-        new(program.Id, $"{program.Program} in {program.Container}", FileName(program.Program)) { Elsewhere = program, Paths = paths, Resume = resume };
+        new(program.Id, ProgramNames.In(program.Program, program.Container!), FileName(program.Program)) { Elsewhere = program, Paths = paths, Resume = resume };
 
     /// <summary>Attach Profiler in a container, under the attach's work: Passenger's tools put in it as the window's (each
     /// stage said, Stop ending it), then the program recorded there.</summary>
@@ -1399,7 +1411,7 @@ public sealed record ProfiledProgram(ProfilingSession Run, string Name, string F
     {
         if (Terminal is { } tab)
         {
-            tab.Stop();
+            tab.End();
         }
         else
         {

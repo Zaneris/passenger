@@ -352,10 +352,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Restaurar {project}</target>
         <note>A project's restore as Undo names it.</note>
       </trans-unit>
-      <trans-unit id="DoesNotRestore">
-        <source>{project} does not restore with the versions the run moved: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} não é restaurado com as versões que a execução alterou: {why}</target>
-        <note>Why a package update failed: a project it moved does not restore.</note>
+      <trans-unit id="DoNotRestore">
+        <source>{projects} {count, plural, one {does} other {do}} not restore with this change: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} não {count, plural, one {é restaurado} many {são restaurados} other {são restaurados}} com esta alteração: {why}</target>
+        <note>After a package change: the projects it reached whose restore failed with it, and why; {count} is how many projects.</note>
+      </trans-unit>
+      <trans-unit id="RestoringReached">
+        <source>Restoring {projects} with this change…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Restaurando {projects} com esta alteração…</target>
+        <note>A package change's stage, and a line of the NuGet window's log: the other projects it reaches restored, their lock files written again.</note>
       </trans-unit>
       <trans-unit id="RestoreFailed">
         <source>its restore failed</source>
@@ -431,6 +436,11 @@
         <source>Reference {package}'s fixed version for {frameworks}</source>
         <target state="translated" state-qualifier="leveraged-mt">Referenciar a versão corrigida de {package} para {frameworks}</target>
         <note>A fix on a project file's mark of a vulnerable package it gets only through others, in some of its target frameworks (net10.0, net9.0).</note>
+      </trans-unit>
+      <trans-unit id="MoveFixedVersion">
+        <source>Move {package} to its fixed version in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mover {package} para a versão corrigida em {file}</target>
+        <note>A fix on a project file's mark of a vulnerable package it gets only through others, where its central version in {file} (Directory.Packages.props) moves it.</note>
       </trans-unit>
       <trans-unit id="BroughtInVulnerable">
         <source>{versions} brought in by {packages} has a known vulnerability</source>

@@ -112,9 +112,10 @@ public sealed partial class FolderPackages
                     }
                     project = await FreshAsync(project, stopping.Token);
                     List<(string Id, string Version)> targets = [];
+                    HashSet<string> centrally = new(StringComparer.OrdinalIgnoreCase);
                     foreach (PackageUpdate target in asked.Where(a => a.Frameworks is null))
                     {
-                        InstalledVersion[] at = await VersionsInAsync(project, target.Id);
+                        InstalledVersion[] at = await StandingAsync(project, target.Id, centrally);
                         if (at.Length == 0 || at.Any(v => v.Version is null) || InstalledVersion.Lowered(target.Version, at).Count > 0)
                         {
                             skipped.Add(PackagesWords.SkippedRemoved(named, Words.Verbatim(target.Id)));
@@ -161,7 +162,7 @@ public sealed partial class FolderPackages
                     List<(string Id, string Version)> eligible = [];
                     foreach ((string id, string version) in targets)
                     {
-                        InstalledVersion[] at = await VersionsInAsync(project, id);
+                        InstalledVersion[] at = await StandingAsync(project, id, centrally);
                         if (at.Length > 0 && at.All(v => v.Version is not null) && InstalledVersion.Move(version, at) == PackageMove.Update)
                         {
                             eligible.Add((id, version));
@@ -174,7 +175,7 @@ public sealed partial class FolderPackages
                     }
                     if (eligible.Count > 0)
                     {
-                        PackageOutcome outcome = await InstallSetAsync(project, eligible, recording, Alongside(project, eligible, updates));
+                        PackageOutcome outcome = await InstallSetAsync(project, eligible, recording, Alongside(project, eligible, updates), centrally);
                         written.AddRange(outcome.Written);
                         if (!outcome.Done)
                         {
@@ -184,7 +185,6 @@ public sealed partial class FolderPackages
                         updated += eligible.Count;
                         remaining -= eligible.Count;
                     }
-                    bool fixedAny = false;
                     foreach (PackageUpdate fix in asked.Where(a => a.Frameworks is not null))
                     {
                         // What the updates and the fixes before it wrote, read again.
@@ -203,7 +203,6 @@ public sealed partial class FolderPackages
                             failure = stopping.IsCancellationRequested ? PackagesWords.StoppedIn(named) : PackagesWords.InProject(named, outcome.Failure(PackagesWords.FixFailed)!);
                             break;
                         }
-                        fixedAny = true;
                         updated++;
                         remaining--;
                     }
@@ -211,22 +210,10 @@ public sealed partial class FolderPackages
                     {
                         break;
                     }
-                    if (eligible.Count == 0 && !fixedAny && await RestoredAsync(project, recording, written) is { } broke)
-                    {
-                        failure = broke;
-                        break;
-                    }
                 }
-                foreach (string path in bulkStale.Order(PathNames.Comparer).ToList())
+                if (failure is null && !stopping.IsCancellationRequested)
                 {
-                    if (failure is not null || stopping.IsCancellationRequested)
-                    {
-                        break;
-                    }
-                    if (Projects.FirstOrDefault(p => PathNames.Same(p.Path, path) && p.Exists) is { } reached)
-                    {
-                        failure = await RestoredAsync(reached, recording, written);
-                    }
+                    failure = await StaleRestoredAsync(recording, written);
                 }
                 if (failure is not null && bulkStale.Count > 0)
                 {
@@ -267,41 +254,49 @@ public sealed partial class FolderPackages
     private Words? ChangedBulkFile() => bulkSnapshots.FirstOrDefault(file => !Same(Bytes(file.Key), file.Value)).Key is { } changed
         ? PackagesWords.ChangedDuring(Words.Verbatim(PathNames.Shown(changed, root())), bulkRun?.Name ?? Words.Verbatim(string.Empty)) : null;
 
-    /// <summary>A project whose versions an earlier change of the run moved, restored as one change of the run's, so what
-    /// does not restore with them is found now, not by the next build: null once restored, or where none moved, else why
-    /// not.</summary>
-    private async Task<Words?> RestoredAsync(ProjectModel project, CommandHistory.Recording recording, List<string> written)
+    /// <summary>The projects whose versions the run moved since they were last restored, restored together as one change of
+    /// the run's, so what does not restore with them is found now, not by the next build: null once restored, or where none
+    /// moved, else which are not and why.</summary>
+    private async Task<Words?> StaleRestoredAsync(CommandHistory.Recording recording, List<string> written)
     {
-        if (!bulkStale.Contains(project.Path))
+        ProjectModel[] stale = [.. Projects.Where(p => p.Exists && bulkStale.Contains(p.Path)).OrderBy(p => p.Path, PathNames.Comparer)];
+        if (stale.Length == 0)
         {
             return null;
         }
-        Words named = Words.Verbatim(project.Name);
-        PackageOutcome outcome = await ChangeAsync(PackagesWords.Restoring(named), PackagesWords.Restore(named), project, recording, () => manager.RestoreAsync(project.Path));
+        Words named = FewNames.Of([.. stale.Select(p => p.Name)]);
+        PackageOutcome outcome = await ChangeAsync(PackagesWords.Restoring(named), PackagesWords.Restore(named), stale[0], recording, _ => Task.FromResult(true),
+            reached: _ => Task.FromResult<IReadOnlyList<ProjectModel>>(stale), last: true);
         written.AddRange(outcome.Written);
-        if (outcome.Done)
+        if (!outcome.Done)
         {
-            return null;
+            return PackagesWords.DoNotRestore(named, stale.Length, outcome.Failure(PackagesWords.RestoreFailed)!);
         }
-        bulkStale.Remove(project.Path);
-        return PackagesWords.DoesNotRestore(named, outcome.Failure(PackagesWords.RestoreFailed)!);
+        bulkStale.Clear();
+        return outcome.Unrestored;
     }
 
-    /// <summary>Marks the projects a change of the run moved versions of, but the one it restored, to be restored as the run
-    /// reaches them or at its end: those under central package management referencing a package <paramref name="moved"/>,
-    /// or, where who shares what it moved is not known (null), every project importing a file it <paramref name="written"/>.</summary>
-    private void Reached(ProjectModel changed, IReadOnlyCollection<string>? moved, IReadOnlyList<string> written)
+    /// <summary>What a project has of a package a run moves: its references' versions, else its central version alone, which
+    /// a run names it for only where the project is pinned to it or no project references it; that package is then named
+    /// among those moved <paramref name="centrally"/>.</summary>
+    private static async Task<InstalledVersion[]> StandingAsync(ProjectModel project, string id, HashSet<string> centrally)
     {
-        foreach (ProjectModel other in Projects.Where(p => p.Exists && !PathNames.Same(p.Path, changed.Path)))
+        InstalledVersion[] at = await VersionsInAsync(project, id);
+        if (at.Length > 0 || !CentralPackages.PlacesOf(project).TryGetValue(id, out CentralPlace? place))
         {
-            if (moved is null
-                ? other.Evaluated?.Inputs.Any(i => written.Any(w => PathNames.Same(PathNames.Canonical(i.Path), w))) == true
-                : CentralPackages.PropsOf(other) is not null && References(other).Any(r => moved.Contains(r.Id, StringComparer.OrdinalIgnoreCase)))
-            {
-                bulkStale.Add(other.Path);
-            }
+            centrally.Remove(id);
+            return at;
         }
+        centrally.Add(id);
+        RestoredVersions restored = await BackgroundWork.Run(() => Restored(project));
+        return [Resolved(place.At, restored.VersionsOf(id))];
     }
+
+    /// <summary>What a project has of a package, which decides the versions it is offered (<see cref="OfferedVersions"/>): its
+    /// references' versions, else its central version, else those it gets through others; none where it has none of it.</summary>
+    public async Task<IReadOnlyList<InstalledVersion>> HadAsync(ProjectModel project, string id) =>
+        await StandingAsync(project, id, []) is { Length: > 0 } at ? at
+            : [.. ((await BroughtAsync(project)).GetValueOrDefault(id) ?? []).Select(u => new InstalledVersion(u.Framework, u.Version))];
 
     /// <summary>Under central package management, the rest of EF Core's set among the updates, moved with a project's moves
     /// of it in one change, so a stop between projects never leaves the set half moved (its central versions are the

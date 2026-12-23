@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="AlreadyThere">
         <source>{name} is already there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist bereits vorhanden</target>
+        <target state="translated">{name} ist bereits vorhanden</target>
         <note>Why moving a file to the Trash, or bringing it back, failed, said as a sentence of its own or after a colon; {name} the file's name. something stands where it was to go back to.</note>
       </trans-unit>
       <trans-unit id="NoLongerInTrash">
         <source>{name} is no longer in the Trash</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist nicht mehr im Papierkorb</target>
+        <target state="translated">{name} ist nicht mehr im Papierkorb</target>
         <note>Why moving a file to the Trash, or bringing it back, failed, said as a sentence of its own or after a colon; {name} the file's name. </note>
       </trans-unit>
       <trans-unit id="NotThere">
         <source>{name} is not there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist nicht vorhanden</target>
+        <target state="translated">{name} ist nicht vorhanden</target>
         <note>Why moving a file to the Trash, or bringing it back, failed, said as a sentence of its own or after a colon; {name} the file's name. the file to move is gone.</note>
       </trans-unit>
     </body>

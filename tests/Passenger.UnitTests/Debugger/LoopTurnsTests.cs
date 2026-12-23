@@ -84,10 +84,7 @@ public class LoopTurnsTests
     /// <summary>A library named <paramref name="name"/> compiled in memory from <paramref name="code"/>, referencing those given.</summary>
     private static byte[] Compiled(string name, string code, params byte[][] references)
     {
-        IEnumerable<MetadataReference> framework = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(path => Path.GetFileName(path) is "System.Runtime.dll" or "System.Private.CoreLib.dll")
-            .Select(path => MetadataReference.CreateFromFile(path));
-        CSharpCompilation compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(code)], [.. framework, .. references.Select(image => MetadataReference.CreateFromImage(image))],
+        CSharpCompilation compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(code)], [.. PlatformReferences.Core, .. references.Select(image => MetadataReference.CreateFromImage(image))],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         MemoryStream built = new();
         EmitResult emitted = compilation.Emit(built);

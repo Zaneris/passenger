@@ -107,9 +107,9 @@ public enum FoldKind : byte
     Own,
 }
 
-/// <summary>A word drawn inside a line at an offset, part of no document: a parameter's name before its argument or a
-/// type after the name it types. Padding leaves a space on that side of its chip; <see cref="Data"/> is what the host
-/// knows it by, for its hover card.</summary>
+/// <summary>A word drawn inside a line at an offset, part of no document: a parameter's name before its argument, a
+/// type after the name it types, or a colour's swatch before the text writing it. Padding leaves a space on that side of
+/// its chip; <see cref="Data"/> is what the host knows it by, for its hover card or a swatch's click.</summary>
 public readonly record struct InlayHint(int Offset, string Label, bool PadLeft = false, bool PadRight = false,
     InlayHintKind Kind = InlayHintKind.Parameter, object? Data = null);
 
@@ -125,7 +125,16 @@ public enum InlayHintKind
     /// <summary>What the text before it comes to (a compose file's <c>${VAR}</c> as Compose resolves it), which ends that
     /// text as a type does; shown whatever Settings say of the other two.</summary>
     Value,
+
+    /// <summary>A colour's swatch, which begins the text writing the colour as a parameter's name begins its argument: its
+    /// label the colour as <c>#AARRGGBB</c>, drawn as a square of it on a chip, and a click on it the host's
+    /// (<see cref="CodeEditor.SwatchClicked"/>); kept apart from the other hints (<see cref="DocumentDecorations.Swatches"/>).</summary>
+    Swatch,
 }
+
+/// <summary>A press on a colour's swatch (<see cref="CodeEditor.SwatchClicked"/>): the swatch, its <see cref="InlayHint.Data"/>
+/// the host's, and its chip's box in the editor, which a chooser opened for it stands by.</summary>
+public readonly record struct SwatchClick(InlayHint Swatch, Avalonia.Rect Box);
 
 /// <summary>A row of words drawn above a line, part of no document: what the host says of the code the line begins. It
 /// stands at <see cref="Offset"/>, its words from that column's x, and goes with its line through edits

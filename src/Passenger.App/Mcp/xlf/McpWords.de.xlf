@@ -7,45 +7,50 @@
         <target state="translated" state-qualifier="leveraged-mt">Einmal zulassen</target>
         <note>The answer to an agent's tool question letting this call alone go on.</note>
       </trans-unit>
-      <trans-unit id="AllowForSession">
-        <source>Allow for This Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für diese Sitzung zulassen</target>
-        <note>The answer to an agent's tool question letting it use the tool, or every tool, without asking until it disconnects.</note>
+      <trans-unit id="AllowUntilClose">
+        <source>Allow until Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bis zum Schließen zulassen</target>
+        <note>The answer to an agent's tool question letting any agent use the tool, or every tool, in this window without asking until the window closes. Say it by its meaning, the short natural way to allow until this window closes, as a button's words.</note>
+      </trans-unit>
+      <trans-unit id="AllowAlways">
+        <source>Allow Always</source>
+        <target state="translated" state-qualifier="leveraged-mt">Immer zulassen</target>
+        <note>The answer to an agent's tool question letting any agent use the tool, or every tool, in this folder without asking, until Settings' Agents page takes it back; a button's words.</note>
       </trans-unit>
       <trans-unit id="Deny">
         <source>Deny</source>
         <target state="translated" state-qualifier="leveraged-mt">Verweigern</target>
         <note>The answer to an agent's tool question refusing it.</note>
       </trans-unit>
-      <trans-unit id="AllowTool">
-        <source>Allow {tool}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tool} zulassen?</target>
-        <note>The title of the question whether an agent may use one of its tools; {tool} is the tool's name, as edit.</note>
-      </trans-unit>
-      <trans-unit id="AllowToolInOwnWindows">
-        <source>Allow {tool} in Passenger's windows?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tool} in den Fenstern von Passenger zulassen?</target>
-        <note>The title of the question whether an agent may give input to Passenger's own windows; {tool} is the tool's name, as app_click.</note>
-      </trans-unit>
       <trans-unit id="WantsTo">
-        <source>{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool).</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent}, über den MCP-Server von Passenger verbunden, möchte: {what} (mit seinem Tool {tool}).</target>
-        <note>What an agent's call would do; {agent} is the agent's name, {what} what the tool does as its title says it in English (edit a file), {tool} the tool's name.</note>
+        <source>{agent} wants to {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} möchte {what}</target>
+        <note>The title of the question whether an agent's call of a tool may go on; {agent} is the agent's name, {what} what the tool would do as AgentToolWords says it, written to follow "wants to" (edit a file). The call's arguments follow it as labelled rows.</note>
       </trans-unit>
-      <trans-unit id="WantsToInOwnWindows">
-        <source>{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool), the app being Passenger's own windows, where its input does what yours would.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent}, über den MCP-Server von Passenger verbunden, möchte: {what} (mit seinem Tool {tool}). Die App sind dabei die Fenster von Passenger selbst, in denen seine Eingaben dasselbe bewirken wie deine.</target>
-        <note>What an agent's call giving input to Passenger's own windows would do; {agent} is the agent's name, {what} what the tool does as its title says it in English, {tool} the tool's name.</note>
+      <trans-unit id="InOwnWindows">
+        <source>The app is Passenger's own windows, where its input does what yours would.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die App sind die Fenster von Passenger selbst, in denen seine Eingaben dasselbe bewirken wie deine.</target>
+        <note>Under the title of the question whether an agent may give input (a click, keys, text) to Passenger's own windows, where the app the tool names is Passenger itself.</note>
+      </trans-unit>
+      <trans-unit id="ValueCut">
+        <source>{value}… (cut at {cut, number} of {length, number} characters)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value}… (gekürzt nach {cut, number} von {length, number} Zeichen)</target>
+        <note>An argument of an agent's call too long for the question to show whole; {value} is its first {cut} characters, as given, of the {length} it has.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSays">
-        <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} without asking in this folder until it disconnects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Einmal zulassen“ lässt nur diesen Aufruf zu und fragt beim nächsten Aufruf des Agenten erneut. „Für diese Sitzung zulassen“ lässt ihn {tool} in diesem Ordner ohne Nachfrage verwenden, bis er die Verbindung trennt.</target>
-        <note>What a tool question's answers do; {tool} is the tool's name.</note>
+        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use this tool here unasked until this window closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„Einmal zulassen“ lässt nur diesen Aufruf zu. „Bis zum Schließen zulassen“ lässt jeden Agenten dieses Tool hier ohne Nachfrage verwenden, bis dieses Fenster geschlossen wird.</target>
+        <note>What a tool question's answers do; this tool is the one the question's title says the agent wants to use.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSaysInOwnWindows">
-        <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} in Passenger's windows without asking in this folder until it disconnects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Einmal zulassen“ lässt nur diesen Aufruf zu und fragt beim nächsten Aufruf des Agenten erneut. „Für diese Sitzung zulassen“ lässt ihn {tool} in den Fenstern von Passenger in diesem Ordner ohne Nachfrage verwenden, bis er die Verbindung trennt.</target>
-        <note>What the answers of a question about input to Passenger's own windows do; {tool} is the tool's name.</note>
+        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use this tool in Passenger's windows unasked until this window closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„Einmal zulassen“ lässt nur diesen Aufruf zu. „Bis zum Schließen zulassen“ lässt jeden Agenten dieses Tool in den Fenstern von Passenger ohne Nachfrage verwenden, bis dieses Fenster geschlossen wird.</target>
+        <note>What the answers of a question about input to Passenger's own windows do; this tool is the one the question's title says the agent wants to use.</note>
+      </trans-unit>
+      <trans-unit id="AllowAlwaysSays">
+        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use this tool here unasked until this window closes, and Allow Always in this folder for good.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„Einmal zulassen“ lässt nur diesen Aufruf zu. „Bis zum Schließen zulassen“ lässt jeden Agenten dieses Tool hier ohne Nachfrage verwenden, bis dieses Fenster geschlossen wird, und „Immer zulassen“ in diesem Ordner dauerhaft.</target>
+        <note>What a tool question's answers do where it offers Allow Always; this tool is the one the question's title says the agent wants to use.</note>
       </trans-unit>
       <trans-unit id="AllowEveryTool">
         <source>Allow every tool?</source>
@@ -58,9 +63,14 @@
         <note>What an agent's request for every tool asks; {agent} is the agent's name. The tools' names follow it.</note>
       </trans-unit>
       <trans-unit id="EveryToolSays">
-        <source>Allow for This Session lets it use them all in this folder until it disconnects. Deny keeps each asking at its call, and refuses the agent's later requests for every tool until then.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Für diese Sitzung zulassen“ lässt ihn alle davon in diesem Ordner verwenden, bis er die Verbindung trennt. „Verweigern“ lässt jedes Tool weiterhin bei seinem Aufruf fragen und lehnt bis dahin weitere Anfragen des Agenten nach allen Tools ab.</target>
+        <source>Allow Once lets this agent use them all until it disconnects, and Allow until Close any agent until this window closes. Deny refuses this agent's later requests until it disconnects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„Einmal zulassen“ lässt diesen Agenten alle verwenden, bis er die Verbindung trennt, und „Bis zum Schließen zulassen“ jeden Agenten, bis dieses Fenster geschlossen wird. „Verweigern“ lehnt weitere Anfragen dieses Agenten ab, bis er die Verbindung trennt.</target>
         <note>What the answers to an agent's request for every tool do.</note>
+      </trans-unit>
+      <trans-unit id="EveryToolAlwaysSays">
+        <source>Allow Once lets this agent use them all until it disconnects, Allow until Close any agent until this window closes, and Allow Always any agent in this folder for good. Deny refuses this agent's later requests until it disconnects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„Einmal zulassen“ lässt diesen Agenten alle verwenden, bis er die Verbindung trennt, „Bis zum Schließen zulassen“ jeden Agenten, bis dieses Fenster geschlossen wird, und „Immer zulassen“ jeden Agenten in diesem Ordner dauerhaft. „Verweigern“ lehnt weitere Anfragen dieses Agenten ab, bis er die Verbindung trennt.</target>
+        <note>What the answers to an agent's request for every tool do where it offers Allow Always.</note>
       </trans-unit>
       <trans-unit id="Allow">
         <source>Allow</source>
@@ -88,8 +98,8 @@
         <note>What an agent may read and search where the window has no folder open, in the admission question.</note>
       </trans-unit>
       <trans-unit id="AdmissionSays">
-        <source>It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once or for its session, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Anfrage kam über den MCP-Server von Passenger. Wenn du zulässt, kann der Agent {where} lesen und durchsuchen, das Fenster sehen, Dateien speichern, laufende Programme beenden und das debuggte Programm schrittweise durchlaufen; vor jeder anderen Art von Änderung, etwa einer Bearbeitung, einem Build, einer Ausführung, einem Haltepunkt oder Code, der im debuggten Programm ausgeführt wird, fragt Passenger dich, und du lässt sie einmal oder für seine Sitzung zu, oder alle Tools auf einmal, wenn er darum bittet. „MCP-Server aktivieren“ in den Einstellungen lässt Agenten ohne Nachfrage zu, und die Seite „Agenten“ der Einstellungen listet die immer zugelassenen Ordner auf, jeden einzeln widerrufbar.</target>
+        <source>It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once, until the window closes or always, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Anfrage kam über den MCP-Server von Passenger. Wenn du zulässt, kann der Agent {where} lesen und durchsuchen, das Fenster sehen, Dateien speichern, laufende Programme beenden und das debuggte Programm schrittweise durchlaufen; vor jeder anderen Art von Änderung, etwa einer Bearbeitung, einem Build, einer Ausführung, einem Haltepunkt oder Code, der im debuggten Programm ausgeführt wird, fragt Passenger dich, und du lässt sie einmal, bis zum Schließen des Fensters oder immer zu, oder alle Tools auf einmal, wenn er darum bittet. „MCP-Server aktivieren“ in den Einstellungen lässt Agenten ohne Nachfrage zu, und die Seite „Agenten“ der Einstellungen listet die immer zugelassenen Ordner auf, jeden einzeln widerrufbar.</target>
         <note>What an agent let into the window may do; {where} is the folder's name, or this window.</note>
       </trans-unit>
       <trans-unit id="CannotReachWindow">
@@ -118,14 +128,9 @@
         <note>The status bar while an agent's call waits on the person's answer whether it may open another folder or solution in the window.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllow">
-        <source>{agent} waits for you: allow {tool}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: {tool} zulassen?</target>
-        <note>The status bar while an agent's call waits on the person's answer whether it may use a tool; {tool} is the tool's name.</note>
-      </trans-unit>
-      <trans-unit id="WaitsToAllowInOwnWindows">
-        <source>{agent} waits for you: allow {tool} in Passenger's windows?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: {tool} in den Fenstern von Passenger zulassen?</target>
-        <note>The status bar while an agent's call giving input to Passenger's own windows waits on the person's answer; {tool} is the tool's name.</note>
+        <source>{agent} waits for you: allow it to {what}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: Darf er {what}?</target>
+        <note>The status bar while an agent's call waits on the person's answer whether it may use a tool; {agent} is the agent's name, {what} what the tool would do as AgentToolWords says it, written to follow "wants to" (edit a file).</note>
       </trans-unit>
       <trans-unit id="WaitsToAllowEveryTool">
         <source>{agent} waits for you: allow every tool?</source>
@@ -135,7 +140,7 @@
       <trans-unit id="AgentWorking">
         <source>Agent: {work}</source>
         <target state="translated" state-qualifier="leveraged-mt">Agent: {work}</target>
-        <note>The status bar while an agent's call runs; {work} is what the tool does, as its title says it in English.</note>
+        <note>The status bar while an agent's call runs; {work} is what the tool does as AgentToolWords says it, with a capital (Edit a file).</note>
       </trans-unit>
       <trans-unit id="AgentsConnected">
         <source>{count, plural, one {Agent connected} other {# agents connected}}</source>

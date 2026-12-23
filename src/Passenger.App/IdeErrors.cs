@@ -148,9 +148,15 @@ public static class IdeErrors
     public static void Report(Exception error) => Report(error, observedAt: null);
 
     /// <summary>An error as <see cref="Report(Exception)"/> reports it, its task observed at <paramref name="observedAt"/>,
-    /// which its details say where it carries no stack (<see cref="Core.UnawaitedWork.Details"/>).</summary>
+    /// which its details say where it carries no stack (<see cref="Core.UnawaitedWork.Details"/>). A request a language
+    /// server let go of (<see cref="Lsp.LanguageServerFailed.LetGo"/>) is none: nobody waited on it, and the log alone says it.</summary>
     public static void Report(Exception error, string? observedAt)
     {
+        if (error is Lsp.LanguageServerFailed { LetGo: true } letGo)
+        {
+            Write($"Language server: {letGo.Method} went unanswered, nobody waiting on it ({letGo.Reason}){(observedAt is null ? string.Empty : $", at {observedAt}")}");
+            return;
+        }
         lock (Gate)
         {
             if (!Seen.TryAdd(error, Gate))

@@ -13,8 +13,9 @@ public static class TypeRamp
     /// <summary>The muted note under a field, a row's detail, a tag's words, the status bar's (<c>caption</c>).</summary>
     public const double Caption = 12;
 
-    /// <summary>Code shown in a pane (<c>code</c>, in the code font): a console's, a card's, a value's, a list of names.
-    /// A step of the pane's, not the editor's size, so a pane's rows hold it whatever size the person reads code at.</summary>
+    /// <summary>Code shown in a pane (<c>code</c>, in the code font): a console's, a value's, a list of names. A step of the
+    /// pane's, not the editor's size, so a pane's rows hold it whatever size the person reads code at; the code typed in the
+    /// editor shown beside it (the completion list's names, a card's code) takes the code's size in force (<c>atCodeSize</c>).</summary>
     public const double Code = 12;
 
     /// <summary>A pane's or a popup's heading (<c>paneTitle</c>, semibold), and the words of a tool window's dense

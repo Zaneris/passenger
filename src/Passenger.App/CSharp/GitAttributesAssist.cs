@@ -74,7 +74,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
             }
             foreach (string macro in MacrosIn(text))
             {
-                items.Add((Item(macro, CompletionItemKind.Property, AssistWords.FilesMacro.Shown, items.Count), AssistWords.MacroDefined(Words.Verbatim(macro))));
+                items.Add((Item(macro, CompletionItemKind.Property, AssistWords.FilesMacro, items.Count), AssistWords.MacroDefined(Words.Verbatim(macro))));
             }
         }
         if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
@@ -84,7 +84,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
         described.Show(items, listed => new CodeCompletion.Completion(listed, spot.Start, [], false) { Own = this, WordCharacters = NameCharacters });
         return true;
 
-        static CompletionItem Item(string label, CompletionItemKind kind, string? detail, int rank) => new() { Label = label, Kind = kind, Detail = detail, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank:D4}") };
+        static CompletionItem Item(string label, CompletionItemKind kind, Words? said, int rank) => new() { Label = label, Kind = kind, Said = said, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank:D4}") };
     }
 
     public override void Commit(CompletionItem item, int start) =>
@@ -125,7 +125,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
             {
                 said.Add(AssistWords.Takes(Plural.Either(Words.Names(attribute.Values.Select(v => v.Value)))));
             }
-            said.Add(AssistWords.ReadBy(Words.Verbatim(attribute.From)));
+            said.Add(AssistWords.ReadBy(attribute.From));
             if (written.Mark switch { '-' => AssistWords.UnsetHere, '!' => AssistWords.LeftUnspecifiedHere, _ => null } is { } mark)
             {
                 said.Add(mark);

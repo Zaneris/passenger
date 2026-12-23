@@ -1,9 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
+using Passenger.App.Tables;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Roslyn.Extension;
@@ -35,8 +34,6 @@ internal sealed class CodeMetricsView : Panel
     private readonly TextBlock summary = MutedText.CaptionWrapped(string.Empty);
     private readonly EmptyState placeholder = new();
     private readonly TextBox filter = SearchBox.Finding(CodeMetricsWords.FilterMetrics);
-    private readonly ColumnTitles titles;
-    private readonly TreeList list;
     private readonly MeasuredTree<Measured> tree;
     private readonly DockPanel results;
     private Measured? totals;
@@ -46,40 +43,36 @@ internal sealed class CodeMetricsView : Panel
 
     internal CodeMetricsView(Action<CodeMetricsSource> goTo)
     {
-        list = new TreeList { Classes = { StyleClasses.Tree } };
-        tree = new MeasuredTree<Measured>(list, node => node.Children, node => node.Name.Shown, node => node.FullName,
-            (node, column) => Metrics[column - 1].Value(node.Values));
+        tree = new MeasuredTree<Measured>(
+        [
+            new(CodeMetricsWords.Scope, node => node.Name.Shown, Strong: node => ReferenceEquals(node, totals)),
+            .. Metrics.Select(metric => new TableColumn<Measured>(metric.Title, node => metric.Value(node.Values) is { } number ? Numbers.Words(number).Shown : string.Empty,
+                Number: true, Strong: node => ReferenceEquals(node, totals), Width: metric.Width, Value: node => metric.Value(node.Values), Tip: metric.Tip)),
+        ], node => node.Children, new TreeLook<Measured>
+        {
+            FullName = node => node.FullName,
+            Badge = node => node.Kind is { } kind ? KindBadges.Of(kind) : null,
+            Tip = node => node.ProjectPath is { } path ? Words.Verbatim(path) : null,
+            Open = row => Open(row.Node),
+            Menu = node =>
+            [
+                ListMenus.Source(() => Open(node), node.Source is null ? Refusals.MetricsRowUnplaced : null),
+                ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.Name.Shown))),
+            ],
+            NameLeast = NameWidth,
+            Named = ToolWindowTitles.CodeMetrics,
+        });
         DockPanel.SetDock(scopeName, Dock.Left);
         scopeName.Margin = new Thickness(0, 0, Gaps.Wide, 0);
         scopeName.MaxWidth = 240;
         scopeName.TextTrimming = TextTrimming.CharacterEllipsis;
-        TypedText.Hear(filter, Narrowed);
+        tree.Listed += (_, _) => Narrowed();
         DockPanel named = new() { Children = { scopeName, summary } };
         ToolFlow.SetFills(named, new ToolLayout.Fills(120));
         Border context = ToolBars.Top(ToolBars.Flow(named, filter));
-        titles = ColumnTitles.OfNumbers([(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))])
-            .Tips(column => column == 0 ? null : Metrics[column - 1].Tip).Sorting(tree.Sort);
-        ListFilter.Over(filter, list);
-        list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
-        {
-            Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
-        });
-        ReusedRows.Use(list, MakeRow);
-        TreeKeys.Attach<MeasuredRow<Measured>>(list, tree.Toggle, Open);
-        ListMenus.Attach(list, () => list.SelectedItem is not MeasuredRow<Measured> chosen ? [] :
-        [
-            ListMenus.Source(() => Open(chosen), chosen.Node.Source is null ? Refusals.MetricsRowUnplaced : null),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name.Shown))),
-        ]);
-        ScrollViewer table = new()
-        {
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch,
-            Content = new DockPanel { MinWidth = NameWidth + Metrics.Sum(metric => metric.Width), Children = { titles, list } },
-        };
-        results = new DockPanel { Children = { context, table } };
+        TypedText.Hear(filter, () => tree.Filter(filter.Text ?? string.Empty));
+        ListFilter.Over(filter, tree.List);
+        results = new DockPanel { Children = { context, tree.Table } };
         DockPanel whole = new();
         whole.Children.Add(ToolBars.Side(ToolButtons.Of(AppActions.CalculateCodeMetrics, IconKeys.Rerun, ActionTitles.CalculateCodeMetrics,
             action => ActionRequested?.Invoke(this, action))));
@@ -88,9 +81,9 @@ internal sealed class CodeMetricsView : Panel
         placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Clear();
 
-        bool Open(MeasuredRow<Measured> row)
+        bool Open(Measured node)
         {
-            if (row.Node.Source is not { } source)
+            if (node.Source is not { } source)
             {
                 return false;
             }
@@ -146,7 +139,6 @@ internal sealed class CodeMetricsView : Panel
     /// <summary>The rows the filter's words leave, and once there is a report what the window says where they leave none.</summary>
     private void Narrowed()
     {
-        tree.Filter(filter.Text ?? string.Empty);
         if (reported)
         {
             Placed();
@@ -158,7 +150,7 @@ internal sealed class CodeMetricsView : Panel
     {
         placeholder.Say(tree.IsEmpty ? ToolWindowWords.NothingMeasuredFits : null);
         placeholder.IsVisible = tree.IsEmpty;
-        list.IsVisible = !tree.IsEmpty;
+        tree.List.IsVisible = !tree.IsEmpty;
     }
 
     /// <summary>Every row opened, at every depth.</summary>
@@ -179,39 +171,6 @@ internal sealed class CodeMetricsView : Panel
             return new Measured(node.Name.Length == 0 ? CodeMetricsWords.GlobalNamespace : Words.Verbatim(node.Name), full, node.Values,
                 [.. node.Children.Select(child => Below(child, full))], Source: node.Source, Kind: node.Kind);
         }
-    }
-
-    private Control MakeRow()
-    {
-        RowExpander chevron = RowExpander.Of<MeasuredRow<Measured>>(tree.Toggle);
-        DockPanel.SetDock(chevron, Dock.Left);
-        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        SymbolBadge badge = SymbolBadge.Of();
-        DockPanel label = new() { Children = { chevron, badge.Badge, name } };
-        TextBlock[] numbers = [.. Metrics.Select(_ => ColumnTitles.Number())];
-        Grid grid = titles.Row([label, .. numbers]);
-        return grid.Showing<MeasuredRow<Measured>>(row =>
-        {
-            Measured node = row.Node;
-            bool sum = ReferenceEquals(node, totals);
-            chevron.Expands = row.Expands;
-            chevron.IsOpen = row.IsExpanded;
-            label.Margin = ListRow.Indent(row.Depth);
-            badge.Show(node.Kind is { } kind ? KindBadges.Of(kind) : null);
-            Put(name, node.Name, sum);
-            ShownWords.Set(name, ToolTip.TipProperty, node.ProjectPath is { } path ? Words.Verbatim(path) : null);
-            for (int i = 0; i < numbers.Length; i++)
-            {
-                Words? value = Metrics[i].Value(node.Values) is { } number ? Numbers.Words(number) : null;
-                Put(numbers[i], value, sum);
-            }
-        });
-    }
-
-    private static void Put(TextBlock cell, Words? words, bool strong)
-    {
-        ShownWords.Set(cell, TextBlock.TextProperty, words);
-        cell.Classes.Set(StyleClasses.Strong, strong);
     }
 
     /// <summary>A row's node: a project, namespace, type or member as the report measured it, or the solution's summary; its

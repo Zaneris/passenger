@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Fixie, a framework that finds its tests by convention, and its VSTest adapter, as a test project of them beside
+       VSTest's SDK resolves them, with the least Mono.Cecil the adapter names: the SDK and what it brings come from the
+       tests' own restore. -->
+  <ItemGroup>
+    <PackageDownload Include="Fixie" Version="[$(FixieVersion)]" />
+    <PackageDownload Include="Fixie.TestAdapter" Version="[$(FixieVersion)]" />
+    <PackageDownload Include="Mono.Cecil" Version="[$(FixieMonoCecilVersion)]" />
+  </ItemGroup>
+</Project>

@@ -154,6 +154,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         start.RedirectStandardInput = true;
+        ChildEncoding.ForTyping(start);
         Tell(DapEvents.Output, new OutputEvent($"{ChildProcesses.Shown(start)}\n", DapOutputCategories.Console));
         Process process;
         try

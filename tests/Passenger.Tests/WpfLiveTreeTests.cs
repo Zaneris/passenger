@@ -24,7 +24,7 @@ namespace Passenger.Tests;
 /// own. Their windows show on the screen (neither has a headless platform), and their standard input stands in for the
 /// person's pointer ("click X,Y", typed into the Debug window's console, which the app sends its window as Windows sends a
 /// mouse's messages). Both run on Windows alone, so elsewhere the tests skip. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
 {
     private const string OnlyOnWindows = "WPF runs on Windows alone";
@@ -264,7 +264,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         string forms = FormsFolder();
         string designer = Path.Combine(forms, "MainForm.Designer.cs");
-        MainWindow window = Ui.OpenFolder(forms, 1400, 900);
+        MainWindow window = Ui.OpenFolder(forms, 1400, 900, languageServer: false);
         Ui.Launched(window, window.DebugAsync(), "the app to build and start under the debugger", TimeSpan.FromMinutes(4));
         LiveTreeView tree = window.LiveTree;
         try
@@ -440,7 +440,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
     /// <summary>Where the caption's binding names Nmae, from zero.</summary>
     private TextPosition Misspelt => new(Line(Xaml, "{Binding Nmae}") - 1, File.ReadAllLines(Xaml)[Line(Xaml, "{Binding Nmae}") - 1].IndexOf("Nmae", StringComparison.Ordinal));
 
-    private MainWindow Opened() => Ui.OpenFolder(folder, 1400, 900);
+    private MainWindow Opened() => Ui.OpenFolder(folder, 1400, 900, languageServer: false);
 
     /// <summary>The folder opened in a window and its app launched by Debug, its tree shown.</summary>
     private MainWindow Debugged()

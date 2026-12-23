@@ -1,5 +1,6 @@
 using Passenger.App.LiveTree;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 
 namespace Passenger.App.Run;
 
@@ -15,8 +16,15 @@ public interface IRunningProgram
     /// <summary>Its exit code once its end has landed where it ran.</summary>
     Task<int> Ended { get; }
 
-    /// <summary>Ends it and all it started.</summary>
-    void Stop();
+    /// <summary>How Stop is ending it, or ended it last; null where no Stop came.</summary>
+    StopWay? Stopped { get; }
+
+    /// <summary>Stop: asks it to end, as Ctrl+C in its console does, or, asked already, ends it (<see cref="ProgramStop"/>),
+    /// its console saying what <paramref name="says"/> gives as it is asked, else Stop's own line.</summary>
+    void Stop(Func<Words>? says = null);
+
+    /// <summary>Ends it and all it started, now: as its folder, its window or its tab closes.</summary>
+    void End();
 }
 
 /// <summary>A program run in a tab of its own, of the Terminal window (<see cref="TerminalRun"/>) or the Run window

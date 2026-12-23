@@ -19,6 +19,11 @@ public static class CodeFonts
     [IdentifierHome]
     public const string Key = "Passenger.CodeFont";
 
+    /// <summary>The application's resource holding the code's size in force, which code shown beside the editor follows as
+    /// the editor does (the completion list's names, a card's code).</summary>
+    [IdentifierHome]
+    public const string SizeKey = "Passenger.CodeSize";
+
     /// <summary>Characters a proportional font draws at different widths, which a monospaced one must have.</summary>
     private const string Widths = "iMW0. ";
 
@@ -81,6 +86,9 @@ public static class CodeFonts
 
     /// <summary>Puts a family in force as the code font, for every control following it.</summary>
     public static void Use(Application app, FontFamily family) => app.Resources[Key] = family;
+
+    /// <summary>Puts a size in force as the code's, for everything showing code at it (<see cref="SizeKey"/>).</summary>
+    public static void UseSize(Application app, double size) => app.Resources[SizeKey] = size;
 
     /// <summary>Has a control or a run of text show the code font in force, following each change.</summary>
     public static T InCodeFont<T>(this T element)

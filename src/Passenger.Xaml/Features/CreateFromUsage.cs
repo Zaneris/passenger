@@ -340,7 +340,7 @@ public static class CreateFromUsage
     private static HashSet<string> Global(XamlFile file)
     {
         HashSet<string> used = new(file.Types.GlobalUsings, StringComparer.Ordinal);
-        if (string.Equals(file.Project.Inputs.PropertyValue("ImplicitUsings"), "enable", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(file.Project.Inputs.PropertyValue(MSBuildNames.ImplicitUsings), "enable", StringComparison.OrdinalIgnoreCase))
         {
             used.UnionWith(ImplicitUsings);
         }

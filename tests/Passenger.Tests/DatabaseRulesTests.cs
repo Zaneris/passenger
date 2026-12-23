@@ -1,11 +1,14 @@
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Passenger.App.Database;
+using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
-/// <summary>DB Deck's catalog queries, including those shared by several engines.</summary>
+/// <summary>DB Deck's engines, each one registration, and their catalog queries, including those several engines share.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed class DatabaseRulesTests
@@ -36,17 +39,78 @@ public sealed class DatabaseRulesTests
             }
         }
         Assert.True(found.Count == 0, "SQL Server cannot find these views under Turkish_CI_AS, where i and I differ, so each is written in capitals, "
-            + $"or, where no SQL Server reads it, in another engine's arm of a switch on DatabaseKind or a member {nameof(OtherEngine)} names:\n{string.Join('\n', found)}");
+            + $"or, where no SQL Server reads it, in another engine's class or a member {nameof(OtherEngine)} names:\n{string.Join('\n', found)}");
     }
 
-    /// <summary>Whether no SQL Server reads what a node holds: another engine's arm or section of a switch on DatabaseKind, a
-    /// default arm of one with an arm for SQL Server, or a member only another engine's queries reach, each named here.</summary>
+    /// <summary>Whatever differs by kind of database is read off its engine (src/Passenger.App/Database/Engines), so one more
+    /// engine is its class, its driver, notice and words: a kind named in a pattern, a case, a comparison or a table's key
+    /// anywhere else fails here, naming its line; a kind named as a value (a connection made of it) passes.</summary>
+    [Fact]
+    public void Every_difference_between_database_kinds_is_its_engines()
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        List<string> found = [];
+        foreach ((string relative, string file) in SourceFiles.CSharp())
+        {
+            if (!relative.StartsWith("src/", StringComparison.Ordinal) || relative.StartsWith(Engines, StringComparison.Ordinal))
+            {
+                continue;
+            }
+            string text = File.ReadAllText(file);
+            if (!text.Contains("DatabaseKind.", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            SyntaxNode root = CSharpSyntaxTree.ParseText(text, cancellationToken: cancel).GetRoot(cancel);
+            found.AddRange(root.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
+                .Where(named => named.Expression is IdentifierNameSyntax { Identifier.ValueText: "DatabaseKind" } && Branches(named))
+                .Select(named => $"{relative} (line {named.GetLocation().GetLineSpan().StartLinePosition.Line + 1}) {named.Parent}"));
+        }
+        Assert.True(found.Count == 0, $"These branch on a kind of database outside its engine, so one more engine would need them changed too: read what differs "
+            + $"off the kind's engine (DatabaseKind.Engine) in place of each:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>Every kind has its engine, in <see cref="DatabaseKind"/>'s order, which kept connections and the connection
+    /// dialog's list both name it by.</summary>
+    [Fact]
+    public void Every_database_kind_is_one_engine_in_its_place()
+    {
+        DatabaseKind[] kinds = Enum.GetValues<DatabaseKind>();
+        Assert.Equal(kinds.Length, DatabaseEngines.All.Count);
+        Assert.All(kinds, kind => Assert.Equal(kind, kind.Engine.Kind));
+    }
+
+    /// <summary>An agent's read leans on what each driver HeldReads names does with a text of two statements, proven in one
+    /// version: its pin in Directory.Packages.props is that version, so a move of it proves it again first.</summary>
+    [Fact]
+    public void Every_driver_an_agents_read_leans_on_is_pinned_where_it_was_proven()
+    {
+        XDocument pins = XDocument.Load(Path.Combine(Debuggees.Root, "Directory.Packages.props"));
+        Dictionary<string, string?> pinned = pins.Descendants("PackageVersion").Where(p => p.Attribute("Include") is not null)
+            .ToDictionary(p => (string)p.Attribute("Include")!, p => (string?)p.Attribute("Version"), StringComparer.OrdinalIgnoreCase);
+        Assert.All(Passenger.App.Mcp.HeldReads.Drivers, driver => Assert.True(pinned.GetValueOrDefault(driver.Key) == driver.Value,
+            $"{driver.Key} is pinned at {pinned.GetValueOrDefault(driver.Key) ?? "nothing"}, and {driver.Value} is the one proven: prove how it sends a text with two statements "
+            + "in it (an agent's read leans on it sending it whole, as one), then write its version in HeldReads.Drivers"));
+    }
+
+    private const string Engines = "src/Passenger.App/Database/Engines/";
+
+    /// <summary>Whether a kind named here decides a branch: it stands in a pattern or a case, is compared, or keys a table.</summary>
+    private static bool Branches(SyntaxNode named) => named.Ancestors().TakeWhile(node => node is ExpressionSyntax or PatternSyntax or CaseSwitchLabelSyntax
+        or SwitchExpressionArmSyntax or SubpatternSyntax or PropertyPatternClauseSyntax or ImplicitElementAccessSyntax or BracketedArgumentListSyntax or ArgumentSyntax)
+        .Any(node => node is PatternSyntax or CaseSwitchLabelSyntax or ImplicitElementAccessSyntax
+            || node is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.EqualsExpression or (int)SyntaxKind.NotEqualsExpression });
+
+    /// <summary>Whether no SQL Server reads what a node holds: another engine's class, an arm or section of a switch on another
+    /// kind, a default arm of one with an arm for SQL Server, or a member only another engine's queries reach, each named here.</summary>
     private static bool OtherEngine(SyntaxNode node) => node switch
     {
         SwitchExpressionArmSyntax { Pattern: DiscardPatternSyntax, Parent: SwitchExpressionSyntax choice } => choice.Arms.Any(a => Names(a.Pattern) is true),
         SwitchExpressionArmSyntax arm => Names(arm.Pattern) is false,
         SwitchSectionSyntax { Labels: var labels } => labels.Count > 0 && labels.All(l => l is CaseSwitchLabelSyntax named && Names(named.Value) is false),
-        MethodDeclarationSyntax method => method.Identifier.ValueText is "AnalyticalSchemaAsync" or "MySqlAsync" or "ReadsExpressionsAsync",
+        ClassDeclarationSyntax engine => engine.Identifier.ValueText.EndsWith("Engine", StringComparison.Ordinal)
+            && engine.Identifier.ValueText is not ("SqlServerEngine" or "SqlEngine" or "DatabaseEngine"),
+        MethodDeclarationSyntax method => method.Identifier.ValueText is "AnalyticalSchemaAsync" or "MySqlAsync" or "ReadsExpressionsAsync" or "MySqlRoutinesAsync" or "MySqlSequencesAsync",
         VariableDeclaratorSyntax variable => variable.Identifier.ValueText == "MySqlExpressionIndexes",
         _ => false,
     };

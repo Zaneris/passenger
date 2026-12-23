@@ -56,6 +56,7 @@ public sealed class AppHostPublishDialog : IdeWindow
             },
         };
         Content = DialogFooter.Headed(LaunchWords.PublishTitle(name), command, fields, DialogFooter.OkCancel(publish, () => Close(null), problem));
+        FirstKeys = publish;
         OutputFolder = output is null ? "aspire-output" : PublishProfiles.Named(project, output, open).TrimEnd('/');
         if (readSteps is not null)
         {

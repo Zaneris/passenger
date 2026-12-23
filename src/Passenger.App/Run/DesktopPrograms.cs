@@ -189,16 +189,18 @@ public static class DesktopPrograms
     /// say: an Avalonia or WPF app of this computer's desktop (<see cref="TakesXaml"/>), a Windows Forms app
     /// (<see cref="TakesForms"/>), a WinUI app or a .NET MAUI app; never one on .NET Framework, whose program no inspector of
     /// Passenger's reaches.</summary>
-    public static bool Inspected(ProjectModel project, IReadOnlyList<ProjectModel> projects)
+    public static bool Inspected(ProjectModel project, IReadOnlyList<ProjectModel> projects) => InspectedReaching.Of(project, projects);
+
+    /// <summary><see cref="Inspected"/> of a project and the projects it reaches, kept while they stand as they were.</summary>
+    private static readonly ReachFact<bool> InspectedReaching = new((project, reached) =>
     {
         if (project.NetFrameworkOf() is not null)
         {
             return false;
         }
-        IReadOnlyList<ProjectModel> reached = project.WithReferenced(projects);
         Words? app = OfProjectAndReferences(project, reached);
         return UsesXaml(project, reached, app) || UsesForms(reached) || app == Maui || app == LaunchWords.WinUIApp;
-    }
+    });
 
     /// <summary>Whether a framework's own packages, as evaluated, bring Avalonia's desktop platforms (<see cref="AvaloniaDesktop"/>),
     /// so its app runs on this computer's desktop.</summary>

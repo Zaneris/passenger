@@ -13,6 +13,9 @@ public sealed class ActionWork
 
     private readonly List<Working> under = [];
 
+    /// <summary>The action running now, which a work it begins is asked by (<see cref="Working.AskedBy"/>); null outside one.</summary>
+    internal string? Asked { get; set; }
+
     /// <summary>Hears the action about to run in this flow (an agent's ide_action), for the rest of the caller's flow: the
     /// works it begins as it runs (until <see cref="Hearing.Ran"/>) and what its operations come to.</summary>
     public static Hearing Hear() => hearing.Value = new Hearing();
@@ -44,7 +47,7 @@ public sealed class ActionWork
         {
             return null;
         }
-        Working work = new(this, id, stage, stoppable);
+        Working work = new(this, id, stage, stoppable) { AskedBy = Asked ?? id };
         if (hearing.Value is { } heard && heard.Began(work))
         {
             work.Heard = heard;
@@ -212,6 +215,13 @@ public sealed class Working : IDisposable
 
     /// <summary>The id of the action whose work this is.</summary>
     public string Id { get; }
+
+    /// <summary>The action it was asked by: its own, or one that starts another's (Rerun, which debugs what is debugged).</summary>
+    public string AskedBy { get; init; } = string.Empty;
+
+    /// <summary>Whether its action does something asked for again now, while it works, rather than being refused as under
+    /// way; null for never.</summary>
+    public Func<bool>? TakesAgain { get; set; }
 
     /// <summary>What it is doing now, as the status bar says it ("Building Hello…").</summary>
     public Words Stage { get; private set; }

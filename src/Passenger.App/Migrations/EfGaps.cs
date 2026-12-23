@@ -48,7 +48,11 @@ public sealed record EfFix(EfFixKind Kind, Words Title)
 
 /// <summary>Something that keeps <c>dotnet ef</c> from working, said in one plain line, with the fixes that put it right;
 /// a gap that <see cref="Blocks"/> stops a command until it is fixed, one that does not is asked about first.</summary>
-public sealed record EfGap(Words Said, IReadOnlyList<EfFix> Fixes, bool Blocks = true);
+public sealed record EfGap(Words Said, IReadOnlyList<EfFix> Fixes, bool Blocks = true)
+{
+    /// <summary>The migration a remove found the database has, which a roll back would let it remove; null for any other gap.</summary>
+    public string? Applied { get; init; }
+}
 
 /// <summary>Reads what keeps <c>dotnet ef</c> from working, before a command runs (<see cref="Before"/>: the tool and the
 /// restore as they stand) and after one fails (<see cref="After"/>: its errors), into one plain line each with its fix:
@@ -135,7 +139,7 @@ public static partial class EfGaps
         }
         if (Applied().Match(errors) is { Success: true } applied)
         {
-            return new EfGap(MigrationsWords.AppliedAlready(applied.Groups[1].Value), []);
+            return new EfGap(MigrationsWords.AppliedAlready(applied.Groups[1].Value), []) { Applied = applied.Groups[1].Value };
         }
         if (plain.Contains("dotnet tool restore", StringComparison.Ordinal))
         {

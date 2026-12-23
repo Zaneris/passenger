@@ -52,11 +52,14 @@ public sealed record TestItem(string Project, string FullyQualifiedName, string 
 
     /// <summary>The method it is or runs: its full name without the arguments NUnit names a case or a fixture's
     /// instance by.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public string Method => MethodOf(FullyQualifiedName);
 
     /// <summary>The id of the method it is or belongs to, which a test found in the code has as its own.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public string MethodId => $"{Project}::{Method}";
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public string Id => Row is null ? MethodId : $"{MethodId}::{Row}";
 
     /// <summary>Tests alike where the tree keeps them: by their id under the target framework they ran for. A map of

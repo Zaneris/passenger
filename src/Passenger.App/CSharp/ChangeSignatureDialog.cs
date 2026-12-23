@@ -92,7 +92,7 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
         };
         Lay();
         Choose(rows.FirstOrDefault());
-        FocusOnOpen(method ? NameBox : (Control?)rows.FirstOrDefault()?.TypeBox ?? AddButton);
+        FirstKeys = method ? NameBox : (Control?)rows.FirstOrDefault()?.TypeBox ?? AddButton;
     }
 
     public TextBox NameBox { get; }

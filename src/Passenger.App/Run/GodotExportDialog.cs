@@ -88,6 +88,8 @@ public sealed class GodotExportDialog : IdeWindow
             },
         };
         Content = DialogFooter.Headed(LaunchWords.ExportWithGodot(name), command, fields, DialogFooter.OkCancel(export, () => Close(null), problem));
+        FirstKeys = export;
+        ReadsAsItOpens = true;
         Opened += (_, _) => IdeErrors.Observe(ReadAsync());
         Paint();
     }
@@ -109,8 +111,15 @@ public sealed class GodotExportDialog : IdeWindow
 
     private async Task ReadAsync()
     {
-        godot = await read();
-        Paint();
+        try
+        {
+            godot = await read();
+            Paint();
+        }
+        finally
+        {
+            ReadsAsItOpens = false;
+        }
     }
 
     private async Task InstallAsync()

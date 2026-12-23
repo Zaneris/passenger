@@ -70,6 +70,11 @@ public partial class MainWindow
         // A shared project's file is its items file, which names its files.
         Row(A.EditProjectFile, ActionTitles.EditProjectFile, row => OpenFile(row.IsShared ? Passenger.Workspace.SharedProjects.ItemsFileOf(row.Path!) : row.Path!),
             row => row is { Kind: NodeKind.Project, Path: not null } ? null : Refusals.NotAProject(row.Name));
+        // The solution's row, and Find Action wherever a solution is open: its .sln or .slnx, as Edit Project File opens a project's.
+        actions!.Add(new IdeAction(A.EditSolutionFile, ActionTitles.EditSolutionFile, ActionGroups.Explorer, _ => OpenFile(Solution!.Path))
+        {
+            WhyNot = _ => Solution is null ? Refusals.NoSolution : null,
+        });
         Row(A.UnloadProject, ActionTitles.UnloadProject, row => SetUnloaded(row.Path!, true),
             row => row is not { Kind: NodeKind.Project, Path: { } project } ? Refusals.NotAProject(row.Name) : row.IsShared ? Refusals.SharedProject(row.Name)
                 : Explorer.Tree.Unloaded.Contains(project) ? WindowWords.IsUnloaded(row.Name) : null);
@@ -325,7 +330,7 @@ public partial class MainWindow
     {
         HashSet<string> chosen = new(paths, PathNames.Comparer);
         string[] nested = [.. DependentsOf(paths).Values.SelectMany(d => d).Where(d => !chosen.Contains(d)).Distinct(PathNames.Comparer)];
-        if (await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, nested.Length), VcsWords.DeleteAnswer, null))
+        if (await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, nested.Length), VcsWords.DeleteAnswer, null, lasting: false))
         {
             await DeleteAsync([.. paths, .. nested, .. CompanionFiles.Of([.. paths, .. nested], session.CompanionsOf)], asked: true);
         }
@@ -365,10 +370,10 @@ public partial class MainWindow
     }
 
     /// <summary>A row's menu, its items the window's actions run on the row: Build, Rebuild and Clean, a program's Run and
-    /// Debug, unit tests, a project's packages, file and unloading, Add where things go (New's kinds first); then the row's
-    /// everyday acts with their keys where each applies, the clipboard's (Copy Path among them), Delete or Remove and Rename;
-    /// then submenus for the rest: Find, Code, Open In, Tools, Local History and Git. A project's Dependencies add a
-    /// reference, and a project or assembly reference is removed. None with nothing to do.</summary>
+    /// Debug, unit tests, a project's target framework, packages, file and unloading, Add where things go (New's kinds
+    /// first); then the row's everyday acts with their keys where each applies, the clipboard's (Copy Path among them),
+    /// Delete or Remove and Rename; then submenus for the rest: Find, Code, Open In, Tools, Local History and Git. A
+    /// project's Dependencies add a reference, and a project or assembly reference is removed. None with nothing to do.</summary>
     private IReadOnlyList<Control>? ExplorerMenu(ExplorerNode node)
     {
         bool onDisk = node.Kind is NodeKind.File or NodeKind.Folder or NodeKind.Project;
@@ -402,7 +407,7 @@ public partial class MainWindow
         }
         if (node.Kind == NodeKind.Solution)
         {
-            entries.AddRange([Item(A.ManageNuGetForSolution), separator]);
+            entries.AddRange([Item(A.ManageNuGetForSolution), Item(A.EditSolutionFile), separator]);
         }
         // A Godot project's page, from its project's row, its project.godot's or its folder's.
         if (GodotProjectOfRow(node) is not null)
@@ -429,6 +434,7 @@ public partial class MainWindow
         else if (node.Kind == NodeKind.Project)
         {
             bool unloaded = node.Path is { } project && Explorer.Tree.Unloaded.Contains(project);
+            entries.AddRange([new MenuEntry(null, MainMenu.TargetFrameworks), separator]);
             entries.AddRange([Item(A.ManageNuGet), Item(A.ManageUserSecrets), Item(A.EditProjectFile), Item(unloaded ? A.ReloadProject : A.UnloadProject), separator]);
         }
         if (node is { Kind: NodeKind.File, Shared: not null })

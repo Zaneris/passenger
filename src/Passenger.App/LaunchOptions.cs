@@ -39,11 +39,11 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
     }
 
     /// <summary>The flags that may be given more than once: each is one more file or one more step.</summary>
-    private static readonly HashSet<string> Repeatable = ["--file", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent",
+    private static readonly HashSet<string> Repeatable = ["--file", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--wait-for", "--open", "--agent",
         "--set-language", "--set-theme", "--set-look", "--set-scheme", "--picture"];
 
     /// <summary>What only a screenshot takes: its window, its picture and the steps before it.</summary>
-    private static readonly HashSet<string> ScreenshotOnly = ["--size", "--scale", "--crop", "--window-buttons", "--untrusted", "--first-start", "--offer-agents", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent",
+    private static readonly HashSet<string> ScreenshotOnly = ["--size", "--scale", "--crop", "--window-buttons", "--untrusted", "--first-start", "--offer-agents", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--wait-for", "--open", "--agent",
         "--set-language", "--set-theme", "--set-look", "--set-scheme", "--picture"];
 
     /// <summary>A screenshot's longest side in pixels: a frame 16384 pixels square is already a gigabyte, and the headless
@@ -278,6 +278,9 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                 case "--wait":
                     steps.Add(new ScriptStep.Wait(TimeSpan.FromMilliseconds(Number(flag, Value(args, ref i, flag), milliseconds: true, 1, 600_000))));
                     break;
+                case "--wait-for":
+                    steps.Add(ParseWaited(flag, Value(args, ref i, flag)));
+                    break;
                 case "--open":
                     string opened = Value(args, ref i, flag);
                     // As the window opens what it is handed: a solution, project or folder as the workspace, a file in a tab.
@@ -322,7 +325,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                     break;
                 case "--click-name":
                     string controlName = Value(args, ref i, flag);
-                    // A control's x:Name, or an action's id (app.debug.stop): its button's where one shows, else the action.
+                    // A control's x:Name, or an action's id (app.debug.stop).
                     steps.Add(controlName.Length > 0 && controlName.All(c => c == '.' || CSharp.AssistContext.IsIdentifierChar(c))
                         ? new ScriptStep.ClickNamed(controlName)
                         : throw new MalformedException(CommandLineWords.ClickNameTakes(Words.Verbatim(controlName))));
@@ -508,6 +511,24 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         UiLanguage.Of(tag, Settings.LanguageSetting.Carried) ?? throw new MalformedException(CommandLineWords.LanguageTakes(
             flag: Words.Verbatim(flag), tags: Words.Verbatim(string.Join(", ", Settings.LanguageSetting.Values.OfType<string>())), text: Words.Verbatim(tag)));
 
+    /// <summary>What a screenshot's <c>--wait-for</c> names: the window standing <c>still</c>, a debugged program <c>paused</c>,
+    /// or an element of Passenger's windows (<see cref="LiveTree.AwaitedElement"/>).</summary>
+    private static ScriptStep.WaitFor ParseWaited(string flag, string text)
+    {
+        if (text is "still" or "paused")
+        {
+            return new ScriptStep.WaitFor(text, text == "still" ? Awaited.Still : Awaited.Paused);
+        }
+        try
+        {
+            return new ScriptStep.WaitFor(text, Awaited.Shown) { Element = LiveTree.AwaitedElement.Read(text) };
+        }
+        catch (ArgumentException error)
+        {
+            throw new MalformedException(CommandLineWords.WaitForTakes(flag: Words.Verbatim(flag), text: Words.Verbatim(text)), error);
+        }
+    }
+
     /// <summary>An agent's command line, split as a run configuration's arguments are, its program a file (from the working
     /// directory) or one on the PATH, given by its full path.</summary>
     private static IReadOnlyList<string> AgentCommand(string text)
@@ -656,7 +677,7 @@ public abstract record ScriptStep
     }
 
     /// <summary>A click at the centre of the control of an x:Name shown in the window, found by name rather than by a
-    /// point read off a picture; where none shows, the action of that id run as its keys run it.</summary>
+    /// point read off a picture; with no such control, the action of that id, run as Find Action runs it.</summary>
     public sealed record ClickNamed(string Name) : ScriptStep;
 
     /// <summary>The left button pressed at one point and moved to another, let go there unless the capture is to show
@@ -672,6 +693,14 @@ public abstract record ScriptStep
 
     /// <summary>Time for what the screenshot does not wait on by itself: a program running.</summary>
     public sealed record Wait(TimeSpan For) : ScriptStep;
+
+    /// <summary>What the steps before it bring, waited for until it has come (<see cref="ScreenshotWaits"/>), as written on
+    /// the command line and as read: one that never comes ends the run.</summary>
+    public sealed record WaitFor(string Text, Awaited For) : ScriptStep
+    {
+        /// <summary>The element waited for, where <see cref="For"/> is one.</summary>
+        public LiveTree.AwaitedElement? Element { get; init; }
+    }
 
     /// <summary>An agent run in a tab of the Terminal window and waited for, the picture refused unless it ends with exit
     /// code 0: its command line as given and split, the program by its full path. It joins the window as any agent does,
@@ -707,6 +736,19 @@ public abstract record ScriptStep
     /// starts it (<see cref="MainWindow.StartConfigurationAsync"/>), its build and start waited for, never its program;
     /// one that cannot start is refused.</summary>
     public sealed record Launch(ConfigurationStart Start) : ScriptStep;
+}
+
+/// <summary>What a screenshot's <c>--wait-for</c> waits for.</summary>
+public enum Awaited
+{
+    /// <summary>An element shown in one of Passenger's windows, words an editor shows, or none of one.</summary>
+    Shown,
+
+    /// <summary>The window drawn alike for a moment, with nothing under way.</summary>
+    Still,
+
+    /// <summary>A debugged program at a stop no wait before took.</summary>
+    Paused,
 }
 
 /// <summary>How the command line asks for the Model Context Protocol server.</summary>

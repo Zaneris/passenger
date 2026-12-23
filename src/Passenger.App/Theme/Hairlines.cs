@@ -21,6 +21,12 @@ public static class Hairlines
     /// <summary>A line down the right, between a list and the page beside it.</summary>
     public static readonly Thickness After = new(0, 0, Width, 0);
 
+    /// <summary>A line round all but the top, where tabs stand on what it is round.</summary>
+    public static readonly Thickness OpenAbove = new(Width, 0, Width, Width);
+
+    /// <summary>A line round all but the foot, where tabs hang from what it is round.</summary>
+    public static readonly Thickness OpenBelow = new(Width, Width, Width, 0);
+
     /// <summary>A line round all four sides.</summary>
     public static readonly Thickness Round = new(Width);
 }

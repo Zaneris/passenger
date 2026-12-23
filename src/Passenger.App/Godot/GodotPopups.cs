@@ -140,7 +140,7 @@ public sealed class GodotResourcePicker : Border
     {
         Image image = new() { Width = 18, Height = 18, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, Gaps.Small, 0) };
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock where = ListRow.BesideText();
+        TextBlock where = ListRow.BesideText(path: true);
         ShrinkingRow line = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { image, name, where } };
         image.IsVisible = thumbnail is not null;
         return line.Showing<string>(key =>

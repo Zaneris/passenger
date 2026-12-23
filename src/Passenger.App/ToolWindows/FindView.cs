@@ -170,10 +170,10 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
 
 /// <summary>The Find window: a search's usages grouped by what they do (declaration, write, read, invocation,
 /// import), then project, then file, those in generated code grouped so under a group of their own after them, with the
-/// chosen usage's code beside the tree. Each search is a tab to come back to; where it has usages in generated code, a
-/// filter for each side with its count shows one side alone. Enter, F4, a double-click or a usage's menu goes to a usage;
-/// Right and Left open and close a group. What a search found in a file open in the editor follows its edits, and the code
-/// beside follows its file once typing pauses.</summary>
+/// chosen usage's code beside the tree. Each search is a tab to come back to, in the window's header (<see cref="Tabs"/>);
+/// where it has usages in generated code, a filter for each side with its count shows one side alone. Enter, F4, a
+/// double-click or a usage's menu goes to a usage; Right and Left open and close a group. What a search found in a file
+/// open in the editor follows its edits, and the code beside follows its file once typing pauses.</summary>
 public sealed class FindView : DockPanel
 {
     /// <summary>The most searches kept as tabs; the oldest goes when another comes.</summary>
@@ -207,11 +207,9 @@ public sealed class FindView : DockPanel
     private readonly Func<string, string?> textOf;
     private readonly Func<string, CSharpParseOptions> parseOptions;
 
-    /// <summary>The searches' tabs, shown only while there is one: an empty row with a rule under it says nothing.</summary>
-    private readonly Border tabBar;
-
-    /// <summary>The filters for each side, shown while the search shown has usages in generated code.</summary>
-    private readonly StackPanel sides;
+    /// <summary>The filters for each side, in a bar of their own, shown while the search shown has usages in generated
+    /// code.</summary>
+    private readonly Border sides;
     private readonly TextBlock yoursCount;
     private readonly TextBlock generatedCount;
 
@@ -251,17 +249,10 @@ public sealed class FindView : DockPanel
         GeneratedCode = ToolButtons.Counted(IconKeys.Wand, TokenKeys.Icon, ToolWindowWords.OnlyGeneratedUsages, out generatedCount);
         YourCode.Click += (_, _) => Choose(UsageSide.Yours);
         GeneratedCode.Click += (_, _) => Choose(UsageSide.Generated);
-        sides = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), IsVisible = false };
-        sides.Children.AddRange([YourCode, GeneratedCode]);
-        DockPanel.SetDock(sides, Dock.Right);
+        sides = ToolBars.Top(ToolBars.Flow(YourCode, GeneratedCode));
+        sides.IsVisible = false;
         tabs.Chosen += (_, search) => ShowSearch(search);
-        tabBar = ToolBars.Top(new DockPanel
-        {
-            Margin = new Thickness(Gaps.Normal, 0),
-            Children = { sides, TabStrips.ScrollingAcross(tabs) },
-        });
-        tabBar.IsVisible = false;
-        Children.Add(tabBar);
+        Children.Add(sides);
         list = new TreeList
         {
             Classes = { StyleClasses.Tree },
@@ -434,6 +425,9 @@ public sealed class FindView : DockPanel
 
     /// <summary>A side was chosen to show alone, or both again, by its filter (<see cref="Alone"/>).</summary>
     public event EventHandler? AloneChanged;
+
+    /// <summary>The searches' tabs, for the window's header, where they give way as every header's tabs do.</summary>
+    public Control Tabs => tabs;
 
     /// <summary>The filter showing only the usages in the person's own code, with how many the search has.</summary>
     public ToggleButton YourCode { get; }
@@ -719,7 +713,6 @@ public sealed class FindView : DockPanel
         {
             tabs.Choice = current;
         }
-        tabBar.IsVisible = searches.Count > 0;
     }
 
     private void Close(Search search)
@@ -741,7 +734,6 @@ public sealed class FindView : DockPanel
         rows.Clear();
         DrawSides();
         tabs.Clear();
-        tabBar.IsVisible = false;
         Body.IsVisible = false;
         placeholder.IsVisible = true;
     }
@@ -757,6 +749,7 @@ public sealed class FindView : DockPanel
             TextDocument document = new(text);
             preview.Document = document;
             (preview.Highlighter as IDisposable)?.Dispose();
+            preview.SetGuideSource(Languages.Language.ForPath(usage.Path).Blocks, null);
             preview.Highlighter = Languages.Highlighters.For(Languages.Language.ForPath(usage.Path), document, parseOptions(usage.Path));
             preview.Tag = usage.Path;
         }

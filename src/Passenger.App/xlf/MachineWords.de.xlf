@@ -4,147 +4,147 @@
     <body>
       <trans-unit id="DownloadForAppleSilicon">
         <source>Download Passenger for Apple Silicon</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger für Apple Silicon herunterladen</target>
+        <target state="translated">Passenger für Apple Silicon herunterladen</target>
         <note>A link of the banner over the window on a Mac whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Apple Silicon.</note>
       </trans-unit>
       <trans-unit id="DownloadForArm64">
         <source>Download Passenger for Arm64</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger für Arm64 herunterladen</target>
+        <target state="translated">Passenger für Arm64 herunterladen</target>
         <note>A link of the banner over the window on a Windows on Arm machine whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Arm64.</note>
       </trans-unit>
       <trans-unit id="OpenGlobalJson">
         <source>Open global.json</source>
-        <target state="translated" state-qualifier="leveraged-mt">global.json öffnen</target>
+        <target state="translated">global.json öffnen</target>
         <note>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</note>
       </trans-unit>
       <trans-unit id="AskingToAddToPath">
         <source>Asking to add .NET to your shell's PATH</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rückfrage zum Hinzufügen von .NET zum PATH deiner Shell</target>
+        <target state="translated">Frage, ob .NET zum PATH deiner Shell hinzugefügt werden soll</target>
         <note>Add .NET to the Shell's PATH's work while its question waits.</note>
       </trans-unit>
       <trans-unit id="AddToPathAsked">
         <source>Add .NET to your shell's PATH?</source>
-        <target state="translated" state-qualifier="leveraged-mt">.NET zum PATH deiner Shell hinzufügen?</target>
+        <target state="translated">.NET zum PATH deiner Shell hinzufügen?</target>
         <note>The title of Add .NET to the Shell's PATH's question.</note>
       </trans-unit>
       <trans-unit id="AddToPathSays">
         <source>Passenger {change}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger {change}.</target>
+        <target state="translated">Passenger {change}.</target>
         <note>Add .NET to the Shell's PATH's question: the change it makes (adds a line to the end of ~/.zprofile).</note>
       </trans-unit>
       <trans-unit id="AddToPath">
         <source>Add to PATH</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zum PATH hinzufügen</target>
+        <target state="translated">Zum PATH hinzufügen</target>
         <note>The answer of Add .NET to the Shell's PATH's question that makes the change.</note>
       </trans-unit>
       <trans-unit id="PathLeft">
         <source>Your shell's PATH was left as it was</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der PATH deiner Shell wurde nicht geändert</target>
+        <target state="translated">Der PATH deiner Shell wurde nicht geändert</target>
         <note>What Add .NET to the Shell's PATH came to where the person said no, or the change failed.</note>
       </trans-unit>
       <trans-unit id="OnPath">
         <source>{folder} is on your shell's PATH; {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} ist im PATH deiner Shell; {path}</target>
+        <target state="translated">{folder} ist im PATH deiner Shell; {path}</target>
         <note>What Add .NET to the Shell's PATH came to: the installation's folder, and how it is on the PATH.</note>
       </trans-unit>
       <trans-unit id="PathUnchanged">
         <source>Your shell's PATH could not be changed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der PATH deiner Shell konnte nicht geändert werden: {why}</target>
+        <target state="translated">Der PATH deiner Shell konnte nicht geändert werden: {why}</target>
         <note>The status bar where the change putting .NET on the shell's PATH failed: why, as the system words it.</note>
       </trans-unit>
       <trans-unit id="PathByFile">
         <source>{file} puts it on the PATH of shells started from now on</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} nimmt es in den PATH der ab jetzt gestarteten Shells auf</target>
+        <target state="translated">{file} nimmt es in den PATH der ab jetzt gestarteten Shells auf</target>
         <note>How .NET is on the shell's PATH: the startup file that puts it there.</note>
       </trans-unit>
       <trans-unit id="PathByUser">
         <source>programs started from now on find it on your Path</source>
-        <target state="translated" state-qualifier="leveraged-mt">ab jetzt gestartete Programme finden es in deinem Path</target>
+        <target state="translated">ab jetzt gestartete Programme finden es in deinem Path</target>
         <note>How .NET is on the PATH on Windows: the user's own Path.</note>
       </trans-unit>
       <trans-unit id="AskingToAddCommand">
         <source>Asking to add the {command} command</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rückfrage zum Hinzufügen des Befehls {command}</target>
+        <target state="translated">Frage, ob der Befehl {command} hinzugefügt werden soll</target>
         <note>Add the passenger-ide Command's work while its question waits.</note>
       </trans-unit>
       <trans-unit id="AddCommandAsked">
         <source>Add the {command} command?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Befehl {command} hinzufügen?</target>
+        <target state="translated">Befehl {command} hinzufügen?</target>
         <note>The title of Add the passenger-ide Command's question.</note>
       </trans-unit>
       <trans-unit id="AddCommandSays">
         <source>Passenger links {link} to the {command} script it carries{replacing, select, true {, in place of the link there to another Passenger's} other {}}, so in a terminal {command} opens a folder, a solution or a file in Passenger, the Passenger running taking it where one is. {path} No administrator is asked; {remove} takes it away.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger legt {link} als Link auf das mitgelieferte Skript {command} an{replacing, select, true {, anstelle des dortigen Links auf eine andere Passenger-Instanz} other {}}, sodass {command} in einem Terminal einen Ordner, eine Projektmappe oder eine Datei in Passenger öffnet; eine laufende Passenger-Instanz übernimmt sie, falls vorhanden. {path} Es wird kein Administrator gefragt; {remove} entfernt den Link wieder.</target>
+        <target state="translated">Passenger legt {link} als Link auf das mitgelieferte Skript {command} an{replacing, select, true {, anstelle des dortigen Links auf eine andere Passenger-Instanz} other {}}, sodass {command} in einem Terminal einen Ordner, eine Projektmappe oder eine Datei in Passenger öffnet; eine laufende Passenger-Instanz übernimmt sie, falls vorhanden. {path} Es wird kein Administrator gefragt; {remove} entfernt den Link wieder.</target>
         <note>Add the passenger-ide Command's question: the link it makes, whether it replaces another Passenger's (replacing true), how its folder is on the shell's PATH ({path}), and where Remove the Command is ({remove}: Tools | Remove the passenger-ide Command on macOS).</note>
       </trans-unit>
       <trans-unit id="CommandPathThen">
         <source>It then {change}: a terminal open now finds the command once it reads that file again.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es {change}: Ein jetzt geöffnetes Terminal findet den Befehl, sobald es diese Datei erneut liest.</target>
+        <target state="translated">Es {change}: Ein jetzt geöffnetes Terminal findet den Befehl, sobald es diese Datei erneut liest.</target>
         <note>In Add the passenger-ide Command's question, how its folder comes on the shell's PATH: the change it makes (adds a line to the end of ~/.zprofile).</note>
       </trans-unit>
       <trans-unit id="CommandPathAlready">
         <source>{folder} is on your shell's PATH already.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} ist bereits im PATH deiner Shell.</target>
+        <target state="translated">{folder} ist bereits im PATH deiner Shell.</target>
         <note>In Add the passenger-ide Command's question: its folder is on the shell's PATH already.</note>
       </trans-unit>
       <trans-unit id="AddCommand">
         <source>Add Command</source>
-        <target state="translated" state-qualifier="leveraged-mt">Befehl hinzufügen</target>
+        <target state="translated">Befehl hinzufügen</target>
         <note>The answer of Add the passenger-ide Command's question that makes the link.</note>
       </trans-unit>
       <trans-unit id="CommandNotAdded">
         <source>The {command} command was not added</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Befehl {command} wurde nicht hinzugefügt</target>
+        <target state="translated">Der Befehl {command} wurde nicht hinzugefügt</target>
         <note>What Add the passenger-ide Command came to where the person said no.</note>
       </trans-unit>
       <trans-unit id="CommandNotAddedWhy">
         <source>The {command} command was not added: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Befehl {command} wurde nicht hinzugefügt: {why}</target>
+        <target state="translated">Der Befehl {command} wurde nicht hinzugefügt: {why}</target>
         <note>What Add the passenger-ide Command came to where the link could not be made: why, as the system words it.</note>
       </trans-unit>
       <trans-unit id="CommandAdded">
         <source>{link} leads to this Passenger</source>
-        <target state="translated" state-qualifier="leveraged-mt">{link} verweist auf diese Passenger-Instanz</target>
+        <target state="translated">{link} verweist auf diese Passenger-Instanz</target>
         <note>What Add the passenger-ide Command came to.</note>
       </trans-unit>
       <trans-unit id="CommandAddedOnPath">
         <source>{link} leads to this Passenger; {file} puts {folder} on the PATH of shells started from now on</source>
-        <target state="translated" state-qualifier="leveraged-mt">{link} verweist auf diese Passenger-Instanz; {file} nimmt {folder} in den PATH der ab jetzt gestarteten Shells auf</target>
+        <target state="translated">{link} verweist auf diese Passenger-Instanz; {file} nimmt {folder} in den PATH der ab jetzt gestarteten Shells auf</target>
         <note>What Add the passenger-ide Command came to where it also put its folder on the shell's PATH through a startup file.</note>
       </trans-unit>
       <trans-unit id="AskingToRemoveCommand">
         <source>Asking to remove the {command} command</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rückfrage zum Entfernen des Befehls {command}</target>
+        <target state="translated">Frage, ob der Befehl {command} entfernt werden soll</target>
         <note>Remove the passenger-ide Command's work while its question waits.</note>
       </trans-unit>
       <trans-unit id="RemoveCommandAsked">
         <source>Remove the {command} command?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Befehl {command} entfernen?</target>
+        <target state="translated">Befehl {command} entfernen?</target>
         <note>The title of Remove the passenger-ide Command's question.</note>
       </trans-unit>
       <trans-unit id="RemoveCommandSays">
         <source>Passenger removes {link}, which leads to {leads, select, this {this Passenger} other {another Passenger}}. {folder} stays on your shell's PATH, where other programs' commands may be.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger entfernt den Link {link}, der auf {leads, select, this {diese Passenger-Instanz} other {eine andere Passenger-Instanz}} verweist. {folder} bleibt im PATH deiner Shell, da dort Befehle anderer Programme liegen können.</target>
+        <target state="translated">Passenger entfernt den Link {link}, der auf {leads, select, this {diese Passenger-Instanz} other {eine andere Passenger-Instanz}} verweist. {folder} bleibt im PATH deiner Shell, da dort Befehle anderer Programme liegen können.</target>
         <note>Remove the passenger-ide Command's question: the link it removes, whether it leads to this Passenger (this) or another, and the folder it leaves on the PATH.</note>
       </trans-unit>
       <trans-unit id="RemoveCommand">
         <source>Remove Command</source>
-        <target state="translated" state-qualifier="leveraged-mt">Befehl entfernen</target>
+        <target state="translated">Befehl entfernen</target>
         <note>The answer of Remove the passenger-ide Command's question that removes the link.</note>
       </trans-unit>
       <trans-unit id="CommandLeft">
         <source>The {command} command was left as it was</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Befehl {command} wurde nicht geändert</target>
+        <target state="translated">Der Befehl {command} wurde nicht geändert</target>
         <note>What Remove the passenger-ide Command came to where the person said no.</note>
       </trans-unit>
       <trans-unit id="CommandNotRemoved">
         <source>The {command} command was not removed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Befehl {command} wurde nicht entfernt: {why}</target>
+        <target state="translated">Der Befehl {command} wurde nicht entfernt: {why}</target>
         <note>What Remove the passenger-ide Command came to where the link could not be removed: why, as the system words it.</note>
       </trans-unit>
       <trans-unit id="CommandRemoved">
         <source>{link} is removed</source>
-        <target state="translated" state-qualifier="leveraged-mt">{link} wurde entfernt</target>
+        <target state="translated">{link} wurde entfernt</target>
         <note>What Remove the passenger-ide Command came to.</note>
       </trans-unit>
     </body>

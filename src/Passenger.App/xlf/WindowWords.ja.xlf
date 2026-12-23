@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file}、エディター</target>
         <note>What a screen reader is told as Next Region enters the editors; {file} is the file shown.</note>
       </trans-unit>
+      <trans-unit id="TitleBarRegion">
+        <source>Title bar</source>
+        <target state="translated" state-qualifier="leveraged-mt">タイトル バー</target>
+        <note>What a screen reader is told as Next Region enters the title bar, where the toolbar stands in a row of its own under it.</note>
+      </trans-unit>
       <trans-unit id="ToolbarRegion">
         <source>Toolbar</source>
         <target state="translated" state-qualifier="leveraged-mt">ツール バー</target>
@@ -323,7 +328,17 @@ Click to {place}</source>
       <trans-unit id="OneTargetFramework">
         <source>{file} is compiled for one target framework only</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} は 1 つのターゲット フレームワーク用にのみコンパイルされます</target>
-        <note>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as.</note>
+        <note>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as; on a project's row in the Explorer, {file} is the project's file.</note>
+      </trans-unit>
+      <trans-unit id="OneFrameworkRuns">
+        <source>{file} has one target framework Passenger runs: the others are .NET Framework's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} には Passenger が実行するターゲット フレームワークが 1 つしかありません: ほかは .NET Framework のものです</target>
+        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, but all but one are .NET Framework's, which Passenger never runs, so there is no other to choose.</note>
+      </trans-unit>
+      <trans-unit id="NoFrameworkRuns">
+        <source>{file} has no target framework Passenger runs: they are all .NET Framework's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} には Passenger が実行するターゲット フレームワークがありません: すべて .NET Framework のものです</target>
+        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, all of them .NET Framework's, which Passenger never runs, so there is none to choose.</note>
       </trans-unit>
       <trans-unit id="Restore">
         <source>Restore</source>
@@ -728,6 +743,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">コピーして閉じる</target>
         <note>About's button that copies its facts for a bug report and closes it.</note>
       </trans-unit>
+      <trans-unit id="SearchField">
+        <source>Search</source>
+        <target state="translated" state-qualifier="leveraged-mt">検索</target>
+        <note>The title bar's search field's words, a click on it opening Search Everywhere, which its tip names with its keys. A verb, as in every other search field.</note>
+      </trans-unit>
       <trans-unit id="BuildConfigurationTip">
         <source>Build configuration: {configuration}</source>
         <target state="translated" state-qualifier="leveraged-mt">ビルド構成: {configuration}</target>
@@ -887,6 +907,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <source>Open Solutions</source>
         <target state="translated" state-qualifier="leveraged-mt">開いているソリューション</target>
         <note>The heading, in the dock's or taskbar's menu, of the solution windows open.</note>
+      </trans-unit>
+      <trans-unit id="ChooseColour">
+        <source>Choose Color…</source>
+        <target state="translated" state-qualifier="leveraged-mt">色を選択…</target>
+        <note>Show Fixes and Refactorings' row where the caret stands on a color a file writes: it opens the color picker for that color.</note>
       </trans-unit>
       <trans-unit id="BrushColourFixed">
         <source>A brush's own color cannot be changed here</source>
@@ -1407,6 +1432,26 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">{names} をごみ箱に移動しました</target>
         <note>The status bar once files and folders went to the Trash.</note>
       </trans-unit>
+      <trans-unit id="CarryingToTrash">
+        <source>Moving {name} to the Trash: copying it to another disk…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} をごみ箱に移動しています: 別のディスクにコピーしています…</target>
+        <note>The status bar while a delete, or its Redo, copies a folder to the Trash of another disk, where its own disk keeps none; Stop leaves it where it was.</note>
+      </trans-unit>
+      <trans-unit id="CarryingFromTrash">
+        <source>Putting {name} back from the Trash: copying it from another disk…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} をごみ箱から元に戻しています: 別のディスクからコピーしています…</target>
+        <note>The status bar while Undo of a delete copies a folder back from the Trash of another disk; Stop leaves it in the Trash.</note>
+      </trans-unit>
+      <trans-unit id="StoppedToTrash">
+        <source>Stopped moving {name} to the Trash: it stays where it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} のごみ箱への移動を停止しました: 元の場所に残っています</target>
+        <note>The status bar once Stop ended the copy of a folder to another disk's Trash (CarryingToTrash), the folder left whole.</note>
+      </trans-unit>
+      <trans-unit id="StoppedFromTrash">
+        <source>Stopped putting {name} back: it stays in the Trash</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} を元に戻すのを停止しました: ごみ箱に残っています</target>
+        <note>Why Undo of a delete did not bring a folder back: Stop ended its copy from another disk's Trash (CarryingFromTrash).</note>
+      </trans-unit>
       <trans-unit id="NotDeleted">
         <source>{names} could not be deleted: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{names} を削除できませんでした: {why}</target>
@@ -1576,6 +1621,16 @@ Make them writable?</source>
         <source>{name} cannot be renamed</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} の名前は変更できません</target>
         <note>Why Rename is greyed on an Explorer row nothing renames.</note>
+      </trans-unit>
+      <trans-unit id="ProjectItemsInMenu">
+        <source>Project Items</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロジェクト項目</target>
+        <note>The greyed last item of Add | New on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</note>
+      </trans-unit>
+      <trans-unit id="ProjectItemsFromRow">
+        <source>A class, a form or a window goes into a project: choose the project's row</source>
+        <target state="translated" state-qualifier="leveraged-mt">クラス、フォーム、ウィンドウはプロジェクトに追加します: プロジェクトの行を選択してください</target>
+        <note>Why Project Items is greyed on the solution's row: Add | New on a project's row (or a folder in it) offers what that project takes.</note>
       </trans-unit>
       <trans-unit id="NothingNewGoesIn">
         <source>Nothing new goes in {name}</source>
@@ -2456,6 +2511,16 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{path} はもう存在しません: 移動または削除されたか、ドライブが接続されていません</target>
         <note>The status bar and the Welcome screen as a recent folder, solution or project chosen is no longer there.</note>
       </trans-unit>
+      <trans-unit id="RecentMissing">
+        <source>{name} (missing)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (見つかりません)</target>
+        <note>A recent solution's line in a menu where its file or folder is no longer there: its name, with the folder that tells it from another of its name where there is one (RecentApart), marked as the Welcome screen's rows are (Missing).</note>
+      </trans-unit>
+      <trans-unit id="RecentApart">
+        <source>{name} – {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} – {where}</target>
+        <note>A recent solution in a list of them (the Welcome screen, a menu, the Windows taskbar's list, the macOS Dock's) where another has its name: its name, then the last names of the folder it is in, as many as tell the two apart (Shop – orders/src).</note>
+      </trans-unit>
       <trans-unit id="NotReopened">
         <source>{name} was not reopened: {path} no longer exists</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} は再度開かれませんでした: {path} はもう存在しません</target>
@@ -2681,6 +2746,31 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">ソリューション全体の解析: {count, plural, other {エラー # 件}}。クリックすると「問題」に一覧表示します。メニューからオフにできます</target>
         <note>The tip of the status bar's solution-wide analysis button once it found {count} errors.</note>
       </trans-unit>
+      <trans-unit id="ProblemsLookingAgain">
+        <source>Looking at the files on disk again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ディスク上のファイルを再確認しています</target>
+        <note>Refresh Problems' first stage, said in the status bar and its button's tip: the folder's files are looked at again for changes the IDE may not have heard.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsLoadingAgain">
+        <source>Loading {count, plural, one {# changed project} other {# changed projects}} again</source>
+        <target state="translated" state-qualifier="leveraged-mt">変更されたプロジェクト {count, plural, other {# 件}} を再度読み込んでいます</target>
+        <note>Refresh Problems' second stage: {count} projects whose packages or references changed are loaded again by the C# language server.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsAnalysingAnew">
+        <source>Analyzing the solution anew</source>
+        <target state="translated" state-qualifier="leveraged-mt">ソリューションを新たに解析しています</target>
+        <note>Refresh Problems' last stage: every file of the solution is analyzed again for its errors and warnings.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsRefreshed">
+        <source>Problems refreshed: {count, plural, =0 {no errors} one {# error} other {# errors}} in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">問題を更新しました: ソリューションに{count, plural, =0 {エラーはありません} other {エラー # 件}}</target>
+        <note>What Refresh Problems tells once done, {count} being the solution's errors it lists then.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsRefreshedUnanalysed">
+        <source>Problems refreshed</source>
+        <target state="translated" state-qualifier="leveraged-mt">問題を更新しました</target>
+        <note>What Refresh Problems tells once done with solution-wide analysis off, which lists no solution's errors to count.</note>
+      </trans-unit>
       <trans-unit id="OptionMatchCase">
         <source>Match case</source>
         <target state="translated" state-qualifier="leveraged-mt">大文字と小文字を区別</target>
@@ -2740,6 +2830,31 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <source>{name} is in no {folder} folder, and a player build leaves out only {folder} folders: the Unity editor's code it uses would break the build</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} はどの {folder} フォルダーにもありません。プレイヤー ビルドが除外するのは {folder} フォルダーだけなので、使用している Unity エディターのコードでビルドが失敗します</target>
         <note>The status bar once a Unity Editor or EditorWindow script was made where the person named a place outside an Editor folder; {folder} is Unity's folder name Editor, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeGone">
+        <source>The worktree {name} is gone: {path} no longer exists</source>
+        <target state="translated" state-qualifier="leveraged-mt">ワークツリー {name} はなくなりました: {path} はもう存在しません</target>
+        <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
+      </trans-unit>
+      <trans-unit id="KeptUnsaved">
+        <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{path} はもう存在しません。ここで開いたままの # 個のファイルに保存されていない変更があります: 変更を残すには別の場所に保存してください。}}</target>
+        <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
+      </trans-unit>
+      <trans-unit id="SaveElsewhere">
+        <source>Save Elsewhere…</source>
+        <target state="translated" state-qualifier="leveraged-mt">別の場所に保存…</target>
+        <note>A link of the banner over files whose folder was removed from disk: asks where to save the file in front, then writes it there. Also, less the "…", the title of the system's panel that asks and the name Undo gives the change.</note>
+      </trans-unit>
+      <trans-unit id="PartOfSolutionAbove">
+        <source>This folder is part of {solution}, in a folder above. Usage counts, Find Usages and builds here see only this folder.</source>
+        <target state="translated" state-qualifier="leveraged-mt">このフォルダーは上位フォルダーにある {solution} の一部です。ここでは使用回数、使用箇所の検索、ビルドはこのフォルダーだけを対象にします。</target>
+        <note>A banner over the window's middle where the folder open is part of a solution in a folder above it, which names its projects; {solution} is the solution's file name (Shop.slnx). Only what the folder holds is read, so counts and builds miss the solution's other projects.</note>
+      </trans-unit>
+      <trans-unit id="OpenSolutionAbove">
+        <source>Open Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">ソリューションを開く</target>
+        <note>A link of the banner naming the solution in a folder above the open folder: opens that solution in the window, the files open now kept in its tabs.</note>
       </trans-unit>
     </body>
   </file>

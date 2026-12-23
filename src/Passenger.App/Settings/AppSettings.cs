@@ -17,6 +17,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Passenger's own size for the code, where neither the person nor the theme gives one.</summary>
     public const double OwnCodeSize = 13;
 
+    /// <summary>Passenger's own size for rendered Markdown's words, where the person gives none.</summary>
+    public const double OwnMarkdownSize = 14;
+
     /// <summary>The names that soft-wrap at first.</summary>
     public const string DefaultSoftWrapFiles = "*.md; *.txt; *.rst; *.adoc";
 
@@ -58,10 +61,13 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// draws moves, resizes and maximizes as the window manager's own does on GNOME.</summary>
     public bool MergeMainMenuWithWindowTitle { get; init; } = true;
 
-    /// <summary>The main menu as a bar of its menus on the toolbar (File, Edit, View…) rather than behind its button,
-    /// where the system has no menu bar of its own; those the toolbar has no room for behind the button after
-    /// them.</summary>
-    public bool MainMenuBar { get; init; }
+    /// <summary>How the main menu stands on the toolbar, where the system has no menu bar of its own, as the person set it, or
+    /// null where they set none: the theme's, else behind its button (<see cref="MainMenuAs"/>).</summary>
+    public MainMenuLook? MainMenuLook { get; init; }
+
+    /// <summary>Where the toolbar's buttons stand as the person set it, or null where they set none: the theme's, else at the
+    /// title bar's ends (<see cref="ToolbarAt"/>).</summary>
+    public ToolbarPlace? Toolbar { get; init; }
 
     /// <summary>The window's typeface by its family's name, <see cref="WindowFontNames.SystemUi"/> for the system's own UI
     /// font, or null for the Inter Passenger carries.</summary>
@@ -95,12 +101,20 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>The code's size in points as the person set it, or null where they set none: the theme's, else
     /// <see cref="OwnCodeSize"/> (<see cref="CodeSize"/>).</summary>
     public double? EditorFontSize { get; init; }
+
+    /// <summary>The size in points of rendered Markdown's words (What's New, a Markdown file's preview) as the person set it,
+    /// by hand or with the wheel's zoom over them, or null where they set none: <see cref="OwnMarkdownSize"/>
+    /// (<see cref="MarkdownSize"/>).</summary>
+    public double? MarkdownFontSize { get; init; }
     public double EditorLineSpacing { get; init; } = 1.2;
 
     /// <summary>How broad the editor's caret is, and the terminal's line and underline cursors, in the window's units.</summary>
     public double CaretWidth { get; init; } = Passenger.Editor.Carets.DefaultWidth;
     public bool Ligatures { get; init; }
-    public bool ShowLineNumbers { get; init; } = true;
+
+    /// <summary>How the gutter numbers the lines: not at all (and no gutter), each by its own number, or each by how far it
+    /// stands from the caret's line.</summary>
+    public Editor.LineNumbering LineNumbers { get; init; } = Editor.LineNumbering.On;
 
     /// <summary>The navigation bar over each editor of a file with an outline, naming where its caret is.</summary>
     public bool ShowNavigationBar { get; init; } = true;
@@ -194,9 +208,24 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// it on and off for one file).</summary>
     public bool ShowWhitespaces { get; init; }
 
+    /// <summary>"Indentation guides": a line down each block, the caret's stronger, coloured by level at first, each in its
+    /// brackets' colour as rainbow braces are.</summary>
+    public Editor.GuideStyle IndentGuides { get; init; } = Editor.GuideStyle.Levels;
+
+    /// <summary>"Show line length guide": a line at the column a file's <c>max_line_length</c> names, else at
+    /// <see cref="RulerColumn"/>.</summary>
+    public bool ShowRuler { get; init; } = true;
+
+    /// <summary>"Line length": the column the line length guide stands at where a file names none, 0 for none.</summary>
+    public int RulerColumn { get; init; }
+
     /// <summary>"Change font size with Ctrl+Mouse Wheel" (Command on macOS): off at first, so the wheel only
     /// scrolls.</summary>
     public bool WheelZoom { get; init; }
+
+    /// <summary>The lines a notch of the mouse wheel scrolls as the person set them, or null for the system's
+    /// (<see cref="SystemWheel"/>).</summary>
+    public int? WheelLines { get; init; }
 
     /// <summary>"Middle click": what a middle click on the editor's text does with no modifier held, the keymap's gesture at
     /// first (Go to Declaration, a column's drag), or autoscroll.</summary>
@@ -718,12 +747,13 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(FilledFolderIcons)] = PersonsOwn.Everywhere, [nameof(Keymap)] = PersonsOwn.Everywhere, [nameof(Shortcuts)] = PersonsOwn.Everywhere,
         [nameof(VSCodeShortcuts)] = PersonsOwn.Everywhere, [nameof(IntelliJShortcuts)] = PersonsOwn.Everywhere, [nameof(EmacsShortcuts)] = PersonsOwn.Everywhere,
         [nameof(TraceProtocols)] = PersonsOwn.Everywhere, [nameof(LogEveryProgram)] = PersonsOwn.Everywhere, [nameof(ContainerEngine)] = PersonsOwn.Everywhere,
-        [nameof(MergeMainMenuWithWindowTitle)] = PersonsOwn.Layout, [nameof(MainMenuBar)] = PersonsOwn.Layout, [nameof(EditorTabs)] = PersonsOwn.Layout,
+        [nameof(MergeMainMenuWithWindowTitle)] = PersonsOwn.Layout, [nameof(MainMenuLook)] = PersonsOwn.Layout, [nameof(Toolbar)] = PersonsOwn.Layout, [nameof(EditorTabs)] = PersonsOwn.Layout,
         [nameof(ToolWindowLook)] = PersonsOwn.Layout, [nameof(ClosedToolWindows)] = PersonsOwn.Layout, [nameof(FindResults)] = PersonsOwn.Layout,
         [nameof(WideLayout)] = PersonsOwn.Layout, [nameof(XamlWorkspace)] = PersonsOwn.Layout, [nameof(OpenDiffsIn)] = PersonsOwn.Layout,
         [nameof(OpenBuildWindowOnBuild)] = PersonsOwn.Layout, [nameof(OpenBuildWindowOnImplicitBuild)] = PersonsOwn.Layout, [nameof(ShowBuildResults)] = PersonsOwn.Layout,
         [nameof(EditorFontSize)] = PersonsOwn.Sight, [nameof(EditorLineSpacing)] = PersonsOwn.Sight, [nameof(Ligatures)] = PersonsOwn.Sight,
-        [nameof(ShowLineNumbers)] = PersonsOwn.Sight, [nameof(ShowNavigationBar)] = PersonsOwn.Sight, [nameof(RainbowBraces)] = PersonsOwn.Sight,
+        [nameof(LineNumbers)] = PersonsOwn.Sight, [nameof(ShowNavigationBar)] = PersonsOwn.Sight, [nameof(RainbowBraces)] = PersonsOwn.Sight,
+        [nameof(IndentGuides)] = PersonsOwn.Sight, [nameof(ShowRuler)] = PersonsOwn.Sight, [nameof(RulerColumn)] = PersonsOwn.Sight, [nameof(MarkdownFontSize)] = PersonsOwn.Sight,
         [nameof(ShowWhitespaces)] = PersonsOwn.Sight, [nameof(SoftWrap)] = PersonsOwn.Sight, [nameof(SoftWrapFiles)] = PersonsOwn.Sight,
         [nameof(SoftWrapIndent)] = PersonsOwn.Sight, [nameof(FoldFileHeader)] = PersonsOwn.Sight, [nameof(FoldImports)] = PersonsOwn.Sight,
         [nameof(FoldDocComments)] = PersonsOwn.Sight, [nameof(FoldMethodBodies)] = PersonsOwn.Sight, [nameof(FoldPreprocessorRegions)] = PersonsOwn.Sight,
@@ -737,7 +767,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(VimMode)] = PersonsOwn.Hands, [nameof(VimKeysToKeymap)] = PersonsOwn.Hands, [nameof(ChordWaitSeconds)] = PersonsOwn.Hands,
         [nameof(CloseTags)] = PersonsOwn.Hands, [nameof(TabStepsOverClosers)] = PersonsOwn.Hands, [nameof(CompletionParentheses)] = PersonsOwn.Hands,
         [nameof(FormatOnType)] = PersonsOwn.Hands, [nameof(PostfixTemplates)] = PersonsOwn.Hands, [nameof(PostfixCompletion)] = PersonsOwn.Hands,
-        [nameof(PostfixInCompletion)] = PersonsOwn.Hands, [nameof(WheelZoom)] = PersonsOwn.Hands, [nameof(MiddleClick)] = PersonsOwn.Hands,
+        [nameof(PostfixInCompletion)] = PersonsOwn.Hands, [nameof(WheelZoom)] = PersonsOwn.Hands, [nameof(WheelLines)] = PersonsOwn.Hands, [nameof(MiddleClick)] = PersonsOwn.Hands,
         [nameof(OpenFormsInDesigner)] = PersonsOwn.Hands, [nameof(OpenFilesWithSingleClick)] = PersonsOwn.Hands, [nameof(OpenProjectFileOnDoubleClick)] = PersonsOwn.Hands,
         [nameof(TerminalCopyOnSelection)] = PersonsOwn.Hands, [nameof(SaveOnDeactivation)] = PersonsOwn.Hands, [nameof(SaveWhenIdle)] = PersonsOwn.Hands,
         [nameof(IdleSeconds)] = PersonsOwn.Hands, [nameof(ReopenProjectsOnStartup)] = PersonsOwn.Hands, [nameof(OpenProjectIn)] = PersonsOwn.Hands,
@@ -781,14 +811,54 @@ public sealed record AppSettings : IStateDocument<AppSettings>
             _ => Refusals.PersonsEverywhere,
         });
 
+    /// <summary>The settings of a Passenger nobody sees that answers an agent beside a person: the defaults, but reaching the
+    /// network only where <paramref name="persons"/> let theirs.</summary>
+    public static AppSettings Reaching(AppSettings persons) => new()
+    {
+        SymbolServers = persons.SymbolServers,
+        SymbolServerAddresses = persons.SymbolServerAddresses,
+        DownloadJsonSchemas = persons.DownloadJsonSchemas,
+        DownloadStylesheets = persons.DownloadStylesheets,
+        DockerHubTags = persons.DockerHubTags,
+        BuildKitChecks = persons.BuildKitChecks,
+        CheckForUpdates = persons.CheckForUpdates,
+    };
+
     /// <summary>The name <see cref="Browser"/> was kept under while it named the browser of debugging alone.</summary>
     private const string FormerBrowser = "debugBrowser";
 
+    /// <summary>The name <see cref="LineNumbers"/> was kept under while the numbers were only shown or not.</summary>
+    private const string FormerLineNumbers = "showLineNumbers";
+
+    /// <summary>The name <see cref="MainMenuLook"/> was kept under while no theme gave it, written off where nobody set it.</summary>
+    private const string FormerMainMenuBar = "mainMenuBar";
+
     /// <summary>A shortcut kept under an action's former id is kept under its id now, unless one is there already, as
     /// <see cref="Clamped"/> reads them: written so, the former id leaves the file, and an action's shortcuts reset stay so.
-    /// The browser debugging named is the browser, unless one is named there already.</summary>
+    /// The browser debugging named is the browser, line numbers kept shown or not are the numbering On or Off, and a main menu
+    /// kept as a menu bar is one still, unless one is kept there already.</summary>
     public static void Renamed(JsonObject settings)
     {
+        if (settings.ContainsKey(FormerMainMenuBar))
+        {
+            JsonNode? shown = settings[FormerMainMenuBar];
+            settings.Remove(FormerMainMenuBar);
+            string look = StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(MainMenuLook));
+            if (shown is JsonValue kept && kept.TryGetValue(out bool bar) && bar && settings[look] is null)
+            {
+                settings[look] = nameof(Passenger.App.MainMenuLook.MenuBar);
+            }
+        }
+        if (settings.ContainsKey(FormerLineNumbers))
+        {
+            JsonNode? shown = settings[FormerLineNumbers];
+            settings.Remove(FormerLineNumbers);
+            string numbers = StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(LineNumbers));
+            if (shown is JsonValue kept && kept.TryGetValue(out bool on) && settings[numbers] is null)
+            {
+                settings[numbers] = (on ? Editor.LineNumbering.On : Editor.LineNumbering.Off).ToString();
+            }
+        }
         if (settings.ContainsKey(FormerBrowser))
         {
             JsonNode? named = settings[FormerBrowser];
@@ -889,8 +959,17 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>The code's size in force: the person's, else the theme's, else Passenger's own.</summary>
     public double CodeSize() => EditorFontSize ?? Themes.Fonts.CodeSize ?? OwnCodeSize;
 
+    /// <summary>Rendered Markdown's words' size in force: the person's, else Passenger's own.</summary>
+    public double MarkdownSize() => MarkdownFontSize ?? OwnMarkdownSize;
+
     /// <summary>The consoles' text size in force: the person's, else the code's.</summary>
     public double ConsoleSize() => ConsoleFontSize ?? CodeSize();
+
+    /// <summary>How the main menu stands on the toolbar: the person's choice, else the theme's, else behind its button.</summary>
+    public MainMenuLook MainMenuAs() => MainMenuLook ?? Themes.Layout?.MainMenu ?? Passenger.App.MainMenuLook.Button;
+
+    /// <summary>Where the toolbar's buttons stand: the person's choice, else the theme's, else at the title bar's ends.</summary>
+    public ToolbarPlace ToolbarAt() => Toolbar ?? Themes.Layout?.Toolbar ?? ToolbarPlace.TitleBar;
 
     /// <summary>Where the editor's tabs stand: the person's place, else the theme's, else across the top.</summary>
     public EditorTabsPlace TabsPlace() => EditorTabs ?? Themes.Layout?.EditorTabs ?? EditorTabsPlace.Top;

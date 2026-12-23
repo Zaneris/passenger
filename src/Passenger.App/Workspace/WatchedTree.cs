@@ -109,6 +109,9 @@ public abstract class WatchedTree : IDisposable
     private bool lost;
     private bool overflowed;
 
+    /// <summary>Whether the top's own watch ended as the folder went, under <see cref="gate"/>.</summary>
+    private bool topWent;
+
     /// <summary>Whether the system said it overflowed since a batch was last looked at for what a burst lost: one said as a
     /// batch is handed over, after its look, is looked for by a batch of its own.</summary>
     private bool unlooked;
@@ -224,6 +227,62 @@ public abstract class WatchedTree : IDisposable
     }
 
     private bool IsDeaf => Volatile.Read(ref deaf) > 0;
+
+    /// <summary>What the system said while its word is held back (<see cref="HoldBack"/>), in its order, under
+    /// <see cref="gate"/>; null while it is not.</summary>
+    private List<(Action<WatchedTree, string, bool> Heard, string Path, bool Made)>? heldBack;
+
+    /// <summary>Has all the system says of changes kept back until let go of, and heard then in its order, as a busy machine
+    /// tells of them seconds late: for a test of what Passenger knows without it. One at a time.</summary>
+    public IDisposable HoldBack()
+    {
+        lock (gate)
+        {
+            heldBack ??= [];
+        }
+        return new WordHeld(this);
+    }
+
+    /// <summary>How much of the system's word is held back now, for a test that waits for some.</summary>
+    public int HeldBack
+    {
+        get
+        {
+            lock (gate)
+            {
+                return heldBack?.Count ?? 0;
+            }
+        }
+    }
+
+    /// <summary>A hold on the system's word, let go of once, all it said then heard.</summary>
+    private sealed class WordHeld(WatchedTree tree) : IDisposable
+    {
+        public void Dispose()
+        {
+            List<(Action<WatchedTree, string, bool> Heard, string Path, bool Made)>? said;
+            lock (tree.gate)
+            {
+                (said, tree.heldBack) = (tree.heldBack, null);
+            }
+            said?.ForEach(each => each.Heard(tree, each.Path, each.Made));
+        }
+    }
+
+    /// <summary>Whether the system's word of a path is held back, <paramref name="heard"/> then as it is let go of; nothing is
+    /// made for it otherwise, as a build's writes come by the thousand.</summary>
+    private bool Holds(string path, bool made, Action<WatchedTree, string, bool> heard)
+    {
+        if (Volatile.Read(ref heldBack) is null)
+        {
+            return false;
+        }
+        lock (gate)
+        {
+            heldBack?.Add((heard, path, made));
+            return heldBack is not null;
+        }
+    }
 
     /// <summary>The system's watch of <paramref name="at"/> failing with <paramref name="error"/>, as the system fails it
     /// (its watches used up, too many changes at once, its folder gone), heard however deaf: for a test.</summary>
@@ -383,6 +442,15 @@ public abstract class WatchedTree : IDisposable
     /// under the gate before the batch is gathered: the watcher hands it over as written, not come.</summary>
     protected virtual void TakeAsWritten(Notice made)
     {
+    }
+
+    /// <summary>Whether the top's own watch ended, the folder moved or deleted, since last asked; under the gate, as a batch is
+    /// gathered. A folder made again in its place by then is watched by nothing until <see cref="Returned"/>.</summary>
+    protected bool TakeTopWent()
+    {
+        bool went = topWent;
+        topWent = false;
+        return went;
     }
 
     /// <summary>The batch gathered, let go of under the gate so the next change gathers another, with whether changes were
@@ -764,7 +832,7 @@ public abstract class WatchedTree : IDisposable
     /// in as found.</summary>
     private void OnCreated(string path, bool made)
     {
-        if (IsDeaf || IsUnheard(path))
+        if (IsDeaf || IsUnheard(path) || Holds(path, made, static (tree, path, made) => tree.OnCreated(path, made)))
         {
             return;
         }
@@ -785,7 +853,7 @@ public abstract class WatchedTree : IDisposable
 
     private void OnDeleted(string path)
     {
-        if (IsDeaf || IsUnheard(path))
+        if (IsDeaf || IsUnheard(path) || Holds(path, false, static (tree, path, _) => tree.OnDeleted(path)))
         {
             return;
         }
@@ -798,7 +866,7 @@ public abstract class WatchedTree : IDisposable
 
     private void OnChanged(string path)
     {
-        if (!IsDeaf && !IsUnheard(path))
+        if (!IsDeaf && !IsUnheard(path) && !Holds(path, false, static (tree, path, _) => tree.OnChanged(path)))
         {
             Note(path, created: false);
         }
@@ -852,6 +920,13 @@ public abstract class WatchedTree : IDisposable
             }
             DeliverLater();
             return;
+        }
+        if (source.Path == Top && error is DirectoryNotFoundException)
+        {
+            lock (gate)
+            {
+                topWent = true;
+            }
         }
         // A watch that failed: what it would have heard is not known.
         Lose(overflow: false);
@@ -1472,6 +1547,18 @@ public abstract class WatchedTree : IDisposable
             handed[canonical] = (Written(path), DateTime.UtcNow);
         }
         Note(path, created, heard: false);
+    }
+
+    /// <summary>The folder watched, gone a while (moved, deleted, its drive away), is there again: watched and recorded anew,
+    /// its watches having gone with it, and all in it read again, as changes lost are.</summary>
+    public void Returned()
+    {
+        Follow(() =>
+        {
+            Unwatch(Top);
+            Start(Top, recursive: !eachFolder);
+        });
+        Lose(overflow: false);
     }
 
     /// <summary>Changes lost (too many at once) or a watch that failed: everything is read again and recorded anew, and

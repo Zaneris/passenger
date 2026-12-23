@@ -14,6 +14,7 @@ namespace Passenger.Tests;
 /// and reverted, what Problems and the Build window list beyond a build's answer, the person's settings read and changed as
 /// Settings changes them, and a Razor component's errors, names and usages. Attach Profiler on a program already running
 /// is <see cref="McpIdeProfilingTests"/>'.</summary>
+[Collection(Beside.Name)]
 [AboutMacOS]
 public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
 {
@@ -23,37 +24,47 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     public McpIdeTests(RestoredFolders folders)
         : base(folders) => restored = folders;
 
-    /// <summary>An agent's IDE tools as one flow, each step one test's check in an instance of its own: a label put
-    /// while another holds Local History, an action waiting for its file's grammar and for its work, thousands of
-    /// warnings answered errors first, settings and what .editorconfig sets over them, a named state's settings kept
-    /// its own and its folder's evaluations and builds taken up by the next start, find, revert, problems and the build, a
-    /// scope inside node_modules or bin, a picture of the window standing still, and a Razor component's errors.</summary>
+    /// <summary>An agent's state, settings, .editorconfig overrides, local history locking and project evaluation/build
+    /// caches run concurrently across independent sessions.</summary>
     [Fact]
-    public async Task An_agents_IDE_tools_answer_settings_problems_finds_history_and_pictures_as_the_window_holds_them()
+    public async Task An_agents_Passenger_keeps_its_settings_local_history_and_project_caches_as_the_state_holds_them()
     {
-        await Flow.StepApartAsync("a label put while another passenger holds local history is answered as waiting and listed once let go", () => new McpIdeTests(restored), t => t.A_label_put_while_another_passenger_holds_local_history_is_answered_as_waiting_and_listed_once_let_go());
-        await Flow.StepApartAsync("an action waits for the grammar reading the file it asks of", () => new McpIdeTests(restored), t => t.An_action_waits_for_the_grammar_reading_the_file_it_asks_of());
-        await Flow.StepApartAsync("problems of thousands of warnings answer within the limit errors first and a path or severity reaches the rest", () => new McpIdeTests(restored), t => t.Problems_of_thousands_of_warnings_answer_within_the_limit_errors_first_and_a_path_or_severity_reaches_the_rest());
-        await Flow.StepApartAsync("settings say what the folders editorconfig files set over each setting", () => new McpIdeTests(restored), t => t.Settings_say_what_the_folders_editorconfig_files_set_over_each_setting());
-        await Flow.StepApartAsync("an agents passenger opens on the settings kept in its named state and keeps its changes its own", () => new McpIdeTests(restored), t => t.An_agents_passenger_opens_on_the_settings_kept_in_its_named_state_and_keeps_its_changes_its_own());
-        await Flow.StepApartAsync("an agents passenger started again on its named state takes up the evaluations and builds its first start kept and makes a changed projects again", () => new McpIdeTests(restored), t => t.An_agents_passenger_started_again_on_its_named_state_takes_up_the_evaluations_and_builds_its_first_start_kept());
-        await Flow.StepApartAsync("an agents passenger started again after the solutions mapping moved a project evaluates and builds it again", () => new McpIdeTests(restored), t => t.An_agents_passenger_started_again_after_the_solutions_mapping_moved_a_project_evaluates_and_builds_it_again());
-        await Flow.StepApartAsync("an agents passenger with no state of its own takes up what the persons state keeps of the folder and writes nothing there", () => new McpIdeTests(restored), t => t.An_agents_passenger_with_no_state_of_its_own_takes_up_what_the_persons_state_keeps_of_the_folder_and_writes_nothing_there());
-        await Flow.StepApartAsync("an agent finds text in the windows scopes reverts a file through local history and reads problems and the build window", () => new McpIdeTests(restored), t => t.An_agent_finds_text_in_the_windows_scopes_reverts_a_file_through_local_history_and_reads_problems_and_the_build_window());
-        await Flow.StepApartAsync("an agents directory scope inside node modules or bin finds and replaces what its files hold", () => new McpIdeTests(restored), t => t.An_agents_directory_scope_inside_node_modules_or_bin_finds_and_replaces_what_its_files_hold());
-        await Flow.StepApartAsync("an agents ide action waits for its work and answers what it came to asking nobody", () => new McpIdeTests(restored), t => t.An_agents_ide_action_waits_for_its_work_and_answers_what_it_came_to_asking_nobody());
-        await Flow.StepApartAsync("an agents picture of passengers window at any scale shows the code and the active tabs name", () => new McpIdeTests(restored), t => t.An_agents_picture_of_passengers_window_at_any_scale_shows_the_code_and_the_active_tabs_name());
-        await Flow.StepApartAsync("an agent reads a razor components errors names and usages through roslyns razor", () => new McpIdeTests(restored), t => t.An_agent_reads_a_razor_components_errors_names_and_usages_through_roslyns_razor());
+        restored.Expect(3);
+        await Flow.ApartAllAsync(3, () => new McpIdeTests(restored),
+            ("an agents passenger started again on its named state takes up the evaluations and builds its first start kept and makes a changed projects again", t => t.An_agents_passenger_started_again_on_its_named_state_takes_up_the_evaluations_and_builds_its_first_start_kept()),
+            ("an agents passenger started again after the solutions mapping moved a project evaluates and builds it again", t => t.An_agents_passenger_started_again_after_the_solutions_mapping_moved_a_project_evaluates_and_builds_it_again()),
+            ("an agents passenger with no state of its own takes up what the persons state keeps of the folder and writes nothing there", t => t.An_agents_passenger_with_no_state_of_its_own_takes_up_what_the_persons_state_keeps_of_the_folder_and_writes_nothing_there()),
+            ("an agents passenger opens on the settings kept in its named state and keeps its changes its own", t => t.An_agents_passenger_opens_on_the_settings_kept_in_its_named_state_and_keeps_its_changes_its_own()),
+            ("a label put while another passenger holds local history is answered as waiting and listed once let go", t => t.A_label_put_while_another_passenger_holds_local_history_is_answered_as_waiting_and_listed_once_let_go()),
+            ("settings say what the folders editorconfig files set over each setting", t => t.Settings_say_what_the_folders_editorconfig_files_set_over_each_setting()));
+    }
+
+    /// <summary>An agent's find/replace, local history revert, Problems and build output, Razor diagnostics and usages,
+    /// grammar-waiting and Git IDE actions, and window screenshots run concurrently across independent sessions.</summary>
+    [Fact]
+    public async Task An_agent_finds_builds_checks_problems_actions_pictures_and_Razor_as_the_window_holds_them()
+    {
+        restored.Expect(2);
+        await Flow.ApartAllAsync(3, () => new McpIdeTests(restored),
+            ("an agent finds text in the windows scopes reverts a file through local history and reads problems and the build window", t => t.An_agent_finds_text_in_the_windows_scopes_reverts_a_file_through_local_history_and_reads_problems_and_the_build_window()),
+            ("an agent reads a razor components errors names and usages through roslyns razor", t => t.An_agent_reads_a_razor_components_errors_names_and_usages_through_roslyns_razor()),
+            ("problems of thousands of warnings answer within the limit errors first and a path or severity reaches the rest", t => t.Problems_of_thousands_of_warnings_answer_within_the_limit_errors_first_and_a_path_or_severity_reaches_the_rest()),
+            ("an agents ide action waits for its work and answers what it came to asking nobody", t => t.An_agents_ide_action_waits_for_its_work_and_answers_what_it_came_to_asking_nobody()),
+            ("an action waits for the grammar reading the file it asks of", t => t.An_action_waits_for_the_grammar_reading_the_file_it_asks_of()),
+            ("an agents picture of passengers window at any scale shows the code and the active tabs name", t => t.An_agents_picture_of_passengers_window_at_any_scale_shows_the_code_and_the_active_tabs_name()),
+            ("an agents directory scope inside node modules or bin finds and replaces what its files hold", t => t.An_agents_directory_scope_inside_node_modules_or_bin_finds_and_replaces_what_its_files_hold()));
     }
 
     /// <summary>A label put while another Passenger on the same state holds Local History past the call's wait is answered as
     /// waiting for it, never as put, and is listed once that Passenger lets go (#1791).</summary>
     private async Task A_label_put_while_another_passenger_holds_local_history_is_answered_as_waiting_and_listed_once_let_go()
     {
-        await TakeFolderAsync();
-        await using McpClient client = await Start(["--mcp", Folder]);
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-label-"));
+        DeleteAtEnd(folder);
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "hello\n");
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         await Call(client, McpTools.LocalHistoryLabel, new() { ["name"] = "first" });
-        string root = Path.Combine(Passenger.App.State.ProjectState.FolderOf(OwnState, PathNames.Canonical(Folder)), "localHistory");
+        string root = Path.Combine(Passenger.App.State.ProjectState.FolderOf(OwnState, folder), "localHistory");
         Assert.True(File.Exists(Path.Combine(root, "changes.log")), $"No Local History log at {root} after a label was put");
 
         string answer;
@@ -72,9 +83,10 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     /// waits for it, right after the file opens and again after the edit its first conversion made, where each refused the agent.</summary>
     private async Task An_action_waits_for_the_grammar_reading_the_file_it_asks_of()
     {
-        await TakeFolderAsync();
-        Write("long.py", string.Concat(Enumerable.Range(0, 6000).Select(i => $"def f{i}(a):\n    if a:\n        return [x for x in a]\n    return None\n\n\n")));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-grammar-"));
+        DeleteAtEnd(folder);
+        File.WriteAllText(Path.Combine(folder, "long.py"), string.Concat(Enumerable.Range(0, 6000).Select(i => $"def f{i}(a):\n    if a:\n        return [x for x in a]\n    return None\n\n\n")));
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         await Call(client, McpTools.Open, new() { ["path"] = "long.py" });
         foreach (string action in (string[])[AppActions.ConvertIndentationToTabs, AppActions.ConvertIndentationToSpaces])
         {
@@ -152,9 +164,10 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     /// nothing, set for scripts alone, and the final line break what Markdown files take.</summary>
     private async Task Settings_say_what_the_folders_editorconfig_files_set_over_each_setting()
     {
-        await TakeFolderAsync();
-        Write(".editorconfig", "root = true\n\n[*.gd]\nmax_line_length = 120\n\n[*.md]\ninsert_final_newline = false\n");
-        await using McpClient client = await Start(["--mcp", Folder]);
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-editorconfig-"));
+        DeleteAtEnd(folder);
+        File.WriteAllText(Path.Combine(folder, ".editorconfig"), "root = true\n\n[*.gd]\nmax_line_length = 120\n\n[*.md]\ninsert_final_newline = false\n");
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         JsonElement[] settings = [.. (await Call(client, McpTools.Settings)).GetProperty("settings").EnumerateArray()];
         JsonElement Named(string name) => settings.Single(s => s.GetProperty("name").GetString() == name);
         string[] said = Named("gdScriptFormat").TryGetProperty("editorConfig", out JsonElement lines) ? [.. lines.EnumerateArray().Select(l => l.GetString()!)] : [];
@@ -479,71 +492,6 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal("// needle in src\n", File.ReadAllText(Path.Combine(folder, "src", "a.js")));
     }
 
-    /// <summary>An agent on the person's window reads their settings and changes them as Settings does: asked first, a number
-    /// brought into its range, kept in settings.json and in force in the window at once; a name or choice Settings lacks, or
-    /// a display scale below its least, changes nothing, and Enable MCP Server and the program Godot runs on stay the person's.</summary>
-    [AvaloniaFact]
-    public void An_agent_reads_and_changes_the_persons_settings_as_settings_does_once_they_allow_it()
-    {
-        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = OwnState, StartsLanguageServer = false };
-        window.Show();
-        window.KeepSettings();
-        window.OpenFolder(Folder);
-        window.OpenFile(Path.Combine(Folder, "Program.cs"));
-        Ui.Settle();
-        window.ApplySettings(window.Settings with { McpServer = true });
-        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
-        try
-        {
-            JsonElement read = Await(Waiting.Apart(() => Call(client, McpTools.Settings)), "the agent reading the settings");
-            Assert.True(read.GetProperty("kept").GetBoolean(), "The person's window's settings were read as kept nowhere");
-            JsonElement font = Setting(read, "editorFontSize");
-            Assert.Equal((13.0, 6.0, 48.0), (font.GetProperty("value").GetDouble(), font.GetProperty("min").GetDouble(), font.GetProperty("max").GetDouble()));
-            Assert.Equal(["Always", "ForWarningsOrErrors", "ForErrors", "Never"],
-                Setting(read, "showBuildResults").GetProperty("choices").EnumerateArray().Select(c => c.GetString()!));
-
-            Task<JsonElement> changing = Waiting.Apart(() => Call(client, McpTools.SettingsSet, new()
-            {
-                ["changes"] = new Dictionary<string, object> { ["editorFontSize"] = 99, ["showBuildResults"] = "always" },
-            }));
-            Press(Question(window, "the question for the agent's settings change"), McpWords.AllowForSession.English);
-            JsonElement[] changed = [.. Await(changing, "the agent's settings change").EnumerateArray()];
-            JsonElement size = Assert.Single(changed, c => c.GetProperty("name").GetString() == "editorFontSize");
-            Assert.Equal((13.0, 48.0), (size.GetProperty("before").GetDouble(), size.GetProperty("after").GetDouble()));
-            Assert.Equal("brought into its range, 6 to 48", size.GetProperty("note").GetString());
-            Assert.Equal("Always", Assert.Single(changed, c => c.GetProperty("name").GetString() == "showBuildResults").GetProperty("after").GetString());
-            Assert.Equal(48, window.Settings.EditorFontSize);
-            Assert.Equal(48, window.EditorArea.CodeEditor.FontSize);
-            Assert.Equal(global::Passenger.App.Settings.BuildResultsMode.Always, window.Settings.ShowBuildResults);
-            WaitFor(() => Ui.Shared(Path.Combine(OwnState, "settings.json")).Contains("\"editorFontSize\": 48", StringComparison.Ordinal), "settings.json to keep the agent's change");
-
-            foreach ((Dictionary<string, object> changes, string said) in new (Dictionary<string, object>, string)[]
-            {
-                (new() { ["editorFontSise"] = 12, ["editorFontSize"] = 12 }, "Settings has no setting editorFontSise"),
-                (new() { ["showBuildResults"] = "Sometimes" }, "showBuildResults is one of Always, ForWarningsOrErrors, ForErrors, Never, not \"Sometimes\""),
-                (new() { ["editorFontSize"] = "large" }, "editorFontSize takes a number, not \"large\""),
-                (new() { ["displayScale"] = 0.5 }, $"Display scale 50% ({PlacePath.Of("Settings", "Appearance").English}) goes no lower than 75%: below it the smallest words lose their letters' shapes"),
-                (new() { ["mcpServer"] = false }, "Enable MCP server is the person's to change"),
-                (new() { ["agentFolders"] = new[] { Folder } }, "The folders agents join unasked are the person's to change"),
-                (new() { ["godotExecutable"] = "godot --verbose" }, "godotExecutable names a program Passenger runs, or code it loads: the person sets it in Settings"),
-            })
-            {
-                CallToolResult refused = Await(Waiting.Apart(() => Result(client, McpTools.SettingsSet, new() { ["changes"] = changes })), "the refused settings change");
-                Assert.True(refused.IsError == true && Text(refused).Contains(said, StringComparison.Ordinal), $"settings_set {JsonSerializer.Serialize(changes)} answered: {Text(refused)}");
-            }
-            Assert.Equal(48, window.Settings.EditorFontSize);
-            Assert.True(window.Settings.McpServer, "An agent turned the person's MCP server off");
-        }
-        finally
-        {
-            Gone(client);
-            window.Close();
-        }
-
-        static JsonElement Setting(JsonElement read, string name) =>
-            read.GetProperty("settings").EnumerateArray().Single(s => s.GetProperty("name").GetString() == name);
-    }
-
     /// <summary>ide_action waits for the work its action begins and answers what it came to: Fetch from a remote that is not
     /// there fails with git's words; Abort Rebase in an agent's own IDE, which has nobody to ask, aborts the rebase the
     /// agent's shell began a moment before; Continue Rebase right after the shell's interactive rebase stopped to edit goes
@@ -680,4 +628,78 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>A Find in Files answer's matches as path:line.</summary>
     private static string[] Places(JsonElement found) =>
         [.. found.GetProperty("matches").EnumerateArray().Select(m => $"{m.GetProperty("path").GetString()}:{m.GetProperty("line").GetInt32()}").Order(StringComparer.Ordinal)];
+}
+
+/// <summary>The attached-window settings test of <see cref="McpIdeTests"/>, kept in the window collection while
+/// <see cref="McpIdeTests"/> runs in <see cref="Beside"/>.</summary>
+[AboutMacOS("exercises attached --mcp-attach window settings reads and updates on macOS")]
+public sealed class McpIdeWindowTests : McpRig, IClassFixture<RestoredFolders>
+{
+    public McpIdeWindowTests(RestoredFolders folders)
+        : base(folders)
+    {
+    }
+
+    /// <summary>An agent on the person's window reads their settings and changes them as Settings does, once allowed.</summary>
+    [AvaloniaFact]
+    public void An_agent_reads_and_changes_the_persons_settings_as_settings_does_once_they_allow_it()
+    {
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = OwnState, StartsLanguageServer = false };
+        window.Show();
+        window.KeepSettings();
+        window.OpenFolder(Folder);
+        window.OpenFile(Path.Combine(Folder, "Program.cs"));
+        Ui.Settle();
+        window.ApplySettings(window.Settings with { McpServer = true });
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
+        try
+        {
+            JsonElement read = Await(Waiting.Apart(() => Call(client, McpTools.Settings)), "the agent reading the settings");
+            Assert.True(read.GetProperty("kept").GetBoolean(), "The person's window's settings were read as kept nowhere");
+            JsonElement font = Setting(read, "editorFontSize");
+            Assert.Equal((13.0, 6.0, 48.0), (font.GetProperty("value").GetDouble(), font.GetProperty("min").GetDouble(), font.GetProperty("max").GetDouble()));
+            Assert.Equal(["Always", "ForWarningsOrErrors", "ForErrors", "Never"],
+                Setting(read, "showBuildResults").GetProperty("choices").EnumerateArray().Select(c => c.GetString()!));
+
+            Task<JsonElement> changing = Waiting.Apart(() => Call(client, McpTools.SettingsSet, new()
+            {
+                ["changes"] = new Dictionary<string, object> { ["editorFontSize"] = 99, ["showBuildResults"] = "always" },
+            }));
+            Press(Question(window, "the question for the agent's settings change"), McpWords.AllowUntilClose.English);
+            JsonElement[] changed = [.. Await(changing, "the agent's settings change").EnumerateArray()];
+            JsonElement size = Assert.Single(changed, c => c.GetProperty("name").GetString() == "editorFontSize");
+            Assert.Equal((13.0, 48.0), (size.GetProperty("before").GetDouble(), size.GetProperty("after").GetDouble()));
+            Assert.Equal("brought into its range, 6 to 48", size.GetProperty("note").GetString());
+            Assert.Equal("Always", Assert.Single(changed, c => c.GetProperty("name").GetString() == "showBuildResults").GetProperty("after").GetString());
+            Assert.Equal(48, window.Settings.EditorFontSize);
+            Assert.Equal(48, window.EditorArea.CodeEditor.FontSize);
+            Assert.Equal(global::Passenger.App.Settings.BuildResultsMode.Always, window.Settings.ShowBuildResults);
+            WaitFor(() => Ui.Shared(Path.Combine(OwnState, "settings.json")).Contains("\"editorFontSize\": 48", StringComparison.Ordinal), "settings.json to keep the agent's change");
+
+            foreach ((Dictionary<string, object> changes, string said) in new (Dictionary<string, object>, string)[]
+            {
+                (new() { ["editorFontSise"] = 12, ["editorFontSize"] = 12 }, "Settings has no setting editorFontSise"),
+                (new() { ["showBuildResults"] = "Sometimes" }, "showBuildResults is one of Always, ForWarningsOrErrors, ForErrors, Never, not \"Sometimes\""),
+                (new() { ["editorFontSize"] = "large" }, "editorFontSize takes a number, not \"large\""),
+                (new() { ["displayScale"] = 0.5 }, $"Display scale 50% ({PlacePath.Of("Settings", "Appearance").English}) goes no lower than 75%: below it the smallest words lose their letters' shapes"),
+                (new() { ["mcpServer"] = false }, "Enable MCP server is the person's to change"),
+                (new() { ["agentFolders"] = new[] { Folder } }, "The folders agents join unasked are the person's to change"),
+                (new() { ["godotExecutable"] = "godot --verbose" }, "godotExecutable names a program Passenger runs, or code it loads: the person sets it in Settings"),
+            })
+            {
+                CallToolResult refused = Await(Waiting.Apart(() => Result(client, McpTools.SettingsSet, new() { ["changes"] = changes })), "the refused settings change");
+                Assert.True(refused.IsError == true && Text(refused).Contains(said, StringComparison.Ordinal), $"settings_set {JsonSerializer.Serialize(changes)} answered: {Text(refused)}");
+            }
+            Assert.Equal(48, window.Settings.EditorFontSize);
+            Assert.True(window.Settings.McpServer, "An agent turned the person's MCP server off");
+        }
+        finally
+        {
+            Gone(client);
+            window.Close();
+        }
+
+        static JsonElement Setting(JsonElement read, string name) =>
+            read.GetProperty("settings").EnumerateArray().Single(s => s.GetProperty("name").GetString() == name);
+    }
 }

@@ -87,6 +87,51 @@
         <target state="translated" state-qualifier="leveraged-mt">पंक्तियाँ {first, number, integer}–{last, number, integer} · और उपलब्ध हैं</target>
         <note>Over a table tab's rows: the page shown where the table has more rows after it, {first} and {last} its first and last rows' numbers.</note>
       </trans-unit>
+      <trans-unit id="PageTotal">
+        <source>of {pages, number, integer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">/ {pages, number, integer}</target>
+        <note>Follows the editable page number in the SQL table toolbar after a count, as in 2 of 5.</note>
+      </trans-unit>
+      <trans-unit id="CountRows">
+        <source>Count rows</source>
+        <target state="translated" state-qualifier="leveraged-mt">पंक्तियाँ गिनें</target>
+        <note>The short label on the table tab for Count Matching Rows.</note>
+      </trans-unit>
+      <trans-unit id="CountingRows">
+        <source>Counting matching rows in {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} में मेल खाने वाली पंक्तियाँ गिनी जा रही हैं</target>
+        <note>The stage while an SQL table tab asks for an exact count.</note>
+      </trans-unit>
+      <trans-unit id="PageSize">
+        <source>Rows per page</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रति पेज पंक्तियाँ</target>
+        <note>The name of the table tab's page size selector.</note>
+      </trans-unit>
+      <trans-unit id="PerPage">
+        <source>{size, number, integer} per page</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रति पेज {size, number, integer}</target>
+        <note>A choice of how many rows to read at a time.</note>
+      </trans-unit>
+      <trans-unit id="GoToPage">
+        <source>Go to page</source>
+        <target state="translated" state-qualifier="leveraged-mt">पेज पर जाएँ</target>
+        <note>The table tab's page number field. Enter goes to the requested page.</note>
+      </trans-unit>
+      <trans-unit id="ClearFilter">
+        <source>Clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">साफ़ करें</target>
+        <note>The filter popup's link that clears the table tab's filter, as Clear Table Data Filter does: the popup that More opens where the bar has let the filter's fields go.</note>
+      </trans-unit>
+      <trans-unit id="ApplyFilterAsked">
+        <source>Apply Table Data Filter…</source>
+        <target state="translated" state-qualifier="leveraged-mt">टेबल डेटा का फ़िल्टर लागू करें…</target>
+        <note>More's item for Apply Table Data Filter where the table tab's bar has let the filter's fields go: it opens them in a popup to fill in first.</note>
+      </trans-unit>
+      <trans-unit id="RowsPerPage">
+        <source>Rows per Page</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रति पेज पंक्तियाँ</target>
+        <note>More's submenu of the page sizes a table tab reads, in Title Case as a menu's items are.</note>
+      </trans-unit>
       <trans-unit id="TablePage">
         <source>{table} · rows {first, number, integer}–{last, number, integer}</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} · पंक्तियाँ {first, number, integer}–{last, number, integer}</target>
@@ -665,6 +710,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">Microsoft Entra ID में {account} के रूप में साइन इन हुआ</target>
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
+      <trans-unit id="DiagramTableTip">
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, {keys, plural, =0 {no foreign keys} one {# foreign key} other {# foreign keys}}; {referred, plural, =0 {no foreign key refers to it} one {# foreign key refers to it} other {# foreign keys refer to it}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# कॉलम} other {# कॉलम}}, {keys, plural, =0 {कोई फ़ॉरेन की नहीं} one {# फ़ॉरेन की} other {# फ़ॉरेन की}}; {referred, plural, =0 {कोई फ़ॉरेन की इसे संदर्भित नहीं करती} one {# फ़ॉरेन की इसे संदर्भित करती है} other {# फ़ॉरेन की इसे संदर्भित करती हैं}}</target>
+        <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
+      </trans-unit>
       <trans-unit id="CopiedDiagram">
         <source>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# टेबल} other {# टेबल}} का डायग्राम Mermaid entity-relationship डायग्राम के रूप में कॉपी किया गया</target>
@@ -1078,6 +1128,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">ट्रिगर</target>
         <note>A group of DB Deck's tree: a table's triggers.</note>
       </trans-unit>
+      <trans-unit id="PartitionsGroup">
+        <source>Partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">पार्टिशन</target>
+        <note>A group of DB Deck's tree: a partitioned table's partitions, each a table of its own holding the rows whose key falls within its bound.</note>
+      </trans-unit>
       <trans-unit id="TablesGroup">
         <source>Tables</source>
         <target state="translated" state-qualifier="leveraged-mt">टेबल</target>
@@ -1132,6 +1187,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>No triggers</source>
         <target state="translated" state-qualifier="leveraged-mt">कोई ट्रिगर नहीं</target>
         <note>A note of DB Deck's tree where a group holds none: triggers.</note>
+      </trans-unit>
+      <trans-unit id="NoPartitions">
+        <source>No partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई पार्टिशन नहीं</target>
+        <note>A note of DB Deck's tree where a group holds none: a partitioned table's partitions.</note>
       </trans-unit>
       <trans-unit id="NoTables">
         <source>No tables</source>
@@ -1514,13 +1574,13 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's label: the Entra ID tenant.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNote">
-        <source>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</source>
-        <target state="translated" state-qualifier="leveraged-mt">हर कनेक्शन के लिए प्रोफ़ाइल के क्रेडेंशियल से एक IAM टोकन बनाया जाता है, और हर एक के लिए सीक्रेट का यूज़र और पासवर्ड पढ़ा जाता है; Passenger दोनों में से कुछ नहीं रखता। जो प्रोफ़ाइल IAM Identity Center से साइन इन करती है, उसमें कनेक्शन के मेनू के “साइन इन करें…” से साइन इन होता है।</target>
+        <source>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</source>
+        <target state="translated" state-qualifier="leveraged-mt">हर कनेक्शन को नया टोकन मिलता है या सीक्रेट फिर से पढ़ा जाता है; Passenger दोनों में से कुछ नहीं रखता। IAM Identity Center में साइन इन करने के लिए कनेक्शन के मेनू में “साइन इन करें…” इस्तेमाल करें।</target>
         <note>The connection dialog's note under the AWS sign-in.</note>
       </trans-unit>
       <trans-unit id="EntraSignInNote">
-        <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">हर कनेक्शन के लिए Microsoft Entra ID से खाते का एक टोकन माँगा जाता है, इसका यूज़र खाते का नाम होता है जहाँ ऊपर कोई न दिया हो। “साइन इन करें” आपके ब्राउज़र में Entra के पेज पर खाते को साइन इन करता है; इसका साइन-इन सिस्टम के क्रेडेंशियल स्टोर में रखा जाता है, कभी किसी फ़ाइल में नहीं। सूचीबद्ध सर्वर वे हैं जो आपकी सब्सक्रिप्शन में हैं।</target>
+        <source>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</source>
+        <target state="translated" state-qualifier="leveraged-mt">हर कनेक्शन Microsoft Entra ID से नया टोकन माँगता है। “साइन इन करें” आपके ब्राउज़र में Entra का पेज खोलता है और साइन-इन को सिस्टम के क्रेडेंशियल स्टोर में रखता है।</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">
@@ -1714,8 +1774,8 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's Azure server choice: the host given above.</note>
       </trans-unit>
       <trans-unit id="EnvironmentProfile">
-        <source>The environment's, else the default</source>
-        <target state="translated" state-qualifier="leveraged-mt">एनवायरनमेंट का, वरना डिफ़ॉल्ट</target>
+        <source>Environment, else default</source>
+        <target state="translated" state-qualifier="leveraged-mt">एनवायरनमेंट, वरना डिफ़ॉल्ट</target>
         <note>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</note>
       </trans-unit>
       <trans-unit id="NamedAt">
@@ -1819,9 +1879,9 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The question whether a connection's cloud sign-in goes to a server that is none of the cloud's own: {asked} is the question's first sentence (Orders now points to a different server.), {cloud} is Azure or AWS.</note>
       </trans-unit>
       <trans-unit id="SignsInTo">
-        <source>{server} · {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{server} · {where}</target>
-        <note>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</note>
+        <source>{where} · {server}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} · {server}</target>
+        <note>After a connection's name in DB Deck's tree: where it was found, then the server its cloud sign-in is sent to, last, so a row too narrow for it keeps the host's end.</note>
       </trans-unit>
       <trans-unit id="SignInServerTitle">
         <source>Send Your Sign-In to a Different Server?</source>
@@ -1912,6 +1972,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>Into table</source>
         <target state="translated" state-qualifier="leveraged-mt">किस टेबल में</target>
         <note>The export dialog's label: the table SQL inserts write into.</note>
+      </trans-unit>
+      <trans-unit id="ExportReplaces">
+        <source>Replaces the {file} there now</source>
+        <target state="translated" state-qualifier="leveraged-mt">वहाँ पहले से मौजूद फ़ाइल {file} को बदल देता है</target>
+        <note>Export Data's note under its file field while the file it names is there: the export writes over it. {file} is the file's name.</note>
       </trans-unit>
       <trans-unit id="ExportButton">
         <source>Export</source>

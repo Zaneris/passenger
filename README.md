@@ -10,12 +10,19 @@ in English and ten more languages ([your language](#in-your-language)).
 <p align="center">
   <a href="https://passenger-ide.net">Website</a> •
   <a href="https://passenger-ide.net/#download">Download</a> •
-  <a href="docs/release-notes/0.5.7.md">What's new in 0.5.7</a> •
+  <a href="docs/release-notes/0.5.9.md">What's new in 0.5.9</a> •
   <a href="#what-it-does">What it does</a> •
   <a href="#installing">Installing</a> •
   <a href="#your-coding-agent-using-the-ide-as-you-do">Your coding agent</a> •
   <a href="#building">Building</a> •
   <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+<p align="center">
+  <a href="https://www.star-history.com/zaneris/passenger">
+    <picture><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=Zaneris/passenger&type=rank"><img alt="Star History: GitHub top repository, global rank" src="https://api.star-history.com/badge?repo=Zaneris/passenger&type=rank&theme=dark"></picture>
+    <picture><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=Zaneris/passenger&type=trending"><img alt="Star History: GitHub trending repository of the day" src="https://api.star-history.com/badge?repo=Zaneris/passenger&type=trending&theme=dark"></picture>
+  </a>
 </p>
 
 <picture>
@@ -62,17 +69,17 @@ them. The pictures here are of sample projects committed to this repository, in 
 
 ### .NET 11 and C# 15
 
-Passenger is built on .NET 11 and runs on its own copy of it, carried inside it; your projects can target .NET 8 or
-later. C# 15 reads as C# 15: a union is colored where you declare it and shows in the debugger as the value it holds,
-a collection expression's `with(…)` arguments build with no preview error, and project files complete `net11.0` and
-`LangVersion` 15. Code compiled with .NET 11's runtime async steps as you wrote it: Step Over an `await` stops on the
-method's next line once it goes on, whichever thread it goes on, and Step Out stops in the caller that awaited it,
-showing the value the method returned. Live metrics, the Requests window and an agent's telemetry read a .NET 11
-program from its start, where an older one is first left a few seconds, and a memory snapshot reads its heap. Under Hot
-Reload a debugged web app's open pages follow your edits through the .NET 11 SDK's browser refresh, the Migrations
-window runs EF Core 11's `dotnet ef` with the defaults `.config/dotnet-ef.json` names, and a project built for .NET 10
-and .NET 11 runs its tests under each. Open a .NET 11 project without its SDK and Passenger names the one it needs, then
-takes it up as soon as you install it.
+Passenger is built on .NET 11 and runs on its own copy of it, carried inside it; your projects can target
+.NET 8 or later. C# 15 reads as C# 15: a union is colored where you declare it and shows in the debugger as the value it
+holds, a collection expression's `with(…)` arguments build with no preview error, and project files complete `net11.0`
+and `LangVersion` 15. Code compiled with .NET 11's runtime async steps as you wrote it: Step Over an `await` stops on
+the method's next line once it goes on, whichever thread it goes on, and Step Out stops in the caller that awaited it,
+showing the value the method returned. Live metrics, the Requests window and an agent's telemetry read a .NET 11 program
+from its start, where an older one is first left a few seconds, and a memory snapshot reads its heap. Under Hot Reload a
+debugged web app's open pages follow your edits through the .NET 11 SDK's browser refresh, the Migrations window runs EF
+Core 11's `dotnet ef` with the defaults `.config/dotnet-ef.json` names, and a project built for .NET 10 and .NET 11 runs
+its tests under each. Open a .NET 11 project without its SDK and Passenger names the one it needs, then takes it up as
+soon as you install it.
 
 ### Debugging
 
@@ -155,8 +162,8 @@ On Windows, a Windows Forms form's design shows beside its code, drawn by Window
 controls in from the Toolbox, place, anchor and dock them, edit their properties and events, and every change is written
 to the `.Designer.cs` as Windows Forms' own designer writes it, one step of Undo. WinUI's XAML completes and is checked
 as you type, `{x:Bind}` against the page's code, and its packaged and unpackaged apps run and debug with Hot Reload.
-A .NET MAUI page previews as a phone, tablet or desktop on every system, and XAML Hot Reload reaches it running on an
-Android device or emulator, an iOS simulator or the Mac. The website's
+A .NET MAUI page previews as a phone, tablet or desktop on every system, drawn again as you edit a view it includes, and
+XAML Hot Reload reaches it running on an Android device or emulator, an iOS simulator or the Mac. The website's
 [designers page](https://passenger-ide.net/designers) has the rest.
 
 ### Containers and Aspire
@@ -254,8 +261,9 @@ and surround templates, inlay hints, and splits and tabs in windows of their own
 file's size. C# comes from Roslyn: diagnostics, completion, quick fixes a light bulb points to, refactorings (Change
 Signature, Extract Interface, Move, Pull Members Up, Safe Delete and more), Go to Declaration, Implementation and Base
 Symbols, Find Usages, call and type hierarchies and decompiled library sources, and Problems lists the whole solution's
-without a build. A file-based program (`dotnet run app.cs`) opens as a project of its own, and a solution filter
-(`.slnf`) loads only the projects it names.
+without a build. Click the swatch before a color in C#, XAML or CSS to pick another. A file-based program
+(`dotnet run app.cs`) opens as a project of its own, and a solution filter (`.slnf`) loads only the projects it names.
+Vim mode is a setting away.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/editor-light.webp">
@@ -266,12 +274,12 @@ Razor and Blazor files get C# and HTML help together, and a class attribute comp
 uses. Project files complete their properties, items and package versions, with each property's evaluated value, and
 Reformat Code lays them out, `NuGet.config` and any other XML too, by your `.editorconfig`.
 JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML go through their language servers on Node.js or Bun,
-the project's own ESLint, Prettier, Oxlint, Oxfmt and Biome checking, fixing and formatting as it asks. Twelve looks of
-its own, each dark and light, and every file with an icon in each look's colors.
+the project's own ESLint, Prettier, Oxlint, Oxfmt and Biome checking, fixing and formatting as it asks. Passenger has
+thirteen themes of its own, all but three both dark and light, and every file has an icon in each theme's colors.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/themes-light.webp">
-  <img src="site/images/themes-dark.webp" alt="Passenger's window changing look every two seconds through all twelve, each named in its title bar and Solution view: Passenger, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor">
+  <img src="site/images/themes-dark.webp" alt="Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only">
 </picture>
 
 ### In your language
@@ -279,8 +287,8 @@ its own, each dark and light, and every file with an icon in each look's colors.
 Passenger speaks German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi
 and Punjabi as well as English, following your system's language or the one Settings | General | Language names,
 switched at once with no restart. Numbers, dates, sorting and search follow the language too, and .NET's common failures
-read in it. Every translation is machine-made and marked so, and [docs/translating](docs/translating/README.md) says how
-a native speaker can improve one.
+read in it. The translations were made by machine and stay marked so until someone who speaks the language reads them, as
+is happening for German now; [docs/translating](docs/translating/README.md) says how to improve one.
 
 ### And the rest
 
@@ -294,9 +302,9 @@ a native speaker can improve one.
   configurations from your launch profiles, consoles whose stack frames link to their lines, and Publish to a folder, a
   container image or an Aspire AppHost's own publishers and deploy steps.
 - **Unit tests:** xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform, and a Godot game's
-  GdUnit4, GUT and GoDotTest tests, found from the code before any build, any test debugged, and each test's last
-  results kept across restarts; Run with Coverage marks the lines a run reached, and continuous testing reruns the tests
-  your edit reaches as you save.
+  GdUnit4, GUT and GoDotTest tests, found from the code before any build, bUnit's in `.razor` files too, any test
+  debugged, and each test's last results kept across restarts; Run with Coverage marks the lines a run reached, and
+  continuous testing reruns the tests your edit reaches as you save.
 - **NuGet:** your `nuget.config`'s feeds, packages installed, updated and removed, central package management, and
   vulnerable versions marked with the lowest that fixes them.
 - **Local History, a terminal, tables and previews:** every version of your files Passenger has seen; a terminal
@@ -367,21 +375,29 @@ run. It starts, debugs and stops a compose service or an Aspire resource and rea
 web app's routes and live requests, runs the EF Core migrations, commits, resolves conflicts and adds packages. When the
 program is an Avalonia app, a Godot game, or a WPF app on Windows, it sees and drives it as a person testing it would,
 without taking your focus or your pointer, and through Passenger's addon it changes scenes in your Godot editor, each
-change one step of Godot's Undo.
+change one step of Godot's Undo. As it connects, Passenger tells it which tool does what, so you have nothing to explain.
 
 There are two ways in, each a flag on Passenger's own executable:
 
-- **`--mcp-attach`** joins the window you have open over the folder the agent works in (`--mcp-attach PID` chooses one
-  of Passenger's windows), so its breakpoints and stops show in your editor and its runs in your Run window; its first
-  call opens the folder in Passenger, starting it if need be, and it never joins a window on another folder. The window
-  asks you before it lets an agent in (Allow, Don't allow, or Always for this folder), unless you have turned on
-  Settings | Agents | Enable MCP Server, and asks again before each call of a tool that changes anything: Allow Once
-  for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to
-  make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it
-  disconnects; Deny keeps each tool asking. A question not answered within two minutes comes back to the agent as nobody
-  having answered.
+- **`--mcp-attach`** joins the window you have open over the folder the agent works in, or on a folder inside it
+  (`--mcp-attach PID` chooses one of Passenger's windows), so its breakpoints and stops show in your editor and its runs
+  in your Run window; it never brings the window forward. Its first call opens the folder in Passenger, starting it if
+  need be, and it never joins a window on an unrelated folder.
+
+  The window asks you before it lets an agent in (Allow, Don't allow, or Always for this folder), unless you have turned
+  on Settings | Agents | Enable MCP Server. It asks again before each call of a tool that changes anything, in your
+  language: Allow Once for that call, Allow until Close for that tool until you close the window or open another folder
+  in it, or Allow Always for that tool in this folder, which Settings | Agents takes back. An agent about to make several
+  changes can ask once for every tool: Allow Once then lasts until it disconnects, and Deny keeps each tool asking. A
+  question not answered within two minutes comes back to the agent as nobody having answered.
 - **`--mcp FOLDER`** starts a Passenger of the agent's own with no window, over a folder or solution, for work it does
   alone. It asks nothing, so it suits an agent you leave to work while you are away.
+
+Helpers of one agent that share its connection can each work in a Git worktree of its own: a question that names a file
+or folder in another worktree of the repository is answered about that worktree's code, by a Passenger with no window
+that ends once nobody asks it for a while, or by your own window if you have one there. Beside you, it reads only: a
+change there needs a window of yours on that worktree to ask you in. A build or a test run is always of the folder that
+is open, and says so.
 
 Passenger finds the AI agents installed on your computer and offers once to connect them in one click, for this project
 or everywhere; Settings | Agents lists each with Connect and Disconnect, and shows exactly what it changes first. To set
@@ -471,8 +487,8 @@ written once as Svelte components, each language's words from `tools/site-words`
 
 ## Contributing
 
-[`CONTRIBUTING.md`](CONTRIBUTING.md) says how to report a bug, propose a change and open a pull request, and what
-working on Passenger needs.
+Reporting a problem helps most. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how, which issues welcome a pull request
+(`help wanted`), and what working on Passenger needs.
 
 ## License
 

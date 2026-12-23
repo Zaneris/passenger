@@ -102,6 +102,9 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
     /// <summary>The kind chosen, or null when there are none to choose from.</summary>
     public string? Kind => kinds is { SelectedIndex: >= 0 and var at } ? kindNames[at] : null;
 
+    /// <summary>What can be made, by name, in the order listed; none where the name is asked alone.</summary>
+    public IReadOnlyList<string> Kinds => kindNames;
+
     /// <summary>The option's check box, or null when there is none.</summary>
     public CheckBox? Option => option;
 

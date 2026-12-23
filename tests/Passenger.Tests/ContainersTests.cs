@@ -101,9 +101,27 @@ internal static class Docker
     }
 
     /// <summary>What runs of this machine that ended without their own end (killed, crashed) left: everything with a run's
-    /// label whose process is gone, and what such a run had its IDE make, labelled with that run's state and process.</summary>
+    /// label whose process is gone, and what such a run had its IDE make, labelled with that run's state and process.
+    /// Swept once per test run where the run names a <see cref="TestRun.SharedCache"/>.</summary>
     private static async Task RemoveDeadRunsAsync()
     {
+        if (TestRun.SharedCache is { } runCache)
+        {
+            string sentinel = Path.Combine(runCache, "dead-runs-swept.done");
+            if (File.Exists(sentinel))
+            {
+                return;
+            }
+            try
+            {
+                Directory.CreateDirectory(runCache);
+                using FileStream claimed = new(sentinel, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            }
+            catch (IOException)
+            {
+                return;
+            }
+        }
         string machine = $"{ContainerLabels.MachineValue}.";
         TimeSpan limit = TimeSpan.FromSeconds(60).Scaled();
         try
@@ -302,6 +320,14 @@ internal static class Docker
     {
         (string named, string[] words) = Busybox(name, command, labels, ["-v", volume]);
         Run(words);
+        return named;
+    }
+
+    /// <inheritdoc cref="ContainerHolding"/>
+    public static async Task<string> ContainerHoldingAsync(string name, string command, string volume, params string[] labels)
+    {
+        (string named, string[] words) = Busybox(name, command, labels, ["-v", volume]);
+        await RunAsync(words);
         return named;
     }
 
@@ -506,10 +532,30 @@ public sealed class ContainersTests
     [AvaloniaFact]
     public void The_Containers_window_follows_its_engine_and_ends_what_it_reads_once_hidden_or_done()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
         Flow.StepApart<ContainersTests>("prune asks its question before the window is quiet however late the engine answers", t => t.Prune_asks_its_question_before_the_window_is_quiet_however_late_the_engine_answers());
         Flow.StepApart<ContainersTests>("stats come though the cli says much on its errors and say why the stream ended", t => t.Stats_come_though_the_cli_says_much_on_its_errors_and_say_why_the_stream_ended());
-        Flow.StepApart<ContainersTests>("hiding the Containers window ends a services metrics and a lookup under way starts none", t => t.Hiding_the_Containers_window_ends_a_services_metrics_and_a_lookup_under_way_starts_none());
-        Flow.StepApart<ContainersTests>("a services metrics say why its program is not reached and look again until found or its run ends", t => t.A_services_metrics_say_why_its_program_is_not_reached_and_look_again_until_found_or_its_run_ends());
+        Flow.StepApart<ContainersTests>("the stats table's number columns only widen while a stream lasts and a new stream starts from the titles", t => t.The_stats_tables_number_columns_only_widen_while_a_stream_lasts_and_a_new_stream_starts_from_the_titles());
+        string metricsEngine = TestFolders.Create("ctr-metrics-");
+        (string metricsCli, _) = StandInEngine(metricsEngine, up: true);
+        MainWindow metricsWindow = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: metricsCli) };
+        metricsWindow.Show();
+        metricsWindow.OpenFolder(TestFolders.Create("ctr-metrics-hidden-window-"));
+        Ui.Settle();
+        try
+        {
+            Flow.Step("hiding the Containers window ends a services metrics and a lookup under way starts none",
+                () => Hiding_the_Containers_window_ends_a_services_metrics_and_a_lookup_under_way_starts_none(metricsWindow));
+            metricsWindow.ContainersWindow.DotnetOf = null;
+            metricsWindow.ContainersWindow.ShowTab(RunWindows.LogTab);
+            Ui.SwitchFolder(metricsWindow, TestFolders.Create("ctr-metrics-unreached-window-"), "the next metrics folder to open");
+            Flow.Step("a services metrics say why its program is not reached and look again until found or its run ends",
+                () => A_services_metrics_say_why_its_program_is_not_reached_and_look_again_until_found_or_its_run_ends(metricsWindow));
+        }
+        finally
+        {
+            metricsWindow.Close();
+        }
         Flow.StepApart<ContainersTests>("the window follows an engine that starts stops and starts again and lists compose projects by their labels with no compose", t => t.The_window_follows_an_engine_that_starts_stops_and_starts_again_and_lists_compose_projects_by_their_labels_with_no_compose());
         Flow.StepApart<ContainersTests>("refresh takes the docker there is now past a dead link and once another is installed", t => t.Refresh_takes_the_docker_there_is_now_past_a_dead_link_and_once_another_is_installed());
         Flow.StepApart<ContainersTests>("a container restarting or exited with an error shows failed one stopped shows stopped and each says its state in the persons language", t => t.A_container_restarting_or_exited_with_an_error_shows_failed_one_stopped_shows_stopped_and_each_says_its_state_in_the_persons_language());
@@ -517,17 +563,40 @@ public sealed class ContainersTests
     }
 
     /// <summary>Compose runs over a stand-in engine as one flow, every step off Windows alone (the stand-in is a shell
-    /// script), each in an instance of its own: a remote engine's port and browser opening on its own machine, a
-    /// Compose project's own name kept from reading its files to its take-down, its browser opening once its service
+    /// script), sharing one window across compatible runs: a remote engine's port and browser opening on its own machine,
+    /// a Compose project's own name kept from reading its files to its take-down, its browser opening once its service
     /// answers HTTP, Detach and Leave Running letting a run go with the person's say, a quit over a run let go of
     /// asking, and a Passenger nobody sees asking nothing and stopping them.</summary>
     [AvaloniaFact]
     public void A_compose_run_let_go_of_or_on_another_machine_is_followed_asked_about_and_stopped_as_the_person_chooses()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
         Flow.StepApart<ContainersTests>("a remote engines port opens on its own machine", t => t.A_remote_engines_port_opens_on_its_own_machine());
-        Flow.StepApart<ContainersTests>("a compose run on an engine of another machine opens the browser on that machine", t => t.A_compose_run_on_an_engine_of_another_machine_opens_the_browser_on_that_machine());
-        Flow.StepApart<ContainersTests>("a Docker Compose projects own project name is its runs from reading its files to its take down", t => t.A_Docker_Compose_projects_own_project_name_is_its_runs_from_reading_its_files_to_its_take_down());
-        Flow.StepApart<ContainersTests>("a runs Compose part comes up before the part after it starts in the Run windows console and Stop takes it down", t => t.A_runs_Compose_part_comes_up_before_the_part_after_it_starts_in_the_Run_windows_console_and_Stop_takes_it_down());
+        using (StandInHttp web = new(exchange => exchange.ReplyAsync(200, "text/plain", "web")))
+        {
+            string engineFolder = TestFolders.Create("ctr-compose-shared-");
+            string cli = StandInComposeEngine(engineFolder, "tcp://127.0.0.1:2376", web.Port);
+            string calls = Path.Combine(engineFolder, "calls");
+            MainWindow composeWindow = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli) };
+            composeWindow.Show();
+            try
+            {
+                Flow.Step("a compose run on an engine of another machine opens the browser on that machine",
+                    () => A_compose_run_on_an_engine_of_another_machine_opens_the_browser_on_that_machine(composeWindow, web.Port));
+                File.WriteAllText(calls, string.Empty);
+                Flow.Step("a Docker Compose projects own project name is its runs from reading its files to its take down",
+                    () => A_Docker_Compose_projects_own_project_name_is_its_runs_from_reading_its_files_to_its_take_down(composeWindow, calls));
+                File.WriteAllText(calls, string.Empty);
+                Flow.Step("a runs Compose part comes up before the part after it starts in the Run windows console and Stop takes it down",
+                    () => A_runs_Compose_part_comes_up_before_the_part_after_it_starts_in_the_Run_windows_console_and_Stop_takes_it_down(composeWindow, calls));
+            }
+            finally
+            {
+                composeWindow.Perform(AppActions.Stop);
+                composeWindow.Close();
+                File.WriteAllText(Path.Combine(engineFolder, "down"), string.Empty);
+            }
+        }
         Flow.StepApart<ContainersTests>("a Docker Compose projects browser opens once its service answers HTTP the status saying meanwhile that it waits", t => t.A_Docker_Compose_projects_browser_opens_once_its_service_answers_HTTP_the_status_saying_meanwhile_that_it_waits());
         Flow.StepApart<ContainersTests>("detach lets go of a Docker Compose projects run and the windows close asks and stops its containers", t => t.Detach_lets_go_of_a_Docker_Compose_projects_run_and_the_windows_close_asks_and_stops_its_containers());
         Flow.StepApart<ContainersTests>("leave Running keeps a runs containers let go of as the solution closes and records them as the persons", t => t.Leave_Running_keeps_a_runs_containers_let_go_of_as_the_solution_closes_and_records_them_as_the_persons());
@@ -535,23 +604,40 @@ public sealed class ContainersTests
         Flow.StepApart<ContainersTests>("a Passenger nobody sees asks nothing and its close stops a runs containers let go of", t => t.A_Passenger_nobody_sees_asks_nothing_and_its_close_stops_a_runs_containers_let_go_of());
     }
 
-    /// <summary>The Containers window over a real engine as one flow, every step needing a Linux container engine, each
-    /// in an instance of its own: a compose project listed with its logs, a container's stats, files and actions, a
-    /// folder's end leaving the person's own, a volume's removal asked first, a broken snapshot refused, attaching with
-    /// the container's own tools, Open Shell, the clean-up passing over what the person left, and a stopped log
-    /// kept.</summary>
+    /// <summary>The Containers window over a real engine as one flow, every step needing a Linux container engine, sharing
+    /// one window across default-engine steps: a compose project listed with its logs, a container's stats, files and
+    /// actions, a folder's end leaving the person's own, a volume's removal asked first, a broken snapshot refused,
+    /// Open Shell, the clean-up passing over what the person left, a stopped log kept, and attaching with the container's
+    /// own tools.</summary>
     [AvaloniaFact]
     public void Containers_are_listed_read_and_acted_on_leaving_the_persons_own_and_asking_before_data_goes()
     {
-        Flow.StepApart<ContainersTests>("a compose project is listed with its services ports and health and its logs stream with links and merge its services", t => t.A_compose_project_is_listed_with_its_services_ports_and_health_and_its_logs_stream_with_links_and_merge_its_services());
-        Flow.StepApart<ContainersTests>("a containers stats show its numbers its files open read only and stop start restart and remove act on it", t => t.A_containers_stats_show_its_numbers_its_files_open_read_only_and_stop_start_restart_and_remove_act_on_it());
-        Flow.StepApart<ContainersTests>("a folders end removes what passenger started of a compose project and leaves the persons own of it", t => t.A_folders_end_removes_what_passenger_started_of_a_compose_project_and_leaves_the_persons_own_of_it());
-        Flow.StepApart<ContainersTests>("removing a volume asks first since its data goes with it", t => t.Removing_a_volume_asks_first_since_its_data_goes_with_it());
-        Flow.StepApart<ContainersTests>("a memory snapshot a containers tools send that does not hold together is refused saying so", t => t.A_memory_snapshot_a_containers_tools_send_that_does_not_hold_together_is_refused_saying_so());
+        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
+        MainWindow window = Ui.OpenFolder(TestFolders.Create("ctr-shared-"), languageServer: false);
+        try
+        {
+            Flow.Step("a compose project is listed with its services ports and health and its logs stream with links and merge its services",
+                () => A_compose_project_is_listed_with_its_services_ports_and_health_and_its_logs_stream_with_links_and_merge_its_services(window));
+            Flow.Step("a containers stats show its numbers its files open read only and stop start restart and remove act on it",
+                () => A_containers_stats_show_its_numbers_its_files_open_read_only_and_stop_start_restart_and_remove_act_on_it(window));
+            Flow.Step("a folders end removes what passenger started of a compose project and leaves the persons own of it",
+                () => A_folders_end_removes_what_passenger_started_of_a_compose_project_and_leaves_the_persons_own_of_it(window));
+            Flow.Step("removing a volume asks first since its data goes with it",
+                () => Removing_a_volume_asks_first_since_its_data_goes_with_it(window));
+            Flow.Step("a memory snapshot a containers tools send that does not hold together is refused saying so",
+                () => A_memory_snapshot_a_containers_tools_send_that_does_not_hold_together_is_refused_saying_so(window));
+            Flow.Step("open shell runs a command in the container in a terminal tab",
+                () => Open_shell_runs_a_command_in_the_container_in_a_terminal_tab(window));
+            Flow.Step("the next starts clean up passes over what the person chose to leave running just before Passenger ended",
+                () => The_next_starts_clean_up_passes_over_what_the_person_chose_to_leave_running_just_before_Passenger_ended(window));
+            Flow.Step("a stopped containers log stays as it was read while the window reads the engine again",
+                () => A_stopped_containers_log_stays_as_it_was_read_while_the_window_reads_the_engine_again(window));
+        }
+        finally
+        {
+            window.Close();
+        }
         Flow.StepApart<ContainersTests>("attaching in a container never uses tools of another version nor a list of programs that is none", t => t.Attaching_in_a_container_never_uses_tools_of_another_version_nor_a_list_of_programs_that_is_none());
-        Flow.StepApart<ContainersTests>("open shell runs a command in the container in a terminal tab", t => t.Open_shell_runs_a_command_in_the_container_in_a_terminal_tab());
-        Flow.StepApart<ContainersTests>("the next starts clean up passes over what the person chose to leave running just before Passenger ended", t => t.The_next_starts_clean_up_passes_over_what_the_person_chose_to_leave_running_just_before_Passenger_ended());
-        Flow.StepApart<ContainersTests>("a stopped containers log stays as it was read while the window reads the engine again", t => t.A_stopped_containers_log_stays_as_it_was_read_while_the_window_reads_the_engine_again());
     }
 
     /// <summary>A real engine's containers off Windows as one flow, every step needing a Linux container engine and a
@@ -624,13 +710,12 @@ public sealed class ContainersTests
     /// opens; a container's log streaming into its console with links, the address its program names as its own linked where
     /// its container publishes it; and the project's log merging its services, each a toggle, which Find searches by a
     /// regular expression.</summary>
-    private void A_compose_project_is_listed_with_its_services_ports_and_health_and_its_logs_stream_with_links_and_merge_its_services()
+    private static void A_compose_project_is_listed_with_its_services_ports_and_health_and_its_logs_stream_with_links_and_merge_its_services(MainWindow window)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         (string folder, string project) = Docker.ComposeUp("list", Shop);
         try
         {
-            MainWindow window = Ui.OpenFolder(folder);
+            ResetContainerWindow(window, folder);
             ContainersView view = Shown(window);
             Ui.WaitFor(() => view.Rows.Any(r => r.Kind == ContainerRowKind.Project && r.Label == project), $"{project} listed under Compose");
 
@@ -676,7 +761,6 @@ public sealed class ContainersTests
             Ui.Press(window, Ui.Shortcut(AppActions.FindNext));
             Assert.True(console.Editor.Selections.Primary != matched, "Find Next's keys in the Containers log left its match where it was");
             Assert.False(window.EditorArea.FindBar.IsVisible, "Find Next's keys in the Containers log went to the editor's Find");
-            window.Close();
         }
         finally
         {
@@ -689,13 +773,12 @@ public sealed class ContainersTests
     /// <summary>One busy container chosen in the window: its Stats show the engine's numbers while that tab shows, and nothing
     /// streams once it is hidden; its Files tab opens a file of its read-only; and Stop, Start, Restart and Remove act on it,
     /// asking nothing.</summary>
-    private void A_containers_stats_show_its_numbers_its_files_open_read_only_and_stop_start_restart_and_remove_act_on_it()
+    private static void A_containers_stats_show_its_numbers_its_files_open_read_only_and_stop_start_restart_and_remove_act_on_it(MainWindow window)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         string name = Docker.Container("solo", "trap 'exit 0' TERM; echo 'from inside' > /tmp/note.txt; while true; do :; done");
         try
         {
-            MainWindow window = Ui.OpenFolder(TestFolders.Create("ctr-solo-"));
+            ResetContainerWindow(window, TestFolders.Create("ctr-solo-"));
             ContainersView view = Shown(window);
             Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Container && r.Label == name), $"{name}'s row");
 
@@ -728,7 +811,6 @@ public sealed class ContainersTests
             Assert.True(window.Perform(AppActions.ContainerRemove), "Remove did not run");
             Ui.WaitFor(() => Docker.State(name) is null && Row(view, name) is null, $"{name} removed, and gone from the window");
             Assert.Null(window.Asked);
-            window.Close();
         }
         finally
         {
@@ -737,11 +819,10 @@ public sealed class ContainersTests
         }
     }
 
-    private void A_folders_end_removes_what_passenger_started_of_a_compose_project_and_leaves_the_persons_own_of_it()
+    private static void A_folders_end_removes_what_passenger_started_of_a_compose_project_and_leaves_the_persons_own_of_it(MainWindow window)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         string folder = TestFolders.Create("ctr-project-");
-        MainWindow window = Ui.OpenFolder(folder);
+        ResetContainerWindow(window, folder);
         string project = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}ours";
         // web as Passenger's own up makes it, with the folder's labels; db as the person started it, with none of Passenger's.
         string ours = string.Join(", ", window.Session.Containers.Labels.Where(w => w != "--label").Append(Docker.RunLabel).Select(l => l.Split('=', 2)).Select(l => $"\"{l[0]}\": \"{l[1]}\""));
@@ -759,7 +840,6 @@ public sealed class ContainersTests
             Ui.Settle();
             Ui.WaitFor(() => Docker.State(web) is null, $"{web}, which Passenger's labels are on, removed as the folder ended");
             Assert.Equal("running", Docker.State(db));
-            window.Close();
         }
         finally
         {
@@ -767,12 +847,11 @@ public sealed class ContainersTests
         }
     }
 
-    private void Removing_a_volume_asks_first_since_its_data_goes_with_it()
+    private static void Removing_a_volume_asks_first_since_its_data_goes_with_it(MainWindow window)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         string volume = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}data";
         Docker.Run("volume", "create", "--label", Docker.RunLabel, volume);
-        MainWindow window = Ui.OpenFolder(TestFolders.Create("ctr-volume-"));
+        ResetContainerWindow(window, TestFolders.Create("ctr-volume-"));
         ContainersView view = Shown(window);
         Ui.WaitFor(() => view.Rows.Any(r => r.Key == "group:Volumes"), "the Volumes heading");
         ListBox list = view.GetVisualDescendants().OfType<ListBox>().First(l => l.ItemsSource is IEnumerable<RunItem<ContainerRow>>);
@@ -789,7 +868,6 @@ public sealed class ContainersTests
         Ui.ClickButton(Asked(window), "Remove");
         Ui.WaitFor(() => !Docker.VolumeExists(volume) && !view.Rows.Any(r => r.Label == volume),
             $"{volume} removed, and gone from the window");
-        window.Close();
 
         static ConfirmDialog Asked(MainWindow window)
         {
@@ -798,6 +876,58 @@ public sealed class ContainersTests
         }
 
         static string[] Texts(Window dialog) => [.. dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+    }
+
+    /// <summary>The Stats table's number columns only widen while their stream lasts: the stand-in's readings alternate a CPU
+    /// of two digits and one of three, and no column's left edge moves between them; a stream begun again (the tab left and
+    /// shown) starts from the titles' widths, its two-digit CPU's column narrower than the three-digit one's was.</summary>
+    private void The_stats_tables_number_columns_only_widen_while_a_stream_lasts_and_a_new_stream_starts_from_the_titles()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
+        string folder = TestFolders.Create("ctr-stats-widths-");
+        string narrow = Path.Combine(folder, "narrow");
+        static string Reading(string cpu) => "{\"Name\":\"shop-web-1\",\"CPUPerc\":\"" + cpu
+            + "\",\"MemPerc\":\"2.00%\",\"MemUsage\":\"10MiB / 1GiB\",\"NetIO\":\"1kB / 2kB\",\"BlockIO\":\"0B / 0B\",\"PIDs\":\"3\"}";
+        (string cli, _) = StandInEngine(folder, up: true, stats: $"while :; do if [ -f '{narrow}' ]; then echo '{Reading("10.01%")}'; "
+            + $"else echo '{Reading("100.01%")}'; sleep 0.2; echo '{Reading("10.01%")}'; fi; sleep 0.2; done");
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli) };
+        window.Show();
+        window.OpenFolder(TestFolders.Create("ctr-stats-widths-window-"));
+        Ui.Settle();
+        try
+        {
+            ContainersView view = Shown(window);
+            Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Service && r.Service == "web"), "web's row");
+            view.ShowTab("Stats");
+            Ui.WaitFor(() => view.Stats.Latest is [{ Cpu: 100.01 }], $"web's three-digit reading (the pane says \"{view.Stats.Said}\")", TimeSpan.FromSeconds(20));
+            Ui.Settle();
+            ColumnTitles titles = view.Stats.GetVisualDescendants().OfType<ColumnTitles>().Single();
+            double[] wide = titles.Edges(titles);
+            double last = 100.01;
+            for (int reading = 0; reading < 6; reading++)
+            {
+                Ui.WaitFor(() => view.Stats.Latest is [{ Cpu: var cpu }] && cpu != last, "web's next reading");
+                last = view.Stats.Latest[0].Cpu;
+                Ui.Settle();
+                double[] now = titles.Edges(titles);
+                Assert.True(now.SequenceEqual(wide), $"The Stats table's columns stand at {string.Join(", ", now)} with a CPU of {last}, where they stood at "
+                    + $"{string.Join(", ", wide)} with one of 100.01: a number that gains and loses a digit moves its columns");
+            }
+
+            File.WriteAllText(narrow, string.Empty);
+            view.ShowTab("Log");
+            Ui.Settle();
+            view.ShowTab("Stats");
+            Ui.WaitFor(() => view.Stats.Latest is [{ Cpu: 10.01 }], "the new stream's two-digit reading", TimeSpan.FromSeconds(20));
+            Ui.Settle();
+            double[] begun = titles.Edges(titles);
+            Assert.True(begun[2] - begun[1] < wide[2] - wide[1], $"A new stream's CPU column is {begun[2] - begun[1]} wide with a CPU of 10.01, as wide as "
+                + $"the stream before left it ({wide[2] - wide[1]}): a new stream does not start from the titles' widths");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A container's stats come though its CLI says much on its standard error first, more than a pipe holds unread,
@@ -810,7 +940,7 @@ public sealed class ContainersTests
         const string Reading = "{\"Name\":\"shop-web-1\",\"CPUPerc\":\"1.50%\",\"MemPerc\":\"2.00%\",\"MemUsage\":\"10MiB / 1GiB\",\"NetIO\":\"1kB / 2kB\",\"BlockIO\":\"0B / 0B\",\"PIDs\":\"3\"}";
         (string cli, _) = StandInEngine(folder, up: true, stats: "head -c 300000 /dev/zero | tr '\\0' w >&2; echo >&2; "
             + $"while [ ! -f '{end}' ]; do echo '{Reading}'; sleep 0.2; done; echo 'Error response from daemon: the engine went away' >&2; exit 1");
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli) };
         window.Show();
         window.OpenFolder(TestFolders.Create("ctr-stats-errors-window-"));
         Ui.Settle();
@@ -823,6 +953,12 @@ public sealed class ContainersTests
                 TimeSpan.FromSeconds(20));
             Assert.Equal(1.5, view.Stats.Latest[0].Cpu);
             Assert.Null(view.Stats.Said);
+            // The reading is the table grid's row, its CPU as every percentage is written, its memory with its share.
+            Ui.WaitFor(() => view.Stats.Table.Table is { RowCount: 1 }, "web's reading as the table's row");
+            Passenger.App.Tables.Table table = view.Stats.Table.Table!;
+            Assert.True(table.Cell(0, 0) == "shop-web-1" && table.Cell(0, 1) == Numbers.Percent(1.5, 2).Shown
+                && table.Cell(0, 2) == ContainerWords.MemoryAndShare(Words.Verbatim("10MiB / 1GiB"), Numbers.Percent(2, 2)).Shown,
+                $"The stats table's row reads {string.Join(" | ", Enumerable.Range(0, table.ColumnCount).Select(c => table.Cell(0, c)))}, not web's reading");
             File.WriteAllText(end, string.Empty);
             Ui.WaitFor(() => view.Stats.Said == "docker stats ended: Error response from daemon: the engine went away",
                 $"the pane to say why its stream ended, not \"{view.Stats.Said}\"");
@@ -837,109 +973,81 @@ public sealed class ContainersTests
     /// <summary>A .NET service's metrics are read only while they are shown: hiding the Containers window ends a reading, a
     /// program found after it hid starts none, and shown again the row chosen is read again. The stand-in's program is held
     /// paused, so the pane says what it follows without a session.</summary>
-    private void Hiding_the_Containers_window_ends_a_services_metrics_and_a_lookup_under_way_starts_none()
+    private static void Hiding_the_Containers_window_ends_a_services_metrics_and_a_lookup_under_way_starts_none(MainWindow window)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
-        string folder = TestFolders.Create("ctr-metrics-hidden-");
-        (string cli, _) = StandInEngine(folder, up: true);
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
-        window.Show();
-        window.OpenFolder(TestFolders.Create("ctr-metrics-hidden-window-"));
+        ContainersView view = Shown(window);
+        Queue<TaskCompletionSource<DotnetLookup?>> lookups = [];
+        view.DotnetOf = (_, _) =>
+        {
+            TaskCompletionSource<DotnetLookup?> lookup = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            lookups.Enqueue(lookup);
+            return lookup.Task;
+        };
+        view.Metrics.Paused = (_, _) => true;
+        Passenger.Profiler.ProfilePlace place = new(_ => throw new InvalidOperationException("The stand-in's metrics were read"), "a stand-in", path => path);
+        string paused = Refusals.MetricsWhilePaused("web").Shown;
+        Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Service && r.Service == "web"), "web's row");
+        view.ShowTab(RunWindows.StatsTab);
+        Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for");
+        lookups.Dequeue().SetResult(DotnetLookup.Found(1, place));
+        Ui.WaitFor(() => view.Metrics.Said == paused, () => $"web's metrics to be followed, not \"{view.Metrics.Said}\"");
+        Assert.True(view.Metrics.IsVisible, "web's metrics had no room under its Stats");
+
+        window.DockHost.Hide(ToolWindowIds.Containers);
         Ui.Settle();
-        try
-        {
-            ContainersView view = Shown(window);
-            Queue<TaskCompletionSource<DotnetLookup?>> lookups = [];
-            view.DotnetOf = (_, _) =>
-            {
-                TaskCompletionSource<DotnetLookup?> lookup = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                lookups.Enqueue(lookup);
-                return lookup.Task;
-            };
-            view.Metrics.Paused = (_, _) => true;
-            Passenger.Profiler.ProfilePlace place = new(_ => throw new InvalidOperationException("The stand-in's metrics were read"), "a stand-in", path => path);
-            string paused = Refusals.MetricsWhilePaused("web").Shown;
-            Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Service && r.Service == "web"), "web's row");
-            view.ShowTab(RunWindows.StatsTab);
-            Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for");
-            lookups.Dequeue().SetResult(DotnetLookup.Found(1, place));
-            Ui.WaitFor(() => view.Metrics.Said == paused, () => $"web's metrics to be followed, not \"{view.Metrics.Said}\"");
-            Assert.True(view.Metrics.IsVisible, "web's metrics had no room under its Stats");
+        Assert.True(view.Metrics.Said.Length == 0 && !view.Metrics.IsVisible, $"With the Containers window hidden, web's metrics were still read: \"{view.Metrics.Said}\"");
 
-            window.DockHost.Hide(ToolWindowIds.Containers);
-            Ui.Settle();
-            Assert.True(view.Metrics.Said.Length == 0 && !view.Metrics.IsVisible, $"With the Containers window hidden, web's metrics were still read: \"{view.Metrics.Said}\"");
-
-            window.ShowToolWindow(ToolWindowIds.Containers);
-            Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for again as its Stats show once more");
-            TaskCompletionSource<DotnetLookup?> underWay = lookups.Dequeue();
-            window.DockHost.Hide(ToolWindowIds.Containers);
-            Ui.Settle();
-            underWay.SetResult(DotnetLookup.Found(1, place));
-            Ui.Settle();
-            Assert.True(view.Metrics.Said.Length == 0 && !view.Metrics.IsVisible, $"A lookup that ended with the window hidden began a reading: \"{view.Metrics.Said}\"");
-        }
-        finally
-        {
-            window.Close();
-        }
+        window.ShowToolWindow(ToolWindowIds.Containers);
+        Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for again as its Stats show once more");
+        TaskCompletionSource<DotnetLookup?> underWay = lookups.Dequeue();
+        window.DockHost.Hide(ToolWindowIds.Containers);
+        Ui.Settle();
+        underWay.SetResult(DotnetLookup.Found(1, place));
+        Ui.Settle();
+        Assert.True(view.Metrics.Said.Length == 0 && !view.Metrics.IsVisible, $"A lookup that ended with the window hidden began a reading: \"{view.Metrics.Said}\"");
     }
 
     /// <summary>A .NET service chosen before its program can be reached has its metrics say so in their place, looking for it
     /// meanwhile, then why it was not reached, and look again by themselves, nothing else changing, until it is found; and
     /// once its run has ended they let go and look no more. The stand-in's program is held paused, so the pane says what it
     /// follows without a session.</summary>
-    private void A_services_metrics_say_why_its_program_is_not_reached_and_look_again_until_found_or_its_run_ends()
+    private static void A_services_metrics_say_why_its_program_is_not_reached_and_look_again_until_found_or_its_run_ends(MainWindow window)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
-        string folder = TestFolders.Create("ctr-metrics-unreached-");
-        (string cli, _) = StandInEngine(folder, up: true);
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
-        window.Show();
-        window.OpenFolder(TestFolders.Create("ctr-metrics-unreached-window-"));
+        ContainersView view = Shown(window);
+        Queue<TaskCompletionSource<DotnetLookup?>> lookups = [];
+        view.DotnetOf = (_, _) =>
+        {
+            TaskCompletionSource<DotnetLookup?> lookup = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            lookups.Enqueue(lookup);
+            return lookup.Task;
+        };
+        view.Metrics.Paused = (_, _) => true;
+        Passenger.Profiler.ProfilePlace place = new(_ => throw new InvalidOperationException("The stand-in's metrics were read"), "a stand-in", path => path);
+        const string Unreached = "web: its runtime has yet to open its diagnostic port";
+        Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Service && r.Service == "web"), "web's row");
+        view.ShowTab(RunWindows.StatsTab);
+        Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for");
+        Assert.True(view.Metrics.IsVisible && view.Metrics.Said == ContainersView.Looking("web").Shown,
+            $"While web's program was looked for, its metrics said nothing of it: \"{view.Metrics.Said}\"");
+
+        lookups.Dequeue().SetResult(DotnetLookup.Missing(Unreached));
+        Ui.WaitFor(() => view.Metrics.Said == ContainersView.LookingAgain(Unreached).Shown, () => $"web's metrics to say why its program was not reached, not \"{view.Metrics.Said}\"");
+        Assert.True(view.Metrics.IsVisible, "web's metrics said why its program was not reached where nobody sees it");
+        Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for again, nothing else having changed");
+        lookups.Dequeue().SetResult(DotnetLookup.Found(1, place));
+        Ui.WaitFor(() => view.Metrics.Said == Refusals.MetricsWhilePaused("web").Shown, () => $"web's metrics to be followed once its program was found, not \"{view.Metrics.Said}\"");
+
+        Assert.True(view.Choose(r => r.Kind == ContainerRowKind.Project), "the project's row");
         Ui.Settle();
-        try
-        {
-            ContainersView view = Shown(window);
-            Queue<TaskCompletionSource<DotnetLookup?>> lookups = [];
-            view.DotnetOf = (_, _) =>
-            {
-                TaskCompletionSource<DotnetLookup?> lookup = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                lookups.Enqueue(lookup);
-                return lookup.Task;
-            };
-            view.Metrics.Paused = (_, _) => true;
-            Passenger.Profiler.ProfilePlace place = new(_ => throw new InvalidOperationException("The stand-in's metrics were read"), "a stand-in", path => path);
-            const string Unreached = "web: its runtime has yet to open its diagnostic port";
-            Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Service && r.Service == "web"), "web's row");
-            view.ShowTab(RunWindows.StatsTab);
-            Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for");
-            Assert.True(view.Metrics.IsVisible && view.Metrics.Said == ContainersView.Looking("web").Shown,
-                $"While web's program was looked for, its metrics said nothing of it: \"{view.Metrics.Said}\"");
-
-            lookups.Dequeue().SetResult(DotnetLookup.Missing(Unreached));
-            Ui.WaitFor(() => view.Metrics.Said == ContainersView.LookingAgain(Unreached).Shown, () => $"web's metrics to say why its program was not reached, not \"{view.Metrics.Said}\"");
-            Assert.True(view.Metrics.IsVisible, "web's metrics said why its program was not reached where nobody sees it");
-            Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for again, nothing else having changed");
-            lookups.Dequeue().SetResult(DotnetLookup.Found(1, place));
-            Ui.WaitFor(() => view.Metrics.Said == Refusals.MetricsWhilePaused("web").Shown, () => $"web's metrics to be followed once its program was found, not \"{view.Metrics.Said}\"");
-
-            Assert.True(view.Choose(r => r.Kind == ContainerRowKind.Project), "the project's row");
-            Ui.Settle();
-            Assert.True(view.Choose(r => r.Kind == ContainerRowKind.Service && r.Service == "web"), "web's row again");
-            Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for as its row is chosen again");
-            lookups.Dequeue().SetResult(DotnetLookup.Missing(Unreached));
-            Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for again");
-            // Its run ended: none to look for.
-            lookups.Dequeue().SetResult(null);
-            Ui.WaitFor(() => view.Metrics.Said.Length == 0 && !view.Metrics.IsVisible, () => $"web's metrics to be let go once its run ended, not \"{view.Metrics.Said}\"");
-            Ui.Hold(TimeSpan.FromSeconds(3), "longer than the first wait between lookups");
-            Assert.True(lookups.Count == 0, "web's program was looked for again after its run had ended");
-        }
-        finally
-        {
-            window.Close();
-        }
+        Assert.True(view.Choose(r => r.Kind == ContainerRowKind.Service && r.Service == "web"), "web's row again");
+        Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for as its row is chosen again");
+        lookups.Dequeue().SetResult(DotnetLookup.Missing(Unreached));
+        Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for again");
+        // Its run ended: none to look for.
+        lookups.Dequeue().SetResult(null);
+        Ui.WaitFor(() => view.Metrics.Said.Length == 0 && !view.Metrics.IsVisible, () => $"web's metrics to be let go once its run ended, not \"{view.Metrics.Said}\"");
+        Ui.Hold(TimeSpan.FromSeconds(3), "longer than the first wait between lookups");
+        Assert.True(lookups.Count == 0, "web's program was looked for again after its run had ended");
     }
 
     /// <summary>The Files tab copies a container's file only into Passenger's cache, never a huge one, and as the person's
@@ -960,7 +1068,7 @@ public sealed class ContainersTests
             $"echo inside > '/{outside.TrimStart('/')}/escaped.txt'; rm /bin/ls; printf '%s\\n' {ls} > /bin/ls; chmod +x /bin/ls; sleep 600");
         try
         {
-            MainWindow window = Ui.OpenFolder(TestFolders.Create("ctr-escape-window-"));
+            MainWindow window = Ui.OpenFolder(TestFolders.Create("ctr-escape-window-"), languageServer: false);
             ContainersView view = Shown(window);
             Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Container && r.Label == name), $"{name}'s row");
             view.ShowTab("Files");
@@ -1003,9 +1111,8 @@ public sealed class ContainersTests
         }
     }
 
-    private void A_memory_snapshot_a_containers_tools_send_that_does_not_hold_together_is_refused_saying_so()
+    private static void A_memory_snapshot_a_containers_tools_send_that_does_not_hold_together_is_refused_saying_so(MainWindow window)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         // Stand-in tools of this version: one program, a recording begun at once, and each heap mode started sends a frame.
         string tools = StandInTools("[{\"id\":7,\"name\":\"Spins\",\"commandLine\":\"dotnet /app/Spins.dll\",\"user\":\"root\"}]");
         string frames = TestFolders.Create("ctr-heap-frames-");
@@ -1018,7 +1125,7 @@ public sealed class ContainersTests
         string name = Docker.Container("heap", "sleep 600");
         Docker.Run("cp", Path.Combine(tools, "."), $"{name}:{ContainerTools.Copied}");
         Docker.Run("cp", Path.Combine(frames, "."), $"{name}:/tmp/frames");
-        MainWindow window = Ui.OpenFolder(TestFolders.Create("ctr-heap-window-"));
+        ResetContainerWindow(window, TestFolders.Create("ctr-heap-window-"));
         try
         {
             DotnetProcess program = new(7, "Spins", "dotnet /app/Spins.dll", "root", true) { Container = name };
@@ -1041,7 +1148,11 @@ public sealed class ContainersTests
         }
         finally
         {
-            window.Close();
+            if (window.Folder is not null)
+            {
+                window.CloseSolution();
+                Ui.Settle();
+            }
             Docker.Remove(name);
         }
 
@@ -1132,9 +1243,20 @@ public sealed class ContainersTests
         }
         ContainerToolsSource source = new([stale], new Passenger.App.Updates.ReleaseFeed(new Uri("http://127.0.0.1:9/repos/Zaneris/passenger/releases"),
             TimeSpan.FromSeconds(5)), TestFolders.Create("ctr-tools-cache-"));
-        string bare = Docker.Container("bare", "sleep 600");
-        List<string> made = [bare];
-        MainWindow window = new() { Width = 1200, Height = 800, ContainerToolsFrom = source };
+        string listingTools = StandInTools("[{\"name\":\"Spins\",\"commandLine\":\"dotnet /app/Spins.dll\"},{\"id\":\"seven\"},3]");
+        string floodingTools = StandInTools("[]", "head -c 6000000 /dev/zero | tr '\\0' ' '; echo '[]'");
+        (string bare, string listing, string flooding) = Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            Task<string> bareTask = Docker.ContainerAsync("bare", "sleep 600");
+            Task<string> listingTask = Docker.ContainerAsync("listing", "sleep 600");
+            Task<string> floodingTask = Docker.ContainerAsync("flooding", "sleep 600");
+            string[] names = await Task.WhenAll(bareTask, listingTask, floodingTask);
+            await Task.WhenAll(
+                Docker.RunAsync("cp", Path.Combine(listingTools, "."), $"{names[1]}:{ContainerTools.Copied}"),
+                Docker.RunAsync("cp", Path.Combine(floodingTools, "."), $"{names[2]}:{ContainerTools.Copied}"));
+            return (names[0], names[1], names[2]);
+        }), "the attach test containers to start", TimeSpan.FromMinutes(3));
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, ContainerToolsFrom = source };
         window.Show();
         window.OpenFolder(TestFolders.Create("ctr-attach-"));
         Ui.Settle();
@@ -1146,23 +1268,17 @@ public sealed class ContainersTests
             Assert.Contains("absent", Docker.Run("exec", bare, "sh", "-c", $"test -e {ContainerTools.Copied} && echo there || echo absent"), StringComparison.Ordinal);
 
             // Tools of this version whose list of programs names none by an id: no program is taken for one.
-            string listing = Docker.Container("listing", "sleep 600");
-            made.Add(listing);
-            Docker.Run("cp", Path.Combine(StandInTools("[{\"name\":\"Spins\",\"commandLine\":\"dotnet /app/Spins.dll\"},{\"id\":\"seven\"},3]"), "."), $"{listing}:{ContainerTools.Copied}");
             string? none = Ui.Await(window.AttachAsync(new DotnetProcess(0, "Spins", "dotnet /app/Spins.dll", "root", true) { Container = listing }), "the attach's answer")?.English;
             Assert.True(none?.Contains($"no longer runs in {listing}", StringComparison.Ordinal) == true, $"Attaching to a program the tools named by no id answered: {none}");
 
             // Tools whose list runs on past what any list takes: refused, never read into the IDE whole.
-            string flooding = Docker.Container("flooding", "sleep 600");
-            made.Add(flooding);
-            Docker.Run("cp", Path.Combine(StandInTools("[]", "head -c 6000000 /dev/zero | tr '\\0' ' '; echo '[]'"), "."), $"{flooding}:{ContainerTools.Copied}");
             string? flood = Ui.Await(window.AttachAsync(new DotnetProcess(0, "Spins", "dotnet /app/Spins.dll", "root", true) { Container = flooding }), "the attach's answer")?.English;
             Assert.True(flood?.Contains("more than the 4 MB a list of programs takes", StringComparison.Ordinal) == true, $"Attaching where the tools' list ran on answered: {flood}");
         }
         finally
         {
             window.Close();
-            Docker.Remove([.. made]);
+            Docker.Remove(bare, listing, flooding);
         }
     }
 
@@ -1184,7 +1300,7 @@ public sealed class ContainersTests
         {
             File.SetUnixFileMode(cli, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli) };
         window.Show();
         window.OpenFolder(TestFolders.Create("ctr-attach-"));
         Ui.Settle();
@@ -1226,13 +1342,12 @@ public sealed class ContainersTests
         return tools;
     }
 
-    private void Open_shell_runs_a_command_in_the_container_in_a_terminal_tab()
+    private static void Open_shell_runs_a_command_in_the_container_in_a_terminal_tab(MainWindow window)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         string name = Docker.Container("shell", "sleep 600");
         try
         {
-            MainWindow window = Ui.OpenFolder(TestFolders.Create("ctr-shell-"));
+            ResetContainerWindow(window, TestFolders.Create("ctr-shell-"));
             ContainersView view = Shown(window);
             Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Container && r.Label == name), $"{name}'s row");
             Assert.True(window.Perform(AppActions.ContainerShell), "Open Shell did not run");
@@ -1243,7 +1358,6 @@ public sealed class ContainersTests
             Ui.WaitFor(() => Screen(shell).Contains("inside-42", StringComparison.Ordinal), "the command's answer in the shell");
             shell.Write("exit\r");
             Ui.WaitFor(() => window.TerminalPanel.Tabs.First(t => t.Name == $"{name} (shell)").HasEnded, "the shell to end");
-            window.Close();
         }
         finally
         {
@@ -1253,7 +1367,7 @@ public sealed class ContainersTests
 
     private void The_status_bar_and_problems_say_when_there_is_no_docker_or_its_engine_is_not_running()
     {
-        MainWindow none = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: null, search: false) };
+        MainWindow none = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: null, search: false) };
         none.Show();
         none.OpenFolder(TestFolders.Create("ctr-none-"));
         Ui.Settle();
@@ -1266,7 +1380,7 @@ public sealed class ContainersTests
         none.Close();
 
         string folder = TestFolders.Create("ctr-down-");
-        MainWindow down = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: StandInCli(folder)) };
+        MainWindow down = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: StandInCli(folder)) };
         down.Show();
         down.OpenFolder(folder);
         Ui.Settle();
@@ -1292,7 +1406,7 @@ public sealed class ContainersTests
         Environment.SetEnvironmentVariable("PATH", folder + Path.PathSeparator + path);
         ContainerEngine engine = new();
         engine.Choose(EngineCli.Wslc);
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = engine };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = engine };
         try
         {
             Assert.True(Ui.AwaitPumped(Waiting.Apart(() => Task.FromResult(engine.Cli)), "the chosen engine's CLI") is { } cli && PathNames.Same(cli, wslc.Cli),
@@ -1343,7 +1457,7 @@ public sealed class ContainersTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
         (string cli, string state) = StandInEngine(TestFolders.Create("ctr-standin-"), up: false);
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli) };
         window.Show();
         window.OpenFolder(TestFolders.Create("ctr-follow-"));
         Ui.Settle();
@@ -1383,7 +1497,7 @@ public sealed class ContainersTests
         (string cli, _) = StandInEngine(after, up: true, compose: true);
         string? path = Environment.GetEnvironmentVariable("PATH");
         Environment.SetEnvironmentVariable("PATH", string.Join(Path.PathSeparator, first, after, path));
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine() };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine() };
         try
         {
             window.Show();
@@ -1412,7 +1526,7 @@ public sealed class ContainersTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
         (string cli, _) = StandInEngine(TestFolders.Create("ctr-remote-"), up: true, host: "tcp://engine.example:2376");
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli) };
         window.Show();
         window.OpenFolder(TestFolders.Create("ctr-remote-window-"));
         Ui.Settle();
@@ -1433,18 +1547,11 @@ public sealed class ContainersTests
     /// <summary>A compose run on an engine of another machine opens the browser at the launched service's port on that
     /// machine, its context's host, as the Containers window links it, never this one's localhost. The engine is a stand-in
     /// at 127.0.0.1, its service's published port a loopback server of the test's.</summary>
-    private void A_compose_run_on_an_engine_of_another_machine_opens_the_browser_on_that_machine()
+    private static void A_compose_run_on_an_engine_of_another_machine_opens_the_browser_on_that_machine(MainWindow window, int port)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
-        using StandInHttp web = new(exchange => exchange.ReplyAsync(200, "text/plain", "web"));
-        string engineFolder = TestFolders.Create("ctr-remote-run-");
-        string cli = StandInComposeEngine(engineFolder, "tcp://127.0.0.1:2376", web.Port);
         string folder = TestFolders.Create("ctr-remote-run-window-");
         string compose = TestFolders.Write(folder, "compose.yaml", $"services:\n  web:\n    image: {Docker.Image}\n    ports: [\"8080:80\"]\n");
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
-        window.Show();
-        window.OpenFolder(folder);
-        Ui.Settle();
+        SwitchProject(window, folder, "the remote compose folder to open");
         try
         {
             RunConfiguration remote = new()
@@ -1454,49 +1561,33 @@ public sealed class ContainersTests
             window.SetConfigurations([remote], remote.Name);
             Ui.Launched(window, window.RunAsync(), "the stand-in engine's compose run to come up");
             Ui.WaitFor(() => window.Browsed.Any(), "the browser to open at web's published port");
-            Assert.Equal([new Uri($"http://127.0.0.1:{web.Port.ToString(CultureInfo.InvariantCulture)}/")], window.Browsed);
+            Assert.Equal([new Uri($"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}/")], window.Browsed);
         }
         finally
         {
             window.Perform(AppActions.Stop);
-            window.Close();
-            File.WriteAllText(Path.Combine(engineFolder, "down"), string.Empty);
+            Ui.WaitFor(() => !window.IsRunning, "the remote compose run to stop");
         }
     }
 
     /// <summary>A Docker Compose project (.dcproj) naming its Compose project (DockerComposeProjectName) runs under that name
     /// over the one Compose's model of its files gives: every command of its run takes it, from reading its files to its
     /// up, and Stop takes down the containers that carry it. The engine is a stand-in, whose every command is written down.</summary>
-    private void A_Docker_Compose_projects_own_project_name_is_its_runs_from_reading_its_files_to_its_take_down()
+    private static void A_Docker_Compose_projects_own_project_name_is_its_runs_from_reading_its_files_to_its_take_down(MainWindow window, string calls)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
-        using StandInHttp web = new(exchange => exchange.ReplyAsync(200, "text/plain", "web"));
-        string engineFolder = TestFolders.Create("ctr-dcname-");
-        string cli = StandInComposeEngine(engineFolder, "tcp://127.0.0.1:2376", web.Port);
         string folder = ComposeProject("ctr-dcname-window-", "<DockerComposeProjectName>my-shop</DockerComposeProjectName>");
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
-        window.Show();
-        window.OpenFolder(Path.Combine(folder, "Shop.slnx"));
-        Ui.Settle();
-        string calls = Path.Combine(engineFolder, "calls");
-        try
-        {
-            Assert.True(window.SelectConfiguration("docker-compose"), $"No configuration of the .dcproj: [{string.Join(", ", window.Configurations.Select(c => c.Name))}]");
-            Ui.Launched(window, window.RunAsync(), "the Docker Compose project's run to come up");
-            string[] run = [.. File.ReadAllLines(calls).Where(c => c.Contains(" -f ", StringComparison.Ordinal))];
-            Assert.Contains(run, c => c.Contains(" config", StringComparison.Ordinal));
-            Assert.Contains(run, c => c.Contains(" up ", StringComparison.Ordinal));
-            Assert.True(run.All(c => c.StartsWith("compose -p my-shop -f ", StringComparison.Ordinal)),
-                $"A command of the run took another project name than the .dcproj's my-shop:\n{string.Join('\n', run.Where(c => !c.StartsWith("compose -p my-shop -f ", StringComparison.Ordinal)))}");
-            window.Perform(AppActions.Stop);
-            Ui.WaitFor(() => File.ReadAllLines(calls).Any(c => c.StartsWith("ps -aq ", StringComparison.Ordinal) && c.Contains($"label={ComposeLabels.Project}=my-shop", StringComparison.Ordinal)),
-                "Stop to take down the containers carrying the .dcproj's project name");
-        }
-        finally
-        {
-            window.Close();
-            File.WriteAllText(Path.Combine(engineFolder, "down"), string.Empty);
-        }
+        SwitchProject(window, Path.Combine(folder, "Shop.slnx"), "the .dcproj solution to open");
+        Assert.True(window.SelectConfiguration("docker-compose"), $"No configuration of the .dcproj: [{string.Join(", ", window.Configurations.Select(c => c.Name))}]");
+        Ui.Launched(window, window.RunAsync(), "the Docker Compose project's run to come up");
+        string[] run = [.. File.ReadAllLines(calls).Where(c => c.Contains(" -f ", StringComparison.Ordinal))];
+        Assert.Contains(run, c => c.Contains(" config", StringComparison.Ordinal));
+        Assert.Contains(run, c => c.Contains(" up ", StringComparison.Ordinal));
+        Assert.True(run.All(c => c.StartsWith("compose -p my-shop -f ", StringComparison.Ordinal)),
+            $"A command of the run took another project name than the .dcproj's my-shop:\n{string.Join('\n', run.Where(c => !c.StartsWith("compose -p my-shop -f ", StringComparison.Ordinal)))}");
+        window.Perform(AppActions.Stop);
+        Ui.WaitFor(() => File.ReadAllLines(calls).Any(c => c.StartsWith("ps -aq ", StringComparison.Ordinal) && c.Contains($"label={ComposeLabels.Project}=my-shop", StringComparison.Ordinal))
+                && !window.IsRunning,
+            "Stop to take down the containers carrying the .dcproj's project name");
     }
 
     /// <summary>A run of several parts in the folder's passenger-runs.json whose Compose part names the project's compose file:
@@ -1504,12 +1595,8 @@ public sealed class ContainersTests
     /// starts, the Compose part's tab the Run window's own console with its log followed, and Stop takes its containers down
     /// with the rest. Run again, the console's Rerun on the Compose part's tab brings its services up once more, alone, the
     /// command's tab kept as it was: the run's earlier start leaves the console's buttons nothing of its own.</summary>
-    private void A_runs_Compose_part_comes_up_before_the_part_after_it_starts_in_the_Run_windows_console_and_Stop_takes_it_down()
+    private static void A_runs_Compose_part_comes_up_before_the_part_after_it_starts_in_the_Run_windows_console_and_Stop_takes_it_down(MainWindow window, string calls)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
-        using StandInHttp web = new(exchange => exchange.ReplyAsync(200, "text/plain", "web"));
-        string engineFolder = TestFolders.Create("ctr-parts-");
-        string cli = StandInComposeEngine(engineFolder, "tcp://127.0.0.1:2376", web.Port);
         string folder = ComposeProject("ctr-parts-window-", "<DockerComposeProjectName>my-shop</DockerComposeProjectName>");
         TestFolders.Write(folder, Passenger.Workspace.RunsFile.FileName, """
             { "passengerRuns": 1, "runs": [ { "name": "Stack", "parts": [
@@ -1517,49 +1604,37 @@ public sealed class ContainersTests
               { "command": "sh -c \"echo after the services\"", "name": "after" }
             ] } ] }
             """);
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
-        window.Show();
-        window.OpenFolder(Path.Combine(folder, "Shop.slnx"));
-        Ui.Settle();
-        string calls = Path.Combine(engineFolder, "calls");
-        try
-        {
-            Ui.WaitFor(() => window.SelectConfiguration("Stack"), () => $"the folder's run to be listed ({string.Join(", ", window.Configurations.Select(c => c.Name))})");
-            Ui.Launched(window, window.RunAsync(), "the run's Compose part and the command after it to start");
-            Ui.WaitFor(() => window.RunParts.Select(p => p.Name).SequenceEqual(["docker-compose: web", "after"])
-                    && window.RunParts[1].Runner.Shown().ToString().Contains("after the services", StringComparison.Ordinal),
-                () => $"the Compose part and the command after it, each in its tab ({string.Join("; ", window.RunParts.Select(p => $"{p.Name} {p.Said}"))}; {window.Status})");
-            PartRun compose = window.RunParts[0];
-            Assert.True(compose.IsRunning && compose.Console == window.BottomPanel.Run,
-                $"The Compose part's tab is not the Run window's console following its log: {compose.Said}");
-            string[] run = [.. File.ReadAllLines(calls).Where(c => c.Contains(" -f ", StringComparison.Ordinal))];
-            Assert.True(run.Any(c => c.Contains(" up ", StringComparison.Ordinal) && c.EndsWith("-- web", StringComparison.Ordinal) && c.StartsWith("compose -p my-shop -f ", StringComparison.Ordinal)),
-                $"The Compose part did not bring up its service web as its .dcproj's project:\n{string.Join('\n', run)}");
-            window.Perform(AppActions.Stop);
-            Ui.WaitFor(() => File.ReadAllLines(calls).Any(c => c.StartsWith("ps -aq ", StringComparison.Ordinal) && c.Contains($"label={ComposeLabels.Project}=my-shop", StringComparison.Ordinal))
-                    && !window.IsRunning,
-                "Stop to take down the Compose part's containers with the rest");
+        SwitchProject(window, Path.Combine(folder, "Shop.slnx"), "the multi-part compose solution to open");
+        Ui.WaitFor(() => window.SelectConfiguration("Stack"), () => $"the folder's run to be listed ({string.Join(", ", window.Configurations.Select(c => c.Name))})");
+        Ui.Launched(window, window.RunAsync(), "the run's Compose part and the command after it to start");
+        Ui.WaitFor(() => window.RunParts.Select(p => p.Name).SequenceEqual(["docker-compose: web", "after"])
+                && window.RunParts[1].Runner.Shown().ToString().Contains("after the services", StringComparison.Ordinal),
+            () => $"the Compose part and the command after it, each in its tab ({string.Join("; ", window.RunParts.Select(p => $"{p.Name} {p.Said}"))}; {window.Status})");
+        PartRun compose = window.RunParts[0];
+        Assert.True(compose.IsRunning && compose.Console == window.BottomPanel.Run,
+            $"The Compose part's tab is not the Run window's console following its log: {compose.Said}");
+        string[] run = [.. File.ReadAllLines(calls).Where(c => c.Contains(" -f ", StringComparison.Ordinal))];
+        Assert.True(run.Any(c => c.Contains(" up ", StringComparison.Ordinal) && c.EndsWith("-- web", StringComparison.Ordinal) && c.StartsWith("compose -p my-shop -f ", StringComparison.Ordinal)),
+            $"The Compose part did not bring up its service web as its .dcproj's project:\n{string.Join('\n', run)}");
+        window.Perform(AppActions.Stop);
+        Ui.WaitFor(() => File.ReadAllLines(calls).Any(c => c.StartsWith("ps -aq ", StringComparison.Ordinal) && c.Contains($"label={ComposeLabels.Project}=my-shop", StringComparison.Ordinal))
+                && !window.IsRunning,
+            "Stop to take down the Compose part's containers with the rest");
 
-            int Ups() => File.ReadAllLines(calls).Count(c => c.Contains(" up ", StringComparison.Ordinal) && c.EndsWith("-- web", StringComparison.Ordinal));
-            Ui.Launched(window, window.RunAsync(), "the run's parts to start again");
-            Ui.WaitFor(() => window.RunParts.Count == 2 && window.RunParts[0].IsRunning && window.RunParts[1].State == PartState.Ended,
-                () => $"the run's parts to start again ({string.Join("; ", window.RunParts.Select(p => $"{p.Name} {p.Said}"))}; {window.Status})");
-            PartRun after = window.RunParts[1];
-            int up = Ups();
-            Assert.True(window.BottomPanel.RunWindow.ShownPart == window.RunParts[0], "The Compose part's tab is not the one the Run window shows");
-            Ui.Click(window.BottomPanel.Run.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Rerun", StringComparison.Ordinal) && b.IsEffectivelyVisible));
-            Ui.WaitFor(() => Ups() > up && window.RunParts[0].IsRunning && window.Actions.Work.Of(AppActions.RunProgram) is null,
-                () => $"the Compose part's Rerun to bring web up again ({string.Join("; ", window.RunParts.Select(p => $"{p.Name} {p.Said}"))}; {window.Status})");
-            Assert.True(Ups() == up + 1 && window.RunParts.Count == 2 && window.RunParts[1] == after,
-                $"The Run console's Rerun on the Compose part's tab brought web up {Ups() - up} times and the parts are {string.Join("; ", window.RunParts.Select(p => $"{p.Name} {p.Said}"))}, where it was to bring its part up once, alone");
-            window.Perform(AppActions.Stop);
-            Ui.WaitFor(() => !window.IsRunning, "Stop to take the Compose part down again");
-        }
-        finally
-        {
-            window.Close();
-            File.WriteAllText(Path.Combine(engineFolder, "down"), string.Empty);
-        }
+        int Ups() => File.ReadAllLines(calls).Count(c => c.Contains(" up ", StringComparison.Ordinal) && c.EndsWith("-- web", StringComparison.Ordinal));
+        Ui.Launched(window, window.RunAsync(), "the run's parts to start again");
+        Ui.WaitFor(() => window.RunParts.Count == 2 && window.RunParts[0].IsRunning && window.RunParts[1].State == PartState.Ended,
+            () => $"the run's parts to start again ({string.Join("; ", window.RunParts.Select(p => $"{p.Name} {p.Said}"))}; {window.Status})");
+        PartRun after = window.RunParts[1];
+        int up = Ups();
+        Assert.True(window.BottomPanel.RunWindow.ShownPart == window.RunParts[0], "The Compose part's tab is not the one the Run window shows");
+        Ui.Click(window.BottomPanel.Run.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Rerun", StringComparison.Ordinal) && b.IsEffectivelyVisible));
+        Ui.WaitFor(() => Ups() > up && window.RunParts[0].IsRunning && window.Actions.Work.Of(AppActions.RunProgram) is null,
+            () => $"the Compose part's Rerun to bring web up again ({string.Join("; ", window.RunParts.Select(p => $"{p.Name} {p.Said}"))}; {window.Status})");
+        Assert.True(Ups() == up + 1 && window.RunParts.Count == 2 && window.RunParts[1] == after,
+            $"The Run console's Rerun on the Compose part's tab brought web up {Ups() - up} times and the parts are {string.Join("; ", window.RunParts.Select(p => $"{p.Name} {p.Said}"))}, where it was to bring its part up once, alone");
+        window.Perform(AppActions.Stop);
+        Ui.WaitFor(() => !window.IsRunning, "Stop to take the Compose part down again");
     }
 
     /// <summary>A Docker Compose project that opens the browser (DockerLaunchBrowser, with no DockerLaunchAction) opens its
@@ -1584,7 +1659,7 @@ public sealed class ContainersTests
             <DockerServiceUrl>{Scheme}://{ServiceIPAddress}:{ServicePort}/swagger</DockerServiceUrl>
             <DockerServiceName>web</DockerServiceName>
             """);
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli) };
         window.Show();
         window.OpenFolder(Path.Combine(folder, "Shop.slnx"));
         Ui.Settle();
@@ -1726,10 +1801,9 @@ public sealed class ContainersTests
     /// running as theirs, reading the record as it stands on disk the moment the choice is made, as a start after a Passenger
     /// that quit at once does: of two containers such a Passenger labelled, the one recorded as left runs on, the other is
     /// removed, its anonymous volume kept, as a person's data goes only by their choice.</summary>
-    private void The_next_starts_clean_up_passes_over_what_the_person_chose_to_leave_running_just_before_Passenger_ended()
+    private static void The_next_starts_clean_up_passes_over_what_the_person_chose_to_leave_running_just_before_Passenger_ended(MainWindow window)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        MainWindow window = Ui.OpenFolder(TestFolders.Create("ctr-leftkept-"), languageServer: false);
+        ResetContainerWindow(window, TestFolders.Create("ctr-leftkept-"));
         string[] labels = [.. window.Session.Containers.Labels.Where(word => word != "--label")];
         ContainerLabels.Flush();
         // The next start's state folder, given this one's record as it stands once the choice is made.
@@ -1737,8 +1811,13 @@ public sealed class ContainersTests
         string state = $"{ContainerLabels.State}={ContainerLabels.StateValueOf(next)}";
         string machine = labels.Single(l => l.StartsWith(ContainerLabels.Machine, StringComparison.Ordinal));
         string gone = $"{ContainerLabels.Process}={ContainerLabels.Of(int.MaxValue - 9, 1)}";
-        string kept = Docker.Container("leftkept", "sleep 600", state, machine, gone);
-        string removed = Docker.ContainerHolding("leftremoved", "sleep 600", "/data", state, machine, gone);
+        (string kept, string removed) = Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            string[] names = await Task.WhenAll(
+                Docker.ContainerAsync("leftkept", "sleep 600", state, machine, gone),
+                Docker.ContainerHoldingAsync("leftremoved", "sleep 600", "/data", state, machine, gone));
+            return (names[0], names[1]);
+        }), "leftover cleanup containers to start", TimeSpan.FromMinutes(3));
         string[] volumes = Docker.AnonymousVolumes(removed);
         try
         {
@@ -1755,7 +1834,6 @@ public sealed class ContainersTests
         {
             Docker.Remove(kept, removed);
             Docker.Ask(["volume", "rm", "-f", .. volumes]);
-            window.Close();
             TestFolders.Delete(next);
         }
     }
@@ -1796,7 +1874,7 @@ public sealed class ContainersTests
         string cli = StandInComposeEngine(engineFolder, "tcp://127.0.0.1:2376", 1);
         File.WriteAllText(Path.Combine(engineFolder, "up"), string.Empty);
         string folder = ComposeProject($"{prefix}window-", "<DockerComposeProjectName>my-shop</DockerComposeProjectName>");
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli), Unseen = unseen };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli), Unseen = unseen };
         window.Show();
         window.OpenFolder(Path.Combine(folder, "Shop.slnx"));
         Ui.Settle();
@@ -1914,7 +1992,7 @@ public sealed class ContainersTests
             $$"""{"ID":"5a5d0c0ffee5","Names":"halted","Image":"{{SupportedVersions.Images.Containers.Busybox}}","State":"exited","Status":"Exited (137) 1 minute ago","Ports":"","Labels":""}""",
             $$"""{"ID":"5a5d0c0ffee6","Names":"sick","Image":"{{SupportedVersions.Images.Containers.Busybox}}","State":"running","Status":"Up 1 minute (unhealthy)","Ports":"","Labels":""}""",
             $$"""{"ID":"5a5d0c0ffee7","Names":"well","Image":"{{SupportedVersions.Images.Containers.Busybox}}","State":"running","Status":"Up 1 minute (healthy)","Ports":"","Labels":""}"""]);
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli) };
         window.Show();
         window.OpenFolder(TestFolders.Create("ctr-failed-window-"));
         Ui.Settle();
@@ -2042,14 +2120,13 @@ public sealed class ContainersTests
 
     /// <summary>A stopped container's log, read whole (its lines and its command's end), stays as it was read while the window
     /// reads the engine again.</summary>
-    private void A_stopped_containers_log_stays_as_it_was_read_while_the_window_reads_the_engine_again()
+    private static void A_stopped_containers_log_stays_as_it_was_read_while_the_window_reads_the_engine_again(MainWindow window)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         string name = Docker.Container("stopped", "for i in 1 2 3 4 5; do echo \"stopped line $i\"; done");
-        Ui.WaitFor(() => Docker.State(name) == "exited", $"{name} to end");
-        MainWindow window = Ui.OpenFolder(TestFolders.Create("ctr-stopped-"));
         try
         {
+            Ui.WaitFor(() => Docker.State(name) == "exited", $"{name} to end");
+            ResetContainerWindow(window, TestFolders.Create("ctr-stopped-"));
             ContainersView view = Shown(window);
             Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Container && r.Label == name), $"{name}'s row");
             OutputView console = view.Log.Console;
@@ -2061,7 +2138,7 @@ public sealed class ContainersTests
         }
         finally
         {
-            window.Close();
+            Docker.Remove(name);
         }
     }
 
@@ -2098,7 +2175,7 @@ public sealed class ContainersTests
         string job = Path.Combine(folder, "job");
         // Its logs end at once, leaving a job of its own on the same output, as a helper a program starts may.
         (string cli, _) = StandInEngine(folder, up: true, logs: $"sleep 600 & echo $! > '{job}'; echo 'the last line before the end'; exit 0");
-        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Engine = new ContainerEngine(cli: cli) };
         window.Show();
         window.OpenFolder(TestFolders.Create("ctr-held-window-"));
         Ui.Settle();
@@ -2226,6 +2303,32 @@ public sealed class ContainersTests
             Assert.Equal(title, popup.Rows[0].Title.English);
             Ui.Press(window, "ENTER");
         }
+    }
+
+    /// <summary>Resets a shared window's Containers pane, prompts and open tabs before switching to another folder.</summary>
+    private static void ResetContainerWindow(MainWindow window, string folder)
+    {
+        Ui.ResetPrompts(window);
+        window.EditorArea.CloseAll();
+        if (window.DockHost.IsShown(ToolWindowIds.Containers))
+        {
+            ContainersView view = window.ContainersWindow;
+            if (view.Log.Find.IsVisible)
+            {
+                view.Log.Find.Close();
+            }
+            view.ShowTab(RunWindows.LogTab);
+            window.DockHost.Hide(ToolWindowIds.Containers);
+            Ui.Settle();
+        }
+        Ui.SwitchFolder(window, folder, "the next container folder to open");
+    }
+
+    /// <summary>Switches a shared window to a folder or solution file and waits for its folder to open.</summary>
+    private static void SwitchProject(MainWindow window, string path, string what)
+    {
+        Ui.ResetPrompts(window);
+        Ui.SwitchFolder(window, path, what);
     }
 
     private static ContainersView Shown(MainWindow window)

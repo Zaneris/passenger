@@ -32,6 +32,10 @@
     <value>No file is open</value>
     <comment>No file is shown in the editor.</comment>
   </data>
+  <data name="LinesOfNoFile" xml:space="preserve">
+    <value>This side's lines are no file's or version's</value>
+    <comment>Why Copy Path with Line cannot name the lines of a diff's or a merge's side: they are neither a file's on disk nor a version git keeps (a Local History version, a clone's lines, a merge's two sides).</comment>
+  </data>
   <data name="NothingToSwitchTo" xml:space="preserve">
     <value>No tab or tool window is open to switch to</value>
     <comment>No tab is open and no tool window serves the folder, for the Switcher.</comment>
@@ -161,11 +165,11 @@
     <comment>(Name) given to the form itself, whose name is its class's.</comment>
   </data>
   <data name="NothingToUndo" xml:space="preserve">
-    <value>Nothing of the form's code to undo</value>
-    <comment>Undo or Redo in a form's design with nothing of its file's to take back or make again.</comment>
+    <value>Nothing to undo</value>
+    <comment>Undo or Redo where nothing was changed yet, or all of it taken back or made again: in a file, a form's design or a text box.</comment>
   </data>
   <data name="NothingToRedo" xml:space="preserve">
-    <value>Nothing of the form's code to redo</value>
+    <value>Nothing to redo</value>
   </data>
   <data name="NoFormsProject" xml:space="preserve">
     <value>No Windows Forms project is open</value>
@@ -1001,6 +1005,14 @@ The databases its files name</value>
     <value>This is the last page</value>
     <comment>A table's Next Page on its last page.</comment>
   </data>
+  <data name="CountRowsFirst" xml:space="preserve">
+    <value>Count matching rows first to find the last page</value>
+    <comment>Last Page cannot run until the person asks for an exact count.</comment>
+  </data>
+  <data name="InvalidTablePage" xml:space="preserve">
+    <value>Enter a valid page number starting at 1</value>
+    <comment>The page number entered in a table tab is invalid or past the end.</comment>
+  </data>
   <data name="DatabaseNotReading" xml:space="preserve">
     <value>Nothing of this table is being read or written</value>
     <comment>A table's Stop with nothing of it being read or written.</comment>
@@ -1265,9 +1277,25 @@ The databases its files name</value>
     <value>{old} was not renamed: {why}</value>
     <comment>Why a rename renamed nothing: why, said as a clause.</comment>
   </data>
+  <data name="InheritingUnread" xml:space="preserve">
+    <value>What implements, overrides or derives from {name} could not be read: {why}</value>
+    <comment>Why a signpost's implementations, overrides or inheritors were not counted or listed: the C# language server could not read them; {name} the symbol's name, {why} the server's failure, as a clause.</comment>
+  </data>
   <data name="UsagesUnread" xml:space="preserve">
     <value>The usages of {name} could not be read: {why}</value>
     <comment>Why a signpost's usages were not listed: the C# language server could not read them; {name} the symbol's name, {why} the server's failure, as a clause.</comment>
+  </data>
+  <data name="NotLoadedIntoServer" xml:space="preserve">
+    <value>{project}, which may use it, did not load into the C# language server: {error}</value>
+    <comment>Why a signpost's usages, or what implements, overrides or derives from it, were not counted: a project that may use the declaration (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. A clause after the words that the usages could not be read.</comment>
+  </data>
+  <data name="WithoutUnloaded" xml:space="preserve">
+    <value>Without the uses in {project}, which did not load into the C# language server: {error}</value>
+    <comment>What a list of a declaration's usages or callers went without: a project that may use it (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list's count, its first letter made small there.</comment>
+  </data>
+  <data name="WithoutUnloadedDeclared" xml:space="preserve">
+    <value>Without what is declared in {project}, which did not load into the C# language server: {error}</value>
+    <comment>What a list of what implements, overrides or derives from a declaration went without (subtypes, implementations, derived symbols): a project that may declare some (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list, or alone where it found none, its first letter made small after other words.</comment>
   </data>
   <data name="InspectionNotRun" xml:space="preserve">
     <value>{rule} could not be run: {why}</value>
@@ -1893,6 +1921,14 @@ The databases its files name</value>
     <value>The .NET SDK {sdk} that {file} asks for is not installed: install it, or have global.json name one that is</value>
     <comment>The .NET SDK the folder's global.json ({file}) asks for is not installed.</comment>
   </data>
+  <data name="SdkAskedNotInPaths" xml:space="preserve">
+    <value>The .NET SDK {sdk} that {file} asks for is in none of the places it names ({paths}): install it in one of them, or have global.json name one that is</value>
+    <comment>The .NET SDK {sdk} the folder's global.json ({file}) asks for is in none of the folders its sdk paths list; {paths} lists them as global.json writes them, "$host$" standing for the installation of the dotnet that runs.</comment>
+  </data>
+  <data name="SdkCannotRunIn" xml:space="preserve">
+    <value>The .NET SDK in {place} cannot run: the .NET runtime it runs on ({runtime}) is not in that folder</value>
+    <comment>dotnet found the .NET SDK the folder takes in {place}, a folder its global.json's sdk paths name, but not the runtime that SDK runs on beside it there ({runtime}, "Microsoft.NETCore.App 10.0.16").</comment>
+  </data>
   <data name="OnlyRuntimeInstalled" xml:space="preserve">
     <value>Only the .NET runtime is installed: projects need the .NET SDK to load, build, run and test</value>
     <comment>dotnet has runtimes alone, no SDK.</comment>
@@ -1980,6 +2016,10 @@ The databases its files name</value>
   <data name="LocalHistoryOff" xml:space="preserve">
     <value>Local History is off, so it keeps nothing new: {place} turns it on</value>
     <comment>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</comment>
+  </data>
+  <data name="AllowingToolsIsThePersons" xml:space="preserve">
+    <value>Only the person allows an agent's tool beyond one call, in its question, or takes that back in Settings, never an agent</value>
+    <comment>Why an agent's input into Passenger's windows allows no tool until the window closes or always (Allow until Close, Allow Always).</comment>
   </data>
   <data name="UpdateChecksAreThePersons" xml:space="preserve">
     <value>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</value>

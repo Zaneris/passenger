@@ -14,7 +14,7 @@ namespace Passenger.Tests;
 /// not read it refuses with an error). The game is GodotGameLoopTests' project of GDScript alone, run headless with the
 /// run's user folders (whose audio driver plays nothing). Without a Godot 4 each test skips saying why. Debugged, so run
 /// alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotAudioTests : IClassFixture<GodotGameLoopTests.Game>
 {
     private readonly GodotGameLoopTests.Game game;

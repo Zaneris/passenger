@@ -67,7 +67,7 @@ public partial class MainWindow
 
     private void AddSettings()
     {
-        Editors.ForEachEditor(editor => TakeEditorSettings(editor, whole: true));
+        Editors.ForEachEditor(editor => TakeEditorSettings(editor, EditorSettingsTaken.Whole));
         settingsStore.Changed += OnSettingsChanged;
         settingsStore.PreviewChanged += OnPreviewChanged;
         Activated += (_, _) =>
@@ -75,6 +75,7 @@ public partial class MainWindow
             settingsStore.LookAgain();
             repository?.LookAgain();
             SystemMotion.LookAgain();
+            SystemWheel.LookAgain();
             SystemContrast.LookAgain();
         };
         Themes.SaidChanged += OnThemesSaid;
@@ -177,11 +178,11 @@ public partial class MainWindow
     {
         AppSettings next = settingsStore.Effective;
         FollowEditorSettings(next);
+        Editors.ZoomsMarkdown = next.WheelZoom;
         Editors.ShowsNavigationBar = next.ShowNavigationBar;
         FollowViewSettings(visualSettings, next);
         FollowArrangement(next);
         FollowTitleBar(next);
-        FollowMainMenu(next);
         if (terminal is { } panel)
         {
             FollowTerminalLook(panel, next, visualSettings);
@@ -252,7 +253,7 @@ public partial class MainWindow
         Explorer.NestFiles = next.NestFiles;
         Explorer.OpensOnClick = next.OpenFilesWithSingleClick;
         Explorer.OpensProjectFiles = next.OpenProjectFileOnDoubleClick;
-        if (next.AlwaysSelectOpenedFile && !before.AlwaysSelectOpenedFile && Editors.Active?.Path is { } shown)
+        if (next.AlwaysSelectOpenedFile && !before.AlwaysSelectOpenedFile && Editors.Active?.FilePath is { } shown)
         {
             Explorer.Reveal(shown);
         }
@@ -331,56 +332,81 @@ public partial class MainWindow
     public SettingsDialog ShowSettings()
     {
         SettingsDialog dialog = new(settingsStore.Value, actions!, (from, to) => settingsStore.Apply(from, to), Mcp.AgentSetup.Here(Folder, settings.TerminalShell), settingsStore.BeginPreview(),
-            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector, repository, session.Workspace?.Unity);
+            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector, repository, session.Workspace?.Unity,
+            (VimMappingsPath, () => IdeErrors.Observe(OpenVimrcAsync())), AllowedToolsForSettings());
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
     }
 
-    /// <summary>The window's code editors in it now that take the editor's settings, each with whether it takes them all.</summary>
-    private readonly Dictionary<CodeEditor, bool> settingsTakers = [];
+    /// <summary>Vim mode's mappings file in an editor tab, made empty first where there is none; Vim mode reads it again as
+    /// it is saved.</summary>
+    private async Task OpenVimrcAsync()
+    {
+        string path = VimMappingsPath;
+        if (!File.Exists(path))
+        {
+            await BackgroundWork.Run(() => Passenger.Text.FileText.SaveNewOnly(path, string.Empty));
+        }
+        OpenFile(path, null);
+    }
+
+    /// <summary>The window's code editors in it now that take the editor's settings, each with how much of them it takes.</summary>
+    private readonly Dictionary<CodeEditor, EditorSettingsTaken> settingsTakers = [];
 
     /// <summary>The one way a code editor of the window takes the editor's settings: now, again each time it comes into the
     /// window, and as they change while it is there; its Ctrl+wheel and its keys' zoom change them for every editor. A tab
-    /// group's editor takes every one (<paramref name="whole"/>), a diff's or a merge's pane those of how its code looks
-    /// and is read: its size, spacing, ligatures, brace colours and wrapped lines' indent, the wheel's zoom and the middle
-    /// button's scroll.</summary>
-    internal void TakeEditorSettings(CodeEditor editor, bool whole)
+    /// group's editor takes every one, a diff's or a merge's pane those of how its code looks and is read (its size,
+    /// spacing, ligatures, brace colours and wrapped lines' indent, the wheel's zoom and the middle button's scroll), and a
+    /// preview beside a list the indentation guides alone (<paramref name="taken"/>).</summary>
+    internal void TakeEditorSettings(CodeEditor editor, EditorSettingsTaken taken)
     {
-        Take(editor, whole, settingsStore.Effective);
+        Take(editor, taken, settingsStore.Effective);
         editor.AttachedToVisualTree += (_, _) =>
         {
-            settingsTakers[editor] = whole;
-            Take(editor, whole, settingsStore.Effective);
+            settingsTakers[editor] = taken;
+            Take(editor, taken, settingsStore.Effective);
         };
         editor.DetachedFromVisualTree += (_, _) => settingsTakers.Remove(editor);
         if (editor.IsAttachedToVisualTree())
         {
-            settingsTakers[editor] = whole;
+            settingsTakers[editor] = taken;
         }
-        editor.ZoomRequested += (_, points) => Zoom(settings.CodeSize() + points);
+        if (taken != EditorSettingsTaken.Guides)
+        {
+            editor.ZoomRequested += (_, points) => Zoom(settings.CodeSize() + points);
+        }
     }
 
-    /// <summary>Every editor taking the editor's settings takes them as they are now.</summary>
+    /// <summary>Every editor taking the editor's settings takes them as they are now, and Vim mode's options the line
+    /// numbers.</summary>
     private void FollowEditorSettings(AppSettings with)
     {
-        foreach ((CodeEditor editor, bool whole) in settingsTakers)
+        foreach ((CodeEditor editor, EditorSettingsTaken taken) in settingsTakers)
         {
-            Take(editor, whole, with);
+            Take(editor, taken, with);
         }
+        vimRegisters.Options.Numbers = with.LineNumbers;
     }
 
-    private static void Take(CodeEditor editor, bool whole, AppSettings with)
+    private static void Take(CodeEditor editor, EditorSettingsTaken taken, AppSettings with)
     {
+        if (taken == EditorSettingsTaken.Guides)
+        {
+            // A preview shows a few lines around a place: no line length guide, whatever a file names.
+            editor.SetGuides(with.IndentGuides, -1);
+            return;
+        }
         editor.FontSize = with.CodeSize();
         editor.LineSpacing = with.EditorLineSpacing;
         editor.Ligatures = with.Ligatures;
         editor.RainbowBraces = with.RainbowBraces;
+        editor.SetGuides(with.IndentGuides, with.ShowRuler ? with.RulerColumn : -1);
         editor.ZoomsWithWheel = with.WheelZoom;
         editor.MiddleClickScrolls = with.MiddleClick == MiddleClick.Autoscroll;
         editor.WrapIndent = with.SoftWrapIndent;
-        if (whole)
+        if (taken == EditorSettingsTaken.Whole)
         {
-            editor.ShowLineNumbers = with.ShowLineNumbers;
+            editor.LineNumbers = with.LineNumbers;
             editor.ShowParameterHints = with.ParameterHints;
             editor.ShowTypeHints = with.TypeHints;
             editor.UsesVim = with.VimMode;
@@ -390,4 +416,17 @@ public partial class MainWindow
         }
         editor.InvalidateVisual();
     }
+}
+
+/// <summary>How much of the editor's settings a code editor of the window takes (<see cref="MainWindow.TakeEditorSettings"/>).</summary>
+internal enum EditorSettingsTaken
+{
+    /// <summary>Every one: a tab group's editor.</summary>
+    Whole,
+
+    /// <summary>Those of how its code looks and is read: a diff's or a merge's pane.</summary>
+    Look,
+
+    /// <summary>The indentation guides alone: a preview beside a list, its size and the rest of its look its own.</summary>
+    Guides,
 }

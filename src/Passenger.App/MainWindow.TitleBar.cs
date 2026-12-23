@@ -13,7 +13,8 @@ using Passenger.Editor;
 namespace Passenger.App;
 
 /// <summary>The toolbar as the window's title bar (<see cref="TitleBars"/> says where): the window extends into its
-/// frame, the bar's empty space moves it and a double click maximizes it, and what is on the bar keeps its own clicks.
+/// frame, the bar's empty space (its row's too, where it stands in one under it) moves it and a double click maximizes it,
+/// and what is on the bar keeps its own clicks.
 /// Windows is told which part is which by roles (<see cref="WindowDecorationProperties"/>), so its own move, snap,
 /// double click, window menu and the maximize button's snap layouts work on them; macOS's traffic lights stand at the
 /// bar's left, and Windows' and Linux's buttons are the bar's own at its right. The window's title is still set for the
@@ -55,7 +56,10 @@ public partial class MainWindow
         ExtendClientAreaToDecorationsHint = merged;
         ExtendClientAreaTitleBarHeightHint = merged ? Toolbar.Height * settings.DisplayScale : -1;
         // Windows handles a caption's press itself; X11 would take it first, so Linux's goes through OnToolbarPressed.
-        WindowDecorationProperties.SetElementRole(Toolbar, merged && OperatingSystem.IsWindows() ? WindowDecorationsElementRole.TitleBar : WindowDecorationsElementRole.None);
+        foreach (Border bar in (Border[])[Toolbar, ToolRow])
+        {
+            WindowDecorationProperties.SetElementRole(bar, merged && OperatingSystem.IsWindows() ? WindowDecorationsElementRole.TitleBar : WindowDecorationsElementRole.None);
+        }
         // What shows of the window round its content: Linux's edge where Passenger draws the frame.
         background?.Dispose();
         background = this.Bind(BackgroundProperty, this.GetResourceObservable(merged && TitleBars.Offered ? TokenKeys.WindowEdge : TokenKeys.Editor_Background));
@@ -81,7 +85,10 @@ public partial class MainWindow
     {
         bool fullScreen = WindowState == WindowState.FullScreen;
         WindowButtons.IsVisible = TitleBarMerged && !OperatingSystem.IsMacOS() && !fullScreen;
-        ToolbarContent.Margin = new Thickness(ShowsTrafficLights ? TrafficLightsRoom : Gaps.Normal, 0, WindowButtons.IsVisible ? 0 : Gaps.Normal, 0);
+        // With the row on it Settings stands over the tabs along the window's right edge, what is before it ending where the panels do.
+        bool rowInBar = ToolbarInRow && SystemMenuBar;
+        ToolbarContent.Margin = new Thickness(ShowsTrafficLights ? TrafficLightsRoom + (rowInBar ? Gaps.Small : 0) : Gaps.Normal, 0,
+            WindowButtons.IsVisible ? 0 : rowInBar ? Gaps.Hair : Gaps.Normal, 0);
         bool maximized = WindowState == WindowState.Maximized;
         MaximizeGlyph.Data = Geometry.Parse(maximized ? "M0.5,2.5 H7.5 V9.5 H0.5 Z M2.5,2.5 V0.5 H9.5 V7.5 H7.5" : "M0.5,0.5 H9.5 V9.5 H0.5 Z");
         MaximizeButton[ShownWords.NameProperty] = maximized ? WindowWords.Restore : WindowWords.Maximize;
@@ -112,28 +119,36 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Window menus a right press on the bar's empty space asked Linux's window manager for,
-    /// counted.</summary>
+    /// <summary>Right presses on the bar's empty space that asked the system for its window menu, counted.</summary>
     public int WindowMenusAsked { get; private set; }
 
-    /// <summary>A press on the bar's empty space moves the window, a double click does what the system's title bar's does,
-    /// and on Linux a right press shows the window manager's window menu, as on its own title bar. Where Windows has the
-    /// bar's roles the press never comes here: Windows takes it as its own caption's.</summary>
+    /// <summary>A press on the empty space of the bar, or of the toolbar's row under it, moves the window, a double click does
+    /// what the system's title bar's does, and a right click shows the system's window menu, as on its own title bar: on
+    /// Linux asked of the window manager, on Windows opened as the button is let go over the caption the bars are to it. A
+    /// left press on Windows never comes here: Windows takes it as its own caption's.</summary>
     private void OnToolbarPressed(object? sender, PointerPressedEventArgs e)
     {
         PointerPointProperties pressed = e.GetCurrentPoint(this).Properties;
-        if (TitleBarMerged && TitleBars.Offered && pressed.IsRightButtonPressed
-            && (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is null)
+        if (!TitleBarMerged || HeldByBar(e.Source as Visual))
+        {
+            return;
+        }
+        if (!OperatingSystem.IsMacOS() && pressed.IsRightButtonPressed)
         {
             WindowMenusAsked++;
             if (TryGetPlatformHandle() is { HandleDescriptor: "XID" } handle)
             {
                 TitleBars.ShowWindowMenu(handle.Handle, this.PointToScreen(e.GetPosition(this)));
             }
+            else if (OperatingSystem.IsWindows())
+            {
+                // While the press holds the pointer its release comes to the window's inside, never to the caption.
+                e.Pointer.Capture(null);
+            }
             e.Handled = true;
             return;
         }
-        if (!TitleBarMerged || !pressed.IsLeftButtonPressed)
+        if (!pressed.IsLeftButtonPressed)
         {
             return;
         }
@@ -148,6 +163,10 @@ public partial class MainWindow
         MovesStarted++;
         BeginMoveDrag(e);
     }
+
+    /// <summary>Whether a press came to what stands on a bar, by the roles Windows is told, rather than to its empty space.</summary>
+    private static bool HeldByBar(Visual? pressed) =>
+        pressed?.GetSelfAndVisualAncestors().Any(v => WindowDecorationProperties.GetElementRole(v) == WindowDecorationsElementRole.User) == true;
 
     private void OnMinimizeClicked(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 

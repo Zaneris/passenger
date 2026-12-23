@@ -31,7 +31,7 @@ public sealed class DatabaseImportDialog : IdeWindow
     private readonly FormDropDown into = new() { Name = "ImportInto" };
     private readonly TextBox name = new() { Name = "ImportTableName" };
     private readonly ImportColumnsTable columns = new() { Name = "ImportColumns" };
-    private readonly CellGrid preview = new() { Name = "ImportPreview", Height = 6 * ListRow.Height };
+    private readonly CellGrid preview = new() { Name = "ImportPreview", Height = 6 * ListRow.Height, [ShownWords.NameProperty] = DatabaseWords.FirstRowsLabel };
     private readonly TextBlock holds = FormRows.Note();
     private readonly TextBlock problem = new WrappingWords { Name = "ImportProblem", VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid separatorRow;
@@ -74,7 +74,14 @@ public sealed class DatabaseImportDialog : IdeWindow
         Button import = DialogFooter.Default(DatabaseWords.ImportButton);
         import.Name = "ImportConfirm";
         import.Click += (_, _) => Import();
-        file.LostFocus += (_, _) => Reread(fromName: false);
+        // Leaving the field reads a path typed since the last read, never the same file again under a click on Import.
+        file.LostFocus += (_, _) =>
+        {
+            if (File.Trim() is { Length: > 0 } typed && !PathNames.Same(Path.GetFullPath(typed, folder), lastNamed ?? string.Empty))
+            {
+                Reread(fromName: false);
+            }
+        };
         file.KeyDown += (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter)

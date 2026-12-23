@@ -7,6 +7,15 @@ using Passenger.Text;
 
 namespace Passenger.Editor;
 
+/// <summary>How the gutter numbers the lines: not at all (and with no gutter), each by its own number, or each by how far
+/// it is from the caret's line, the caret's line by its own number, as Vim's number and relativenumber draw them.</summary>
+public enum LineNumbering
+{
+    Off,
+    On,
+    Relative,
+}
+
 /// <summary>A column of the gutter the host fills, which the editor sets beside its line numbers without knowing what it
 /// shows: it asks the column's width, has it draw the lines on screen and tint the text behind them, and offers it the
 /// presses on the gutter and the drag of one it took (<see cref="CodeEditor.SetGutterColumns"/>). The numbers and the

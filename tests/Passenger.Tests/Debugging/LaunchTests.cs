@@ -14,21 +14,19 @@ public class LaunchTests(ITestOutputHelper testOutputHelper)
     /// starts and a program ending before it.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_launches_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("Stop at entry stops in Main saying so", () => new LaunchTests(testOutputHelper), t => t.Stop_at_entry_stops_in_Main_saying_so());
-        await Flow.StepApartAsync("Stop at entry in top level statements stops at their first saying so", () => new LaunchTests(testOutputHelper), t => t.Stop_at_entry_in_top_level_statements_stops_at_their_first_saying_so());
-        await Flow.StepApartAsync("Stop at entry in an async Main stops at its start saying so", () => new LaunchTests(testOutputHelper), t => t.Stop_at_entry_in_an_async_Main_stops_at_its_start_saying_so());
-        await Flow.StepApartAsync("Stop at entry in async top level statements stops at their first saying so", () => new LaunchTests(testOutputHelper), t => t.Stop_at_entry_in_async_top_level_statements_stops_at_their_first_saying_so());
-        await Flow.StepApartAsync("a launched program reads its own input never the adapters", () => new LaunchTests(testOutputHelper), t => t.A_launched_program_reads_its_own_input_never_the_adapters());
-        await Flow.StepApartAsync("a dotnet program the debugged one starts runs as it would undebugged", () => new LaunchTests(testOutputHelper), t => t.A_dotnet_program_the_debugged_one_starts_runs_as_it_would_undebugged());
-        await Flow.StepApartAsync("a program writing 64 KB runs to its end with all it wrote and its own exit code", () => new LaunchTests(testOutputHelper), t => t.A_program_writing_64_KB_runs_to_its_end_with_all_it_wrote_and_its_own_exit_code());
-        await Flow.StepApartAsync("a program started in the clients terminal stops at a breakpoint on Mains first line every time", () => new LaunchTests(testOutputHelper), t => t.A_program_started_in_the_clients_terminal_stops_at_a_breakpoint_on_Mains_first_line_every_time());
-        await Flow.StepApartAsync("a client that cannot start the program in its terminal fails the launch saying why", () => new LaunchTests(testOutputHelper), t => t.A_client_that_cannot_start_the_program_in_its_terminal_fails_the_launch_saying_why());
-        await Flow.StepApartAsync("a program whose runtime starts late is still debugged", () => new LaunchTests(testOutputHelper), t => t.A_program_whose_runtime_starts_late_is_still_debugged());
-        await Flow.StepApartAsync("a launch stopped while its runtime starts ends at once with its program", () => new LaunchTests(testOutputHelper), t => t.A_launch_stopped_while_its_runtime_starts_ends_at_once_with_its_program());
-        await Flow.StepApartAsync("a program that ends before its runtime starts fails configurationDone saying how it ended", () => new LaunchTests(testOutputHelper), t => t.A_program_that_ends_before_its_runtime_starts_fails_configurationDone_saying_how_it_ended());
-    }
+    public Task The_gates_launches_hold_as_one_flow() => Flow.ApartAllAsync(4, () => new LaunchTests(testOutputHelper),
+        ("Stop at entry stops in Main saying so", t => t.Stop_at_entry_stops_in_Main_saying_so()),
+        ("Stop at entry in top level statements stops at their first saying so", t => t.Stop_at_entry_in_top_level_statements_stops_at_their_first_saying_so()),
+        ("Stop at entry in an async Main stops at its start saying so", t => t.Stop_at_entry_in_an_async_Main_stops_at_its_start_saying_so()),
+        ("Stop at entry in async top level statements stops at their first saying so", t => t.Stop_at_entry_in_async_top_level_statements_stops_at_their_first_saying_so()),
+        ("a launched program reads its own input never the adapters", t => t.A_launched_program_reads_its_own_input_never_the_adapters()),
+        ("a dotnet program the debugged one starts runs as it would undebugged", t => t.A_dotnet_program_the_debugged_one_starts_runs_as_it_would_undebugged()),
+        ("a program writing 64 KB runs to its end with all it wrote and its own exit code", t => t.A_program_writing_64_KB_runs_to_its_end_with_all_it_wrote_and_its_own_exit_code()),
+        ("a program started in the clients terminal stops at a breakpoint on Mains first line every time", t => t.A_program_started_in_the_clients_terminal_stops_at_a_breakpoint_on_Mains_first_line_every_time()),
+        ("a client that cannot start the program in its terminal fails the launch saying why", t => t.A_client_that_cannot_start_the_program_in_its_terminal_fails_the_launch_saying_why()),
+        ("a program whose runtime starts late is still debugged", t => t.A_program_whose_runtime_starts_late_is_still_debugged()),
+        ("a launch stopped while its runtime starts ends at once with its program", t => t.A_launch_stopped_while_its_runtime_starts_ends_at_once_with_its_program()),
+        ("a program that ends before its runtime starts fails configurationDone saying how it ended", t => t.A_program_that_ends_before_its_runtime_starts_fails_configurationDone_saying_how_it_ended()));
 
     private async Task Stop_at_entry_stops_in_Main_saying_so()
     {

@@ -32,7 +32,7 @@ public sealed class ExtractResourceDialog : RefactoringDialog
             Children = { Row(XamlWords.ResourceName, NameBox), Row(XamlWords.CreateIn, PlaceBox), Row(null, EveryUse) },
         };
         Changed();
-        FocusOnOpen(NameBox);
+        FirstKeys = NameBox;
     }
 
     public TextBox NameBox { get; }
@@ -84,7 +84,7 @@ public sealed class ExtractStyleDialog : RefactoringDialog
             },
         };
         Changed();
-        FocusOnOpen(NameBox);
+        FirstKeys = NameBox;
     }
 
     public TextBox NameBox { get; }

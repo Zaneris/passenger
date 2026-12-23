@@ -23,9 +23,9 @@ internal enum SignpostKind
 }
 
 /// <summary>A signpost's word as its row holds it: what it says, the declaration under it by its name and which of the
-/// declarations of that name it is (as its counts are kept), and for its authors the newest commit among them. It holds no
-/// place in the text, so a row an edit only moved is kept as it was.</summary>
-internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null);
+/// declarations of that name it is (as its counts are kept), for its authors the newest commit among them, and for usages
+/// that could not be counted why not. It holds no place in the text, so a row an edit only moved is kept as it was.</summary>
+internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null, Words? Uncounted = null);
 
 /// <summary>A complexity word: its function by name and which of the functions of that name it is, and its score.</summary>
 internal sealed record ComplexityWord(string Name, int Nth, int Score);
@@ -50,6 +50,10 @@ internal sealed class Signposts
     private readonly EditorArea editors;
     private readonly Func<CSharpService?> csharp;
     private readonly Debounce pause;
+
+    /// <summary>The rest after C# files no editor holds were written on disk, after which the server takes them in before
+    /// they are counted again (<see cref="Written"/>).</summary>
+    private readonly Debounce writes;
     private VcsController vcs;
     private readonly Dictionary<OpenDocument, Kept> kept = [];
     private AppSettings settings;
@@ -85,6 +89,10 @@ internal sealed class Signposts
     /// an offset beside the places the server counted; null for any other file.</summary>
     public Func<OpenDocument, Task<Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>?>>? UsedBeside { get; init; }
 
+    /// <summary>Why a file's uses can't be counted whole (<see cref="ProjectSession.WhyUsesUncounted"/>), said in the place of
+    /// every count of it; null where they can.</summary>
+    public Func<OpenDocument, Words?>? Uncountable { get; init; }
+
     public Signposts(EditorArea editors, Func<CSharpService?> csharp, VcsController vcs, AppSettings settings)
     {
         this.editors = editors;
@@ -92,6 +100,7 @@ internal sealed class Signposts
         this.vcs = vcs;
         this.settings = settings;
         pause = new Debounce(TypingPauses.Signposts, ShowAsync);
+        writes = new Debounce(TypingPauses.Signposts, TakeInWrittenAsync);
         editors.Opened += (_, document) => Track(document);
         editors.Closed += (_, document) => Forget(document);
         editors.ActiveChanged += (_, _) => Soon();
@@ -120,9 +129,9 @@ internal sealed class Signposts
         }
     }
 
-    /// <summary>A XAML file open was typed in, whose bindings are counted among the usages of the C# they name: the counts on
-    /// screen are asked again at the next pause, and those of a file not in sight as it is shown.</summary>
-    private void OnXamlChanged(object? sender, DocumentChangedEventArgs change)
+    /// <summary>A XAML or Razor file open was typed in, whose bindings and markup are counted among the usages of the C# they
+    /// name: the counts on screen are asked again at the next pause, and those of a file not in sight as it is shown.</summary>
+    private void OnMarkupChanged(object? sender, DocumentChangedEventArgs change)
     {
         generation++;
         stale = 0;
@@ -195,6 +204,7 @@ internal sealed class Signposts
         }
         counting?.Cancel();
         pause.Stop();
+        writes.Stop();
     }
 
     /// <summary>Every file's signposts said again in the language put in force, as Settings previews or applies it.</summary>
@@ -220,6 +230,28 @@ internal sealed class Signposts
         Soon();
     }
 
+    /// <summary>C# files no editor holds were written on disk (a pull, a branch switch, another program's edit), which the
+    /// server holds as they were until it takes them in: once the writes rest, every count is asked again each time the
+    /// server is found to have taken more in, those on screen at once, so a burst it takes in at once costs one recount.</summary>
+    public void Written()
+    {
+        if (IsOn && (settings.SignpostUsages || settings.SignpostInheriting) && kept.Count > 0)
+        {
+            writes.Restart();
+        }
+    }
+
+    /// <summary>Follows what was written on disk until the server has taken it in, counting again as it does
+    /// (<see cref="CSharpService.FollowWrittenAsync"/>): the rest's work holds the window's quiet for its first look alone.</summary>
+    private async Task TakeInWrittenAsync()
+    {
+        if (!IsOn || csharp() is not { IsReady: true } service)
+        {
+            return;
+        }
+        await service.FollowWrittenAsync(Recount);
+    }
+
     /// <summary>The counts asked again soon: the text, the scroll or what is shown changed, or the server came to answer for a
     /// file (ready, or a file opened in it), which a count asked before it was could not be.</summary>
     public void Soon()
@@ -236,8 +268,13 @@ internal sealed class Signposts
         SignpostWord { Kind: SignpostKind.Authors, Commit: { IsCommitted: true } commit } =>
             Clauses.Below(Words.Verbatim($"{commit.Short} {commit.Summary}"), Clauses.Beside(Words.Verbatim(commit.Author), Moments.Words(commit.Time, MomentParts.Long))),
         ComplexityWord complexity => AssistWords.ComplexityTip(Words.Verbatim(complexity.Name), complexity.Score),
+        SignpostWord { Uncounted: not null } uncounted => UncountedWhy(uncounted),
         _ => null,
     };
+
+    /// <summary>Why a word in the place of a count says it was not counted, by what it would count; null for any other word.</summary>
+    public static Words? UncountedWhy(SignpostWord word) => word.Uncounted is not { } why ? null
+        : word.Kind == SignpostKind.Inheriting ? Refusals.InheritingUnread(word.Name, why) : Refusals.UsagesUnread(word.Name, why);
 
     /// <summary>Shows one function's increments at the ends of its lines, or hides them if it was already chosen; nothing
     /// while the text changed since its file was last read.</summary>
@@ -300,10 +337,10 @@ internal sealed class Signposts
 
     private void Track(OpenDocument document)
     {
-        if (document.Language == Language.Xaml)
+        if (document.Language == Language.Xaml || document.Language == Language.Razor)
         {
-            document.Text.Changed -= OnXamlChanged;
-            document.Text.Changed += OnXamlChanged;
+            document.Text.Changed -= OnMarkupChanged;
+            document.Text.Changed += OnMarkupChanged;
             return;
         }
         if (document.Language != Language.CSharp || kept.ContainsKey(document))
@@ -323,7 +360,7 @@ internal sealed class Signposts
 
     private void Forget(OpenDocument document)
     {
-        document.Text.Changed -= OnXamlChanged;
+        document.Text.Changed -= OnMarkupChanged;
         if (kept.Remove(document, out Kept? known))
         {
             document.Text.Changed -= known.OnChanged;
@@ -396,6 +433,21 @@ internal sealed class Signposts
         {
             return;
         }
+        // A library's code the server writes apart from the solution: nothing of the solution's is counted in it.
+        if (MetadataAsSource.HoldsDocument(lsp.Uri))
+        {
+            return;
+        }
+        // A project that may use the file's code did not load: a count leaving its uses out would read as the whole.
+        if (Uncountable?.Invoke(document) is { } unloaded)
+        {
+            if (known.Refused is not { } was || !Equals(was.Why, unloaded))
+            {
+                known.Refused = (unloaded, generation);
+                Set(document, known);
+            }
+            return;
+        }
         Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>? beside = settings.SignpostUsages && UsedBeside is { } used ? await used(document) : null;
         if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document))
         {
@@ -403,7 +455,7 @@ internal sealed class Signposts
         }
         int asking = generation;
         // A request at a time, each for the declarations nearest a caret still to count, until none in sight is left.
-        while (asking == generation && NextToCount(document, known, asking) is { Count: > 0 } asked)
+        while (asking == generation && known.Refused?.Generation != asking && NextToCount(document, known, asking) is { Count: > 0 } asked)
         {
             IReadOnlyList<Passenger.Roslyn.Extension.SignpostCount> counts;
             LanguageServer.NobodyWaits();
@@ -423,12 +475,19 @@ internal sealed class Signposts
                 {
                     Soon();
                 }
+                else if (!failed.Cancelled && !failed.Outdated && !failed.Ended && !failed.PortTaken && kept.ContainsKey(document) && version == document.Text.Version)
+                {
+                    // Refused: the rows say so until a change is counted, never a count from elsewhere; a library's read where it lies says nothing.
+                    known.Refused = (lsp.IsLibraryCode ? null : failed.Why, asking);
+                    Set(document, known);
+                }
                 return;
             }
             if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document) || counts.Count != asked.Count)
             {
                 return;
             }
+            known.Refused = null;
             for (int i = 0; i < asked.Count; i++)
             {
                 // Counted once the uses beside are in too, so a pause that drops those counts it again.
@@ -683,13 +742,21 @@ internal sealed class Signposts
         held.Stamp = stamp;
         int? usages = null;
         int? inheriting = null;
+        Words? uncounted = null;
         Heritage heritage = Heritage.None;
         if (declared is { } d)
         {
             known.Counts.TryGetValue(d.Key, out Counted counted);
             heritage = d.Declaration.Heritage;
-            usages = settings.SignpostUsages ? counted.Usages : null;
-            inheriting = settings.SignpostInheriting && heritage != Heritage.None ? counted.Inheriting : null;
+            if (known.Refused is { } refused)
+            {
+                uncounted = settings.SignpostUsages || (settings.SignpostInheriting && heritage != Heritage.None) ? refused.Why : null;
+            }
+            else
+            {
+                usages = settings.SignpostUsages ? counted.Usages : null;
+                inheriting = settings.SignpostInheriting && heritage != Heritage.None ? counted.Inheriting : null;
+            }
         }
         int minimum = settings.SignpostComplexityMinimum;
         bool shared = functions.Count > 1;
@@ -697,7 +764,7 @@ internal sealed class Signposts
         if (held.IsRead)
         {
             StretchAuthors? authors = declared is { } named && blame is not null ? AuthorsOf(known, held, named.Declaration, blame, moved) : null;
-            if (held.Usages == usages && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
+            if (held.Usages == usages && Equals(held.Uncounted, uncounted) && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
                 && held.Said == said && held.Shared == shared && scored)
             {
                 return held.Says ? held : null;
@@ -712,6 +779,7 @@ internal sealed class Signposts
         }
         held.Declared = declared;
         held.Usages = usages;
+        held.Uncounted = uncounted;
         held.Inheriting = inheriting;
         held.Heritage = heritage;
         held.Said = said;
@@ -745,9 +813,17 @@ internal sealed class Signposts
             {
                 (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Usages(used).Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth)));
             }
+            else if (row.Uncounted is { } why && settings.SignpostUsages)
+            {
+                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Uncounted.Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth, Uncounted: why)));
+            }
             if (row.Inheriting is int count)
             {
                 (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Inheriting(row.Heritage, count).Shown, new SignpostWord(SignpostKind.Inheriting, name, named.Nth)));
+            }
+            else if (row.Uncounted is { } unread && settings.SignpostInheriting && row.Heritage != Heritage.None)
+            {
+                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.InheritingUncounted(row.Heritage).Shown, new SignpostWord(SignpostKind.Inheriting, name, named.Nth, Uncounted: unread)));
             }
             if (row.WithAuthors && known.Blame is ({ } blame, int blamed))
             {
@@ -972,6 +1048,9 @@ internal sealed class Signposts
         public bool IsRead => words is not null;
         public Declared? Declared { get; set; }
         public int? Usages { get; set; }
+
+        /// <summary>Why its declaration's usages could not be counted, which its words say in their place.</summary>
+        public Words? Uncounted { get; set; }
         public int? Inheriting { get; set; }
         public Heritage Heritage { get; set; }
         public bool Said { get; set; }
@@ -988,8 +1067,8 @@ internal sealed class Signposts
         public int First { get; set; }
         public int Last { get; set; }
 
-        /// <summary>Whether the row has anything to say: a count, a score, or a declaration's row kept while its counts come.</summary>
-        public bool Says => Usages is not null || Inheriting is not null || Scores.Length > 0 || (Declared is not null && Said);
+        /// <summary>Whether the row has anything to say: a count or why none, a score, or a declaration's row kept while its counts come.</summary>
+        public bool Says => Usages is not null || Uncounted is not null || Inheriting is not null || Scores.Length > 0 || (Declared is not null && Said);
 
         public int Count => Made().Count;
 
@@ -1026,6 +1105,10 @@ internal sealed class Signposts
         public ParsedText? Parsed { get; set; }
         public int Version { get; set; } = -1;
         public Dictionary<(string, int), Counted> Counts { get; } = [];
+
+        /// <summary>Why the server refused to count the file's declarations (nothing to say, for a library's code), and the
+        /// <see cref="generation"/> it refused in, which is not asked again; null once it counts them.</summary>
+        public (Words? Why, int Generation)? Refused { get; set; }
         public Dictionary<RowKey, KeptRow> Rows { get; } = [];
 
         /// <summary>The file's blame as its rows were last set and which of its blames that was (<see cref="Blamed"/> then),

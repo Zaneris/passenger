@@ -25,6 +25,12 @@ public sealed class ContinuousTests : IDisposable
     private readonly Func<IReadOnlyList<ProjectModel>> projects;
     private readonly Func<WorkspaceModel?> workspace;
     private readonly Action<Words> log;
+
+    /// <summary>The log as a round hands it to a runner or resolver, which may say a line on a thread of its own (VSTest's
+    /// handlers, a test host's notifications, run settings read on a worker): each line goes to the console on the window's
+    /// thread.</summary>
+    private readonly Action<Words> logged;
+
     private readonly Debounce waiting;
     private readonly TestingPlatformRunner platform = new();
 
@@ -53,6 +59,7 @@ public sealed class ContinuousTests : IDisposable
         this.projects = projects;
         this.workspace = workspace;
         this.log = log;
+        logged = UiThread.Marshal(log);
         waiting = new Debounce(Quiet, BeginAsync);
     }
 
@@ -411,7 +418,7 @@ public sealed class ContinuousTests : IDisposable
         Checked(cancel);
         work?.Say(TestingWords.ContinuousFindingBuilt);
         Dictionary<string, string> own = new(StringComparer.OrdinalIgnoreCase) { [MSBuildNames.UseArtifactsOutput] = "true", [MSBuildNames.ArtifactsPath] = built };
-        IReadOnlyList<TestAssembly> assemblies = await TestAssemblies.ResolveAsync(testProjects, opened, model, log, cancel, own);
+        IReadOnlyList<TestAssembly> assemblies = await TestAssemblies.ResolveAsync(testProjects, opened, model, logged, cancel, own);
         List<TestAssembly> copies = [];
         foreach (TestAssembly assembly in assemblies)
         {
@@ -442,7 +449,7 @@ public sealed class ContinuousTests : IDisposable
                 InstrumentedCode? code = null;
                 try
                 {
-                    code = await TestHitsRun.InstrumentAsync(run.Path, renewed, Path.Combine(root, "hits"), log, cancel);
+                    code = await TestHitsRun.InstrumentAsync(run.Path, renewed, Path.Combine(root, "hits"), logged, cancel);
                 }
                 finally
                 {
@@ -472,7 +479,7 @@ public sealed class ContinuousTests : IDisposable
                 continue;
             }
             ITestRunner runner = onVsTest ? vsTest ??= await VsTestRunner.StartAsync(opened, cancel) : platform;
-            FoundTests found = await runner.DiscoverAsync(its, log, cancel);
+            FoundTests found = await runner.DiscoverAsync(its, logged, cancel);
             foreach (TestAssembly assembly in its)
             {
                 // One its runner could not look through is asked again next round, its tests as last found meanwhile.
@@ -558,9 +565,9 @@ public sealed class ContinuousTests : IDisposable
                             {
                                 Ran(test, lines);
                             }
-                        }, UiThread.Marshal(log), cancel)
+                        }, logged, cancel)
                     : await TestHitsRun.RunAsync(platform, its, code, new Dictionary<string, string>(), UiThread.Marshal<IReadOnlyList<TestOutcome>>(Apply), Ran,
-                        UiThread.Marshal(log), cancel);
+                        logged, cancel);
                 // A runner may tell an outcome on another thread behind the run's end: every one is in before the end is.
                 Apply(summary.Outcomes);
                 outcomes.AddRange(summary.Outcomes);

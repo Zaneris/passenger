@@ -135,11 +135,11 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     /// <summary>The tab shown, a shell's or a program's.</summary>
     public TerminalTab? ActiveTab => tabs.FirstOrDefault(t => t.IsActive);
 
-    /// <summary>Runs a program in a tab of its own named for what runs it (a run configuration), in place of an ended one
+    /// <summary>Runs a program in a tab of its own named for what runs it (a run configuration), or titled so, in place of an ended one
     /// of that name, and shows it, the keys going to it. The program gets the terminal's variables over those the start
     /// sets, and leads a process group of its own (a session, on macOS and Linux). Throws a <see cref="Run.LaunchException"/>
     /// saying why it could not start, which its tab says too.</summary>
-    public async Task<Run.TerminalRun> RunAsync(string name, System.Diagnostics.ProcessStartInfo start)
+    public async Task<Run.TerminalRun> RunAsync(string name, System.Diagnostics.ProcessStartInfo start, Words? title = null)
     {
         UiThread.Check();
         int at = tabs.Count;
@@ -151,7 +151,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         }
         TerminalSession session = new(view.Session?.Screen.Columns ?? 120, view.Session?.Screen.Rows ?? 30);
         Run.TerminalRun run = new(name, session, start);
-        TerminalTab tab = new(session, name, run);
+        TerminalTab tab = new(session, name, run, title);
         tabs.Insert(at, tab);
         Show(tab);
         if (view.Bounds.Width <= 0)
@@ -242,7 +242,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
 
     /// <summary>Starts a shell in a session: the one Settings gives (<see cref="Shell"/>), else the system's; throws saying
     /// why where Settings names no program. Where the folder's projects take another .NET installation than the one found
-    /// for every folder (<see cref="Dotnet.Apart"/>), the shell finds its dotnet first, through the installation's folder
+    /// for every folder (<see cref="Dotnet.Apart"/>), the shell finds the dotnet the folder runs first, through its folder
     /// where it holds .NET's layout alone, else one lending it that dotnet alone (<see cref="Dotnet.PathFolder"/>), and has
     /// the installation as DOTNET_ROOT; elsewhere its environment is the IDE's.</summary>
     private static async Task StartShellAsync(TerminalSession session, string at, (string App, string[] Arguments)? shell)
@@ -254,7 +254,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         (FirstOnPath? first, string zsh) = await BackgroundWork.Run(() =>
         {
             string zsh = FirstOnPath.ZshFolder(State.StateStore.Cache("terminal"));
-            return (Dotnet.Apart(at) is { } root ? new FirstOnPath(Dotnet.PathFolder(root, State.StateStore.DefaultRoot), RuntimeVariables.Root, root, zsh) : null, zsh);
+            return (Dotnet.Apart(at) is { } root ? new FirstOnPath(Dotnet.PathFolder(Dotnet.HostFolder(at), State.StateStore.DefaultRoot), RuntimeVariables.Root, root, zsh) : null, zsh);
         });
         await session.StartAsync(at, shell?.App, shell?.Arguments, first: first, marks: zsh);
     }
@@ -356,7 +356,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         view.Session = null;
         foreach (TerminalTab tab in closing)
         {
-            tab.Run?.Stop();
+            tab.Run?.End();
         }
         return Task.WhenAll(closing.Select(tab => tab.Session.DisposeAsync().AsTask()));
     }
@@ -401,7 +401,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     /// <summary>A shell's tab closed as its × closes it, what runs in it stopped.</summary>
     private void CloseByPerson(TerminalTab tab)
     {
-        tab.Run?.Stop();
+        tab.Run?.End();
         Close(tab);
     }
 

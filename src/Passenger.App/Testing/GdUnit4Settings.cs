@@ -19,7 +19,8 @@ public static class GdUnit4Settings
     /// it headless already).</summary>
     public static void Given(XElement settings, IReadOnlyList<string> arguments, bool headless)
     {
-        XElement gdUnit = settings.Element("GdUnit4") ?? Added(settings, "GdUnit4");
+        string section = TestFrameworks.GdUnit4.Section!;
+        XElement gdUnit = settings.Element(section) ?? Added(settings, section);
         XElement parameters = gdUnit.Element("Parameters") ?? Added(gdUnit, "Parameters");
         string given = parameters.Value.Trim();
         List<string> words = [.. arguments, .. CommandLine.Split(given)];

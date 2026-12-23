@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.DependencyMap;
 using Passenger.App.Run;
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -22,29 +23,133 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     public ProblemsTests(Project project)
     {
         this.project = project;
-        project.Reset();
+        project.ResetIfReady();
     }
 
-    /// <summary>Solution-wide analysis, turned on and off, as the server starts, refuses a pull, loads again between
-    /// windows or takes a burst of keys.</summary>
+    /// <summary>Solution-wide analysis lists every file's errors, follows edits and behind-tab refreshes, and handles
+    /// a kept server reloading its project between windows.</summary>
     [AvaloniaFact]
-    public void Solution_wide_analysis_lists_every_files_errors_and_follows_edits_restarts_refusals_and_a_kept_server()
+    public void Solution_wide_analysis_lists_every_files_errors_and_follows_edits_and_a_kept_server()
     {
-        Flow.StepApart("solution-wide analysis lists every file's errors and follows an edit that breaks a file nobody has open", () => new ProblemsTests(project), t => t.Solution_wide_analysis_lists_every_files_errors_and_follows_an_edit_that_breaks_a_file_nobody_has_open());
-        Flow.StepApart("a file held open with no tab, as an agent's calls hold one, keeps its problems listed and follows an edit that breaks it", () => new ProblemsTests(project), t => t.A_file_held_open_with_no_tab_keeps_its_problems_listed_and_follows_an_edit_that_breaks_it());
-        Flow.StepApart("files in tabs behind the one shown are pulled again one after another, each listing the error an edit made in it", () => new ProblemsTests(project), t => t.Files_in_tabs_behind_the_one_shown_are_pulled_again_one_after_another_each_listing_the_error_an_edit_made_in_it());
-        Flow.StepApart("files in tabs behind the one shown ask for their colours again only once shown, not at the server's word that colours moved", () => new ProblemsTests(project), t => t.Files_in_tabs_behind_the_one_shown_ask_for_their_colours_again_only_once_shown_not_at_the_servers_word_that_colours_moved());
-        Flow.StepApart("two files of one project asked for their diagnostics together take turns at its whole analysis", () => new ProblemsTests(project), t => t.Two_files_of_one_project_asked_for_their_diagnostics_together_take_turns_at_its_whole_analysis());
+        MainWindow window = project.Open("Helper.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("solution-wide analysis lists every file's errors and follows an edit that breaks a file nobody has open", () =>
+            {
+                Solution_wide_analysis_lists_every_files_errors_and_follows_an_edit_that_breaks_a_file_nobody_has_open(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a file held open with no tab, as an agent's calls hold one, keeps its problems listed and follows an edit that breaks it", () =>
+            {
+                A_file_held_open_with_no_tab_keeps_its_problems_listed_and_follows_an_edit_that_breaks_it(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("files in tabs behind the one shown are pulled again one after another, each listing the error an edit made in it", () =>
+            {
+                Files_in_tabs_behind_the_one_shown_are_pulled_again_one_after_another_each_listing_the_error_an_edit_made_in_it(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("files in tabs behind the one shown ask for their colours again only once shown, not at the server's word that colours moved", () =>
+            {
+                Files_in_tabs_behind_the_one_shown_ask_for_their_colours_again_only_once_shown_not_at_the_servers_word_that_colours_moved(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("two files of one project asked for their diagnostics together take turns at its whole analysis", () =>
+            {
+                Two_files_of_one_project_asked_for_their_diagnostics_together_take_turns_at_its_whole_analysis(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("turned off, it narrows the running server's scope to its own", () =>
+            {
+                Solution_wide_analysis_turned_off_narrows_the_running_servers_scope_to_its_own(window);
+                ResetWindow(window, defaults);
+            });
+        }
+        finally
+        {
+            if (window.Settings != defaults)
+            {
+                window.ApplySettings(defaults);
+            }
+            window.Close();
+        }
+        Flow.Step("a kept server loading its project again between windows has its builds from the next window, which lists a new file's error", A_kept_server_loading_its_project_again_between_windows_has_its_builds_from_the_next_window_which_lists_a_new_files_error);
+    }
+
+    /// <summary>Solution-wide analysis finishes its first round, recovers from refused pulls and typing bursts, lists
+    /// loose-file problems, refreshes on demand, and starts cleanly while the server starts.</summary>
+    [AvaloniaFact]
+    public void Solution_wide_analysis_recovers_from_refusals_bursts_refresh_and_startup_toggles()
+    {
+        MainWindow window = project.Open("Helper.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("its first round ends once the server has analysed every source, though its answer waits", () =>
+            {
+                The_first_round_ends_once_the_server_has_analysed_every_source_though_its_answer_waits(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("it goes on following edits after the server refuses a pull", () =>
+            {
+                Solution_wide_analysis_goes_on_following_edits_after_the_server_refuses_a_pull(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("keys typed in a burst have it ask the server again once typing pauses", () =>
+            {
+                Keys_typed_in_a_burst_have_solution_wide_analysis_ask_the_server_again_once_typing_pauses(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a loose file's problems are listed alike in the File and Solution tabs, those on code the compiler calls unnecessary among them", () =>
+                A_loose_files_problems_are_listed_alike_in_the_file_and_solution_tabs_those_on_unnecessary_code_among_them(window, defaults));
+            Flow.Step("Refresh in Problems analyses the solution anew, its ring turning, and tells the errors it lists once done", () =>
+            {
+                Refresh_in_problems_analyses_the_solution_anew_its_ring_turning_and_tells_the_errors_it_lists_once_done(window);
+                ResetWindow(window, defaults);
+            });
+        }
+        finally
+        {
+            if (window.Settings != defaults)
+            {
+                window.ApplySettings(defaults);
+            }
+            window.Close();
+        }
         Flow.StepApart("turned on while the server starts, it lists the error of a file nobody opened", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_on_while_the_server_starts_lists_the_error_of_a_file_nobody_opened());
-        Flow.StepApart("turned off, it narrows the running server's scope to its own", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_off_narrows_the_running_servers_scope_to_its_own());
-        Flow.StepApart("its first round ends once the server has analysed every source, though its answer waits", () => new ProblemsTests(project), t => t.The_first_round_ends_once_the_server_has_analysed_every_source_though_its_answer_waits());
-        Flow.StepApart("closed files are analysed as a build analyses them: a suggestion left out, listed where .editorconfig raises it to a warning", () => new ProblemsTests(project), t => t.Closed_files_are_analysed_as_a_build_leaving_out_a_suggestion_and_listing_it_where_editorconfig_raises_it_to_a_warning());
-        Flow.StepApart("an open file's project-wide diagnostics come from the analyzers that report elsewhere alone, its suggestions and fading kept", () => new ProblemsTests(project), t => t.An_open_files_project_wide_diagnostics_come_from_the_analyzers_that_report_elsewhere_alone_its_suggestions_and_fading_kept());
-        Flow.StepApart("it goes on following edits after the server refuses a pull", () => new ProblemsTests(project), t => t.Solution_wide_analysis_goes_on_following_edits_after_the_server_refuses_a_pull());
-        Flow.StepApart("keys typed in a burst have it ask the server again once typing pauses", () => new ProblemsTests(project), t => t.Keys_typed_in_a_burst_have_solution_wide_analysis_ask_the_server_again_once_typing_pauses());
-        Flow.StepApart("a kept server loading its project again between windows has its builds from the next window, which lists a new file's error", () => new ProblemsTests(project), t => t.A_kept_server_loading_its_project_again_between_windows_has_its_builds_from_the_next_window_which_lists_a_new_files_error());
-        Flow.StepApart("a net11 project's collection expression arguments at LangVersion latest list no error", () => new ProblemsTests(project), t => t.A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error());
-        Flow.StepApart("a loose file's problems are listed alike in the File and Solution tabs, those on code the compiler calls unnecessary among them", () => new ProblemsTests(project), t => t.A_loose_files_problems_are_listed_alike_in_the_file_and_solution_tabs_those_on_unnecessary_code_among_them());
+    }
+
+    /// <summary>Standalone project diagnostics: closed-file build severities, analyzers reporting elsewhere, and C# 15
+    /// collection expression arguments.</summary>
+    [AvaloniaFact]
+    public void Closed_files_elsewhere_analyzers_and_csharp15_report_diagnostics_as_built()
+    {
+        project.Ensure(Project.AsBuiltKind, Project.ElsewhereKind, Project.CSharp15Kind, Project.KeptKind);
+        MainWindow standalone = Ui.OpenFolder(project.AsBuilt);
+        AppSettings standaloneDefaults = standalone.Settings;
+        try
+        {
+            Flow.Step("closed files are analysed as a build analyses them: a suggestion left out, listed where .editorconfig raises it to a warning",
+                () => Closed_files_are_analysed_as_a_build_leaving_out_a_suggestion_and_listing_it_where_editorconfig_raises_it_to_a_warning(standalone));
+            SwitchStandalone(standalone, standaloneDefaults, project.Elsewhere);
+            Flow.Step("an open file's project-wide diagnostics come from the analyzers that report elsewhere alone, its suggestions and fading kept",
+                () => An_open_files_project_wide_diagnostics_come_from_the_analyzers_that_report_elsewhere_alone_its_suggestions_and_fading_kept(standalone));
+            SwitchStandalone(standalone, standaloneDefaults, project.CSharp15);
+            Flow.Step("a net11 project's collection expression arguments at LangVersion latest list no error",
+                () => A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error(standalone));
+            SwitchStandalone(standalone, standaloneDefaults, project.Kept);
+            Flow.Step("a project made of what it was is not analysed again as the server loads it again, and an error written outside goes once a terminal's build follows its fix",
+                () => A_project_made_of_what_it_was_is_not_analysed_again_and_an_error_written_outside_goes_once_a_terminals_build_follows_its_fix(standalone));
+        }
+        finally
+        {
+            if (standalone.Settings != standaloneDefaults)
+            {
+                standalone.ApplySettings(standaloneDefaults);
+            }
+            standalone.Close();
+        }
     }
 
     /// <summary>A file's project-wide pull the server holds past its patience: said in the log alone, and told the
@@ -52,41 +157,166 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     [AvaloniaFact]
     public void A_pull_the_server_holds_past_its_patience_is_said_in_the_log_and_noticed_once_its_check_goes_unanswered()
     {
-        Flow.StepApart("a pull held past the server's patience is said in the log alone, where a hover is noticed", () => new ProblemsTests(project), t => t.A_files_project_wide_pull_held_past_the_servers_patience_is_said_in_the_log_alone_where_a_hover_is_noticed());
-        Flow.StepApart("a pull held past the server's patience is noticed once the server leaves its check unanswered", () => new ProblemsTests(project), t => t.A_files_project_wide_pull_held_past_the_servers_patience_is_noticed_once_the_server_leaves_its_check_unanswered());
-    }
-
-    /// <summary>The Problems window's list as a person reads it, a broken layer rule's warning among it, and what a key
-    /// costs it however many problems the solution has.</summary>
-    [AvaloniaFact]
-    public void The_Problems_list_filters_counts_and_goes_to_each_problem_and_a_key_lists_only_the_open_files_however_many_the_solution_has()
-    {
-        Flow.StepApart("warnings turned off and a filter's text leave only the matching errors, and the counts follow", () => new ProblemsTests(project), t => t.Warnings_turned_off_and_a_filters_text_leave_only_the_matching_errors_and_the_counts_follow());
-        Flow.StepApart("Next and Previous Error in Solution step through the Solution tab's errors from the caret, wrapping, and say why with the analysis off", () => new ProblemsTests(project), t => t.Next_and_previous_error_in_solution_step_through_the_solution_tabs_errors_from_the_caret_wrapping_and_say_why_with_the_analysis_off());
-        Flow.StepApart("a group opens and closes as every tree's row does, closed saying its count, and stays as left as the list refreshes", () => new ProblemsTests(project), t => t.A_group_opens_and_closes_as_every_trees_row_does_closed_saying_its_count_and_stays_as_left_as_the_list_refreshes());
-        Flow.StepApart("Run Inspection by Name runs the rule chosen over the solution whatever its severity and lists its places in the Inspection tab", () => new ProblemsTests(project), t => t.Run_inspection_by_name_runs_the_rule_chosen_over_the_solution_whatever_its_severity_and_lists_its_places_in_the_inspection_tab());
-        Flow.StepApart("a use breaking the folder's layer rules is marked in the editor, Problems and the map, and its fix lets the layer use the other", () => new ProblemsTests(project), t => t.A_use_breaking_the_folders_layer_rules_is_marked_in_the_editor_Problems_and_the_map_and_its_fix_lets_the_layer_use_the_other());
-        Flow.StepApart("a local and a local function never used are faded beside their warnings' waves and listed as warnings", () => new ProblemsTests(project), t => t.A_local_and_a_local_function_never_used_are_faded_beside_their_warnings_waves_and_listed_as_warnings());
-        Flow.StepApart("a problem below line breaks only Roslyn counts is listed and gone to at its own line", () => new ProblemsTests(project), t => t.A_problem_below_line_breaks_only_roslyn_counts_is_listed_and_gone_to_at_its_own_line());
-        Flow.StepApart("a typing pause lists again only the open file's problems, however many the solution has", () => new ProblemsTests(project), t => t.A_typing_pause_lists_again_only_the_open_files_problems_however_many_the_solution_has());
-        Flow.StepApart("a key in a large solution lists the open file's problems without waiting for the whole project's analysis", () => new ProblemsTests(project), t => t.A_key_in_a_large_solution_lists_the_open_files_problems_without_waiting_for_the_whole_projects_analysis());
-        Flow.StepApart("the File tab says nothing checked a file of a project that failed to load, and lists it once the project loads", () => new ProblemsTests(project), t => t.The_file_tab_says_nothing_checked_a_file_of_a_project_that_failed_to_load_and_lists_it_once_the_project_loads());
-        Flow.StepApart("a toolset row goes where msbuild placed it and shows its code, and a failed restore is listed once under its project", () => new ProblemsTests(project), t => t.A_toolset_row_goes_where_msbuild_placed_it_and_shows_its_code_and_a_failed_restore_is_listed_once_under_its_project());
-    }
-
-    /// <summary>A thousand files changed on disk at once, as a branch switch or a generator changes them: each reaches
-    /// the server through the folder's watcher, and the open file's answers never stall.</summary>
-    [AvaloniaFact]
-    public void A_thousand_files_rewritten_or_deleted_on_disk_reach_the_server_and_leave_the_open_files_answers_unstalled()
-    {
-        Flow.StepApart("a thousand files rewritten on disk reach the server from the folder's watcher and their new problems are listed", () => new ProblemsTests(project), t => t.A_thousand_files_rewritten_on_disk_reach_the_server_from_the_folders_watcher_and_their_new_problems_are_listed());
-        Flow.StepApart("a thousand files deleted side by side each leave Go to File and reach the server as gone", () => new ProblemsTests(project), t => t.A_thousand_files_deleted_side_by_side_each_leave_go_to_file_and_reach_the_server_as_gone());
-        Flow.StepApart("a thousand warned files deleted at once leave the open file's answers unstalled", () => new ProblemsTests(project), t => t.A_thousand_warned_files_deleted_at_once_leave_the_open_files_answers_unstalled());
-    }
-
-    private void Solution_wide_analysis_lists_every_files_errors_and_follows_an_edit_that_breaks_a_file_nobody_has_open()
-    {
         MainWindow window = project.Open("Helper.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("a pull held past the server's patience is said in the log alone, where a hover is noticed", () =>
+            {
+                A_files_project_wide_pull_held_past_the_servers_patience_is_said_in_the_log_alone_where_a_hover_is_noticed(window);
+                Ui.Settle();
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a pull held past the server's patience is noticed once the server leaves its check unanswered", () =>
+                A_files_project_wide_pull_held_past_the_servers_patience_is_noticed_once_the_server_leaves_its_check_unanswered(window));
+        }
+        finally
+        {
+            if (window.Settings != defaults)
+            {
+                window.ApplySettings(defaults);
+            }
+            window.Close();
+        }
+    }
+
+    /// <summary>The Problems window's list as a person reads it, with filtering, inspection by name, navigation,
+    /// layer rules and Roslyn line breaks.</summary>
+    [AvaloniaFact]
+    public void The_Problems_list_filters_counts_and_goes_to_each_problem_and_layer_rules()
+    {
+        MainWindow window = project.Open("Mixed.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("warnings turned off and a filter's text leave only the matching errors, and the counts follow", () =>
+            {
+                Warnings_turned_off_and_a_filters_text_leave_only_the_matching_errors_and_the_counts_follow(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a local and a local function never used are faded beside their warnings' waves and listed as warnings", () =>
+            {
+                A_local_and_a_local_function_never_used_are_faded_beside_their_warnings_waves_and_listed_as_warnings(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Run Inspection by Name runs the rule chosen over the solution whatever its severity and lists its places in the Inspection tab", () =>
+            {
+                Run_inspection_by_name_runs_the_rule_chosen_over_the_solution_whatever_its_severity_and_lists_its_places_in_the_inspection_tab(window);
+                ResetWindow(window, defaults);
+            });
+            const string BrokenCaller = "static class Caller\n{\n    public static int Four() => Helper.Thrice(2);\n}\n";
+            string callerPath = project.PathOf("Caller.cs");
+            string originalCaller = File.ReadAllText(callerPath);
+            try
+            {
+                File.WriteAllText(callerPath, BrokenCaller);
+                WaitHeld(window, callerPath, BrokenCaller);
+                Flow.Step("Next and Previous Error in Solution step through the Solution tab's errors from the caret, wrapping, and say why with the analysis off", () =>
+                {
+                    Next_and_previous_error_in_solution_step_through_the_solution_tabs_errors_from_the_caret_wrapping_and_say_why_with_the_analysis_off(window);
+                    ResetWindow(window, defaults);
+                });
+                Flow.Step("a group opens and closes as every tree's row does, closed saying its count, and stays as left as the list refreshes", () =>
+                {
+                    A_group_opens_and_closes_as_every_trees_row_does_closed_saying_its_count_and_stays_as_left_as_the_list_refreshes(window);
+                    ResetWindow(window, defaults);
+                });
+                File.WriteAllText(callerPath, originalCaller);
+                WaitHeld(window, callerPath, originalCaller);
+            }
+            finally
+            {
+                if (File.ReadAllText(callerPath) != originalCaller)
+                {
+                    File.WriteAllText(callerPath, originalCaller);
+                }
+            }
+            Flow.Step("a use breaking the folder's layer rules is marked in the editor, Problems and the map, and its fix lets the layer use the other",
+                () => A_use_breaking_the_folders_layer_rules_is_marked_in_the_editor_Problems_and_the_map_and_its_fix_lets_the_layer_use_the_other(window, defaults));
+            Flow.Step("a problem below line breaks only Roslyn counts is listed and gone to at its own line",
+                () => A_problem_below_line_breaks_only_roslyn_counts_is_listed_and_gone_to_at_its_own_line(window, defaults));
+        }
+        finally
+        {
+            if (window.Settings != defaults)
+            {
+                window.ApplySettings(defaults);
+            }
+            window.Close();
+        }
+    }
+
+    /// <summary>What a key costs the Problems window in a large solution with thousands of warnings.</summary>
+    [AvaloniaFact]
+    public void A_key_lists_only_the_open_files_problems_however_many_the_solution_has()
+    {
+        (MainWindow warnedWindow, string typedPath, int listed) = Warned(warnings: 200);
+        AppSettings warnedDefaults = warnedWindow.Settings with { SolutionWideAnalysis = false };
+        try
+        {
+            Flow.Step("a typing pause lists again only the open file's problems, however many the solution has", () =>
+            {
+                A_typing_pause_lists_again_only_the_open_files_problems_however_many_the_solution_has(warnedWindow, typedPath, listed);
+                ResetTyped(warnedWindow, typedPath, listed);
+            });
+            Flow.Step("a key in a large solution lists the open file's problems without waiting for the whole project's analysis", () =>
+                A_key_in_a_large_solution_lists_the_open_files_problems_without_waiting_for_the_whole_projects_analysis(warnedWindow, typedPath));
+        }
+        finally
+        {
+            warnedWindow.ApplySettings(warnedDefaults);
+            warnedWindow.Close();
+        }
+    }
+
+    /// <summary>Unloaded projects and MSBuild or NuGet toolset failures reported in the Problems window.</summary>
+    [AvaloniaFact]
+    public void An_unloaded_project_and_toolset_errors_are_listed_in_the_Problems_window()
+    {
+        project.Ensure(Project.UnloadedKind, Project.ToolsetKind);
+        MainWindow standalone = Ui.OpenFolder(project.Unloaded);
+        AppSettings standaloneDefaults = standalone.Settings;
+        try
+        {
+            Flow.Step("the File tab says nothing checked a file of a project that failed to load, and lists it once the project loads",
+                () => The_file_tab_says_nothing_checked_a_file_of_a_project_that_failed_to_load_and_lists_it_once_the_project_loads(standalone));
+            SwitchStandalone(standalone, standaloneDefaults, project.Toolset);
+            Flow.Step("a toolset row goes where msbuild placed it and shows its code, and a failed restore is listed once under its project",
+                () => A_toolset_row_goes_where_msbuild_placed_it_and_shows_its_code_and_a_failed_restore_is_listed_once_under_its_project(standalone));
+        }
+        finally
+        {
+            if (standalone.Settings != standaloneDefaults)
+            {
+                standalone.ApplySettings(standaloneDefaults);
+            }
+            standalone.Close();
+        }
+    }
+
+    /// <summary>A thousand files rewritten on disk at once reach the server from the folder's watcher.</summary>
+    [AvaloniaFact]
+    public void A_thousand_files_rewritten_on_disk_reach_the_server_and_list_their_new_problems() =>
+        Flow.StepApart("a thousand files rewritten on disk reach the server from the folder's watcher and their new problems are listed",
+            () => new ProblemsTests(project),
+            t => t.A_thousand_files_rewritten_on_disk_reach_the_server_from_the_folders_watcher_and_their_new_problems_are_listed());
+
+    /// <summary>A thousand files deleted side by side each leave Go to File and reach the server as gone.</summary>
+    [AvaloniaFact]
+    public void A_thousand_files_deleted_side_by_side_leave_go_to_file_and_reach_the_server() =>
+        Flow.StepApart("a thousand files deleted side by side each leave Go to File and reach the server as gone",
+            () => new ProblemsTests(project),
+            t => t.A_thousand_files_deleted_side_by_side_each_leave_go_to_file_and_reach_the_server_as_gone());
+
+    /// <summary>A thousand warned files deleted at once leave the open file's answers unstalled.</summary>
+    [AvaloniaFact]
+    public void A_thousand_warned_files_deleted_at_once_leave_open_file_answers_unstalled() =>
+        Flow.StepApart("a thousand warned files deleted at once leave the open file's answers unstalled",
+            () => new ProblemsTests(project),
+            t => t.A_thousand_warned_files_deleted_at_once_leave_the_open_files_answers_unstalled());
+
+    private void Solution_wide_analysis_lists_every_files_errors_and_follows_an_edit_that_breaks_a_file_nobody_has_open(MainWindow window)
+    {
         ProblemsModel problems = window.BottomPanel.Problems;
         Assert.Null(problems.SolutionProblems);
 
@@ -166,15 +396,14 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.Choose(window.OpenContextMenu, "Toggle Solution-Wide Analysis");
         Assert.Null(problems.SolutionProblems);
         Assert.Equal(ProblemsTab.File, problems.Shown);
-        window.Close();
     }
 
     /// <summary>A file held open with no tab, as an agent's calls hold the files they read: the server's workspace pull leaves
     /// an open file out, so solution-wide analysis lists its problems from its own pull, made as it opens and as the code
     /// it uses changes, where they went missing for as long as the agent's calls held it.</summary>
-    private void A_file_held_open_with_no_tab_keeps_its_problems_listed_and_follows_an_edit_that_breaks_it()
+    private void A_file_held_open_with_no_tab_keeps_its_problems_listed_and_follows_an_edit_that_breaks_it(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         AnalyseSolution(window);
         Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "the closed file's error");
@@ -193,27 +422,22 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Path?.EndsWith("Caller.cs", StringComparison.Ordinal) == true) == true,
                 "the error of the caller held open with no tab", TimeSpan.FromMinutes(1));
         }
-        window.Close();
     }
 
     /// <summary>Files in tabs behind the one shown, as an attached agent's edits leave each file they change: an edit that
     /// breaks them has them pulled again one after another, never all at once, which with many tabs ran the server so far
     /// behind that it held every pull's solution (#2975); each lists its own error.</summary>
-    private void Files_in_tabs_behind_the_one_shown_are_pulled_again_one_after_another_each_listing_the_error_an_edit_made_in_it()
+    private void Files_in_tabs_behind_the_one_shown_are_pulled_again_one_after_another_each_listing_the_error_an_edit_made_in_it(MainWindow window)
     {
         const int Behind = 6;
-        for (int i = 0; i < Behind; i++)
-        {
-            Write($"Behind{i}.cs", $"static class Behind{i}\n{{\n    public static int Six() => Helper.Twice(3) + {i};\n}}\n");
-        }
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "BehindHelper.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         AnalyseSolution(window);
         for (int i = 0; i < Behind; i++)
         {
             Assert.Null(window.OpenFile(project.PathOf($"Behind{i}.cs")));
         }
-        Assert.Null(window.OpenFile(project.PathOf("Helper.cs")));
+        Assert.Null(window.OpenFile(project.PathOf("BehindHelper.cs")));
         Ui.Settle();
         Passenger.App.CSharp.CSharpService service = window.CSharpService!;
         long since = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -225,25 +449,20 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             .Select(s => s.Count).DefaultIfEmpty().Max();
         Assert.True(most <= 4, $"{most} open files' pulls were under way at once after an edit with {Behind} files in tabs behind the one shown, "
             + $"which are pulled one after another:\n{StepsSince(service, since, [])}");
-        window.Close();
     }
 
     /// <summary>Files in tabs behind the one shown, as an attached agent's edits leave each file they change: the server's word
     /// that colours moved, which it says about every second edit, has only the file on screen ask for its colours again and
     /// each file behind once shown, where every tab asked for its whole file's colours at once at each word (#2975).</summary>
-    private void Files_in_tabs_behind_the_one_shown_ask_for_their_colours_again_only_once_shown_not_at_the_servers_word_that_colours_moved()
+    private void Files_in_tabs_behind_the_one_shown_ask_for_their_colours_again_only_once_shown_not_at_the_servers_word_that_colours_moved(MainWindow window)
     {
         const int Behind = 6;
-        for (int i = 0; i < Behind; i++)
-        {
-            Write($"Tinted{i}.cs", $"static class Tinted{i}\n{{\n    public static int Six() => Helper.Twice(3) + {i};\n}}\n");
-        }
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "BehindHelper.cs");
         for (int i = 0; i < Behind; i++)
         {
             Assert.Null(window.OpenFile(project.PathOf($"Tinted{i}.cs")));
         }
-        Assert.Null(window.OpenFile(project.PathOf("Helper.cs")));
+        Assert.Null(window.OpenFile(project.PathOf("BehindHelper.cs")));
         bool Coloured(int i) => window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, project.PathOf($"Tinted{i}.cs"))).Highlighter
             is Passenger.Languages.CSharp.SemanticHighlighter { Asking: false };
         Ui.WaitFor(() => Enumerable.Range(0, Behind).All(Coloured), "the colours the files behind asked for as they opened");
@@ -279,18 +498,15 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         {
             server.ColoursRefreshRequested -= heard;
         }
-        window.Close();
     }
 
     /// <summary>Two open files of one project asked for their diagnostics together, as an agent's diagnostics of each asks:
     /// their project-wide parts, each Roslyn's whole analysis of the project, are never under way at once. The second is
     /// asked once the first has answered, so the server answers it from the first's analysis, where it made the whole
     /// analysis again for each, on a copy of the compilation each (#2975).</summary>
-    private void Two_files_of_one_project_asked_for_their_diagnostics_together_take_turns_at_its_whole_analysis()
+    private void Two_files_of_one_project_asked_for_their_diagnostics_together_take_turns_at_its_whole_analysis(MainWindow window)
     {
-        Write("Turn0.cs", "static class Turn0\n{\n    public static int Six() => 6;\n}\n");
-        Write("Turn1.cs", "static class Turn1\n{\n    public static int Seven() => 7;\n}\n");
-        MainWindow window = project.Open("Turn0.cs");
+        Open(window, "Turn0.cs");
         AnalyseSolution(window);
         Assert.Null(window.OpenFile(project.PathOf("Turn1.cs")));
         Ui.Settle();
@@ -327,26 +543,13 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.PumpUntil(() => pulls.All(p => p.IsCompleted), "both files' diagnostics");
         Assert.True(pulls.All(p => p.IsCompletedSuccessfully) && asked.IsCompleted,
             $"Both files' diagnostics were to be answered once the first's turn ended, the other's project-wide part asked then: {string.Join(", ", pulls.Select(p => p.Status))}, the other asked: {asked.IsCompleted}");
-        window.Close();
     }
 
     /// <summary>Files no tab holds are analysed as a build analyses them: a code-style rule left at a suggestion is not run
     /// over them, where checking each local function of a large top-level program held a core for minutes (#3005), and is
     /// listed as a warning where the folder's .editorconfig raises it, by the rule's own severity or by its option's.</summary>
-    private void Closed_files_are_analysed_as_a_build_leaving_out_a_suggestion_and_listing_it_where_editorconfig_raises_it_to_a_warning()
+    private static void Closed_files_are_analysed_as_a_build_leaving_out_a_suggestion_and_listing_it_where_editorconfig_raises_it_to_a_warning(MainWindow window)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("as-built-"));
-        TestFolders.Write(folder, "Sample.csproj", TestProjects.Console());
-        TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
-        TestFolders.Write(folder, "Bad.cs", "class Bad\n{\n    public int Count = \"none\";\n}\n");
-        foreach (string place in new[] { "Plain", "ByRule", "ByOption" })
-        {
-            TestFolders.Write(folder, $"{place}/Statics.cs", $"static class {place}\n{{\n    public static int Six()\n    {{\n        return Twice(3);\n\n        int Twice(int value) => value * 2;\n    }}\n}}\n");
-        }
-        TestFolders.Write(folder, "ByRule/.editorconfig", "[*.cs]\ndotnet_diagnostic.IDE0062.severity = warning\n");
-        TestFolders.Write(folder, "ByOption/.editorconfig", "[*.cs]\ncsharp_prefer_static_local_function = true:warning\n");
-        Restore.Run(folder);
-        MainWindow window = Ui.OpenFolder(folder);
         window.OpenFile("Program.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         AnalyseSolution(window);
@@ -357,7 +560,6 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Assert.True(listed.SequenceEqual(["ByOption Warning", "ByRule Warning"], StringComparer.Ordinal),
             $"Solution-wide analysis listed IDE0062 (make local function static) as [{string.Join(", ", listed)}], where a build leaves the plain suggestion out "
             + "and warns where the folder's .editorconfig raises it, by the rule's severity and by its option's");
-        window.Close();
     }
 
     /// <summary>An open file's diagnostics from analysing its whole project run only the analyzers that can report outside
@@ -365,19 +567,8 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     /// which on a project with one huge method took minutes after each pause (#3011): reports into the open file from a
     /// compilation's end and from a partial type's end in other files show at their own severity, a suggestion, where an
     /// analyzer of another file's tree is not run for it; and the open file's unused private field still fades.</summary>
-    private void An_open_files_project_wide_diagnostics_come_from_the_analyzers_that_report_elsewhere_alone_its_suggestions_and_fading_kept()
+    private static void An_open_files_project_wide_diagnostics_come_from_the_analyzers_that_report_elsewhere_alone_its_suggestions_and_fading_kept(MainWindow window)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("elsewhere-"));
-        TestProjects.CompileLibrary(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Analyzers")).FullName, "Elsewhere.dll"), ElsewhereAnalyzers, "the project's analyzers reporting into Open.cs",
-            TestProjects.AnalyzersCompiler);
-        TestFolders.Write(folder, "Sample.csproj", TestProjects.Console().With("  <ItemGroup>\n    <Analyzer Include=\"Analyzers/Elsewhere.dll\" />\n  </ItemGroup>\n"));
-        TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        new Open().Set();\n    }\n}\n");
-        TestFolders.Write(folder, "Open.cs", "class Open\n{\n    private int never;\n\n    public void Set()\n    {\n    }\n}\n");
-        TestFolders.Write(folder, "Other.cs", "static class Other\n{\n    public static int Two() => 2;\n}\n");
-        TestFolders.Write(folder, "Halves/One.cs", "partial class Halves\n{\n    public int One() => 1;\n}\n");
-        TestFolders.Write(folder, "Halves/Two.cs", "partial class Halves\n{\n    public int Two() => 2;\n}\n");
-        Restore.Run(folder);
-        MainWindow window = Ui.OpenFolder(folder);
         AnalyseSolution(window);
         window.OpenFile("Open.cs");
         string text = window.EditorArea.CodeEditor.Document.Snapshot.ToString();
@@ -391,8 +582,100 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             && unused is { Kind: MarkerKind.Unnecessary } or { Faded: true } && text[unused.Range.Start..unused.Range.End] == "never" && Markers().All(m => m.Code != "PSGE2"),
             $"Open.cs is marked [{Marked()}], where an analyzer's reports from the compilation's end and from a partial type's end in other files are "
             + "suggestions, the unused field fades, and an analyzer of another file's tree is not run for the open file's project-wide diagnostics");
-        window.Close();
     }
+
+    /// <summary>Solution-wide analysis analyses each project once for what it is made of (an analyzer counts each project's
+    /// analyses as it stands), where the server's refresh after each load had every project analysed again, one at a time,
+    /// keeping a terminal build's old errors listed for minutes on a large solution (#3173): through the app's project file
+    /// changed outside, then an error written into it outside, listed, and gone with nothing asked once its fix is written
+    /// and a terminal's build follows.</summary>
+    private static void A_project_made_of_what_it_was_is_not_analysed_again_and_an_error_written_outside_goes_once_a_terminals_build_follows_its_fix(MainWindow window)
+    {
+        ProblemsModel problems = window.BottomPanel.Problems;
+        AnalyseSolution(window);
+        Passenger.App.CSharp.CSharpService service = window.CSharpService!;
+        string? Counted(string project) => problems.SolutionProblems?.FirstOrDefault(p => p.Code == "PSGR1" && p.Message.StartsWith(project + " ", StringComparison.Ordinal))?.Message;
+        string Listed() => string.Join("; ", problems.SolutionProblems?.Select(p => $"{p.Code} {p.Message}") ?? []);
+        void Settled(string after) => Ui.WaitFor(() => !service.IsAnalysing && !service.IsChecking && Counted("Lib") is not null && Counted("App") is not null
+            && problems.SolutionProblems!.All(p => p.Severity != ProblemSeverity.Error),
+            () => $"both projects' analyses counted {after}, with no error; the list holds [{Listed()}]", TimeSpan.FromMinutes(2));
+        void AnalysedOnce(string after) => Assert.True(Counted("Lib") is { } lib && lib.EndsWith(" 1 times as it stands", StringComparison.Ordinal)
+            && Counted("App") is { } app && app.EndsWith(" 1 times as it stands", StringComparison.Ordinal),
+            $"{after}, a project was analysed again made of what it was: the analyzer counting each project's analyses says [{Counted("Lib")}; {Counted("App")}]");
+        Settled("as the folder opened");
+        AnalysedOnce("As the folder opened");
+
+        string project = Path.Combine(window.Folder!, "App", "App.csproj");
+        long written = System.Diagnostics.Stopwatch.GetTimestamp();
+        File.WriteAllText(project, File.ReadAllText(project).Replace("</PropertyGroup>", "  <Description>Changed outside</Description>\n  </PropertyGroup>", StringComparison.Ordinal));
+        bool RoundAfterRefresh()
+        {
+            IReadOnlyList<Passenger.App.CSharp.AnalysisStep> steps = service.AnalysisSteps();
+            return steps.FirstOrDefault(s => s.At > written && s.Kind == Passenger.App.CSharp.AnalysisStepKind.Refreshed) is { At: > 0 } refreshed
+                && steps.Any(s => s.At > refreshed.At && s.Kind == Passenger.App.CSharp.AnalysisStepKind.Analysed) && !service.IsChecking;
+        }
+        Ui.WaitFor(RoundAfterRefresh, () => $"the server's refresh as it loads the app again, and a round after it; the analysis's steps: {string.Join("; ", service.AnalysisSteps())}",
+            TimeSpan.FromMinutes(2));
+        Settled("once the app's project file changed outside");
+        AnalysedOnce("Once the app's project file changed outside");
+
+        string app = Path.Combine(window.Folder!, "App", "Counted.cs");
+        string mended = File.ReadAllText(app);
+        File.WriteAllText(app, mended.Replace("Shared.Two()", "Shared.Three()", StringComparison.Ordinal));
+        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0117" && p.Path is { } path && PathNames.Same(path, app)) == true,
+            () => $"the error written into the app outside Passenger, the list holding [{Listed()}]", TimeSpan.FromMinutes(2));
+        File.WriteAllText(app, mended);
+        ChildResult built = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", Path.Combine(window.Folder!, "Kept.slnx")]), limit: Restore.Limit)),
+            "the terminal's dotnet build", Restore.Limit + TestFolders.Spare);
+        Assert.True(built.Succeeded, $"The terminal's dotnet build of the solution failed:\n{built.Output}{built.Error}");
+        Settled("once the app's fix was written and a terminal's build followed, with nothing asked");
+        AnalysedOnce("Made again of what it was by its fix and a terminal's build");
+    }
+
+    /// <summary>An analyzer saying at each compilation's end how many times that project has been analysed in this process as
+    /// it stands (its files, references and build options), counted where every load context of it sees the one count.</summary>
+    private const string CountingAnalyzer = """
+        using System;
+        using System.Collections.Immutable;
+        using System.Linq;
+        using Microsoft.CodeAnalysis;
+        using Microsoft.CodeAnalysis.Diagnostics;
+        using Microsoft.CodeAnalysis.Text;
+
+        [DiagnosticAnalyzer(LanguageNames.CSharp)]
+        public sealed class Counted : DiagnosticAnalyzer
+        {
+            private static readonly DiagnosticDescriptor Rule = new("PSGR1", "Counted", "{0} analysed {1} times as it stands", "Test", DiagnosticSeverity.Warning, true);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+                context.EnableConcurrentExecution();
+                context.RegisterCompilationStartAction(start => start.RegisterCompilationEndAction(end =>
+                {
+                    string name = end.Compilation.AssemblyName ?? "";
+                    AnalyzerConfigOptions options = end.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
+                    string stands = name
+                        + "\n" + string.Join("\n", end.Compilation.References.Select(r => r.Display).OrderBy(d => d, StringComparer.Ordinal))
+                        + "\n" + string.Join("\n", end.Compilation.SyntaxTrees.Select(t => t.FilePath + "\n" + t.GetText().ToString()).OrderBy(t => t, StringComparer.Ordinal))
+                        + "\n" + string.Join("\n", options.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => options.TryGetValue(k, out string? value) ? k + "=" + value : k));
+                    int runs;
+                    lock (AppDomain.CurrentDomain)
+                    {
+                        runs = (AppDomain.CurrentDomain.GetData("PSGR1 " + stands) as int? ?? 0) + 1;
+                        AppDomain.CurrentDomain.SetData("PSGR1 " + stands, runs);
+                    }
+                    SyntaxTree? counted = end.Compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath.EndsWith("Counted.cs", StringComparison.Ordinal));
+                    if (counted != null)
+                    {
+                        end.ReportDiagnostic(Diagnostic.Create(Rule, Location.Create(counted, new TextSpan(0, 5)), name, runs));
+                    }
+                }));
+            }
+        }
+        """;
 
     /// <summary>A project's analyzers reporting into Open.cs: PSGE1 at its compilation's end, PSGE2 from its analysis of
     /// Other.cs's tree, PSGE3 at the end of Halves, a partial type of two other files; all three suggestions.</summary>
@@ -480,6 +763,54 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         }
         """;
 
+    /// <summary>Problems' Refresh, a button of the window's action: it looks at the disk again, has the solution analysed
+    /// anew, its pulls asked again from nothing kept, its ring turning until that round has listed what it found, and tells
+    /// the solution's errors once done, where Problems had no way to have the solution checked again (#3173).</summary>
+    private void Refresh_in_problems_analyses_the_solution_anew_its_ring_turning_and_tells_the_errors_it_lists_once_done(MainWindow window)
+    {
+        Open(window, "Helper.cs");
+        ProblemsModel problems = window.BottomPanel.Problems;
+        AnalyseSolution(window);
+        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "the closed file's error");
+        window.ShowToolWindow(ToolWindowIds.Problems);
+        Avalonia.Controls.Button refresh = window.ProblemsWindow.Refresh;
+        Ui.WaitFor(() => Avalonia.Controls.TopLevel.GetTopLevel(refresh) is not null,
+            () => $"Refresh in the Problems window, {(window.DockHost.IsShown(ToolWindowIds.Problems) ? "shown" : "hidden")}, its bar {(refresh.Parent is null ? "missing it" : "holding it")}");
+        List<string> stages = [];
+        bool ringed = false;
+        string? told = null;
+        EventHandler<WorkChange> onChanged = (_, change) =>
+        {
+            if (change.Work.Id == AppActions.RefreshProblems && !change.Ended)
+            {
+                stages.Add(change.Work.Stage.English);
+                ringed |= refresh.Content is Avalonia.Controls.Panel { Children: [_, WorkingRing] };
+            }
+        };
+        EventHandler<(bool Succeeded, Words Said)> onTold = (_, said) => told ??= said.Said.English;
+        window.Actions.Work.Changed += onChanged;
+        window.Actions.Work.Told += onTold;
+        try
+        {
+            int Asked() => window.CSharpService!.Session!.Server.WorkspaceDiagnosticSources.Sum(window.CSharpService.PullsAsked);
+            int asked = Asked();
+            Ui.Click(refresh);
+            Ui.WaitFor(() => window.Actions.Work.Of(AppActions.RefreshProblems) is null, () => $"Refresh to end, at {string.Join(" > ", stages)}", TimeSpan.FromMinutes(1));
+            int askedSince = Asked() - asked;
+            Assert.True(stages.SequenceEqual(["Looking at the files on disk again", "Analyzing the solution anew"]) && ringed && askedSince > 0
+                && told == "Problems refreshed: 1 error in the solution" && problems.SolutionProblems?.Count(p => p.Code == "CS0029") == 1,
+                $"Refresh went through [{string.Join(" > ", stages)}], its ring {(ringed ? "turning" : "never shown")}, {askedSince} pulls asked anew, and told \"{told}\", "
+                + $"the Solution tab listing {problems.SolutionProblems?.Count(p => p.Code == "CS0029")} of Bad.cs's error: a person can't tell the solution was checked again");
+            Assert.False(ActionButtons.IsWorking(refresh) || refresh.Content is Avalonia.Controls.Panel { Children: [_, WorkingRing] }, "Refresh's ring went on turning once it was done");
+            Assert.True(refresh.IsEnabled, $"Refresh stayed greyed once it was done, saying \"{ToolButtons.WhyGreyed(refresh)?.English}\", so it can't be asked again");
+        }
+        finally
+        {
+            window.Actions.Work.Changed -= onChanged;
+            window.Actions.Work.Told -= onTold;
+        }
+    }
+
     /// <summary>Solution-wide analysis turned on by the status bar's action, from off whatever the settings opened on.</summary>
     internal static void AnalyseSolution(MainWindow window)
     {
@@ -491,28 +822,34 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     /// <summary>A loose C# file outside every project, open with solution-wide analysis on, is listed alike in the File and
     /// Solution tabs: its suggestions on code the compiler calls unnecessary (a value assigned and never read) among them,
     /// each faded under its wave, where the File tab once left them out (#3084).</summary>
-    private void A_loose_files_problems_are_listed_alike_in_the_file_and_solution_tabs_those_on_unnecessary_code_among_them()
+    private void A_loose_files_problems_are_listed_alike_in_the_file_and_solution_tabs_those_on_unnecessary_code_among_them(MainWindow window, AppSettings defaults)
     {
         string folder = TestFolders.Create("loose-");
         string loose = Path.Combine(folder, "Loose.cs");
         File.WriteAllText(loose, "class Loose\n{\n    void Make()\n    {\n        int unused = 0;\n        var list = new System.Collections.Generic.List<int>();\n    }\n}\n");
-        MainWindow window = project.Open("Helper.cs");
-        ProblemsModel problems = window.BottomPanel.Problems;
-        AnalyseSolution(window);
-        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "Bad.cs's error");
-        window.OpenFile(loose);
-        Passenger.App.Workspace.OpenDocument opened = window.EditorArea.Active!;
-        Ui.WaitFor(() => window.CSharpService?.For(opened)?.Lsp is not null, () => $"the language server to hold {opened.Name}");
-        Ui.Await(window.CSharpService!.For(opened)!.RefreshDiagnosticsAsync(), $"{opened.Name}'s diagnostics");
-        string[] InFile() => [.. problems.FileProblems.Select(p => $"{p.Severity} {p.Code} {p.Position}").Order(StringComparer.Ordinal)];
-        string[] InSolution() => [.. (problems.SolutionProblems ?? []).Where(p => p.Path is { } at && PathNames.Same(at, opened.Path))
-            .Select(p => $"{p.Severity} {p.Code} {p.Position}").Order(StringComparer.Ordinal)];
-        Ui.WaitFor(() => InFile().Any(p => p.Contains("IDE0059", StringComparison.Ordinal)) && InFile().SequenceEqual(InSolution()),
-            () => $"{opened.Name}'s problems listed alike, its unread value's among them: the File tab lists [{string.Join("; ", InFile())}], the Solution tab [{string.Join("; ", InSolution())}]");
-        Marker unread = opened.Markers.First(m => m.Code == "IDE0059");
-        Assert.True(unread is { Kind: MarkerKind.Info, Faded: true }, $"{opened.Name}'s unread value is marked {unread.Kind}{(unread.Faded ? ", faded" : string.Empty)}, not faded under its wave");
-        window.Close();
-        TestFolders.Delete(folder);
+        try
+        {
+            Open(window, "Helper.cs");
+            ProblemsModel problems = window.BottomPanel.Problems;
+            AnalyseSolution(window);
+            Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "Bad.cs's error");
+            window.OpenFile(loose);
+            Passenger.App.Workspace.OpenDocument opened = window.EditorArea.Active!;
+            Ui.WaitFor(() => window.CSharpService?.For(opened)?.Lsp is not null, () => $"the language server to hold {opened.Name}");
+            Ui.Await(window.CSharpService!.For(opened)!.RefreshDiagnosticsAsync(), $"{opened.Name}'s diagnostics");
+            string[] InFile() => [.. problems.FileProblems.Select(p => $"{p.Severity} {p.Code} {p.Position}").Order(StringComparer.Ordinal)];
+            string[] InSolution() => [.. (problems.SolutionProblems ?? []).Where(p => p.Path is { } at && PathNames.Same(at, opened.Path))
+                .Select(p => $"{p.Severity} {p.Code} {p.Position}").Order(StringComparer.Ordinal)];
+            Ui.WaitFor(() => InFile().Any(p => p.Contains("IDE0059", StringComparison.Ordinal)) && InFile().SequenceEqual(InSolution()),
+                () => $"{opened.Name}'s problems listed alike, its unread value's among them: the File tab lists [{string.Join("; ", InFile())}], the Solution tab [{string.Join("; ", InSolution())}]");
+            Marker unread = opened.Markers.First(m => m.Code == "IDE0059");
+            Assert.True(unread is { Kind: MarkerKind.Info, Faded: true }, $"{opened.Name}'s unread value is marked {unread.Kind}{(unread.Faded ? ", faded" : string.Empty)}, not faded under its wave");
+        }
+        finally
+        {
+            ResetWindow(window, defaults);
+            TestFolders.Delete(folder);
+        }
     }
 
     /// <summary>The Solution tab's rows, as the pulls since it was shown left them, are those it lists afresh.</summary>
@@ -531,9 +868,9 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     /// which it may leave until the next change: a round's pull asked again as the solution moved, after the pull before it
     /// had taken that change, is held open with nothing coming to end it. With the first pull's answer held, the round ends
     /// and the Solution tab lists the closed file's error.</summary>
-    private void The_first_round_ends_once_the_server_has_analysed_every_source_though_its_answer_waits()
+    private void The_first_round_ends_once_the_server_has_analysed_every_source_though_its_answer_waits(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         Passenger.App.CSharp.CSharpService service = window.CSharpService!;
         Passenger.Lsp.LanguageServer server = service.Session!.Server;
@@ -554,15 +891,13 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         {
             answered.TrySetResult();
         }
-        window.Close();
     }
 
     /// <summary>A file's project-wide pull, which the window makes of its own accord and nobody waits on, held by the server
     /// past its patience while it answers Passenger's checks, is said in the log alone, never as the notice that the server
     /// is slow to answer; a hover held as long, which someone waits on, is noticed.</summary>
-    private void A_files_project_wide_pull_held_past_the_servers_patience_is_said_in_the_log_alone_where_a_hover_is_noticed()
+    private void A_files_project_wide_pull_held_past_the_servers_patience_is_said_in_the_log_alone_where_a_hover_is_noticed(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
         SlowAnswers slow = new(window, checkLimit: null);
         try
         {
@@ -595,15 +930,14 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         {
             slow.Dispose();
         }
-        window.Close();
     }
 
     /// <summary>A file's project-wide pull, which nobody waits on, held by the server past its patience once Passenger's
     /// check of it has gone unanswered as long as a request waits before the server is checked, is noticed as the server
     /// slow to answer: it has stopped answering at all.</summary>
-    private void A_files_project_wide_pull_held_past_the_servers_patience_is_noticed_once_the_server_leaves_its_check_unanswered()
+    private void A_files_project_wide_pull_held_past_the_servers_patience_is_noticed_once_the_server_leaves_its_check_unanswered(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         // Never called not responding, which would end the server the class shares.
         SlowAnswers slow = new(window, checkLimit: TimeSpan.FromMinutes(10));
         try
@@ -623,7 +957,6 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         {
             slow.Dispose();
         }
-        window.Close();
     }
 
     /// <summary>A window's server held to short limits with solution-wide analysis on, until let go: checked once a request
@@ -735,26 +1068,38 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     {
         // A server of the window's own, started as the folder opens: one taken up warm is the window's at once.
         project.Drop();
+        AppSettings? defaults = null;
         MainWindow window = project.Open(null, w =>
         {
+            defaults = w.Settings;
             Ui.PumpUntil(() => w.CSharpService?.State.English == "Starting C#…", "the language server to start");
             AnalyseSolution(w);
         });
-        Assert.True(window.Settings.SolutionWideAnalysis);
-        ProblemsModel problems = window.BottomPanel.Problems;
-        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true,
-            $"the error of Bad.cs, a file nobody opened, listed by solution-wide analysis turned on as the server started (listed: {string.Join("; ", problems.SolutionProblems?.Select(p => p.Code) ?? [])})");
-        problems.Shown = ProblemsTab.Solution;
-        Assert.Contains("Bad.cs", problems.Rows.Where(r => r.Problem is null).Select(r => r.Label));
-        window.Close();
+        try
+        {
+            Assert.True(window.Settings.SolutionWideAnalysis);
+            ProblemsModel problems = window.BottomPanel.Problems;
+            Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true,
+                $"the error of Bad.cs, a file nobody opened, listed by solution-wide analysis turned on as the server started (listed: {string.Join("; ", problems.SolutionProblems?.Select(p => p.Code) ?? [])})");
+            problems.Shown = ProblemsTab.Solution;
+            Assert.Contains("Bad.cs", problems.Rows.Where(r => r.Problem is null).Select(r => r.Label));
+        }
+        finally
+        {
+            if (defaults is not null)
+            {
+                window.ApplySettings(defaults);
+            }
+            window.Close();
+        }
     }
 
     /// <summary>Solution-wide analysis turned off narrows the running server's scope back to its own, so it stops analysing
     /// files nobody opened: asked again of Bad.cs, a file nobody opened, with the result it gave while the analysis was on,
     /// the server says that file's problems are gone, where one left analysing the whole solution has nothing new to say.</summary>
-    private void Solution_wide_analysis_turned_off_narrows_the_running_servers_scope_to_its_own()
+    private void Solution_wide_analysis_turned_off_narrows_the_running_servers_scope_to_its_own(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         AnalyseSolution(window);
         Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "the closed file's error");
@@ -772,7 +1117,6 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Assert.True(narrowed is { Kind: "full", ResultId: null, Items: null or [] },
             $"Once solution-wide analysis was turned off the server reported Bad.cs as {narrowed.Kind} with {narrowed.Items?.Count ?? 0} problems and result {narrowed.ResultId ?? "none"}, where a server analysing the open files alone says its problems are gone");
         Assert.Equal(server, window.CSharpService.Session?.Server);
-        window.Close();
     }
 
     /// <summary>The first report a pull of each source streams that <paramref name="wanted"/> takes, with its source, the
@@ -809,9 +1153,9 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
 
     /// <summary>A pull the server refuses or cuts short (Roslyn cancels one a change made stale) is asked again, so the
     /// solution's problems go on following edits.</summary>
-    private void Solution_wide_analysis_goes_on_following_edits_after_the_server_refuses_a_pull()
+    private void Solution_wide_analysis_goes_on_following_edits_after_the_server_refuses_a_pull(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         AnalyseSolution(window);
         Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "the closed file's error");
@@ -828,7 +1172,6 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.WaitFor(() => problems.SolutionProblems is { } listed && !CallerBroken(), "the mended caller's error to go, after the server refused a pull",
             TimeSpan.FromMinutes(1));
         Assert.Equal(server, window.CSharpService.Session?.Server);
-        window.Close();
     }
 
     /// <summary>Keys typed in a burst have solution-wide analysis ask the server again once typing pauses, not for every key:
@@ -836,9 +1179,9 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     /// answered, and the Solution tab then lists what the keys broke in a file nobody has open. The keys come one straight
     /// after another, each with the work it posted run, so no pause comes between them however slow the machine; what is
     /// asked counts from the first key's change, as the work come due before it runs as the key is sent.</summary>
-    private void Keys_typed_in_a_burst_have_solution_wide_analysis_ask_the_server_again_once_typing_pauses()
+    private void Keys_typed_in_a_burst_have_solution_wide_analysis_ask_the_server_again_once_typing_pauses(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         AnalyseSolution(window);
         Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "the closed file's error");
@@ -886,7 +1229,6 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         string Said() => string.Join(", ", sources.Select((source, i) => $"{source ?? "every source"} {first[i] - before[i]}, {during[i]} then {after[i] - typing[i]}"));
         Assert.True(during.All(n => n == 0),
             $"Solution-wide analysis asked the server again while {Keys} keys were typed in a burst, where it asks only once typing pauses (before the first key's change, during the keys, then after: {Said()}):\n{StepsSince(service, since, marks)}");
-        window.Close();
     }
 
     /// <summary>A step of the test's own, at the time it is marked, said among the analysis's (<see cref="StepsSince"/>).</summary>
@@ -925,10 +1267,9 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     /// <summary>Next and Previous Error in Solution, from their keys, go to the solution's errors in the Solution tab's order from
     /// the caret, from a file with none the first, each chosen in the tab and said with which of how many it is, wrapping at
     /// either end; with solution-wide analysis off, or its first round still under way with no error found, they say why.</summary>
-    private void Next_and_previous_error_in_solution_step_through_the_solution_tabs_errors_from_the_caret_wrapping_and_say_why_with_the_analysis_off()
+    private void Next_and_previous_error_in_solution_step_through_the_solution_tabs_errors_from_the_caret_wrapping_and_say_why_with_the_analysis_off(MainWindow window)
     {
-        Write("Caller.cs", "static class Caller\n{\n    public static int Four() => Helper.Thrice(2);\n}\n");
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         window.ApplySettings(window.Settings with { SolutionWideAnalysis = false });
         Assert.Equal(Refusals.SolutionAnalysisOff.Shown, window.Actions.WhyNot(AppActions.NextErrorInSolution, window.Actions.Context())?.Shown);
@@ -972,17 +1313,15 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
                 $"{Ui.Shortcut(action)} went to {window.EditorArea.Active?.Name} at {window.EditorArea.CodeEditor.CaretPosition}, the Solution tab choosing "
                 + $"{problems.Selected?.Where ?? "nothing"} and the status bar saying \"{window.Status}\", not {expected.Where}, the error {which} of 2");
         }
-        window.Close();
     }
 
     /// <summary>The Solution tab's groups open and close as every tree's rows do: a click on a file's chevron, Right, Left on
     /// its project, and the header's Collapse All and Expand All, a closed group still counting its problems; each stays as
     /// it was left through another tab and an edit's pull a closed project's count follows, a filter opening one holding a
     /// match until cleared; and Next Error in Solution opens the groups of the error it goes to (#3050).</summary>
-    private void A_group_opens_and_closes_as_every_trees_row_does_closed_saying_its_count_and_stays_as_left_as_the_list_refreshes()
+    private void A_group_opens_and_closes_as_every_trees_row_does_closed_saying_its_count_and_stays_as_left_as_the_list_refreshes(MainWindow window)
     {
-        Write("Caller.cs", "static class Caller\n{\n    public static int Four() => Helper.Thrice(2);\n}\n");
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         AnalyseSolution(window);
         Ui.WaitFor(() => problems.SolutionErrorsListed.Count == 2, () => $"the errors of Bad.cs and Caller.cs; Problems lists [{string.Join("; ", problems.SolutionErrorsListed.Select(p => p.Where))}]");
@@ -1041,16 +1380,14 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Assert.True(problems.Rows.Where(r => r.Expands).All(r => r.IsExpanded) && Lists("Bad.cs") && Lists("Caller.cs") && Lists("Helper.cs"),
             $"Expand All left the Solution tab listing: {Listed()}");
         Ui.Run(window, EditorActions.Undo);
-        window.Close();
     }
 
     /// <summary>Run Inspection by Name, from its keys, lists the analyzers' rules to find one by its id, runs it over the solution
     /// whatever its severity (an unnecessary assignment, a suggestion the Solution tab would leave to the editor) and lists
     /// where it reports in the Inspection tab, shown, under what it ran, the filter letting its severity through.</summary>
-    private void Run_inspection_by_name_runs_the_rule_chosen_over_the_solution_whatever_its_severity_and_lists_its_places_in_the_inspection_tab()
+    private void Run_inspection_by_name_runs_the_rule_chosen_over_the_solution_whatever_its_severity_and_lists_its_places_in_the_inspection_tab(MainWindow window)
     {
-        Write("Unread.cs", "static class Unread\n{\n    public static int Count()\n    {\n        int value = 1;\n        value = 2;\n        return value;\n    }\n}\n");
-        MainWindow window = project.Open("Unread.cs");
+        Open(window, "Unread.cs");
         ProblemsModel problems = window.BottomPanel.Problems;
         window.EditorArea.CodeEditor.Focus();
         Ui.Press(window, Ui.Shortcut(AppActions.RunInspectionByName));
@@ -1070,16 +1407,15 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             $"The Inspection tab {(problems.Shown == ProblemsTab.Inspection ? "shows" : $"is not shown, {problems.Shown} is")}, its rows [{string.Join("; ", problems.Rows.Select(r => r.Label))}]");
         Assert.True(problems.InspectionSaid == $"IDE0059 {title}: 1 place in 1 file" && window.Status == problems.InspectionSaid,
             $"The Inspection tab says \"{problems.InspectionSaid}\" and the status bar \"{window.Status}\", not what IDE0059's run came to");
-        window.Close();
     }
 
     /// <summary>Problems filtered as a person does it: Warnings turned off leaves the file's errors, the counts on its tab and
     /// toggles following; Find's keys give the filter the keys and its text leaves the error that holds it, the warning that
     /// holds it too staying hidden; Escape empties it and Warnings turned on lists all four again.</summary>
-    private void Warnings_turned_off_and_a_filters_text_leave_only_the_matching_errors_and_the_counts_follow()
+    private void Warnings_turned_off_and_a_filters_text_leave_only_the_matching_errors_and_the_counts_follow(MainWindow window)
     {
-        Write("Mixed.cs", "public class Mixed\n{\n    public int First = \"one\";\n    public int Second = missing;\n    public void A() { int unused; }\n    public void B() { int missingToo; }\n}\n");
-        MainWindow window = project.Open("Mixed.cs", w => w.Perform(AppActions.ShowProblems));
+        window.Perform(AppActions.ShowProblems);
+        ReplaceText(window, "public class Mixed\n{\n    public int First = \"one\";\n    public int Second = missing;\n    public void A() { int unused; }\n    public void B() { int missingToo; }\n}\n");
         ProblemsModel problems = window.BottomPanel.Problems;
         Ui.WaitFor(() => problems.FileProblems.Count(p => p.Severity == ProblemSeverity.Error) == 2 && problems.FileProblems.Count(p => p.Severity == ProblemSeverity.Warning) == 2,
             "the file's two errors and two warnings");
@@ -1130,7 +1466,6 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.Settle();
         Assert.True(Toggle("Warnings").IsChecked == true && problems.Selected?.Message.Contains("'unused'", StringComparison.Ordinal) == true,
             $"A link to a warning Warnings hid chose {problems.Selected?.Message ?? "nothing"} with Warnings {(Toggle("Warnings").IsChecked == true ? "on" : "off")}");
-        window.Close();
     }
 
     private static T Named<T>(MainWindow window, string name)
@@ -1142,9 +1477,8 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     /// it is, and one that gives the file an error takes out and puts in that file's rows alone, with its project's count.
     /// What the tab's list is told counts, not what the pause costs: the tab is never listed whole again, nor another file's
     /// rows.</summary>
-    private void A_typing_pause_lists_again_only_the_open_files_problems_however_many_the_solution_has()
+    private void A_typing_pause_lists_again_only_the_open_files_problems_however_many_the_solution_has(MainWindow window, string typed, int listed)
     {
-        (MainWindow window, string typed, int listed) = Warned(warnings: 200);
         ProblemsModel problems = window.BottomPanel.Problems;
         List<string> others = [];
         int typedRows = 0;
@@ -1195,7 +1529,6 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             $"A typing pause in Typed.cs listed again {others.Count} rows the keys never changed, of {listed + 1} problems in the solution: {string.Join(", ", others.Take(10))}");
         Assert.True(typedRows > 0, "The error the key made in Typed.cs was listed in the Solution tab with no row of Typed.cs put in");
         Assert.Equal(listed + 1, problems.SolutionProblems!.Count);
-        window.Close();
     }
 
     /// <summary>The file open in a typing pause's tests.</summary>
@@ -1236,9 +1569,8 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     /// <summary>A key's problems never wait for what the whole project's analysis reports in the open file, which with
     /// solution-wide analysis on and 4,000 warnings in files nobody has open answers a change seconds after the file's own:
     /// with that held unanswered, the error a key makes is listed in the File and Solution tabs and marked in the editor.</summary>
-    private void A_key_in_a_large_solution_lists_the_open_files_problems_without_waiting_for_the_whole_projects_analysis()
+    private void A_key_in_a_large_solution_lists_the_open_files_problems_without_waiting_for_the_whole_projects_analysis(MainWindow window, string typed)
     {
-        (MainWindow window, string typed, _) = Warned(warnings: 200);
         ProblemsModel problems = window.BottomPanel.Problems;
         Ui.Settle();
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
@@ -1260,53 +1592,68 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.Settle();
         Problem error = Assert.Single(problems.FileProblems, p => p.Severity == ProblemSeverity.Error);
         Assert.Equal(new TextPosition(4, 24), error.Position);
-        window.Close();
     }
 
     /// <summary>Roslyn's compiler ends a line at each break in Separated.cs's comment, as its language server does, where the
     /// editor's lines end only at '\n': the problem below them is listed and gone to at the editor's line 4, not the
     /// compiler's 8, from Problems' Build and Solution tabs, the Build window's link to the message, and an agent's look.</summary>
-    private void A_problem_below_line_breaks_only_roslyn_counts_is_listed_and_gone_to_at_its_own_line()
+    private void A_problem_below_line_breaks_only_roslyn_counts_is_listed_and_gone_to_at_its_own_line(MainWindow window, AppSettings defaults)
     {
-        Write("Separated.cs", $"class Separated\n{{\n    /* Pasted:{(char)0x2028}a{(char)0x2029}b{(char)0x85}c\rd */\n    public int Below = \"none\";\n}}\n");
         string separated = Passenger.Core.PathNames.Canonical(Path.Combine(project.Folder, "Separated.cs"));
-        MainWindow window = project.Open("Program.cs");
-        ProblemsModel problems = window.BottomPanel.Problems;
-        Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
+        string broken = $"class Separated\n{{\n    /* Pasted:{(char)0x2028}a{(char)0x2029}b{(char)0x85}c\rd */\n    public int Below = \"none\";\n}}\n";
+        File.WriteAllText(separated, broken);
+        try
+        {
+            WaitHeld(window, separated, broken);
+            Open(window, "Program.cs");
+            ProblemsModel problems = window.BottomPanel.Problems;
+            Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
 
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
-        Problem built = Assert.Single(problems.Problems, p => p.Path == separated);
-        Assert.True(built.Position == new TextPosition(3, 23), $"The build's problem is listed at {built.Where}, not Separated.cs:4:24");
+            Ui.Run(window, AppActions.Build);
+            Ui.Settle();
+            Problem built = Assert.Single(problems.Problems, p => p.Path == separated);
+            Assert.True(built.Position == new TextPosition(3, 23), $"The build's problem is listed at {built.Where}, not Separated.cs:4:24");
 
-        // The compiler's message in the Build window names its line 8; its link goes to the editor's line 4.
-        OutputView console = window.BottomPanel.Build;
-        console.Flush();
-        string message = console.Document.Snapshot.ToString().Split('\n').First(l => l.Contains("Separated.cs(8,24): error CS0029", StringComparison.Ordinal));
-        Ui.ClickLink(console, message);
-        Assert.Equal(separated, window.EditorArea.Active?.Path);
-        Assert.True(editor.CaretPosition == new TextPosition(3, 23), $"The Build window's link went to {editor.CaretPosition.Line + 1}:{editor.CaretPosition.Column + 1}, not 4:24");
+            // The compiler's message in the Build window names its line 8; its link goes to the editor's line 4.
+            OutputView console = window.BottomPanel.Build;
+            console.Flush();
+            string message = console.Document.Snapshot.ToString().Split('\n').First(l => l.Contains("Separated.cs(8,24): error CS0029", StringComparison.Ordinal));
+            Ui.ClickLink(console, message);
+            Assert.Equal(separated, window.EditorArea.Active?.Path);
+            Assert.True(editor.CaretPosition == new TextPosition(3, 23), $"The Build window's link went to {editor.CaretPosition.Line + 1}:{editor.CaretPosition.Column + 1}, not 4:24");
 
-        window.OpenFile("Program.cs");
-        window.Perform(AppActions.ShowProblems);
-        problems.Shown = ProblemsTab.Build;
-        Ui.Settle();
-        Choose(window, problems, separated);
-        Assert.Equal(separated, window.EditorArea.Active?.Path);
-        Assert.Equal(new TextPosition(3, 23), editor.CaretPosition);
+            window.OpenFile("Program.cs");
+            window.Perform(AppActions.ShowProblems);
+            problems.Shown = ProblemsTab.Build;
+            Ui.Settle();
+            Choose(window, problems, separated);
+            Assert.Equal(separated, window.EditorArea.Active?.Path);
+            Assert.Equal(new TextPosition(3, 23), editor.CaretPosition);
 
-        window.OpenFile("Program.cs");
-        AnalyseSolution(window);
-        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Path == separated) == true, "Separated.cs's error in the solution's problems");
-        Assert.Equal(new TextPosition(3, 23), problems.SolutionProblems!.First(p => p.Path == separated).Position);
-        problems.Shown = ProblemsTab.Solution;
-        Ui.Settle();
-        Choose(window, problems, separated);
-        Assert.Equal(new TextPosition(3, 23), editor.CaretPosition);
-        Passenger.App.Mcp.ProblemsInfo told = (Passenger.App.Mcp.ProblemsInfo)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Diagnostics(), "the problems an agent asks for");
-        Assert.Equal((4, 24), told.Build.Where(f => f.Path == "Separated.cs").Select(f => (f.Line, f.Column)).Single());
-        Assert.Equal((4, 24), told.Solution!.Where(f => f.Path == "Separated.cs").Select(f => (f.Line, f.Column)).Single());
-        window.Close();
+            window.OpenFile("Program.cs");
+            AnalyseSolution(window);
+            Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Path == separated) == true, "Separated.cs's error in the solution's problems");
+            Assert.Equal(new TextPosition(3, 23), problems.SolutionProblems!.First(p => p.Path == separated).Position);
+            problems.Shown = ProblemsTab.Solution;
+            Ui.Settle();
+            Choose(window, problems, separated);
+            Assert.Equal(new TextPosition(3, 23), editor.CaretPosition);
+            Passenger.App.Mcp.ProblemsInfo told = (Passenger.App.Mcp.ProblemsInfo)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Diagnostics(), "the problems an agent asks for");
+            Assert.Equal((4, 24), told.Build.Where(f => f.Path == "Separated.cs").Select(f => (f.Line, f.Column)).Single());
+            Assert.Equal((4, 24), told.Solution!.Where(f => f.Path == "Separated.cs").Select(f => (f.Line, f.Column)).Single());
+        }
+        finally
+        {
+            foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
+            {
+                window.EditorArea.CloseDeleted(open);
+            }
+            File.WriteAllText(separated, Project.SeparatedClean);
+            WaitHeld(window, separated, Project.SeparatedClean);
+            window.BottomPanel.Problems.ForgetBuild();
+            window.DockHost.Hide(ToolWindowIds.Build);
+            ResetWindow(window, defaults);
+        }
     }
 
     /// <summary>A thousand files rewritten on disk as a checkout writes them, one of them open with an edit: the language
@@ -1534,30 +1881,27 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     /// ever behind that question.</summary>
     private void A_kept_server_loading_its_project_again_between_windows_has_its_builds_from_the_next_window_which_lists_a_new_files_error()
     {
-        project.Open("Helper.cs").Close();
         File.SetLastWriteTimeUtc(project.PathOf("Sample.csproj"), DateTime.UtcNow);
         Ui.WaitFor(() => project.Server.Unanswered > 0, "the kept server to ask for the builds of the project whose file it heard change");
 
         Write("Several.cs", "class Several\n{\n    int First = \"one\";\n}\n");
         MainWindow window = project.Open("Several.cs", w => w.Perform(AppActions.ShowProblems));
-        Ui.WaitFor(() => window.BottomPanel.Problems.FileProblems.Count(p => p.Severity == ProblemSeverity.Error) == 1,
-            "the error of the file written while the server loaded its project again with no window");
-        window.Close();
+        try
+        {
+            Ui.WaitFor(() => window.BottomPanel.Problems.FileProblems.Count(p => p.Severity == ProblemSeverity.Error) == 1,
+                "the error of the file written while the server loaded its project again with no window");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>C# 15's collection expression arguments (<c>[with(…)]</c>) in a net11.0 project at LangVersion latest are
     /// no preview feature to the language server, as the .NET 11 SDK's compiler builds them: the file lists its one warning
     /// and no error (#1352).</summary>
-    private void A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error()
+    private static void A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error(MainWindow window)
     {
-        string folder = Passenger.Core.PathNames.Canonical(TestFolders.Create("csharp15-"));
-        TestFolders.Write(folder, "Demo.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n"
-            + "    <LangVersion>latest</LangVersion>\n    <ImplicitUsings>enable</ImplicitUsings>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n");
-        TestFolders.Write(folder, "Class1.cs", "namespace Demo;\n\npublic class Class1\n{\n"
-            + "    private readonly Dictionary<string, string> _dict = [with(StringComparer.OrdinalIgnoreCase)];\n\n"
-            + "    public int Count => _dict.Count;\n\n    public void Unused()\n    {\n        int unused;\n    }\n}\n");
-        Restore.Run(folder);
-        MainWindow window = Ui.OpenFolder(folder);
         window.OpenFile("Class1.cs");
         window.Perform(AppActions.ShowProblems);
         ProblemsModel problems = window.BottomPanel.Problems;
@@ -1567,17 +1911,17 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Problem[] errors = [.. problems.FileProblems.Where(p => p.Severity == ProblemSeverity.Error || p.Code == "CS8652")];
         Assert.True(errors.Length == 0,
             $"Problems lists C# 15 that the .NET 11 SDK builds as an error: {string.Join("; ", errors.Select(p => p.Message))}");
-        window.Close();
     }
 
     /// <summary>A local never used (CS0168) and a local function never called (CS8321), which the compiler warns of with no
     /// unnecessary tag, have their names faded under their warnings' waves, as code the server calls unnecessary is: a
     /// name drawn at half its ink beside a local used, and Problems still lists both as warnings (#2398).</summary>
-    private void A_local_and_a_local_function_never_used_are_faded_beside_their_warnings_waves_and_listed_as_warnings()
+    private void A_local_and_a_local_function_never_used_are_faded_beside_their_warnings_waves_and_listed_as_warnings(MainWindow window)
     {
-        Write("Unused.cs", "static class Unused\n{\n    static int Count()\n    {\n        int declared;\n        int counted = 1;\n"
+        Open(window, "Unused.cs");
+        window.Perform(AppActions.ShowProblems);
+        ReplaceText(window, "static class Unused\n{\n    static int Count()\n    {\n        int declared;\n        int counted = 1;\n"
             + "        int Local() => 1;\n        return counted;\n    }\n}\n");
-        MainWindow window = project.Open("Unused.cs", w => w.Perform(AppActions.ShowProblems));
         CodeEditor editor = window.EditorArea.CodeEditor;
         string text = editor.Document.Snapshot.ToString();
         Marker? Of(string code) => window.EditorArea.Active!.Markers.FirstOrDefault(m => m.Code == code);
@@ -1598,7 +1942,6 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         ProblemsModel problems = window.BottomPanel.Problems;
         Ui.WaitFor(() => problems.FileProblems.Count(p => p.Severity == ProblemSeverity.Warning && p.Code is "CS0168" or "CS8321") == 2,
             () => $"Problems listing both as warnings: [{string.Join("; ", problems.FileProblems.Select(p => $"{p.Severity} {p.Message}"))}]");
-        window.Close();
 
         // How far the name's pixels stray from its line's ground at most, above the wave its warning draws under it.
         double Ink(int offset, int length)
@@ -1623,62 +1966,65 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     /// that may use it: a Domain type's call of a Screens type is a warning where the call names it, in the editor and in
     /// Problems, saying which layers it breaks, and the map's edge between them is drawn as broken; its fix lets Domain use
     /// Screens in the file, where its layer is written and its comment kept, after which the warning and the broken edge go.</summary>
-    private void A_use_breaking_the_folders_layer_rules_is_marked_in_the_editor_Problems_and_the_map_and_its_fix_lets_the_layer_use_the_other()
+    private void A_use_breaking_the_folders_layer_rules_is_marked_in_the_editor_Problems_and_the_map_and_its_fix_lets_the_layer_use_the_other(MainWindow window, AppSettings defaults)
     {
         const string Layers = "{\n  // The screens show the domain's orders.\n  \"passengerLayers\": 1,\n  \"layers\": [\n    { \"name\": \"Domain\", \"namespaces\": [\"Shop.Domain.*\"] },\n"
             + "    { \"name\": \"Screens\", \"namespaces\": [\"Shop.Screens.*\"], \"mayUse\": [\"Domain\"] }\n  ]\n}\n";
-        Write("passenger-layers.json", Layers);
-        Write("Screen.cs", "namespace Shop.Screens;\n\nstatic class Screen\n{\n    public static string Title() => \"Orders\";\n}\n");
-        Write("Order.cs", "using Shop.Screens;\n\nnamespace Shop.Domain;\n\nstatic class Order\n{\n    public static string Shown() => Screen.Title();\n}\n");
-        MainWindow window = project.Open("Order.cs", w => w.Perform(AppActions.ShowProblems));
-        ProblemsModel problems = window.BottomPanel.Problems;
-        const string Broken = "The Domain layer may not use the Screens layer, which Screen.Title() is in: passenger-layers.json lets it use no other layer";
-        Ui.WaitFor(() => problems.FileProblems.Any(p => p.Message == Broken),
-            () => $"the broken layer rule in Problems, which lists [{string.Join("; ", problems.FileProblems.Select(p => p.Message))}]");
-        int title = window.EditorArea.Active!.Text.Snapshot.ToString().IndexOf("Title()", StringComparison.Ordinal);
-        Assert.Contains(window.EditorArea.Active!.Markers, m => m.Message == Broken && m.Range.Start == title && m.Range.End == title + "Title".Length);
-        Ui.PlaceAfter(window.EditorArea.CodeEditor, "string Sho");
-        Assert.Null(window.Actions.Run(AppActions.ShowDependencyMap)?.Shown);
-        DependencyMapView map = window.DependencyMapWindow;
-        Ui.WaitFor(() => map.Chosen?.Name == "Shown()" && !map.IsReading, () => $"the map chosen at Order.Shown, not {map.Chosen?.Name ?? "nothing"} ({map.Said})");
-        Assert.Equal(["Uses Shop.Screens, breaking the layer rules: calls 1"], map.EdgeRows.Select(e => e.Words.English));
-        Assert.Single(map.Picture.Broken);
-        window.OpenFile(project.PathOf("Order.cs"));
-        Ui.Settle();
-
-        Ui.PlaceAfter(window.EditorArea.CodeEditor, "Screen.Ti");
-        Ui.Run(window, AppActions.QuickFix);
-        const string Fix = "Let Domain Use Screens in passenger-layers.json";
-        Ui.WaitFor(() => window.Assist.Offered.Contains(Fix), () => $"the layer rule's fix among [{string.Join(", ", window.Assist.Offered)}]");
-        for (int i = 0; i < window.Assist.Offered.ToList().IndexOf(Fix); i++)
+        string layersPath = project.PathOf("passenger-layers.json");
+        File.WriteAllText(layersPath, Layers);
+        try
         {
-            Ui.Press(window, "DOWN");
+            Ui.WaitFor(() => window.Session.Layers is not null, "the folder's layer rules to load");
+            Open(window, "Order.cs");
+            window.Perform(AppActions.ShowProblems);
+            ProblemsModel problems = window.BottomPanel.Problems;
+            const string Broken = "The Domain layer may not use the Screens layer, which Screen.Title() is in: passenger-layers.json lets it use no other layer";
+            Ui.WaitFor(() => problems.FileProblems.Any(p => p.Message == Broken),
+                () => $"the broken layer rule in Problems, which lists [{string.Join("; ", problems.FileProblems.Select(p => p.Message))}]");
+            int title = window.EditorArea.Active!.Text.Snapshot.ToString().IndexOf("Title()", StringComparison.Ordinal);
+            Assert.Contains(window.EditorArea.Active!.Markers, m => m.Message == Broken && m.Range.Start == title && m.Range.End == title + "Title".Length);
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "string Sho");
+            Assert.Null(window.Actions.Run(AppActions.ShowDependencyMap)?.Shown);
+            DependencyMapView map = window.DependencyMapWindow;
+            Ui.WaitFor(() => map.Chosen?.Name == "Shown()" && !map.IsReading, () => $"the map chosen at Order.Shown, not {map.Chosen?.Name ?? "nothing"} ({map.Said})");
+            Assert.Equal(["Uses Shop.Screens, breaking the layer rules: calls 1"], map.EdgeRows.Select(e => e.Words.English));
+            Assert.Single(map.Picture.Broken);
+            window.OpenFile(project.PathOf("Order.cs"));
+            Ui.Settle();
+
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "Screen.Ti");
+            Ui.Run(window, AppActions.QuickFix);
+            const string Fix = "Let Domain Use Screens in passenger-layers.json";
+            Ui.WaitFor(() => window.Assist.Offered.Contains(Fix), () => $"the layer rule's fix among [{string.Join(", ", window.Assist.Offered)}]");
+            for (int i = 0; i < window.Assist.Offered.ToList().IndexOf(Fix); i++)
+            {
+                Ui.Press(window, "DOWN");
+            }
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => problems.FileProblems.All(p => p.Message != Broken) && window.EditorArea.Active!.Markers.All(m => m.Message != Broken) && map.Picture.Broken.Count == 0,
+                () => $"the warning gone once Domain may use Screens, the file reading {File.ReadAllText(layersPath)}");
+            Assert.Equal(Layers.Replace("[\"Shop.Domain.*\"] }", "[\"Shop.Domain.*\"], \"mayUse\": [\"Screens\"] }", StringComparison.Ordinal),
+                File.ReadAllText(layersPath).ReplaceLineEndings("\n"));
         }
-        Ui.Press(window, "ENTER");
-        Ui.WaitFor(() => problems.FileProblems.All(p => p.Message != Broken) && window.EditorArea.Active!.Markers.All(m => m.Message != Broken) && map.Picture.Broken.Count == 0,
-            () => $"the warning gone once Domain may use Screens, the file reading {File.ReadAllText(project.PathOf("passenger-layers.json"))}");
-        Assert.Equal(Layers.Replace("[\"Shop.Domain.*\"] }", "[\"Shop.Domain.*\"], \"mayUse\": [\"Screens\"] }", StringComparison.Ordinal),
-            File.ReadAllText(project.PathOf("passenger-layers.json")).ReplaceLineEndings("\n"));
-        window.Close();
+        finally
+        {
+            if (File.Exists(layersPath))
+            {
+                File.Delete(layersPath);
+            }
+            Ui.WaitFor(() => window.Session.Layers is null, "the deleted layer rules to clear");
+            ResetWindow(window, defaults);
+        }
     }
 
     /// <summary>A C# file of a project whose load failed, of which the language server took in nothing, has the File tab
     /// and the status bar say that nothing checked it, naming the project and the tab listing its load's problem, where
     /// they would say the file has none, that problem going to the file of the project's own it names; once the project is
     /// put right and loads, the file's problems are listed and counted as they are found (#2776, #2789).</summary>
-    private void The_file_tab_says_nothing_checked_a_file_of_a_project_that_failed_to_load_and_lists_it_once_the_project_loads()
+    private void The_file_tab_says_nothing_checked_a_file_of_a_project_that_failed_to_load_and_lists_it_once_the_project_loads(MainWindow window)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("unloaded-"));
-        string loads = TestProjects.Console();
-        // Refused at a file of its own other than its project file, as a generator reading a .feature refuses one.
-        string refuses = loads.With("  <UsingTask TaskName=\"Refuse\" TaskFactory=\"RoslynCodeTaskFactory\" AssemblyFile=\"$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll\">\n"
-            + "    <Task>\n      <Code Type=\"Fragment\" Language=\"cs\">Log.LogError(null, \"PLN1\", null, \"Notes/Plan.txt\", 2, 5, 0, 0, \"Demo refuses to compile\");</Code>\n    </Task>\n  </UsingTask>\n"
-            + "  <Target Name=\"Refusing\" BeforeTargets=\"CoreCompile\">\n    <Refuse />\n  </Target>\n");
-        string plan = PathNames.Canonical(TestFolders.Write(folder, "Notes/Plan.txt", "Plan\nthe second step\n"));
-        string demo = TestFolders.Write(folder, "Demo.csproj", refuses);
-        TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        int unused;\n    }\n\n    int Twice(int value) => value * 2;\n}\n");
-        Restore.Run(folder);
-        MainWindow window = Ui.OpenFolder(folder);
+        string plan = project.UnloadedPlan;
+        string demo = project.UnloadedProject;
         window.OpenFile("Program.cs");
         window.Perform(AppActions.ShowProblems);
         ProblemsModel problems = window.BottomPanel.Problems;
@@ -1700,30 +2046,22 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         window.OpenFile("Program.cs");
         problems.Shown = ProblemsTab.File;
 
-        File.WriteAllText(demo, loads);
+        File.WriteAllText(demo, TestProjects.Console());
         Ui.WaitFor(() => problems.FileProblems.Any(p => p.Code == "CS0168") && EmptySaid(window) is null,
             () => $"Program.cs's unused local listed once Demo loads, where the File tab says \"{EmptySaid(window)}\" and lists [{string.Join(" | ", problems.FileProblems.Select(p => p.Message))}]", TimeSpan.FromMinutes(2));
         Ui.WaitFor(() => window.FileUncheckedShown is null && window.FileProblemsShown is (0, > 0),
             () => $"the status bar to count Program.cs's warnings once Demo loads, where it says \"{window.FileUncheckedShown}\" with {window.FileProblemsShown}");
-        window.Close();
     }
 
     /// <summary>Problems' Toolset tab lays a row out as every tab does, its place and code beside its words: a project file
     /// that does not read goes to the line MSBuild names with MSBuild's code, and a solution's project whose restore failed
     /// for a package no source has is listed once, under that project with NuGet's code, never again under the solution,
     /// whether its last restore's error or the language server's own restore's is listed (#2777).</summary>
-    private void A_toolset_row_goes_where_msbuild_placed_it_and_shows_its_code_and_a_failed_restore_is_listed_once_under_its_project()
+    private void A_toolset_row_goes_where_msbuild_placed_it_and_shows_its_code_and_a_failed_restore_is_listed_once_under_its_project(MainWindow window)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("toolset-"));
-        TestFolders.Write(folder, "Shop.slnx", "<Solution><Project Path=\"Web/Web.csproj\" /><Project Path=\"Broken/Broken.csproj\" /></Solution>");
-        TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"Passenger.Nowhere\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
-        TestFolders.Write(folder, "Web/Program.cs", "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
-        // Its PropertyGroup never ends, which MSBuild finds at the Project's end tag.
-        string brokenPath = TestFolders.Write(folder, "Broken/Broken.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n</Project>\n");
-        ChildResult restored = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", Path.Combine(folder, "Web", "Web.csproj")]), limit: Restore.Limit.Scaled()),
-            "Web's restore of a package no source has", Restore.Limit.Scaled());
+        string brokenPath = project.ToolsetBrokenProject;
+        ChildResult restored = project.ToolsetRestore!;
         Assert.False(restored.Succeeded, $"Web's restore of a package no source has succeeded: {restored.Output}");
-        MainWindow window = Ui.OpenFolder(folder);
         window.Perform(AppActions.ShowProblems);
         ProblemsModel problems = window.BottomPanel.Problems;
         problems.Shown = ProblemsTab.Toolset;
@@ -1744,7 +2082,6 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         // NuGet's NU1101, or NU1100 where the system's .NET has no packs folder for a source.
         Assert.True(web is [{ Project: "Web", Code: "NU1101" or "NU1100" }] && problems.ToolsetProblems.Count(p => p.Project == "Broken") == 1 && problems.ToolsetProblems.All(p => p.Project != "Shop"),
             $"A failed restore is listed other than once under the project it names, with NuGet's or MSBuild's code (Toolset lists [{Listed()}])");
-        window.Close();
     }
 
     /// <summary>What Problems says in place of rows, as a person reads it; null while it lists rows.</summary>
@@ -1753,20 +2090,404 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
 
     private void Write(string name, string text) => project.Write(name, text);
 
-    /// <summary>A console project of a program, a helper, its caller and a file with an error, restored once for every test,
-    /// whose server the windows share through the files the tests write.</summary>
+    private void Open(MainWindow window, string file)
+    {
+        Assert.Null(window.OpenFile(project.PathOf(file)));
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+    }
+
+    private static void ReplaceText(MainWindow window, string text)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, text)]);
+        Ui.Settle();
+    }
+
+    /// <summary>Stops solution-wide analysis, resets Problems' filter and tabs, and discards unsaved editor tabs.</summary>
+    private void ResetWindow(MainWindow window, AppSettings defaults)
+    {
+        window.ApplySettings(defaults with { SolutionWideAnalysis = false });
+        ProblemsModel problems = window.BottomPanel.Problems;
+        Passenger.App.CSharp.CSharpService? service = window.CSharpService;
+        Ui.WaitFor(() => (service is null || !service.IsAnalysing) && problems.SolutionProblems is null, "solution-wide analysis to stop");
+        problems.Filter = ProblemFilter.Default;
+        problems.Shown = ProblemsTab.File;
+        window.DockHost.Hide(ToolWindowIds.Problems);
+        window.DockHost.Hide(ToolWindowIds.DependencyMap);
+        window.Assist.Dismiss(window);
+        for (int i = 0; i < 4 && (window.IsPopupOpen || window.Assist.IsCompletionOpen || window.Assist.HoverCard is not null || window.Assist.SignatureCard is not null || window.Assist.Offered.Count > 0); i++)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        List<(string Path, string Text)> dirty = [];
+        foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            if (open.Text.IsModified && open.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                && PathNames.IsUnder(open.Path, project.Folder) && File.Exists(open.Path))
+            {
+                dirty.Add((open.Path, File.ReadAllText(open.Path)));
+            }
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+        if (dirty.Count > 0 && window.CSharpService is { IsReady: true, Session: not null })
+        {
+            WaitHeld(window, dirty);
+        }
+    }
+
+    private static void SwitchStandalone(MainWindow window, AppSettings defaults, string folder)
+    {
+        if (window.Settings != defaults)
+        {
+            window.ApplySettings(defaults);
+        }
+        ProblemsModel problems = window.BottomPanel.Problems;
+        Passenger.App.CSharp.CSharpService? service = window.CSharpService;
+        if (!defaults.SolutionWideAnalysis)
+        {
+            Ui.WaitFor(() => (service is null || !service.IsAnalysing) && problems.SolutionProblems is null, "solution-wide analysis to stop");
+        }
+        problems.Filter = ProblemFilter.Default;
+        problems.Shown = ProblemsTab.File;
+        window.DockHost.Hide(ToolWindowIds.Problems);
+        foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.CloseDeleted(open);
+        }
+        Ui.ResetPrompts(window);
+        Ui.SwitchFolder(window, folder, "the next problems folder to open");
+    }
+
+    /// <summary>Discards edits in Typed.cs, reopens it on the warmed 4,000-warning window and places the caret after "= 1".</summary>
+    private static void ResetTyped(MainWindow window, string typed, int listed)
+    {
+        window.EditorArea.CloseDeleted(window.EditorArea.Active!);
+        window.OpenFile(typed);
+        Ui.Settle();
+        ProblemsModel problems = window.BottomPanel.Problems;
+        Ui.WaitFor(() => problems.SolutionProblems?.Count == listed && problems.SolutionProblems.Any(p => p.Path == typed) && problems.FileProblems.All(p => p.Severity != ProblemSeverity.Error),
+            $"Typed.cs restored with the solution's {listed} problems");
+        problems.Shown = ProblemsTab.Solution;
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Selections = SelectionSet.Single(Typed.IndexOf("= 1", StringComparison.Ordinal) + 3);
+        editor.Focus();
+    }
+
+    private static void WaitHeld(MainWindow window, string path, string text) => WaitHeld(window, [(path, text)]);
+
+    internal static void WaitHeld(MainWindow window, IReadOnlyList<(string Path, string Text)> files)
+    {
+        Dictionary<string, string> hashes = files.ToDictionary(
+            f => PathNames.Canonical(f.Path),
+            f => Passenger.Roslyn.Extension.TextHash.Of(f.Text),
+            PathNames.Comparer);
+        string[] served = [.. hashes.Keys];
+        Task<IReadOnlyList<Passenger.Roslyn.Extension.TextHeld>>? asking = null;
+        Ui.WaitFor(() =>
+        {
+            if (asking is { IsCompletedSuccessfully: true } done
+                && hashes.All(want => done.Result.FirstOrDefault(h => PathNames.SameFile(h.Path, want.Key))?.Hash == want.Value))
+            {
+                return true;
+            }
+            if (asking is null || asking.IsCompleted)
+            {
+                asking = window.CSharpService!.Session!.HeldTextsAsync(served);
+            }
+            return false;
+        }, $"the language server to hold {string.Join(", ", files.Select(f => Path.GetFileName(f.Path)))} as written");
+    }
+
+    /// <summary>A console project and five auxiliary folders created and restored lazily on demand, so tests that
+    /// touch only the main project or a standalone subset never pay to build or restore unused folders.</summary>
     public sealed class Project : SharedProject
     {
+        public const string SeparatedClean = "class Separated\n{\n}\n";
+
+        public const string MainKind = "main";
+        public const string AsBuiltKind = "as-built";
+        public const string ElsewhereKind = "elsewhere";
+        public const string CSharp15Kind = "csharp15";
+        public const string UnloadedKind = "unloaded";
+        public const string ToolsetKind = "toolset";
+        public const string KeptKind = "kept";
+
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<Task>> prepared = new(StringComparer.Ordinal);
+        private readonly List<string> auxiliary = [];
+        private bool mainReady;
+        private string? asBuilt;
+        private string? elsewhere;
+        private string? cSharp15;
+        private string? unloaded;
+        private string? unloadedPlan;
+        private string? unloadedProject;
+        private string? toolset;
+        private string? kept;
+        private string? toolsetBrokenProject;
+        private ChildResult? toolsetRestore;
+
+        public string AsBuilt => Ready(AsBuiltKind, () => asBuilt!);
+
+        public string Elsewhere => Ready(ElsewhereKind, () => elsewhere!);
+
+        public string CSharp15 => Ready(CSharp15Kind, () => cSharp15!);
+
+        public string Unloaded => Ready(UnloadedKind, () => unloaded!);
+
+        public string UnloadedPlan => Ready(UnloadedKind, () => unloadedPlan!);
+
+        public string UnloadedProject => Ready(UnloadedKind, () => unloadedProject!);
+
+        public string Toolset => Ready(ToolsetKind, () => toolset!);
+
+        public string Kept => Ready(KeptKind, () => kept!);
+
+        public string ToolsetBrokenProject => Ready(ToolsetKind, () => toolsetBrokenProject!);
+
+        public ChildResult? ToolsetRestore => Ready(ToolsetKind, () => toolsetRestore);
+
         public Project()
             : base("problems-", loadsAgain: true)
         {
             TestFolders.Write(Folder, "Sample.csproj", TestProjects.Console());
             TestFolders.Write(Folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
             TestFolders.Write(Folder, "Helper.cs", "static class Helper\n{\n    public static int Twice(int value) => value * 2;\n}\n");
+            TestFolders.Write(Folder, "BehindHelper.cs", "static class BehindHelper\n{\n    public static int Twice(int value) => value * 2;\n}\n");
             TestFolders.Write(Folder, "Caller.cs", "static class Caller\n{\n    public static int Four() => Helper.Twice(2);\n}\n");
             TestFolders.Write(Folder, "Bad.cs", "class Bad\n{\n    public int Count = \"none\";\n}\n");
+            for (int i = 0; i < 6; i++)
+            {
+                TestFolders.Write(Folder, $"Behind{i}.cs", $"static class Behind{i}\n{{\n    public static int Six() => BehindHelper.Twice(3) + {i};\n}}\n");
+                TestFolders.Write(Folder, $"Tinted{i}.cs", $"static class Tinted{i}\n{{\n    public static int Six() => BehindHelper.Twice(3) + {i};\n}}\n");
+            }
+            TestFolders.Write(Folder, "Turn0.cs", "static class Turn0\n{\n    public static int Six() => 6;\n}\n");
+            TestFolders.Write(Folder, "Turn1.cs", "static class Turn1\n{\n    public static int Seven() => 7;\n}\n");
+            TestFolders.Write(Folder, "Unread.cs", "static class Unread\n{\n    public static int Count()\n    {\n        int value = 1;\n        value = 2;\n        return value;\n    }\n}\n");
+            TestFolders.Write(Folder, "Mixed.cs", "public class Mixed\n{\n}\n");
+            TestFolders.Write(Folder, "Unused.cs", "static class Unused\n{\n}\n");
+            TestFolders.Write(Folder, "Screen.cs", "namespace Shop.Screens;\n\nstatic class Screen\n{\n    public static string Title() => \"Orders\";\n}\n");
+            TestFolders.Write(Folder, "Order.cs", "using Shop.Screens;\n\nnamespace Shop.Domain;\n\nstatic class Order\n{\n    public static string Shown() => Screen.Title();\n}\n");
+            TestFolders.Write(Folder, "Separated.cs", SeparatedClean);
             // The server's first load makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
             Directory.CreateDirectory(PathOf("bin"));
+        }
+
+        public override ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+        public void ResetIfReady()
+        {
+            if (mainReady)
+            {
+                Reset();
+            }
+        }
+
+        public new MainWindow Open(string? file, Action<MainWindow>? before = null, string? state = null, bool languageServer = true, bool keepsLayout = false,
+            IReadOnlyDictionary<string, string>? godot = null, double width = 1200, double height = 800, bool seen = false)
+        {
+            Ensure(MainKind);
+            return base.Open(file, before, state, languageServer, keepsLayout, godot, width, height, seen);
+        }
+
+        public new string Write(string name, string text)
+        {
+            Ensure(MainKind);
+            return base.Write(name, text);
+        }
+
+        public new void Write(IEnumerable<(string Name, string Text)> files)
+        {
+            Ensure(MainKind);
+            base.Write(files);
+        }
+
+        /// <summary>Ensures the requested project folders are created and restored in parallel on demand.</summary>
+        public async Task EnsureAsync(params string[] kinds)
+        {
+            using SemaphoreSlim slots = new(4, 4);
+            await Task.WhenAll(kinds.Distinct(StringComparer.Ordinal).Select(async kind =>
+            {
+                await slots.WaitAsync();
+                try
+                {
+                    await prepared.GetOrAdd(kind, name => new Lazy<Task>(() => PrepareKindAsync(name), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+                }
+                finally
+                {
+                    slots.Release();
+                }
+            }));
+        }
+
+        /// <summary>Runs <see cref="EnsureAsync"/> from the UI thread while pumping the headless dispatcher.</summary>
+        public void Ensure(params string[] kinds) =>
+            Ui.AwaitPumped(Waiting.Apart(() => EnsureAsync(kinds)), $"the problems folders prepared ({string.Join(", ", kinds)})", (Restore.Limit * 2) + TestFolders.Spare);
+
+        private T Ready<T>(string kind, Func<T> read)
+        {
+            Ensure(kind);
+            return read();
+        }
+
+        private void Track(string folder)
+        {
+            lock (auxiliary)
+            {
+                auxiliary.Add(folder);
+            }
+        }
+
+        private Task PrepareKindAsync(string kind) => kind switch
+        {
+            MainKind => PrepareMainAsync(),
+            AsBuiltKind => PrepareAsBuiltAsync(),
+            ElsewhereKind => PrepareElsewhereAsync(),
+            CSharp15Kind => PrepareCSharp15Async(),
+            UnloadedKind => PrepareUnloadedAsync(),
+            ToolsetKind => PrepareToolsetAsync(),
+            KeptKind => PrepareKeptAsync(),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown problems fixture folder"),
+        };
+
+        private async Task PrepareMainAsync()
+        {
+            await PrepareAsync();
+            mainReady = true;
+        }
+
+        private Task PrepareAsBuiltAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("as-built-"));
+            return TestFolders.PrepareAsync(async () =>
+            {
+                TestFolders.Write(folder, "Sample.csproj", TestProjects.Console());
+                TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
+                TestFolders.Write(folder, "Bad.cs", "class Bad\n{\n    public int Count = \"none\";\n}\n");
+                foreach (string place in new[] { "Plain", "ByRule", "ByOption" })
+                {
+                    TestFolders.Write(folder, $"{place}/Statics.cs", $"static class {place}\n{{\n    public static int Six()\n    {{\n        return Twice(3);\n\n        int Twice(int value) => value * 2;\n    }}\n}}\n");
+                }
+                TestFolders.Write(folder, "ByRule/.editorconfig", "[*.cs]\ndotnet_diagnostic.IDE0062.severity = warning\n");
+                TestFolders.Write(folder, "ByOption/.editorconfig", "[*.cs]\ncsharp_prefer_static_local_function = true:warning\n");
+                await Restore.RunAsync(folder);
+                asBuilt = folder;
+                Track(folder);
+            }, folder);
+        }
+
+        private Task PrepareElsewhereAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("elsewhere-"));
+            return TestFolders.PrepareAsync(async () =>
+            {
+                TestProjects.CompileLibrary(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Analyzers")).FullName, "Elsewhere.dll"), ElsewhereAnalyzers, "the project's analyzers reporting into Open.cs",
+                    TestProjects.AnalyzersCompiler);
+                TestFolders.Write(folder, "Sample.csproj", TestProjects.Console().With("  <ItemGroup>\n    <Analyzer Include=\"Analyzers/Elsewhere.dll\" />\n  </ItemGroup>\n"));
+                TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        new Open().Set();\n    }\n}\n");
+                TestFolders.Write(folder, "Open.cs", "class Open\n{\n    private int never;\n\n    public void Set()\n    {\n    }\n}\n");
+                TestFolders.Write(folder, "Other.cs", "static class Other\n{\n    public static int Two() => 2;\n}\n");
+                TestFolders.Write(folder, "Halves/One.cs", "partial class Halves\n{\n    public int One() => 1;\n}\n");
+                TestFolders.Write(folder, "Halves/Two.cs", "partial class Halves\n{\n    public int Two() => 2;\n}\n");
+                await Restore.RunAsync(folder);
+                elsewhere = folder;
+                Track(folder);
+            }, folder);
+        }
+
+        /// <summary>A library and an app over it, each given the analyzer counting its analyses through Directory.Build.props,
+        /// restored and built.</summary>
+        private Task PrepareKeptAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("kept-"));
+            return TestFolders.PrepareAsync(async () =>
+            {
+                TestProjects.CompileLibrary(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Analyzers")).FullName, "Counted.dll"), CountingAnalyzer,
+                    "the analyzer counting each project's analyses", TestProjects.AnalyzersCompiler);
+                TestFolders.Write(folder, "Directory.Build.props",
+                    "<Project>\n  <ItemGroup>\n    <Analyzer Include=\"$(MSBuildThisFileDirectory)Analyzers/Counted.dll\" />\n  </ItemGroup>\n</Project>\n");
+                TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+                TestFolders.Write(folder, "Lib/Counted.cs", "public static class Shared\n{\n    public static int Two() => 2;\n}\n");
+                TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
+                TestFolders.Write(folder, "App/Counted.cs", "class Program\n{\n    static void Main() => System.Console.WriteLine(Shared.Two());\n}\n");
+                TestFolders.Write(folder, "Kept.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n");
+                await Restore.RunAsync(folder);
+                kept = folder;
+                Track(folder);
+            }, folder);
+        }
+
+        private Task PrepareCSharp15Async()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("csharp15-"));
+            return TestFolders.PrepareAsync(async () =>
+            {
+                TestFolders.Write(folder, "Demo.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n"
+                    + "    <LangVersion>latest</LangVersion>\n    <ImplicitUsings>enable</ImplicitUsings>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n");
+                TestFolders.Write(folder, "Class1.cs", "namespace Demo;\n\npublic class Class1\n{\n"
+                    + "    private readonly Dictionary<string, string> _dict = [with(StringComparer.OrdinalIgnoreCase)];\n\n"
+                    + "    public int Count => _dict.Count;\n\n    public void Unused()\n    {\n        int unused;\n    }\n}\n");
+                await Restore.RunAsync(folder);
+                cSharp15 = folder;
+                Track(folder);
+            }, folder);
+        }
+
+        private Task PrepareUnloadedAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("unloaded-"));
+            return TestFolders.PrepareAsync(async () =>
+            {
+                // Refused at a file of its own other than its project file, as a generator reading a .feature refuses one.
+                string refuses = TestProjects.Console().With("  <UsingTask TaskName=\"Refuse\" TaskFactory=\"RoslynCodeTaskFactory\" AssemblyFile=\"$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll\">\n"
+                    + "    <Task>\n      <Code Type=\"Fragment\" Language=\"cs\">Log.LogError(null, \"PLN1\", null, \"Notes/Plan.txt\", 2, 5, 0, 0, \"Demo refuses to compile\");</Code>\n    </Task>\n  </UsingTask>\n"
+                    + "  <Target Name=\"Refusing\" BeforeTargets=\"CoreCompile\">\n    <Refuse />\n  </Target>\n");
+                string plan = PathNames.Canonical(TestFolders.Write(folder, "Notes/Plan.txt", "Plan\nthe second step\n"));
+                string demo = TestFolders.Write(folder, "Demo.csproj", refuses);
+                TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        int unused;\n    }\n\n    int Twice(int value) => value * 2;\n}\n");
+                await Restore.RunAsync(folder);
+                unloadedPlan = plan;
+                unloadedProject = demo;
+                unloaded = folder;
+                Track(folder);
+            }, folder);
+        }
+
+        private Task PrepareToolsetAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("toolset-"));
+            return TestFolders.PrepareAsync(async () =>
+            {
+                TestFolders.Write(folder, "Shop.slnx", "<Solution><Project Path=\"Web/Web.csproj\" /><Project Path=\"Broken/Broken.csproj\" /></Solution>");
+                TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"Passenger.Nowhere\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
+                TestFolders.Write(folder, "Web/Program.cs", "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
+                // Its PropertyGroup never ends, which MSBuild finds at the Project's end tag.
+                string broken = TestFolders.Write(folder, "Broken/Broken.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n</Project>\n");
+                toolsetRestore = await ChildProcesses.RunAsync(
+                    ChildProcesses.DotnetCommand(["restore", Path.Combine(folder, "Web", "Web.csproj")]),
+                    limit: Restore.Limit.Scaled());
+                toolsetBrokenProject = broken;
+                toolset = folder;
+                Track(folder);
+            }, folder);
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            foreach (Lazy<Task> entry in prepared.Values)
+            {
+                if (entry.IsValueCreated)
+                {
+                    await Task.WhenAny(entry.Value);
+                }
+            }
+            await base.DisposeAsync();
+            foreach (string folder in auxiliary)
+            {
+                TestFolders.Delete(folder);
+            }
         }
     }
 }

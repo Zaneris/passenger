@@ -16,7 +16,7 @@ namespace Passenger.Tests;
 /// in .NET's. GUT here is a stand-in the test writes, which takes GUT's command line and writes its results and output as
 /// GUT does, so the test fetches nothing and carries none of GUT. Godot runs headless, its user folders the run's. Without
 /// a Godot 4 (a .NET build for C#) each test skips saying why. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotGutTests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("gut-"));

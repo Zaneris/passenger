@@ -16,7 +16,7 @@ namespace Passenger.Tests;
 /// game prints shows, and kept where the resource is written, its scene's sub_resource or its own file. The game is
 /// GDScript alone, run headless with the run's user folders; without a Godot 4 each test skips saying why. Its game
 /// runs and is stopped, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotValueFormsTests : IClassFixture<GodotValueFormsTests.Game>
 {
     private readonly Game game;

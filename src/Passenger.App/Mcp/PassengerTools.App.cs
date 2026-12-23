@@ -66,7 +66,8 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.AppTree, Title = "The app's visual tree", ReadOnly = true), Description(
-        "The app (one starting is waited for), its framework and process, then its visual tree (the Live Visual Tree's), a " +
+        "The app (app: run, debug, profile, a debugged program's or AppHost service's name, or ide; by default the one running, waited " +
+        "for as it starts), its framework and process, then its visual tree, a " +
         "level a line, a window's line with its [scaling] in pixels a unit, [active] and a popup's [owner]; depth 0 lists the " +
         "windows alone. Each element's type, #name, .classes, \"text\" it " +
         "shows, @id, box in its window's units (x,y widthxheight), and [hidden], [out of view], [disabled], [focused]; with " +
@@ -134,12 +135,12 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.AppDetails, Title = "An element's properties and styles", ReadOnly = true), Description(
-        "One element (control) as the Live Visual Tree's details show it: its type, classes and " +
+        "One element (control): its type, classes and " +
         "pseudo-classes, XAML place (or why none), templated parent and layout (bounds, desired size, margin, border, padding, " +
         "alignment); each property not at its default (every one with defaults) whose name contains properties, with its " +
         "value, type, source (Local, Style, Theme, Template, Inherited...) and what that is with its place; and every style that " +
         "could apply, whether it does and why not, and whether each setter wins, is overridden (by what) or is inactive. " +
-        "breakpoint_set with control and property breaks when one changes. In a Godot game, members instead reads the members its " +
+        "In a Godot game, members instead reads the members its " +
         "scripts' code declares (private fields too) as its hints show them, in each node control finds (Enemy: every node running Enemy's script).")]
     public Task<object> AppDetails(
         string control,

@@ -7,12 +7,14 @@ namespace Passenger.Tests;
 
 /// <summary>What the tools' recipes share is written once: a fetch of another project's file, and the Godot commit the
 /// GDScript port's tables are read at, in tools/fetched.py; a failure said, the checkout's root and a Release publish in
-/// tools/release-common.sh; the .NET every workflow installs in .github/actions/dotnet; each Python script writes its
+/// tools/release-common.sh, and there too a command an outside signing service answers, tried again while it fails it,
+/// in outside_service; the .NET every workflow installs in .github/actions/dotnet; each Python script writes its
 /// standard output and error as UTF-8 by the same two lines, and puts a module it loads from its file in sys.modules
 /// first, read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds
 /// none, as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs
-/// it. Every pin is one just versions reads, and each supported program's version is written in
-/// tools/supported-versions.json alone. Git and the tools run here, so the class runs on each system.</summary>
+/// it. Every pin is one just versions reads, each supported program's version is written in tools/supported-versions.json
+/// alone, and the release's own file is read as tools/release-file.py writes it. Git and the tools run here, so the class runs
+/// on each system.</summary>
 [Collection(Beside.Name)]
 public sealed partial class ToolsRulesTests
 {
@@ -48,6 +50,65 @@ public sealed partial class ToolsRulesTests
         }
         Assert.True(found.Count == 0, "A release script says a failure, finds the checkout or publishes by its own words, so it fails unlike the rest, "
             + $"or its publish restores unlocked and leaves MSBuild's nodes running: take fail, checkout_root and publish_project from release-common.sh:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>Every command an outside signing service answers in the tools and workflows (codesign with --timestamp,
+    /// notarytool, stapler, signtool and vpk's pack, which runs signtool) goes through release-common.sh's outside_service
+    /// with its tool's judge, or package-mac.sh's apple_service, its dry run's door to it, so a moment's failure of the
+    /// service is tried again: one run bare failed 0.5.8's Release on "The timestamp service is not available." partway
+    /// through signing the app. A command's continued lines are read as one.</summary>
+    [Fact]
+    public void Every_command_an_outside_service_answers_runs_through_outside_service()
+    {
+        string root = Debuggees.Root;
+        string tools = Path.Combine(root, "tools");
+        string github = Path.Combine(root, ".github");
+        string mac = Path.Combine(tools, "package-mac.sh");
+        string[] files =
+        [
+            .. Directory.EnumerateFiles(tools, "*.sh", SearchOption.AllDirectories),
+            .. Directory.EnumerateFiles(tools, "*.py", SearchOption.AllDirectories),
+            .. Directory.EnumerateFiles(github, "*.yml", SearchOption.AllDirectories),
+            Path.Combine(root, "justfile"),
+        ];
+        Dictionary<string, int> through = OutsideServiceCommands.Select(each => each.Judge).Distinct().ToDictionary(judge => judge, _ => 0);
+        List<string> found = [];
+        foreach (string file in files.Order(StringComparer.Ordinal))
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int at = 0; at < lines.Length; at++)
+            {
+                int first = at;
+                string command = lines[at];
+                while (command.EndsWith('\\') && at + 1 < lines.Length)
+                {
+                    command = command[..^1] + " " + lines[++at].Trim();
+                }
+                if (command.TrimStart().StartsWith('#') || OutsideServiceCommands.FirstOrDefault(each => each.Command.IsMatch(command)) is not { Judge: { } judge })
+                {
+                    continue;
+                }
+                string door = PathNames.Same(file, mac) ? @"(?:\boutside_service\s+\S+|\bapple_service)" : @"\boutside_service\s+\S+";
+                if (Regex.IsMatch(command, $@"{door}\s+{judge}\s"))
+                {
+                    through[judge]++;
+                }
+                else
+                {
+                    found.Add($"{PathNames.Relative(file, root)}:{first + 1}: {command.Trim()}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, "A command an outside signing service answers runs bare, or judged by another tool's words, so a moment's failure of a "
+            + $"timestamp server, the notary or the ticketing service fails the release: run it as outside_service with its tool's judge (tools/release-common.sh):\n{string.Join('\n', found)}");
+        string[] unread = [.. through.Where(each => each.Value == 0).Select(each => each.Key)];
+        Assert.True(unread.Length == 0, $"No command judged by {string.Join(", ", unread)} runs through outside_service: the rule no longer reads the tools that sign");
+        string common = File.ReadAllText(Path.Combine(tools, "release-common.sh"));
+        string[] unjudged = [.. through.Keys.Where(judge => !Regex.IsMatch(common, $@"^{judge}\(\) \{{", RegexOptions.Multiline))];
+        Assert.True(unjudged.Length == 0, $"tools/release-common.sh defines no {string.Join(", ", unjudged)}, so outside_service judges by nothing and fails the release");
+        Match apple = Regex.Match(File.ReadAllText(mac), @"^apple_service\(\) \{\n(?<body>(?:.*\n)*?)\}$", RegexOptions.Multiline);
+        Assert.True(apple.Success && apple.Groups["body"].Value.Contains("outside_service \"$work\" \"$@\"", StringComparison.Ordinal),
+            "tools/package-mac.sh's apple_service no longer runs its command through outside_service, so a signature or the notary is tried once");
     }
 
     /// <summary>Every workflow sets .NET up through .github/actions/dotnet, never setup-dotnet itself, and that action
@@ -324,6 +385,49 @@ public sealed partial class ToolsRulesTests
         }
     }
 
+    /// <summary>The file tools/release-file.py writes among a release's files is what the check for updates reads: the release
+    /// by the version given, each file from its tag, and the newest security release up to it by its notes (a later one's, a
+    /// pre-release's and an unmarked one's passed over), said only to a version older than that one, GitHub's list never
+    /// asked; a file it could not read would send every Passenger back to GitHub's API, which a network sharing one address
+    /// uses up (#3299).</summary>
+    [Fact]
+    public async Task The_release_file_the_release_workflow_writes_is_what_the_check_for_updates_reads()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string top = TestFolders.Create("release-file-");
+        string assets = Path.Combine(top, "assets");
+        string notes = Path.Combine(top, "notes");
+        string asset = Passenger.App.Updates.Releases.ThisSystemsAsset(portable: false) ?? "Passenger-linux-x64.tar.gz";
+        TestFolders.Write(assets, asset, "12345");
+        TestFolders.Write(assets, ReleaseSums.Name, $"{new string('0', 64)}  {asset}\n");
+        string marker = Passenger.App.Updates.ReleaseNotes.SecurityMarker;
+        TestFolders.Write(notes, "0.1.0.md", $"{marker}\nPassenger 0.1.0 closes a hole.\n\n## Security\n\n- **Agents reach only the open folder**: a path outside it is refused.\n");
+        TestFolders.Write(notes, "0.1.5.md", "Passenger 0.1.5 fixes things.\n\n## Security\n\n- Not marked a security release.\n");
+        TestFolders.Write(notes, "0.2.0.md", "Passenger 0.2.0 fixes things.\n");
+        TestFolders.Write(notes, "0.2.1-rc.1.md", $"{marker}\n\n## Security\n\n- A pre-release's fix.\n");
+        TestFolders.Write(notes, "0.3.0.md", $"{marker}\n\n## Security\n\n- A fix not yet released.\n");
+        ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "release-file.py"), "0.2.0", assets, notes], top),
+            limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+        Assert.True(ran.Succeeded, $"tools/release-file.py failed with exit {ran.ExitCode}:\n{ran.Output}{ran.Error}");
+
+        await using UpdatesTests.StandIn github = new() { Own = new(200, File.ReadAllText(Path.Combine(assets, Passenger.App.Updates.ReleaseFeed.OwnFile))) };
+        Passenger.App.Updates.ReleaseFeed feed = new(github.Listing, Passenger.App.Updates.ReleaseFeed.ShortTimeout.Scaled());
+        async Task<Passenger.App.Updates.ReleaseAnswer> Asked(string running) => (await Passenger.App.Updates.Releases.AskAsync(feed, running,
+            Passenger.App.Updates.GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
+        Passenger.App.Updates.ReleaseAnswer older = await Asked("0.0.9");
+        Assert.True(older is Passenger.App.Updates.ReleaseAnswer.Newer { Release: { Version: "0.2.0", Tag: "v0.2.0", Security: "Agents reach only the open folder: a path outside it is refused" } release }
+            && release.File(asset) is { Size: 5 } download && download.Url == new Uri(github.Downloads, $"v0.2.0/{asset}") && release.File(ReleaseSums.Name) is not null
+            && release.File(Passenger.App.Updates.ReleaseFeed.OwnFile) is null && release.Page.AbsoluteUri == "https://github.com/Zaneris/passenger/releases/tag/v0.2.0",
+            $"The file tools/release-file.py wrote does not read as v0.2.0, carrying {asset} and {ReleaseSums.Name} from its tag, a security update in 0.1.0's words to a Passenger 0.0.9: {older.Said}");
+        Passenger.App.Updates.ReleaseAnswer marked = await Asked("0.1.0");
+        Assert.True(marked is Passenger.App.Updates.ReleaseAnswer.Newer { Release: { Version: "0.2.0", Security: null } },
+            $"A Passenger 0.1.0, which has 0.1.0's security fixes, was told otherwise than that 0.2.0 is out: {marked.Said}");
+        Passenger.App.Updates.ReleaseAnswer current = await Asked("0.2.0");
+        Assert.True(current is Passenger.App.Updates.ReleaseAnswer.Current, $"A Passenger 0.2.0 was not told it is up to date: {current.Said}");
+        Assert.True(github.Listings == 0, $"With the release's own file read, GitHub's list of releases was asked {github.Listings} times");
+    }
+
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and
     /// version property of Directory.Packages.props, each action a workflow uses and each dependency of a package.json, so
     /// one added where the tool reads none is never left unchecked (#3002); a test's image is tools/supported-versions.json's,
@@ -369,21 +473,23 @@ public sealed partial class ToolsRulesTests
     }
 
     /// <summary>Each supported program's version is written once, in tools/supported-versions.json (#3003): no test, workflow,
-    /// site source or the README names one in its program's notation (<see cref="Notations"/>) but where
-    /// <see cref="WrittenApart"/> says why, each of which still names one; the README says the Godot lines tested as the file
-    /// does, test.yml's runs-on, which reads no file, names the file's Xcode, and the TypeScript server's least Node.js is
-    /// what the carried typescript-language-server's engines ask. So a move is the file's alone.</summary>
+    /// site source or the README names one in its notation (<see cref="Notations"/>) but where <see cref="WrittenApart"/> says
+    /// why; the README says the Godot lines tested and the least .NET as the file does, test.yml's runs-on names its Xcode, the
+    /// carried typescript-language-server's engines ask its least Node.js, and Aspire's pins, which just versions reads where
+    /// they stand (Directory.Packages.props, New Project's templates), are its tested releases. So a move is the file's alone.</summary>
     [Fact]
     public async Task Each_supported_programs_version_is_written_in_its_file_alone()
     {
         string root = Debuggees.Root;
         string[] held = [$"Passenger is tested on Godot {string.Join(" and ", SupportedVersions.Godot.Tested)}", $"'xcode-{SupportedVersions.Xcode.Ci}'"];
+        string dotnet = $".NET {SupportedVersions.Dotnet.Least} or later";
         string[] files = (await TestGit.RunAsync(root, "ls-files", "-z", "--", "tests", ".github", "site-src", "tools/site-words", "README.md"))
             .Split('\0', StringSplitOptions.RemoveEmptyEntries);
         (string Program, Regex Written, bool InTests, string? FileNames)[] notations = Notations();
         HashSet<(string, string?, string)> used = [];
         List<string> found = [];
-        foreach (string file in files.Where(f => !f.EndsWith("lock.json", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        // Lock files and TestTimes.json carry generated package hashes or measured durations, never hardcoded tool versions.
+        foreach (string file in files.Where(f => !f.EndsWith("lock.json", StringComparison.Ordinal) && f != "tests/Passenger.Tests/TestTimes.json").Order(StringComparer.Ordinal))
         {
             byte[] bytes = File.ReadAllBytes(Path.Combine(root, file));
             if (bytes.AsSpan(0, Math.Min(bytes.Length, 8000)).Contains((byte)0))
@@ -396,7 +502,8 @@ public sealed partial class ToolsRulesTests
                 && (n.FileNames is null || text.Contains(n.FileNames, StringComparison.Ordinal)))];
             foreach ((int index, string line) in text.Split('\n').Index())
             {
-                if (here.FirstOrDefault(n => n.Written.IsMatch(line)) is not { Program: { } program } || held.Any(h => line.Contains(h, StringComparison.Ordinal)))
+                if (here.FirstOrDefault(n => n.Written.IsMatch(line)) is not { Program: { } program } || held.Any(h => line.Contains(h, StringComparison.Ordinal))
+                    || (file == "README.md" && line.Contains(dotnet, StringComparison.Ordinal)))
                 {
                     continue;
                 }
@@ -413,32 +520,63 @@ public sealed partial class ToolsRulesTests
             + $"read it from SupportedVersions (C#), the Version component (the site) or the step reading the file (a workflow), or list why it stands apart:\n{string.Join('\n', found)}");
         string[] stale = [.. WrittenApart.Where(apart => !used.Contains(apart)).Select(apart => $"{apart.File} ({apart.Line ?? "the whole file"})")];
         Assert.True(stale.Length == 0, $"A place listed as writing a supported version apart names none now: take it out of the list:\n{string.Join('\n', stale)}");
-        Assert.True(File.ReadAllText(Path.Combine(root, "README.md")).Contains(held[0], StringComparison.Ordinal),
+        string readme = File.ReadAllText(Path.Combine(root, "README.md"));
+        Assert.True(readme.Contains(held[0], StringComparison.Ordinal),
             $"The README no longer says \"{held[0]}\", the Godot lines tools/supported-versions.json says Passenger is tested on");
+        int said = Regex.Count(readme, Regex.Escape(dotnet));
+        Assert.True(said > 0 && said == Regex.Count(readme, @"\.NET\s+\d+\s+or\s+later"),
+            $"The README says \"{dotnet}\", the least .NET tools/supported-versions.json says a project may target, {said} times, where each least .NET it names is that, on one line");
         Assert.True(File.ReadAllText(Path.Combine(root, ".github", "workflows", "test.yml")).Contains(held[1], StringComparison.Ordinal),
             $"test.yml's mobile shards no longer run on {held[1]}, the Xcode tools/supported-versions.json names for CI");
         using System.Text.Json.JsonDocument locked = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "src", "Passenger.Lsp", "WebServers", "package-lock.json")));
         string? engines = JsonMembers.Text(JsonMembers.Value(JsonMembers.Value(JsonMembers.Value(locked.RootElement, "packages"), "node_modules/typescript-language-server"), "engines"), "node");
         Assert.True(engines == $">={SupportedVersions.Node.Least.Typescript}",
             $"The carried typescript-language-server asks Node.js {engines ?? "nothing"}, where tools/supported-versions.json says {SupportedVersions.Node.Least.Typescript}, which the site names");
+        string[] aspire = [AvaloniaApp.Metadata("Aspire13Version"), AvaloniaApp.Metadata("AspireTemplatesVersion"),
+            Passenger.App.Templates.TemplatePacks.All.Single(pack => pack.Id == "Aspire.ProjectTemplates").Version];
+        Assert.True(aspire[..^1].SequenceEqual(SupportedVersions.Aspire.Tested) && aspire[^1] == SupportedVersions.Aspire.Tested[^1],
+            $"Aspire's pins (Directory.Packages.props' Aspire13Version and AspireTemplatesVersion, New Project's Aspire templates) are {string.Join(", ", aspire)}, "
+            + $"where tools/supported-versions.json says the tests run Aspire {string.Join(" and ", SupportedVersions.Aspire.Tested)}: move them together");
+    }
+
+    /// <summary>Linux's install.sh looks for a .NET SDK where Passenger does (Dotnet.LinuxFolders, then the home's
+    /// install script folder), so it never says none is there where Passenger finds one, and names no .NET version of its
+    /// own: tools/package-linux.sh writes tools/supported-versions.json's least in for it.</summary>
+    [Fact]
+    public void Linux_install_sh_looks_for_NET_where_Passenger_does_and_names_the_least_the_versions_file_gives()
+    {
+        string[] script = File.ReadAllLines(Path.Combine(Debuggees.Root, "tools", "linux", "install.sh"));
+        string[] looked = script.FirstOrDefault(line => line.StartsWith("dotnet_folders='", StringComparison.Ordinal)) is { } folders
+            ? folders["dotnet_folders='".Length..].TrimEnd('\'').Split(' ') : [];
+        string[] passengers = [.. Dotnet.LinuxFolders, $"~/{Dotnet.InstallScriptFolder}"];
+        Assert.True(looked.SequenceEqual(passengers), $"Linux's install.sh looks for .NET in {string.Join(", ", looked)}, where Passenger looks in "
+            + $"{string.Join(", ", passengers)}, so it says no SDK is installed where Passenger finds one, or the other way round");
+        Assert.True(script.Contains("dotnet_least=@DOTNET_LEAST@", StringComparer.Ordinal), "Linux's install.sh names a .NET of its own as the least a project may target, "
+            + "which a move of tools/supported-versions.json's leaves behind: keep its dotnet_least=@DOTNET_LEAST@ for tools/package-linux.sh to write in");
+        Assert.True(File.ReadAllText(Path.Combine(Debuggees.Root, "tools", "package-linux.sh")).Contains("s/@DOTNET_LEAST@/$least/g", StringComparison.Ordinal),
+            "tools/package-linux.sh no longer writes tools/supported-versions.json's least .NET into the archive's install.sh");
     }
 
     /// <summary>How each supported program's versions are written, whether in the tests too, and in files naming what: a
     /// Unity version of any kind, which no other number is written as; Godot's CI release, a line tested as prose names it
-    /// (outside the tests, whose prose says which Godot made a fixture) and as a string of a file naming Godot; each least
-    /// version, Vim's tag, the Android platform as sdkmanager names it, Xcode's runner label and each image a test runs.</summary>
+    /// (outside the tests, whose prose says which Godot made a fixture) and as a string of a file naming Godot; the least
+    /// .NET as prose says it (outside the tests, whose programs target the .NET they run on); each least version, Vim's tag,
+    /// the Android platform as sdkmanager names it, Xcode's runner label, each image a test runs, and Aspire's releases.</summary>
     private static (string Program, Regex Written, bool InTests, string? FileNames)[] Notations() =>
     [
         ("Unity", new Regex(@"\b\d{4}\.\d+\.\d+[abfp]\d+\b"), true, null),
         ("Godot", new Regex(Regex.Escape(SupportedVersions.Godot.Ci.Release)), true, null),
         .. SupportedVersions.Godot.Tested.Select(line => ("Godot", new Regex($@"\bGodot[ _-]?v?{Regex.Escape(line)}(?!\.?\d)"), false, (string?)null)),
         .. SupportedVersions.Godot.Tested.Select(line => ("Godot", new Regex($@"""{Regex.Escape(line)}"""), true, (string?)"Godot")),
+        (".NET", new Regex($@"\.NET {Alone(SupportedVersions.Dotnet.Least)}(?:'s)? or later"), false, null),
         ("MAUI", Alone(SupportedVersions.Maui.Least), true, null),
         .. SupportedVersions.Node.Least.Yaml.Append(SupportedVersions.Node.Least.Typescript).Select(least => ("Node.js", Alone(least), true, (string?)null)),
         ("Compose", new Regex($@"[Cc]ompose\b.*{Alone(SupportedVersions.Compose.Least)}"), true, null),
         ("Android", new Regex($@"\bandroid-{Alone(SupportedVersions.Android.Platform)}"), true, null),
         ("Xcode", new Regex($@"\bxcode-{Regex.Escape(SupportedVersions.Xcode.Ci)}\b", RegexOptions.IgnoreCase), true, null),
         ("Vim", Alone(SupportedVersions.Vim.Tested), true, null),
+        .. SupportedVersions.Aspire.Least.Where(least => least.Contains('.', StringComparison.Ordinal)).Concat(SupportedVersions.Aspire.Tested)
+            .Select(release => ("Aspire", new Regex($@"(?<![\w.]){Regex.Escape(release)}(?!\.?\d)"), true, (string?)"Aspire")),
         .. typeof(SupportedVersions.Images).GetNestedTypes().SelectMany(group => group.GetFields()).Where(field => field.IsLiteral)
             .Select(field => ("Image", new Regex($@"(?<![\w./:@-]){Regex.Escape((string)field.GetRawConstantValue()!)}(?![\w.:@-])"), true, (string?)null)),
     ];
@@ -462,6 +600,18 @@ public sealed partial class ToolsRulesTests
         ("tests/Passenger.UnitTests/Containers/ImageReferenceTests.cs", null, "an image's reference read apart, whose text is its subject"),
         ("tests/Passenger.UnitTests/Workspace/BackingImageTests.cs", null, "the service an image is known as, whose text is its subject"),
         ("tests/Passenger.Tests/DockerFilesTests.cs", "mcr.microsoft.com/mssql/server:", "SQL Server's images Passenger writes for a service (BackingServices) and a compose file's own, none a test runs"),
+        ("tests/Passenger.UnitTests/Aspire/AspireHostsTests.cs", null, "an AppHost's head and SDK version read apart, whose own line decides what it is (17 adds its services by path), never the lines Passenger supports"),
+    ];
+
+    /// <summary>Each command an outside signing service answers, and the function of tools/release-common.sh that judges by
+    /// its words whether the service failed it.</summary>
+    private static readonly (Regex Command, string Judge)[] OutsideServiceCommands =
+    [
+        (new Regex(@"\bcodesign\b.*(?<![\w-])--timestamp\b(?!=none)"), "timestamp_failed"),
+        (new Regex(@"\bnotarytool\b\W+(?:submit|store-credentials)\b"), "notary_failed"),
+        (new Regex(@"\bstapler\b\W+(?:staple|validate)\b"), "ticket_failed"),
+        (new Regex(@"\bsigntool(?:\.exe)?\W+sign\b"), "signtool_timestamp_failed"),
+        (new Regex(@"\bvpk\s+(?:'\[\w+\]'\s+)?pack\b"), "signtool_timestamp_failed"),
     ];
 
     /// <summary>Each line of the tools' own folder's files of a pattern but one, outside comments, that matches.</summary>

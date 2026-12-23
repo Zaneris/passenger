@@ -164,29 +164,24 @@ public static class SqlText
     }
 
     /// <summary>Where a string, quoted name or comment starting at <paramref name="at"/> ends, or null where none starts there.</summary>
-    public static int? Skipped(string sql, int at, DatabaseKind kind)
+    public static int? Skipped(string sql, int at, DatabaseKind kind) => kind.Engine.Skipped(sql, at);
+
+    /// <summary>Where SQL's string, quoted name or comment starting at <paramref name="at"/> ends, as <paramref name="engine"/>
+    /// reads its quotes and comments, or null where none starts there.</summary>
+    internal static int? SkippedSql(string sql, int at, DatabaseEngine engine)
     {
-        if (kind == DatabaseKind.MongoDb)
-        {
-            return DocumentShell.Skipped(sql, at);
-        }
-        if (kind == DatabaseKind.Redis)
-        {
-            return RedisCommands.Skipped(sql, at);
-        }
         char c = sql[at];
         char next = at + 1 < sql.Length ? sql[at + 1] : '\0';
         // MySQL's -- begins a comment only before white space or a control character of ASCII's: 10--1 is 10 - -1.
-        bool dashes = c == '-' && next == '-' && (kind != DatabaseKind.MySql || at + 2 >= sql.Length || sql[at + 2] is <= ' ' or '\x7F');
-        if (dashes || c == '#' && kind is DatabaseKind.MySql or DatabaseKind.ClickHouse || c == '/' && next == '/' && kind is DatabaseKind.Snowflake or DatabaseKind.Cassandra)
+        bool dashes = c == '-' && next == '-' && (!engine.DashCommentsNeedSpace || at + 2 >= sql.Length || sql[at + 2] is <= ' ' or '\x7F');
+        if (dashes || c == '#' && engine.HashComments || c == '/' && next == '/' && engine.SlashComments)
         {
             int end = sql.IndexOfAny(['\r', '\n'], at);
             return end < 0 ? sql.Length : end;
         }
         if (c == '/' && next == '*')
         {
-            // PostgreSQL, SQL Server and DuckDB nest block comments; the others end one at its first close.
-            bool nests = DatabaseKinds.SpeaksPostgres(kind) || kind is DatabaseKind.SqlServer or DatabaseKind.DuckDb;
+            bool nests = engine.NestsComments;
             int open = 1;
             int i = at + 2;
             while (i < sql.Length && open > 0)
@@ -208,19 +203,19 @@ public static class SqlText
             }
             return i;
         }
-        if (c == '$' && (DatabaseKinds.SpeaksPostgres(kind) || kind is DatabaseKind.DuckDb or DatabaseKind.Snowflake) && DollarTag(sql, at) is { } tag)
+        if (c == '$' && engine.DollarQuotes && DollarTag(sql, at) is { } tag)
         {
             int end = sql.IndexOf(tag, at + tag.Length, StringComparison.Ordinal);
             return end < 0 ? sql.Length : end + tag.Length;
         }
-        bool escapes = kind is DatabaseKind.MySql or DatabaseKind.ClickHouse or DatabaseKind.Snowflake or DatabaseKind.CosmosDb || DatabaseKinds.SpeaksPostgres(kind) && at > 0 && sql[at - 1] is 'E' or 'e'
+        bool escapes = engine.BackslashEscapes || engine.EscapeStrings && at > 0 && sql[at - 1] is 'E' or 'e'
             && (at < 2 || !SqlNames.Continues(sql[at - 2]));
         return c switch
         {
             '\'' => Quoted(sql, at, '\'', escapes),
-            '"' => Quoted(sql, at, '"', kind is DatabaseKind.MySql or DatabaseKind.ClickHouse or DatabaseKind.CosmosDb),
-            '`' when kind is DatabaseKind.MySql or DatabaseKind.Sqlite or DatabaseKind.ClickHouse => Quoted(sql, at, '`', kind == DatabaseKind.ClickHouse),
-            '[' when kind is DatabaseKind.SqlServer or DatabaseKind.Sqlite => Quoted(sql, at, ']', false),
+            '"' => Quoted(sql, at, '"', engine.DoubleQuoteEscapes),
+            '`' when engine.BacktickNames => Quoted(sql, at, '`', engine.BacktickEscapes),
+            '[' when engine.BracketNames => Quoted(sql, at, ']', false),
             _ => null,
         };
     }
@@ -230,7 +225,7 @@ public static class SqlText
     /// reads it as run); null where none starts there. Its */ closes it.</summary>
     public static int? ExecutableOpener(string sql, int at, DatabaseKind kind)
     {
-        if (kind != DatabaseKind.MySql || string.CompareOrdinal(sql, at, "/*", 0, 2) != 0)
+        if (!kind.Engine.ExecutableComments || string.CompareOrdinal(sql, at, "/*", 0, 2) != 0)
         {
             return null;
         }
@@ -278,9 +273,9 @@ public static class SqlText
     /// <summary>Whether a quote starts a name rather than a string, as the database reads it.</summary>
     private static bool QuotesName(char quote, DatabaseKind kind) => quote switch
     {
-        '"' => kind is not (DatabaseKind.MySql or DatabaseKind.CosmosDb),
-        '`' => kind is DatabaseKind.MySql or DatabaseKind.Sqlite or DatabaseKind.ClickHouse,
-        '[' => kind is DatabaseKind.SqlServer or DatabaseKind.Sqlite,
+        '"' => kind.Engine.DoubleQuotesName,
+        '`' => kind.Engine.BacktickNames,
+        '[' => kind.Engine.BracketNames,
         _ => false,
     };
 
@@ -327,13 +322,9 @@ public static class SqlText
     /// over what is only white space and comments.</summary>
     public static List<(int Start, int End)> Statements(string sql, DatabaseKind kind)
     {
-        if (kind == DatabaseKind.MongoDb)
+        if (kind.Engine.OwnStatements(sql) is { } own)
         {
-            return DocumentShell.Statements(sql);
-        }
-        if (kind == DatabaseKind.Redis)
-        {
-            return RedisCommands.Statements(sql);
+            return own;
         }
         List<(int Start, int End)> statements = [];
         List<Token> tokens = Tokens(sql, kind);
@@ -343,7 +334,7 @@ public static class SqlText
         for (int t = 0; t < tokens.Count; t++)
         {
             Token token = tokens[t];
-            if (kind == DatabaseKind.SqlServer && token.Word == "GO" && AloneOnLine(sql, token))
+            if (kind.Engine.TransactSql && token.Word == "GO" && AloneOnLine(sql, token))
             {
                 Close(t - 1);
                 continue;
@@ -391,7 +382,7 @@ public static class SqlText
                     continue;
                 }
                 // Between a statement's words a */ can only close the executable comment its last ones stood in.
-                if (kind == DatabaseKind.MySql && sql[i] == '*' && i + 1 < before && sql[i + 1] == '/')
+                if (kind.Engine.ExecutableComments && sql[i] == '*' && i + 1 < before && sql[i + 1] == '/')
                 {
                     through = i + 2;
                     i += 2;
@@ -436,7 +427,7 @@ public static class SqlText
     /// every other database's statements, one at a time.</summary>
     public static List<string> Runs(string sql, DatabaseKind kind)
     {
-        if (kind != DatabaseKind.SqlServer)
+        if (!kind.Engine.TransactSql)
         {
             return [.. Statements(sql, kind).Select(s => Trimmed(sql[s.Start..s.End]))];
         }
@@ -476,13 +467,7 @@ public static class SqlText
 
     /// <summary>A name quoted as the database quotes one: SQL Server's brackets, MySQL's backticks, ClickHouse's backticks
     /// escaped by backslashes, else double quotes.</summary>
-    public static string QuotedName(DatabaseKind kind, string name) => kind switch
-    {
-        DatabaseKind.SqlServer => "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]",
-        DatabaseKind.MySql => "`" + name.Replace("`", "``", StringComparison.Ordinal) + "`",
-        DatabaseKind.ClickHouse => "`" + name.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("`", "\\`", StringComparison.Ordinal) + "`",
-        _ => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"",
-    };
+    public static string QuotedName(DatabaseKind kind, string name) => kind.Engine.QuotedName(name);
 
     /// <summary>A statement without its closing semicolon, which some drivers refuse alone.</summary>
     private static string Trimmed(string statement) => statement.TrimEnd().TrimEnd(';').TrimEnd();
@@ -510,9 +495,9 @@ public static class SqlText
     public static SqlEffect EffectOf(string run, DatabaseKind kind, bool usual = false)
     {
         // Cosmos DB's SQL only reads; MongoDB's shell and Redis's commands say what each does; PartiQL and CQL read as SQL.
-        if (!DatabaseKinds.QueriesAsSql(kind))
+        if (!kind.Engine.QueriesAsSql)
         {
-            return kind switch { DatabaseKind.CosmosDb => SqlEffect.Reads, DatabaseKind.Redis => RedisCommands.EffectOf(run), _ => DocumentShell.EffectOf(run) };
+            return kind.Engine.OwnEffect(run);
         }
         List<Token> tokens = Tokens(run, kind);
         SqlEffect effect = ReadSurely(run, kind, usual) ? SqlEffect.Reads : SqlEffect.ChangesData;
@@ -550,7 +535,7 @@ public static class SqlText
     /// console in manual commit takes as its own; null for any other run, a partial ROLLBACK TO among them.</summary>
     public static SqlTransaction? TransactionOf(string run, DatabaseKind kind)
     {
-        if (!DatabaseKinds.SpeaksSql(kind))
+        if (!kind.Engine.SpeaksSql)
         {
             return null;
         }
@@ -568,11 +553,11 @@ public static class SqlText
         return tokens[0].Word switch
         {
             "COMMIT" when Rest("WORK", "TRAN", "TRANSACTION") => SqlTransaction.Commit,
-            "END" when (DatabaseKinds.SpeaksPostgres(kind) || kind == DatabaseKind.Sqlite) && Rest("WORK", "TRANSACTION") => SqlTransaction.Commit,
+            "END" when kind.Engine.EndCommits && Rest("WORK", "TRANSACTION") => SqlTransaction.Commit,
             "ROLLBACK" when Rest("WORK", "TRAN", "TRANSACTION") => SqlTransaction.Rollback,
-            "ABORT" when DatabaseKinds.SpeaksPostgres(kind) && Rest("WORK", "TRANSACTION") => SqlTransaction.Rollback,
+            "ABORT" when kind.Engine.AbortRollsBack && Rest("WORK", "TRANSACTION") => SqlTransaction.Rollback,
             "START" when next == "TRANSACTION" => SqlTransaction.Begin,
-            "BEGIN" when kind != DatabaseKind.SqlServer || next is "TRAN" or "TRANSACTION" => SqlTransaction.Begin,
+            "BEGIN" when !kind.Engine.TransactSql || next is "TRAN" or "TRANSACTION" => SqlTransaction.Begin,
             _ => null,
         };
     }
@@ -583,7 +568,7 @@ public static class SqlText
     /// (PostgreSQL's, MySQL's, Netezza's), unless the session is known to be in the <paramref name="usual"/> one.</summary>
     public static bool ReadSurely(string run, DatabaseKind kind, bool usual = false)
     {
-        bool modes = !usual && (DatabaseKinds.SpeaksPostgres(kind) || kind is DatabaseKind.MySql or DatabaseKind.Netezza);
+        bool modes = !usual && kind.Engine.EscapesByMode;
         for (int i = 0; i < run.Length;)
         {
             if (run[i] == '\0' || ExecutableOpener(run, i, kind) is not null)
@@ -602,14 +587,14 @@ public static class SqlText
                 : opens is '$' ? whole.Length < 4 || whole[^1] != '$' || whole.Contains('\0')
                 : whole.Length < 2 || whole[^1] != (opens == '[' ? ']' : opens) || whole.Contains('\0') || modes && BackslashBefore(whole, opens)
                     // PostgreSQL's name written by its characters' codes, and a number running into an E string.
-                    || DatabaseKinds.SpeaksPostgres(kind) && i > 1 && (opens == '"' && run[i - 1] == '&' && run[i - 2] is 'u' or 'U'
+                    || kind.Engine.SpeaksPostgres && i > 1 && (opens == '"' && run[i - 1] == '&' && run[i - 2] is 'u' or 'U'
                         || opens == '\'' && run[i - 1] is 'E' or 'e' && char.IsAsciiDigit(run[i - 2])))
             {
                 return false;
             }
             i = past;
         }
-        if (kind != DatabaseKind.SqlServer)
+        if (!kind.Engine.TransactSql)
         {
             return true;
         }
@@ -697,72 +682,6 @@ public static class SqlText
 
     private static readonly HashSet<string> ReadingWords = ["(", "SELECT", "WITH", "VALUES", "TABLE", "SHOW", "DESCRIBE", "DESC", "EXPLAIN", "HELP"];
 
-    /// <summary>DuckDB's own reads: SUMMARIZE, a query written from its FROM, PIVOT and UNPIVOT.</summary>
-    private static readonly HashSet<string> DuckDbReadingWords = ["SUMMARIZE", "FROM", "PIVOT", "UNPIVOT"];
-
-    /// <summary>SQLite's pragmas that, given nothing, read what they name; any other, or one given a value, changes it.</summary>
-    private static readonly HashSet<string> SqliteReadingPragmas =
-    [
-        "ANALYSIS_LIMIT", "APPLICATION_ID", "AUTO_VACUUM", "AUTOMATIC_INDEX", "BUSY_TIMEOUT", "CACHE_SIZE", "CACHE_SPILL", "CELL_SIZE_CHECK",
-        "CHECKPOINT_FULLFSYNC", "COLLATION_LIST", "COMPILE_OPTIONS", "DATA_STORE_DIRECTORY", "DATA_VERSION", "DATABASE_LIST", "DEFER_FOREIGN_KEYS",
-        "ENCODING", "FOREIGN_KEY_CHECK", "FOREIGN_KEYS", "FREELIST_COUNT", "FULLFSYNC", "FUNCTION_LIST", "HARD_HEAP_LIMIT", "IGNORE_CHECK_CONSTRAINTS",
-        "INTEGRITY_CHECK", "JOURNAL_MODE", "JOURNAL_SIZE_LIMIT", "LEGACY_ALTER_TABLE", "LOCKING_MODE", "MAX_PAGE_COUNT", "MMAP_SIZE", "MODULE_LIST",
-        "PAGE_COUNT", "PAGE_SIZE", "PRAGMA_LIST", "QUERY_ONLY", "QUICK_CHECK", "READ_UNCOMMITTED", "RECURSIVE_TRIGGERS", "REVERSE_UNORDERED_SELECTS",
-        "SCHEMA_VERSION", "SECURE_DELETE", "SOFT_HEAP_LIMIT", "STATS", "SYNCHRONOUS", "TABLE_LIST", "TEMP_STORE", "TEMP_STORE_DIRECTORY", "THREADS",
-        "TRUSTED_SCHEMA", "USER_VERSION", "WAL_AUTOCHECKPOINT", "WRITABLE_SCHEMA",
-    ];
-
-    /// <summary>SQLite's pragmas that read what their argument names, written as a call: table_info(orders).</summary>
-    private static readonly HashSet<string> SqliteAskingPragmas =
-        ["TABLE_INFO", "TABLE_XINFO", "TABLE_LIST", "INDEX_INFO", "INDEX_XINFO", "INDEX_LIST", "FOREIGN_KEY_LIST", "FOREIGN_KEY_CHECK", "INTEGRITY_CHECK", "QUICK_CHECK"];
-
-    /// <summary>DuckDB's pragmas that, given nothing, read; every other changes a setting or the database.</summary>
-    private static readonly HashSet<string> DuckDbReadingPragmas =
-        ["DATABASE_LIST", "SHOW_TABLES", "SHOW_TABLES_EXPANDED", "SHOW_DATABASES", "VERSION", "PLATFORM", "DATABASE_SIZE", "FUNCTIONS", "COLLATIONS", "USER_AGENT", "METADATA_INFO"];
-
-    /// <summary>DuckDB's pragmas that read what their argument names, written as a call: table_info('orders').</summary>
-    private static readonly HashSet<string> DuckDbAskingPragmas = ["TABLE_INFO", "SHOW", "STORAGE_INFO", "METADATA_INFO"];
-
-    /// <summary>PostgreSQL's functions that do what no read-only transaction holds away: end other sessions, read and write the
-    /// server's files, run SQL elsewhere, move its log, its slots and its statistics, and lock or notify.</summary>
-    private static readonly Dictionary<string, SqlEffect> PostgresDoing = new[]
-    {
-        "DBLINK", "DBLINK_EXEC", "DBLINK_SEND_QUERY", "DBLINK_CONNECT", "DBLINK_CONNECT_U", "DBLINK_OPEN", "LO_IMPORT", "LO_EXPORT", "LO_CREAT", "LO_CREATE", "LO_UNLINK",
-        "LO_PUT", "LO_FROM_BYTEA", "LOWRITE", "LO_TRUNCATE", "PG_FILE_WRITE", "PG_FILE_RENAME", "PG_FILE_UNLINK", "PG_FILE_SYNC", "PG_LOGICAL_EMIT_MESSAGE",
-        "PG_LOGICAL_SLOT_GET_CHANGES", "PG_LOGICAL_SLOT_GET_BINARY_CHANGES", "PG_NOTIFY", "PG_TERMINATE_BACKEND", "PG_CANCEL_BACKEND", "PG_RELOAD_CONF", "PG_ROTATE_LOGFILE",
-        "PG_SWITCH_WAL", "PG_CREATE_RESTORE_POINT", "PG_PROMOTE", "PG_BACKUP_START", "PG_BACKUP_STOP", "PG_WAL_REPLAY_PAUSE", "PG_WAL_REPLAY_RESUME",
-        "PG_CREATE_PHYSICAL_REPLICATION_SLOT", "PG_CREATE_LOGICAL_REPLICATION_SLOT", "PG_COPY_PHYSICAL_REPLICATION_SLOT", "PG_COPY_LOGICAL_REPLICATION_SLOT",
-        "PG_DROP_REPLICATION_SLOT", "PG_REPLICATION_SLOT_ADVANCE", "PG_REPLICATION_ORIGIN_CREATE", "PG_REPLICATION_ORIGIN_DROP", "PG_REPLICATION_ORIGIN_ADVANCE",
-        "PG_STAT_RESET", "PG_STAT_RESET_SHARED", "PG_STAT_RESET_SLRU", "PG_STAT_RESET_SINGLE_TABLE_COUNTERS", "PG_STAT_RESET_SINGLE_FUNCTION_COUNTERS",
-        "PG_STAT_RESET_REPLICATION_SLOT", "PG_STAT_RESET_SUBSCRIPTION_STATS", "PG_STAT_RESET_BACKEND_STATS", "PG_STAT_STATEMENTS_RESET", "PG_LOG_BACKEND_MEMORY_CONTEXTS",
-        "PG_LOG_STANDBY_SNAPSHOT", "PG_SYNC_REPLICATION_SLOTS", "PG_ADVISORY_LOCK", "PG_ADVISORY_LOCK_SHARED", "PG_TRY_ADVISORY_LOCK", "PG_TRY_ADVISORY_LOCK_SHARED",
-        "PG_RESTORE_RELATION_STATS", "PG_RESTORE_ATTRIBUTE_STATS", "PG_CLEAR_RELATION_STATS", "PG_CLEAR_ATTRIBUTE_STATS", "BRIN_SUMMARIZE_NEW_VALUES",
-        "BRIN_SUMMARIZE_RANGE", "BRIN_DESUMMARIZE_RANGE", "GIN_CLEAN_PENDING_LIST", "PG_READ_FILE", "PG_READ_BINARY_FILE", "PG_LS_DIR", "PG_STAT_FILE",
-    }.ToDictionary(name => name, _ => SqlEffect.ChangesData).Append(new("SET_CONFIG", SqlEffect.Session)).ToDictionary();
-
-    /// <summary>The functions a statement may call that do more than read, by engine, and what each does: PostgreSQL's
-    /// (<see cref="PostgresDoing"/>); MySQL's that read the server's files, lock or run its programs; DuckDB's that set its logging, profiling or parser, checkpoint, write its log, run SQL
-    /// or plans the statement does not show, or read memory by its address; SQLite's that load code or read and write files.</summary>
-    private static readonly Dictionary<DatabaseKind, Dictionary<string, SqlEffect>> DoingFunctions = new()
-    {
-        [DatabaseKind.Postgres] = PostgresDoing,
-        [DatabaseKind.Redshift] = PostgresDoing,
-        [DatabaseKind.MySql] = new() { ["LOAD_FILE"] = SqlEffect.ChangesData, ["GET_LOCK"] = SqlEffect.Session, ["SYS_EXEC"] = SqlEffect.ChangesData, ["SYS_EVAL"] = SqlEffect.ChangesData },
-        [DatabaseKind.DuckDb] = new()
-        {
-            ["ENABLE_LOGGING"] = SqlEffect.ChangesSchema, ["DISABLE_LOGGING"] = SqlEffect.ChangesSchema, ["ENABLE_PROFILING"] = SqlEffect.ChangesSchema,
-            ["DISABLE_PROFILING"] = SqlEffect.ChangesSchema, ["ENABLE_PEG_PARSER"] = SqlEffect.ChangesSchema, ["DISABLE_PEG_PARSER"] = SqlEffect.ChangesSchema,
-            ["CHECKPOINT"] = SqlEffect.ChangesSchema, ["FORCE_CHECKPOINT"] = SqlEffect.ChangesSchema, ["TRUNCATE_DUCKDB_LOGS"] = SqlEffect.ChangesData,
-            ["WRITE_LOG"] = SqlEffect.ChangesData, ["SETSEED"] = SqlEffect.Session, ["QUERY"] = SqlEffect.ChangesData,
-            ["JSON_EXECUTE_SERIALIZED_SQL"] = SqlEffect.ChangesData, ["ARROW_SCAN"] = SqlEffect.ChangesData, ["ARROW_SCAN_DUMB"] = SqlEffect.ChangesData,
-        },
-        [DatabaseKind.Sqlite] = new()
-        {
-            ["LOAD_EXTENSION"] = SqlEffect.ChangesSchema, ["FTS3_TOKENIZER"] = SqlEffect.ChangesSchema, ["READFILE"] = SqlEffect.ChangesData,
-            ["WRITEFILE"] = SqlEffect.ChangesData, ["FSDIR"] = SqlEffect.ChangesData, ["EDIT"] = SqlEffect.ChangesData,
-        },
-    };
-
     private static readonly HashSet<string> SessionWords =
     [
         "SET", "USE", "RESET", "DECLARE", "PRINT", "DISCARD", "LISTEN", "UNLISTEN", "PREPARE", "DEALLOCATE", "FETCH", "CLOSE", "OPEN",
@@ -789,7 +708,7 @@ public static class SqlText
     /// the statements and calls standing inside it.</summary>
     private static SqlEffect StatementEffect(List<Token> tokens, int first, int end, DatabaseKind kind)
     {
-        if (kind == DatabaseKind.SqlServer)
+        if (kind.Engine.TransactSql)
         {
             return BatchEffect(tokens, first, end);
         }
@@ -822,7 +741,7 @@ public static class SqlText
             case "SET" when next is "GLOBAL" or "PERSIST" or "PERSIST_ONLY":
                 return SqlEffect.ChangesSchema;
             default:
-                own = ReadingWords.Contains(word) || kind == DatabaseKind.DuckDb && DuckDbReadingWords.Contains(word) ? SqlEffect.Reads
+                own = ReadingWords.Contains(word) || kind.Engine.ReadingWords.Contains(word) ? SqlEffect.Reads
                     : SessionWords.Contains(word) ? SqlEffect.Session
                     : TransactionWords.Contains(word) ? SqlEffect.Transaction : SqlEffect.ChangesData;
                 break;
@@ -839,7 +758,7 @@ public static class SqlText
     /// <summary>Whether Snowflake's ->> stands at token <paramref name="t"/>, which runs a statement of any kind after the one
     /// before it.</summary>
     private static bool Flows(List<Token> tokens, int t, int end, DatabaseKind kind) =>
-        kind == DatabaseKind.Snowflake && t + 2 < end && tokens[t] is { Quoted: false, Word: "-" } && tokens[t + 1].Word == ">" && tokens[t + 2].Word == ">";
+        kind.Engine.FlowsByArrow && t + 2 < end && tokens[t] is { Quoted: false, Word: "-" } && tokens[t + 1].Word == ">" && tokens[t + 2].Word == ">";
 
     /// <summary>What a PRAGMA does, by its name (past its schema's) and the engine's: one given nothing reads where it reads
     /// what it names, one written as a call where it reads what its argument names; any other, one given a value with =
@@ -849,23 +768,15 @@ public static class SqlText
         int at = first + 2 < end && tokens[first + 2].Word == "." ? first + 3 : first + 1;
         string name = at < end ? tokens[at].Word.ToUpperInvariant() : string.Empty;
         string after = at + 1 < end ? tokens[at + 1].Word : string.Empty;
-        (HashSet<string> reading, HashSet<string> asking) = kind switch
-        {
-            DatabaseKind.Sqlite => (SqliteReadingPragmas, SqliteAskingPragmas),
-            DatabaseKind.DuckDb => (DuckDbReadingPragmas, DuckDbAskingPragmas),
-            _ => ([], []),
-        };
+        (IReadOnlySet<string> reading, IReadOnlySet<string> asking) = kind.Engine.Pragmas;
         bool reads = after.Length == 0 ? reading.Contains(name) : after == "(" && asking.Contains(name);
         return reads ? SqlEffect.Reads : SqlEffect.ChangesSchema;
     }
 
-    /// <summary>What a call at token <paramref name="t"/> of a function doing more than reading does (<see cref="DoingFunctions"/>),
-    /// whatever schema names it; Snowflake's SYSTEM$ functions, which cancel, resume and end things, each among them; null for
-    /// any other word.</summary>
+    /// <summary>What a call at token <paramref name="t"/> of a function doing more than reading does, as its engine says
+    /// (<see cref="DatabaseEngine.CallEffect"/>), whatever schema names it; null for any other word.</summary>
     private static SqlEffect? Calls(List<Token> tokens, int t, int end, DatabaseKind kind) =>
-        t + 1 < end && tokens[t + 1].Word == "(" && kind == DatabaseKind.Snowflake && tokens[t].Word.StartsWith("SYSTEM$", StringComparison.OrdinalIgnoreCase) ? SqlEffect.ChangesData
-        : t + 1 < end && tokens[t + 1].Word == "(" && DoingFunctions.TryGetValue(kind, out Dictionary<string, SqlEffect>? doing)
-            && doing.TryGetValue(tokens[t].Quoted ? tokens[t].Word.ToUpperInvariant() : tokens[t].Word, out SqlEffect effect) ? effect : null;
+        t + 1 < end && tokens[t + 1].Word == "(" ? kind.Engine.CallEffect(tokens[t]) : null;
 
     /// <summary>Whether the words at token <paramref name="t"/> take a sequence's next value or set it (NEXT VALUE FOR, nextval(…),
     /// setval(…), Snowflake's seq.NEXTVAL), which no transaction's rollback gives back: a change of data.</summary>
@@ -903,16 +814,8 @@ public static class SqlText
         return target is "@" or ":" ? null : target is "OUTFILE" or "DUMPFILE" ? SqlEffect.ChangesData : SqlEffect.ChangesSchema;
     }
 
-    /// <summary>The words changing data or schema that an engine reserves, which unquoted name nothing there.</summary>
-    private static readonly Dictionary<DatabaseKind, HashSet<string>> ReservedActs = new()
-    {
-        [DatabaseKind.MySql] = ["INSERT", "UPDATE", "DELETE", "REPLACE", "LOAD", "ALTER", "CREATE", "DROP", "GRANT", "REVOKE", "RENAME", "KILL", "PURGE", "OPTIMIZE", "LOCK", "UNLOCK"],
-        [DatabaseKind.Snowflake] = ["INSERT", "UPDATE", "DELETE", "ALTER", "CREATE", "DROP", "GRANT", "REVOKE"],
-        [DatabaseKind.Cassandra] = ["INSERT", "UPDATE", "DELETE", "ALTER", "CREATE", "DROP", "GRANT", "REVOKE", "TRUNCATE"],
-    };
-
     /// <summary>Whether a word changing data or schema inside a statement begins one of its own rather than names something. CALL
-    /// always does but as a column after its table's dot, as does one its engine reserves (<see cref="ReservedActs"/>) but a
+    /// always does but as a column after its table's dot, as does one its engine reserves (<see cref="DatabaseEngine.ReservedActs"/>) but a
     /// row lock's UPDATE or LOCK and MySQL's functions INSERT() and REPLACE(); any other where no AS, comma or row lock's words
     /// stand just before it, and a name follows (a bracket only EXEC's).</summary>
     private static bool StartsStatement(List<Token> tokens, int t, int end, DatabaseKind kind)
@@ -936,9 +839,9 @@ public static class SqlText
         {
             return false;
         }
-        if (ReservedActs.TryGetValue(kind, out HashSet<string>? reserved) && reserved.Contains(token.Word))
+        if (kind.Engine.ReservedActs.Contains(token.Word))
         {
-            return !(kind == DatabaseKind.MySql && token.Word is "INSERT" or "REPLACE" && next == "(");
+            return !(kind.Engine.ActsAsFunctions.Contains(token.Word) && next == "(");
         }
         if (before is "AS" or "," && token.Word is not ("EXEC" or "EXECUTE") || t + 1 >= end)
         {

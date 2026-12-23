@@ -12,24 +12,25 @@ namespace Passenger.App.ToolWindows;
 /// bar's right (a container's Timestamps). Its owner streams what the toggles choose, again as one changes.</summary>
 public sealed class MergedLog : DockPanel
 {
-    // In a narrow log the last toggles give way first, their words ending in an ellipsis, never under Find and the log's own.
-    private readonly ShrinkingRow sources = new() { Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, ClipToBounds = true };
+    private readonly ToolFlow bar;
+    private readonly List<ToggleButton> toggles = [];
     private readonly HashSet<string> hidden = new(StringComparer.Ordinal);
 
     /// <param name="findName">The Find button's name.</param>
-    /// <param name="own">What stands after Find at the bar's right.</param>
+    /// <param name="own">What stands after Find at the bar's right: words give way before a toggle does, ending in an
+    /// ellipsis; every toggle stays whole, on another row of the bar where the log is too narrow for one.</param>
     public MergedLog(string findName, params Control[] own)
     {
         Console = new OutputView(toolbar: false);
         Button finding = ToolButtons.Of(IconKeys.Search, ToolWindowWords.FindInLog, OpenFind);
         finding.Name = findName;
         finding.VerticalAlignment = VerticalAlignment.Center;
-        StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight, [DockProperty] = Dock.Right, Children = { finding } };
-        foreach (Control control in own)
+        foreach (TextBlock said in own.OfType<TextBlock>())
         {
-            right.Children.Add(control);
+            ToolFlow.SetFills(said, new ToolLayout.Fills(0, Own: true));
         }
-        Children.Add(ToolBars.Top(new DockPanel { Margin = new Thickness(Gaps.Normal, 0), Children = { right, sources } }));
+        bar = ToolBars.Flow([ToolFlow.Spring(), finding, .. own]);
+        Children.Add(ToolBars.Top(bar));
         Children.Add(Console);
     }
 
@@ -49,7 +50,7 @@ public sealed class MergedLog : DockPanel
     public void OpenFind() => Console.OpenFind();
 
     /// <summary>The sources' toggles, each on while its lines are shown.</summary>
-    public IReadOnlyList<ToggleButton> Toggles => [.. sources.Children.OfType<ToggleButton>()];
+    public IReadOnlyList<ToggleButton> Toggles => toggles;
 
     /// <summary>A toggle was turned: the owner streams what is shown now.</summary>
     public event EventHandler? Toggled;
@@ -65,7 +66,8 @@ public sealed class MergedLog : DockPanel
         {
             hidden.Clear();
         }
-        sources.Children.Clear();
+        bar.Children.RemoveAll(toggles);
+        toggles.Clear();
         foreach ((string key, string words) in offered)
         {
             ToggleButton toggle = Segments.Toggle(Words.Verbatim(words));
@@ -82,7 +84,8 @@ public sealed class MergedLog : DockPanel
                 }
                 Toggled?.Invoke(this, EventArgs.Empty);
             };
-            sources.Children.Add(toggle);
+            toggles.Add(toggle);
         }
+        bar.Children.InsertRange(0, toggles);
     }
 }

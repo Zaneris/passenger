@@ -129,7 +129,8 @@ public sealed class Language
         (string Start, string End)? block = null, int indent = 4, GrammarFile? grammar = null, Func<TextDocument, IHighlighter>? colours = null, Func<TextDocument, IFoldFinder>? folds = null, bool serverFolds = false,
         LanguageService service = LanguageService.None, MarkupKind markup = MarkupKind.None, bool reindentsPaste = true, bool parsed = false, bool tabs = false,
         bool spacesAlone = false, HashSet<string>? blockWords = null, Func<TextSnapshot, IReadOnlySet<int>>? literals = null,
-        Func<TextSnapshot, IReadOnlySet<int>>? continued = null, Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless = null)
+        Func<TextSnapshot, IReadOnlySet<int>>? continued = null, Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless = null,
+        BlockReading blocks = BlockReading.Indentation)
     {
         Id = id;
         Name = name;
@@ -150,41 +151,42 @@ public sealed class Language
         Literals = literals;
         Continued = continued;
         this.blockless = blockless;
+        Blocks = blocks;
         All.Add(this);
     }
 
     /// <summary>What a file matching no language is, claiming only the names of prose (<see cref="HoldsNoStrings"/>).</summary>
-    public static readonly Language PlainText = new("plaintext", "Text", ["*.txt", "*.text", "*.log"], reindentsPaste: false);
+    public static readonly Language PlainText = new("plaintext", "Text", ["*.txt", "*.text", "*.log"], reindentsPaste: false, blocks: BlockReading.None);
 
     /// <summary>What an image's or a font's preview is, as the status bar and the tools name it: no text, so no comments.</summary>
-    public static readonly Language Image = new("image", "Image", []);
-    public static readonly Language Font = new("font", "Font", []);
+    public static readonly Language Image = new("image", "Image", [], blocks: BlockReading.None);
+    public static readonly Language Font = new("font", "Font", [], blocks: BlockReading.None);
 
     /// <summary>Ignore files, a Dockerfile's own (<c>Dockerfile.dockerignore</c>) among them, so before Dockerfile.</summary>
-    public static readonly Language Ignore = new("ignore", "Ignore", ["*.dockerignore", "*.gitignore", ".*ignore"], line: "#");
+    public static readonly Language Ignore = new("ignore", "Ignore", ["*.dockerignore", "*.gitignore", ".*ignore"], line: "#", blocks: BlockReading.None);
 
     /// <summary>Git's attributes files, coloured by Passenger's own grammar: a pattern, then its attributes.</summary>
     public static readonly Language GitAttributes = new("gitattributes", "Git Attributes", [".gitattributes"], line: "#",
-        grammar: new("source.gitattributes", "gitattributes.tmLanguage.json"));
+        grammar: new("source.gitattributes", "gitattributes.tmLanguage.json"), blocks: BlockReading.None);
 
     public static readonly Language Dockerfile = new("dockerfile", "Dockerfile",
         ["Dockerfile", "Dockerfile.*", "Containerfile", "Containerfile.*", "*.dockerfile"], line: "#",
         grammar: new("source.dockerfile", "docker.tmLanguage.json"), service: LanguageService.Dockerfile, literals: LiteralLines.Heredocs);
 
-    public static readonly Language Dotenv = new("dotenv", "Dotenv", [".env", ".env.*", "*.env"], line: "#");
+    public static readonly Language Dotenv = new("dotenv", "Dotenv", [".env", ".env.*", "*.env"], line: "#", blocks: BlockReading.None);
 
     /// <summary>An .editorconfig, coloured as VS Code colours it, by the INI grammar.</summary>
     public static readonly Language EditorConfig = new("properties", "EditorConfig", [".editorconfig"], line: "#",
-        grammar: new("source.ini", "ini.tmLanguage.json"));
+        grammar: new("source.ini", "ini.tmLanguage.json"), blocks: BlockReading.None);
 
     /// <summary>C#, coloured and folded by its own parse; its grammar is only what Razor and Markdown's fences embed.</summary>
     public static readonly Language CSharp = new(LanguageIds.CSharp, "C#", ["*.cs", "*.csx"], line: "//", block: ("/*", "*/"),
-        grammar: new("source.cs", "csharp.tmLanguage.json"), service: LanguageService.CSharp, parsed: true);
+        grammar: new("source.cs", "csharp.tmLanguage.json"), service: LanguageService.CSharp, parsed: true, blocks: BlockReading.Brackets);
 
     /// <summary>A Razor component, page or view, folded as Razor's server answers (<see cref="ServerFolds"/>).</summary>
     public static readonly Language Razor = new(LanguageIds.Razor, "Razor", ["*" + RazorFiles.Component, "*" + RazorFiles.Page], block: ("@*", "*@"),
         grammar: new("text.aspnetcorerazor", "aspnetcorerazor.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.CSharp,
-        literals: LiteralLines.Preformatted);
+        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements);
 
     /// <summary>F#'s code, signature files and scripts, coloured by the Ionide project's grammar and folded as its server
     /// (<see cref="LanguageService.FSharp"/>) answers.</summary>
@@ -206,6 +208,9 @@ public sealed class Language
         ["*.xml", "*.slnx", "*.resx", "*.xlf", "*.xliff", "*.config", "*.nuspec", "*.manifest", "*.runsettings", "*.xsd", "*.xslt", "*.xsl", "*.svg", "*.plist", "*.storyboard", "*.cd"],
         LanguageService.None);
 
+    /// <summary>The language id JSON's server is told a file whose reader takes comments is in.</summary>
+    public const string JsonWithComments = "jsonc";
+
     /// <summary>JSON, told to its server as JSON with comments where the file's reader takes them: the files VS Code reads
     /// so (its json, configuration-editing and typescript-basics extensions' jsonc names, and every JSON file under
     /// .vscode), and .NET's (ASP.NET Core's settings and launch profiles, the SDK's global.json, a solution filter, a solution's
@@ -216,54 +221,58 @@ public sealed class Language
             "*.code-workspace", "*language-configuration.json", "*icon-theme.json", "*color-theme.json", "settings.json", "launch.json", "tasks.json",
             "mcp.json", "keybindings.json", "extensions.json", "argv.json", "profiles.json", "devcontainer.json", ".devcontainer.json", ".vscode/*.json",
             "tsconfig*.json", "jsconfig*.json", "appsettings*.json", "launchSettings.json", "global.json", "*.slnf", "*.slnLaunch", "*.slnLaunch.user"])
-            .Select(glob => new FilePattern(glob, "jsonc")),
+            .Select(glob => new FilePattern(glob, JsonWithComments)),
             "*.json", "http-client.env.json.user"],
-        line: "//", block: ("/*", "*/"), indent: 2, grammar: new("source.json", "JSON.tmLanguage.json"), folds: FoldScan.Json, service: LanguageService.Json);
+        line: "//", block: ("/*", "*/"), indent: 2, grammar: new("source.json", "JSON.tmLanguage.json"), folds: FoldScan.Json, service: LanguageService.Json,
+        blocks: BlockReading.Brackets);
 
     /// <summary>YAML, and GraphQL Config's <c>.graphqlrc</c>, which its loader reads as YAML (JSON too, being YAML).</summary>
     public static readonly Language Yaml = new("yaml", "YAML", ["*.yml", "*.yaml", ".graphqlrc"], line: "#", indent: 2,
-        grammar: new("source.yaml", "yaml.tmLanguage.json"), service: LanguageService.Yaml, spacesAlone: true);
+        grammar: new("source.yaml", "yaml.tmLanguage.json"), service: LanguageService.Yaml, spacesAlone: true, blocks: BlockReading.Yaml);
 
     public static readonly Language Protobuf = new("proto", "Protocol Buffers", ["*.proto"], line: "//", block: ("/*", "*/"), indent: 2,
-        grammar: new("source.proto", "proto3.tmLanguage.json"));
+        grammar: new("source.proto", "proto3.tmLanguage.json"), blocks: BlockReading.Brackets);
 
     /// <summary>GraphQL's operations and schemas, coloured by GraphQL's own grammar (graphql/graphiql's vscode-graphql-syntax);
     /// its descriptions are strings to GraphQL, so it has no block comment.</summary>
     public static readonly Language GraphQL = new("graphql", "GraphQL", ["*.graphql", "*.gql", "*.graphqls"], line: "#", indent: 2,
-        grammar: new("source.graphql", "graphql.tmLanguage.json"));
+        grammar: new("source.graphql", "graphql.tmLanguage.json"), blocks: BlockReading.Brackets);
 
     public static readonly Language Markdown = new("markdown", "Markdown", ["*.md", "*.markdown"], block: ("<!--", "-->"), indent: 2,
-        grammar: new("text.html.markdown", "markdown.tmLanguage.json"), reindentsPaste: false);
+        grammar: new("text.html.markdown", "markdown.tmLanguage.json"), reindentsPaste: false, blocks: BlockReading.Fenced);
 
     /// <summary>HTML, folded as its server answers (<see cref="ServerFolds"/>): its elements, and its style's and script's code.</summary>
     public static readonly Language Html = new("html", "HTML", ["*.html", "*.htm"], block: ("<!--", "-->"),
         grammar: new("text.html.basic", "html.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html, markup: MarkupKind.Html,
-        literals: LiteralLines.Preformatted);
+        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements);
 
     /// <summary>CSS, folded as its server answers (<see cref="ServerFolds"/>): its rules, comments and regions.</summary>
     public static readonly Language Css = new("css", "CSS", ["*.css"], block: ("/*", "*/"),
-        grammar: new("source.css", "css.tmLanguage.json"), serverFolds: true, service: LanguageService.Css);
+        grammar: new("source.css", "css.tmLanguage.json"), serverFolds: true, service: LanguageService.Css, blocks: BlockReading.Brackets);
 
     /// <summary>SCSS, folded as its server answers, its runs of line comments as its grammar reads them; its grammar includes
     /// SassDoc's (its <c>///</c> comments' tags), which is not carried, so those stay comments.</summary>
     public static readonly Language Scss = new("scss", "SCSS", ["*.scss"], line: "//", block: ("/*", "*/"),
-        grammar: new("source.css.scss", "scss.tmLanguage.json"), serverFolds: true, service: LanguageService.Css);
+        grammar: new("source.css.scss", "scss.tmLanguage.json"), serverFolds: true, service: LanguageService.Css, blocks: BlockReading.Brackets);
 
     public static readonly Language Less = new("less", "Less", ["*.less"], line: "//", block: ("/*", "*/"),
-        grammar: new("source.css.less", "less.tmLanguage.json"), serverFolds: true, service: LanguageService.Css);
+        grammar: new("source.css.less", "less.tmLanguage.json"), serverFolds: true, service: LanguageService.Css, blocks: BlockReading.Brackets);
 
     /// <summary>JavaScript, folded as its server answers (its blocks, literals, imports and regions), its runs of line comments
     /// as its grammar reads them.</summary>
     public static readonly Language JavaScript = new("javascript", "JavaScript", ["*.js", "*.mjs", "*.cjs", new("*.jsx", "javascriptreact")],
-        line: "//", block: ("/*", "*/"), grammar: new("source.js", "JavaScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript);
+        line: "//", block: ("/*", "*/"), grammar: new("source.js", "JavaScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript,
+        blocks: BlockReading.Brackets);
 
     public static readonly Language TypeScript = new("typescript", "TypeScript", ["*.ts", "*.mts", "*.cts"],
-        line: "//", block: ("/*", "*/"), grammar: new("source.ts", "TypeScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript);
+        line: "//", block: ("/*", "*/"), grammar: new("source.ts", "TypeScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript,
+        blocks: BlockReading.Brackets);
 
     /// <summary>TypeScript with JSX (a .tsx file), coloured by a grammar that reads its elements as markup, and named
     /// TypeScript.</summary>
     public static readonly Language TypeScriptReact = new("typescriptreact", "TypeScript", ["*.tsx"],
-        line: "//", block: ("/*", "*/"), grammar: new("source.tsx", "TypeScriptReact.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript);
+        line: "//", block: ("/*", "*/"), grammar: new("source.tsx", "TypeScriptReact.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript,
+        blocks: BlockReading.Brackets);
 
     public static readonly Language Shell = new("shellscript", "Shell", ["*.sh", "*.bash", "*.zsh"], line: "#",
         grammar: new("source.shell", "shell-unix-bash.tmLanguage.json"));
@@ -276,7 +285,7 @@ public sealed class Language
     /// <summary>GDScript, Godot's own language, indented with tabs as Godot's editor writes it, answered by the server in
     /// Godot's editor.</summary>
     public static readonly Language GDScript = new("gdscript", "GDScript", ["*.gd"], line: "#", tabs: true,
-        grammar: new("source.gdscript", "GDScript.tmLanguage.json"), service: LanguageService.GDScript);
+        grammar: new("source.gdscript", "GDScript.tmLanguage.json"), service: LanguageService.GDScript, blocks: BlockReading.Colons);
 
     /// <summary>Godot's text resources: a scene (told to a server as <c>gdscene</c>), a resource, a project's settings and
     /// an import's, whose embedded scripts and shaders are coloured as their own files are.</summary>
@@ -285,25 +294,26 @@ public sealed class Language
         grammar: new("source.gdresource", "GDResource.tmLanguage.json"), literals: LiteralLines.GodotStrings);
 
     public static readonly Language GodotShader = new("gdshader", "Godot Shader", ["*.gdshader", "*.gdshaderinc"], line: "//", block: ("/*", "*/"),
-        grammar: new("source.gdshader", "GDShader.tmLanguage.json"));
+        grammar: new("source.gdshader", "GDShader.tmLanguage.json"), blocks: BlockReading.Brackets);
 
     /// <summary>A Unity shader's ShaderLab, its HLSL and CG programs coloured by HLSL's grammar, folded by its blocks and programs.</summary>
     public static readonly Language ShaderLab = new("shaderlab", "ShaderLab", ["*.shader"], line: "//", block: ("/*", "*/"),
-        grammar: new("source.shaderlab", "shaderlab.tmLanguage.json"), folds: FoldScan.ShaderLab);
+        grammar: new("source.shaderlab", "shaderlab.tmLanguage.json"), folds: FoldScan.ShaderLab, blocks: BlockReading.Brackets);
 
     /// <summary>HLSL: Unity's includes, compute and ray tracing shaders, and DirectX's, folded by their braces.</summary>
     public static readonly Language Hlsl = new("hlsl", "HLSL", ["*.hlsl", "*.hlsli", "*.hlslinc", "*.cginc", "*.compute", "*.raytrace"], line: "//",
-        block: ("/*", "*/"), grammar: new("source.hlsl", "hlsl.tmLanguage.json"), folds: FoldScan.Braces);
+        block: ("/*", "*/"), grammar: new("source.hlsl", "hlsl.tmLanguage.json"), folds: FoldScan.Braces, blocks: BlockReading.Brackets);
 
     public static readonly Language Python = new("python", "Python", ["*.py", "*.pyi", "*.pyw"], line: "#",
         grammar: new("source.python", "MagicPython.tmLanguage.json"),
         blockWords: ["async", "case", "class", "def", "elif", "else", "except", "finally", "for", "if", "match", "try", "while", "with"],
-        continued: ContinuedLines.Python, blockless: ContinuedLines.PythonBlockless);
+        continued: ContinuedLines.Python, blockless: ContinuedLines.PythonBlockless, blocks: BlockReading.Colons);
 
     /// <summary>Gherkin's .feature files, Reqnroll's and SpecFlow's tests, folded by Gherkin's own reading of them, their doc
     /// strings' whitespace kept.</summary>
     public static readonly Language Gherkin = new("gherkin", "Gherkin", ["*.feature"], line: "#", indent: 2,
-        grammar: new("text.gherkin.feature", "feature.tmLanguage.json"), folds: FoldScan.Gherkin, literals: Passenger.Workspace.Gherkin.FeatureReading.DocStringLines);
+        grammar: new("text.gherkin.feature", "feature.tmLanguage.json"), folds: FoldScan.Gherkin, literals: Passenger.Workspace.Gherkin.FeatureReading.DocStringLines,
+        blocks: BlockReading.Gherkin);
 
     /// <summary>SQL, coloured by the SQL grammar VS Code carries, whichever database a console of it runs against.</summary>
     public static readonly Language Sql = new("sql", "SQL", ["*.sql"], line: "--", block: ("/*", "*/"),
@@ -312,7 +322,7 @@ public sealed class Language
     /// <summary>MongoDB's shell, as a console of a MongoDB connection is written (db.orders.find(…)), coloured by JavaScript's
     /// grammar, which its calls and values are, and served by no language server.</summary>
     public static readonly Language MongoDb = new("mongodb", "MongoDB", ["*.mongodb"], line: "//", block: ("/*", "*/"), indent: 2,
-        grammar: new("source.js", "JavaScript.tmLanguage.json"));
+        grammar: new("source.js", "JavaScript.tmLanguage.json"), blocks: BlockReading.Brackets);
 
     /// <summary>Redis's commands, as a console of a Redis connection is written (a command a line, a line of # a comment),
     /// coloured by the shell's grammar, whose words, quotes and comments they are, and served by no language server.</summary>
@@ -329,11 +339,11 @@ public sealed class Language
     /// may hold many megabytes, and served by no language server.</summary>
     public static readonly Language UnityAsset = new("unity-yaml", "Unity Asset",
         [.. Passenger.Workspace.UnityAssetFile.Extensions.Order(StringComparer.Ordinal).Select(extension => new FilePattern("*" + extension))], line: "#", indent: 2,
-        colours: document => new UnityAssetColours(document), spacesAlone: true);
+        colours: document => new UnityAssetColours(document), spacesAlone: true, blocks: BlockReading.Yaml);
 
     /// <summary>Languages with no grammar here, commented as C's are or as scripts are.</summary>
     public static readonly Language Code = new("code", "Code", ["*.rs", "*.go", "*.java", "*.kt", "*.swift", "*.c", "*.h", "*.cpp"],
-        line: "//", block: ("/*", "*/"));
+        line: "//", block: ("/*", "*/"), blocks: BlockReading.Brackets);
 
     public static readonly Language Script = new("script", "Script", ["*.toml", "*.ps1", "*.rb", "justfile"], line: "#");
 
@@ -377,6 +387,9 @@ public sealed class Language
     /// <summary>What finds the lines of a file of the language its reader takes as going on from the line before, where it reads
     /// no block's indentation (<see cref="BlockWords"/>); null for a language with none.</summary>
     public Func<TextSnapshot, IReadOnlySet<int>>? Continued { get; }
+
+    /// <summary>How the editor reads the language's blocks for its indentation guides; none for prose and flat lists.</summary>
+    public BlockReading Blocks { get; }
 
     internal GrammarFile? Grammar { get; }
 
@@ -442,7 +455,7 @@ public sealed class Language
 
     private static Language XmlKind(string id, string name, IReadOnlyList<FilePattern> patterns, LanguageService service) =>
         new(id, name, patterns, block: ("<!--", "-->"), indent: 2, grammar: new("text.xml", "xml.tmLanguage.json", Tags.Xml), folds: FoldScan.Xml,
-            service: service, markup: MarkupKind.Xml, literals: LiteralLines.XmlText);
+            service: service, markup: MarkupKind.Xml, literals: LiteralLines.XmlText, blocks: BlockReading.Elements);
 
     private FilePattern? PatternOf(string path)
     {

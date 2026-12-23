@@ -115,6 +115,8 @@ public sealed class PushDialog : IdeWindow
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, whatItDoes.Framed() } },
             DialogFooter.OkCancel(PushButton, () => Close(null), left));
+        // Where it pushes is filled in and seldom changed: the keys on Push, so Enter is seen to push.
+        FirstKeys = PushButton;
         Lay();
         Opened += (_, _) =>
         {
@@ -263,21 +265,20 @@ public sealed class PushDialog : IdeWindow
     private static string GitSaid(PushPlan plan) =>
         $"git push{(plan.Track ? " -u" : string.Empty)} {plan.Remote} {(plan.RemoteBranch == plan.Branch ? plan.Branch : $"{plan.Branch}:{plan.RemoteBranch}")}";
 
-    /// <summary>A commit it sends: its short hash, subject and author, the hashes and authors lined up across the rows.</summary>
+    /// <summary>A commit it sends: its short hash, subject and author (<see cref="ShownCommit"/>), the hashes and authors lined up
+    /// across the rows.</summary>
     private static Control Row()
     {
-        TextBlock hash = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), Classes = { StyleClasses.Muted } };
-        TextBlock subject = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, [Grid.ColumnProperty] = 1 };
-        TextBlock author = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, 0), Classes = { StyleClasses.Muted }, [Grid.ColumnProperty] = 2 };
+        ShownCommit commit = new();
+        commit.Subject[Grid.ColumnProperty] = 1;
+        commit.Author[Grid.ColumnProperty] = 2;
         // Each column as wide as its widest row's, through the list's shared size scope.
         ColumnDefinitions columns = [new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "Hash" }, new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "Author" }];
-        Grid line = new() { ColumnDefinitions = columns, Height = ListRow.Height, Children = { hash, subject, author } };
-        return line.Showing<CommitInfo>(commit =>
+        Grid line = new() { ColumnDefinitions = columns, Height = ListRow.Height, Children = { commit.Hash, commit.Subject, commit.Author } };
+        return line.Showing<CommitInfo>(shown =>
         {
-            hash.Text = commit.Short;
-            subject.Text = commit.Subject;
-            author.Text = commit.Author;
-            line[ShownWords.NameProperty] = VcsWords.CommitRowName(Words.Verbatim(commit.Short), Words.Verbatim(commit.Subject), Words.Verbatim(commit.Author));
+            commit.Show(shown);
+            line[ShownWords.NameProperty] = VcsWords.CommitRowName(Words.Verbatim(shown.Short), Words.Verbatim(shown.Subject), Words.Verbatim(shown.Author));
         });
     }
 }

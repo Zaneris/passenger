@@ -91,7 +91,7 @@ public sealed class SortedTable(Table source, int by, bool descending, int[] ord
 
     public override string Header(int column) => source.Header(column);
 
-    public override int RowNumber(int row) => source.RowNumber(order[row]);
+    public override long RowNumber(int row) => source.RowNumber(order[row]);
 
     public override string RowLabel(int row) => source.RowLabel(order[row]);
 
@@ -110,6 +110,14 @@ public sealed class SortedTable(Table source, int by, bool descending, int[] ord
     public override CellMark MarkOf(int row, int column) => source.MarkOf(order[row], column);
 
     public override CellMark RowMark(int row) => source.RowMark(order[row]);
+
+    public override bool IsMuted(int row, int column) => source.IsMuted(order[row], column);
+
+    public override bool IsStrong(int row, int column) => source.IsStrong(order[row], column);
+
+    public override Words? RowTip(int row) => source.RowTip(order[row]);
+
+    public override object? StandsFor(int row) => source.StandsFor(order[row]);
 
     public override Table Unsorted => source;
 

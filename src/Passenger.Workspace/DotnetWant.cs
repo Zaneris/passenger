@@ -79,6 +79,12 @@ public sealed partial record DotnetWant(DotnetLack Lack)
         GlobalJsonSdk? globalJson = null) =>
         machine is null ? Nothing : Wanted(machine, missing, folderSdk, projects, globalJson);
 
+    /// <summary>Whether projects evaluated anew (<paramref name="landed"/>) may move this want: only where it was read from
+    /// the projects at all, a project of them now targeting a .NET newer than the SDK builds, or being the one it names.</summary>
+    public bool MovedBy(IEnumerable<(string Name, IReadOnlyList<string> Frameworks)> landed) =>
+        Lack is DotnetLack.None or DotnetLack.OffPath or DotnetLack.OlderThanProject && Sdk is { } sdk && Dotnet.ChannelOf(sdk) is { } built
+        && landed.Any(p => NewestOf(p.Frameworks) > built || Newer is { } newer && newer.Project == p.Name);
+
     /// <summary>The want <see cref="Of"/> gives of a machine read.</summary>
     private static DotnetWant Wanted(DotnetMachine machine, MissingSdk? missing, string? folderSdk, IEnumerable<(string Name, IReadOnlyList<string> Frameworks)> projects,
         GlobalJsonSdk? globalJson)
@@ -112,15 +118,15 @@ public sealed partial record DotnetWant(DotnetLack Lack)
             };
         }
         string sdk = folderSdk ?? newest;
-        if (Channel(sdk) is { } built)
+        if (Dotnet.ChannelOf(sdk) is { } built)
         {
             foreach ((string name, IReadOnlyList<string> frameworks) in projects)
             {
-                if (frameworks.Select(Targeted).OfType<Version>().Where(f => f > built).Max() is { } wanted)
+                if (NewestOf(frameworks) is { } wanted && wanted > built)
                 {
                     string channel = wanted.ToString(2);
                     GlobalJsonSdk? chose = globalJson is { Version: not null } && folderSdk is not null ? globalJson : null;
-                    IReadOnlyList<string> builders = [.. machine.Installation!.Sdks.Where(s => Channel(s) >= wanted).DistinctBy(Channel)];
+                    IReadOnlyList<string> builders = [.. machine.Installation!.Sdks.Where(s => Dotnet.ChannelOf(s) >= wanted).DistinctBy(Dotnet.ChannelOf)];
                     return new DotnetWant(DotnetLack.OlderThanProject)
                     {
                         Root = found.Root,
@@ -140,9 +146,11 @@ public sealed partial record DotnetWant(DotnetLack Lack)
         DotnetWant OtherProcessor(string? own, string? sdk) => new(DotnetLack.OtherProcessor) { Root = found.Root, Sdk = sdk, Missing = missing, SystemsOwn = own };
     }
 
-    /// <summary>The .NET an SDK's version builds up to: 10.0 for 10.0.403 and 10.0.100-rc.1.</summary>
-    private static Version? Channel(string sdk) =>
-        SdkChannel().Match(sdk) is { Success: true } m ? new Version(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)) : null;
+    /// <summary>The newest .NET a project's frameworks target, kept for the list: the frameworks of a project a batch of
+    /// evaluations left as it was are the same list, so a landing reads only the batch's again.</summary>
+    private static Version? NewestOf(IReadOnlyList<string> frameworks) => Newest.Of(frameworks);
+
+    private static readonly ListKept<string, Version?> Newest = new(frameworks => frameworks.Select(Targeted).OfType<Version>().Max());
 
     /// <summary>The .NET a target framework names (11.0 for net11.0 and net11.0-windows); null for .NET Framework's,
     /// .NET Standard's and the rest.</summary>
@@ -150,9 +158,6 @@ public sealed partial record DotnetWant(DotnetLack Lack)
         NetFramework().Match(framework) is { Success: true } m && int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) is >= 5 and var major
             ? new Version(major, int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))
             : null;
-
-    [GeneratedRegex(@"^(\d+)\.(\d+)\.")]
-    private static partial Regex SdkChannel();
 
     [GeneratedRegex(@"^net(\d+)\.(\d+)(?:-|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NetFramework();

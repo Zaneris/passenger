@@ -57,7 +57,7 @@ internal sealed partial class CssClassAssist(AssistContext context, PopupPlaceme
             {
                 Label = d.Name,
                 Kind = CompletionItemKind.Value,
-                Detail = d.Sheet.Shown,
+                Said = d.Sheet,
                 Documentation = System.Text.Json.JsonSerializer.SerializeToElement(new { kind = "markdown", value = $"```css\n{d.Text.Describe(d.Rule, ItemDeclarations, ItemWidth)}\n```" }),
                 // A class the file's own scoped stylesheet gives comes before the pages'.
                 SortText = (ScopedOwn(markup, d.Path) ? "!0" : "!1") + d.Name,

@@ -56,7 +56,7 @@ public sealed class KeyValueGrid : EditableTable
 
     private Row Add(bool on, string key, string value)
     {
-        CheckBox check = new() { IsChecked = on, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
+        CheckBox check = new() { IsChecked = on, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, [ShownWords.NameProperty] = EndpointWords.SendRow };
         TextBox keyBox = new TextBox { Classes = { StyleClasses.Cell, StyleClasses.Code }, Text = key };
         TextBox valueBox = new TextBox { Classes = { StyleClasses.Cell, StyleClasses.Code }, Text = value };
         Button remove = Remover(EndpointWords.Remove);
@@ -71,7 +71,7 @@ public sealed class KeyValueGrid : EditableTable
         remove.Click += (_, _) =>
         {
             rows.Remove(row);
-            Table.Children.Remove(view);
+            TakeOut(view);
             Tell();
         };
         return row;

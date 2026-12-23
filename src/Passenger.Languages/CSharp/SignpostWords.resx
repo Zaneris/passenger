@@ -16,6 +16,22 @@
     <value>{count, plural, =0 {no usages} one {# usage} other {# usages}}</value>
     <comment>A C# declaration's signpost, the small words above a type or member in the editor: how many places use it; a press shows them. Short, in lower case as a label beside others ("1 usage / 2 implementations").</comment>
   </data>
+  <data name="Uncounted" xml:space="preserve">
+    <value>usages not counted</value>
+    <comment>A C# declaration's signpost, the small words above a type or member in the editor, in the place of how many places use it: the C# language server could not count them (the file is in no project it loaded); its tip says why. Short, in lower case as a label.</comment>
+  </data>
+  <data name="ImplementationsUncounted" xml:space="preserve">
+    <value>implementations not counted</value>
+    <comment>A C# interface's or abstract member's signpost, above it in the editor, in the place of how many types or members implement it: the C# language server could not count them (the file is in no project it loaded); its tip says why. Short, in lower case as a label.</comment>
+  </data>
+  <data name="OverridesUncounted" xml:space="preserve">
+    <value>overrides not counted</value>
+    <comment>A C# virtual member's signpost, above it in the editor, in the place of how many members override it: the C# language server could not count them (the file is in no project it loaded); its tip says why. Short, in lower case as a label.</comment>
+  </data>
+  <data name="InheritorsUncounted" xml:space="preserve">
+    <value>inheritors not counted</value>
+    <comment>A C# abstract class's signpost, above it in the editor, in the place of how many classes derive from it: the C# language server could not count them (the file is in no project it loaded); its tip says why. Short, in lower case as a label.</comment>
+  </data>
   <data name="Implementations" xml:space="preserve">
     <value>{count, plural, =0 {no implementations} one {# implementation} other {# implementations}}</value>
     <comment>A C# interface's or abstract member's signpost, beside its usages above it in the editor: how many types or members implement it; a press goes to them. Short, in lower case as a label.</comment>

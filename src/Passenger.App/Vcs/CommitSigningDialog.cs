@@ -20,6 +20,7 @@ public sealed class CommitSigningDialog : IdeWindow
     private readonly RadioButton gpg;
     private readonly RadioButton x509;
     private readonly TextBox key;
+    private readonly Button ok;
     private readonly WrapPanel found;
     private readonly TextBlock foundNone;
     private readonly RadioButton here;
@@ -55,6 +56,7 @@ public sealed class CommitSigningDialog : IdeWindow
                 if (format.IsChecked == true)
                 {
                     key.Text = string.Empty;
+                    Say();
                     Find();
                 }
             };
@@ -73,9 +75,11 @@ public sealed class CommitSigningDialog : IdeWindow
                 FormRows.Of(null, every),
             },
         };
-        Button ok = DialogFooter.Default();
+        ok = DialogFooter.Default();
         ok.Click += (_, _) => Accept();
         DialogFooter.Question(this, VcsWords.CommitSigningTitle, [fields, listed], DialogFooter.Of(ok, DialogFooter.Cancel(() => Close(null))));
+        FirstKeys = ok;
+        Say();
         Find();
     }
 
@@ -141,7 +145,11 @@ public sealed class CommitSigningDialog : IdeWindow
         foreach (SigningKey offered in keys)
         {
             Button take = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = offered.Shown };
-            take.Click += (_, _) => key.Text = offered.Value;
+            take.Click += (_, _) =>
+            {
+                key.Text = offered.Value;
+                Say();
+            };
             found.Children.Add(take);
         }
         foundNone[ShownWords.TextProperty] = keys.Count > 0 ? Words.Verbatim(string.Empty) : format switch
@@ -161,6 +169,8 @@ public sealed class CommitSigningDialog : IdeWindow
     /// <summary>Says where an SSH key is listed as the person's, so their signatures show as good.</summary>
     private void Say()
     {
+        // SSH signs with no default key, so OK waits for one, the keys in the field meanwhile.
+        ToolButtons.Grey(ok, Format is SigningFormat.Ssh && Key.Length == 0 ? VcsWords.SshNeedsKey : null);
         listed.IsVisible = Format is SigningFormat.Ssh;
         listed[ShownWords.TextProperty] = Global && globalSigners is { } file ? VcsWords.KeyListedIn(Words.Verbatim(file)) : VcsWords.KeyListedHere;
     }

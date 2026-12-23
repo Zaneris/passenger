@@ -4,37 +4,37 @@
     <body>
       <trans-unit id="Ok">
         <source>OK</source>
-        <target state="translated" state-qualifier="leveraged-mt">OK</target>
+        <target state="translated">OK</target>
         <note>A dialog's default button where its words say no more of what it does.</note>
       </trans-unit>
       <trans-unit id="Cancel">
         <source>Cancel</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abbrechen</target>
+        <target state="translated">Abbrechen</target>
         <note>A dialog's or a popup's Cancel, which Escape clicks too.</note>
       </trans-unit>
       <trans-unit id="DontAskAgain">
         <source>Don't ask again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht mehr fragen</target>
+        <target state="translated">Nicht mehr fragen</target>
         <note>A question's check box beside its answers: ticked, the answer is kept in Settings and the question not asked again.</note>
       </trans-unit>
       <trans-unit id="Close">
         <source>Close</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schließen</target>
+        <target state="translated">Schließen</target>
         <note>The tip of a tab's ×, which closes it.</note>
       </trans-unit>
       <trans-unit id="GoToSource">
         <source>Go to Source</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Quelle</target>
+        <target state="translated">Gehe zu Quelle</target>
         <note>A list's row menu item going to where the row's code is written, which F4 does.</note>
       </trans-unit>
       <trans-unit id="WithKeys">
         <source>{name} ({keys})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ({keys})</target>
+        <target state="translated">{name} ({keys})</target>
         <note>A tip naming what a button or tab does and, after it, the keys that do the same (Step Over (F10)).</note>
       </trans-unit>
       <trans-unit id="Refused">
         <source>{name}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}: {why}</target>
+        <target state="translated">{name}: {why}</target>
         <note>A greyed button's tip: what it does, then why it cannot do it now (Delete: main is checked out).</note>
       </trans-unit>
       <trans-unit id="Explained">
@@ -46,123 +46,158 @@
       </trans-unit>
       <trans-unit id="KeysToFilter">
         <source>{keys} to filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">{keys} zum Filtern</target>
+        <target state="translated">{keys} zum Filtern</target>
         <note>A tool window's filter field while it is empty: the keys that take it there (⌘F to filter).</note>
       </trans-unit>
       <trans-unit id="ToFilter">
         <source>Filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Filtern</target>
+        <target state="translated">Filtern</target>
         <note>A tool window's filter field while it is empty and too narrow for its keys' words (⌘F to filter), which its tip then says: what the field does.</note>
       </trans-unit>
       <trans-unit id="Finder">
         <source>Finder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Finder</target>
+        <target state="translated">Finder</target>
         <note>macOS's file manager, as the system names it in this language.</note>
       </trans-unit>
       <trans-unit id="Explorer">
         <source>Explorer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Explorer</target>
+        <target state="translated">Explorer</target>
         <note>Windows' file manager (File Explorer), as the system names it in this language.</note>
       </trans-unit>
       <trans-unit id="FileManager">
         <source>File Manager</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateimanager</target>
+        <target state="translated">Dateimanager</target>
         <note>A Linux desktop's file manager, whichever it has.</note>
       </trans-unit>
       <trans-unit id="ZoomIn">
         <source>Zoom In</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vergrößern</target>
+        <target state="translated">Vergrößern</target>
         <note>A zoomed picture's button (a diagram, an image, the dependency map).</note>
       </trans-unit>
       <trans-unit id="ZoomOut">
         <source>Zoom Out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verkleinern</target>
+        <target state="translated">Verkleinern</target>
         <note>A zoomed picture's button.</note>
       </trans-unit>
       <trans-unit id="ActualSize">
         <source>Actual Size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Originalgröße</target>
+        <target state="translated">Originalgröße</target>
         <note>A zoomed picture's button showing it at its own size.</note>
       </trans-unit>
       <trans-unit id="FitZoom">
         <source>Fit Zoom to Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">An Fenster anpassen</target>
+        <target state="translated">An Fenster anpassen</target>
         <note>A zoomed picture's button fitting it whole in its place.</note>
       </trans-unit>
       <trans-unit id="CopyName">
         <source>Copy Name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Namen kopieren</target>
+        <target state="translated">Namen kopieren</target>
         <note>A list's row menu item copying the row's name.</note>
       </trans-unit>
       <trans-unit id="CopyPath">
         <source>Copy Path</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pfad kopieren</target>
+        <target state="translated">Pfad kopieren</target>
         <note>A list's row menu item copying the row's path.</note>
       </trans-unit>
       <trans-unit id="NothingMatches">
         <source>Nothing matches</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Treffer</target>
+        <target state="translated">Keine Treffer</target>
         <note>A list's words where its search keeps nothing.</note>
       </trans-unit>
       <trans-unit id="UsageDeclaration">
         <source>Declaration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Deklaration</target>
+        <target state="translated">Deklaration</target>
         <note>What a usage does where it is: declares the symbol (Show Usages' rows, the Find window's groups).</note>
       </trans-unit>
       <trans-unit id="UsageWrite">
         <source>Write</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schreiben</target>
+        <target state="translated">Schreiben</target>
         <note>What a usage does where it is: writes the symbol.</note>
       </trans-unit>
       <trans-unit id="UsageRead">
         <source>Read</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lesen</target>
+        <target state="translated">Lesen</target>
         <note>What a usage does where it is: reads the symbol.</note>
       </trans-unit>
       <trans-unit id="UsageInvocation">
         <source>Invocation</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufruf</target>
+        <target state="translated">Aufruf</target>
         <note>What a usage does where it is: calls the symbol.</note>
       </trans-unit>
       <trans-unit id="UsageImport">
         <source>Import</source>
-        <target state="translated" state-qualifier="leveraged-mt">Import</target>
+        <target state="translated">Import</target>
         <note>What a usage does where it is: imports the symbol.</note>
       </trans-unit>
       <trans-unit id="OpenWindow">
         <source>open the {window} window</source>
-        <target state="translated" state-qualifier="leveraged-mt">das Fenster „{window}“ zu öffnen</target>
+        <target state="translated">das Fenster „{window}“ zu öffnen</target>
         <note>What a click on the status bar's words does, after "Click to": a tool window shown.</note>
       </trans-unit>
       <trans-unit id="SeeInProblems">
         <source>see it in Problems, {tab}</source>
-        <target state="translated" state-qualifier="leveraged-mt">es unter „Probleme“, {tab}, anzuzeigen</target>
+        <target state="translated">es unter „Probleme“, {tab}, anzuzeigen</target>
         <note>What a click on the status bar's words does, after "Click to": Problems shown on one of its tabs.</note>
       </trans-unit>
       <trans-unit id="Failed">
         <source>{action} failed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{action} fehlgeschlagen: {why}</target>
+        <target state="translated">{action} fehlgeschlagen: {why}</target>
         <note>An action that failed, by its title, and why: as the C# language server's answer says it.</note>
       </trans-unit>
       <trans-unit id="Sentences">
         <source>{first}. {then}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first}. {then}</target>
+        <target state="translated">{first}. {then}</target>
         <note>Two sentences said one after the other: what a banner says of several needs, each its own sentence.</note>
       </trans-unit>
       <trans-unit id="Copy">
         <source>Copy</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kopieren</target>
+        <target state="translated">Kopieren</target>
         <note>A button that copies words to the clipboard (each agent's setup in Settings | Agents).</note>
       </trans-unit>
       <trans-unit id="CopyDone">
         <source>Copied</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kopiert</target>
+        <target state="translated">Kopiert</target>
         <note>What a button that copies words to the clipboard says once it has copied them.</note>
       </trans-unit>
       <trans-unit id="Apply">
         <source>Apply</source>
-        <target state="translated" state-qualifier="leveraged-mt">Übernehmen</target>
+        <target state="translated">Übernehmen</target>
         <note>A dialog's button that puts its changes in force, keeping it open: Settings', Edit Configurations'.</note>
+      </trans-unit>
+      <trans-unit id="Divider">
+        <source>Divider</source>
+        <target state="translated" state-qualifier="leveraged-mt">Trennlinie</target>
+        <note>What a screen reader calls the bar between two panes, which the arrow keys or a drag move.</note>
+      </trans-unit>
+      <trans-unit id="RowTicked">
+        <source>{row}, checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">{row}, aktiviert</target>
+        <note>What a screen reader hears on macOS of a list's row with a check box (a changed file in the Commit window), its box checked: {row} the words the row shows.</note>
+      </trans-unit>
+      <trans-unit id="RowNotTicked">
+        <source>{row}, not checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">{row}, nicht aktiviert</target>
+        <note>What a screen reader hears on macOS of a list's row with a check box, its box clear: {row} the words the row shows.</note>
+      </trans-unit>
+      <trans-unit id="RowPartlyTicked">
+        <source>{row}, partly checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">{row}, teilweise aktiviert</target>
+        <note>What a screen reader hears on macOS of a list's row with a check box showing neither (some of a file's changes go into the commit, some don't): {row} the words the row shows.</note>
+      </trans-unit>
+      <trans-unit id="TreeRowNamed">
+        <source>{row}, {place}</source>
+        <target state="translated">{row}, {place}</target>
+        <note>What a screen reader hears of a tree's row (the Explorer's, a tool window's): {row} the words the row shows (a file's name), then {place} where it stands in the tree (TreeRowLevel or TreeRowPlace).</note>
+      </trans-unit>
+      <trans-unit id="TreeRowLevel">
+        <source>level {level}</source>
+        <target state="translated">Ebene {level}</target>
+        <note>A clause a screen reader hears after a tree row's words, where the system says its place among the rows beside it itself (Windows, Linux): {level} how deep the row stands, 1 for a row nothing is over.</note>
+      </trans-unit>
+      <trans-unit id="TreeRowPlace">
+        <source>level {level}, {position} of {size}</source>
+        <target state="translated">Ebene {level}, {position} von {size}</target>
+        <note>A clause a screen reader hears after a tree row's words, where the system does not say its place (macOS): {level} how deep the row stands, 1 for a row nothing is over; {position} which it is of the rows under the same row, counted from 1; {size} how many those are, itself among them.</note>
       </trans-unit>
     </body>
   </file>

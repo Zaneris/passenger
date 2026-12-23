@@ -11,6 +11,7 @@ using Passenger.App.Navigation;
 using Passenger.App.Settings;
 using Passenger.App.Telemetry;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Terminal;
 
@@ -40,8 +41,8 @@ public sealed class KeymapChoiceTests : IDisposable
 
     public void Dispose()
     {
-        // The keymap in force is the process's: whatever a test here left chosen, failing or not, the next starts on the platform's.
-        AppActions.Choose(KeymapPreset.VisualStudio, new Dictionary<string, string[]>());
+        // Each step's: the next step of a flow starts on the platform's keymap too.
+        ProcessSettings.PutKeymapBack();
         TestFolders.Delete(folder);
         TestFolders.Delete(settings);
     }
@@ -60,6 +61,7 @@ public sealed class KeymapChoiceTests : IDisposable
         Flow.StepApart<KeymapChoiceTests>("Emacs chosen in Settings runs its keys and chords keeps its own shortcut and is kept after a restart", t => t.Emacs_chosen_in_Settings_runs_its_keys_and_chords_keeps_its_own_shortcut_and_is_kept_after_a_restart());
         Flow.StepApart<IntelliJKeymapTests>("IntelliJ IDEA's shortcuts read back from settings as they were kept", t => t.IntelliJ_IDEAs_shortcuts_read_back_from_settings_as_they_were_kept());
         Flow.StepApart<KeymapChoiceTests>("shortcuts set over one keymap stay with it and Reset Shortcuts gives back the chosen keymap's own", t => t.Shortcuts_set_over_one_keymap_stay_with_it_and_Reset_Shortcuts_gives_back_the_chosen_keymaps_own());
+        Flow.StepApart<KeymapChoiceTests>("an action's row is marked under the pointer and chosen by a click and Enter or a double click opens its Edit Shortcuts", t => t.An_actions_row_is_marked_under_the_pointer_and_chosen_by_a_click_and_Enter_or_a_double_click_opens_its_Edit_Shortcuts());
         Flow.StepApart<KeymapChoiceTests>("every keymap's keys are those Rider's keymap resolves them to but where a difference says why", t => t.Every_keymaps_keys_are_those_Riders_keymap_resolves_them_to_but_where_a_difference_says_why());
         Flow.StepApart<KeymapChoiceTests>("the menus and the tool windows' buttons name the chosen keymap's keys", t => t.The_menus_and_the_tool_windows_buttons_name_the_chosen_keymaps_keys());
         Flow.StepApart<KeymapChoiceTests>("the mouse's caret and column gestures are the keymap's in force", t => t.The_mouses_caret_and_column_gestures_are_the_keymaps_in_force());
@@ -117,7 +119,7 @@ public sealed class KeymapChoiceTests : IDisposable
             double width = dialog.Width;
             dialog.Width = dialog.MinWidth;
             Ui.Settle();
-            Panel row = (Panel)dialog.KeymapRow(AppActions.GoToFile);
+            Panel row = (Panel)dialog.KeymapRow(AppActions.GoToFile).Presenter!.Child!;
             Border key = row.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Box));
             Rect keyAt = new(key.TranslatePoint(default, row) ?? default, key.Bounds.Size);
             double nameEnds = row.Children[0].Bounds.Right;
@@ -216,7 +218,7 @@ public sealed class KeymapChoiceTests : IDisposable
             IntelliJKeysWork(again, ownKey);
             SettingsDialog dialog = Settings(again);
             Assert.Equal(IntelliJ, dialog.KeymapChoice.SelectedItem);
-            Ui.ChooseFromMenu(dialog.KeymapRow(AppActions.SplitDown), "Reset Shortcuts");
+            Ui.ChooseFromRowMenu(dialog.KeymapList, dialog.KeymapRow(AppActions.SplitDown), "Reset Shortcuts");
             Assert.Empty(dialog.ShortcutsShown(AppActions.SplitDown));
             Ui.Click(Button(dialog, "OK"));
             Assert.Empty(again.Settings.IntelliJShortcuts);
@@ -315,7 +317,7 @@ public sealed class KeymapChoiceTests : IDisposable
 
             Choose(dialog, VSCode);
             Assert.Equal([vsCodes], dialog.ShortcutsShown(AppActions.SplitDown));
-            Ui.ChooseFromMenu(dialog.KeymapRow(AppActions.GoToFile), "Reset Shortcuts");
+            Ui.ChooseFromRowMenu(dialog.KeymapList, dialog.KeymapRow(AppActions.GoToFile), "Reset Shortcuts");
             Assert.Equal([vsCodes], dialog.ShortcutsShown(AppActions.GoToFile));
             Assert.Empty(dialog.ShortcutsShown(AppActions.SplitDown));
             Assert.False(dialog.ShowsChanged(AppActions.GoToFile), "Go to File, reset, is still shown as changed");
@@ -902,6 +904,77 @@ public sealed class KeymapChoiceTests : IDisposable
         window.EditorArea.CodeEditor.Focus();
     }
 
+    /// <summary>The Keymap page's actions as every list's rows are: marked across their width under the pointer, chosen by a
+    /// click that does no more, heard by their names, their Edit Shortcuts opened by Enter or a double click; and the search
+    /// saying, on this page alone, that it finds them.</summary>
+    private void An_actions_row_is_marked_under_the_pointer_and_chosen_by_a_click_and_Enter_or_a_double_click_opens_its_Edit_Shortcuts()
+    {
+        MainWindow window = Open();
+        try
+        {
+            SettingsDialog dialog = Settings(window);
+            TextBox search = dialog.GetVisualDescendants().OfType<TextBox>().First(b => b.Classes.Contains(StyleClasses.Search));
+            Assert.Equal(SettingsWords.SearchKeymap.Shown, search.PlaceholderText);
+            dialog.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            Assert.Equal(SettingsWords.SearchSettings.Shown, search.PlaceholderText);
+            dialog.Page = SettingsDialog.KeymapPage;
+            Ui.Settle();
+
+            ListBox list = dialog.KeymapList;
+            string[] actions = [AppActions.Back, AppActions.Build];
+            foreach (string action in actions)
+            {
+                ListBoxItem marked = dialog.KeymapRow(action);
+                Ui.Hover(marked);
+                Assert.True(marked.Presenter!.Bounds.Width >= list.Bounds.Width - 2 * ColumnTitles.OverList && Marked(marked),
+                    $"Under the pointer {action}'s row is {(Marked(marked) ? "" : "not ")}marked, {marked.Presenter.Bounds.Width:0} of the list's {list.Bounds.Width:0} wide");
+            }
+            Assert.False(Marked(dialog.KeymapRow(AppActions.Back)), "The row the pointer left is still marked");
+
+            ListBoxItem row = dialog.KeymapRow(AppActions.Build);
+            Ui.Click(row);
+            Assert.True(row.IsSelected && row.IsFocused && list.ContextMenu is { IsOpen: false }, "A click on an action's row did not choose it, or did more");
+            Assert.True(Peer(row).GetProvider<Avalonia.Automation.Provider.ISelectionItemProvider>()?.IsSelected == true, "A screen reader does not hear the row clicked as chosen");
+            IReadOnlyList<string> own = dialog.ShortcutsShown(AppActions.Build);
+            Assert.NotEmpty(own);
+            HeardAs(AppActions.Build, own);
+            Assert.Empty(dialog.ShortcutsShown(AppActions.SplitDown));
+            HeardAs(AppActions.SplitDown, []);
+            Ui.ChooseFromRowMenu(list, dialog.KeymapRow(AppActions.Build), SettingsWords.RemoveShortcut(Words.Verbatim(own[0])).Shown);
+            HeardAs(AppActions.Build, [.. own.Skip(1)]);
+            Ui.ChooseFromRowMenu(list, dialog.KeymapRow(AppActions.Build), SettingsWords.ResetShortcuts.Shown);
+            HeardAs(AppActions.Build, own);
+            row = dialog.KeymapRow(AppActions.Build);
+            Ui.Click(row);
+
+            Ui.Press(dialog, "ENTER");
+            MenuItem first = list.ContextMenu!.Items.OfType<MenuItem>().First();
+            Assert.True(list.ContextMenu.IsOpen && first.IsFocused && Equals(first.Header, SettingsWords.AddKeyboardShortcut.Shown), "Enter opened no Edit Shortcuts, or its first item has not the keys");
+            Ui.Press(dialog, "ESCAPE");
+            Assert.True(dialog.IsVisible && !list.ContextMenu.IsOpen && row.IsFocused, "Escape in Edit Shortcuts did not give the keys back to the action's row");
+            Ui.Press(dialog, "DOWN");
+            Assert.True(!row.IsSelected && list.SelectedIndex == list.IndexFromContainer(row) + 1, "Down did not choose the next action");
+
+            Ui.DoubleClick(dialog.KeymapRow(AppActions.Back));
+            Assert.True(list.ContextMenu.IsOpen && dialog.KeymapRow(AppActions.Back).IsSelected, "A double click on an action's row opened no Edit Shortcuts");
+            list.ContextMenu.Close();
+            dialog.Close();
+
+            static Avalonia.Automation.Peers.AutomationPeer Peer(ListBoxItem item) => Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(item);
+            void HeardAs(string action, IReadOnlyList<string> shortcuts)
+            {
+                Words title = window.Actions[action]!.Title;
+                Assert.Equal(shortcuts.Count == 0 ? title.Shown : Clauses.Beside(title, shortcuts.Select(Words.Verbatim).Aggregate(Clauses.Then)).Shown, Peer(dialog.KeymapRow(action)).GetName());
+            }
+            bool Marked(ListBoxItem item) => Equals((item.Presenter!.Background as Avalonia.Media.ISolidColorBrush)?.Color, (Tokens.Brush(dialog, TokenKeys.Hover) as Avalonia.Media.ISolidColorBrush)?.Color);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>Settings as its shortcut opens it, on its Keymap page as a click in its list of pages chooses it.</summary>
     private static SettingsDialog Settings(MainWindow window)
     {
@@ -930,7 +1003,7 @@ public sealed class KeymapChoiceTests : IDisposable
     /// <summary>Add Keyboard Shortcut from an action's Edit Shortcuts: its dialog once its first field has the keys.</summary>
     private static KeyboardShortcutDialog AddKeyboardShortcut(SettingsDialog settings, string action)
     {
-        Ui.ChooseFromMenu(settings.KeymapRow(action), "Add Keyboard Shortcut");
+        Ui.ChooseFromRowMenu(settings.KeymapList, settings.KeymapRow(action), "Add Keyboard Shortcut");
         Ui.WaitFor(() => settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Any(w => w.IsVisible), "the Keyboard Shortcut dialog");
         KeyboardShortcutDialog dialog = settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Single(w => w.IsVisible);
         Ui.WaitFor(() => dialog.Keys.First.IsFocused, "the first keystroke's field to take the keys");

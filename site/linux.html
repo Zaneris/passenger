@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/linux"/>
     <meta property="og:title" content="Passenger on Linux: install the free C# and .NET IDE"/>
     <meta property="og:description" content="How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/social-0f3dcdcb.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/social-439203ab.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger on Linux: install the free C# and .NET IDE"/>
     <meta name="twitter:description" content="How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-0f3dcdcb.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-439203ab.png"/>
     <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -140,10 +140,12 @@
     <h2>1. What it needs</h2>
     <p>A 64-bit Intel or Arm machine with a desktop, and:</p>
     <ul>
-        <li><strong>A .NET SDK for the projects you open, .NET 8 or later</strong>, from Microsoft's
-            Linux packages or install script, with <code>dotnet</code> on your PATH (or <code>DOTNET_ROOT</code> naming its
-            folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its
-            own language server, project host and debugger run on the .NET it carries.</li>
+        <li><strong>A .NET SDK for the projects you open, .NET 
+<data value="dotnet.least">8</data> or later</strong>, from your distribution's
+            packages, Microsoft's or its install script. Passenger finds it where they put it, or where your PATH or
+            <code>DOTNET_ROOT</code> names it, and with .NET in two places, a folder takes the one whose SDK builds it.
+            Passenger builds and runs your projects with it, and without one names the
+            one that is missing. Its own language server, project host and debugger run on the .NET it carries.</li>
         <li><strong>Git</strong>, the X11 and fontconfig libraries, and a font, which most desktops already have.
             Passenger carries its own faces, Inter for the window and JetBrains Mono for code, and draws the characters
             they lack (other scripts, many symbols, emoji) in the fonts fontconfig lists. On a Wayland desktop, Passenger runs through XWayland.</li>

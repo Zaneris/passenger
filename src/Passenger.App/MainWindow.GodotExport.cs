@@ -211,7 +211,7 @@ public partial class MainWindow
             if (!await ConfirmAsync(GodotWording.InstallTemplatesAsked,
                 GodotWording.InstallTemplatesQuestion(Plural.Listed(Words.Names(names)), Sizes.Words(chosen.Sum(c => c.Size)), Path.GetFileName(archive), PathNames.Shown(templates, null),
                     version, needed is null ? "false" : "true"),
-                GodotWording.Install, null))
+                GodotWording.Install, null, lasting: false))
             {
                 return Failed(GodotWording.TemplatesLeftAsWere);
             }

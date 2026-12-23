@@ -41,15 +41,15 @@
         "type": "Project",
         "dependencies": {
           "NuGet.Configuration": "[8.0.1, )",
-          "Passenger.Core": "[0.5.7, )",
-          "Passenger.Text": "[0.5.7, )",
-          "Passenger.Workspace": "[0.5.7, )"
+          "Passenger.Core": "[0.5.9, )",
+          "Passenger.Text": "[0.5.9, )",
+          "Passenger.Workspace": "[0.5.9, )"
         }
       },
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.7, )"
+          "Passenger.Core": "[0.5.9, )"
         }
       },
       "passenger.workspace": {
@@ -57,8 +57,8 @@
         "dependencies": {
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
-          "Passenger.Core": "[0.5.7, )",
-          "Passenger.Text": "[0.5.7, )"
+          "Passenger.Core": "[0.5.9, )",
+          "Passenger.Text": "[0.5.9, )"
         }
       },
       "Cucumber.CucumberExpressions": {

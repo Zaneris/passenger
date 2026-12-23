@@ -27,38 +27,161 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     public UnitTestsTests(RestoredFolders restored)
         : base(restored) => this.restored = restored;
 
-    /// <summary>The gate's Unit Tests window as one flow: Run All marking each test with a failure linked to its line,
-    /// a test run at the caret alone, a build's failure brought forward, runs until a failure, under each framework, of
-    /// a solution folder chosen and stopped while building or finding, tests shown from code before any build and as
-    /// they are typed, renamed and run, kept on their lines below line breaks only Roslyn counts, and the tree's
-    /// grouping, filters and find, kept with the folder.</summary>
+    /// <summary>Runs a step on a fresh <see cref="UnitTestsTests"/> instance sharing restored folders, closing windows after.</summary>
+    private void StepApart(string name, Action<UnitTestsTests> step) =>
+        Flow.StepApart<UnitTestsTests>(name, () => new UnitTestsTests(restored), t =>
+        {
+            step(t);
+            OpenWindows.CloseAll();
+        });
+
+    /// <summary>Deletes each temporary test folder created for a split flow.</summary>
+    private static void DeleteFolders(params string[] made)
+    {
+        foreach (string folder in made)
+        {
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>The gate's Unit Tests window: Run All marking each test with a failure linked to its line, a test run at
+    /// the caret alone, a build's failure brought forward, tests shown from code before any build and as they are typed,
+    /// renamed and run, kept on their lines below line breaks only Roslyn counts, and the tree's grouping, filters and
+    /// find, kept with the folder.</summary>
     [Gate]
     [AvaloniaFact]
     public void The_gates_unit_tests_window_holds_as_one_flow()
     {
-        Flow.StepApart("Run all marks each test a failure links to its line run at the caret runs that test alone and a failed build brings the build window forward", () => new UnitTestsTests(restored), t => t.Run_all_marks_each_test_a_failure_links_to_its_line_run_at_the_caret_runs_that_test_alone_and_a_failed_build_brings_the_build_window_forward());
-        Flow.StepApart("below a comment holding line breaks only roslyn counts each tests icon and menu stay on its line", () => new UnitTestsTests(restored), t => t.Below_a_comment_holding_line_breaks_only_roslyn_counts_each_tests_icon_and_menu_stay_on_its_line());
-        Flow.StepApart("Run until failure repeats a test until it fails and shows that run", () => new UnitTestsTests(restored), t => t.Run_until_failure_repeats_a_test_until_it_fails_and_shows_that_run());
-        Flow.StepApart("a project built for two frameworks runs under each and shows each ones results under it", () => new UnitTestsTests(restored), t => t.A_project_built_for_two_frameworks_runs_under_each_and_shows_each_ones_results_under_it());
-        Flow.StepApart("Stop in the unit tests window ends a run while it builds and while it finds the tests", () => new UnitTestsTests(restored), t => t.Stop_in_the_unit_tests_window_ends_a_run_while_it_builds_and_while_it_finds_the_tests());
-        Flow.StepApart("typing in one file among many open reads and marks that files tests and no others", () => new UnitTestsTests(restored), t => t.Typing_in_one_file_among_many_open_reads_and_marks_that_files_tests_and_no_others());
-        Flow.StepApart("Run unit tests on a solution folder chosen in the explorer runs the tests of its projects alone", () => new UnitTestsTests(restored), t => t.Run_unit_tests_on_a_solution_folder_chosen_in_the_explorer_runs_the_tests_of_its_projects_alone());
-        Flow.StepApart("a solution never built shows its xunit nunit and mstest tests from their code as it opens", () => new UnitTestsTests(restored), t => t.A_solution_never_built_shows_its_xunit_nunit_and_mstest_tests_from_their_code_as_it_opens());
-        Flow.StepApart("Run all lands on the tests shown from code with a theorys rows under it and a test it never ran stays", () => new UnitTestsTests(restored), t => t.Run_all_lands_on_the_tests_shown_from_code_with_a_theorys_rows_under_it_and_a_test_it_never_ran_stays());
-        Flow.StepApart("typing a test adds it to the tree renaming or removing one follows and a test that ran keeps its result", () => new UnitTestsTests(restored), t => t.Typing_a_test_adds_it_to_the_tree_renaming_or_removing_one_follows_and_a_test_that_ran_keeps_its_result());
-        Flow.StepApart("Group by categories shows each test under its xunit traits nunit categories and mstest test categories", () => new UnitTestsTests(restored), t => t.Group_by_categories_shows_each_test_under_its_xunit_traits_nunit_categories_and_mstest_test_categories());
-        Flow.StepApart("after a run the failed filter shows the failures alone as many as it counts and a modifier adds the ignored", () => new UnitTestsTests(restored), t => t.After_a_run_the_failed_filter_shows_the_failures_alone_as_many_as_it_counts_and_a_modifier_adds_the_ignored());
-        Flow.StepApart("Find in the unit tests window narrows the tree to the tests named and the rows above them", () => new UnitTestsTests(restored), t => t.Find_in_the_unit_tests_window_narrows_the_tree_to_the_tests_named_and_the_rows_above_them());
-        Flow.StepApart("the grouping and outcomes chosen come back when the folder opens again and another folder has its own", () => new UnitTestsTests(restored), t => t.The_grouping_and_outcomes_chosen_come_back_when_the_folder_opens_again_and_another_folder_has_its_own());
+        restored.Expect(1);
+        MainWindow window = Open();
+        try
+        {
+            Flow.Step("Run all marks each test a failure links to its line run at the caret runs that test alone and a failed build brings the build window forward", () => Run_all_marks_each_test_a_failure_links_to_its_line_run_at_the_caret_runs_that_test_alone_and_a_failed_build_brings_the_build_window_forward(window));
+            Flow.Step("after a run the failed filter shows the failures alone as many as it counts and a modifier adds the ignored", () => After_a_run_the_failed_filter_shows_the_failures_alone_as_many_as_it_counts_and_a_modifier_adds_the_ignored(window));
+            Flow.Step("typing a test adds it to the tree renaming or removing one follows and a test that ran keeps its result", () => Typing_a_test_adds_it_to_the_tree_renaming_or_removing_one_follows_and_a_test_that_ran_keeps_its_result(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+        RunCodeDiscoveryFlow();
+        StepApart("typing in one file among many open reads and marks that files tests and no others", t => t.Typing_in_one_file_among_many_open_reads_and_marks_that_files_tests_and_no_others());
+        StepApart("the grouping and outcomes chosen come back when the folder opens again and another folder has its own", t => t.The_grouping_and_outcomes_chosen_come_back_when_the_folder_opens_again_and_another_folder_has_its_own());
+    }
+
+    /// <summary>The gate's Unit Tests window running a flaky test until failure and running a multi-targeted project under
+    /// each of its frameworks.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_unit_tests_window_runs_until_failure_and_under_each_framework()
+    {
+        restored.Expect(1);
+        string frameworks = PathNames.Canonical(TestFolders.Create("tests-"));
+        WriteFrameworksGate(frameworks);
+        RestoreParallel(Path.Combine(frameworks, "Frameworks.Tests"));
+        try
+        {
+            StepApart("Run until failure repeats a test until it fails and shows that run", t => t.Run_until_failure_repeats_a_test_until_it_fails_and_shows_that_run());
+            StepApart("a project built for two frameworks runs under each and shows each ones results under it", t => t.A_project_built_for_two_frameworks_runs_under_each_and_shows_each_ones_results_under_it(frameworks));
+        }
+        finally
+        {
+            DeleteFolders(frameworks);
+        }
+    }
+
+    /// <summary>The gate's Unit Tests window stopping a run while building or discovering, running a solution folder's
+    /// projects alone, and landing Run All results on tests shown from code with theory rows.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_unit_tests_window_stops_runs_and_runs_a_solution_folder()
+    {
+        restored.Expect(2);
+        string folderSuite = PathNames.Canonical(TestFolders.Create("tests-"));
+        WriteSolutionFolderSuite(folderSuite);
+        RestoreParallel(Path.Combine(folderSuite, "Suite.slnx"));
+        try
+        {
+            StepApart("Stop in the unit tests window ends a run while it builds and while it finds the tests", t => t.Stop_in_the_unit_tests_window_ends_a_run_while_it_builds_and_while_it_finds_the_tests());
+            StepApart("Run unit tests on a solution folder chosen in the explorer runs the tests of its projects alone", t => t.Run_unit_tests_on_a_solution_folder_chosen_in_the_explorer_runs_the_tests_of_its_projects_alone(folderSuite));
+            StepApart("Run all lands on the tests shown from code with a theorys rows under it and a test it never ran stays", t => t.Run_all_lands_on_the_tests_shown_from_code_with_a_theorys_rows_under_it_and_a_test_it_never_ran_stays());
+        }
+        finally
+        {
+            DeleteFolders(folderSuite);
+        }
+    }
+
+    /// <summary>Shares one window across the four non-VSTest code-discovery, grouping and search steps.</summary>
+    private void RunCodeDiscoveryFlow()
+    {
+        string breaks = WriteSums(PathNames.Canonical(TestFolders.Create("tests-")));
+        string breaksSource = Path.Combine(breaks, "SumTests.cs");
+        File.WriteAllText(breaksSource, File.ReadAllText(breaksSource).Replace("public class SumTests",
+            "/* Pasted:\u2028a line separator,\u2029a paragraph separator,\u0085a next line,\ra carriage return. */\npublic class SumTests", StringComparison.Ordinal));
+        string multi = PathNames.Canonical(TestFolders.Create("tests-"));
+        string plain = PathNames.Canonical(TestFolders.Create("tests-"));
+        string categories = PathNames.Canonical(TestFolders.Create("tests-"));
+        string find = WriteSums(PathNames.Canonical(TestFolders.Create("tests-")));
+        MainWindow window = Ui.OpenFolder(breaks, languageServer: false);
+        try
+        {
+            Flow.Step("below a comment holding line breaks only roslyn counts each tests icon and menu stay on its line",
+                () => Below_a_comment_holding_line_breaks_only_roslyn_counts_each_tests_icon_and_menu_stay_on_its_line(window, breaksSource));
+            Flow.Step("a solution never built shows its xunit nunit and mstest tests from their code as it opens",
+                () => A_solution_never_built_shows_its_xunit_nunit_and_mstest_tests_from_their_code_as_it_opens(window, multi, plain));
+            Flow.Step("Group by categories shows each test under its xunit traits nunit categories and mstest test categories",
+                () => Group_by_categories_shows_each_test_under_its_xunit_traits_nunit_categories_and_mstest_test_categories(window, categories));
+            Flow.Step("Find in the unit tests window narrows the tree to the tests named and the rows above them",
+                () => Find_in_the_unit_tests_window_narrows_the_tree_to_the_tests_named_and_the_rows_above_them(window, find));
+        }
+        finally
+        {
+            window.Close();
+            OpenWindows.CloseAll();
+            TestFolders.Delete(breaks);
+            TestFolders.Delete(multi);
+            TestFolders.Delete(plain);
+            TestFolders.Delete(categories);
+            TestFolders.Delete(find);
+        }
+    }
+
+    private static void SwitchFolder(MainWindow window, string folder) =>
+        Ui.SwitchFolder(window, folder);
+
+    private static void RestoreParallel(params string[] targets)
+    {
+        if (targets.Length == 0)
+        {
+            return;
+        }
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            using SemaphoreSlim slots = new(4, 4);
+            await Task.WhenAll(targets.Select(async target =>
+            {
+                await slots.WaitAsync(cancel);
+                try
+                {
+                    await Restore.RunAsync(target);
+                }
+                finally
+                {
+                    slots.Release();
+                }
+            }));
+            return true;
+        }, cancel), "the test solutions to restore in parallel", Restore.Limit * Math.Max(1, (targets.Length + 3) / 4) + TestFolders.Spare);
     }
 
     /// <summary>Run All, stopped during its build and pressed again, marks each test, the Unit Tests window kept in front
     /// through its build, the status bar's tally a link back to it; a failed test's stack trace in its details links to the
     /// line that failed; Run Tests at the caret runs that test alone; and a build that fails brings the Build window forward
     /// with its error.</summary>
-    private void Run_all_marks_each_test_a_failure_links_to_its_line_run_at_the_caret_runs_that_test_alone_and_a_failed_build_brings_the_build_window_forward()
+    private void Run_all_marks_each_test_a_failure_links_to_its_line_run_at_the_caret_runs_that_test_alone_and_a_failed_build_brings_the_build_window_forward(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.Contains(new TestMark(4, TestMarkKind.NotRun), editor.TestMarks);
         Assert.Contains(new TestMark(7, TestMarkKind.NotRun), editor.TestMarks);
@@ -154,22 +277,21 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Same(five, Method(window, "Two_and_two_make_five")!.Results[0]);
         Assert.Equal(TestState.Failed, Method(window, "Two_and_two_make_five")!.State);
 
-        Write("Broken.cs", "namespace Sums.Tests;\n\npublic static class Broken\n{\n    public static int Count => \"none\";\n}\n");
+        string broken = Write("Broken.cs", "namespace Sums.Tests;\n\npublic static class Broken\n{\n    public static int Count => \"none\";\n}\n");
         Assert.True(window.Perform(AppActions.RunAllTests));
         Ui.WaitFor(() => !window.Tests.IsBusy, "the run to end at its build", TimeSpan.FromSeconds(120));
         Assert.StartsWith("Build failed", window.Status, StringComparison.Ordinal);
         Assert.True(window.DockHost.IsShown(ToolWindowIds.Build), "The tests' build failed, but the Build window did not come forward with its error as Rider's does");
         Assert.True(window.StatusPlace?.Name.English == "see it in Problems, Build", $"\"{window.Status}\" in the status bar goes to '{window.StatusPlace?.Name.English}', not to the build's errors in Problems");
         Assert.Contains("Broken.cs(5,32): error CS0029", window.BottomPanel.Build.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
+        File.Delete(broken);
     }
 
-    private void Below_a_comment_holding_line_breaks_only_roslyn_counts_each_tests_icon_and_menu_stay_on_its_line()
+    private static void Below_a_comment_holding_line_breaks_only_roslyn_counts_each_tests_icon_and_menu_stay_on_its_line(MainWindow window, string source)
     {
         // Roslyn counts four more lines in the comment than the editor does.
-        File.WriteAllText(Source, File.ReadAllText(Source).Replace("public class SumTests",
-            "/* Pasted:\u2028a line separator,\u2029a paragraph separator,\u0085a next line,\ra carriage return. */\npublic class SumTests", StringComparison.Ordinal));
-        MainWindow window = Open();
+        window.OpenFile(source);
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.Contains(new TestMark(5, TestMarkKind.NotRun), editor.TestMarks);
         Assert.Contains(new TestMark(8, TestMarkKind.NotRun), editor.TestMarks);
@@ -180,7 +302,6 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Avalonia.Controls.ContextMenu menu = window.OpenContextMenu ?? throw new InvalidOperationException("No context menu opened");
         Assert.Contains(TestingWords.RunNamed("Two_and_two_make_five").Shown, menu.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header as string));
         menu.Close();
-        window.Close();
     }
 
     private void Run_until_failure_repeats_a_test_until_it_fails_and_shows_that_run()
@@ -223,15 +344,17 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    private void A_project_built_for_two_frameworks_runs_under_each_and_shows_each_ones_results_under_it()
+    private static void WriteFrameworksGate(string solution)
     {
         // The frameworks come from a property, as MSBuild evaluates them, not as the project file writes them.
-        string solution = NewFolder();
         Write(solution, "Frameworks.Tests/Frameworks.Tests.csproj", TestProject($"{TestProjects.Framework};net11.0"));
         Write(solution, "Frameworks.Tests/RuntimeTests.cs",
             "using Xunit;\n\nnamespace Frameworks.Tests;\n\npublic class RuntimeTests\n{\n    [Fact]\n    public void Runs_on_eleven() => Assert.Equal(11, Environment.Version.Major);\n\n" +
             "    [Fact]\n    public void Runs_anywhere() { }\n}\n");
-        Restore.Run(Path.Combine(solution, "Frameworks.Tests"));
+    }
+
+    private void A_project_built_for_two_frameworks_runs_under_each_and_shows_each_ones_results_under_it(string solution)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
 
         Assert.True(window.Perform(AppActions.RunAllTests));
@@ -253,105 +376,191 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     }
 
     /// <summary>What runs where: each framework of a multi-targeted project, a project's own test attribute, a base
-    /// class's test as each derived one, a platform's build of a solution, one solution's test of two built alone, a
-    /// file's own project, a framework's symbols; NUnit's and MSTest's named rows and fixture instances each a row that
-    /// runs and counts; a data row run alone; test actions offered only where tests are; each group's count of its tests.</summary>
+    /// class's test as each derived one, STA and derived-attribute run icons, and NUnit's and MSTest's named rows.</summary>
     [AvaloniaFact]
     public void A_test_run_from_its_icon_or_the_caret_runs_as_its_framework_and_project_take_it_and_each_case_is_a_row_that_counts()
     {
-        Flow.StepApart<UnitTestsTests>("the first run of a multi targeted project's test from its run icon runs it under each framework", () => new UnitTestsTests(restored), t =>
+        restored.Expect(2);
+        string frameworks = PathNames.Canonical(TestFolders.Create("tests-"));
+        string frameworksFile = WriteFrameworksIcon(frameworks);
+        string ownAndSta = PathNames.Canonical(TestFolders.Create("tests-"));
+        (string ownFile, string staFile) = WriteOwnAndSta(ownAndSta);
+        string named = PathNames.Canonical(TestFolders.Create("tests-"));
+        WriteNamedCases(named);
+        RestoreParallel(
+            Path.Combine(frameworks, "Frameworks.Tests"),
+            Path.Combine(ownAndSta, "Tests.slnx"),
+            Path.Combine(named, "Named.slnx"));
+        try
         {
-            t.The_first_run_of_a_multi_targeted_projects_test_from_its_run_icon_runs_it_under_each_framework();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a class run at the caret runs its test marked by an attribute of the project's own", () => new UnitTestsTests(restored), t =>
+            StepApart("the first run of a multi targeted project's test from its run icon runs it under each framework",
+                t => t.The_first_run_of_a_multi_targeted_projects_test_from_its_run_icon_runs_it_under_each_framework(frameworks, frameworksFile));
+            StepApart("a class run at the caret runs its test marked by an attribute of the project's own",
+                t => t.A_class_run_at_the_caret_runs_its_test_marked_by_an_attribute_of_the_projects_own());
+            StepApart("a base class's test run at the caret runs as each derived class and its icon takes their result",
+                t => t.A_base_classs_test_run_at_the_caret_runs_as_each_derived_class_and_its_icon_takes_their_result());
+            StepApart("tests of an attribute the project derives and of STA test method have run icons before and after a run",
+                t => t.Tests_of_an_attribute_the_project_derives_and_of_sta_test_method_have_run_icons_before_and_after_a_run(ownAndSta, ownFile, staFile));
+            StepApart("NUnit cases named by test name and MSTest rows named by display name are rows of their methods that run and count",
+                t => t.Nunit_cases_named_by_test_name_and_mstest_rows_named_by_display_name_are_rows_of_their_methods_that_run_and_count(named));
+        }
+        finally
         {
-            t.A_class_run_at_the_caret_runs_its_test_marked_by_an_attribute_of_the_projects_own();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a base class's test run at the caret runs as each derived class and its icon takes their result", () => new UnitTestsTests(restored), t =>
+            DeleteFolders(frameworks, ownAndSta, named);
+        }
+    }
+
+    /// <summary>A test written in a Razor component's <c>@code</c>, as bUnit's are (#3422): before any build it is listed under
+    /// its component's class from the C# Razor's generator makes of it, at its name's line in the component, which marks it
+    /// there; run from its mark, it fails naming the component's line.</summary>
+    [AvaloniaFact]
+    public void A_test_in_a_razor_components_code_is_listed_before_a_build_marked_in_the_component_and_its_failure_placed_there()
+    {
+        string folder = NewFolder();
+        Write(folder, "Components.Tests.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk.Razor\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n" +
+            $"  <ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n" +
+            $"    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n" +
+            "  </ItemGroup>\n</Project>\n");
+        Write(folder, "_Imports.razor", "@using Xunit\n");
+        string component = PathNames.Canonical(Write(folder, "CounterTests.razor", "<p>Counts.</p>\n\n@code {\n    [Fact]\n    public void Two_and_two_make_four() => Assert.Equal(4, 2 + 2);\n\n" +
+            "    [Fact]\n    public void Two_and_two_make_five()\n    {\n        Assert.Equal(5, 2 + 2);\n    }\n}\n"));
+        RestoreParallel(Path.Combine(folder, "Components.Tests.csproj"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        try
         {
-            t.A_base_classs_test_run_at_the_caret_runs_as_each_derived_class_and_its_icon_takes_their_result();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("tests of an attribute the project derives and of STA test method have run icons before and after a run", () => new UnitTestsTests(restored), t =>
+            Ui.WaitFor(() => Method(window, "Two_and_two_make_five") is { Written: { } at } && PathNames.Same(at.Path, component),
+                () => $"the component's tests listed where it writes them, where the tree shows [{string.Join(", ", Shown(window))}]", TimeSpan.FromMinutes(2));
+            TestNode five = Method(window, "Two_and_two_make_five")!;
+            Assert.True(five.Parent?.Name == "CounterTests" && five.FullName == "Components.Tests.CounterTests.Two_and_two_make_five" && five.Line == 8,
+                $"A component's test was listed as {five.FullName} under {five.Parent?.Name} at line {five.Line}, where the runner names it after the component's class and the component writes it on line 8");
+            string bin = Path.Combine(folder, "bin");
+            Assert.False(Directory.Exists(bin) && Directory.EnumerateFiles(bin, "*.dll", SearchOption.AllDirectories).Any(), "The component's tests were listed only once the project was built");
+            Assert.Equal(TestState.NotRun, Method(window, "Two_and_two_make_four")!.State);
+
+            TestMarkMenu(window, component, "    public void Two_and_two_make_five()");
+            Ui.Choose(window.TestMarkMenu, TestingWords.RunNamed("Two_and_two_make_five").Shown);
+            Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Two_and_two_make_five")?.State == TestState.Failed,
+                () => $"the run of the component's test from its mark, which is {Method(window, "Two_and_two_make_five")?.State}", TimeSpan.FromMinutes(2));
+            Assert.Equal(TestState.NotRun, Method(window, "Two_and_two_make_four")!.State);
+            Assert.Contains("CounterTests.razor:line 10", Method(window, "Two_and_two_make_five")!.Details, StringComparison.Ordinal);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.WaitFor(() => editor.TestMarks.Contains(new TestMark(7, TestMarkKind.Failed)) && editor.TestMarks.Contains(new TestMark(4, TestMarkKind.NotRun)),
+                () => $"the component's marks coloured by the run, where they are [{string.Join(", ", editor.TestMarks)}]");
+        }
+        finally
         {
-            t.Tests_of_an_attribute_the_project_derives_and_of_sta_test_method_have_run_icons_before_and_after_a_run();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("NUnit cases named by test name and MSTest rows named by display name are rows of their methods that run and count", () => new UnitTestsTests(restored), t =>
+            window.Close();
+        }
+    }
+
+    /// <summary>Parameterized NUnit fixtures, platform-mapped .slnx and .sln builds, a test run among two solutions, and
+    /// a single data row run with Rerun Failed.</summary>
+    [AvaloniaFact]
+    public void A_test_project_mapped_by_platform_or_among_solutions_builds_and_runs_its_cases()
+    {
+        restored.Expect(1);
+        string fixtures = PathNames.Canonical(TestFolders.Create("tests-"));
+        WriteNUnitFixtures(fixtures);
+        string mappedSlnx = PathNames.Canonical(TestFolders.Create("tests-"));
+        (string slnxFile, string slnxPlatform) = WriteMappedPlatform(mappedSlnx, "slnx");
+        string mappedSln = PathNames.Canonical(TestFolders.Create("tests-"));
+        (string slnFile, string slnPlatform) = WriteMappedPlatform(mappedSln, "sln");
+        string twoSolutions = PathNames.Canonical(TestFolders.Create("tests-"));
+        string[] twoTargets = WriteTwoSolutions(twoSolutions);
+        RestoreParallel(
+            Path.Combine(fixtures, "Fixtures.Tests"),
+            Path.Combine(mappedSlnx, "Mapped.slnx"),
+            Path.Combine(mappedSln, "Mapped.sln"),
+            twoTargets[0],
+            twoTargets[1]);
+        try
         {
-            t.Nunit_cases_named_by_test_name_and_mstest_rows_named_by_display_name_are_rows_of_their_methods_that_run_and_count();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("each instance of an NUnit fixture made with arguments is a row of its method that runs and counts", () => new UnitTestsTests(restored), t =>
+            StepApart("each instance of an NUnit fixture made with arguments is a row of its method that runs and counts",
+                t => t.Each_instance_of_an_nunit_fixture_made_with_arguments_is_a_row_of_its_method_that_runs_and_counts(fixtures));
+            StepApart("a test project its .slnx maps to a platform is found where the solution's build put it and runs from the caret",
+                t => t.A_test_project_its_solution_maps_to_a_platform_is_found_where_the_solutions_build_put_it_and_runs_from_the_caret(mappedSlnx, slnxFile, slnxPlatform));
+            StepApart("a test project its .sln maps to a platform is found where the solution's build put it and runs from the caret",
+                t => t.A_test_project_its_solution_maps_to_a_platform_is_found_where_the_solutions_build_put_it_and_runs_from_the_caret(mappedSln, slnFile, slnPlatform));
+            StepApart("a test run at the caret in a folder of two solutions builds its project and what it references alone",
+                t => t.A_test_run_at_the_caret_in_a_folder_of_two_solutions_builds_its_project_and_what_it_references_alone(twoSolutions));
+            StepApart("a passing data row run alone leaves its method failed by another row and rerun failed runs that row",
+                t => t.A_passing_data_row_run_alone_leaves_its_method_failed_by_another_row_and_rerun_failed_runs_that_row());
+        }
+        finally
         {
-            t.Each_instance_of_an_nunit_fixture_made_with_arguments_is_a_row_of_its_method_that_runs_and_counts();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a test project its .slnx maps to a platform is found where the solution's build put it and runs from the caret", () => new UnitTestsTests(restored), t =>
+            DeleteFolders(fixtures, mappedSlnx, mappedSln, twoSolutions);
+        }
+    }
+
+    /// <summary>A file's own project run from its icon, conditional framework symbols, test actions offered only where
+    /// tests live, convention-based frameworks, and unit test sessions kept with the folder.</summary>
+    [AvaloniaFact]
+    public void A_test_run_by_icon_symbols_or_solution_row_runs_its_own_projects_and_sessions()
+    {
+        restored.Expect(1);
+        string parsers = PathNames.Canonical(TestFolders.Create("tests-"));
+        string parserFile = WriteParsers(parsers);
+        string gated = PathNames.Canonical(TestFolders.Create("tests-"));
+        WriteGated(gated);
+        string actionsSolution = PathNames.Canonical(TestFolders.Create("tests-"));
+        WriteTestActionsSolution(actionsSolution);
+        string fixie = PathNames.Canonical(TestFolders.Create("tests-"));
+        (string fixieProject, string fixieTests) = WriteFixie(fixie);
+        RestoreParallel(
+            Path.Combine(parsers, "Parsers.slnx"),
+            Path.Combine(gated, "Gated.Tests"),
+            Path.Combine(actionsSolution, "Both.slnx"),
+            fixieProject);
+        try
         {
-            t.A_test_project_its_solution_maps_to_a_platform_is_found_where_the_solutions_build_put_it_and_runs_from_the_caret("slnx");
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a test project its .sln maps to a platform is found where the solution's build put it and runs from the caret", () => new UnitTestsTests(restored), t =>
+            StepApart("a test run from its run icon runs in its file's project alone where another declares the same name",
+                t => t.A_test_run_from_its_run_icon_runs_in_its_files_project_alone_where_another_declares_the_same_name(parsers, parserFile));
+            StepApart("a test under its framework's symbols is listed from its code and runs at the caret and one under a symbol it lacks is none",
+                t => t.A_test_under_its_frameworks_symbols_is_listed_from_its_code_and_runs_at_the_caret_and_one_under_a_symbol_it_lacks_is_none(gated));
+            StepApart("test actions are offered only where tests are and the solution row runs its tests",
+                t => t.Test_actions_are_offered_only_where_tests_are_and_the_solution_row_runs_its_tests(actionsSolution));
+            StepApart("a test project whose framework finds its tests by convention says why none is listed until built, then lists them as its runner finds them, for an agent too",
+                t => t.A_test_project_whose_framework_finds_its_tests_by_convention_says_why_none_is_listed_until_built_then_lists_them_as_its_runner_finds_them_for_an_agent_too(fixie, fixieTests));
+            StepApart("test sessions made appended to and run from the keys run their tests alone and come back with the folder",
+                t => t.Test_sessions_made_appended_to_and_run_from_the_keys_run_their_tests_alone_and_come_back_with_the_folder());
+        }
+        finally
         {
-            t.A_test_project_its_solution_maps_to_a_platform_is_found_where_the_solutions_build_put_it_and_runs_from_the_caret("sln");
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a test run at the caret in a folder of two solutions builds its project and what it references alone", () => new UnitTestsTests(restored), t =>
+            DeleteFolders(parsers, gated, actionsSolution, fixie);
+        }
+    }
+
+    /// <summary>A fake created from context actions running green, each group's count across filters and search, and a
+    /// failed test's folded frames shown beside their chip.</summary>
+    [AvaloniaFact]
+    public void A_fake_from_context_actions_runs_green_and_group_counts_and_folded_frames_show_whole()
+    {
+        restored.Expect(1);
+        string fakeShop = PathNames.Canonical(TestFolders.Create("tests-"));
+        string substituted = WriteFakeShop(fakeShop);
+        RestoreParallel(Path.Combine(fakeShop, "Shop.slnx"));
+        string countsSums = restored.Take("tests-", WriteSums);
+        try
         {
-            t.A_test_run_at_the_caret_in_a_folder_of_two_solutions_builds_its_project_and_what_it_references_alone();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a passing data row run alone leaves its method failed by another row and rerun failed runs that row", () => new UnitTestsTests(restored), t =>
+            StepApart("a fake made of a dependency from show fixes and refactorings stands in for it in a test that runs green",
+                t => t.A_fake_made_of_a_dependency_from_show_context_actions_stands_in_for_it_in_a_test_that_runs_green(fakeShop, substituted));
+            StepApart("each group says how many tests under it the filters and search let through a test under two categories once",
+                t => t.Each_group_says_how_many_tests_under_it_the_filters_and_search_let_through_a_test_under_two_categories_once(countsSums));
+            StepApart("a failed test's folded frames are said right beside their chip and whole in its details",
+                _ => A_failed_tests_folded_frames_are_said_right_beside_their_chip_and_whole_in_its_details(countsSums));
+        }
+        finally
         {
-            t.A_passing_data_row_run_alone_leaves_its_method_failed_by_another_row_and_rerun_failed_runs_that_row();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a test run from its run icon runs in its file's project alone where another declares the same name", () => new UnitTestsTests(restored), t =>
-        {
-            t.A_test_run_from_its_run_icon_runs_in_its_files_project_alone_where_another_declares_the_same_name();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a test under its framework's symbols is listed from its code and runs at the caret and one under a symbol it lacks is none", () => new UnitTestsTests(restored), t =>
-        {
-            t.A_test_under_its_frameworks_symbols_is_listed_from_its_code_and_runs_at_the_caret_and_one_under_a_symbol_it_lacks_is_none();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("test actions are offered only where tests are and the solution row runs its tests", () => new UnitTestsTests(restored), t =>
-        {
-            t.Test_actions_are_offered_only_where_tests_are_and_the_solution_row_runs_its_tests();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a fake made of a dependency from show fixes and refactorings stands in for it in a test that runs green", () => new UnitTestsTests(restored), t =>
-        {
-            t.A_fake_made_of_a_dependency_from_show_context_actions_stands_in_for_it_in_a_test_that_runs_green();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("test sessions made appended to and run from the keys run their tests alone and come back with the folder", () => new UnitTestsTests(restored), t =>
-        {
-            t.Test_sessions_made_appended_to_and_run_from_the_keys_run_their_tests_alone_and_come_back_with_the_folder();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("each group says how many tests under it the filters and search let through a test under two categories once", () => new UnitTestsTests(restored), t =>
-        {
-            t.Each_group_says_how_many_tests_under_it_the_filters_and_search_let_through_a_test_under_two_categories_once();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a failed test's folded frames are said right beside their chip and whole in its details", () => new UnitTestsTests(restored), t =>
-        {
-            t.A_failed_tests_folded_frames_are_said_right_beside_their_chip_and_whole_in_its_details();
-            OpenWindows.CloseAll();
-        });
+            DeleteFolders(fakeShop, countsSums);
+        }
     }
 
     /// <summary>A failed test's details wrap its frame short of the chip its runners' folded frames stand behind, so what
     /// they are ("3 frames of .NET and Xunit") is said a space on from the chip and whole inside the details, where at a
     /// laptop's width it ran past their edge (#2642).</summary>
-    private void A_failed_tests_folded_frames_are_said_right_beside_their_chip_and_whole_in_its_details()
+    private static void A_failed_tests_folded_frames_are_said_right_beside_their_chip_and_whole_in_its_details(string sumsFolder)
     {
-        MainWindow window = Open();
+        MainWindow window = Open(sumsFolder);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "public void Two_and_two_make_fi");
         Ui.Run(window, AppActions.RunTests);
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Two_and_two_make_five")?.State == TestState.Failed, () => $"the failing test's run: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(180));
@@ -405,13 +614,13 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal("DoublerTests", window.Tests.Tree.Shown?.Name);
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    DoublerTests", "      Twice_two"], Shown(window));
         // Renamed from its tab's menu in the naming popup, the session's tab takes the name.
-        Passenger.App.ToolWindows.ToolTabs.Strip<object> sessionTabs = window.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
+        Passenger.App.ToolWindows.ToolTabs.Strip<object> sessionTabs = window.BottomPanel.Tests.Sessions.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
         Ui.ChooseFromMenu(sessionTabs.Toggles[2], Titled(window, AppActions.RenameTestSession));
         Assert.IsType<Passenger.App.Vcs.NamePopup>(window.Popup).Text = string.Empty;
         window.KeyTextInput("Doubling");
         Ui.Press(window, "ENTER");
         Assert.True(window.Tests.Tree.Sessions.Select(s => s.Name).SequenceEqual(["Two_and_two_make_four", "Doubling"])
-            && window.BottomPanel.Tests.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Doubling" && t.IsEffectivelyVisible),
+            && window.BottomPanel.Tests.Sessions.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Doubling" && t.IsEffectivelyVisible),
             $"Rename Unit Test Session left the sessions [{string.Join(", ", window.Tests.Tree.Sessions.Select(s => s.Name))}], where the shown one is Doubling on its tab too");
 
         editor.Focus();
@@ -441,7 +650,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal(["Two_and_two_make_four", "Doubling"], again.Tests.Tree.Sessions.Select(s => s.Name));
         Assert.Equal("Doubling", again.Tests.Tree.Shown?.Name);
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    SumTests", "      Doubles"], Shown(again).Take(4));
-        Passenger.App.ToolWindows.ToolTabs.Strip<object> tabs = again.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
+        Passenger.App.ToolWindows.ToolTabs.Strip<object> tabs = again.BottomPanel.Tests.Sessions.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
         Assert.Equal(3, tabs.Toggles.Count);
         Ui.Click(tabs.Toggles[1]);
         Assert.Equal("Two_and_two_make_four", again.Tests.Tree.Shown?.Name);
@@ -488,9 +697,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     /// menu writes a call's missing clock as a double of the mocking library the project references, one step of Undo; and
     /// tests standing them in run green (#2087). Create Fake while the server loads says it waits for the server, never that there is nothing to
     /// fake. A signpost counts the usages of its own project's type where another project's has the same name.</summary>
-    private void A_fake_made_of_a_dependency_from_show_context_actions_stands_in_for_it_in_a_test_that_runs_green()
+    private static string WriteFakeShop(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Shop/Shop.csproj", TestProjects.Library("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>"));
         Write(solution, "Shop/Greeter.cs", McpTests.ClockedGreeter);
         Write(solution, "Shop.Tests/Shop.Tests.csproj", TestProject(TestProjects.Framework).With(
@@ -503,7 +711,11 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Write(solution, "NSubstitute/Substitute.cs", McpTests.SubstituteStandIn);
         Write(solution, "Shop.slnx", "<Solution>\n  <Project Path=\"Shop/Shop.csproj\" />\n  <Project Path=\"Shop.Tests/Shop.Tests.csproj\" />\n" +
             "  <Project Path=\"NSubstitute/NSubstitute.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Shop.slnx"));
+        return substituted;
+    }
+
+    private void A_fake_made_of_a_dependency_from_show_context_actions_stands_in_for_it_in_a_test_that_runs_green(string solution, string substituted)
+    {
         MainWindow window = new() { Width = 1200, Height = 800 };
         window.Show();
         TaskCompletionSource loading = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -582,64 +794,83 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
 
     /// <summary>Stop ends a run whose test never ends with its test host, and the next run runs; a test host's crash
     /// is said with the test running then, is no pass in Local History and ends Run Until Failure; an assembly VSTest
-    /// cannot look through hides no other project's tests; a test renamed as it runs is counted and a deleted file's
-    /// tests leave the window; a project's run settings give their variables to its tests; a run's results come back
-    /// when the folder opens again, which parses only the test files changed since.</summary>
+    /// cannot look through hides no other project's tests.</summary>
     [AvaloniaFact]
     public void A_run_that_crashes_hangs_or_is_stopped_says_so_and_ends_whole_and_a_runs_settings_and_results_are_kept()
     {
-        Flow.StepApart<UnitTestsTests>("stop ends a run whose test never ends and its test host and the next run runs", () => new UnitTestsTests(restored), t =>
+        restored.Expect(2);
+        string unsearchable = PathNames.Canonical(TestFolders.Create("tests-"));
+        (string helpersFile, string realFile) = WriteUnsearchable(unsearchable);
+        RestoreParallel(Path.Combine(unsearchable, "Shared.slnx"));
+        try
         {
-            t.Stop_ends_a_run_whose_test_never_ends_and_its_test_host_and_the_next_run_runs();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a run whose test host crashes says the crash and the test running then", () => new UnitTestsTests(restored), t =>
+            Write("ExitingTests.cs",
+                "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class ExitingTests\n{\n    [Fact]\n    public void Exits() => Environment.Exit(3);\n}\n");
+            MainWindow crashing = Open();
+            try
+            {
+                ListBox tree = Tree(crashing);
+                Flow.Step("a run whose test host crashes says the crash and the test running then", () => A_run_whose_test_host_crashes_says_the_crash_and_the_test_running_then(crashing));
+                Flow.Step("a run whose test host crashes is no pass in local history and ends run until failure", () => A_run_whose_test_host_crashes_is_no_pass_in_local_history_and_ends_run_until_failure(crashing, tree));
+            }
+            finally
+            {
+                crashing.Close();
+                OpenWindows.CloseAll();
+            }
+            StepApart("stop ends a run whose test never ends and its test host and the next run runs",
+                t => t.Stop_ends_a_run_whose_test_never_ends_and_its_test_host_and_the_next_run_runs());
+            StepApart("an assembly VSTest cannot look through hides no other project's tests and a run of its own says why",
+                t => t.An_assembly_vstest_cannot_look_through_hides_no_other_projects_tests_and_a_run_of_its_own_says_why(unsearchable, helpersFile, realFile));
+        }
+        finally
         {
-            t.A_run_whose_test_host_crashes_says_the_crash_and_the_test_running_then();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a run whose test host crashes is no pass in local history and ends run until failure", () => new UnitTestsTests(restored), t =>
+            DeleteFolders(unsearchable);
+        }
+    }
+
+    /// <summary>A test renamed as it runs is counted and a deleted file's tests leave the window; a project's run settings
+    /// give their variables to its tests; a run's results come back when the folder opens again, which parses only the
+    /// test files changed since.</summary>
+    [AvaloniaFact]
+    public void A_renamed_or_deleted_test_a_projects_run_settings_and_a_runs_kept_results_hold_across_openings()
+    {
+        restored.Expect(2);
+        string settled = PathNames.Canonical(TestFolders.Create("tests-"));
+        WriteSettled(settled);
+        RestoreParallel(Path.Combine(settled, "Settled.Tests"));
+        try
         {
-            t.A_run_whose_test_host_crashes_is_no_pass_in_local_history_and_ends_run_until_failure();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("an assembly VSTest cannot look through hides no other project's tests and a run of its own says why", () => new UnitTestsTests(restored), t =>
+            StepApart("a test renamed as it runs is counted in the tally and a deleted file's tests leave the window",
+                t => t.A_test_renamed_as_it_runs_is_counted_in_the_tally_and_a_deleted_files_tests_leave_the_window());
+            StepApart("a project's run settings file gives its variables to its tests beside its launch profiles",
+                t => t.A_projects_run_settings_file_gives_its_variables_to_its_tests_beside_its_launch_profiles(settled));
+            StepApart("a run's results come back as an earlier run's when the folder opens again until the tests run again",
+                t => t.A_runs_results_come_back_as_an_earlier_runs_when_the_folder_opens_again_until_the_tests_run_again());
+            Flow.StepApart<TestsCacheTests>("a second opening parses only the test files changed since and finds every test the first did", t =>
+            {
+                t.A_second_opening_parses_only_the_test_files_changed_since_and_finds_every_test_the_first_did();
+                OpenWindows.CloseAll();
+            });
+        }
+        finally
         {
-            t.An_assembly_vstest_cannot_look_through_hides_no_other_projects_tests_and_a_run_of_its_own_says_why();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a test renamed as it runs is counted in the tally and a deleted file's tests leave the window", () => new UnitTestsTests(restored), t =>
-        {
-            t.A_test_renamed_as_it_runs_is_counted_in_the_tally_and_a_deleted_files_tests_leave_the_window();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a project's run settings file gives its variables to its tests beside its launch profiles", () => new UnitTestsTests(restored), t =>
-        {
-            t.A_projects_run_settings_file_gives_its_variables_to_its_tests_beside_its_launch_profiles();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsTests>("a run's results come back as an earlier run's when the folder opens again until the tests run again", () => new UnitTestsTests(restored), t =>
-        {
-            t.A_runs_results_come_back_as_an_earlier_runs_when_the_folder_opens_again_until_the_tests_run_again();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<TestsCacheTests>("a second opening parses only the test files changed since and finds every test the first did", t =>
-        {
-            t.A_second_opening_parses_only_the_test_files_changed_since_and_finds_every_test_the_first_did();
-            OpenWindows.CloseAll();
-        });
+            DeleteFolders(settled);
+        }
+    }
+
+    private static string WriteFrameworksIcon(string solution)
+    {
+        Write(solution, "Frameworks.Tests/Frameworks.Tests.csproj", TestProject($"{TestProjects.Framework};net11.0"));
+        return Write(solution, "Frameworks.Tests/RuntimeTests.cs",
+            "using Xunit;\n\nnamespace Frameworks.Tests;\n\npublic class RuntimeTests\n{\n    [Fact]\n    public void Runs_anywhere() { }\n\n    [Fact]\n    public void Runs_too() { }\n}\n");
     }
 
     /// <summary>The first run of a multi-targeted project's test, from its run icon before any build, runs it under each
     /// framework, where the tree's row the menu chose, from the code, is gone once the build's tests come; and the method's
     /// row chosen in the window before a build runs it under each too.</summary>
-    private void The_first_run_of_a_multi_targeted_projects_test_from_its_run_icon_runs_it_under_each_framework()
+    private void The_first_run_of_a_multi_targeted_projects_test_from_its_run_icon_runs_it_under_each_framework(string solution, string file)
     {
-        string solution = NewFolder();
-        Write(solution, "Frameworks.Tests/Frameworks.Tests.csproj", TestProject($"{TestProjects.Framework};net11.0"));
-        string file = Write(solution, "Frameworks.Tests/RuntimeTests.cs",
-            "using Xunit;\n\nnamespace Frameworks.Tests;\n\npublic class RuntimeTests\n{\n    [Fact]\n    public void Runs_anywhere() { }\n\n    [Fact]\n    public void Runs_too() { }\n}\n");
-        Restore.Run(Path.Combine(solution, "Frameworks.Tests"));
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Ui.WaitFor(() => Method(window, "Runs_too") is not null, "the tests from their code");
         TestNode chosenBefore = Method(window, "Runs_too")!;
@@ -785,11 +1016,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    /// <summary>A test marked by a subclass of xUnit's Fact the project declares in another file, and an MSTest test marked
-    /// [STATestMethod], each have a run icon from their code before any build, and after a run the icon takes its result.</summary>
-    private void Tests_of_an_attribute_the_project_derives_and_of_sta_test_method_have_run_icons_before_and_after_a_run()
+    private static (string Own, string Sta) WriteOwnAndSta(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Own.Tests/Own.Tests.csproj", TestProject(TestProjects.Framework));
         Write(solution, "Own.Tests/MyFactAttribute.cs", "using Xunit;\n\nnamespace Own.Tests;\n\npublic sealed class MyFactAttribute : FactAttribute\n{\n}\n");
         string own = Write(solution, "Own.Tests/OwnTests.cs",
@@ -801,7 +1029,13 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         string sta = Write(solution, "Sta.Tests/StaTests.cs",
             "using Microsoft.VisualStudio.TestTools.UnitTesting;\n\nnamespace Sta.Tests;\n\n[TestClass]\npublic class StaTests\n{\n    [STATestMethod]\n    public void On_its_own_thread() { }\n}\n");
         Write(solution, "Tests.slnx", "<Solution>\n  <Project Path=\"Own.Tests/Own.Tests.csproj\" />\n  <Project Path=\"Sta.Tests/Sta.Tests.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Tests.slnx"));
+        return (own, sta);
+    }
+
+    /// <summary>A test marked by a subclass of xUnit's Fact the project declares in another file, and an MSTest test marked
+    /// [STATestMethod], each have a run icon from their code before any build, and after a run the icon takes its result.</summary>
+    private void Tests_of_an_attribute_the_project_derives_and_of_sta_test_method_have_run_icons_before_and_after_a_run(string solution, string own, string sta)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Assert.Equal(TestMarkKind.NotRun, MarkAt(own, "    public void Via_its_own_attribute() { }"));
         Assert.Equal(TestMarkKind.NotRun, MarkAt(sta, "    public void On_its_own_thread() { }"));
@@ -827,11 +1061,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         }
     }
 
-    /// <summary>NUnit's cases named by TestName and MSTest's data rows named by DisplayName are rows of their methods, by
-    /// the names given: each runs, a failing one's failure is told, and the tally and the outcome filters count each.</summary>
-    private void Nunit_cases_named_by_test_name_and_mstest_rows_named_by_display_name_are_rows_of_their_methods_that_run_and_count()
+    private static void WriteNamedCases(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Named.NUnit/Named.NUnit.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n" +
             $"    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n    <PackageReference Include=\"NUnit\" Version=\"{TestPackages.NUnit}\" />\n" +
@@ -848,7 +1079,12 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             "    [DataRow(1, 1, 2, DisplayName = \"small\")]\n    [DataRow(2, 2, 5, DisplayName = \"wrong\")]\n    [DataRow(3, 3, 6)]\n" +
             "    public void Sums(int a, int b, int sum) => Assert.AreEqual(sum, a + b);\n}\n");
         Write(solution, "Named.slnx", "<Solution>\n  <Project Path=\"Named.NUnit/Named.NUnit.csproj\" />\n  <Project Path=\"Named.MSTest/Named.MSTest.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Named.slnx"));
+    }
+
+    /// <summary>NUnit's cases named by TestName and MSTest's data rows named by DisplayName are rows of their methods, by
+    /// the names given: each runs, a failing one's failure is told, and the tally and the outcome filters count each.</summary>
+    private void Nunit_cases_named_by_test_name_and_mstest_rows_named_by_display_name_are_rows_of_their_methods_that_run_and_count(string solution)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Tree(window);
         Ui.WaitFor(() => window.Tests.Tree.Methods.Count(m => m.Name == "Sums") == 2, "both Sums from their code");
@@ -868,13 +1104,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    /// <summary>A test project its solution maps to a platform (this machine's own: x64, or ARM64 on Arm), as a .slnx or a
-    /// .sln writes it, has its tests found where the solution's build put them, bin/&lt;platform&gt;/…, and runs them from
-    /// the caret.</summary>
-    private void A_test_project_its_solution_maps_to_a_platform_is_found_where_the_solutions_build_put_it_and_runs_from_the_caret(string kind)
+    private static (string File, string Platform) WriteMappedPlatform(string solution, string kind)
     {
         string platform = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "ARM64" : "x64";
-        string solution = NewFolder();
         Write(solution, "Mapped.Tests/Mapped.Tests.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n" +
             $"    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n    <PackageReference Include=\"NUnit\" Version=\"{TestPackages.NUnit}\" />\n" +
@@ -890,7 +1122,14 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
               $"\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n\t\tDebug|{platform} = Debug|{platform}\n\t\tRelease|{platform} = Release|{platform}\n\tEndGlobalSection\n" +
               $"\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n\t\t{id}.Debug|{platform}.ActiveCfg = Debug|{platform}\n\t\t{id}.Debug|{platform}.Build.0 = Debug|{platform}\n" +
               $"\t\t{id}.Release|{platform}.ActiveCfg = Release|{platform}\n\t\t{id}.Release|{platform}.Build.0 = Release|{platform}\n\tEndGlobalSection\nEndGlobal\n");
-        Restore.Run(Path.Combine(solution, $"Mapped.{kind}"));
+        return (file, platform);
+    }
+
+    /// <summary>A test project its solution maps to a platform (this machine's own: x64, or ARM64 on Arm), as a .slnx or a
+    /// .sln writes it, has its tests found where the solution's build put them, bin/&lt;platform&gt;/…, and runs them from
+    /// the caret.</summary>
+    private void A_test_project_its_solution_maps_to_a_platform_is_found_where_the_solutions_build_put_it_and_runs_from_the_caret(string solution, string file, string platform)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         window.OpenFile(file);
         Ui.Settle();
@@ -911,13 +1150,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     /// <summary>A test run at the caret in a folder of two solutions, each a library and its tests, builds that test's project
     /// and the library it references alone, the other solution's left unbuilt; Run All then builds both test projects and
     /// runs both solutions' tests.</summary>
-    private void A_test_run_at_the_caret_in_a_folder_of_two_solutions_builds_its_project_and_what_it_references_alone()
+    private void A_test_run_at_the_caret_in_a_folder_of_two_solutions_builds_its_project_and_what_it_references_alone(string folder)
     {
-        string folder = NewFolder();
-        foreach (string project in WriteTwoSolutions(folder))
-        {
-            Restore.Run(project);
-        }
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         window.OpenFile(Path.Combine(folder, "One", "Lib.Tests", "DoublerTests.cs"));
         Ui.Settle();
@@ -936,13 +1170,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    /// <summary>A library of shared test helpers its project marks as a test project, with no test SDK for VSTest to start a
-    /// test host from, found before a test project referencing it, hides none of that project's tests: its test runs from
-    /// the caret. The library's own test run from the caret, and Run All's tally, say which assembly's tests could not be
-    /// found and what VSTest said of it.</summary>
-    private void An_assembly_vstest_cannot_look_through_hides_no_other_projects_tests_and_a_run_of_its_own_says_why()
+    private static (string Helpers, string Real) WriteUnsearchable(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Helpers.Testing/Helpers.Testing.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <IsTestProject>true</IsTestProject>\n  </PropertyGroup>\n" +
             $"  <ItemGroup>\n    <PackageReference Include=\"NUnit\" Version=\"{TestPackages.NUnit}\" />\n  </ItemGroup>\n</Project>\n");
@@ -957,7 +1186,15 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         string file = Write(solution, "Real.Tests/ExampleTests.cs",
             "using NUnit.Framework;\n\nnamespace Real.Tests;\n\npublic class ExampleTests\n{\n    [Test]\n    public void Should_Do_Something() => Helpers.Testing.Checks.Four(2 + 2);\n}\n");
         Write(solution, "Shared.slnx", "<Solution>\n  <Project Path=\"Helpers.Testing/Helpers.Testing.csproj\" />\n  <Project Path=\"Real.Tests/Real.Tests.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Shared.slnx"));
+        return (helpers, file);
+    }
+
+    /// <summary>A library of shared test helpers its project marks as a test project, with no test SDK for VSTest to start a
+    /// test host from, found before a test project referencing it, hides none of that project's tests: its test runs from
+    /// the caret. The library's own test run from the caret, and Run All's tally, say which assembly's tests could not be
+    /// found and what VSTest said of it.</summary>
+    private void An_assembly_vstest_cannot_look_through_hides_no_other_projects_tests_and_a_run_of_its_own_says_why(string solution, string helpers, string file)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         window.OpenFile(file);
         Ui.Settle();
@@ -1025,11 +1262,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    /// <summary>A project's run settings file (RunSettingsFilePath) is the run's, as `dotnet test` takes it: a variable it
-    /// sets reaches the test, beside its launch profile's.</summary>
-    private void A_projects_run_settings_file_gives_its_variables_to_its_tests_beside_its_launch_profiles()
+    private static void WriteSettled(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Settled.Tests/Settled.Tests.csproj", TestProject(TestProjects.Framework)
             .Replace("</PropertyGroup>", "    <RunSettingsFilePath>$(MSBuildProjectDirectory)/settled.runsettings</RunSettingsFilePath>\n  </PropertyGroup>", StringComparison.Ordinal));
         Write(solution, "Settled.Tests/settled.runsettings",
@@ -1039,7 +1273,12 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Write(solution, "Settled.Tests/SettledTests.cs",
             "using Xunit;\n\nnamespace Settled.Tests;\n\npublic class SettledTests\n{\n    [Fact]\n    public void Reads_both() =>\n" +
             "        Assert.Equal(\"the run settings, the profile\", $\"{Environment.GetEnvironmentVariable(\"SETTLED_BY\")}, {Environment.GetEnvironmentVariable(\"PROFILED_BY\")}\");\n}\n");
-        Restore.Run(Path.Combine(solution, "Settled.Tests"));
+    }
+
+    /// <summary>A project's run settings file (RunSettingsFilePath) is the run's, as `dotnet test` takes it: a variable it
+    /// sets reaches the test, beside its launch profile's.</summary>
+    private void A_projects_run_settings_file_gives_its_variables_to_its_tests_beside_its_launch_profiles(string solution)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Assert.True(window.Perform(AppActions.RunAllTests));
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Reads_both")?.State is TestState.Passed or TestState.Failed, "the run of the test", TimeSpan.FromSeconds(180));
@@ -1051,12 +1290,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     /// <summary>A run broken off by its test host's crash, a test calling Environment.Exit(3), says why in its tally, which
     /// an agent's tests_run answers with, in the Unit Tests window and on the status bar: the crash as VSTest tells it, and
     /// the test running then.</summary>
-    private void A_run_whose_test_host_crashes_says_the_crash_and_the_test_running_then()
+    private void A_run_whose_test_host_crashes_says_the_crash_and_the_test_running_then(MainWindow window)
     {
-        Write("ExitingTests.cs",
-            "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class ExitingTests\n{\n    [Fact]\n    public void Exits() => Environment.Exit(3);\n}\n");
-        MainWindow window = Open();
-        Tree(window);
         Ui.WaitFor(() => Method(window, "Exits") is not null, "the exiting test in the Unit Tests window");
         Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [Method(window, "Exits")!]), "the run of the test that exits", TimeSpan.FromSeconds(120));
         string said = window.Tests.Summary.English;
@@ -1069,19 +1304,12 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.True(exits.State == TestState.NotRun && exits.Details.StartsWith("Not run\nThe run broke off before this test gave a result: ", StringComparison.Ordinal)
             && exits.Details.Contains("Test host process crashed", StringComparison.Ordinal),
             $"The test running as its host crashed did not say why it gave no result ({exits.State}):\n{exits.Details}");
-        window.Close();
     }
 
     /// <summary>A run broken off by its test host's crash, no test having failed, is labelled Tests Broken Off in Local
     /// History, never Tests Passed; and Run Until Failure of its test stops after that run, saying it broke off.</summary>
-    private void A_run_whose_test_host_crashes_is_no_pass_in_local_history_and_ends_run_until_failure()
+    private void A_run_whose_test_host_crashes_is_no_pass_in_local_history_and_ends_run_until_failure(MainWindow window, ListBox tree)
     {
-        Write("ExitingTests.cs",
-            "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class ExitingTests\n{\n    [Fact]\n    public void Exits() => Environment.Exit(3);\n}\n");
-        MainWindow window = Open();
-        ListBox tree = Tree(window);
-        Ui.WaitFor(() => Method(window, "Exits") is not null, "the exiting test in the Unit Tests window");
-        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [Method(window, "Exits")!]), "the run of the test that exits", TimeSpan.FromSeconds(120));
         Assert.Contains(", broken off: ", window.Tests.Summary.English, StringComparison.Ordinal);
         Ui.WaitFor(() => Labels().Count > 0, "Local History's label of the run");
         Assert.True(Labels() is ["Tests Broken Off"], $"Local History labelled a run its test host's crash broke off [{string.Join(", ", Labels())}]");
@@ -1098,7 +1326,6 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => !window.Tests.IsBusy, "Run Until Failure to end");
         Assert.Contains("while Sums.Tests.ExitingTests.Exits ran", window.Status ?? string.Empty, StringComparison.Ordinal);
         Assert.DoesNotContain("Tests Passed", Labels());
-        window.Close();
 
         List<string> Labels() => [.. window.LocalHistory!.Snapshot().Events
             .Where(e => e is { Kind: Passenger.App.History.HistoryKind.Label, System: true }).Select(e => e.Name ?? string.Empty)];
@@ -1152,11 +1379,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         TestNode Row(string name) => Method(window, "Even")!.Children.Single(r => r.Name == name);
     }
 
-    /// <summary>A test run from its run icon in one project's file runs in that project alone where another project declares
-    /// a test of the same name, and the icon takes that project's result alone.</summary>
-    private void A_test_run_from_its_run_icon_runs_in_its_files_project_alone_where_another_declares_the_same_name()
+    private static string WriteParsers(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Parser.Tests/Parser.Tests.csproj", TestProject(TestProjects.Framework));
         string file = Write(solution, "Parser.Tests/ParserTests.cs",
             "using Xunit;\n\nnamespace Tests;\n\npublic class ParserTests\n{\n    [Fact]\n    public void Parses() { }\n}\n");
@@ -1164,7 +1388,13 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Write(solution, "Parser.Tests.Copy/ParserTests.cs",
             "using Xunit;\n\nnamespace Tests;\n\npublic class ParserTests\n{\n    [Fact]\n    public void Parses() => Assert.Fail(\"the copy's Parses ran\");\n}\n");
         Write(solution, "Parsers.slnx", "<Solution>\n  <Project Path=\"Parser.Tests/Parser.Tests.csproj\" />\n  <Project Path=\"Parser.Tests.Copy/Parser.Tests.Copy.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Parsers.slnx"));
+        return file;
+    }
+
+    /// <summary>A test run from its run icon in one project's file runs in that project alone where another project declares
+    /// a test of the same name, and the icon takes that project's result alone.</summary>
+    private void A_test_run_from_its_run_icon_runs_in_its_files_project_alone_where_another_declares_the_same_name(string solution, string file)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Tree(window);
         Ui.WaitFor(() => window.Tests.Tree.Methods.Count(m => m.Name == "Parses") == 2, "both projects' Parses from their code");
@@ -1201,7 +1431,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             }
             paths.Add(Write(solution, $"File{i}Tests.cs", file.Append("}\n").ToString()));
         }
-        MainWindow window = Ui.OpenFolder(solution, autosaves: false);
+        MainWindow window = Ui.OpenFolder(solution, autosaves: false, languageServer: false);
         foreach (string path in paths)
         {
             window.OpenFile(path);
@@ -1238,15 +1468,17 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    private void Run_unit_tests_on_a_solution_folder_chosen_in_the_explorer_runs_the_tests_of_its_projects_alone()
+    private static void WriteSolutionFolderSuite(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "tests/Fast.Tests/Fast.Tests.csproj", TestProject(TestProjects.Framework));
         Write(solution, "tests/Fast.Tests/FastTests.cs", "using Xunit;\n\nnamespace Fast.Tests;\n\npublic class FastTests\n{\n    [Fact]\n    public void Quick() { }\n}\n");
         Write(solution, "slow/Slow.Tests/Slow.Tests.csproj", TestProject(TestProjects.Framework));
         Write(solution, "slow/Slow.Tests/SlowTests.cs", "using Xunit;\n\nnamespace Slow.Tests;\n\npublic class SlowTests\n{\n    [Fact]\n    public void Patient() { }\n}\n");
         Write(solution, "Suite.slnx", "<Solution>\n  <Folder Name=\"/tests/\">\n    <Project Path=\"tests/Fast.Tests/Fast.Tests.csproj\" />\n  </Folder>\n  <Project Path=\"slow/Slow.Tests/Slow.Tests.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Suite.slnx"));
+    }
+
+    private void Run_unit_tests_on_a_solution_folder_chosen_in_the_explorer_runs_the_tests_of_its_projects_alone(string solution)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
 
         Passenger.App.Explorer.ExplorerNode folder = window.ExplorerView.Tree.Rows.First(r => r.Kind == Passenger.App.Explorer.NodeKind.SolutionFolder && r.Name == "tests");
@@ -1257,19 +1489,77 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    /// <summary>Run Unit Tests is offered only where there is a test: never on a console's Main, on a test method and on a
-    /// test class's other members (its class's tests), never on a project without tests, on a test project and on the
-    /// solution, whose row runs its tests.</summary>
-    private void Test_actions_are_offered_only_where_tests_are_and_the_solution_row_runs_its_tests()
+    private static (string Project, string Tests) WriteFixie(string folder)
     {
-        string solution = NewFolder();
+        string project = Write(folder, "Shop.Tests/Shop.Tests.csproj",
+            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n" +
+            $"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n    <PackageReference Include=\"Fixie\" Version=\"{TestPackages.Fixie}\" />\n" +
+            $"    <PackageReference Include=\"Fixie.TestAdapter\" Version=\"{TestPackages.Fixie}\" />\n  </ItemGroup>\n</Project>\n");
+        string tests = Write(folder, "Shop.Tests/CalculatorTests.cs",
+            "namespace Shop.Tests;\n\npublic class CalculatorTests\n{\n    public void ShouldAdd()\n    {\n        if (1 + 1 != 2)\n        {\n            throw new InvalidOperationException();\n        }\n    }\n}\n");
+        return (project, tests);
+    }
+
+    /// <summary>A Fixie test project, whose framework finds its tests by convention and whose code names none: not built, the
+    /// Unit Tests window says why none is listed and offers Run All Tests; built, its tests are listed as its runner finds
+    /// them with none run, a test added listed after the next build, and again as the folder opens, kept with the build they
+    /// came from so its runner is not asked again, for an agent too (#3190).</summary>
+    private void A_test_project_whose_framework_finds_its_tests_by_convention_says_why_none_is_listed_until_built_then_lists_them_as_its_runner_finds_them_for_an_agent_too(string folder, string tests)
+    {
+        string state = NewFolder();
+        MainWindow window = Keeping(state, folder);
+        Ui.WaitFor(() => !window.Tests.IsLooking && window.Tests.ListedOnceRun() is { } why && window.Tests.Tree.EmptyText.English == why.English,
+            () => $"the Unit Tests window over the project not built to say why it lists no test, not \"{window.Tests.Tree.EmptyText.English}\"");
+        window.ShowToolWindow(ToolWindowIds.Tests);
+        Ui.Settle();
+        // The link names the action with its keys after its title.
+        Assert.True(window.BottomPanel.Tests.Offered?.StartsWith(window.Actions[AppActions.RunAllTests]!.Title.Shown, StringComparison.Ordinal) == true,
+            $"The Unit Tests window over a project whose tests only its runner finds offers {window.BottomPanel.Tests.Offered ?? "nothing"}, not Run All Tests, which lists them");
+
+        Built(window);
+        Ui.WaitFor(() => Method(window, "ShouldAdd") is not null, () => $"ShouldAdd listed once its project was built: {string.Join(", ", Shown(window))}", TimeSpan.FromSeconds(180));
+        Assert.True(Method(window, "ShouldAdd") is { State: TestState.NotRun, FullName: "Shop.Tests.CalculatorTests.ShouldAdd" } && window.Tests.RunMethods.Count == 0,
+            $"Fixie's test listed once built is {Method(window, "ShouldAdd")?.FullName} {Method(window, "ShouldAdd")?.State}, after {window.Tests.RunMethods.Count} tests run, where it was found with none run");
+        string listed = ((ModelContextProtocol.Protocol.TextContentBlock)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsList(), "an agent's tests_list").Content[0]).Text;
+        Assert.True(listed.Contains("Shop.Tests.CalculatorTests.ShouldAdd", StringComparison.Ordinal), $"An agent's tests_list over the built project answered {listed}");
+
+        File.WriteAllText(tests, File.ReadAllText(tests).Replace("    }\n}\n", "    }\n\n    public void ShouldSubtract()\n    {\n    }\n}\n", StringComparison.Ordinal));
+        Built(window);
+        Ui.WaitFor(() => Method(window, "ShouldSubtract") is not null, () => $"ShouldSubtract listed once added and built: {string.Join(", ", Shown(window))}", TimeSpan.FromSeconds(180));
+        Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsRun(filter: "ShouldSubtract"), "an agent's tests_run of ShouldSubtract by name", TimeSpan.FromSeconds(180));
+        Assert.True(Method(window, "ShouldSubtract")?.State == TestState.Passed && Method(window, "ShouldAdd")?.State == TestState.NotRun,
+            $"An agent's tests_run by name left ShouldSubtract {Method(window, "ShouldSubtract")?.State} and ShouldAdd {Method(window, "ShouldAdd")?.State}");
+        window.Close();
+
+        MainWindow again = Keeping(state, folder);
+        Ui.WaitFor(() => Method(again, "ShouldAdd") is not null && Method(again, "ShouldSubtract") is not null && !again.Tests.IsLooking,
+            () => $"the built project's tests listed as the folder opened again: {string.Join(", ", Shown(again))}", TimeSpan.FromSeconds(180));
+        Assert.True(again.Tests.RunnerLooks == 0,
+            $"The folder opened again asked the runner {again.Tests.RunnerLooks} times for tests kept with the build they came from, which has not changed");
+        again.Close();
+
+        static void Built(MainWindow window)
+        {
+            Assert.True(window.Perform(AppActions.Build));
+            Ui.WaitFor(() => !window.IsBuilding, "the build", TimeSpan.FromMinutes(2));
+        }
+    }
+
+    private static void WriteTestActionsSolution(string solution)
+    {
         Write(solution, "App/App.csproj", TestProjects.Console());
         Write(solution, "App/Program.cs", "namespace App;\n\npublic static class Program\n{\n    public static void Main()\n    {\n    }\n}\n");
         Write(solution, "App.Tests/App.Tests.csproj", TestProject(TestProjects.Framework));
         Write(solution, "App.Tests/SumTests.cs",
             "using Xunit;\n\nnamespace App.Tests;\n\npublic class SumTests\n{\n    [Fact]\n    public void Adds() => Assert.Equal(4, Two() + Two());\n\n    private static int Two() => 2;\n}\n");
         Write(solution, "Both.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"App.Tests/App.Tests.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Both.slnx"));
+    }
+
+    /// <summary>Run Unit Tests is offered only where there is a test: never on a console's Main, on a test method and on a
+    /// test class's other members (its class's tests), never on a project without tests, on a test project and on the
+    /// solution, whose row runs its tests.</summary>
+    private void Test_actions_are_offered_only_where_tests_are_and_the_solution_row_runs_its_tests(string solution)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Ui.WaitFor(() => Method(window, "Adds") is not null, "the test from its code in the Unit Tests window");
 
@@ -1306,17 +1596,19 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         }
     }
 
-    /// <summary>A test under a symbol its framework defines (#if NET8_0_OR_GREATER) is one as its project compiles it:
-    /// the Unit Tests window lists it from its code, the editor offers it at the caret, and Run Tests runs it there; one
-    /// under a symbol the framework lacks is no test.</summary>
-    private void A_test_under_its_frameworks_symbols_is_listed_from_its_code_and_runs_at_the_caret_and_one_under_a_symbol_it_lacks_is_none()
+    private static void WriteGated(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Gated.Tests/Gated.Tests.csproj", TestProject(TestProjects.Framework));
         Write(solution, "Gated.Tests/GatedTests.cs",
             "using Xunit;\n\nnamespace Gated.Tests;\n\npublic class GatedTests\n{\n#if NET8_0_OR_GREATER\n    [Fact]\n    public void Modern() => Assert.Equal(4, 2 + 2);\n#endif\n\n" +
             "#if !NET8_0_OR_GREATER\n    [Fact]\n    public void Legacy() => Assert.Equal(5, 2 + 2);\n#endif\n}\n");
-        Restore.Run(Path.Combine(solution, "Gated.Tests"));
+    }
+
+    /// <summary>A test under a symbol its framework defines (#if NET8_0_OR_GREATER) is one as its project compiles it:
+    /// the Unit Tests window lists it from its code, the editor offers it at the caret, and Run Tests runs it there; one
+    /// under a symbol the framework lacks is no test.</summary>
+    private void A_test_under_its_frameworks_symbols_is_listed_from_its_code_and_runs_at_the_caret_and_one_under_a_symbol_it_lacks_is_none(string solution)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Ui.WaitFor(() => Method(window, "Modern") is not null,
             () => $"the test under #if NET8_0_OR_GREATER in the Unit Tests window from its code, which lists [{string.Join(", ", Shown(window))}]");
@@ -1336,9 +1628,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.BottomPanel.Tests.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane))
             .GetVisualDescendants().OfType<Button>().First(b => b.Name == action);
 
-    private void A_solution_never_built_shows_its_xunit_nunit_and_mstest_tests_from_their_code_as_it_opens()
+    private static void A_solution_never_built_shows_its_xunit_nunit_and_mstest_tests_from_their_code_as_it_opens(MainWindow window, string solution, string plain)
     {
-        string solution = NewFolder();
         Write(solution, "Library/Library.csproj", TestProjects.Library());
         Write(solution, "Library/Sum.cs", "namespace Library;\n\npublic static class Sum\n{\n    public static int Of(int a, int b) => a + b;\n}\n");
         Write(solution, "Xunit.Tests/Xunit.Tests.csproj", TestProject(TestProjects.Framework));
@@ -1356,8 +1647,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             "  <Project Path=\"NUnit.Tests/NUnit.Tests.csproj\" />\n  <Project Path=\"MSTest.Tests/MSTest.Tests.csproj\" />\n</Solution>\n");
 
         // No C# language server, whose restore would ask nuget.org for the floating NUnit and MSTest versions every run.
-        MainWindow window = Ui.OpenFolder(solution, languageServer: false);
+        SwitchFolder(window, solution);
         Tree(window);
+        Ui.WaitFor(() => Method(window, "Keeps") is not null, "the tests read from the code");
         // A theory is one test, and an abstract class's tests show only under the classes deriving from it.
         Assert.Equal(
             [
@@ -1377,17 +1669,14 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.DoesNotContain("MSTest.Tests", Shown(window));
         TreeKeysCheck.Press(window, window.Tests.Tree.Rows, window.Tests.Tree.Rows.First(r => r.Name == "Sums.Tests"), "the Unit Tests window");
 
-        string plain = NewFolder();
         Write(plain, "Library/Library.csproj", TestProjects.Library());
-        window.OpenFolder(plain);
-        Ui.Settle();
+        SwitchFolder(window, plain);
         Assert.Empty(window.Tests.Tree.Rows);
         Assert.Contains("No test projects: none references xUnit, NUnit or MSTest", ShownTexts(window));
         // The details beside the tree say nothing then: no empty editor drawing its caret's line or a bar with nothing to scroll.
         Ui.Settle();
         Assert.True(window.BottomPanel.Tests.HasDetails && !window.BottomPanel.Tests.Details.IsEffectivelyVisible,
             "With no test projects the details pane shows an empty editor beside the tree's words, its caret's line drawn across it and a scroll bar with nothing to scroll");
-        window.Close();
     }
 
     private void Run_all_lands_on_the_tests_shown_from_code_with_a_theorys_rows_under_it_and_a_test_it_never_ran_stays()
@@ -1444,12 +1733,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    /// <summary>NUnit's fixtures made with arguments or type arguments: each instance's test is a row under the method its
-    /// code declares, with its own result, counted by Run All's tally and the outcome filters and marked in the gutter; the
-    /// test at the caret and the method's row run every instance, and an instance's row, found by Find, runs alone.</summary>
-    private void Each_instance_of_an_nunit_fixture_made_with_arguments_is_a_row_of_its_method_that_runs_and_counts()
+    private static void WriteNUnitFixtures(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Fixtures.Tests/Fixtures.Tests.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n" +
             $"    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n    <PackageReference Include=\"NUnit\" Version=\"{TestPackages.NUnit}\" />\n" +
@@ -1460,7 +1745,13 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             "[TestFixture(typeof(int))]\n[TestFixture(typeof(string))]\npublic class Typed<T>\n{\n    [Test]\n    public void Named() => Assert.That(typeof(T).Name, Is.Not.Empty);\n}\n\n" +
             "[TestFixture(\"a.b\")]\n[TestFixture(\"x(y\")]\npublic class Worded(string word)\n{\n    [TestCase(1)]\n    [TestCase(2)]\n" +
             "    public void Long(int at) => Assert.That(word.Length, Is.GreaterThan(at));\n}\n");
-        Restore.Run(Path.Combine(solution, "Fixtures.Tests"));
+    }
+
+    /// <summary>NUnit's fixtures made with arguments or type arguments: each instance's test is a row under the method its
+    /// code declares, with its own result, counted by Run All's tally and the outcome filters and marked in the gutter; the
+    /// test at the caret and the method's row run every instance, and an instance's row, found by Find, runs alone.</summary>
+    private void Each_instance_of_an_nunit_fixture_made_with_arguments_is_a_row_of_its_method_that_runs_and_counts(string solution)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         ListBox tree = Tree(window);
         Ui.WaitFor(() => Method(window, "Positive") is not null, "the fixture's test read from its code");
@@ -1516,11 +1807,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    private void Typing_a_test_adds_it_to_the_tree_renaming_or_removing_one_follows_and_a_test_that_ran_keeps_its_result()
+    private void Typing_a_test_adds_it_to_the_tree_renaming_or_removing_one_follows_and_a_test_that_ran_keeps_its_result(MainWindow window)
     {
-        MainWindow window = Open();
-        Assert.True(window.Perform(AppActions.RunAllTests));
-        Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Two_and_two_make_four")?.State == TestState.Passed, "the run of every test", TimeSpan.FromSeconds(120));
         TestNode four = Method(window, "Two_and_two_make_four")!;
         TestOutcome ran = four.Results[0];
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -1551,12 +1839,10 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Same(ran, four.Results[0]);
         Assert.Equal(TestState.Passed, Method(window, "Doubles")!.State);
         Assert.Equal(2, Method(window, "Doubles")!.Children.Count);
-        window.Close();
     }
 
-    private void Group_by_categories_shows_each_test_under_its_xunit_traits_nunit_categories_and_mstest_test_categories()
+    private static void Group_by_categories_shows_each_test_under_its_xunit_traits_nunit_categories_and_mstest_test_categories(MainWindow window, string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Xunit.Tests/Xunit.Tests.csproj", TestProject(TestProjects.Framework));
         Write(solution, "Xunit.Tests/SumTests.cs",
             "using Xunit;\n\nnamespace Sums.Tests;\n\n[Trait(\"Category\", \"Slow\")]\npublic class SumTests\n{\n    [Fact]\n    [Trait(\"Owner\", \"Ann\")]\n    public void Adds() { }\n\n" +
@@ -1571,7 +1857,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Write(solution, "Tests.slnx", "<Solution>\n  <Project Path=\"Xunit.Tests/Xunit.Tests.csproj\" />\n  <Project Path=\"NUnit.Tests/NUnit.Tests.csproj\" />\n" +
             "  <Project Path=\"MSTest.Tests/MSTest.Tests.csproj\" />\n</Solution>\n");
         // No C# language server, nor its restore of the floating versions from nuget.org: the categories are read from code.
-        MainWindow window = Ui.OpenFolder(solution, languageServer: false);
+        SwitchFolder(window, solution);
         Tree(window);
         Ui.WaitFor(() => Method(window, "Keeps") is not null, "the tests read from the code");
 
@@ -1609,13 +1895,12 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
                 "MSTest.Tests", "  Store.Tests", "    StoreTests", "      Keeps",
             ],
             Shown(window));
-        window.Close();
     }
 
     /// <summary>Each group and class says how many tests under it the tree shows (#2416): as many as the outcomes' filters
     /// count, a theory's rows each once its run made them under it, closed; a test under two categories once in the groups
     /// above them; and only those the outcome chosen and the search let through.</summary>
-    private void Each_group_says_how_many_tests_under_it_the_filters_and_search_let_through_a_test_under_two_categories_once()
+    private void Each_group_says_how_many_tests_under_it_the_filters_and_search_let_through_a_test_under_two_categories_once(string sumsFolder)
     {
         string solution = NewFolder();
         Write(solution, "Cats.Tests.csproj", TestProject(TestProjects.Framework));
@@ -1643,7 +1928,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             Counted(categorized));
         categorized.Close();
 
-        MainWindow window = Open();
+        MainWindow window = Open(sumsFolder);
         tree = Tree(window);
         Ui.WaitFor(() => Method(window, "Doubles") is not null, "the tests read from the code");
         Assert.Equal(["Sums.Tests: 4 tests", "  Sums.Tests: 4 tests", "    SumTests: 4 tests"], Counted(window).GetRange(0, 3));
@@ -1674,11 +1959,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.Click(tree.ContainerFromItem(window.Tests.Tree.Rows[0])!);
     }
 
-    private void After_a_run_the_failed_filter_shows_the_failures_alone_as_many_as_it_counts_and_a_modifier_adds_the_ignored()
+    private void After_a_run_the_failed_filter_shows_the_failures_alone_as_many_as_it_counts_and_a_modifier_adds_the_ignored(MainWindow window)
     {
-        MainWindow window = Open();
-        Assert.True(window.Perform(AppActions.RunAllTests));
-        Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Two_and_two_make_four")?.State == TestState.Passed, "the run of every test", TimeSpan.FromSeconds(120));
         Tree(window);
         // Each outcome's filter counts a theory's rows each, as the run's tally does; one no test has is hidden.
         Assert.Equal(["5", "3", "1", "1"], new[] { "All Tests", "Passed Tests", "Failed Tests", "Ignored Tests" }.Select(f => Count(window, f)));
@@ -1703,13 +1985,12 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.Click(Filter(window, "All Tests"));
         Assert.Equal(5, ShownTests(window));
         Assert.Empty(window.Tests.Tree.Outcomes);
-        window.Close();
     }
 
-    private void Find_in_the_unit_tests_window_narrows_the_tree_to_the_tests_named_and_the_rows_above_them()
+    private static void Find_in_the_unit_tests_window_narrows_the_tree_to_the_tests_named_and_the_rows_above_them(MainWindow window, string root)
     {
-        Write("ParseTests.cs", "using Xunit;\n\nnamespace Sums.Parsing;\n\npublic class ParseTests\n{\n    [Fact]\n    public void Reads_two() { }\n\n    [Fact]\n    public void Reads_four() { }\n}\n");
-        MainWindow window = Open();
+        Write(root, "ParseTests.cs", "using Xunit;\n\nnamespace Sums.Parsing;\n\npublic class ParseTests\n{\n    [Fact]\n    public void Reads_two() { }\n\n    [Fact]\n    public void Reads_four() { }\n}\n");
+        SwitchFolder(window, root);
         ListBox tree = Tree(window);
         Ui.WaitFor(() => Method(window, "Reads_four") is not null, "the tests read from the code");
 
@@ -1730,22 +2011,22 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Contains("No matching tests", ShownTexts(window));
         Ui.Press(window, "Escape");
         Assert.Equal(6, ShownTests(window));
-        window.Close();
     }
 
     private void The_grouping_and_outcomes_chosen_come_back_when_the_folder_opens_again_and_another_folder_has_its_own()
     {
         string settings = NewFolder();
+        string sums = UnrestoredSums();
         string other = NewFolder();
         Write(other, "Other.Tests/Other.Tests.csproj", TestProject(TestProjects.Framework));
         Write(other, "Other.Tests/OtherTests.cs", "using Xunit;\n\nnamespace Other.Tests;\n\npublic class OtherTests\n{\n    [Fact]\n    public void Elsewhere() { }\n}\n");
-        MainWindow first = Keeping(settings, Folder);
+        MainWindow first = Keeping(settings, sums);
         Ui.WaitFor(() => Method(first, "Doubles") is not null, "the tests read from the code");
         GroupBy(first, "Categories");
         Ui.Click(Filter(first, "Tests Not Run"));
         first.Close();
 
-        MainWindow second = Keeping(settings, Folder);
+        MainWindow second = Keeping(settings, sums);
         Ui.WaitFor(() => Method(second, "Doubles") is not null, "the tests read from the code");
         Assert.Equal([TestGroupLevel.Category], second.Tests.Tree.Grouping);
         Assert.True(Filter(second, "Tests Not Run").IsChecked, "The filter chosen for tests not run was not chosen when the folder opened again");
@@ -1758,7 +2039,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal(TestGroupings.Default, second.Tests.Tree.Grouping);
         Assert.True(Filter(second, "All Tests").IsChecked, "Another folder opened with the first folder's filter");
         Assert.Equal(["Other.Tests", "  Other.Tests", "    OtherTests", "      Elsewhere"], Shown(second));
-        Task reopened = second.OpenFolder(Folder);
+        Task reopened = second.OpenFolder(sums);
         Ui.WaitFor(() => reopened.IsCompleted, "the first folder to open again");
         Assert.Equal([TestGroupLevel.Category], second.Tests.Tree.Grouping);
         Assert.Equal([TestState.NotRun], second.Tests.Tree.Outcomes);
@@ -1816,36 +2097,30 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     }
 }
 
-/// <summary>Debug Tests from the window, on <see cref="UnitTestsFolders"/>' Sums.Tests. Debugged through the window, so the
-/// class runs alone.</summary>
-[Collection(Alone.Name)]
-public sealed class UnitTestsDebuggingTests : UnitTestsFolders, IClassFixture<RestoredFolders>
+/// <summary>Debug Tests from the window, on a shared <see cref="UnitTestsDebugProject"/> Sums.Tests so
+/// <see cref="Passenger.App.Run.UpToDate"/> hits across steps. Debugged through the window, so the class runs alone.</summary>
+[Collection(ProcessAlone.Name)]
+public sealed class UnitTestsDebuggingTests(UnitTestsDebugProject project) : IClassFixture<UnitTestsDebugProject>
 {
-    /// <summary>The Sums.Tests each step of a flow takes its own of.</summary>
-    private readonly RestoredFolders restored;
-
-    public UnitTestsDebuggingTests(RestoredFolders restored)
-        : base(restored) => this.restored = restored;
-
     /// <summary>Debug Tests stops at a breakpoint and at a failed assertion in the test with the launch profile's
     /// variables, a debugged test host runs Hot Reload's update handlers after an edit applied at a breakpoint, and
     /// Stop ends a debugged run paused at a breakpoint and the next run runs.</summary>
     [AvaloniaFact]
     public void Debug_Tests_stops_in_a_test_with_its_launch_profile_takes_Hot_Reload_and_ends_with_Stop()
     {
-        Flow.StepApart<UnitTestsDebuggingTests>("debug tests stops at a breakpoint in a test and at a failed assertion in the test and the launch profile gives its variables run and debugged", () => new UnitTestsDebuggingTests(restored), t =>
+        Flow.StepApart("debug tests stops at a breakpoint in a test and at a failed assertion in the test and the launch profile gives its variables run and debugged", () => new UnitTestsDebuggingTests(project), t =>
         {
             t.Debug_tests_stops_at_a_breakpoint_in_a_test_and_at_a_failed_assertion_in_the_test_and_the_launch_profile_gives_its_variables_run_and_debugged();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<UnitTestsDebuggingTests>("a test host debugged with hot reload runs its update handlers after an edit applied at a breakpoint", () => new UnitTestsDebuggingTests(restored), t =>
-        {
-            t.A_test_host_debugged_with_hot_reload_runs_its_update_handlers_after_an_edit_applied_at_a_breakpoint();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<UnitTestsDebuggingTests>("stop unit tests ends a debugged run paused at a breakpoint and the next run runs", () => new UnitTestsDebuggingTests(restored), t =>
+        Flow.StepApart("stop unit tests ends a debugged run paused at a breakpoint and the next run runs", () => new UnitTestsDebuggingTests(project), t =>
         {
             t.Stop_unit_tests_ends_a_debugged_run_paused_at_a_breakpoint_and_the_next_run_runs();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart("a test host debugged with hot reload runs its update handlers after an edit applied at a breakpoint", () => new UnitTestsDebuggingTests(project), t =>
+        {
+            t.A_test_host_debugged_with_hot_reload_runs_its_update_handlers_after_an_edit_applied_at_a_breakpoint();
             OpenWindows.CloseAll();
         });
     }
@@ -1855,12 +2130,8 @@ public sealed class UnitTestsDebuggingTests : UnitTestsFolders, IClassFixture<Re
     /// tests, run and debugged.</summary>
     private void Debug_tests_stops_at_a_breakpoint_in_a_test_and_at_a_failed_assertion_in_the_test_and_the_launch_profile_gives_its_variables_run_and_debugged()
     {
-        Directory.CreateDirectory(Path.Combine(Folder, "Properties"));
-        Write("Properties/launchSettings.json",
-            "{ \"profiles\": { \"Sums\": { \"commandName\": \"Project\", \"environmentVariables\": { \"PASSENGER_GREETING\": \"from the profile\" } } } }");
-        Write("GreetingTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class GreetingTests\n{\n    [Fact]\n" +
-            "    public void The_profile_greets() => Assert.Equal(\"from the profile\", Environment.GetEnvironmentVariable(\"PASSENGER_GREETING\"));\n}\n");
-        MainWindow window = Open();
+        project.Reset();
+        MainWindow window = UnitTestsFolders.Open(project.Folder);
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(10, 8));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -1871,7 +2142,7 @@ public sealed class UnitTestsDebuggingTests : UnitTestsFolders, IClassFixture<Re
         Assert.Contains("Two_and_two_make_four", window.BottomPanel.Debug.Frames[0].Name, StringComparison.Ordinal);
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => !window.Tests.IsBusy, "the run to end", TimeSpan.FromSeconds(60));
-        Assert.Equal(TestState.Passed, Method(window, "Two_and_two_make_four")!.State);
+        Assert.Equal(TestState.Passed, UnitTestsFolders.Method(window, "Two_and_two_make_four")!.State);
 
         // xunit.assert's PDB names its sources under /_/src, so under Just My Code the stop is shown at the test's line.
         editor.GoTo(new TextPosition(15, 8));
@@ -1885,8 +2156,8 @@ public sealed class UnitTestsDebuggingTests : UnitTestsFolders, IClassFixture<Re
         Ui.WaitFor(() => !window.Tests.IsBusy, "the run to end", TimeSpan.FromSeconds(60));
 
         Assert.True(window.Perform(AppActions.RunAllTests));
-        Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "The_profile_greets")?.State is TestState.Passed or TestState.Failed, "the run of every test", TimeSpan.FromSeconds(120));
-        TestNode greets = Method(window, "The_profile_greets")!;
+        Ui.WaitFor(() => !window.Tests.IsBusy && UnitTestsFolders.Method(window, "The_profile_greets")?.State is TestState.Passed or TestState.Failed, "the run of every test", TimeSpan.FromSeconds(120));
+        TestNode greets = UnitTestsFolders.Method(window, "The_profile_greets")!;
         Assert.True(greets.State == TestState.Passed, $"A test ran without its project's launch profile's variables, which Rider gives it:\n{greets.Details}");
         Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [greets], debug: true), "the test debugged", TimeSpan.FromSeconds(120));
         Assert.True(greets.State == TestState.Passed, $"A test debugged ran without its project's launch profile's variables:\n{greets.Details}");
@@ -1897,53 +2168,62 @@ public sealed class UnitTestsDebuggingTests : UnitTestsFolders, IClassFixture<Re
     /// VSTest started and the debugger attached to, whose update handlers run as it goes on, through Passenger's hook.</summary>
     private void A_test_host_debugged_with_hot_reload_runs_its_update_handlers_after_an_edit_applied_at_a_breakpoint()
     {
-        string ran = Path.Combine(Folder, "handlers.txt");
-        Write("UpdateProbe.cs", "[assembly: System.Reflection.Metadata.MetadataUpdateHandler(typeof(Sums.Tests.UpdateProbe))]\n\nnamespace Sums.Tests;\n\n"
-            + "internal static class UpdateProbe\n{\n" + $"    public static void UpdateApplication(Type[]? types) => File.WriteAllText(@\"{ran}\", \"ran\");\n}}\n");
-        string tests = Write("ReloadTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class ReloadTests\n{\n    [Fact]\n    public void Reloads()\n    {\n"
-            + "        int value = Value();\n        for (int i = 0; i < 300 && !File.Exists(@\"" + ran + "\"); i++)\n        {\n            Thread.Sleep(100);\n        }\n"
-            + "        Assert.True(File.Exists(@\"" + ran + "\"), \"the update handlers never ran\");\n    }\n\n    private static int Value() => 1;\n}\n");
-        MainWindow window = Open(languageServer: true);
-        window.OpenFile(tests);
-        Ui.Settle();
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(9, 8));
-        Ui.Run(window, AppActions.ToggleBreakpoint);
-        Ui.Run(window, AppActions.DebugTests);
-        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames.Count > 0, "the stop in the test", TimeSpan.FromSeconds(120));
+        project.Reset();
+        if (File.Exists(project.HandlersFile))
+        {
+            File.Delete(project.HandlersFile);
+        }
+        File.WriteAllText(project.ReloadArmedFile, "armed");
+        MainWindow window = project.Open(project.ReloadTests, languageServer: true);
+        try
+        {
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.GoTo(new TextPosition(9, 8));
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+            Ui.Run(window, AppActions.DebugTests);
+            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames.Count > 0, "the stop in the test", TimeSpan.FromSeconds(120));
 
-        TextSnapshot text = editor.Document.Snapshot;
-        int one = text.ToString().IndexOf("Value() => 1", StringComparison.Ordinal) + "Value() => ".Length;
-        editor.ApplyEdits([new TextEdit(one, 1, "2")]);
-        Ui.Settle();
-        Assert.True(window.Perform(AppActions.ApplyHotReloadChanges), $"Apply Hot Reload Changes could not run on the debugged test host: {window.Status}");
-        Ui.WaitFor(() => window.Debugger.LastApplied is { Result: HotReloadResult.Applied } && window.Actions.Work.Of(AppActions.ApplyHotReloadChanges) is null,
-            () => $"the edit applied to the test host; Hot Reload said: {window.Debugger.LastApplied?.Said} ({window.Status})", TimeSpan.FromSeconds(60));
-        Ui.Run(window, AppActions.Resume);
-        Ui.WaitFor(() => !window.Tests.IsBusy, "the run to end", TimeSpan.FromSeconds(60));
-        TestNode reloads = Method(window, "Reloads")!;
-        Assert.True(File.Exists(ran), $"The debugged test host's update handlers never ran after the edit was applied:\n{reloads.Details}");
-        Assert.Equal(TestState.Passed, reloads.State);
-        window.Close();
+            TextSnapshot text = editor.Document.Snapshot;
+            int one = text.ToString().IndexOf("Value() => 1", StringComparison.Ordinal) + "Value() => ".Length;
+            editor.ApplyEdits([new TextEdit(one, 1, "2")]);
+            Ui.Settle();
+            Assert.True(window.Perform(AppActions.ApplyHotReloadChanges), $"Apply Hot Reload Changes could not run on the debugged test host: {window.Status}");
+            Ui.WaitFor(() => window.Debugger.LastApplied is { Result: HotReloadResult.Applied } && window.Actions.Work.Of(AppActions.ApplyHotReloadChanges) is null,
+                () => $"the edit applied to the test host; Hot Reload said: {window.Debugger.LastApplied?.Said} ({window.Status})", TimeSpan.FromSeconds(60));
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Tests.IsBusy, "the run to end", TimeSpan.FromSeconds(60));
+            TestNode reloads = UnitTestsFolders.Method(window, "Reloads")!;
+            Assert.True(File.Exists(project.HandlersFile), $"The debugged test host's update handlers never ran after the edit was applied:\n{reloads.Details}");
+            Assert.Equal(TestState.Passed, reloads.State);
+        }
+        finally
+        {
+            if (File.Exists(project.ReloadArmedFile))
+            {
+                File.Delete(project.ReloadArmedFile);
+            }
+            window.Close();
+        }
     }
 
     /// <summary>Stop Unit Tests ends a debugged run paused at a breakpoint inside its test within seconds, saying it
     /// stopped, its test host ended; and the next run runs.</summary>
     private void Stop_unit_tests_ends_a_debugged_run_paused_at_a_breakpoint_and_the_next_run_runs()
     {
-        string host = Path.Combine(Folder, "paused.txt");
-        string tests = Write("PausedTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class PausedTests\n{\n    [Fact]\n    public void Pauses()\n    {\n" +
-            $"        File.WriteAllText(@\"{host}\", Environment.ProcessId.ToString());\n" +
-            "        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n    }\n}\n");
-        MainWindow window = Open();
-        window.OpenFile(tests);
+        project.Reset();
+        if (File.Exists(project.PausedHostFile))
+        {
+            File.Delete(project.PausedHostFile);
+        }
+        MainWindow window = UnitTestsFolders.Open(project.Folder);
+        window.OpenFile(project.PausedTests);
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(11, 9));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         Ui.Run(window, AppActions.DebugTests);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames.Count > 0, "the stop in the test", TimeSpan.FromSeconds(120));
-        int testHost = Processes.WrittenId(host, "the test host paused in the test");
+        int testHost = Processes.WrittenId(project.PausedHostFile, "the test host paused in the test");
 
         Assert.True(window.Perform(AppActions.StopTests));
         Ui.WaitFor(() => !window.Tests.IsBusy, "the debugged run to stop", TimeSpan.FromSeconds(20));
@@ -1951,9 +2231,54 @@ public sealed class UnitTestsDebuggingTests : UnitTestsFolders, IClassFixture<Re
         Assert.EndsWith(", stopped", window.BottomPanel.Tests.Status, StringComparison.Ordinal);
 
         Ui.Run(window, AppActions.ToggleBreakpoint);
-        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [Method(window, "Two_and_two_make_four")!]), "the run after the stopped one", TimeSpan.FromSeconds(120));
-        Assert.Equal(TestState.Passed, Method(window, "Two_and_two_make_four")!.State);
+        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [UnitTestsFolders.Method(window, "Two_and_two_make_four")!]), "the run after the stopped one", TimeSpan.FromSeconds(120));
+        Assert.Equal(TestState.Passed, UnitTestsFolders.Method(window, "Two_and_two_make_four")!.State);
         window.Close();
+    }
+}
+
+/// <summary>Shared <c>Sums.Tests</c> project combining the greeting, hot-reload and pause test classes so
+/// <see cref="UnitTestsDebuggingTests"/> restores and builds once and hits <see cref="Passenger.App.Run.UpToDate"/>
+/// across its steps.</summary>
+public sealed class UnitTestsDebugProject : SharedProject
+{
+    private readonly string stateFolder;
+
+    public string HandlersFile => Path.Combine(stateFolder, "handlers.txt");
+
+    public string ReloadArmedFile => Path.Combine(stateFolder, "reload.armed");
+
+    public string PausedHostFile => Path.Combine(stateFolder, "paused.txt");
+
+    public string ReloadTests => Path.Combine(PathNames.Canonical(Folder), "ReloadTests.cs");
+
+    public string PausedTests => Path.Combine(PathNames.Canonical(Folder), "PausedTests.cs");
+
+    public UnitTestsDebugProject() : base("tests-debug-")
+    {
+        stateFolder = PathNames.Canonical(TestFolders.Unowned("tests-debug-state-"));
+        UnitTestsFolders.WriteSums(Folder);
+        TestFolders.Write(Folder, "Properties/launchSettings.json",
+            "{ \"profiles\": { \"Sums\": { \"commandName\": \"Project\", \"environmentVariables\": { \"PASSENGER_GREETING\": \"from the profile\" } } } }");
+        TestFolders.Write(Folder, "GreetingTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class GreetingTests\n{\n    [Fact]\n" +
+            "    public void The_profile_greets() => Assert.Equal(\"from the profile\", Environment.GetEnvironmentVariable(\"PASSENGER_GREETING\"));\n}\n");
+        TestFolders.Write(Folder, "UpdateProbe.cs", "[assembly: System.Reflection.Metadata.MetadataUpdateHandler(typeof(Sums.Tests.UpdateProbe))]\n\nnamespace Sums.Tests;\n\n"
+            + "internal static class UpdateProbe\n{\n" + $"    public static void UpdateApplication(Type[]? types) => File.WriteAllText(@\"{HandlersFile}\", \"ran\");\n}}\n");
+        TestFolders.Write(Folder, "ReloadTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class ReloadTests\n{\n    [Fact]\n    public void Reloads()\n    {\n"
+            + $"        int value = Value();\n        if (!File.Exists(@\"{ReloadArmedFile}\")) {{ return; }}\n"
+            + $"        for (int i = 0; i < 300 && !File.Exists(@\"{HandlersFile}\"); i++)\n        {{\n            Thread.Sleep(100);\n        }}\n"
+            + $"        Assert.True(File.Exists(@\"{HandlersFile}\"), \"the update handlers never ran\");\n    }}\n\n    private static int Value() => 1;\n}}\n");
+        TestFolders.Write(Folder, "PausedTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class PausedTests\n{\n    [Fact]\n    public void Pauses()\n    {\n" +
+            $"        File.WriteAllText(@\"{PausedHostFile}\", Environment.ProcessId.ToString());\n" +
+            "        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n    }\n}\n");
+    }
+
+    public override ValueTask InitializeAsync() => new(TestFolders.PrepareAsync(() => PrepareAsync(byRealPath: true), Folder, stateFolder));
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        TestFolders.Delete(stateFolder);
     }
 }
 
@@ -2142,7 +2467,12 @@ public abstract class UnitTestsFolders : IDisposable
 
     /// <summary>The test's own Sums.Tests, restored: taken the first time it is asked for, so a test with a solution of its
     /// own restores none.</summary>
-    protected string Folder => taken ??= (restored ?? throw new InvalidOperationException("This class takes no Sums.Tests")).Take("tests-", made =>
+    protected string Folder => taken ??= (restored ?? throw new InvalidOperationException("This class takes no Sums.Tests")).Take("tests-", WriteSums);
+
+    /// <summary>Sums.Tests written into a fresh folder with no restore, for tests that read tests from code and never build.</summary>
+    protected string UnrestoredSums() => WriteSums(NewFolder());
+
+    protected internal static string WriteSums(string made)
     {
         File.WriteAllText(Path.Combine(made, "Sums.Tests.csproj"),
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n" +
@@ -2153,7 +2483,7 @@ public abstract class UnitTestsFolders : IDisposable
             "    [Fact]\n    public void Two_and_two_make_five()\n    {\n        Assert.Equal(5, 2 + 2);\n    }\n\n    [Theory]\n    [InlineData(1, 2)]\n    [InlineData(2, 4)]\n    public void Doubles(int value, int twice) => Assert.Equal(twice, value * 2);\n\n" +
             "    [Fact(Skip = \"later\")]\n    public void Not_yet() { }\n}\n");
         return made;
-    });
+    }
 
     protected string Source => Path.Combine(PathNames.Canonical(Folder), "SumTests.cs");
 
@@ -2302,7 +2632,7 @@ public abstract class UnitTestsFolders : IDisposable
     protected static CodeEditor Details(MainWindow window) =>
         window.BottomPanel.Tests.GetVisualDescendants().OfType<CodeEditor>().First(e => e.IsReadOnly);
 
-    protected static TestNode? Method(MainWindow window, string name) =>
+    protected internal static TestNode? Method(MainWindow window, string name) =>
         window.Tests.Tree.Roots.SelectMany(r => r.Methods).FirstOrDefault(m => m.Name == name);
 
     /// <summary>The editor's menu at the caret: its items that run a test.</summary>
@@ -2340,10 +2670,12 @@ public abstract class UnitTestsFolders : IDisposable
 
     /// <summary>A window on the test's Sums.Tests with its tests' file open, the C# language server started only where a test
     /// asks it something (Hot Reload): finding, running and debugging tests ask nothing of it.</summary>
-    protected MainWindow Open(bool languageServer = false)
+    protected MainWindow Open(bool languageServer = false) => Open(Folder, languageServer);
+
+    protected internal static MainWindow Open(string folder, bool languageServer = false)
     {
-        MainWindow window = Ui.OpenFolder(Folder, languageServer: languageServer);
-        window.OpenFile(Source);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: languageServer);
+        window.OpenFile(Path.Combine(PathNames.Canonical(folder), "SumTests.cs"));
         Ui.Settle();
         return window;
     }

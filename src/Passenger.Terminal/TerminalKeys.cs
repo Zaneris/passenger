@@ -21,14 +21,12 @@ public static class TerminalKeys
     /// <summary>The bytes of a key held with these modifiers under the kitty keyboard flags in force, the arrows in their
     /// application form when the program asked (xterm's alone), Return CR LF where <paramref name="newLine"/> (as keys
     /// ConPTY passes on as written where <paramref name="conPty"/>); <paramref name="altSendsEscape"/> where Alt is the
-    /// shell's modifier (macOS's Option types). A NumPad5 with no symbol is the keypad's Begin, which X11 names no key
-    /// for, but where the platform names the Begin itself (<paramref name="beginNamed"/>, Windows' Clear).</summary>
-    public static string? Of(Key key, KeyModifiers modifiers, PhysicalKey physical, string? symbol, bool applicationCursor, bool newLine, int keyboardFlags,
-        bool altSendsEscape, bool beginNamed, bool conPty)
+    /// shell's modifier (macOS's Option types).</summary>
+    public static string? Of(Key key, KeyModifiers modifiers, PhysicalKey physical, bool applicationCursor, bool newLine, int keyboardFlags,
+        bool altSendsEscape, bool conPty)
     {
-        Key named = !beginNamed && key == Key.NumPad5 && symbol is null ? Key.Clear : key;
         string enter = newLine ? "\r\n" : "\r";
-        string? sent = (keyboardFlags & Disambiguate) != 0 ? Kitty(named, modifiers, physical, enter, altSendsEscape) : Xterm(named, modifiers, applicationCursor, enter, altSendsEscape);
+        string? sent = (keyboardFlags & Disambiguate) != 0 ? Kitty(key, modifiers, physical, enter, altSendsEscape) : Xterm(key, modifiers, applicationCursor, enter, altSendsEscape);
         return conPty && newLine && sent is not null && sent.EndsWith(enter, StringComparison.Ordinal) && key == Key.Enter ? AsWritten(sent) : sent;
     }
 
@@ -82,8 +80,8 @@ public static class TerminalKeys
 
     /// <summary>A function key's number and final, as xterm and the kitty protocol both send it held with modifiers
     /// (CSI number;modifiers final): the cursor keys and the keypad's Begin (its 5 with Num Lock off, which Avalonia names
-    /// Clear, as <see cref="Of"/> names X11's) by a letter, the editing keys and F5 to F12 by their numbers before ~, F1 to
-    /// F4 by a letter.</summary>
+    /// Clear on Windows, X11 and Wayland) by a letter, the editing keys and F5 to F12 by their numbers before ~, F1 to F4 by
+    /// a letter.</summary>
     private static (int Number, char Final)? Functional(Key key) => key switch
     {
         Key.Up => (1, 'A'),

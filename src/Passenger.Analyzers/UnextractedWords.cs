@@ -6,8 +6,8 @@ namespace Passenger.Analyzers;
 
 /// <summary>PSG0012: words a person reads written in the code rather than a resource's: a literal or interpolated string with
 /// a letter in it made Words (a Settings row's label, an action's title, a refusal, whatever takes Words), given to a
-/// control's words (its Text, Content, Header, Title or PlaceholderText, its tip, its accessible name or help) or listed by
-/// one; English written for agents and logs (a member marked [EnglishOnly]: Numbers.Said, Plural.Of) or an enum's value
+/// control's words (its Text, Content, Header, Title or PlaceholderText, its tip, its accessible name or help), listed by
+/// one or answered to a screen reader by a peer (its GetNameCore); English written for agents and logs (a member marked [EnglishOnly]: Numbers.Said, Plural.Of) or an enum's value
 /// named, there or given to Words.Verbatim; Words made a string by an interpolation, a + or ToString, which says them in one
 /// language and breaks the sentence a translation keeps whole; Words said in one language (Shown, English) made Words
 /// again; and Words said in the language of the moment given to a control's words, which stay in it as the language
@@ -16,7 +16,7 @@ namespace Passenger.Analyzers;
 /// Words as it is.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Passenger.Core.Words", OperationKind.Conversion,
-    OperationKind.SimpleAssignment, OperationKind.Invocation, OperationKind.Interpolation, OperationKind.Binary)
+    OperationKind.SimpleAssignment, OperationKind.Invocation, OperationKind.Interpolation, OperationKind.Binary, OperationKind.Return)
 {
     /// <summary>The .editorconfig option naming what a sweep of a folder's words asks for besides, apart by commas:
     /// <c>messages</c>, an exception's message made Words (Words.Verbatim's too), which keeps a failure's words in .NET's
@@ -27,6 +27,9 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
 
     private static readonly string[] Shown = ["Text", "Content", "Header", "Title", "PlaceholderText"];
 
+    /// <summary>What a control's peer answers a screen reader in words, which no window shows.</summary>
+    private static readonly string[] Heard = ["GetNameCore", "GetHelpTextCore", "GetItemStatusCore", "GetItemTypeCore", "GetLocalizedControlTypeCore"];
+
     protected override Func<IOperation, object[]?>? Finder(Compilation compilation)
     {
         if (compilation.GetTypeByMetadataName("Passenger.Core.Words") is not { } words)
@@ -34,7 +37,8 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
             return null;
         }
         INamedTypeSymbol? control = compilation.GetTypeByMetadataName("Avalonia.AvaloniaObject");
-        return operation => Taken(operation, words, control) switch
+        INamedTypeSymbol? peer = compilation.GetTypeByMetadataName("Avalonia.Automation.Peers.AutomationPeer");
+        return operation => (Taken(operation, words, control) ?? Answered(operation, peer)) switch
         {
             { Literal: true } taken when Written(taken.Value) => [$"\"{Text(taken.Value)}\" {taken.As}", taken.Given],
             { } taken when English(taken.Value) is { } english => [$"{english.Said}, {taken.As}", english.Instead],
@@ -137,6 +141,14 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
             (Unconverted(listed.Arguments[listed.Arguments.Length - 1].Value), "is an item a control lists", ", each item shown by its words (ShownWords in its row)", true),
         _ => null,
     };
+
+    /// <summary>What a control's peer answers a screen reader where it is asked for words (<see cref="Heard"/>); null for any
+    /// other operation.</summary>
+    private static (IOperation Value, string As, string Given, bool Literal)? Answered(IOperation operation, INamedTypeSymbol? peer) =>
+        peer is not null && operation is IReturnOperation { ReturnedValue: { Type.SpecialType: SpecialType.System_String } returned }
+            && operation.SemanticModel?.GetEnclosingSymbol(operation.Syntax.SpanStart) is IMethodSymbol { IsOverride: true } method
+            && Heard.Contains(method.Name) && Derives(method.ContainingType, peer)
+            ? (Unconverted(returned), $"is what a screen reader is answered by {method.Name}", string.Empty, true) : null;
 
     /// <summary>The item of a list written in place (an array's or a collection expression's) that holds words or English,
     /// else the list itself.</summary>

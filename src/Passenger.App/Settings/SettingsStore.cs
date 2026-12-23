@@ -38,7 +38,7 @@ public sealed class SettingsStore : IDisposable
             UiThread.Post(ReadAgain);
             return true;
         });
-        document.Wrote += Saw;
+        document.Wrote += Writing;
     }
 
     /// <summary>Settings kept in a state folder's settings.json.</summary>
@@ -158,13 +158,14 @@ public sealed class SettingsStore : IDisposable
         disposed = true;
         if (document is not null)
         {
-            document.Wrote -= Saw;
+            document.Wrote -= Writing;
         }
         watched?.Dispose();
     }
 
-    /// <summary>settings.json as this process just wrote it, on the writing thread: no change for a look to read again.</summary>
-    private void Saw(FileStamp stamp) => watched?.Saw(stamp);
+    /// <summary>settings.json as this process is about to write it, on the writing thread: no change for a look to read again,
+    /// however late the system tells of it.</summary>
+    private void Writing(FileStamp stamp) => watched?.Writing(stamp);
 
     /// <summary>settings.json as it is on disk now, when another Passenger changed it.</summary>
     private void ReadAgain()
@@ -196,7 +197,7 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>The process's share of the look, put in force once for every window: the theme, its dark or light and the
     /// code's colours only when their settings change, so one named on the command line stands until then; plain folders'
-    /// icons; the code font and the window's; the carets' width.</summary>
+    /// icons; the code font and the window's; rendered Markdown's size; the lines a wheel's notch scrolls; the carets' width.</summary>
     private static void VisualsInForce(AppSettings? before, AppSettings after)
     {
         if (Avalonia.Application.Current is { } app && (before is null || before.Theme != after.Theme))
@@ -221,6 +222,14 @@ public sealed class SettingsStore : IDisposable
             Explorer.FileIcons.ShowPlainFolders(foldered, after.PlainFolderIcons, after.FilledFolderIcons);
         }
         FontsInForce(after);
+        if (Avalonia.Application.Current is { } read && (before is null || before.MarkdownSize() != after.MarkdownSize()))
+        {
+            Editors.MarkdownSizes.UseSize(read, after.MarkdownSize());
+        }
+        if (before is null || before.WheelLines != after.WheelLines)
+        {
+            SystemWheel.Choose(after.WheelLines);
+        }
         if (Avalonia.Application.Current is { } careted && (before is null || before.CaretWidth != after.CaretWidth))
         {
             Passenger.Editor.Carets.UseWidth(careted, after.CaretWidth);
@@ -238,13 +247,13 @@ public sealed class SettingsStore : IDisposable
     /// <summary>The settings whose fonts are in force, which the theme's fonts give way to.</summary>
     private static AppSettings? fontsOf;
 
-    /// <summary>The code's and the window's family in force, as their names (a family Settings names, else the theme's), and
-    /// the consoles' size.</summary>
-    private static (string? Code, string? Window, double Console)? fontsInForce;
+    /// <summary>The code's and the window's family in force, as their names (a family Settings names, else the theme's), the
+    /// code's size and the consoles'.</summary>
+    private static (string? Code, string? Window, double CodeSize, double Console)? fontsInForce;
 
     /// <summary>The code font and the window's: the family Settings names wherever the person named one, else the theme's,
-    /// else Passenger's own; and the consoles' size, which may follow the theme's code size: put in force again as the
-    /// theme's change.</summary>
+    /// else Passenger's own; and the code's size and the consoles', which may follow the theme's code size: put in force
+    /// again as the theme's change.</summary>
     private static void FontsInForce(AppSettings after)
     {
         if (fontsOf is null)
@@ -261,12 +270,17 @@ public sealed class SettingsStore : IDisposable
         {
             WindowFonts.Use(framed, WindowFonts.Named(window) ?? WindowFonts.Carried);
         }
+        double codeSize = after.CodeSize();
+        if (Avalonia.Application.Current is { } coded && fontsInForce?.CodeSize != codeSize)
+        {
+            Passenger.Editor.CodeFonts.UseSize(coded, codeSize);
+        }
         double console = after.ConsoleSize();
         if (Avalonia.Application.Current is { } sized && fontsInForce?.Console != console)
         {
             ToolWindows.OutputView.UseSize(sized, console);
         }
-        fontsInForce = Avalonia.Application.Current is null ? null : (code, window, console);
+        fontsInForce = Avalonia.Application.Current is null ? null : (code, window, codeSize, console);
     }
 
     /// <summary>What belongs to the process, put in force once for every window: its share of the look, the keymap and the

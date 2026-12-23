@@ -86,14 +86,16 @@ carried=$(cd "$publish" && find . -type f -iname '*.exe' | sed 's|^\./||' | LC_A
 [ -f "$publish/web/node_modules.tar.gz" ] && [ -f "$publish/web/node_modules.tar.gz.sha256" ] || fail "the publish has no web/node_modules.tar.gz and its .sha256, the web servers' packages"
 [ ! -e "$publish/web/node_modules" ] || fail "the publish carries the web servers' packages file by file, not as their archive"
 
-# vpk's signing, wherever one is set, after the rest of a pack's arguments.
+# vpk's signing, wherever one is set, after the rest of a pack's arguments. vpk runs signtool, which asks the timestamp
+# server once and fails the pack where it fails, so the pack is tried again then: it moves nothing out of its own
+# temporary folder until every file is signed.
 signed_pack() {
     if [ -n "$signtool_params" ]; then
         set -- "$@" --signParams "$signtool_params"
     elif [ -n "$signing_metadata" ]; then
         set -- "$@" --azureTrustedSignFile "$signing_metadata"
     fi
-    dotnet vpk '[win]' pack --skip-updates "$@"
+    outside_service "$work" signtool_timestamp_failed dotnet vpk '[win]' pack --skip-updates "$@"
 }
 
 cd "$root"

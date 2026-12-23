@@ -185,7 +185,7 @@ public partial class MainWindow
     private async Task<bool> RemoveDependencyAsync(string project, string other, Func<Words?> remove)
     {
         string name = Path.GetFileNameWithoutExtension(project);
-        if (!await ConfirmAsync(WindowWords.RemoveReferenceTitle, WindowWords.RemoveReferenceAsked(other, name), Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
+        if (!await ConfirmAsync(WindowWords.RemoveReferenceTitle, WindowWords.RemoveReferenceAsked(other, name), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
         {
             return false;
         }
@@ -202,7 +202,7 @@ public partial class MainWindow
         string[] nested = [.. (Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { } model ? FileNesting.DependentsOf(file, model, settings.NestFiles) : [])
             .Where(n => !PathNames.IsUnder(n, folder))];
         Words link = Words.Verbatim(PathNames.Route(file, folder));
-        if (!await ConfirmAsync(WindowWords.RemoveLinkTitle, WindowWords.RemoveLinkAsked(link, name, nested.Length), Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
+        if (!await ConfirmAsync(WindowWords.RemoveLinkTitle, WindowWords.RemoveLinkAsked(link, name, nested.Length), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
         {
             return false;
         }

@@ -8,8 +8,8 @@ namespace Passenger.Tests.Debugging;
 /// leaves that code out, and a stop shows and steps from the frame that called it; without Just My Code a step that ends
 /// in such code shows it on top, where it stopped, before anything after it runs, and a step leaving code the runtime's
 /// native code called ends in the frame shown below it.</summary>
-// Its stops read the exception's text by an evaluation the engine holds to 5 s, which a loaded machine can outrun.
-[Collection(Alone.Name)]
+// Its stops read the exception's text by an evaluation the engine holds to 5 s, which a loaded machine can outrun; CI runs it alone.
+[Collection(ProcessAlone.Name)]
 public class HiddenFramesTests(ITestOutputHelper testOutputHelper)
 {
     private const string Cases = "PassengerCases";
@@ -29,18 +29,15 @@ public class HiddenFramesTests(ITestOutputHelper testOutputHelper)
     /// caller's catch, and without Just My Code a step into a line reading a class, out of its static constructor and
     /// from it comes back to that line before the rest runs, on this .NET and on the newest installed.</summary>
     [Fact]
-    public async Task A_stop_or_step_through_code_hidden_from_debuggers_lands_in_the_frame_shown_on_this_runtime_and_the_last()
-    {
-        await Flow.StepApartAsync<HiddenFramesTests>("an exception a runtime helper or the program's hidden method throws stops in the frame that called it, on this .NET", () => new HiddenFramesTests(testOutputHelper), t => t.An_exception_a_runtime_helper_or_the_programs_hidden_method_throws_stops_in_the_frame_that_called_it(false));
-        await Flow.StepApartAsync<HiddenFramesTests>("an exception a runtime helper or the program's hidden method throws stops in the frame that called it, on the newest .NET", () => new HiddenFramesTests(testOutputHelper), t => t.An_exception_a_runtime_helper_or_the_programs_hidden_method_throws_stops_in_the_frame_that_called_it(true));
-        await Flow.StepApartAsync<HiddenFramesTests>("a step out of an async method from an exception a runtime helper threw stops at the caller's catch, on this .NET", () => new HiddenFramesTests(testOutputHelper), t => t.A_step_out_of_an_async_method_from_an_exception_a_runtime_helper_threw_stops_at_the_callers_catch(false));
-        await Flow.StepApartAsync<HiddenFramesTests>("a step out of an async method from an exception a runtime helper threw stops at the caller's catch, on the newest .NET", () => new HiddenFramesTests(testOutputHelper), t => t.A_step_out_of_an_async_method_from_an_exception_a_runtime_helper_threw_stops_at_the_callers_catch(true));
-        await Flow.StepApartAsync<HiddenFramesTests>("without Just My Code a step into a line reading a class stops in the helper shown and goes on to the call, on the newest .NET", () => new HiddenFramesTests(testOutputHelper), t => t.A_step_into_a_line_reading_a_class_without_Just_My_Code_stops_in_the_helper_shown_and_goes_on_to_the_call(true));
-        await Flow.StepApartAsync<HiddenFramesTests>("a step out of a static constructor without Just My Code stops before the rest of the line runs, on this .NET", () => new HiddenFramesTests(testOutputHelper), t => t.A_step_out_of_a_static_constructor_without_Just_My_Code_stops_before_the_rest_of_the_line_runs(false));
-        await Flow.StepApartAsync<HiddenFramesTests>("a step out of a static constructor without Just My Code stops before the rest of the line runs, on the newest .NET", () => new HiddenFramesTests(testOutputHelper), t => t.A_step_out_of_a_static_constructor_without_Just_My_Code_stops_before_the_rest_of_the_line_runs(true));
-        await Flow.StepApartAsync<HiddenFramesTests>("a step over from a static constructor without Just My Code comes back to the line that read the class, on the newest .NET", () => new HiddenFramesTests(testOutputHelper), t => t.Steps_from_a_static_constructor_without_Just_My_Code_come_back_to_the_line_that_read_the_class_before_the_rest_runs(true, true));
-        await Flow.StepApartAsync<HiddenFramesTests>("a step out from a static constructor without Just My Code comes back to the line that read the class, on this .NET", () => new HiddenFramesTests(testOutputHelper), t => t.Steps_from_a_static_constructor_without_Just_My_Code_come_back_to_the_line_that_read_the_class_before_the_rest_runs(false, false));
-    }
+    public Task A_stop_or_step_through_code_hidden_from_debuggers_lands_in_the_frame_shown_on_this_runtime_and_the_last() => Flow.ApartAllAsync(3, () => new HiddenFramesTests(testOutputHelper),
+        ("an exception a runtime helper or the program's hidden method throws stops in the frame that called it, on this .NET", t => t.An_exception_a_runtime_helper_or_the_programs_hidden_method_throws_stops_in_the_frame_that_called_it(false)),
+        ("an exception a runtime helper or the program's hidden method throws stops in the frame that called it, on the newest .NET", t => t.An_exception_a_runtime_helper_or_the_programs_hidden_method_throws_stops_in_the_frame_that_called_it(true)),
+        ("a step out of an async method from an exception a runtime helper threw stops at the caller's catch, on this .NET", t => t.A_step_out_of_an_async_method_from_an_exception_a_runtime_helper_threw_stops_at_the_callers_catch(false)),
+        ("a step out of an async method from an exception a runtime helper threw stops at the caller's catch, on the newest .NET", t => t.A_step_out_of_an_async_method_from_an_exception_a_runtime_helper_threw_stops_at_the_callers_catch(true)),
+        ("without Just My Code a step into a line reading a class stops in the helper shown and goes on to the call, on the newest .NET", t => t.A_step_into_a_line_reading_a_class_without_Just_My_Code_stops_in_the_helper_shown_and_goes_on_to_the_call(true)),
+        ("a step out of a static constructor without Just My Code stops before the rest of the line runs, on the newest .NET", t => t.A_step_out_of_a_static_constructor_without_Just_My_Code_stops_before_the_rest_of_the_line_runs(true)),
+        ("a step over from a static constructor without Just My Code comes back to the line that read the class, on the newest .NET", t => t.Steps_from_a_static_constructor_without_Just_My_Code_come_back_to_the_line_that_read_the_class_before_the_rest_runs(true, true)),
+        ("a step out from a static constructor without Just My Code comes back to the line that read the class, on this .NET", t => t.Steps_from_a_static_constructor_without_Just_My_Code_come_back_to_the_line_that_read_the_class_before_the_rest_runs(false, false)));
 
     /// <summary>The breakpoint on every exception stops at the index the runtime's helper throws for, in the async method
     /// with its locals, and at the call of the program's hidden method that throws, in its caller.</summary>

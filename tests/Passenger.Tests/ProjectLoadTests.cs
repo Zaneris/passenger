@@ -8,6 +8,7 @@ using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Run;
+using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -75,37 +76,208 @@ public sealed class ProjectLoadTests : IDisposable
     [AvaloniaFact]
     public void The_gates_project_loads_hold_as_one_flow()
     {
-        Flow.StepApart<ProjectLoadTests>("a package with a known vulnerability is a warning in the status bar and problems with its advisory and nuget offers its fix", t => t.A_package_with_a_known_vulnerability_is_a_warning_in_the_status_bar_and_problems_with_its_advisory_and_nuget_offers_its_fix());
         Flow.StepApart<ProjectLoadTests>("an advisory whose address is no web page is shown in the nuget window as words not a link", t => t.An_advisory_whose_address_is_no_web_page_is_shown_in_the_nuget_window_as_words_not_a_link());
-        Flow.StepApart<ProjectLoadTests>("updating a vulnerable package to the version that fixes it takes its warning away", t => t.Updating_a_vulnerable_package_to_the_version_that_fixes_it_takes_its_warning_away());
-        Flow.StepApart<ProjectLoadTests>("a project whose sdk cannot be found is an error naming why in the status bar and under it in problems", t => t.A_project_whose_sdk_cannot_be_found_is_an_error_naming_why_in_the_status_bar_and_under_it_in_problems());
+        using ProjectLoadTests vuln = new();
+        using ProjectLoadTests bad = new();
+        Restore.Run(vuln.project);
+        MainWindow window = vuln.Open();
+        try
+        {
+            Flow.Step("a package with a known vulnerability is a warning in the status bar and problems with its advisory and nuget offers its fix",
+                () => vuln.A_package_with_a_known_vulnerability_is_a_warning_in_the_status_bar_and_problems_with_its_advisory_and_nuget_offers_its_fix(window));
+            Flow.Step("updating a vulnerable package to the version that fixes it takes its warning away",
+                () => vuln.Updating_a_vulnerable_package_to_the_version_that_fixes_it_takes_its_warning_away(window));
+            Flow.Step("a project whose sdk cannot be found is an error naming why in the status bar and under it in problems",
+                () => bad.A_project_whose_sdk_cannot_be_found_is_an_error_naming_why_in_the_status_bar_and_under_it_in_problems(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
-    /// <summary>A solution that does not read, a nuget.config that does not, a load failing as it builds, a read-only
-    /// folder and a local source not there each say why where the person looks, the folder's projects still open, and a
-    /// self-contained program and a project whose build writes to the console load, as one flow, each step the check one
-    /// test made in an instance of its own.</summary>
+    private static void PrepareParallel(IReadOnlyList<Func<Task>> prep)
+    {
+        if (prep.Count == 0)
+        {
+            return;
+        }
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            using SemaphoreSlim slots = new(4, 4);
+            await Task.WhenAll(prep.Select(async work =>
+            {
+                await slots.WaitAsync(cancel);
+                try
+                {
+                    await work();
+                }
+                finally
+                {
+                    slots.Release();
+                }
+            }));
+        }, cancel), "preparing project load test folders", (Restore.Limit * 2) + TestFolders.Spare);
+    }
+
+    /// <summary>Malformed solutions, broken nuget.config files, failed restores and build-time load failures report why
+    /// while leaving the folder open.</summary>
     [AvaloniaFact]
     public void A_load_that_fails_says_why_and_leaves_the_folder_open()
     {
-        Flow.StepApart<ProjectLoadTests>("a solution that does not read is an error in the status bar its folders projects open and its file marked until it reads", t => t.A_solution_that_does_not_read_is_an_error_in_the_status_bar_its_folders_projects_open_and_its_file_marked_until_it_reads());
-        Flow.StepApart<ProjectLoadTests>("a project under a nuget config that does not read says its restores error until a restore succeeds", t => t.A_project_under_a_nuget_config_that_does_not_read_says_its_restores_error_until_a_restore_succeeds());
-        Flow.StepApart<ProjectLoadTests>("a project whose restore failed loads and restores once its version is put right on disk or in the editor", t => t.A_project_whose_restore_failed_loads_and_restores_once_its_version_is_put_right_on_disk_or_in_the_editor());
-        Flow.StepApart<ProjectLoadTests>("packages gone since the last restore are restored as the folder opens and are an error only where that restore failed", t => t.Packages_gone_since_the_last_restore_are_restored_as_the_folder_opens_and_are_an_error_only_where_that_restore_failed());
-        Flow.StepApart<ProjectLoadTests>("a project whose load fails as it builds or in a build it runs says why under it and no question of its code waits for its restore", t => t.A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore());
-        Flow.StepApart<ProjectLoadTests>("a self contained program and one its design time build builds self contained load with their code", t => t.A_self_contained_program_and_one_its_design_time_build_builds_self_contained_load_with_their_code());
-        Flow.StepApart<ProjectLoadTests>("a project whose design time build writes to the console loads with its code and the log keeps each line as its builds output", t => t.A_project_whose_design_time_build_writes_to_the_console_loads_with_its_code_and_the_log_keeps_each_line_as_its_builds_output());
-        Flow.StepApart<ProjectLoadTests>("a link in problems pressed as the load is reported again opens its advisory once let go", t => t.A_link_in_problems_pressed_as_the_load_is_reported_again_opens_its_advisory_once_let_go());
-        Flow.StepApart<ProjectLoadTests>("a generator project of the solution built older than its source is said over the files using it and in problems until its build brings its names", t => t.A_generator_project_of_the_solution_built_older_than_its_source_is_said_over_the_files_using_it_and_in_problems_until_its_build_brings_its_names());
-        Flow.Step("a read-only folder and a missing local source are each said as they are", () => Cases.All(
-            ("a project in a read only folder is said to be read only where msbuild cannot write", () => Flow.StepApart("a project in a read only folder is said to be read only where msbuild cannot write", () => new ProjectLoadTests(), t => t.A_project_in_a_read_only_folder_is_said_to_be_read_only_where_msbuild_cannot_write())),
-            ("a local source not there under a system folder is said in nugets words not as that folder being read only", () => Flow.StepApart("a local source not there under a system folder is said in nugets words not as that folder being read only", () => new ProjectLoadTests(), t => t.A_local_source_not_there_under_a_system_folder_is_said_in_nugets_words_not_as_that_folder_being_read_only()))));
+        List<ProjectLoadTests> owned = [];
+        ProjectLoadTests Make()
+        {
+            ProjectLoadTests instance = new();
+            owned.Add(instance);
+            return instance;
+        }
+        MainWindow? plainWindow = null;
+        MainWindow? roslynWindow = null;
+        try
+        {
+            ProjectLoadTests restoreFailed = Make();
+            string restoreFailedAssets = restoreFailed.WriteRestoreFailedProject();
+            ChildResult? restoreFailedResult = null;
+            CancellationToken cancel = TestContext.Current.CancellationToken;
+            PrepareParallel([async () => restoreFailedResult = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", restoreFailed.project]), limit: Restore.Limit.Scaled(), cancel: cancel)]);
+
+            Flow.Step("a solution that does not read is an error in the status bar its folders projects open and its file marked until it reads",
+                () => Make().A_solution_that_does_not_read_is_an_error_in_the_status_bar_its_folders_projects_open_and_its_file_marked_until_it_reads(ref plainWindow));
+            Flow.Step("a link in problems pressed as the load is reported again opens its advisory once let go",
+                () => Make().A_link_in_problems_pressed_as_the_load_is_reported_again_opens_its_advisory_once_let_go(ref plainWindow));
+            plainWindow?.Close();
+            plainWindow = null;
+
+            Flow.Step("a project under a nuget config that does not read says its restores error until a restore succeeds",
+                () => Make().A_project_under_a_nuget_config_that_does_not_read_says_its_restores_error_until_a_restore_succeeds(ref roslynWindow));
+            Flow.Step("a project whose restore failed loads and restores once its version is put right on disk or in the editor",
+                () => restoreFailed.A_project_whose_restore_failed_loads_and_restores_once_its_version_is_put_right_on_disk_or_in_the_editor(ref roslynWindow, restoreFailedAssets, restoreFailedResult!));
+            Flow.Step("a project whose load fails as it builds or in a build it runs says why under it and no question of its code waits for its restore",
+                () => Make().A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore(ref roslynWindow));
+        }
+        finally
+        {
+            plainWindow?.Close();
+            roslynWindow?.Close();
+            foreach (ProjectLoadTests instance in owned)
+            {
+                instance.Dispose();
+            }
+        }
     }
 
-    private void A_package_with_a_known_vulnerability_is_a_warning_in_the_status_bar_and_problems_with_its_advisory_and_nuget_offers_its_fix()
+    /// <summary>Self-contained projects, loud design-time builds and stale generator builds load and report cleanly.</summary>
+    [AvaloniaFact]
+    public void Self_contained_loud_and_stale_generator_projects_load_and_report_cleanly()
     {
-        Restore.Run(project);
-        MainWindow window = Open();
+        List<ProjectLoadTests> owned = [];
+        ProjectLoadTests Make()
+        {
+            ProjectLoadTests instance = new();
+            owned.Add(instance);
+            return instance;
+        }
+        MainWindow? roslynWindow = null;
+        try
+        {
+            ProjectLoadTests selfContained = Make();
+            (string selfHost, string selfLauncher, string selfHelper) = selfContained.WriteSelfContainedProjects();
+            ProjectLoadTests loud = Make();
+            (string loudProj, string loudSaid) = loud.WriteLoudProject();
+
+            CancellationToken cancel = TestContext.Current.CancellationToken;
+            ProjectLoadTests? staleGen = null;
+            string staleGenProgram = string.Empty;
+            ChildResult? staleGenBuilt = null;
+            List<Func<Task>> prep =
+            [
+                async () =>
+                {
+                    await Restore.RunAsync(selfContained.project);
+                    await Restore.RunAsync(selfHost);
+                    await Restore.RunAsync(selfHelper);
+                },
+                () => Restore.RunAsync(loudProj),
+            ];
+            if (TestProjects.OwnFeedWhyNot is null)
+            {
+                staleGen = Make();
+                (string staleGenFile, staleGenProgram) = staleGen.WriteGeneratorSolution("One", "Two");
+                string staleSolution = Path.Combine(staleGen.folder, "Generated.slnx");
+                ProjectLoadTests genRun = staleGen;
+                prep.Add(async () =>
+                {
+                    await Restore.RunAsync(staleSolution);
+                    staleGenBuilt = await genRun.BuildGeneratorAsync(noRestore: true, cancel: cancel);
+                    if (staleGenBuilt.Succeeded)
+                    {
+                        // Its source changed since: it now makes Two, which its build has not made.
+                        File.WriteAllText(staleGenFile, Generator("Two"));
+                    }
+                });
+            }
+            PrepareParallel(prep);
+
+            Flow.Step("a self contained program and one its design time build builds self contained load with their code",
+                () => selfContained.A_self_contained_program_and_one_its_design_time_build_builds_self_contained_load_with_their_code(ref roslynWindow, selfHost, selfLauncher, selfHelper));
+            Flow.Step("a project whose design time build writes to the console loads with its code and the log keeps each line as its builds output",
+                () => loud.A_project_whose_design_time_build_writes_to_the_console_loads_with_its_code_and_the_log_keeps_each_line_as_its_builds_output(ref roslynWindow, loudProj, loudSaid));
+            Flow.Step("a generator project of the solution built older than its source is said over the files using it and in problems until its build brings its names",
+                () => (staleGen ?? Make()).A_generator_project_of_the_solution_built_older_than_its_source_is_said_over_the_files_using_it_and_in_problems_until_its_build_brings_its_names(ref roslynWindow, staleGenProgram, staleGenBuilt));
+        }
+        finally
+        {
+            roslynWindow?.Close();
+            foreach (ProjectLoadTests instance in owned)
+            {
+                instance.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Read-only folders, missing local NuGet sources and packages deleted since restore are reported or restored.</summary>
+    [AvaloniaFact]
+    public void Read_only_folders_missing_sources_and_gone_packages_are_reported_or_restored()
+    {
+        List<ProjectLoadTests> owned = [];
+        ProjectLoadTests Make()
+        {
+            ProjectLoadTests instance = new();
+            owned.Add(instance);
+            return instance;
+        }
+        MainWindow? roslynWindow = null;
+        try
+        {
+            ProjectLoadTests gonePackages = Make();
+            (string goneSolution, string gonePackagesDir, string goneAssets, string[] gonePages) = gonePackages.PrepareGonePackages();
+            ChildResult? goneRestored = null;
+            CancellationToken cancel = TestContext.Current.CancellationToken;
+            PrepareParallel([async () => goneRestored = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", goneSolution, "--no-http-cache"]), limit: Restore.Limit.Scaled(), cancel: cancel)]);
+
+            Flow.Step("a read-only folder and a missing local source are each said as they are", () => Cases.All(
+                ("a project in a read only folder is said to be read only where msbuild cannot write", () => Flow.Step("a project in a read only folder is said to be read only where msbuild cannot write", () => Make().A_project_in_a_read_only_folder_is_said_to_be_read_only_where_msbuild_cannot_write(ref roslynWindow))),
+                ("a local source not there under a system folder is said in nugets words not as that folder being read only", () => Flow.Step("a local source not there under a system folder is said in nugets words not as that folder being read only", () => Make().A_local_source_not_there_under_a_system_folder_is_said_in_nugets_words_not_as_that_folder_being_read_only(ref roslynWindow)))));
+            roslynWindow?.Close();
+            roslynWindow = null;
+
+            Flow.Step("packages gone since the last restore are restored as the folder opens and are an error only where that restore failed",
+                () => gonePackages.Packages_gone_since_the_last_restore_are_restored_as_the_folder_opens_and_are_an_error_only_where_that_restore_failed(gonePackagesDir, goneAssets, gonePages, goneRestored!));
+        }
+        finally
+        {
+            roslynWindow?.Close();
+            foreach (ProjectLoadTests instance in owned)
+            {
+                instance.Dispose();
+            }
+        }
+    }
+
+    private void A_package_with_a_known_vulnerability_is_a_warning_in_the_status_bar_and_problems_with_its_advisory_and_nuget_offers_its_fix(MainWindow window)
+    {
         Ui.WaitFor(() => window.Status?.Contains(Warned, StringComparison.Ordinal) == true,
             $"the status bar to name the vulnerable package and its severity (it says \"{window.Status}\")");
         Assert.Equal($"Warning while loading {Path.Combine("Web", "Web.csproj")}: {Warned}", window.Status);
@@ -144,21 +316,19 @@ public sealed class ProjectLoadTests : IDisposable
             $"The package's details do not say Rider's words on its vulnerability, its severity and its fix: [{string.Join(" | ", said)}]");
         Ui.Click(Links(nuget).Single(b => (string?)b.Content == Advisory), settle: false);
         Assert.True(window.Browsed.Count(u => u == new Uri(Advisory)) == 2, "The NuGet window's advisory link did not open the advisory");
-        window.Close();
     }
 
     /// <summary>#2813: a solution's own source generator, built before its source last changed, generates its old names, so
     /// a file using a new one shows the compiler's error; the banner over that file and Problems' Toolset say the generator
     /// project is built older than its source, the banner offering its build, which Passenger never runs by itself; that
     /// build takes the words away and the new name resolves.</summary>
-    private void A_generator_project_of_the_solution_built_older_than_its_source_is_said_over_the_files_using_it_and_in_problems_until_its_build_brings_its_names()
+    private void A_generator_project_of_the_solution_built_older_than_its_source_is_said_over_the_files_using_it_and_in_problems_until_its_build_brings_its_names(
+        ref MainWindow? shared, string program, ChildResult? built)
     {
-        (string generator, string program) = WriteGeneratorSolution("One", "Two");
-        BuildGenerator("the generator's first build");
-        // Its source changed since: it now makes Two, which its build has not made.
-        File.WriteAllText(generator, Generator("Two"));
+        TestProjects.NeedsOwnFeedPacks();
+        Assert.True(built is { Succeeded: true }, $"The generator did not build: {built?.Output}{built?.Error}");
 
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         window.OpenFile(program);
         OpenDocument opened = window.EditorArea.Active!;
         Words said = Passenger.App.Workspace.WorkspaceWords.AnalyzerBuiltOlder(Words.Verbatim("Gen"));
@@ -177,7 +347,6 @@ public sealed class ProjectLoadTests : IDisposable
             TimeSpan.FromMinutes(3).Scaled());
         Ui.WaitFor(() => !opened.Markers.Any(m => m.Kind == MarkerKind.Error), () => $"Two to resolve once Gen is built, the file marked [{string.Join("; ", opened.Markers.Select(m => m.Message))}]",
             TimeSpan.FromMinutes(2).Scaled());
-        window.Close();
     }
 
     /// <summary>#2820: a solution's own source generator changed and built again and again, as an outside agent builds it,
@@ -188,38 +357,159 @@ public sealed class ProjectLoadTests : IDisposable
     [AvaloniaFact]
     public void A_generator_project_built_again_and_again_reaches_the_code_and_leaves_the_language_servers_memory_where_it_was()
     {
+        TestProjects.NeedsOwnFeedPacks();
         (string generator, string program) = WriteGeneratorSolution("Round0", "Round0");
-        BuildGenerator("the generator's first build");
+        Restore.Run(Path.Combine(folder, "Generated.slnx"));
+        BuildGenerator("the generator's first build", noRestore: true);
         MainWindow window = Open();
-        window.ApplySettings(window.Settings with { SolutionWideAnalysis = true });
-        window.OpenFile(program);
-        OpenDocument opened = window.EditorArea.Active!;
-        int server = window.CSharpService!.Session!.Server.ProcessId;
-        long third = 0;
-        for (int round = 0; round <= Rebuilds; round++)
+        AppSettings defaults = window.Settings;
+        try
         {
-            string name = $"Round{round}";
-            if (round > 0)
+            window.ApplySettings(window.Settings with { SolutionWideAnalysis = true });
+            window.OpenFile(program);
+            OpenDocument opened = window.EditorArea.Active!;
+            int server = window.CSharpService!.Session!.Server.ProcessId;
+            long third = 0;
+            for (int round = 0; round <= Rebuilds; round++)
             {
-                File.WriteAllText(generator, Generator(name));
-                BuildGenerator($"the generator's build {round}");
-                File.WriteAllText(program, $"System.Console.WriteLine(App.Made.{name});\n");
+                string name = $"Round{round}";
+                if (round > 0)
+                {
+                    File.WriteAllText(generator, Generator(name));
+                    BuildGenerator($"the generator's build {round}", noRestore: true);
+                    File.WriteAllText(program, $"System.Console.WriteLine(App.Made.{name});\n");
+                }
+                Ui.WaitFor(() => opened.Text.Snapshot.ToString().Contains(name, StringComparison.Ordinal) && !opened.Markers.Any(m => m.Kind == MarkerKind.Error),
+                    () => $"{name}, which the generator's build {round} makes, to resolve in Program.cs: it reads \"{opened.Text.Snapshot}\", marked [{string.Join("; ", opened.Markers.Select(m => m.Message))}]",
+                    TimeSpan.FromMinutes(2).Scaled());
+                Ui.WaitFor(() => window.CSharpService.IsAnalysing is false, "the solution's analysis of the generator's build to end");
+                if (round == 3)
+                {
+                    third = HelperMemory.Of(server) ?? 0;
+                }
             }
-            Ui.WaitFor(() => opened.Text.Snapshot.ToString().Contains(name, StringComparison.Ordinal) && !opened.Markers.Any(m => m.Kind == MarkerKind.Error),
-                () => $"{name}, which the generator's build {round} makes, to resolve in Program.cs: it reads \"{opened.Text.Snapshot}\", marked [{string.Join("; ", opened.Markers.Select(m => m.Message))}]",
+            Assert.Equal(server, window.CSharpService.Session!.Server.ProcessId);
+            long last = HelperMemory.Of(server) ?? 0;
+            Assert.True(third > 0 && last - third < Grown,
+                $"The language server held {Sizes.Said(third)} after the generator's third build and {Sizes.Said(last)} after its {Rebuilds}th: a server loading every analyzer again at each build grows without end");
+        }
+        finally
+        {
+            window.ApplySettings(defaults);
+            window.Close();
+        }
+    }
+
+    /// <summary>#3356: an agent's long session of edits, each analysed again across the solution, its file looked at in a
+    /// tab and its usages asked, leaves the language server near its footprint after the first once its work stops: what
+    /// the analyses bound is let go of and the heap given back as the server falls quiet. Its classes derive from a
+    /// library's class and implement the project's own interface, as a desktop app's controls do, so a library's symbols
+    /// keep each analysis's copy of the compilation.</summary>
+    [AvaloniaFact]
+    public void A_long_session_of_edits_analysed_again_leaves_the_language_server_near_its_first_footprint_once_it_falls_quiet()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        File.Delete(project);
+        for (int file = 0; file < SessionFiles; file++)
+        {
+            TestFolders.Write(folder, $"Shown/Item{file}.cs", ShownItem(file, 0));
+        }
+        TestFolders.Write(folder, "Shown/IShown.cs", "namespace Shown;\n\npublic interface IShown\n{\n    string Shown { get; }\n\n    int Count(int times);\n}\n");
+        TestFolders.Write(folder, "Shown/Shown.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Shown.slnx", "<Solution>\n  <Project Path=\"Shown/Shown.csproj\" />\n</Solution>\n");
+        MainWindow window = Open();
+        int checkedRounds = 0;
+        window.CSharpService!.CheckingChanged += (_, _) => checkedRounds += window.CSharpService.IsChecking ? 0 : 1;
+        window.ApplySettings(window.Settings with { SolutionWideAnalysis = true });
+        window.OpenFile(Path.Combine(folder, "Shown", "Item0.cs"));
+        Passenger.Lsp.LanguageServer server = window.CSharpService.Session!.Server;
+        long most = 0;
+        // What the server holds, looked at as each wait looks again: the most it held while it worked.
+        bool Held(bool done)
+        {
+            most = Math.Max(most, HelperMemory.Of(server.ProcessId) ?? 0);
+            return done;
+        }
+        Ui.WaitFor(() => Held(window.CSharpService.IsAnalysing is false), "the solution's first analysis to end", TimeSpan.FromMinutes(3).Scaled());
+        long first = 0;
+        int collected = 0;
+        for (int round = 1; round <= SessionRounds; round++)
+        {
+            collected = Collections(server);
+            int checkedBefore = checkedRounds;
+            string edited = Path.Combine(folder, "Shown", $"Item{round % SessionFiles}.cs");
+            File.WriteAllText(edited, ShownItem(round % SessionFiles, round));
+            Ui.WaitFor(() => Held(checkedRounds > checkedBefore), () => $"the solution's analysis of round {round}'s edit to end ({window.CSharpService.State})",
                 TimeSpan.FromMinutes(2).Scaled());
-            Ui.WaitFor(() => window.CSharpService.IsAnalysing is false, "the solution's analysis of the generator's build to end");
-            if (round == 3)
+            // The edited file looked at as an agent looks: in a tab of its own, its property's usages asked.
+            window.OpenFile(edited);
+            OpenDocument opened = window.EditorArea.Active!;
+            Passenger.Lsp.LspDocument lsp = window.CSharpService.For(opened)!.Lsp!;
+            int shown = opened.Text.Snapshot.ToString().IndexOf("string Shown", StringComparison.Ordinal) + "string ".Length;
+            Assert.NotEmpty(Ui.Await(lsp.ReferencesAsync(shown), $"the usages of round {round}'s Shown"));
+            Held(true);
+            if (round == 1)
             {
-                third = HelperMemory.Of(server) ?? 0;
+                first = CollectedFootprint(window, server, collected, round);
             }
         }
-        Assert.Equal(server, window.CSharpService.Session!.Server.ProcessId);
-        long last = HelperMemory.Of(server) ?? 0;
-        Assert.True(third > 0 && last - third < Grown,
-            $"The language server held {Sizes.Said(third)} after the generator's third build and {Sizes.Said(last)} after its {Rebuilds}th: a server loading every analyzer again at each build grows without end");
+        long last = CollectedFootprint(window, server, collected, SessionRounds);
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"The language server held {Sizes.Said(first)} after round 1, at most {Sizes.Said(most)} while it worked, and {Sizes.Said(last)} after round {SessionRounds}");
+        Assert.Equal(server, window.CSharpService.Session!.Server);
+        Assert.True(first > 0 && last - first < SessionGrown,
+            $"The language server held {Sizes.Said(first)} once its first round of analysis ended and {Sizes.Said(last)} after its {SessionRounds}th: "
+            + "each edit's analysis keeps what it bound");
+        Assert.True(most - last > (most - first) / 2,
+            $"The language server held {Sizes.Said(last)} once quiet after its last round, near the {Sizes.Said(most)} it held while it worked: "
+            + "it keeps what its work committed for as long as it then sits idle");
         window.Close();
     }
+
+    /// <summary>The server's footprint once its log says it collected its heap after the work of a round, which the log had
+    /// said <paramref name="collected"/> times before.</summary>
+    private static long CollectedFootprint(MainWindow window, Passenger.Lsp.LanguageServer server, int collected, int round)
+    {
+        Ui.WaitFor(() => Collections(server) > collected, () => $"the language server to collect its heap once it fell quiet after round {round} ({window.CSharpService?.State})",
+            TimeSpan.FromMinutes(2).Scaled());
+        return HelperMemory.Of(server.ProcessId) ?? 0;
+    }
+
+    /// <summary>How many times the server's log says it collected its heap once its work stopped.</summary>
+    private static int Collections(Passenger.Lsp.LanguageServer server) =>
+        Ui.Shared(server.LogPath).Split('\n').Count(line => line.Contains(Passenger.Roslyn.Extension.ServerNotes.Collected, StringComparison.Ordinal));
+
+    /// <summary>A class of the session's project, its members written anew in each round that edits it.</summary>
+    private static string ShownItem(int file, int round) => $$"""
+        namespace Shown;
+
+        public sealed class Item{{file}} : System.EventArgs, IShown
+        {
+            public string Shown => "Item{{file}} of round {{round}}";
+
+            public int Count(int times)
+            {
+                System.Collections.Generic.List<int> made = [];
+                for (int at = 0; at < times; at++)
+                {
+                    made.Add(at * {{file + round}});
+                }
+                return System.Linq.Enumerable.Sum(made);
+            }
+
+            public override string ToString() => string.Join(", ", Shown, Count({{round}}));
+        }
+
+        """;
+
+    /// <summary>The files of the session's project.</summary>
+    private const int SessionFiles = 300;
+
+    /// <summary>How many rounds of an edit and its analysis the session has after its first.</summary>
+    private const int SessionRounds = 12;
+
+    /// <summary>The most the language server may grow from its first round's end to its last.</summary>
+    private const long SessionGrown = 100L * 1024 * 1024;
 
     /// <summary>How often <see cref="A_generator_project_built_again_and_again_reaches_the_code_and_leaves_the_language_servers_memory_where_it_was"/>
     /// builds the generator again.</summary>
@@ -245,11 +535,18 @@ public sealed class ProjectLoadTests : IDisposable
     }
 
     /// <summary>The generator built from outside, as a person's terminal or an agent builds it.</summary>
-    private void BuildGenerator(string what)
+    private void BuildGenerator(string what, bool noRestore = false)
     {
-        ChildResult built = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", PathNames.Canonical(Path.Combine(folder, "Gen", "Gen.csproj")), "-nologo", "-v:q"]),
-            limit: TimeSpan.FromMinutes(3).Scaled()), what);
+        ChildResult built = Ui.Await(BuildGeneratorAsync(noRestore), what);
         Assert.True(built.Succeeded, $"The generator did not build: {built.Output}{built.Error}");
+    }
+
+    private Task<ChildResult> BuildGeneratorAsync(bool noRestore = false, CancellationToken cancel = default)
+    {
+        string[] arguments = noRestore
+            ? ["build", PathNames.Canonical(Path.Combine(folder, "Gen", "Gen.csproj")), "--no-restore", "-nologo", "-v:q"]
+            : ["build", PathNames.Canonical(Path.Combine(folder, "Gen", "Gen.csproj")), "-nologo", "-v:q"];
+        return ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(arguments), limit: TimeSpan.FromMinutes(3).Scaled(), cancel: cancel);
     }
 
     /// <summary>A generator making App.Made with the one name given, as its build makes it.</summary>
@@ -260,9 +557,9 @@ public sealed class ProjectLoadTests : IDisposable
     /// <summary>A link in Problems pressed as the projects' load is reported again opens once let go, whether the report
     /// says the same, adds another project's warning below or another of the project's own: the rows the report makes
     /// alike stay the rows the list shows, so the pressed link's row is still the row under the pointer.</summary>
-    private void A_link_in_problems_pressed_as_the_load_is_reported_again_opens_its_advisory_once_let_go()
+    private void A_link_in_problems_pressed_as_the_load_is_reported_again_opens_its_advisory_once_let_go(ref MainWindow? shared)
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        MainWindow window = OpenOrSwitch(ref shared, languageServer: false);
         ProblemsModel problems = window.BottomPanel.Problems;
         Problem warning = new(ProblemSeverity.Warning, Warned, null, project, new TextPosition(0, 0), "Web") { Link = new Uri(Advisory) };
         Problem zeta = new(ProblemSeverity.Warning, "Zeta's restore was slow", null, Path.Combine(folder, "Zeta", "Zeta.csproj"), new TextPosition(0, 0), "Zeta");
@@ -286,7 +583,6 @@ public sealed class ProjectLoadTests : IDisposable
                 $"The advisory's link, pressed as the load was reported again with {reports[i].Said}, opened [{string.Join(", ", window.Browsed.Skip(opened))}] once let go");
         }
         Assert.True(problems.Selected == warning, $"Problems' choice of the warning became {problems.Selected?.Message ?? "nothing"} as the load was reported again");
-        window.Close();
     }
 
     /// <summary>An advisory's address is the feed's to name, in any scheme: only an http or https one is a link, and one that
@@ -295,7 +591,7 @@ public sealed class ProjectLoadTests : IDisposable
     {
         const string Local = "file:///System/Applications/Calculator.app";
         feed.Advise("Passenger.Vulnerable", 2, Local, "[1.0.0, 1.0.1)");
-        MainWindow window = Open();
+        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
         NuGetView nuget = window.NuGet;
         window.Perform(AppActions.ShowNuGet);
         Ui.Landed(() => nuget.Selected is { Id: "Passenger.Vulnerable", IsVulnerable: true, Advisories.Count: 2 }, "the vulnerable package marked with both advisories");
@@ -309,10 +605,8 @@ public sealed class ProjectLoadTests : IDisposable
         window.Close();
     }
 
-    private void Updating_a_vulnerable_package_to_the_version_that_fixes_it_takes_its_warning_away()
+    private void Updating_a_vulnerable_package_to_the_version_that_fixes_it_takes_its_warning_away(MainWindow window)
     {
-        Restore.Run(project);
-        MainWindow window = Open();
         ProblemsModel problems = window.BottomPanel.Problems;
         Ui.WaitFor(() => problems.ToolsetProblems.Count == 1, "the vulnerable package's warning in Problems");
         NuGetView nuget = window.NuGet;
@@ -330,16 +624,15 @@ public sealed class ProjectLoadTests : IDisposable
         Ui.Landed(() => nuget.Selected is { Id: "Passenger.Vulnerable", IsVulnerable: false }, "the updated package no longer marked vulnerable");
         Assert.True(nuget.Status == "Done", $"The NuGet window's status says \"{nuget.Status}\" after the update, not that it was done");
         Assert.DoesNotContain(Descendants<Border>(nuget), b => b.Name == "Vulnerability");
-        window.Close();
     }
 
-    private void A_project_whose_sdk_cannot_be_found_is_an_error_naming_why_in_the_status_bar_and_under_it_in_problems()
+    private void A_project_whose_sdk_cannot_be_found_is_an_error_naming_why_in_the_status_bar_and_under_it_in_problems(MainWindow window)
     {
         Directory.CreateDirectory(Path.Combine(folder, "Bad"));
         string bad = Path.Combine(folder, "Bad", "Bad.csproj");
         File.WriteAllText(bad, "<Project Sdk=\"Missing.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
         File.Delete(project);
-        MainWindow window = Open();
+        SwitchTo(window, folder, languageServer: true);
         const string Reason = "The SDK 'Missing.Sdk' specified could not be found.";
         Assert.True(window.Status == $"Error while loading {Path.Combine("Bad", "Bad.csproj")}: {Reason}",
             $"The status bar says \"{window.Status}\" once the projects loaded, not that Bad.csproj did not load and why");
@@ -377,16 +670,15 @@ public sealed class ProjectLoadTests : IDisposable
         Ui.Settle();
         Assert.True(window.EditorArea.Active?.Path is { } opened && PathNames.Same(opened, PathNames.Canonical(bad)),
             $"Going to the load error opened {window.EditorArea.Active?.Path}, not Bad.csproj");
-        window.Close();
     }
 
-    private void A_solution_that_does_not_read_is_an_error_in_the_status_bar_its_folders_projects_open_and_its_file_marked_until_it_reads()
+    private void A_solution_that_does_not_read_is_an_error_in_the_status_bar_its_folders_projects_open_and_its_file_marked_until_it_reads(ref MainWindow? shared)
     {
         string solution = Path.Combine(folder, "Shop.slnx");
         // A merge left half done: its conflict's markers stand among the solution's projects.
         const string Conflict = "<<<<<<< HEAD\n  <Project Path=\"Web/Web.csproj\" />\n=======\n  <Project Path=\"Web/Web.csproj\" Id=\"1\" />\n>>>>>>> theirs\n";
         File.WriteAllText(solution, $"<Solution>\n{Conflict}</Solution>\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false, width: 1400, height: 900);
+        MainWindow window = OpenOrSwitch(ref shared, languageServer: false);
         const string Why = "Name cannot begin with the '<' character, hexadecimal value 0x3C";
         string said = $"Shop.slnx does not read, so the projects under its folder are open in its place: {Why} (line 2, column 2)";
         Assert.True(window.Status == said, $"The status bar says \"{window.Status}\" as the folder opens, not that its solution does not read and why");
@@ -418,17 +710,16 @@ public sealed class ProjectLoadTests : IDisposable
         Assert.True(window.ExplorerView.ViewShown == Passenger.App.Explorer.ExplorerViewKind.Solution,
             "Once Shop.slnx reads, the Explorer still shows the folder's files it showed in the solution's place, not the Solution view the folder opened in");
         Assert.True(window.Status?.Contains("does not read", StringComparison.Ordinal) != true, $"The status bar still says \"{window.Status}\" once Shop.slnx reads");
-        window.Close();
     }
 
-    private void A_project_under_a_nuget_config_that_does_not_read_says_its_restores_error_until_a_restore_succeeds()
+    private void A_project_under_a_nuget_config_that_does_not_read_says_its_restores_error_until_a_restore_succeeds(ref MainWindow? shared)
     {
         string config = Path.Combine(folder, "nuget.config");
         string reads = File.ReadAllText(config);
         // An element left without its end: dotnet restore stops before it writes the project's assets.
         File.WriteAllText(config, $"<?xml version=\"1.0\"?>\n<configuration>\n  <packageSources>\n    <add key=\"stand-in\" value=\"{feed.Index}\"\n  </packageSources>\n</configuration>\n");
         File.WriteAllText(project, "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         Ui.WaitFor(() => window.Status?.Contains("Restore failed", StringComparison.Ordinal) == true,
             () => $"the status bar to say Web's restore failed (it says \"{window.Status}\")");
         string said = window.Status!;
@@ -449,24 +740,26 @@ public sealed class ProjectLoadTests : IDisposable
         Assert.True(built.Succeeded, $"Web's build with its nuget.config reading did not succeed: {built.Message}");
         Ui.WaitFor(() => problems.ToolsetProblems.Count == 0, () => $"the restore's failure gone from Problems once a restore succeeded ({problems.ToolsetProblems.FirstOrDefault()?.Message})",
             TimeSpan.FromMinutes(2));
-        window.Close();
     }
+
+    private string WriteRestoreFailedProject()
+    {
+        File.WriteAllText(project, Referencing("9.9.9"));
+        return Path.Combine(folder, "Web", "obj", "project.assets.json");
+    }
+
+    private static string Referencing(string version) =>
+        $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"Passenger.Vulnerable\" Version=\"{version}\" />\n  </ItemGroup>\n</Project>\n";
 
     /// <summary>A project whose restore failed for a version no source has (NU1102, which its design-time build replays from
     /// the restore's assets) loads all the same, listed under it in Problems with that error as its restore's, and once its
     /// version is put right, on disk and then in the editor, the language server restores it and it loads with its error
     /// gone, with no build and no reopening.</summary>
-    private void A_project_whose_restore_failed_loads_and_restores_once_its_version_is_put_right_on_disk_or_in_the_editor()
+    private void A_project_whose_restore_failed_loads_and_restores_once_its_version_is_put_right_on_disk_or_in_the_editor(ref MainWindow? shared, string assets, ChildResult failed)
     {
         const string Missing = "Unable to find package Passenger.Vulnerable with version (>= 9.9.9)";
-        string Referencing(string version) =>
-            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"Passenger.Vulnerable\" Version=\"{version}\" />\n  </ItemGroup>\n</Project>\n";
-        string assets = Path.Combine(folder, "Web", "obj", "project.assets.json");
-        File.WriteAllText(project, Referencing("9.9.9"));
-        ChildResult failed = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", project]), limit: Restore.Limit.Scaled()),
-            "Web's restore of a version no source has", Restore.Limit.Scaled());
         Assert.True(!failed.Succeeded && File.Exists(assets), $"Web's restore of a version no source has did not fail leaving its assets: {failed.Output}{failed.Error}");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         ProblemsModel problems = window.BottomPanel.Problems;
         string Listed() => string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Severity} {p.Project}: {p.Message}"));
         Ui.WaitFor(() => problems.ToolsetProblems.Any(p => p is { Severity: ProblemSeverity.Error, Project: "Web" } && p.Message.Contains(Missing, StringComparison.Ordinal)),
@@ -499,15 +792,9 @@ public sealed class ProjectLoadTests : IDisposable
                 () => $"Web to restore and load with its error gone once its version was put right {how}, with no build (Problems lists [{Listed()}])", TimeSpan.FromMinutes(2));
             Assert.True(window.CSharpService.FailedLoadOf(PathNames.Canonical(project)) is null, $"Web did not load once its version was put right {how}");
         }
-        window.Close();
     }
 
-    /// <summary>Packages gone from the package folder since two projects' last restore (a cache cleaned), their assets still
-    /// naming them, one a library, which the SDK says is missing, and one of build files alone, which it passes over: as the
-    /// folder opens the language server restores them, and meanwhile the status bar says so, no error of theirs is listed
-    /// and a question of their code waits; both then load with their packages, though the restore left the assets as they
-    /// were. Where it fails, each lists its package gone beside why, until a build brings it.</summary>
-    private void Packages_gone_since_the_last_restore_are_restored_as_the_folder_opens_and_are_an_error_only_where_that_restore_failed()
+    private (string Solution, string Packages, string Assets, string[] Pages) PrepareGonePackages()
     {
         string library = Path.Combine(TestFolders.Create("load-library-"), "Passenger.Shapes.dll");
         TestProjects.CompileLibrary(library, "namespace Shapes;\n\npublic class Shape\n{\n}\n", "the package's library");
@@ -528,9 +815,17 @@ public sealed class ProjectLoadTests : IDisposable
         string packages = Path.Combine(folder, "packages");
         string assets = Path.Combine(folder, "Web", "obj", "project.assets.json");
         string[] pages = [.. ((string[])["Api", "Web"]).Select(name => PathNames.Canonical(Path.Combine(folder, name, "Page.cs")))];
-        // Nothing of the feed kept outside the packages folder, so the restore to come asks it again.
-        ChildResult restored = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", solution, "--no-http-cache"]), limit: Restore.Limit.Scaled()),
-            "the solution's restore", Restore.Limit.Scaled());
+        return (solution, packages, assets, pages);
+    }
+
+    /// <summary>Packages gone from the package folder since two projects' last restore (a cache cleaned), their assets still
+    /// naming them, one a library, which the SDK says is missing, and one of build files alone, which it passes over: as the
+    /// folder opens the language server restores them, and meanwhile the status bar says so, no error of theirs is listed
+    /// and a question of their code waits; both then load with their packages, though the restore left the assets as they
+    /// were. Where it fails, each lists its package gone beside why, until a build brings it.</summary>
+    private void Packages_gone_since_the_last_restore_are_restored_as_the_folder_opens_and_are_an_error_only_where_that_restore_failed(
+        string packages, string assets, string[] pages, ChildResult restored)
+    {
         Assert.True(restored.Succeeded, $"The solution did not restore: {restored.Output}{restored.Error}");
         string before = File.ReadAllText(assets);
         TestFolders.Delete(packages);
@@ -595,7 +890,7 @@ public sealed class ProjectLoadTests : IDisposable
     /// listed under it too, from the other project's file: two that run it, the second's build taken from the session's
     /// failed results, are each. One whose build ends at a task failing without logging an error is listed with that task,
     /// its target and its place.</summary>
-    private void A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore()
+    private void A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore(ref MainWindow? shared)
     {
         TestFolders.Write(folder, "Bad/Bad.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
             + "  <Target Name=\"Refuse\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Bad refuses to compile\" />\n  </Target>\n</Project>\n");
@@ -615,7 +910,7 @@ public sealed class ProjectLoadTests : IDisposable
         TestFolders.Write(folder, "Quiet/Quiet.csproj", quiet);
         TestFolders.Write(folder, "Quiet/Quietly.cs", "namespace Quiet;\n\npublic class Quietly\n{\n}\n");
         int taskLine = quiet.Split('\n').ToList().FindIndex(l => l.Contains("<FailQuietly />", StringComparison.Ordinal)) + 1;
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         ProblemsModel problems = window.BottomPanel.Problems;
         string Listed() => string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Project}: {p.Message}"));
         Ui.WaitFor(() => problems.ToolsetProblems.Any(p => p is { Severity: ProblemSeverity.Error, Project: "Quiet" }
@@ -628,15 +923,9 @@ public sealed class ProjectLoadTests : IDisposable
         Ui.WaitFor(() => ((string[])["Caller", "Asker"]).All(caller => problems.ToolsetProblems.Any(p => p.Severity == ProblemSeverity.Error && p.Project == caller && p.Message == "../Bad/Bad.csproj: Bad refuses to compile")),
             () => $"Problems to list the load of Caller and of Asker failing in the build of Bad each runs, under each and from Bad's file, as each is what did not load, "
             + $"where one built beside the other takes the build it ran (Problems lists [{Listed()}])");
-        window.Close();
     }
 
-    /// <summary>A program built self-contained for this system, whose design-time build begins a build of another program
-    /// self-contained for it (an MSBuild task giving it the runtime identifier, as Passenger's own app builds its helper
-    /// host; BeforeBuild, the build's first step, where the SDK checks the program, as nothing here was compiled), loads with
-    /// its code and so does the other: no property a design-time build is given makes a build it runs one the SDK refuses
-    /// (NETSDK1067, a self-contained program with no apphost). Neither downloads a runtime pack.</summary>
-    private void A_self_contained_program_and_one_its_design_time_build_builds_self_contained_load_with_their_code()
+    private (string Host, string Launcher, string Helper) WriteSelfContainedProjects()
     {
         string host = PathNames.Canonical(TestFolders.Write(folder, "Host/Host.csproj", """
             <Project Sdk="Microsoft.NET.Sdk">
@@ -667,7 +956,18 @@ public sealed class ProjectLoadTests : IDisposable
 
             """));
         TestFolders.Write(folder, "Helper/Program.cs", "System.Console.WriteLine(\"helper\");\n");
-        MainWindow window = Open();
+        return (host, launcher, helper);
+    }
+
+    /// <summary>A program built self-contained for this system, whose design-time build begins a build of another program
+    /// self-contained for it (an MSBuild task giving it the runtime identifier, as Passenger's own app builds its helper
+    /// host; BeforeBuild, the build's first step, where the SDK checks the program, as nothing here was compiled), loads with
+    /// its code and so does the other: no property a design-time build is given makes a build it runs one the SDK refuses
+    /// (NETSDK1067, a self-contained program with no apphost). Neither downloads a runtime pack.</summary>
+    private void A_self_contained_program_and_one_its_design_time_build_builds_self_contained_load_with_their_code(
+        ref MainWindow? shared, string host, string launcher, string helper)
+    {
+        MainWindow window = OpenOrSwitch(ref shared);
         ProblemsModel problems = window.BottomPanel.Problems;
         IReadOnlyList<Passenger.Lsp.SymbolInformation> found = Ui.Await(window.CSharpService!.Session!.SymbolsAsync("Launcher"), "the language server's symbols named Launcher");
         Assert.True(window.CSharpService.FailedLoadOf(host) is null && window.CSharpService.FailedLoadOf(helper) is null
@@ -675,14 +975,9 @@ public sealed class ProjectLoadTests : IDisposable
             $"A self-contained program, or the one its design-time build builds self-contained, failed to load: Problems lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Project}: {p.Message}"))}]");
         Assert.True(found.Any(s => PathNames.Same(Passenger.Lsp.DocumentUris.ToPath(s.Location.Uri), launcher)),
             $"The language server holds no Launcher in the self-contained program's code, found [{string.Join(", ", found.Select(s => $"{s.Name} in {s.Location.Uri}"))}]");
-        window.Close();
     }
 
-    /// <summary>A project whose design-time build writes to the console, as a task does that says what it did or starts a
-    /// program that does (WebCompiler's), by each way there is: the console's writers, the standard output itself, a program
-    /// started that inherits it, the C library's standard output and the console's error, then far more than a pipe holds. It
-    /// loads with its code, the project host's answers untouched, and Passenger's log keeps each line as its build's output.</summary>
-    private void A_project_whose_design_time_build_writes_to_the_console_loads_with_its_code_and_the_log_keeps_each_line_as_its_builds_output()
+    private (string Project, string Said) WriteLoudProject()
     {
         // Built alone, so in the project host's own process, where what it writes is heard: MSBuild's other nodes write nowhere.
         Directory.Delete(Path.GetDirectoryName(project)!, recursive: true);
@@ -758,7 +1053,17 @@ public sealed class ProjectLoadTests : IDisposable
 
             """));
         string said = PathNames.Canonical(TestFolders.Write(folder, "Loud/Said.cs", "namespace Loud;\n\npublic static class Said\n{\n}\n"));
-        MainWindow window = Open();
+        return (loud, said);
+    }
+
+    /// <summary>A project whose design-time build writes to the console, as a task does that says what it did or starts a
+    /// program that does (WebCompiler's), by each way there is: the console's writers, the standard output itself, a program
+    /// started that inherits it, the C library's standard output and the console's error, then far more than a pipe holds. It
+    /// loads with its code, the project host's answers untouched, and Passenger's log keeps each line as its build's output.</summary>
+    private void A_project_whose_design_time_build_writes_to_the_console_loads_with_its_code_and_the_log_keeps_each_line_as_its_builds_output(
+        ref MainWindow? shared, string loud, string said)
+    {
+        MainWindow window = OpenOrSwitch(ref shared);
         ProblemsModel problems = window.BottomPanel.Problems;
         IReadOnlyList<Passenger.Lsp.SymbolInformation> found = Ui.Await(window.CSharpService!.Session!.SymbolsAsync("Said"), "the language server's symbols named Said");
         Assert.True(window.CSharpService.FailedLoadOf(loud) is null && !problems.ToolsetProblems.Any(p => p.Severity == ProblemSeverity.Error && p.Project == "Loud"),
@@ -769,12 +1074,11 @@ public sealed class ProjectLoadTests : IDisposable
         string[] Unsaid() => [.. wrote.Where(way => !Ui.Shared(IdeErrors.LogPath).Contains($"the design-time build of {loud} wrote: Loud wrote {way}", StringComparison.Ordinal))];
         Ui.WaitFor(() => Unsaid().Length == 0, () => $"Passenger's log to keep what Loud's design-time build wrote {string.Join(", ", Unsaid())} as its build's output, where a person could not tell "
             + $"what wrote it (the log's lines naming Loud: [{string.Join(" | ", Ui.Shared(IdeErrors.LogPath).Split('\n').Where(l => l.Contains("Loud wrote", StringComparison.Ordinal)))}])");
-        window.Close();
     }
 
     /// <summary>A project in a folder its user cannot write loads with an error saying the folder is read-only, so MSBuild
     /// cannot write what the project loads with, and the way on, in the status bar and under the project in Problems.</summary>
-    private void A_project_in_a_read_only_folder_is_said_to_be_read_only_where_msbuild_cannot_write()
+    private void A_project_in_a_read_only_folder_is_said_to_be_read_only_where_msbuild_cannot_write(ref MainWindow? shared)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -789,7 +1093,7 @@ public sealed class ProjectLoadTests : IDisposable
         try
         {
             Assert.SkipWhen(Writable(web), "This user (root) writes in a folder whatever its mode");
-            MainWindow window = Open();
+            MainWindow window = OpenOrSwitch(ref shared);
             Ui.WaitFor(() => window.Status?.Contains("is read-only", StringComparison.Ordinal) == true,
                 () => $"the status bar to say Web cannot be written (it says \"{window.Status}\")");
             string said = window.Status!;
@@ -801,7 +1105,6 @@ public sealed class ProjectLoadTests : IDisposable
                 ?? throw new Xunit.Sdk.XunitException("Problems lists no error for the project whose folder cannot be written");
             Assert.True(readOnly.Project == "Web" && said.Contains(readOnly.Message, StringComparison.Ordinal),
                 $"Problems lists the read-only folder's error as \"{readOnly.Message}\" under {readOnly.Project}");
-            window.Close();
         }
         finally
         {
@@ -826,7 +1129,7 @@ public sealed class ProjectLoadTests : IDisposable
     /// <summary>A nuget.config naming a local source only a teammate has, under a folder the system owns: the restore's
     /// failure is said in NuGet's words alone, in the status bar and under the project in Problems, never as that folder
     /// being read-only.</summary>
-    private void A_local_source_not_there_under_a_system_folder_is_said_in_nugets_words_not_as_that_folder_being_read_only()
+    private void A_local_source_not_there_under_a_system_folder_is_said_in_nugets_words_not_as_that_folder_being_read_only(ref MainWindow? shared)
     {
         string missing = Path.Combine(Path.GetPathRoot(folder)!, "Users", "passenger-teammate", "feeds");
         Assert.SkipWhen(Directory.Exists(missing), $"{missing}, the teammate's source this test names, is here");
@@ -845,7 +1148,7 @@ public sealed class ProjectLoadTests : IDisposable
               </config>
             </configuration>
             """);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         string words = $"The local source '{missing}' doesn't exist.";
         ProblemsModel problems = window.BottomPanel.Problems;
         Ui.WaitFor(() => problems.ToolsetProblems.Any(p => p.Message.Contains(words, StringComparison.Ordinal)),
@@ -855,7 +1158,6 @@ public sealed class ProjectLoadTests : IDisposable
             $"Problems lists the restore's failure as {failed.Severity} \"{failed.Message}\" under {failed.Project}, not NuGet's words alone");
         Assert.True(window.Status?.Contains(words, StringComparison.Ordinal) == true && !window.Status.Contains("read-only", StringComparison.Ordinal),
             $"The status bar says \"{window.Status}\", not NuGet's words alone on the teammate's source");
-        window.Close();
     }
 
     /// <summary>A window on the folder, its projects loaded by the language server.</summary>
@@ -865,6 +1167,34 @@ public sealed class ProjectLoadTests : IDisposable
         Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to load the projects ({window.CSharpService?.State})");
         Ui.Settle();
         return window;
+    }
+
+    private MainWindow OpenOrSwitch(ref MainWindow? shared, bool languageServer = true)
+    {
+        if (shared is null)
+        {
+            shared = languageServer ? Open() : Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+            return shared;
+        }
+        SwitchTo(shared, folder, languageServer);
+        return shared;
+    }
+
+    private static void SwitchTo(MainWindow window, string target, bool languageServer)
+    {
+        window.DockHost.Hide(ToolWindowIds.Problems);
+        window.DockHost.Hide(ToolWindowIds.NuGet);
+        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.CloseDeleted(open);
+        }
+        Ui.ResetPrompts(window);
+        Ui.SwitchFolder(window, target, "the next project load folder to open");
+        if (languageServer)
+        {
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to load the projects ({window.CSharpService?.State})");
+            Ui.Settle();
+        }
     }
 
     private static IEnumerable<T> Descendants<T>(Control parent) => parent.GetVisualDescendants().OfType<T>();

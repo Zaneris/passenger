@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.CSharp;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Workspace;
 
@@ -11,16 +12,13 @@ namespace Passenger.App.Testing;
 
 /// <summary>The tests the test projects' code declares, found before any build: each test project's C# files read off
 /// the UI thread with Roslyn's parser, an open file from its own parse as it is typed (the gutter's read of it, never a
-/// parse of its own), and a file another program changed read again when the folder watcher says so; and each Godot
-/// project that carries GUT, its GDScript read for GUT's tests (<see cref="GutScripts"/>), stood for by its project.godot.
-/// What it finds is told a project at a time, only when it changed. A UI-thread object.</summary>
+/// parse of its own), and a file another program changed read again when the folder watcher says so; each test project's
+/// Razor components from the C# Razor's generator makes of them, as the language server holds it (<see cref="Components"/>);
+/// and each Godot project that carries GUT, its GDScript read for GUT's tests (<see cref="GutScripts"/>), stood for by its
+/// project.godot. What it finds is told a project at a time, only when it changed. A UI-thread object.</summary>
 public sealed class TestFinder
 {
-    /// <summary>The test frameworks' own packages: a project referencing one holds tests, adapter or not.</summary>
-    private static readonly HashSet<string> FrameworkPackages = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "xunit", "xunit.core", "xunit.v3", "xunit.v3.core", "NUnit", "MSTest", "MSTest.TestFramework", "gdUnit4.api", GoDotTests.Package,
-    };
+    public TestFinder() => componentsAgain = new Debounce(GeneratedCode.Pause, ReadComponentsAsync);
 
     /// <summary>Closed files' reads by path, with the write time and length they were read at: a file read again only
     /// once it has changed. Filled by the workers that read them.</summary>
@@ -54,6 +52,21 @@ public sealed class TestFinder
     private static readonly IReadOnlySet<string> NoMethods = new HashSet<string>(StringComparer.Ordinal);
 
     private IReadOnlyList<ProjectModel> every = [];
+
+    /// <summary>Each test project's Razor components read for their tests, by the project's path, then the component's file:
+    /// from the C# Razor's generator made of each as the language server last gave it.</summary>
+    private readonly Dictionary<string, Dictionary<string, ComponentRead>> components = new(StringComparer.Ordinal);
+
+    /// <summary>The test projects writing components that the server asked since it was given has loaded and answered for.</summary>
+    private readonly HashSet<string> componentsAnswered = new(PathNames.Comparer);
+
+    private readonly Debounce componentsAgain;
+
+    private static readonly Dictionary<string, ComponentRead> NoComponents = new(StringComparer.Ordinal);
+    private Func<IReadOnlyList<string>, Task<Passenger.Roslyn.Extension.ComponentsCodeFound?>>? componentsCode;
+
+    /// <summary>A component's C# as last read, and the tests read from it, with where each is written in the component.</summary>
+    private sealed record ComponentRead(IReadOnlyList<string> Texts, FileTests Tests, FilePlaces Places);
 
     /// <summary>The folder's reads kept across openings, for the folder <see cref="Folder"/> names; none without a state
     /// folder to keep them in.</summary>
@@ -99,8 +112,140 @@ public sealed class TestFinder
     /// <summary>The workspace's test projects, in its order.</summary>
     public IReadOnlyList<ProjectModel> Projects { get; private set; } = [];
 
-    /// <summary>Whether a listing of the test projects is under way, before which the tree cannot say there are none.</summary>
-    public bool IsLooking => listings > 0;
+    /// <summary>Whether a listing of the test projects is under way, before which the tree cannot say there are none, or a
+    /// test project's components wait for the language server to load it, or for its answer.</summary>
+    public bool IsLooking => listings > 0 || ComponentsAwaited;
+
+    /// <summary>Whether a test project writing Razor components has not been read from the server given yet, while the server
+    /// still loads or is asked: one it never loads is no longer waited for once it has loaded the rest.</summary>
+    private bool ComponentsAwaited => componentsCode is not null && (serverLoading || componentsAgain.IsWaiting || componentsAsked > 0)
+        && Projects.Any(p => WritesComponents(p) && !componentsAnswered.Contains(p.Path));
+
+    private int componentsAsked;
+
+    /// <summary>Asks the language server for the C# Razor's generator makes of the components of the test projects named
+    /// (<see cref="CSharpService.ComponentsCodeAsync"/>); null while there is none. Each server given is asked for every test
+    /// project writing components, and again as what they make may have changed (<see cref="ComponentsMayHaveMoved"/>).</summary>
+    public Func<IReadOnlyList<string>, Task<Passenger.Roslyn.Extension.ComponentsCodeFound?>>? Components
+    {
+        get => componentsCode;
+        set
+        {
+            UiThread.Check();
+            componentsCode = value;
+            componentsAnswered.Clear();
+            ComponentsMayHaveMoved();
+        }
+    }
+
+    /// <summary>What Razor's generator makes of the test projects' components may have changed (one typed or written, the
+    /// projects loaded): they are asked for again once such changes pause.</summary>
+    public void ComponentsMayHaveMoved()
+    {
+        UiThread.Check();
+        if (componentsCode is not null && Projects.Any(WritesComponents))
+        {
+            componentsAgain.Restart();
+        }
+    }
+
+    /// <summary>Where a Razor component's file holds tests, as its C# was last read: each test method from its first line to
+    /// its last, and its class as the whole file from its first line, the lines the compiler's from zero; null for any other file.</summary>
+    public FilePlaces? ComponentPlaces(string path)
+    {
+        UiThread.Check();
+        return ComponentOf(path)?.Places;
+    }
+
+    private ComponentRead? ComponentOf(string path)
+    {
+        foreach (Dictionary<string, ComponentRead> read in components.Values)
+        {
+            if (read.TryGetValue(path, out ComponentRead? found))
+            {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Whether a project's evaluation holds a Razor component, whose tests its C# may write.</summary>
+    private static bool WritesComponents(ProjectModel project) =>
+        !project.IsScriptGame && project.Evaluated?.Items.Any(i => i.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)) == true;
+
+    /// <summary>Asks the server for the test projects' components and reads each one's C# whose text changed off the UI thread,
+    /// then tells the projects it answered for; a server that ended is a change that asks again once started.</summary>
+    private async Task ReadComponentsAsync()
+    {
+        if (componentsCode is not { } ask || Projects.Where(WritesComponents).ToList() is not { Count: > 0 } writing)
+        {
+            return;
+        }
+        Passenger.Roslyn.Extension.ComponentsCodeFound? found;
+        componentsAsked++;
+        try
+        {
+            found = await ask([.. writing.Select(p => p.Path)]);
+        }
+        catch (Passenger.Lsp.LanguageServerFailed)
+        {
+            return;
+        }
+        finally
+        {
+            componentsAsked--;
+        }
+        if (found is null || !ReferenceEquals(ask, componentsCode))
+        {
+            return;
+        }
+        Dictionary<string, (CSharpParseOptions Symbols, IReadOnlySet<string> Attributes, Dictionary<string, ComponentRead> Before)> reading = writing.ToDictionary(p => p.Path,
+            p => (CompilationSymbols.Of(p), own.GetValueOrDefault(p.Path) ?? NoAttributes, components.GetValueOrDefault(p.Path) ?? NoComponents), StringComparer.Ordinal);
+        Dictionary<string, Dictionary<string, ComponentRead>> read = await BackgroundWork.Run(() => ReadComponents(found, reading));
+        List<ProjectModel> answered = [];
+        foreach (ProjectModel project in Projects.Where(p => writing.Any(w => w.Path == p.Path) && found.Loaded.Contains(p.Path, PathNames.Comparer)))
+        {
+            components[project.Path] = read.GetValueOrDefault(project.Path) ?? [];
+            componentsAnswered.Add(project.Path);
+            answered.Add(project);
+        }
+        Tell(answered);
+    }
+
+    /// <summary>Each component's C# by its project and its file, read where its text changed since it was last read, the files
+    /// as the disk names them. A worker's.</summary>
+    private static Dictionary<string, Dictionary<string, ComponentRead>> ReadComponents(Passenger.Roslyn.Extension.ComponentsCodeFound found,
+        Dictionary<string, (CSharpParseOptions Symbols, IReadOnlySet<string> Attributes, Dictionary<string, ComponentRead> Before)> reading)
+    {
+        Dictionary<string, Dictionary<string, ComponentRead>> read = new(StringComparer.Ordinal);
+        foreach (IGrouping<(string Project, string File), Passenger.Roslyn.Extension.ComponentCode> component in found.Code
+            .Select(c => (Project: reading.Keys.FirstOrDefault(p => PathNames.Same(p, c.ProjectPath)), Code: c)).Where(c => c.Project is not null)
+            .GroupBy(c => (c.Project!, PathNames.Canonical(c.Code.File)), c => c.Code))
+        {
+            (string project, string file) = component.Key;
+            (CSharpParseOptions symbols, IReadOnlySet<string> attributes, Dictionary<string, ComponentRead> before) = reading[project];
+            string[] texts = [.. component.Select(c => c.Text).Order(StringComparer.Ordinal)];
+            if (!read.TryGetValue(project, out Dictionary<string, ComponentRead>? files))
+            {
+                read[project] = files = new(PathNames.Comparer);
+            }
+            files[file] = before.TryGetValue(file, out ComponentRead? was) && was.Texts.SequenceEqual(texts) ? was : Read(texts, symbols, attributes);
+        }
+        return read;
+
+        // A component's tests from each document Razor's generator makes of it, a test written in two told once.
+        static ComponentRead Read(string[] texts, CSharpParseOptions symbols, IReadOnlySet<string> attributes)
+        {
+            List<(FileTests Tests, FilePlaces Places)> each = [.. texts.Select(text => TestsAtCaret.ReadWritten(text, symbols, attributes))];
+            FileTests tests = new([.. each.SelectMany(e => e.Tests.Types).DistinctBy(t => t.Type)], [.. each.SelectMany(e => e.Tests.Tests).DistinctBy(t => (t.Type, t.Method))],
+                new HashSet<string>(each.SelectMany(e => e.Tests.Methods), StringComparer.Ordinal))
+            {
+                Attributes = new HashSet<string>(each.SelectMany(e => e.Tests.Attributes), StringComparer.Ordinal),
+            };
+            FilePlaces places = new([.. each.SelectMany(e => e.Places.Types).DistinctBy(t => t.Type)], [.. each.SelectMany(e => e.Places.Methods).DistinctBy(m => (m.Type, m.Method))]);
+            return new ComponentRead(texts, tests, places);
+        }
+    }
 
     /// <summary>Each test project's tests from its code changed, or a listing ended: every test project's, by its path.</summary>
     public event EventHandler<IReadOnlyDictionary<string, CodeTests>>? Changed;
@@ -144,7 +289,7 @@ public sealed class TestFinder
     }
 
     /// <summary>What a file now declares: an open file's as typed, a closed one's as last read; null where it has not been read.</summary>
-    private FileTests? ReadOf(string path) => open.GetValueOrDefault(path) ?? onDisk.Kept(path);
+    private FileTests? ReadOf(string path) => open.GetValueOrDefault(path) ?? onDisk.Kept(path) ?? ComponentOf(path)?.Tests;
 
     /// <summary>The test attributes the project of a file derives from a framework's, its methods tests by them too; a GUT
     /// project's, the class names and paths of its scripts that are test classes (<see cref="GutScripts.Read"/>).</summary>
@@ -154,10 +299,16 @@ public sealed class TestFinder
         return Owner(path) is { } project ? own.GetValueOrDefault(project.Path) ?? NoAttributes : NoAttributes;
     }
 
-    /// <summary>Whether a project holds tests: it says it is a test project or references a test adapter, or references
-    /// xUnit, NUnit, MSTest, GdUnit4 or GoDotTest itself, or Unity generated it for a test assembly.</summary>
+    /// <summary>Whether a project holds tests: it says it is a test project or references a test adapter, or references a
+    /// framework's own package (<see cref="TestFrameworks.OwnPackages"/>), or Unity generated it for a test assembly.</summary>
     public static bool HoldsTests(ProjectModel project) =>
-        project.Exists && (project.IsTestProject || project.IsUnityTests || project.Packages.Any(p => FrameworkPackages.Contains(p.Name)));
+        project.Exists && (project.IsTestProject || project.IsUnityTests || project.Packages.Any(p => TestFrameworks.OwnPackages.Contains(p.Name)));
+
+    /// <summary>Whether a test project's tests are found by its runner alone: it references no framework whose tests its
+    /// code marks with attributes (<see cref="TestFrameworks.MarksTests"/>), its framework finding them by convention, so none
+    /// is listed before it runs.</summary>
+    public static bool FoundByRunnerAlone(ProjectModel project) =>
+        !project.IsScriptGame && !project.IsUnityTests && !project.Packages.Any(p => TestFrameworks.MarksTests(p.Name));
 
     /// <summary>Reads the workspace's test projects, and its Godot projects that carry GUT (<paramref name="godot"/> their
     /// folders), those read before again only where their files changed.</summary>
@@ -175,6 +326,8 @@ public sealed class TestFinder
             readWith.Clear();
             own.Clear();
             toldFrom.Clear();
+            components.Clear();
+            componentsAnswered.Clear();
         }
         every = projects;
         godotFolders = [.. (godot ?? []).Distinct(PathNames.Comparer)];
@@ -199,8 +352,10 @@ public sealed class TestFinder
             listed.Remove(gone);
             own.TryRemove(gone, out _);
             toldFrom.Remove(gone);
+            components.Remove(gone);
         }
         Read(Projects, timed: true);
+        ComponentsMayHaveMoved();
     }
 
     /// <summary>An open file's tests as the gutter read them from its parse.</summary>
@@ -289,6 +444,11 @@ public sealed class TestFinder
             }
             Read(configured, timed: false);
             AttributesChanged?.Invoke(this, EventArgs.Empty);
+        }
+        // A component written on disk: what Razor's generator makes of it, which the server takes in, is read again.
+        if (changes.Paths.Any(p => p.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)))
+        {
+            ComponentsMayHaveMoved();
         }
         List<string> paths = [.. changes.Paths.Where(p => !open.ContainsKey(p))];
         List<ProjectModel> touched = [.. Projects.Where(project => paths.Any(path => PathNames.Within(path, project.Folder) || PathNames.Within(project.Folder, path)
@@ -567,6 +727,11 @@ public sealed class TestFinder
                 {
                     files[path] = typed;
                 }
+            }
+            // A component's tests, written in its file as its C# says.
+            foreach ((string path, ComponentRead component) in components.GetValueOrDefault(project.Path) ?? NoComponents)
+            {
+                files.TryAdd(path, component.Tests);
             }
             // Files that derive other test attributes than they were read with are read again with them.
             HashSet<string> attributes = [.. files.Values.SelectMany(f => f.Attributes)];

@@ -9,8 +9,8 @@ namespace Passenger.App.ToolWindows;
 /// <summary>The frame the windows that list a run's services (Containers, Aspire) are built on, one layout in both: their
 /// toolbar of action buttons along the top (<see cref="ToolBars.Top"/>), the rows with their empty words over them, and
 /// beside them (<see cref="PaneSplit"/>) the chosen row's tabs, those of <see cref="RunWindows.Tabs"/> the window has in
-/// their order, each an action that Find Action reaches and a click runs, over the page the window shows; the tabs scroll
-/// where the window is too narrow for them.</summary>
+/// their order, each an action that Find Action reaches and a click runs, over the page the window shows; the tabs give
+/// way where the pane is too narrow for them, those with no room behind Hidden Tabs (<see cref="ToolTabs.Row"/>).</summary>
 public static class RunWindowFrame
 {
     /// <summary>Builds the frame into <paramref name="window"/>: <paramref name="toolbar"/> along its top, <paramref name="rows"/>
@@ -28,7 +28,7 @@ public static class RunWindowFrame
             ActionButtons.Mark(tab, actionOf(name));
         }
         strip.Chosen += (_, name) => request(actionOf(name));
-        Border tabBar = ToolBars.Top(new ScrollViewer { Content = strip, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled });
+        Border tabBar = ToolBars.Top(strip);
         // A row's lone tab (an image's Details) shows no strip, and no empty bar in its place.
         tabBar.Bind(Visual.IsVisibleProperty, strip.GetObservable(Visual.IsVisibleProperty));
         DockPanel right = new() { Children = { tabBar, page } };

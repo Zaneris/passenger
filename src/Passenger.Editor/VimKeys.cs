@@ -27,8 +27,20 @@ public static class VimKeys
     public const string CtrlV = "<C-v>";
     public const string CtrlO = "<C-o>";
     public const string CtrlI = "<C-i>";
+    public const string CtrlD = "<C-d>";
     public const string CtrlU = "<C-u>";
     public const string CtrlW = "<C-w>";
+    public const string CtrlA = "<C-a>";
+    public const string CtrlX = "<C-x>";
+    public const string CtrlE = "<C-e>";
+    public const string CtrlY = "<C-y>";
+    public const string CtrlF = "<C-f>";
+    public const string CtrlB = "<C-b>";
+    public const string CtrlL = "<C-l>";
+    public const string CtrlC = "<C-c>";
+    public const string CtrlT = "<C-t>";
+    public const string CtrlN = "<C-n>";
+    public const string CtrlP = "<C-p>";
 
     /// <summary>Any other press, which Vim mode leaves to the keymap and a macro does not record.</summary>
     public const string Other = "<Other>";

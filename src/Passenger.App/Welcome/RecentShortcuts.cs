@@ -50,13 +50,16 @@ public static class RecentShortcuts
             LinuxRecentlyUsed.Begin(kept);
         }
         from = window;
-        following ??= new Debounce(Settle, () =>
+        following ??= new Debounce(Settle, async () =>
         {
-            if (from is { } asked && PassengerApp.Windows.Contains(asked))
+            if (from is { } asked)
             {
-                Set(asked);
+                await asked.LookAtRecentAsync();
+                if (PassengerApp.Windows.Contains(asked))
+                {
+                    Set(asked);
+                }
             }
-            return Task.CompletedTask;
         });
         following.Restart();
     }
@@ -88,7 +91,7 @@ public static class RecentShortcuts
     private static List<NativeMenuItemBase> DockItems(IReadOnlyList<(string Path, RecentShortcut Shortcut)> recent)
     {
         List<NativeMenuItemBase> items = [];
-        foreach (((string path, _), RecentShortcut shortcut) in recent.Zip(RecentShortcut.ToldApart(recent, RecentRow.Home)))
+        foreach ((string path, RecentShortcut shortcut) in recent)
         {
             NativeMenuItem item = new(NativeWords(shortcut.Title)) { ToolTip = shortcut.Tip };
             item.Click += (_, _) => PassengerApp.Front?.OpenRecent(path);

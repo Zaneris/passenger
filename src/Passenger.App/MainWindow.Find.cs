@@ -30,6 +30,7 @@ public partial class MainWindow
         {
             find = new FindView(path => Editors.TextOf(path)?.ToString(), path => Editors.Find(path) is { HoldsText: true } open ? open.Text : null,
                 path => Editors.ParseOptions(path)) { Alone = findSettings.UsagesAlone };
+            TakeEditorSettings(find.Preview, EditorSettingsTaken.Guides);
             find.GoToRequested += (_, usage) => NavigateTo(usage.Path, new TextPosition(usage.Line, usage.Column));
             find.ActionRequested += (_, action) => Request(action);
             // Kept for every later search: one who sets generated code aside wants it aside each time.
@@ -47,6 +48,7 @@ public partial class MainWindow
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowFind,
             ActionTitle = ActionTitles.ShowFind,
+            Tools = () => find?.Tabs,
             ExpandAll = () => Find.ExpandAll(),
             CollapseAll = () => Find.CollapseAll(),
         });
@@ -198,32 +200,32 @@ public partial class MainWindow
         {
             return;
         }
-        if (found.PopupAt is { } at && usagesAsked is { Focused: CodeEditor editor } asked && asked.Stands(popups))
+        if (found.PopupAt is { } at && usagesAsked is { Focused: CodeEditor editor } asked && editor == Editors.CodeEditor && asked.Stands(popups))
         {
-            ShowUsagesPopup(editor, at, title, usages, note);
+            ShowUsagesPopup(at, title, usages, note);
             return;
         }
         ShowInFind(title, usages, note);
     }
 
-    /// <summary>Show Usages' popup under the offset it was asked at: a usage chosen is gone to, and Open in Find Window
-    /// lists them there.</summary>
-    private void ShowUsagesPopup(CodeEditor editor, int at, Words title, IReadOnlyList<Usage> usages, Words? note)
+    /// <summary>Show Usages' popup under the line of the offset it was asked at, placed as every popup at a line is: a usage
+    /// chosen is gone to, and Open in Find Window lists them there, the keys back in the editor.</summary>
+    private void ShowUsagesPopup(int at, Words title, IReadOnlyList<Usage> usages, Words? note)
     {
         Navigation.UsagesPopup popup = new(title, usages, note?.Shown);
         popup.FindWindowRequested += (_, _) =>
         {
-            popups.Close();
+            assist.Close(popup);
+            usagesAsked = null;
             ShowInFind(title, usages, note);
         };
-        Point under = editor.PointOf(Math.Min(at, editor.Document.Snapshot.Length)) + new Point(0, editor.LineHeight + 2);
-        popups.Show(popup, usage =>
+        assist.ShowAtLine(popup, at, title, usage =>
         {
             if (usage is not null)
             {
                 NavigateTo(usage.Path, new TextPosition(usage.Line, usage.Column));
             }
-        }, popups.PointIn(editor, under));
+        });
         status.Text = Found(title, usages, note);
     }
 

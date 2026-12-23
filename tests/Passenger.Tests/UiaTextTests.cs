@@ -159,11 +159,13 @@ public sealed partial class UiaTextTests
 
     private void Avalonias_bridge_hands_UI_Automation_its_peer_for_a_native_window_as_that_windows_element()
     {
-        ConstructorInfo made = UiaTextElement.WindowPeer
-            ?? throw new Xunit.Sdk.XunitException("Avalonia has no InteropAutomationPeer taking a platform handle: the Windows bridge's text pattern can't be reached");
-        AutomationPeer peer = (AutomationPeer)made.Invoke([new PlatformHandle(1234, "HWND")]);
+        AutomationPeer peer = UiaWindowPeer.Over(1234)
+            ?? throw new Xunit.Sdk.XunitException("Avalonia has no InteropAutomationPeer to derive from: the Windows bridge's text pattern can't be reached");
         Assert.True(peer.GetType().GetProperty("NativeControlHandle")?.GetValue(peer) is IPlatformHandle { Handle: 1234 },
             "Avalonia's peer for a native window keeps no handle the bridge gave it");
+        Border holding = new();
+        typeof(AutomationPeer).GetMethod("TrySetParent", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(peer, [ControlAutomationPeer.CreatePeerForElement(holding)]);
+        Assert.True(peer.GetParent() is null, "Avalonia's peer for the editor's window names its parent, so UI Automation asks it, not the editor's element, for what is beside the editor, and is told nothing is");
         MethodInfo nodeOf = UiaTextElement.NodeOf
             ?? throw new Xunit.Sdk.XunitException("Avalonia's Windows bridge has no AutomationNode.GetOrCreate: the element's neighbours can't be named");
         object node = nodeOf.Invoke(null, [peer])!;
@@ -173,6 +175,18 @@ public sealed partial class UiaTextTests
             && node.GetType().GetMethod("GetPropertyValue")!.Invoke(node, [Uia.NameProperty]) is null
             && node.GetType().GetMethod("GetPatternProvider")!.Invoke(node, [Uia.TextPattern]) is null,
             "Avalonia's element for a native window answers for it, where it should leave every property and pattern to the window's own");
+        if (OperatingSystem.IsWindows())
+        {
+            EditorRig rig = new(Notes);
+            UiaTextElement element = UiaTextElement.Hosted(rig.Editor, rig.Editor.AccessibleText) ?? throw new Xunit.Sdk.XunitException("Windows made no window for the element");
+            object over = nodeOf.Invoke(null, [element.PeerOver(element.Window!)!])!;
+            object host = over.GetType().GetMethod("GetHostRawElementProvider")!.Invoke(over, []) ?? throw new Xunit.Sdk.XunitException("Avalonia's element for the editor's window names no window");
+            object? named = over.GetType().Assembly.GetType("Avalonia.Win32.Automation.Interop.IRawElementProviderSimple", throwOnError: true)!
+                .GetMethod("GetPropertyValue")!.Invoke(host, [Uia.NativeWindowHandleProperty]);
+            Assert.True(Convert.ToInt64(named, System.Globalization.CultureInfo.InvariantCulture) == element.Window!.Handle,
+                $"Avalonia's element for the editor is the window {named}, not the editor's own {element.Window.Handle}: a reader meets that window, with all it holds, in the editor's place");
+            rig.Window.Close();
+        }
 
         Window window = new() { Content = new Border() };
         window.Show();

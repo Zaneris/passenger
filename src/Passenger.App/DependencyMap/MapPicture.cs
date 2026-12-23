@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
@@ -18,8 +19,10 @@ namespace Passenger.App.DependencyMap;
 /// key it zooms about the pointer, and a drag pans; a click chooses a node, a click on its chevron opens or closes it, and a
 /// double click goes to its code, as Enter does on the node chosen. A class diagram (<see cref="MapDiagram"/>) is drawn the
 /// same way, each type a box at its file's place listing its members by compartment, which a drag, or Alt with an arrow,
-/// moves, Alt with an arrow taken ahead of the IDE's keymap.</summary>
-public sealed class MapPicture : Control, IZoomed, IOwnKeys
+/// moves, Alt with an arrow taken ahead of the IDE's keymap. A graph's picture as every graph is (<see cref="GraphPicture{TNode}"/>):
+/// Up and Down, and Left and Right where a node neither opens nor closes, choose the nearest node that way, its edges run the
+/// one router, and it copies as Mermaid's text.</summary>
+public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
 {
     /// <summary>A closed node's height and its least and most widths.</summary>
     public const double NodeHeight = 28;
@@ -29,7 +32,6 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
     /// <summary>How far in from a node's left its name stands, past its chevron's column, as a tree row's.</summary>
     private const double Inset = RowExpander.Column;
 
-    private readonly Layer layer = new() { RenderTransformOrigin = RelativePoint.TopLeft };
     private readonly Drawing drawing;
     private readonly Marks marks;
 
@@ -45,10 +47,12 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
     /// words and token.</summary>
     private readonly Dictionary<(string Words, string Brush), Label> texts = [];
     private Size content;
-    private readonly PanAndZoom view;
-    private Point? pressed;
-    private Vector pressedOffset;
-    private bool dragged;
+
+    /// <summary>Each edge's way as the boxes stand, laid once for them (<see cref="WayOf"/>).</summary>
+    private readonly Dictionary<MapEdge, EdgeWay?> ways = [];
+
+    /// <summary>What the edges reach as laid out, which Fit shows with the boxes.</summary>
+    private Rect edgesReach;
 
     /// <summary>The class diagram shown; none while the map is.</summary>
     private MapDiagram? diagram;
@@ -67,35 +71,19 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
 
     public MapPicture()
     {
-        view = new PanAndZoom(this, layer, () => Zoomed?.Invoke(this, EventArgs.Empty));
+        ShownWords.SetName(this, ToolWindowTitles.DependencyMap);
         drawing = new Drawing(this);
         carrier = new Carrier(this);
         marks = new Marks(this);
-        layer.Children.Add(drawing);
-        layer.Children.Add(carrier);
-        layer.Children.Add(marks);
-        VisualChildren.Add(layer);
-        LogicalChildren.Add(layer);
-        ClipToBounds = true;
-        Focusable = true;
+        Layer.Children.Add(drawing);
+        Layer.Children.Add(carrier);
+        Layer.Children.Add(marks);
         Tokens.Follow(this, Restyle);
+        ShownWords.Follow(this, FollowLanguage);
     }
 
-    /// <summary>Its nodes named again in the language put in force, while it is shown or as it comes back to the window.</summary>
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        UiLanguage.Changed += FollowLanguage;
-        FollowLanguage(this, EventArgs.Empty);
-    }
-
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        UiLanguage.Changed -= FollowLanguage;
-        base.OnDetachedFromVisualTree(e);
-    }
-
-    private void FollowLanguage(object? sender, EventArgs e)
+    /// <summary>Its nodes named again in the language put in force, unless it was laid out in it since.</summary>
+    private void FollowLanguage()
     {
         if (graph is not null && namedIn != UiLanguage.InForce)
         {
@@ -112,27 +100,96 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
     /// <summary>A node double clicked, whose code to go to.</summary>
     public event EventHandler<MapNode>? Opened;
 
-    /// <summary>The zoom changed.</summary>
-    public event EventHandler? Zoomed;
-
     /// <summary>A class diagram's type moved by hand: its node, and its box's top left in the map's units.</summary>
     public event EventHandler<(MapNode Type, double X, double Y)>? Moved;
 
-    /// <summary>The node chosen, whose edges are drawn over the rest.</summary>
-    public MapNode? Chosen
+    /// <summary>The node chosen, whose edges are drawn over the rest: its marks drawn again.</summary>
+    protected override void OnChosen() => marks.InvalidateVisual();
+
+    /// <summary>A node chosen by a click or the keys is told its view, which chooses it.</summary>
+    protected override void Choose(MapNode node) => Chose?.Invoke(this, node);
+
+    protected override void Open(MapNode node) => Opened?.Invoke(this, node);
+
+    protected override IEnumerable<(MapNode Node, Rect Box)> Placed => boxes.Select(placed => (placed.Key, new Rect(placed.Value.X, placed.Value.Y, placed.Value.Width, placed.Value.Height)));
+
+    protected override Rect Drawn => new Rect(content).Union(edgesReach);
+
+    protected override Words NameOf(MapNode node) => MapWords.NameOf(node);
+
+    protected override bool Within(MapNode inner, MapNode outer)
     {
-        get => chosen;
-        set
+        for (MapNode? above = inner.Parent; above is not null; above = above.Parent)
         {
-            chosen = value;
-            marks.InvalidateVisual();
+            if (above == outer)
+            {
+                return true;
+            }
         }
+        return false;
     }
 
-    private MapNode? chosen;
+    /// <summary>An open node, or a diagram's type or section, by its title's row, where its name stands.</summary>
+    protected override Rect KeyedBy(MapNode node, Rect box) =>
+        node.IsOpen || (diagram is not null && node.Children is { Count: > 0 }) ? new Rect(box.X, box.Y, box.Width, Math.Min(box.Height, TitleOf(node))) : box;
 
-    /// <summary>The zoom the map is shown at: 1 is a unit a pixel.</summary>
-    public double Zoom => view.Zoom;
+    /// <summary>A diagram's types step among types, its sections among sections and its members among members; the
+    /// map's nodes among all.</summary>
+    protected override bool StepsBetween(MapNode from, MapNode to) => diagram is null || Depth(from) == Depth(to);
+
+    private static int Depth(MapNode node)
+    {
+        int depth = 0;
+        for (MapNode? above = node.Parent; above is not null; above = above.Parent)
+        {
+            depth++;
+        }
+        return depth;
+    }
+
+    /// <summary>The map as it is drawn, as a Mermaid flowchart: each node shown a node by its name, an open one a subgraph
+    /// around those shown in it, and an arrow for each edge shown from what uses to what it uses; a class diagram's types
+    /// alone, an arrow from a type to each it uses. None where it shows nothing.</summary>
+    public override string? Mermaid()
+    {
+        if (boxes.Count == 0)
+        {
+            return null;
+        }
+        Dictionary<MapNode, string> ids = [];
+        System.Text.StringBuilder flowchart = new("flowchart LR\n");
+        IEnumerable<MapNode> shown = diagram is null ? boxes.Keys : boxes.Keys.Where(node => node.Parent is null);
+        foreach (MapNode root in shown.Where(node => node.Parent is null || !boxes.ContainsKey(node.Parent)))
+        {
+            Write(root, 1);
+        }
+        foreach ((string from, string to) in edges.Select(edge => diagram is null ? (edge.From, edge.To) : (MapDiagram.TypeOf(edge.From), MapDiagram.TypeOf(edge.To)))
+            .Where(edge => ids.ContainsKey(edge.Item1) && ids.ContainsKey(edge.Item2) && edge.Item1 != edge.Item2)
+            .Select(edge => (ids[edge.Item1], ids[edge.Item2])).Distinct())
+        {
+            flowchart.Append(CultureInfo.InvariantCulture, $"    {from} --> {to}\n");
+        }
+        return flowchart.ToString();
+
+        void Write(MapNode node, int depth)
+        {
+            string id = ids[node] = Passenger.App.Mermaid.Id('n', ids.Count);
+            string indent = new(' ', depth * 4);
+            string label = Passenger.App.Mermaid.Label(MapWords.NameOf(node).Shown);
+            MapNode[] inside = diagram is null && node.IsOpen ? [.. boxes.Keys.Where(child => child.Parent == node)] : [];
+            if (inside.Length == 0)
+            {
+                flowchart.Append(CultureInfo.InvariantCulture, $"{indent}{id}[{label}]\n");
+                return;
+            }
+            flowchart.Append(CultureInfo.InvariantCulture, $"{indent}subgraph {id}[{label}]\n");
+            foreach (MapNode child in inside)
+            {
+                Write(child, depth + 1);
+            }
+            flowchart.Append(CultureInfo.InvariantCulture, $"{indent}end\n");
+        }
+    }
 
     /// <summary>Each node shown and its box, in the map's units.</summary>
     public IReadOnlyDictionary<MapNode, MapBox> Boxes => boxes;
@@ -173,7 +230,7 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
 
     private void Lay(MapGraph shown, IReadOnlyList<MapEdge> drawn, IReadOnlySet<MapEdge>? breaking)
     {
-        Point? stood = chosen is { } before && Shown(before) is { } was ? was.TopLeft : null;
+        Point? stood = Chosen is { } before && Shown(before) is { } was ? was.TopLeft : null;
         graph = shown;
         edges = drawn;
         broken = breaking ?? new HashSet<MapEdge>();
@@ -197,17 +254,36 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         boxes = laid;
         lifted = null;
         content = new Size(width, height);
+        ways.Clear();
+        // Laid together, so routes sharing a line take lanes of their own.
+        List<(MapEdge Edge, EdgeWay Way)> laidOut = [];
+        foreach (MapEdge edge in edges)
+        {
+            if (Laid(edge) is { } way)
+            {
+                laidOut.Add((edge, way));
+            }
+        }
+        // Lanes keep off the standing boxes and an open node's frame, each side of it a line.
+        Rect[] standing = [.. boxes.Where(placed => Standing(placed.Key)).Select(placed => RectOf(placed.Value)),
+            .. boxes.Where(placed => diagram is null && placed.Key.IsOpen).Select(placed => RectOf(placed.Value))
+                .SelectMany(rim => (Rect[])[new(rim.TopLeft, rim.TopRight), new(rim.BottomLeft, rim.BottomRight), new(rim.TopLeft, rim.BottomLeft), new(rim.TopRight, rim.BottomRight)])];
+        foreach (((MapEdge edge, _), EdgeWay spread) in laidOut.Zip(GraphEdges.Spread([.. laidOut.Select(laid => laid.Way)], standing)))
+        {
+            ways[edge] = spread;
+        }
+        edgesReach = ways.Values.OfType<EdgeWay>().Select(way => way.Bounds).Aggregate(new Rect(content), (all, reach) => all.Union(reach));
         foreach (Control part in (ReadOnlySpan<Control>)[drawing, carrier, marks])
         {
             part.Width = width;
             part.Height = height;
             part.InvalidateVisual();
         }
-        if (stood is { } at && chosen is { } kept && boxes.TryGetValue(kept, out MapBox box))
+        if (stood is { } at && Chosen is { } kept && boxes.TryGetValue(kept, out MapBox box))
         {
-            view.Offset = new Vector(at.X - (box.X * view.Zoom), at.Y - (box.Y * view.Zoom));
+            View.Offset = new Vector(at.X - (box.X * View.Zoom), at.Y - (box.Y * View.Zoom));
         }
-        view.Place();
+        View.Place();
     }
 
     /// <summary>A diagram's type dragged to a place: lifted off the drawing at its first move, which draws the rest once
@@ -231,6 +307,7 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
                 placed[part] = box with { X = box.X + x - was.X, Y = box.Y + y - was.Y };
             }
         }
+        ways.Clear();
         carrier.InvalidateVisual();
         marks.InvalidateVisual();
     }
@@ -251,69 +328,21 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         return label.For(palette);
     }
 
-    public void ZoomIn() => view.ZoomIn();
-
-    public void ZoomOut() => view.ZoomOut();
-
-    public void ActualSize() => view.ActualSize();
-
-    /// <summary>The zoom at which the whole map fits, centred.</summary>
-    public void Fit()
-    {
-        if (content.Width <= 0 || Bounds.Width <= 0)
-        {
-            return;
-        }
-        view.Zoom = Math.Min(1, Math.Min(Bounds.Width / content.Width, Bounds.Height / content.Height));
-        view.Offset = new Vector((Bounds.Width - (content.Width * view.Zoom)) / 2, (Bounds.Height - (content.Height * view.Zoom)) / 2);
-        view.Place();
-        Zoomed?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>Moves the map so a node stands in view, centred where it was out of it.</summary>
-    public void Reveal(MapNode node)
-    {
-        if (!boxes.TryGetValue(node, out MapBox box) || Bounds.Width <= 0)
-        {
-            return;
-        }
-        Rect shown = new(-view.Offset.X / view.Zoom, -view.Offset.Y / view.Zoom, Bounds.Width / view.Zoom, Bounds.Height / view.Zoom);
-        if (shown.Contains(new Rect(box.X, box.Y, Math.Min(box.Width, shown.Width), Math.Min(box.Height, shown.Height))))
-        {
-            return;
-        }
-        view.Offset = new Vector((Bounds.Width / 2) - ((box.X + (Math.Min(box.Width, Bounds.Width / view.Zoom) / 2)) * view.Zoom),
-            (Bounds.Height / 2) - ((box.Y + (Math.Min(box.Height, Bounds.Height / view.Zoom) / 2)) * view.Zoom));
-        view.Place();
-    }
-
     /// <summary>The pane given another size keeps the chosen node in view.</summary>
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
-        if (chosen is { } kept)
+        if (Chosen is { } kept)
         {
             Reveal(kept);
         }
     }
 
+    protected override Rect LayerBox => new(content);
 
-    protected override Size MeasureOverride(Size availableSize)
+    /// <summary>The node at a point of the map: the deepest whose box holds it, a closed node before the frame around it.</summary>
+    protected override MapNode? NodeAt(Point on)
     {
-        layer.Measure(Size.Infinity);
-        return default;
-    }
-
-    protected override Size ArrangeOverride(Size finalSize)
-    {
-        layer.Arrange(new Rect(content));
-        return finalSize;
-    }
-
-    /// <summary>The node at a point of the control: the deepest whose box holds it, a closed node before the frame around it.</summary>
-    public MapNode? NodeAt(Point at)
-    {
-        Point on = new((at.X - view.Offset.X) / view.Zoom, (at.Y - view.Offset.Y) / view.Zoom);
         MapNode? found = null;
         foreach ((MapNode node, MapBox box) in boxes)
         {
@@ -325,94 +354,45 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         return found;
     }
 
-    /// <summary>Where a node stands in the control as it is shown now.</summary>
-    public Rect? Shown(MapNode node) => boxes.TryGetValue(node, out MapBox box)
-        ? new Rect((box.X * view.Zoom) + view.Offset.X, (box.Y * view.Zoom) + view.Offset.Y, box.Width * view.Zoom, box.Height * view.Zoom)
-        : null;
-
     /// <summary>The words a node's box draws for its name, as last laid out; none for a node not drawn yet.</summary>
     public string? NameDrawn(MapNode node) => labels.TryGetValue(node, out Label? label) ? label.Said : null;
 
     /// <summary>Whether a point of the control is on a node's chevron: the column left of its name, on its title's row.</summary>
     private bool OnChevron(MapNode node, Point at) =>
-        node.Expands && Shown(node) is { } box && at.X - box.X < Inset * view.Zoom && at.Y - box.Y < TitleOf(node) * view.Zoom;
+        node.Expands && Shown(node) is { } box && at.X - box.X < Inset * View.Zoom && at.Y - box.Y < TitleOf(node) * View.Zoom;
 
     /// <summary>How tall a node's title row stands: a diagram's compartment's a row's.</summary>
     private double TitleOf(MapNode node) => diagram is not null && node.Parent is not null ? ClassDiagramLayout.Row : NodeHeight;
 
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    /// <summary>A double click on a node goes to its code, but on its chevron, which a click opens or closes.</summary>
+    protected override bool OpensOnDoubleClick(MapNode node, Point at) => !OnChevron(node, at);
+
+    /// <summary>A diagram's type pressed, but at its chevron, is picked up, so a drag moves it.</summary>
+    protected override void Pressed(MapNode node, Point at) =>
+        carried = diagram is not null && !OnChevron(node, at) && boxes.TryGetValue(MapDiagram.TypeOf(node), out MapBox held) ? (MapDiagram.TypeOf(node), held) : null;
+
+    protected override bool Dragged(MapNode node, Vector moved)
     {
-        base.OnPointerPressed(e);
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        if (carried is not { } type)
         {
-            return;
+            return false;
         }
-        Focus();
-        Point at = e.GetPosition(this);
-        pressed = at;
-        pressedOffset = view.Offset;
-        dragged = false;
-        e.Pointer.Capture(this);
+        moving = (type.Type, type.Box.X + (moved.X / View.Zoom), type.Box.Y + (moved.Y / View.Zoom));
+        Carry(type.Type, moving.Value.X, moving.Value.Y);
+        return true;
+    }
+
+    /// <summary>A type carried is left where it was dragged; a node clicked is chosen, its chevron opening or closing it.</summary>
+    protected override void Released(MapNode node, Point at, bool wasDragged)
+    {
+        (MapNode Type, MapBox Box)? was = carried;
         carried = null;
-        if (e.ClickCount == 2 && NodeAt(at) is { } twice && !OnChevron(twice, at))
+        if (wasDragged && was is not null && moving is { } left)
         {
-            Opened?.Invoke(this, twice);
-            pressed = null;
-        }
-        else if (diagram is not null && NodeAt(at) is { } on && !OnChevron(on, at) && boxes.TryGetValue(MapDiagram.TypeOf(on), out MapBox held))
-        {
-            carried = (MapDiagram.TypeOf(on), held);
-        }
-        e.Handled = true;
-    }
-
-    protected override void OnPointerMoved(PointerEventArgs e)
-    {
-        base.OnPointerMoved(e);
-        Point at = e.GetPosition(this);
-        if (pressed is { } from)
-        {
-            Vector moved = at - from;
-            dragged |= Docking.DragGesture.Drags(moved);
-            if (dragged && carried is { } type)
-            {
-                moving = (type.Type, type.Box.X + (moved.X / view.Zoom), type.Box.Y + (moved.Y / view.Zoom));
-                Carry(type.Type, moving.Value.X, moving.Value.Y);
-            }
-            else if (dragged)
-            {
-                view.Offset = pressedOffset + moved;
-                view.Place();
-            }
-            return;
-        }
-        MapNode? over = NodeAt(at);
-        if (over != tipped)
-        {
-            tipped = over;
-            ShownWords.Set(this, ToolTip.TipProperty, over is null ? null : TipOf(over));
-        }
-    }
-
-    private MapNode? tipped;
-
-    protected override void OnPointerReleased(PointerReleasedEventArgs e)
-    {
-        base.OnPointerReleased(e);
-        if (pressed is not { } at)
-        {
-            return;
-        }
-        pressed = null;
-        e.Pointer.Capture(null);
-        if (dragged && carried is not null && moving is { } left)
-        {
-            carried = null;
             Moved?.Invoke(this, left);
             return;
         }
-        carried = null;
-        if (dragged || NodeAt(at) is not { } node)
+        if (wasDragged)
         {
             return;
         }
@@ -420,54 +400,50 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         {
             Toggled?.Invoke(this, node);
         }
-        Chose?.Invoke(this, node);
+        Choose(node);
     }
 
     /// <summary>Alt with an arrow, which moves a class diagram's chosen type, whatever the keymap gives it elsewhere.</summary>
-    bool IOwnKeys.TakesKey(KeyEventArgs e) => e.KeyModifiers == KeyModifiers.Alt && diagram is not null && chosen is not null && Step(e.Key) is not null;
+    bool IOwnKeys.TakesKey(KeyEventArgs e) => e.KeyModifiers == KeyModifiers.Alt && diagram is not null && Chosen is not null && Step(e.Key) is not null;
 
-    /// <summary>The keys a tree row takes, on the node chosen: Enter or F4 goes to its code, Right opens it, Left closes it
-    /// or, closed, chooses the node it stands in.</summary>
+    /// <summary>The keys a tree row takes, on the node chosen: Right opens it, Left closes it or, closed, chooses the nearest
+    /// node beside it in its row of the node it stands in, else that node; the rest as every graph's picture takes them (Enter or F4
+    /// goes to its code).</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        base.OnKeyDown(e);
-        if (!e.Handled && ((IOwnKeys)this).TakesKey(e) && boxes.TryGetValue(MapDiagram.TypeOf(chosen!), out MapBox at) && Step(e.Key) is (double x, double y))
+        if (!e.Handled && ((IOwnKeys)this).TakesKey(e) && boxes.TryGetValue(MapDiagram.TypeOf(Chosen!), out MapBox at) && Step(e.Key) is (double x, double y))
         {
-            Moved?.Invoke(this, (MapDiagram.TypeOf(chosen!), at.X + x, at.Y + y));
+            Moved?.Invoke(this, (MapDiagram.TypeOf(Chosen!), at.X + x, at.Y + y));
             e.Handled = true;
-            return;
         }
-        if (e.Handled || e.KeyModifiers != KeyModifiers.None || chosen is not { } node)
+        else if (!e.Handled && e.KeyModifiers == KeyModifiers.None && Chosen is { } node)
         {
-            return;
+            switch (e.Key)
+            {
+                case Key.Right when node.Expands && !node.IsOpen:
+                case Key.Left when node.IsOpen:
+                    Toggled?.Invoke(this, node);
+                    e.Handled = true;
+                    break;
+                case Key.Left when node.Parent is { } above:
+                    // The nearest node beside it in its row of the node it stands in, else that node.
+                    (MapNode Node, GraphBox Box)[] row = [.. Placed.Where(placed => placed.Node == node || placed.Node.Parent == above)
+                        .Select(placed => (placed.Node, Keyed: KeyedBy(placed.Node, placed.Box)))
+                        .Select(placed => (placed.Node, new GraphBox(placed.Keyed.X, placed.Keyed.Y, placed.Keyed.Width, placed.Keyed.Height)))];
+                    GraphBox own = row.First(placed => placed.Node == node).Box;
+                    MapNode next = GraphNodes.Toward([.. row.Where(placed => placed.Box.Y < own.Y + own.Height && own.Y < placed.Box.Y + placed.Box.Height)], node, -1, 0) ?? above;
+                    Choose(next);
+                    Reveal(next);
+                    e.Handled = true;
+                    break;
+            }
         }
-        switch (e.Key)
-        {
-            case ListKeys.OpenKey or ListKeys.SourceKey:
-                Opened?.Invoke(this, node);
-                break;
-            case Key.Right when node.Expands && !node.IsOpen:
-            case Key.Left when node.IsOpen:
-                Toggled?.Invoke(this, node);
-                break;
-            case Key.Left when node.Parent is { } above:
-                Chose?.Invoke(this, above);
-                break;
-            default:
-                return;
-        }
-        e.Handled = true;
-    }
-
-    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
-    {
-        base.OnPointerWheelChanged(e);
-        view.Wheel(e);
+        base.OnKeyDown(e);
     }
 
     /// <summary>What a node's tip says: its name and kind, and what it uses and what uses it, counted; a class diagram's
     /// member's or missing type's as its row's.</summary>
-    private Words TipOf(MapNode node)
+    protected override Words? TipOf(MapNode node)
     {
         if (MapWords.DiagramTip(diagram, node) is { } tip)
         {
@@ -495,7 +471,6 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
     private Palette Colours() => palette ??= Palette.From(this);
 
     /// <summary>What moves and zooms the drawing and its marks together.</summary>
-    private sealed class Layer : Panel;
 
     /// <summary>The theme's brushes and pens the map draws with, and its words' face.</summary>
     private sealed class Palette
@@ -661,7 +636,7 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
     {
         public override void Render(DrawingContext context)
         {
-            if (map.chosen is not { } node || !map.boxes.TryGetValue(node, out MapBox box))
+            if (map.Chosen is not { } node || !map.boxes.TryGetValue(node, out MapBox box))
             {
                 return;
             }
@@ -687,16 +662,25 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
     {
         if (WayOf(edge) is { } way)
         {
-            GraphEdges.Curve(context, pen, way.Start, way.First, way.Second, way.End);
-            GraphEdges.Filled(context, head, way.Second, way.End);
+            GraphEdges.Draw(context, pen, way);
+            GraphEdges.Filled(context, head, way.Before, way.End);
         }
     }
 
-    /// <summary>The way an edge runs, curved from its start through two points to its end: from the side of what uses facing
-    /// what it uses (a diagram's member out of its box's side at its row) to that side of what it uses. One that would cross
-    /// a box between bows out past the right of every one it would cross; in a diagram, one between two boxes standing one
-    /// over the other goes round their side.</summary>
-    private (Point Start, Point First, Point Second, Point End)? WayOf(MapEdge edge)
+    /// <summary>The way an edge runs as the boxes stand (<see cref="GraphEdges.WayOf"/>), laid once for them: from the side of
+    /// what uses facing what it uses (a diagram's member out of its box's side at its row) to that side of what it uses, an
+    /// open node's edges meeting its title; past the map's closed nodes or a diagram's types in the way, in a diagram round
+    /// the side of two boxes one over the other.</summary>
+    public EdgeWay? WayOf(MapEdge edge)
+    {
+        if (ways.TryGetValue(edge, out EdgeWay? laid))
+        {
+            return laid;
+        }
+        return ways[edge] = Laid(edge);
+    }
+
+    private EdgeWay? Laid(MapEdge edge)
     {
         MapNode user = diagram is null ? edge.From : MapDiagram.TypeOf(edge.From);
         if (!boxes.TryGetValue(user, out MapBox from) || !boxes.TryGetValue(edge.From, out MapBox row) || !boxes.TryGetValue(edge.To, out MapBox to))
@@ -706,72 +690,16 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         // An open node's edges meet its title, where its name stands; a diagram's box is whole.
         double fromBottom = diagram is null && edge.From.IsOpen ? from.Y + NodeHeight : from.Bottom;
         double toBottom = diagram is null && edge.To.IsOpen ? to.Y + NodeHeight : to.Bottom;
-        bool fromRow = user != edge.From;
-        Point start;
-        Point end;
-        Vector bend;
-        if (!fromRow && to.Y >= fromBottom)
-        {
-            start = new Point(from.X + (from.Width / 2), fromBottom);
-            end = new Point(to.X + (to.Width / 2), to.Y);
-            bend = new Vector(0, Math.Max(16, (end.Y - start.Y) / 2));
-        }
-        else if (!fromRow && toBottom <= from.Y)
-        {
-            start = new Point(from.X + (from.Width / 2), from.Y);
-            end = new Point(to.X + (to.Width / 2), toBottom);
-            bend = new Vector(0, -Math.Max(16, (start.Y - end.Y) / 2));
-        }
-        else if (diagram is not null && to.X < from.Right && to.Right > from.X)
-        {
-            bool right = to.Right > from.Right;
-            start = new Point(right ? from.Right : from.X, row.Y + (TitleOf(edge.From) / 2));
-            end = new Point(right ? to.Right : to.X, to.Y + (NodeHeight / 2));
-            double side = right ? Math.Max(from.Right, to.Right) + Gaps.Group : Math.Min(from.X, to.X) - Gaps.Group;
-            return (start, new Point(side, start.Y), new Point(side, end.Y), end);
-        }
-        else
-        {
-            bool right = to.X >= from.Right;
-            start = new Point(right ? from.Right : from.X, row.Y + (TitleOf(edge.From) / 2));
-            end = new Point(right ? to.X : to.Right, to.Y + (NodeHeight / 2));
-            bend = new Vector(right ? Math.Max(16, (end.X - start.X) / 2) : -Math.Max(16, (start.X - end.X) / 2), 0);
-        }
-        Point first = start + bend;
-        Point second = end - bend;
-        double? past = null;
-        foreach ((MapNode node, MapBox box) in boxes)
-        {
-            // The map's closed nodes stand in the way, a diagram's types.
-            bool stands = diagram is null ? !node.IsOpen : node.Parent is null;
-            if (stands && node != user && node != edge.To && Crosses(box, start, end))
-            {
-                past = Math.Max(past ?? double.MinValue, box.Right + Gaps.Group);
-            }
-        }
-        if (past is { } clear)
-        {
-            // A curve reaches three quarters of the way to its bend's points.
-            double x = Math.Max(start.X, end.X) + ((clear - Math.Max(start.X, end.X)) / 0.75);
-            first = new Point(x, start.Y + bend.Y);
-            second = new Point(x, end.Y - bend.Y);
-        }
-        return (start, first, second, end);
+        return GraphEdges.WayOf(new Rect(from.X, from.Y, from.Width, fromBottom - from.Y), new Rect(to.X, to.Y, to.Width, toBottom - to.Y),
+            row.Y + (TitleOf(edge.From) / 2), to.Y + (NodeHeight / 2), user != edge.From, diagram is not null,
+            boxes.Where(placed => Standing(placed.Key) && placed.Key != user && placed.Key != edge.To).Select(placed => RectOf(placed.Value)),
+            diagram is null ? boxes.Where(placed => placed.Key.IsOpen).Select(placed => RectOf(placed.Value)) : null);
     }
 
-    /// <summary>Whether the straight way between two points passes through a box.</summary>
-    private static bool Crosses(MapBox box, Point start, Point end)
-    {
-        for (int step = 1; step < 16; step++)
-        {
-            Point at = start + ((end - start) * (step / 16.0));
-            if (box.Contains(at.X, at.Y))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
+    /// <summary>Whether a node's box stands in an edge's way: the map's closed nodes, a diagram's types.</summary>
+    private bool Standing(MapNode node) => diagram is null ? !node.IsOpen : node.Parent is null;
+
+    private static Rect RectOf(MapBox box) => new(box.X, box.Y, box.Width, box.Height);
 
     /// <summary>A node's chevron about a point, pointing down while it is open.</summary>
     private static void Chevron(DrawingContext context, Palette palette, Point middle, bool open)
@@ -943,14 +871,14 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         bool inherits = edge.Kinds.ContainsKey(DependencyKinds.Inherits);
         bool implements = !inherits && edge.Kinds.ContainsKey(DependencyKinds.Implements);
         Pen pen = chosen ? palette.ChosenEdge : palette.Edge;
-        GraphEdges.Curve(context, implements ? chosen ? palette.ChosenImplemented : palette.Implemented : pen, way.Start, way.First, way.Second, way.End);
+        GraphEdges.Draw(context, implements ? chosen ? palette.ChosenImplemented : palette.Implemented : pen, way);
         if (inherits || implements)
         {
-            GraphEdges.Hollow(context, palette.Box, pen, way.Second, way.End);
+            GraphEdges.Hollow(context, palette.Box, pen, way.Before, way.End);
         }
         else
         {
-            GraphEdges.Open(context, pen, way.Second, way.End, doubled: shown.Many(edge));
+            GraphEdges.Open(context, pen, way.Before, way.End, doubled: shown.Many(edge));
         }
     }
 

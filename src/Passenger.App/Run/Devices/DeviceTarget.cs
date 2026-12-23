@@ -75,15 +75,19 @@ public static partial class DeviceTargets
 {
     /// <summary>The target framework's platform (<c>net11.0-android36.0</c>'s Android); null for a framework of no platform
     /// an app runs on elsewhere, or a Windows desktop app's (<c>net11.0-windows</c>).</summary>
-    public static TargetPlatform? PlatformOf(string framework) => FrameworkNames.PlatformOf(framework) switch
+    public static TargetPlatform? PlatformOf(string framework)
     {
-        FrameworkNames.Android => TargetPlatform.Android,
-        FrameworkNames.Ios => TargetPlatform.Ios,
-        FrameworkNames.MacCatalyst => TargetPlatform.MacCatalyst,
-        // A Windows app's head of several (MAUI's, WinUI's) names its platform's version; a desktop app's runs here as it is.
-        FrameworkNames.Windows when FrameworkNames.NamesPlatformVersion(framework) => TargetPlatform.Windows,
-        _ => null,
-    };
+        string? named = FrameworkNames.PlatformOf(framework);
+        foreach (DevicePlatform platform in DevicePlatforms.All)
+        {
+            if (platform.Framework is { } own && string.Equals(own, named, StringComparison.Ordinal)
+                && (!platform.NamedWithVersion || FrameworkNames.NamesPlatformVersion(framework)))
+            {
+                return platform.Platform;
+            }
+        }
+        return null;
+    }
 
     /// <summary>The project's framework for a platform its frameworks name, the first of them in its order; null where it
     /// targets none.</summary>
@@ -116,7 +120,7 @@ public static partial class DeviceTargets
 
     /// <summary>Whether what a framework builds runs only through a target of its platform: Android's, iOS's or Mac
     /// Catalyst's app, never a program .NET starts here.</summary>
-    public static bool RunsElsewhere(string framework) => PlatformOf(framework) is TargetPlatform.Android or TargetPlatform.Ios or TargetPlatform.MacCatalyst;
+    public static bool RunsElsewhere(string framework) => PlatformOf(framework) is { } platform && DevicePlatforms.Of(platform).RunsElsewhere;
 
     /// <summary>Whether a project is a device test project (.NET's androidtest, iostest and maccatalysttest make one): a test
     /// project building an app that runs through a target of its platform, its tests in it, so it has a run configuration of
@@ -168,21 +172,12 @@ public static partial class DeviceTargets
     /// (<see cref="DesktopHead"/>) on this machine, as a MAUI app's Avalonia head on Linux; null where it has none.</summary>
     public static KeptTarget? UnchosenDesktop(ProjectModel project) => DesktopHead(project) is not null ? KeptTarget.Of(Here(TargetPlatform.Desktop)) : null;
 
-    /// <summary>A platform as people name it; a head of no platform by what it runs on, .NET.</summary>
-    public static string Named(TargetPlatform platform) => platform switch
-    {
-        TargetPlatform.Android => "Android",
-        TargetPlatform.Ios => "iOS",
-        TargetPlatform.MacCatalyst => "Mac Catalyst",
-        TargetPlatform.Windows => "Windows",
-        _ => ".NET",
-    };
+    /// <summary>A platform as people name it (<see cref="DevicePlatform.Name"/>); a head of no platform by what it runs on, .NET.</summary>
+    public static string Named(TargetPlatform platform) => DevicePlatforms.Of(platform).Name;
 
-    /// <summary>The platform whose apps run on this machine, where the system has one: Windows' on Windows, Mac Catalyst's
-    /// on a Mac.</summary>
-    public static TargetPlatform? OfThisMachine => OperatingSystem.IsWindows() ? TargetPlatform.Windows
-        : OperatingSystem.IsMacOS() ? TargetPlatform.MacCatalyst
-        : null;
+    /// <summary>The platform whose apps run on this machine, where the system has one (<see cref="DevicePlatform.RunsHere"/>):
+    /// Windows' on Windows, Mac Catalyst's on a Mac.</summary>
+    public static TargetPlatform? OfThisMachine => DevicePlatforms.All.FirstOrDefault(platform => platform.RunsHere())?.Platform;
 
     /// <summary>Where a project of these frameworks runs with no target chosen: this machine, where its apps run here
     /// (<paramref name="here"/>, <see cref="OfThisMachine"/>) and the project has a head of that platform, as a MAUI app's
@@ -203,18 +198,12 @@ public static partial class DeviceTargets
         HashSet<TargetPlatform> named = [];
         for (int i = 0; i < words.Length; i++)
         {
-            TargetPlatform? platform = words[i] switch
+            foreach (DevicePlatform platform in DevicePlatforms.All)
             {
-                FrameworkNames.Windows => TargetPlatform.Windows,
-                FrameworkNames.Android => TargetPlatform.Android,
-                FrameworkNames.Ios => TargetPlatform.Ios,
-                FrameworkNames.MacCatalyst => TargetPlatform.MacCatalyst,
-                "mac" when i + 1 < words.Length && words[i + 1] == "catalyst" => TargetPlatform.MacCatalyst,
-                _ => null,
-            };
-            if (platform is { } one)
-            {
-                named.Add(one);
+                if (platform.Framework == words[i] || platform.ProfileWords.Any(run => words.Skip(i).Take(run.Count).SequenceEqual(run, StringComparer.Ordinal)))
+                {
+                    named.Add(platform.Platform);
+                }
             }
         }
         return named.Count == 1 ? named.Single() : null;

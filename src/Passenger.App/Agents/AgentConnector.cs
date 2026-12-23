@@ -177,5 +177,5 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
 
     /// <summary>A question only the person answers, over the window it was asked from, with what it would do shown as code.</summary>
     private static Task<bool> AskAsync(Words title, Words text, Words yes, string? code, Window owner) =>
-        new ConfirmDialog(title, text, yes, detail: code is { Length: > 0 } ? ColouredCode.Plain(code) : null) { PersonsAlone = PersonsAlone }.ShowDialog<bool>(owner);
+        new ConfirmDialog(title, text, yes, detail: code is { Length: > 0 } ? ColouredCode.Plain(code) : null) { Lasting = false, PersonsAlone = PersonsAlone }.ShowDialog<bool>(owner);
 }

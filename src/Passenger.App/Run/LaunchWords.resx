@@ -1052,6 +1052,10 @@
     <value>Remove Variable</value>
     <comment>The button that removes an environment variable from a run configuration.</comment>
   </data>
+  <data name="NoVariables" xml:space="preserve">
+    <value>No variables given here</value>
+    <comment>What a run configuration's table of environment variables says in place of rows while it gives none; Add variable follows it.</comment>
+  </data>
   <data name="ServiceColumn" xml:space="preserve">
     <value>Service</value>
     <comment>The services table's first column: a Compose service.</comment>
@@ -1135,6 +1139,10 @@
   <data name="RunConfigurationTip" xml:space="preserve">
     <value>Run configuration</value>
     <comment>The tip of the toolbar's run configuration widget.</comment>
+  </data>
+  <data name="RunConfigurationNamed" xml:space="preserve">
+    <value>Run configuration: {configuration}</value>
+    <comment>The toolbar's run configuration widget's name for a screen reader: the configuration chosen, and whether it runs (Shop (running)).</comment>
   </data>
   <data name="NoExecutableProjects" xml:space="preserve">
     <value>No executable projects</value>
@@ -2875,6 +2883,22 @@
   <data name="SpectreShown" xml:space="preserve">
     <value>Spectre.Console's {what}</value>
     <comment>What a program run with a console of pipes needs a terminal for, as the offer to run it in the Terminal names it: something of Spectre.Console's ({what}, in its own words: selection prompt, live display) that cannot show without one.</comment>
+  </data>
+  <data name="Stopping" xml:space="preserve">
+    <value>Waiting for the program to shut down; press Stop again to end it at once</value>
+    <comment>A Run or Debug console's line, and the status bar's, once Stop asked the program to end, while it shuts down by itself (a console program, a web app or a desktop app). Stop is Passenger's own action, its name as the toolbar says it.</comment>
+  </data>
+  <data name="ShuttingDownToRestart" xml:space="preserve">
+    <value>Waiting for the program to shut down, then starting it again; press {action} again to restart it at once</value>
+    <comment>A Run or Debug console's line, and the status bar's, once Rerun, Run, Debug or Profile asked the program that runs to end, while it shuts down by itself before it is started again. {action} is that action's title, as the toolbar says it (Rerun).</comment>
+  </data>
+  <data name="ShuttingDown" xml:space="preserve">
+    <value>Waiting for the program to shut down</value>
+    <comment>A console's line, and the status bar's, once a program was asked to end, while it shuts down by itself so that another configuration's may start in its place, or while another configuration is chosen.</comment>
+  </data>
+  <data name="StoppedAtLimit" xml:space="preserve">
+    <value>The program was still running after {limit}, so Passenger ended it</value>
+    <comment>A Run or Debug console's line where a program asked to end, by Stop or by a restart, had not shut down in the time it is given: {limit} is that time (35 s).</comment>
   </data>
   <data name="ProcessFinished" xml:space="preserve">
     <value>Process finished with {code}.</value>

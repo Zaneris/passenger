@@ -87,13 +87,13 @@ public sealed class IdeKeys(Window main, KeymapDispatcher keys, PopupHost popups
         popups.WorkIn(window);
         try
         {
-            if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && Escaped(window))
+            object? focused = window.FocusManager?.GetFocusedElement();
+            if (((e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None) || (focused is CodeEditor editor && editor.IsVimEscape(e))) && Escaped(window))
             {
-                // Escape closes what is over the window before anything under it hears it.
+                // Escape closes what is over the window before anything under it hears it, Vim mode's Ctrl+[ too.
                 e.Handled = true;
                 return;
             }
-            object? focused = window.FocusManager?.GetFocusedElement();
             if (!TakenThere(window, focused, e))
             {
                 pressed(window, focused, e);

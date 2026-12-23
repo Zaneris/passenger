@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../AgentToolWords.resx">
+    <body>
+      <trans-unit id="AppClick">
+        <source>click in the app</source>
+        <target state="translated" state-qualifier="leveraged-mt">uygulamaya tıklamak</target>
+        <note>What an agent's tool app_click does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: clicks a control of an app it runs, or of Passenger's own windows.</note>
+      </trans-unit>
+      <trans-unit id="AppKey">
+        <source>press keys in the app</source>
+        <target state="translated" state-qualifier="leveraged-mt">uygulamada tuşlara basmak</target>
+        <note>What an agent's tool app_key does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: presses keys in an app it runs.</note>
+      </trans-unit>
+      <trans-unit id="AppScroll">
+        <source>scroll in the app</source>
+        <target state="translated" state-qualifier="leveraged-mt">uygulamada kaydırmak</target>
+        <note>What an agent's tool app_scroll does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: turns the mouse wheel over an app it runs.</note>
+      </trans-unit>
+      <trans-unit id="AppType">
+        <source>type into the app</source>
+        <target state="translated" state-qualifier="leveraged-mt">uygulamaya yazmak</target>
+        <note>What an agent's tool app_type does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: types text into an app it runs.</note>
+      </trans-unit>
+      <trans-unit id="ApplyCodeAction">
+        <source>apply a fix or refactoring</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir düzeltme ya da yeniden düzenleme uygulamak</target>
+        <note>What an agent's tool apply_code_action does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: applies one of Show Fixes and Refactorings' fixes.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointSet">
+        <source>set or remove a breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir kesme noktası koymak ya da kaldırmak</target>
+        <note>What an agent's tool breakpoint_set does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: sets, changes or removes a breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="Build">
+        <source>build or publish</source>
+        <target state="translated" state-qualifier="leveraged-mt">derlemek ya da yayımlamak</target>
+        <note>What an agent's tool build does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: builds the solution, or publishes a project or exports a Godot game.</note>
+      </trans-unit>
+      <trans-unit id="ContainerAction">
+        <source>manage a container</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir kapsayıcıyı yönetmek</target>
+        <note>What an agent's tool container_action does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: starts, stops, restarts or removes a container, as the Containers window's buttons do.</note>
+      </trans-unit>
+      <trans-unit id="ContainerExec">
+        <source>run a command in a container</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir kapsayıcıda komut çalıştırmak</target>
+        <note>What an agent's tool container_exec does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs a shell command in a running container.</note>
+      </trans-unit>
+      <trans-unit id="DebugAttach">
+        <source>attach the debugger to a running program</source>
+        <target state="translated" state-qualifier="leveraged-mt">hata ayıklayıcıyı çalışan bir programa eklemek</target>
+        <note>What an agent's tool debug_attach does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Attach to Process.</note>
+      </trans-unit>
+      <trans-unit id="DebugContinue">
+        <source>resume the debugged program</source>
+        <target state="translated" state-qualifier="leveraged-mt">hatası ayıklanan programı sürdürmek</target>
+        <note>What an agent's tool debug_continue does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: lets the paused program go on.</note>
+      </trans-unit>
+      <trans-unit id="DebugEvaluate">
+        <source>evaluate an expression in the debugged program</source>
+        <target state="translated" state-qualifier="leveraged-mt">hatası ayıklanan programda bir ifadeyi değerlendirmek</target>
+        <note>What an agent's tool debug_evaluate does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs C# in the paused program.</note>
+      </trans-unit>
+      <trans-unit id="DebugInput">
+        <source>type into the debugged program</source>
+        <target state="translated" state-qualifier="leveraged-mt">hatası ayıklanan programa yazmak</target>
+        <note>What an agent's tool debug_input does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: sends a line to the debugged program's console.</note>
+      </trans-unit>
+      <trans-unit id="DebugPause">
+        <source>pause the debugged program</source>
+        <target state="translated" state-qualifier="leveraged-mt">hatası ayıklanan programı duraklatmak</target>
+        <note>What an agent's tool debug_pause does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Pause.</note>
+      </trans-unit>
+      <trans-unit id="DebugSetNextStatement">
+        <source>set the next statement to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">çalışacak sonraki deyimi belirlemek</target>
+        <note>What an agent's tool debug_set_next_statement does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Set Next Statement.</note>
+      </trans-unit>
+      <trans-unit id="DebugStart">
+        <source>debug a run configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir çalıştırma yapılandırmasında hata ayıklamak</target>
+        <note>What an agent's tool debug_start does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: starts a run configuration under the debugger.</note>
+      </trans-unit>
+      <trans-unit id="DebugStep">
+        <source>step through the debugged program</source>
+        <target state="translated" state-qualifier="leveraged-mt">hatası ayıklanan programda adım adım ilerlemek</target>
+        <note>What an agent's tool debug_step does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Step Over, Into or Out.</note>
+      </trans-unit>
+      <trans-unit id="Edit">
+        <source>edit a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir dosyayı düzenlemek</target>
+        <note>What an agent's tool edit does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: replaces text in a file.</note>
+      </trans-unit>
+      <trans-unit id="EngineEditor">
+        <source>work in Godot's or Unity's editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot veya Unity düzenleyicisinde çalışmak</target>
+        <note>What an agent's tool engine_editor does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: changes or plays the scene open in the person's Godot editor or Unity Editor.</note>
+      </trans-unit>
+      <trans-unit id="Format">
+        <source>reformat a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir dosyayı yeniden biçimlendirmek</target>
+        <note>What an agent's tool format does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Reformat Code.</note>
+      </trans-unit>
+      <trans-unit id="HotReload">
+        <source>apply Hot Reload changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışırken Yeniden Yükleme değişikliklerini uygulamak</target>
+        <note>What an agent's tool hot_reload does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Apply Hot Reload Changes.</note>
+      </trans-unit>
+      <trans-unit id="IdeAction">
+        <source>run one of Passenger's actions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger’ın eylemlerinden birini çalıştırmak</target>
+        <note>What an agent's tool ide_action does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs an action as its menu item or keys would.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryLabel">
+        <source>put a Local History label</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yerel Geçmiş’e bir etiket koymak</target>
+        <note>What an agent's tool local_history_label does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Put Label.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryRevert">
+        <source>revert to a Local History version</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yerel Geçmiş’teki bir sürüme geri döndürmek</target>
+        <note>What an agent's tool local_history_revert does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: puts a file or folder back as Local History kept it.</note>
+      </trans-unit>
+      <trans-unit id="NugetInstall">
+        <source>change a project's packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir projenin paketlerini değiştirmek</target>
+        <note>What an agent's tool nuget_install does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: installs, updates or removes a NuGet package of a project.</note>
+      </trans-unit>
+      <trans-unit id="Open">
+        <source>open a folder, solution, project or file</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir klasör, çözüm, proje ya da dosya açmak</target>
+        <note>What an agent's tool open does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: opens it in the window.</note>
+      </trans-unit>
+      <trans-unit id="Profile">
+        <source>profile a run configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir çalıştırma yapılandırmasının profilini oluşturmak</target>
+        <note>What an agent's tool profile does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Profile.</note>
+      </trans-unit>
+      <trans-unit id="Refactor">
+        <source>refactor code across the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">çözümün tamamında kodu yeniden düzenlemek</target>
+        <note>What an agent's tool refactor does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: one of the IDE's refactorings.</note>
+      </trans-unit>
+      <trans-unit id="Rename">
+        <source>rename a symbol</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir sembolü yeniden adlandırmak</target>
+        <note>What an agent's tool rename does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: renames a symbol everywhere it is used.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceInFiles">
+        <source>replace text in files</source>
+        <target state="translated" state-qualifier="leveraged-mt">dosyalarda metin değiştirmek</target>
+        <note>What an agent's tool replace_in_files does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Replace in Files' Replace All.</note>
+      </trans-unit>
+      <trans-unit id="RequestFullAccess">
+        <source>ask for every tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">tüm araçları istemek</target>
+        <note>What an agent's tool request_full_access does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: asks the person to allow every tool at once.</note>
+      </trans-unit>
+      <trans-unit id="Run">
+        <source>start a run configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir çalıştırma yapılandırmasını başlatmak</target>
+        <note>What an agent's tool run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Run.</note>
+      </trans-unit>
+      <trans-unit id="SaveAll">
+        <source>save every file</source>
+        <target state="translated" state-qualifier="leveraged-mt">tüm dosyaları kaydetmek</target>
+        <note>What an agent's tool save_all does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Save All.</note>
+      </trans-unit>
+      <trans-unit id="SettingsSet">
+        <source>change settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">ayarları değiştirmek</target>
+        <note>What an agent's tool settings_set does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: changes settings as the Settings dialog's OK does.</note>
+      </trans-unit>
+      <trans-unit id="Stop">
+        <source>stop what runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">çalışanı durdurmak</target>
+        <note>What an agent's tool stop does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Stop.</note>
+      </trans-unit>
+      <trans-unit id="TerminalRun">
+        <source>run a command in the terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">terminalde komut çalıştırmak</target>
+        <note>What an agent's tool terminal_run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: types a command into the Terminal window's shell.</note>
+      </trans-unit>
+      <trans-unit id="TestsRun">
+        <source>run tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">testleri çalıştırmak</target>
+        <note>What an agent's tool tests_run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs unit tests.</note>
+      </trans-unit>
+      <trans-unit id="VcsCheckout">
+        <source>check out a branch</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir dalı kullanıma almak</target>
+        <note>What an agent's tool vcs_checkout does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's checkout.</note>
+      </trans-unit>
+      <trans-unit id="VcsCommit">
+        <source>commit changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">değişiklikleri commit etmek</target>
+        <note>What an agent's tool vcs_commit does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's commit.</note>
+      </trans-unit>
+      <trans-unit id="VcsResolve">
+        <source>resolve a conflict</source>
+        <target state="translated" state-qualifier="leveraged-mt">bir çakışmayı çözmek</target>
+        <note>What an agent's tool vcs_resolve does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: resolves a file Git has in conflict.</note>
+      </trans-unit>
+      <trans-unit id="VcsStash">
+        <source>stash or unstash changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">değişiklikleri stash’e almak ya da bir stash’i uygulamak</target>
+        <note>What an agent's tool vcs_stash does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's stash.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

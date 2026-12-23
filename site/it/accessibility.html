@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/it/accessibility"/>
     <meta property="og:title" content="Passenger con un’utilità per la lettura dello schermo: l’accessibilità in un IDE C# gratuito"/>
     <meta property="og:description" content="Cosa offre Passenger, un IDE gratuito per C# e .NET, con VoiceOver, Assistente vocale, NVDA, JAWS o Orca, da tastiera e con un contrasto leggibile: sistema per sistema."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/it/social-d1f3c8d8.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/it/social-1c5fca85.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger con un’utilità per la lettura dello schermo: l’accessibilità in un IDE C# gratuito"/>
     <meta name="twitter:description" content="Cosa offre Passenger, un IDE gratuito per C# e .NET, con VoiceOver, Assistente vocale, NVDA, JAWS o Orca, da tastiera e con un contrasto leggibile: sistema per sistema."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/it/social-d1f3c8d8.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/it/social-1c5fca85.png"/>
     <meta name="twitter:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Debug a passi indietro. L’IDE gratuito per C# e .NET.»"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>Annunciato mentre lavori</h2>
-            <p class="intro">Ciò che cambia sullo schermo mentre lavori viene comunicato al tuo lettore di schermo, mentre i tasti restano dove sei.</p>
+            <p class="intro">Ciò che cambia sullo schermo mentre lavori viene comunicato al tuo lettore di schermo, nella lingua in cui leggi Passenger, mentre i tasti restano dove sei.</p>
             <dl class="facts">
                 <div>
                     <dt>Ciò che Passenger ti comunica</dt>
@@ -177,7 +177,15 @@
                 </div>
                 <div>
                     <dt>Schede e correzioni</dt>
-                    <dd>Una scheda aperta da un tasto, Documentazione rapida o Valutazione rapida espressione, viene letta appena compare, e l’elenco di correzioni e refactoring parla mentre lo scorri.</dd>
+                    <dd>Una scheda aperta da un tasto, Documentazione rapida o Valutazione rapida espressione, viene letta appena compare. L’elenco di correzioni e refactoring viene annunciato una volta all’apertura, poi solo il suo nuovo numero quando ne arrivano altri, e parla mentre lo scorri.</dd>
+                </div>
+                <div>
+                    <dt>Ricerche ed elenchi</dt>
+                    <dd>Una ricerca dice cosa ha trovato appena ti fermi, poi ogni scelta fatta con le frecce. Una riga dice se la sua casella è spuntata, e una disattivata perché non si può scegliere.</dd>
+                </div>
+                <div>
+                    <dt>Grafici e grafi</dt>
+                    <dd>Un grafico dice il suo ultimo valore, il minimo e il massimo, e le frecce vanno di nodo in nodo in una mappa delle dipendenze, un diagramma o uno schema, ogni nodo annunciato come lo descrive il suo suggerimento.</dd>
                 </div>
                 <div>
                     <dt>Alberi</dt>
@@ -205,6 +213,10 @@
                 <div>
                     <dt>Ogni azione per nome</dt>
                     <dd>Trova azione esegue qualsiasi azione dell’IDE per nome, e Cerca ovunque, Vai a file e Vai a simbolo trovano il resto.</dd>
+                </div>
+                <div>
+                    <dt>Un focus che si vede</dt>
+                    <dd>Una finestra di dialogo o un popup che prende la tastiera si apre su un controllo che lo mostra, e gli elenchi a discesa portano lo stesso anello dei pulsanti. Sinistra e Destra scorrono i pulsanti di una finestra di dialogo, e una domanda che un Invio accidentale non deve accettare si apre su Annulla.</dd>
                 </div>
                 <div>
                     <dt>Elenchi</dt>
@@ -239,7 +251,7 @@
                 </div>
                 <div>
                     <dt>Più grande</dt>
-                    <dd>La scala di visualizzazione di Impostazioni | Aspetto ingrandisce tutta l’interfaccia oltre al ridimensionamento del sistema, e dimensione e font del codice sono a scelta.</dd>
+                    <dd>La scala di visualizzazione di Impostazioni | Aspetto ingrandisce tutta l’interfaccia oltre al ridimensionamento del sistema, e dimensione e font del codice sono a scelta; anche il completamento, le schede e le informazioni sui parametri mostrano il codice a quella dimensione.</dd>
                 </div>
                 <div>
                     <dt>Stabile</dt>
@@ -250,7 +262,7 @@
 
         <section id="limits">
             <h2>Non ancora</h2>
-            <p class="intro">Cosa trova ancora nella 0.5.7 chi usa un lettore di schermo. Se c’è altro che ti ostacola, <a href="https://github.com/Zaneris/passenger/issues">apri una issue</a> indicando il sistema e il lettore di schermo.</p>
+            <p class="intro">Cosa trova ancora nella 0.5.9 chi usa un lettore di schermo. Se c’è altro che ti ostacola, <a href="https://github.com/Zaneris/passenger/issues">apri una issue</a> indicando il sistema e il lettore di schermo.</p>
             <ul class="limits">
                 <li><strong>Su Linux</strong>, la lettura per carattere e per parola, il seguire la selezione e il sentire con certezza ciò che Passenger ti comunica.</li>
             </ul>

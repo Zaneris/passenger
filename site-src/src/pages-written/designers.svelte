@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: Windows Forms designer and XAML previews, free";
     export const description = "A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.";
-    export const modified = "2026-12-15";
+    export const modified = "2026-12-23";
     export const nav = {
         label: "Pages",
         links: [
@@ -30,7 +30,7 @@
                 Hot Reload taking each edit. Free and open source, on Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.6">What's new in 0.5.6</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.9">What's new in 0.5.9</a>
             </div>
         </div>
     </div>
@@ -80,13 +80,15 @@
             <div class="grid two">
                 <Card title="Previewed as you type">
                     <p>XAML Preview draws an Avalonia or .NET MAUI file beside it on Windows, macOS and Linux, and a WPF
-                        file on Windows. A MAUI page shows as a phone, tablet or desktop, light or dark, and an Avalonia view
-                        in a shared library previews in the app that runs it.</p>
+                        file on Windows. A MAUI page shows as a phone, tablet or desktop, light or dark, and draws again as
+                        you edit a view it includes. An Avalonia view in a shared library previews in the app that runs
+                        it.</p>
                 </Card>
                 <Card title="Completed and checked">
                     <p>Controls, properties, resources, selectors and binding paths complete and are checked against
-                        <code>x:DataType</code>, and types a source generator makes resolve as they change. A rename reaches
-                        across XAML and C#, either way.</p>
+                        <code>x:DataType</code>, and types a source generator makes resolve as they change. A value its type
+                        can't read is marked as you type, saying what to write, and a click on the swatch before a color
+                        picks another. A rename reaches across XAML and C#, either way.</p>
                 </Card>
                 <Card title="C# in your XAML">
                     <p>.NET MAUI's C# expressions and the C# in an <code>x:Code</code> block get C#'s completion, checks and

@@ -17,6 +17,9 @@ public sealed class DiffTab : IDiffHost
     /// <summary>Whether the tab's views wrap their lines, null until it has made one.</summary>
     private bool? wraps;
 
+    /// <summary>Where the last view to leave its group stood, and the diff it showed, which a view made of that diff again stands at.</summary>
+    private (DiffContent Of, SidesAt At)? stood;
+
     /// <param name="wire">What the window hangs on each view made (Jump to Source).</param>
     /// <param name="follows">Whether it follows the file chosen in the Commit window, until it is kept.</param>
     public DiffTab(EditorArea editors, DiffContent shown, Action<DiffView, IDiffHost> wire, bool follows = false)
@@ -39,20 +42,31 @@ public sealed class DiffTab : IDiffHost
     public DiffView? View => editors.ActiveGroup.Active == Document ? editors.ActiveGroup.Diff
         : editors.Groups.FirstOrDefault(g => g.Active == Document)?.Diff;
 
-    /// <summary>Where the next view's caret goes once its differences are found (<see cref="DiffView.ArriveAt"/>): the step
-    /// that brought the tab to its file from the Commit window's last or next one.</summary>
+    /// <summary>Where the next view of a diff new to the tab arrives (<see cref="DiffView.Arrive"/>): the step that brought
+    /// the tab to its file from the Commit window's last or next one; 0 for the first change, as every diff opens.</summary>
     public int Arriving { get; set; }
 
-    /// <summary>A view for a group that shows the tab.</summary>
+    /// <summary>A view for a group that shows the tab: where the tab's last view of the same diff stood, so coming back to
+    /// the tab finds its place, else at the diff's first change, or the end a step came in by.</summary>
     public DiffView Make()
     {
-        DiffView view = Shown.Make();
-        view.ArriveAt = Arriving;
-        Arriving = 0;
+        DiffContent made = Shown;
+        DiffView view = made.Make();
         wire(view, this);
         view.SoftWrap = wraps ??= view.SoftWrap;
         view.SoftWrapChanged += (_, on) => Wrap(on);
         view.Right.SelectionChanged += (_, _) => Caret = view.Right.Selections.Primary.Caret;
+        if (stood is { } left && ReferenceEquals(left.Of, made))
+        {
+            view.StandAt(left.At);
+        }
+        else
+        {
+            view.Arrive(Arriving);
+        }
+        Arriving = 0;
+        Caret = view.Right.Selections.Primary.Caret;
+        view.DetachedFromVisualTree += (_, _) => stood = (made, view.Stood);
         view.Edited += (_, _) => Keep();
         return view;
     }

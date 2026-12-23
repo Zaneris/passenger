@@ -1302,6 +1302,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Quitar variable</target>
         <note>The button that removes an environment variable from a run configuration.</note>
       </trans-unit>
+      <trans-unit id="NoVariables">
+        <source>No variables given here</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se indican variables aquí</target>
+        <note>What a run configuration's table of environment variables says in place of rows while it gives none; Add variable follows it.</note>
+      </trans-unit>
       <trans-unit id="ServiceColumn">
         <source>Service</source>
         <target state="translated" state-qualifier="leveraged-mt">Servicio</target>
@@ -1406,6 +1411,11 @@
         <source>Run configuration</source>
         <target state="translated" state-qualifier="leveraged-mt">Configuración de ejecución</target>
         <note>The tip of the toolbar's run configuration widget.</note>
+      </trans-unit>
+      <trans-unit id="RunConfigurationNamed">
+        <source>Run configuration: {configuration}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Configuración de ejecución: {configuration}</target>
+        <note>The toolbar's run configuration widget's name for a screen reader: the configuration chosen, and whether it runs (Shop (running)).</note>
       </trans-unit>
       <trans-unit id="NoExecutableProjects">
         <source>No executable projects</source>
@@ -3581,6 +3591,26 @@
         <source>Spectre.Console's {what}</source>
         <target state="translated" state-qualifier="leveraged-mt">{what} de Spectre.Console</target>
         <note>What a program run with a console of pipes needs a terminal for, as the offer to run it in the Terminal names it: something of Spectre.Console's ({what}, in its own words: selection prompt, live display) that cannot show without one.</note>
+      </trans-unit>
+      <trans-unit id="Stopping">
+        <source>Waiting for the program to shut down; press Stop again to end it at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esperando a que el programa termine; pulse «Detener» de nuevo para finalizarlo de inmediato</target>
+        <note>A Run or Debug console's line, and the status bar's, once Stop asked the program to end, while it shuts down by itself (a console program, a web app or a desktop app). Stop is Passenger's own action, its name as the toolbar says it.</note>
+      </trans-unit>
+      <trans-unit id="ShuttingDownToRestart">
+        <source>Waiting for the program to shut down, then starting it again; press {action} again to restart it at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esperando a que el programa termine para volver a iniciarlo; pulse «{action}» de nuevo para reiniciarlo de inmediato</target>
+        <note>A Run or Debug console's line, and the status bar's, once Rerun, Run, Debug or Profile asked the program that runs to end, while it shuts down by itself before it is started again. {action} is that action's title, as the toolbar says it (Rerun).</note>
+      </trans-unit>
+      <trans-unit id="ShuttingDown">
+        <source>Waiting for the program to shut down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esperando a que el programa termine</target>
+        <note>A console's line, and the status bar's, once a program was asked to end, while it shuts down by itself so that another configuration's may start in its place, or while another configuration is chosen.</note>
+      </trans-unit>
+      <trans-unit id="StoppedAtLimit">
+        <source>The program was still running after {limit}, so Passenger ended it</source>
+        <target state="translated" state-qualifier="leveraged-mt">El programa seguía en ejecución después de {limit}, así que Passenger lo finalizó</target>
+        <note>A Run or Debug console's line where a program asked to end, by Stop or by a restart, had not shut down in the time it is given: {limit} is that time (35 s).</note>
       </trans-unit>
       <trans-unit id="ProcessFinished">
         <source>Process finished with {code}.</source>

@@ -22,8 +22,15 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// none where each tunnel keeps its own.</summary>
     public Dictionary<string, List<TrustedHostKey>> HostKeys { get; init; } = [];
 
+    /// <summary>The most consoles kept for a folder.</summary>
+    public const int MostConsoles = 500;
+
     /// <summary>Each console's file and the id of the connection it runs against.</summary>
     public Dictionary<string, Guid> Consoles { get; init; } = [];
+
+    /// <summary>Consoles in this folder's state, most recently used first. A connection found in the folder gets a new id
+    /// each time it opens, so its consoles, like its history, go by <see cref="DatabaseSource.HistoryKey"/>.</summary>
+    public List<ConsoleUse> RecentConsoles { get; init; } = [];
 
     /// <summary>The consoles that run in manual commit, by their files.</summary>
     public List<string> ManualCommit { get; init; } = [];
@@ -59,8 +66,8 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
 
     /// <summary>The state in two, where the folder keeps its connections in its .passenger: those, its consoles, marks and
     /// diagrams for there, each tunnel's trusted host keys taken out; and for the state folder the person's trust and what
-    /// ran: the host keys, the servers their cloud sign-ins belong to, what ran on each connection and the values given its
-    /// consoles' parameters.</summary>
+    /// ran: the host keys, the servers their cloud sign-ins belong to, what ran on each connection, the values given its
+    /// consoles' parameters and the consoles last used.</summary>
     public (DatabaseState Shared, DatabaseState Apart) Split() => (this with
     {
         Connections = [.. Connections.Select(c => c.Tunnel is { } tunnel ? c with { Tunnel = tunnel with { HostKeys = [] } } : c)],
@@ -69,7 +76,8 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
         Parameters = [],
         HostKeys = [],
         SignInServers = [],
-    }, new DatabaseState { History = History, Parameters = Parameters, HostKeys = Trusted(this), SignInServers = SignInServers });
+        RecentConsoles = [],
+    }, new DatabaseState { History = History, Parameters = Parameters, HostKeys = Trusted(this), SignInServers = SignInServers, RecentConsoles = RecentConsoles });
 
     /// <summary>What the folder's .passenger and the state folder keep, whole again: each tunnel given the host keys trusted
     /// for it, those an earlier Passenger kept inside the state folder's own tunnels among them.</summary>
@@ -86,6 +94,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
             Parameters = apart.Parameters,
             HostKeys = [],
             SignInServers = apart.SignInServers,
+            RecentConsoles = apart.RecentConsoles,
         };
     }
 
@@ -119,8 +128,10 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
             .Select(c => Enum.IsDefined(c.Mark) ? c : c with { Mark = DatabaseMark.None })
             .Select(c => Usable(c.Tunnel) ? c : c with { Tunnel = null })
             .Select(c => CloudSignIns.Usable(c.SignIn) ? c : c with { SignIn = null }).DistinctBy(c => c.Id).Take(200)],
-        Consoles = (Consoles ?? []).Where(c => c.Key.Length > 0).Take(500).ToDictionary(),
-        ManualCommit = [.. (ManualCommit ?? []).Where(p => p is { Length: > 0 }).Distinct().Take(500)],
+        Consoles = (Consoles ?? []).Where(c => c.Key.Length > 0).Take(MostConsoles).ToDictionary(),
+        RecentConsoles = [.. (RecentConsoles ?? []).Where(c => c is { File.Length: > 0, Connection.Length: > 0 } && FileNames.Safe(c.File) == c.File)
+            .DistinctBy(c => c.File, PathNames.Comparer).Take(MostConsoles)],
+        ManualCommit = [.. (ManualCommit ?? []).Where(p => p is { Length: > 0 }).Distinct().Take(MostConsoles)],
         FoundMarks = (FoundMarks ?? []).Where(m => m.Key.Length > 0 && m.Value != DatabaseMark.None && Enum.IsDefined(m.Value)).Take(500).ToDictionary(),
         FoundSettings = (FoundSettings ?? []).Where(f => f.Key.Length > 0 && f.Value is not null)
             .Select(f => KeyValuePair.Create(f.Key, f.Value with
@@ -139,6 +150,8 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
             .ToDictionary(h => h.Key, h => h.Value.Where(r => r is { Statement.Length: > 0 and <= LongestRun, Outcome: not null }).Take(MostRuns).ToList()),
     };
 }
+
+public sealed record ConsoleUse(string File, string Connection);
 
 /// <summary>A connection the folder's files name given SSL settings of its own (connection string keys laid over its own,
 /// without their secrets), a tunnel and a cloud sign-in.</summary>
@@ -179,7 +192,7 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
                 secret[key + Inside] = inside.Password;
             }
         }
-        return (DatabaseKinds.Builder(kind, kept.ConnectionString).ConnectionString, secret.ConnectionString);
+        return (kind.Engine.Builder(kept.ConnectionString).ConnectionString, secret.ConnectionString);
     }
 
     /// <summary>A kept connection's string with its secret parts put back, a password kept from inside a part's value put
@@ -204,7 +217,7 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
                 }
             }
         }
-        return DatabaseKinds.Builder(kind, joined.ConnectionString).ConnectionString;
+        return kind.Engine.Builder(joined.ConnectionString).ConnectionString;
     }
 
     /// <summary>The password a part's value holds inside it, and the value without it: a URL's user's (mongodb://app:pw@host,

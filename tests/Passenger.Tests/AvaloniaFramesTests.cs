@@ -18,21 +18,19 @@ namespace Passenger.Tests;
 /// "slow N" typed into its console does the same and leaves it running, "stall MS" spins one measure that long, "listened"
 /// says whether its layout is listened to). Profiled and debugged through the window, so run alone.</summary>
 [Collection(Alone.Name)]
-public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDisposable
+public sealed class AvaloniaFramesTests : IClassFixture<AvaloniaFramesTests.FramesProject>
 {
-    private readonly RestoredFolders folders;
+    private readonly FramesProject project;
 
-    private readonly string folder;
-
-    public AvaloniaFramesTests(RestoredFolders folders)
+    public AvaloniaFramesTests(FramesProject project)
     {
-        this.folders = folders;
-        folder = PathNames.Canonical(folders.Take("frames-", made => AvaloniaApp.Debuggee(made, "FramesApp")));
+        this.project = project;
+        project.Reset();
     }
 
-    public void Dispose() => TestFolders.Delete(folder);
+    private string Folder => PathNames.Canonical(project.Folder);
 
-    private string Xaml => Path.Combine(folder, "MainWindow.axaml");
+    private string Xaml => Path.Combine(Folder, "MainWindow.axaml");
 
     /// <summary>An Avalonia app's frames: a slow measure in a profiled app is its heaviest control in each frame and in
     /// all, and the profiler attached to a debugged app records its frames, its overlays toggled from the debug
@@ -40,13 +38,29 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
     [AvaloniaFact]
     public void A_profiled_or_debugged_avalonia_apps_frames_are_recorded_naming_their_heaviest_control()
     {
-        Flow.StepApart("a slow measure in a profiled Avalonia app is its heaviest control in each frame and in all", () => new AvaloniaFramesTests(folders), t => t.A_slow_measure_in_a_profiled_avalonia_app_is_its_heaviest_control_in_each_frame_and_in_all());
-        Flow.StepApart("the profiler attached to a debugged Avalonia app records its frames, and its overlays toggle from the debug window", () => new AvaloniaFramesTests(folders), t => t.The_profiler_attached_to_a_debugged_avalonia_app_records_its_frames_and_its_overlays_toggle_from_the_debug_window());
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
+        try
+        {
+            Flow.Step("a slow measure in a profiled Avalonia app is its heaviest control in each frame and in all", () =>
+                A_slow_measure_in_a_profiled_avalonia_app_is_its_heaviest_control_in_each_frame_and_in_all(window));
+            window.EditorArea.CloseAll();
+            Ui.Settle();
+            Flow.Step("the profiler attached to a debugged Avalonia app records its frames, and its overlays toggle from the debug window", () =>
+                The_profiler_attached_to_a_debugged_avalonia_app_records_its_frames_and_its_overlays_toggle_from_the_debug_window(window));
+        }
+        finally
+        {
+            if (window.Debugger.IsDebugging)
+            {
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debugging to end");
+            }
+            window.Close();
+        }
     }
 
-    private void A_slow_measure_in_a_profiled_avalonia_app_is_its_heaviest_control_in_each_frame_and_in_all()
+    private void A_slow_measure_in_a_profiled_avalonia_app_is_its_heaviest_control_in_each_frame_and_in_all(MainWindow window)
     {
-        MainWindow window = Opened();
         // 80 slow frames (2.4 s), so the panel leads the table even when the first layout shapes text slowly.
         Ui.Launched(window, window.ProfileAsync("--frames 80"), "the app to build and start under the profiler", TimeSpan.FromMinutes(4));
         Ui.WaitFor(() => window.ProfilerView.Snapshot is not null, $"the app's end to show its snapshot ({window.ProfilerView.Status})", TimeSpan.FromMinutes(2));
@@ -73,13 +87,13 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         Assert.Contains(frames.Frames, f => f.RecordMs > 0);
         Assert.Contains(frames.Frames, f => f.CompositeMs > 0);
 
-        LayoutRow type = frames.Rows[0];
-        Assert.True(type.Cost.Name == "SlowPanel", $"The heaviest control type was {type.Cost.Name} ({type.Cost.Work.SelfMs:0.0} ms), not SlowPanel: {string.Join(", ", frames.Rows.Take(5).Select(r => $"{r.Cost.Name} {r.Cost.Work.SelfMs:0.0} ms"))}");
+        MeasuredRow<LayoutCost> type = frames.Rows[0];
+        Assert.True(type.Node.Name == "SlowPanel", $"The heaviest control type was {type.Node.Name} ({type.Node.Work.SelfMs:0.0} ms), not SlowPanel: {string.Join(", ", frames.Rows.Take(5).Select(r => $"{r.Node.Name} {r.Node.Work.SelfMs:0.0} ms"))}");
         Assert.True(type.IsExpanded);
-        LayoutRow panel = frames.Rows[1];
-        Assert.Equal("SlowPanel#Slow", panel.Cost.Name);
-        Assert.True(panel.Cost.Work.Measures >= 31, $"The slow panel was measured {panel.Cost.Work.Measures} times");
-        Assert.True(panel.Cost.Work.MeasureSelfMs >= 30 * 29.5, $"The slow panel's own measuring came to {panel.Cost.Work.MeasureSelfMs:0} ms");
+        MeasuredRow<LayoutCost> panel = frames.Rows[1];
+        Assert.Equal("SlowPanel#Slow", panel.Node.Name);
+        Assert.True(panel.Node.Work.Measures >= 31, $"The slow panel was measured {panel.Node.Work.Measures} times");
+        Assert.True(panel.Node.Work.MeasureSelfMs >= 30 * 29.5, $"The slow panel's own measuring came to {panel.Node.Work.MeasureSelfMs:0} ms");
         Assert.Contains("frames:", frames.Summary, StringComparison.Ordinal);
         TreeKeysCheck.Press(window, frames.Rows, frames.Rows[0], "the Frames page's layout");
 
@@ -87,10 +101,10 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         frames.Chart.Select(chosen);
         Ui.Settle();
         Assert.StartsWith($"Frame {slow[5].Number} at ", frames.Summary, StringComparison.Ordinal);
-        Assert.Equal(["SlowPanel", "SlowPanel#Slow"], frames.Rows.Take(2).Select(r => r.Cost.Name));
-        Assert.Equal(1, frames.Rows[1].Cost.Work.Measures);
+        Assert.Equal(["SlowPanel", "SlowPanel#Slow"], frames.Rows.Take(2).Select(r => r.Node.Name));
+        Assert.Equal(1, frames.Rows[1].Node.Work.Measures);
 
-        Assert.Equal((Xaml, Line("x:Name=\"Slow\"")), (frames.Rows[1].Cost.Control?.File is { } file ? PathNames.Canonical(file) : null, frames.Rows[1].Cost.Control?.Line));
+        Assert.Equal((Xaml, Line("x:Name=\"Slow\"")), (frames.Rows[1].Node.Control?.File is { } file ? PathNames.Canonical(file) : null, frames.Rows[1].Node.Control?.Line));
         Open(window, frames, frames.Rows[1]);
         Assert.True(window.EditorArea.Active?.Path == Xaml, $"The panel's row opened {window.EditorArea.Active?.Path}, not its XAML ({window.Status})");
         Assert.Equal(Line("x:Name=\"Slow\"") - 1, window.EditorArea.CodeEditor.CaretPosition.Line);
@@ -99,12 +113,10 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         Snapshot reopened = Ui.Await(window.OpenSnapshotAsync(trace), "the snapshot to open again")!;
         Assert.Equal(frames.Frames.Count, reopened.UiFrames.Count);
         Assert.Equal("SlowPanel", UiFrames.ByType(reopened.UiFrames)[0].Name);
-        window.Close();
     }
 
-    private void The_profiler_attached_to_a_debugged_avalonia_app_records_its_frames_and_its_overlays_toggle_from_the_debug_window()
+    private void The_profiler_attached_to_a_debugged_avalonia_app_records_its_frames_and_its_overlays_toggle_from_the_debug_window(MainWindow window)
     {
-        MainWindow window = Opened();
         Ui.Launched(window, window.DebugAsync(), "the app to build and start under the debugger", TimeSpan.FromMinutes(4));
         Ui.WaitFor(() => window.LiveApp?.State == LiveAppState.Connected, $"the app's inspector to say hello ({window.LiveApp?.State} {window.LiveApp?.Problem})", TimeSpan.FromMinutes(2));
 
@@ -126,7 +138,7 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         FramesView frames = window.ProfilerView.FramesPage;
         Assert.True(frames.Frames.Count(f => f.Controls.Any(c => c.Control.Label == "SlowPanel#Slow")) >= 5,
             $"{frames.Frames.Count} frames recorded, {frames.Frames.Count(f => f.Controls.Any(c => c.Control.Label == "SlowPanel#Slow"))} of them measuring the slow panel");
-        Assert.Equal(["SlowPanel", "SlowPanel#Slow"], frames.Rows.Take(2).Select(r => r.Cost.Name));
+        Assert.Equal(["SlowPanel", "SlowPanel#Slow"], frames.Rows.Take(2).Select(r => r.Node.Name));
 
         window.ProfilerView.ShowPage(ProfilerPage.Frames);
         Ui.Settle();
@@ -156,11 +168,10 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debugging to end");
         Ui.WaitFor(() => !debug.Overlays.IsVisible, "the overlay toggle to go with the app");
-        window.Close();
     }
 
     /// <summary>A double-click on a row of the Frames page's table, where it is drawn.</summary>
-    private static void Open(MainWindow window, FramesView frames, LayoutRow row)
+    private static void Open(MainWindow window, FramesView frames, MeasuredRow<LayoutCost> row)
     {
         frames.Table.ScrollIntoView(row);
         Ui.Settle();
@@ -192,8 +203,20 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         return console.Document.Snapshot.ToString().Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.StartsWith(start, StringComparison.Ordinal)).Skip(skipped).FirstOrDefault();
     }
 
-    private MainWindow Opened() => Ui.OpenFolder(folder, 1400, 900, languageServer: false);
-
     /// <summary>The line (from one) of MainWindow.axaml holding some text, so a test names what it means rather than a number.</summary>
     private int Line(string text) => Array.FindIndex(File.ReadAllLines(Xaml), l => l.Contains(text, StringComparison.Ordinal)) + 1;
+
+    /// <summary>tests/Debuggees/FramesApp in a folder of its own, restored once for the class's tests.</summary>
+    public sealed class FramesProject : SharedProject
+    {
+        public FramesProject()
+            : base("frames-")
+        {
+            AvaloniaApp.Debuggee(Folder, "FramesApp");
+            // The first build makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
+            Directory.CreateDirectory(PathOf("bin"));
+        }
+
+        public override ValueTask InitializeAsync() => new(PrepareAsync(byRealPath: true));
+    }
 }

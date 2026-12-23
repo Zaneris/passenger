@@ -115,6 +115,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `Microsoft.Diagnostics.Tracing.TraceEvent` | reading the profiler's EventPipe traces, with its COM interop assemblies `Dia2Lib.dll` and `TraceReloggerLib.dll`; its Windows natives (`msdia140.dll`, `KernelTraceControl.dll`), which reading EventPipe never loads, are left out of every publish (`Passenger.App.csproj`) | MIT | © Microsoft Corporation. All rights reserved. |
 | `Porta.Pty` | the terminal's pseudo-terminal, with its native forkpty shim (`libporta_pty`) | MIT | Tom Laird-McConnell All Rights Reserved |
 | `Microsoft.Windows.Console.ConPTY` | Porta.Pty's console host (`conpty.dll`, `OpenConsole.exe`), Windows only | MIT | © Microsoft Corporation |
+| `Patina.Annotations` | the ownership attributes Porta.Pty's code is marked with | MIT | Tom Laird-McConnell All Rights Reserved |
 | `Microsoft.Diagnostics.DbgShim`, `Microsoft.Diagnostics.DbgShim.osx-arm64`, `Microsoft.Diagnostics.DbgShim.osx-x64`, `Microsoft.Diagnostics.DbgShim.win-x64`, `Microsoft.Diagnostics.DbgShim.win-arm64`, `Microsoft.Diagnostics.DbgShim.win-x86`, `Microsoft.Diagnostics.DbgShim.linux-x64`, `Microsoft.Diagnostics.DbgShim.linux-arm64` | the debugger's way into a runtime (dbgshim), one native per system, and on Windows 32-bit Windows' in the debugger's 32-bit host | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.DiaSymReader` | the expression compiler's | MIT | © Microsoft Corporation. All rights reserved. |
 | `ICSharpCode.Decompiler` | ILSpy's decompiler: the debugger's frames without source, and a library's type opened from XAML | MIT | Copyright 2011-2026 AlphaSierraPapa |
@@ -353,7 +354,7 @@ Packages the build or the tests use that no app carries.
 | `Chickensoft.GoDotTest` | GoDotTest, the test runner inside a Godot C# game, which the Godot tests write into a game: downloaded for the tests' package cache (tests/GodotGraphs); Passenger never carries it | MIT | © 2023 Chickensoft |
 | `Chickensoft.Log`, `Chickensoft.Collections` | GoDotTest's dependencies, downloaded for the tests' package cache (tests/GodotGraphs) | MIT | © 2025 Chickensoft |
 | `JetBrains.Annotations` | GoDotTest's dependency, downloaded for the tests' package cache (tests/GodotGraphs) | MIT | Copyright (c) 2016-2025 JetBrains s.r.o. |
-| `Mono.Cecil` | the build: Roslyn's server's own assembly written again without Visual Studio Telemetry's session (`tools/Passenger.RoslynPatch`); and GdUnit4's dependency, downloaded for the tests' package cache (tests/GodotGraphs) | MIT | no copyright line; its author: Jb Evain |
+| `Mono.Cecil` | the build: Roslyn's server's own assembly written again without Visual Studio Telemetry's session (`tools/Passenger.RoslynPatch`); and GdUnit4's and Fixie's adapter's dependency, downloaded for the tests' package cache (tests/GodotGraphs, tests/UnitTestGraphs) | MIT | no copyright line; its author: Jb Evain |
 | `Microsoft.TestPlatform.AdapterUtilities` | GdUnit4's adapter's dependency, and MSTest's and NUnit's adapters', downloaded for the tests' package cache (tests/GodotGraphs, tests/UnitTestGraphs) | MIT | © Microsoft Corporation. All rights reserved. |
 | `xunit`, `xunit.assert`, `xunit.core`, `xunit.extensibility.core`, `xunit.extensibility.execution` | xunit v2, which the unit testing tests write into the test projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | Apache-2.0 | Copyright (C) .NET Foundation |
 | `xunit.abstractions` | xunit v2's dependency, downloaded for the tests' package cache (tests/UnitTestGraphs) | Apache-2.0 (the license.txt its nuspec's licenseUrl names) | no copyright line; its authors: James Newkirk, Brad Wilson |
@@ -361,6 +362,7 @@ Packages the build or the tests use that no app carries.
 | `MSTest.TestFramework`, `MSTest.TestAdapter`, `MSTest.Analyzers`, `Microsoft.Testing.Extensions.VSTestBridge`, `System.Security.AccessControl` | MSTest, which the unit testing tests write into the test projects they make, and what it, NUnit's adapter and xunit v3 on the Testing Platform's second line depend on: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries them | MIT | © Microsoft Corporation. All rights reserved. |
 | `NUnit` | NUnit, which the unit testing tests write into the test projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | MIT | Copyright (c) 2009-2019 Charlie Poole, 2014-2025 Rob Prouse, 2026 Terje Sandstrom and Contributors. MIT License. |
 | `NUnit3TestAdapter` | NUnit's adapter and its own runner on the Testing Platform, which the unit testing tests write into the test projects they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries it | MIT | Copyright (c) 2011-2021 Charlie Poole, 2014-2026 Terje Sandstrom |
+| `Fixie`, `Fixie.TestAdapter` | Fixie, which finds a test project's tests by convention, and its VSTest adapter, which the unit testing tests write into a test project they make: downloaded for the tests' package cache (tests/UnitTestGraphs); Passenger never carries them | MIT | Copyright (c) 2013 Patrick Lioi |
 | `Serilog` | Serilog at the version the Solution view's evaluation tests pin in the project they make, downloaded for the tests' package cache; Passenger never carries it | Apache-2.0 | Copyright © 2013-24 Serilog Contributors |
 | `SQLite` | SQLite's native builds under EF Core 11's SQLite provider, restored for the tests' local feed (tests/EfGraphs) | public domain (the package's LICENSE.txt: "SQLite is Public Domain", https://sqlite.org/copyright.html) | Copyright 2014-2026 SourceGear, LLC (the package's builds) |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | EF Core's PostgreSQL provider: the graph of the web app the Migrations window's compose run test writes, restored for the tests' local feed (tests/EfGraphs); Passenger never carries it | PostgreSQL | Copyright 2025 © The Npgsql Development Team |
@@ -399,7 +401,7 @@ licence its package.json states and the copyright line its licence file (else it
 | `@oxlint/binding-android-arm-eabi`, `@oxlint/binding-android-arm64`, `@oxlint/binding-darwin-arm64`, `@oxlint/binding-darwin-x64`, `@oxlint/binding-freebsd-x64`, `@oxlint/binding-linux-arm-gnueabihf`, `@oxlint/binding-linux-arm-musleabihf`, `@oxlint/binding-linux-arm64-gnu`, `@oxlint/binding-linux-arm64-musl`, `@oxlint/binding-linux-ppc64-gnu`, `@oxlint/binding-linux-riscv64-gnu`, `@oxlint/binding-linux-riscv64-musl`, `@oxlint/binding-linux-s390x-gnu`, `@oxlint/binding-linux-x64-gnu`, `@oxlint/binding-linux-x64-musl`, `@oxlint/binding-openharmony-arm64`, `@oxlint/binding-win32-arm64-msvc`, `@oxlint/binding-win32-ia32-msvc`, `@oxlint/binding-win32-x64-msvc`, `@oxfmt/binding-android-arm-eabi`, `@oxfmt/binding-android-arm64`, `@oxfmt/binding-darwin-arm64`, `@oxfmt/binding-darwin-x64`, `@oxfmt/binding-freebsd-x64`, `@oxfmt/binding-linux-arm-gnueabihf`, `@oxfmt/binding-linux-arm-musleabihf`, `@oxfmt/binding-linux-arm64-gnu`, `@oxfmt/binding-linux-arm64-musl`, `@oxfmt/binding-linux-ppc64-gnu`, `@oxfmt/binding-linux-riscv64-gnu`, `@oxfmt/binding-linux-riscv64-musl`, `@oxfmt/binding-linux-s390x-gnu`, `@oxfmt/binding-linux-x64-gnu`, `@oxfmt/binding-linux-x64-musl`, `@oxfmt/binding-openharmony-arm64`, `@oxfmt/binding-win32-arm64-msvc`, `@oxfmt/binding-win32-ia32-msvc`, `@oxfmt/binding-win32-x64-msvc` | Oxlint's and Oxfmt's native code, each for one system | MIT | no licence file; its author: Boshen and oxc contributors |
 | `tinypool` | Oxfmt's | MIT | Copyright (c) 2020 James M Snell and the Piscina contributors |
 | `typescript7` (TypeScript 7.0.2, under npm's alias) | the project's own TypeScript 7, whose language server Passenger runs | Apache-2.0 | no copyright line; its author: Microsoft Corp. |
-| `@typescript/typescript-aix-ppc64`, `@typescript/typescript-darwin-arm64`, `@typescript/typescript-darwin-x64`, `@typescript/typescript-freebsd-arm64`, `@typescript/typescript-freebsd-x64`, `@typescript/typescript-linux-arm`, `@typescript/typescript-linux-arm64`, `@typescript/typescript-linux-loong64`, `@typescript/typescript-linux-mips64el`, `@typescript/typescript-linux-ppc64`, `@typescript/typescript-linux-riscv64`, `@typescript/typescript-linux-s390x`, `@typescript/typescript-linux-x64`, `@typescript/typescript-netbsd-arm64`, `@typescript/typescript-netbsd-x64`, `@typescript/typescript-openbsd-arm64`, `@typescript/typescript-openbsd-x64`, `@typescript/typescript-sunos-x64`, `@typescript/typescript-win32-arm64`, `@typescript/typescript-win32-x64` | TypeScript 7's compiler and language server, each for one system | Apache-2.0 | no copyright line; its author: Microsoft Corp. |
+| `@typescript/typescript-aix-ppc64`, `@typescript/typescript-android-arm64`, `@typescript/typescript-darwin-arm64`, `@typescript/typescript-darwin-x64`, `@typescript/typescript-freebsd-arm64`, `@typescript/typescript-freebsd-x64`, `@typescript/typescript-linux-arm`, `@typescript/typescript-linux-arm64`, `@typescript/typescript-linux-loong64`, `@typescript/typescript-linux-mips64el`, `@typescript/typescript-linux-ppc64`, `@typescript/typescript-linux-riscv64`, `@typescript/typescript-linux-s390x`, `@typescript/typescript-linux-x64`, `@typescript/typescript-netbsd-arm64`, `@typescript/typescript-netbsd-x64`, `@typescript/typescript-openbsd-arm64`, `@typescript/typescript-openbsd-x64`, `@typescript/typescript-sunos-x64`, `@typescript/typescript-win32-arm64`, `@typescript/typescript-win32-x64` | TypeScript 7's compiler and language server, each for one system | Apache-2.0 | no copyright line; its author: Microsoft Corp. |
 | `@biomejs/biome` | the project's own Biome, whose language server Passenger runs | MIT OR Apache-2.0 | Copyright (c) 2023 Biome Developers and Contributors. |
 | `@biomejs/cli-android-arm64`, `@biomejs/cli-android-x64`, `@biomejs/cli-darwin-arm64`, `@biomejs/cli-darwin-x64`, `@biomejs/cli-linux-arm64`, `@biomejs/cli-linux-arm64-musl`, `@biomejs/cli-linux-x64`, `@biomejs/cli-linux-x64-musl`, `@biomejs/cli-win32-arm64`, `@biomejs/cli-win32-x64` | Biome's program, each for one system | MIT OR Apache-2.0 | no licence file or author; its repository is biomejs/biome, as `@biomejs/biome`'s |
 | `@eslint/config-array`, `@eslint/core`, `@eslint/object-schema`, `@eslint/plugin-kit`, `@humanfs/core`, `@humanfs/node`, `@humanfs/types` | eslint's configuration, rules and file system | Apache-2.0 | no copyright line; its author: Nicholas C. Zakas |
@@ -1027,6 +1029,43 @@ type has (`XamlExpressions` in `src/Passenger.Xaml/Features/XamlExpressions.cs`)
 `GetClrNamespace` of `XmlTypeExtensions.cs` write it. Each is ported from `src/Controls/src/SourceGen/` in
 https://github.com/dotnet/maui at tag 11.0.20 (commit 85a476d96bf7ec229fc2101ac8eb7e57fa7cf806), under the MIT License
 below.
+
+```
+The MIT License (MIT)
+
+Copyright (c) .NET Foundation and Contributors
+
+All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## dotnet new's template constraints
+
+How New Item reads a template's constraints before dotnet new would refuse it (`TemplateConstraints` in
+`src/Passenger.App/Templates/TemplateConstraints.cs`) follows the .NET SDK's own readers in https://github.com/dotnet/sdk
+at commit 8cb73f9103d817fba5ef6473dd199226310ea9c9: its project-capability constraint and capability expressions as
+`src/Cli/dotnet/Commands/New/MSBuildEvaluation/ProjectCapabilityConstraint.cs`, `CapabilityExpressionEvaluator.cs` (ported)
+and `MSBuildEvaluator.cs` read them; its os, host, sdk-version and workload constraints and their arguments as
+`src/TemplateEngine/Microsoft.TemplateEngine.Edge/Constraints/` reads them (`OSConstraint.cs`, `HostConstraint.cs`,
+`SdkVersionConstraintFactory.cs`, `WorkloadConstraintFactory.cs`, `ConstraintsExtensions.cs`); and the installed workloads
+as `src/Cli/dotnet/Commands/Workload/` records them, under the MIT License below.
 
 ```
 The MIT License (MIT)
@@ -1872,7 +1911,7 @@ variable, which Compose replaces before it reads it (`$defs/interpolated`, added
 `site/images/godot-game-dark.webp` and `godot-game-light.webp` picture Squash the Creeps (3D) with C#, from the Godot demo
 projects (https://github.com/godotengine/godot-demo-projects, `mono/squash_the_creeps` at commit
 b761b4cd5718a7118f2c95eb55f181d0a5f004f1), running in the Game window: © Godot Engine contributors, MIT licence, its
-score and words in its Montserrat, under the SIL Open Font License 1.1. `tools/site-shots/shots.sh` fetches the game to
+score and words in its Montserrat, under the SIL Open Font License 1.1. `tools/site-shots/samples.py` fetches the game to
 take them; Passenger carries none of it.
 
 ## JustyBase's Netezza catalog SQL

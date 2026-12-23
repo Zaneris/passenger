@@ -22,8 +22,9 @@ public static class DiffLines
 
     /// <summary>Puts what stands between two panes (a strip of changes) in its column of <paramref name="panes"/>, under the
     /// titles' row, over a divider as wide as it: a drag on it anywhere that takes no press of its own moves the panes
-    /// either side, each kept to <see cref="LeastPane"/>, its own width as it was.</summary>
-    public static void Divide(Grid panes, Control between, int column)
+    /// either side, each kept to <see cref="LeastPane"/>, its own width as it was. The divider, for a pane that stands
+    /// alone to hide.</summary>
+    public static Control Divide(Grid panes, Control between, int column)
     {
         HairlineDivider divider = HairlineDivider.Under(GridResizeDirection.Columns);
         Grid.SetColumn(divider, column);
@@ -34,6 +35,7 @@ public static class DiffLines
         panes.Children.Add(between);
         panes.ColumnDefinitions[column - 1].MinWidth = LeastPane;
         panes.ColumnDefinitions[column + 1].MinWidth = LeastPane;
+        return divider;
     }
 
     /// <summary>Where a line (fractional, from zero) stands on the other side, through the changes above it, given in
@@ -104,7 +106,7 @@ public static class DiffLines
 
     /// <summary>The bar over the panes: <paramref name="tools"/> first, then Previous and Next Difference, the file's
     /// name and <paramref name="status"/>, with <paramref name="end"/> at its right.</summary>
-    public static Border Bar(string name, Action<int> step, TextBlock status, IEnumerable<Control> tools, Control? end = null)
+    public static Border Bar(Words name, Action<int> step, TextBlock status, IEnumerable<Control> tools, Control? end = null)
     {
         // In a narrow diff the count, then the file's name, give way, ending in an ellipsis, before the arrows and Settings.
         ShrinkingRow start = new()
@@ -116,7 +118,7 @@ public static class DiffLines
         start.Children.AddRange(tools);
         start.Children.Add(ToolButtons.Of(IconKeys.ArrowUp, ActionTips.Named(VcsWords.PreviousDifference, StepKeysShown(-1)), () => step(-1)));
         start.Children.Add(ToolButtons.Of(IconKeys.ArrowDown, ActionTips.Named(VcsWords.NextDifference, StepKeysShown(1)), () => step(1)));
-        start.Children.Add(new TextBlock { Classes = { StyleClasses.Strong }, Text = name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) });
+        start.Children.Add(new TextBlock { Classes = { StyleClasses.Strong }, [ShownWords.TextProperty] = name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) });
         status.VerticalAlignment = VerticalAlignment.Center;
         status.Margin = new Thickness(Gaps.Wide, 0);
         status.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -134,9 +136,11 @@ public static class DiffLines
         return ToolBars.OverEditor(row);
     }
 
-    /// <summary>What a pane shows, over it in its column, ending in an ellipsis where it has no room.</summary>
-    public static Control Title(Words text, int column)
+    /// <summary>What a pane shows, over it in its column, ending in an ellipsis where it has no room, which the pane is named
+    /// by to a screen reader.</summary>
+    public static Control Title(Words text, int column, CodeEditor pane)
     {
+        ShownWords.SetName(pane, text);
         TextBlock label = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = text, Margin = new Thickness(Gaps.Wide, Gaps.Tight), TextTrimming = TextTrimming.CharacterEllipsis };
         label.Classes.Add(StyleClasses.Muted);
         Grid.SetColumn(label, column);

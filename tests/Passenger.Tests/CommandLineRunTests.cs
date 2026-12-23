@@ -63,11 +63,12 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
             Ui.Settle();
 
             string named = Path.GetFileName(PathNames.Canonical(folder));
-            string expected = $"--run 'Nope' names no run configuration of {named}, whose configurations are 'Hello'";
-            Assert.True(refused?.English == expected, $"--run Nope was to be refused naming Hello, the folder's one configuration; it came to: {refused?.English ?? "a run"}");
-            string german = $"--run „Nope“ nennt keine Ausführungskonfiguration von {named}, dessen Konfigurationen „Hello“ sind";
-            string? saidInGerman = refused?.In(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
-            Assert.True(saidInGerman == german, $"--run Nope's refusal, said on the terminal of a German system, was to read \"{german}\"; it reads: {saidInGerman}");
+            Words expected = CommandLineWords.RunNamesNone(Words.Verbatim("--run"), "Nope", named, Plural.Listed([CommandLineWords.Quoted("Hello")]));
+            Assert.True(refused?.English == expected.English, $"--run Nope was to be refused naming Hello, the folder's one configuration; it came to: {refused?.English ?? "a run"}");
+            UiLanguage german = UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!;
+            string? saidInGerman = refused?.In(german);
+            Assert.True(saidInGerman == expected.In(german) && saidInGerman != expected.English,
+                $"--run Nope's refusal, said on the terminal of a German system, was to read \"{expected.In(german)}\"; it reads: {saidInGerman}");
             Assert.True(!window.IsRunning && !window.IsBuilding && Output(window).Length == 0,
                 $"--run Nope ran something in its place: {Ui.Said(window)}\n{Output(window)}");
         }

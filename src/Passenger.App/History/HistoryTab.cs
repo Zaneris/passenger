@@ -356,13 +356,9 @@ public sealed class HistoryTab : DockPanel
         }
         Words right = document is not null ? HistoryWords.Current : HistoryWords.FileGone;
         DiffView view = host.Diffs.ForFile(System.IO.Path.GetFileName(path), diff, mine, document, (version is null ? HistoryWords.FileGone : title, right), path, path,
-            version is null ? MergeSide.Left : document is null ? MergeSide.Right : null);
+            (null, document is null ? null : LinePlaces.OfFile(path, host.Editors.Root())), version is null ? MergeSide.Left : document is null ? MergeSide.Right : null);
         diffHost.Content = view;
         shownDiff = (set, path, version);
-        if (diff.Hunks.Count > 0)
-        {
-            view.Right.GoTo(new TextPosition(Math.Min(diff.Hunks[0].NewStart, text.LineCount - 1), 0));
-        }
         if (lent is { } taken)
         {
             Forget();

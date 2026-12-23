@@ -32,6 +32,8 @@ public sealed record FindChoices(SearchScope Start, IReadOnlyList<ProjectModel> 
 /// (<see cref="Replacing"/>).</summary>
 public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 {
+    /// <summary>How often, at most, the count of what a search under way has listed is said anew.</summary>
+    private static readonly TimeSpan CountEvery = TimeSpan.FromMilliseconds(250);
     /// <summary>The scopes for a solution, with the letter of each one's Alt key.</summary>
     private static readonly (SearchScopeKind Kind, Words Name, Key Key)[] Kinds =
     [
@@ -84,6 +86,8 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     /// <summary>The preview's room, its height kept whether the editor shows a file or nothing.</summary>
     private readonly Panel previewPane;
     private readonly Debounce typing;
+    private readonly Debounce counting;
+    private long countedAt;
     private SearchScopeKind kind;
     private CancellationTokenSource? asking;
     private FilesFound found = FilesFound.None;
@@ -100,10 +104,11 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 
     private Task? searching;
 
+    /// <param name="opensOn">What is looked for as it opens, searched for at once where it is anything.</param>
     /// <param name="parseOptions">What a C# file's preview is parsed with: its project's symbols.</param>
     /// <param name="ligatures">Settings' Enable ligatures, which the matched lines and the preview follow.</param>
     public FindInFilesPopup(Func<SearchQuery, SearchScope, Action<IReadOnlyList<SearchMatch>>, CancellationToken, Task<FilesFound>> search, Func<string, TextSnapshot?> textOf,
-        Func<string, CSharpParseOptions> parseOptions, bool replace, string? initial, FindChoices choices, bool ligatures)
+        Func<string, CSharpParseOptions> parseOptions, bool replace, SearchQuery opensOn, FindChoices choices, bool ligatures)
     {
         this.search = search;
         this.textOf = textOf;
@@ -111,10 +116,11 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         projects = choices.Projects;
         Width = PopupFrame.Widest;
         query = SearchBox.InPopup(NameOf(replace), NavigationWords.TextToFind);
-        query.Text = initial ?? string.Empty;
+        query.Text = opensOn.Text;
         matchCase = OptionToggles.Of(OptionToggles.MatchCase);
         words = OptionToggles.Of(OptionToggles.Words);
         regex = OptionToggles.Of(OptionToggles.Regex);
+        (matchCase.IsChecked, words.IsChecked, regex.IsChecked) = (opensOn.MatchCase, opensOn.WholeWords, opensOn.Regex);
         DockPanel find = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small) };
         StackPanel toggles = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Small, 0, 0, 0), Children = { matchCase, words, regex } };
         DockPanel.SetDock(toggles, Dock.Right);
@@ -218,6 +224,11 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             Child = new StackPanel { Children = { top, results, previewFrame } },
         };
         typing = new Debounce(Editors.TypingPauses.TextSearch, () => searching = Refresh());
+        counting = new Debounce(CountEvery, () =>
+        {
+            ShowCount();
+            return Task.CompletedTask;
+        });
         TypedText.Hear(query, Retype);
         foreach (ToggleButton option in new[] { matchCase, words, regex })
         {
@@ -457,6 +468,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     {
         base.OnDetachedFromVisualTree(e);
         typing.Stop();
+        counting.Stop();
         asking?.Cancel();
     }
 
@@ -520,6 +532,8 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             return;
         }
         Show(FilesFound.None, NavigationWords.Searching, null);
+        counting.Stop();
+        countedAt = 0;
         Arrivals arrivals = new(this, cancel);
         try
         {
@@ -545,6 +559,31 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             return;
         }
         Add(SearchLine.Of(come));
+        if (counting.IsWaiting)
+        {
+            return;
+        }
+        if (System.Diagnostics.Stopwatch.GetElapsedTime(countedAt) >= CountEvery)
+        {
+            ShowCount();
+        }
+        else
+        {
+            counting.Restart();
+        }
+    }
+
+    /// <summary>While a search goes on, how many matches in how many files it has listed, said as its end says them, a few
+    /// times a second at most; nothing once its end is shown.</summary>
+    private void ShowCount()
+    {
+        if (shownFor is not null || lines.Count == 0 || asking is not { IsCancellationRequested: false })
+        {
+            return;
+        }
+        countedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        Words listed = NavigationWords.FoundIn(NavigationWords.Matches(lines.Sum(line => line.Matches.Count)), lines.Select(line => line.Path).Distinct().Count());
+        ShownWords.Set(status, TextBlock.TextProperty, NavigationWords.SearchingFound(listed));
     }
 
     /// <summary>A search's end shown, or nothing found yet: the rows of the matches it came to, those of the matches shown as
@@ -635,6 +674,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         }
     }
 
+    /// <summary>The code under the rows: the chosen match's file, scrolled to it.</summary>
+    public CodeEditor Preview => preview;
+
     /// <summary>Shows the chosen match's file around it; with none chosen the pane stands empty, the editor hidden, never an
     /// empty page with a line number and its caret's line.</summary>
     private void ShowPreview()
@@ -649,6 +691,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         TextDocument shown = new(text.ToString());
         preview.Show(shown, SelectionSet.Single(0), default);
         (preview.Highlighter as IDisposable)?.Dispose();
+        preview.SetGuideSource(Languages.Language.ForPath(line.Path).Blocks, null);
         preview.Highlighter = Languages.Highlighters.For(Languages.Language.ForPath(line.Path), shown, parseOptions(line.Path));
         if (line.Line < shown.Snapshot.LineCount)
         {

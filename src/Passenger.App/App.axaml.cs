@@ -52,9 +52,13 @@ public partial class App : Application
         classHandlersAdded = true;
         InterfaceScale.Install();
         MenuShadow.Install();
+        MenuKeys.Install();
         AgentAsks.Install();
         DropDownSearch.Install();
         DropDown.Install();
+        ChosenInSight.Install();
+        // The dispatcher keeps its thread's culture from one operation to the next, and an async method's change of it ends with the method.
+        UiLanguage.Changed += (_, _) => UiThread.Post(() => System.Globalization.CultureInfo.CurrentUICulture = UiLanguage.InForce.Letters);
         TrimmedTip.Install();
         PointerTips.Install();
         // In-window menus write keys as the keymap does (⇧⌘R), not as Fluent writes a KeyGesture (Shift+Cmd+R).
@@ -69,10 +73,13 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // As setup ends, once the platform has all its keys.
+        MenuKeys.TakeFrom(this);
         // Whichever dispatcher is the UI thread's when a tracked task ends: a headless session can bring its own.
         BackgroundWork.Install(work => Dispatcher.UIThread.Post(work));
         IdeErrors.Install();
         SystemMotion.LookAgain();
+        SystemWheel.LookAgain();
         if (!PassengerApp.ShowsNoWindow)
         {
             ScreenReaders.LookAgain();
@@ -90,6 +97,7 @@ public partial class App : Application
         }
         else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            SystemEnd.TakeForWindows();
             // Only the person's window updates Passenger, and only a copy its installer or disk image put in place.
             Updates.Updater? updater = Updates.Updater.OfThisCopy(State.StateStore.DefaultRoot, out string notUpdating, out Updates.UpdatedElsewhere? elsewhere);
             MainWindow window = new()

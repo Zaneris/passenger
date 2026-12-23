@@ -2,10 +2,10 @@
 """Every pin of the repository read where it lives (a supported program's in tools/supported-versions.json), against the
 newest release on the channel it follows, asked of its maker's own data: nuget.org, npm, crates.io and Unity's registry,
 GitHub for actions, Vim, Docker and Godot, .NET's, Node.js's and Unity's release indexes, each image's registry, Google's
-Android repository and Rust's channel. A pre-release pin is said to have left its channel once its line is released. tools/versions.json holds the holds (why, the
-day last reasoned, which --check takes for 60 days, and the version held below, the line followed or the pin gone with)
-and the upstream fixes the repository waits on, each said as it ships; each ecosystem's advisories are asked of every
-pinned version, which --check fails on through any hold (#3002).
+Android repository and Rust's channel. A pre-release pin has left its channel once its line is released. tools/versions.json
+says each hold (why, the day last reasoned, taken for 60 days, and the version held below, the line followed, the pin gone
+with or the release of Passenger's waited for) and each upstream fix waited on, said as it ships; each ecosystem's
+advisories are asked of every pinned version, which --check fails on through any hold (#3002).
     just versions            # the table: each pin, where it lives, its newest, and whether it is held and why
     just versions --check    # fails on a newer release no hold covers, an expired hold, a known vulnerability
     just versions --pins     # the pins alone, where each lives, asking nothing (ToolsRulesTests reads them)"""
@@ -287,6 +287,12 @@ def version_key(version):
 def unity_key(version):
     match = re.match(r"(\d+)\.(\d+)\.(\d+)([abfp])(\d+)", version)
     return tuple(int(n) for n in match.group(1, 2, 3)) + ("abfp".index(match.group(4)), int(match.group(5))) if match else (0,)
+
+
+def order_of(pin):
+    """The order pin's source releases its versions in: Unity's editor by its own (an alpha, a beta, the release), the rest
+    as versions."""
+    return unity_key if pin.ask and pin.ask[0] == "unity-editor" else version_key
 
 
 def prerelease(version):
@@ -617,12 +623,20 @@ def held(pin, best, holds, today, newest_of):
         age = (today - datetime.date.fromisoformat(hold["reasoned"])).days
         if age > HOLD_DAYS:
             return None, f"held, but last reasoned {hold['reasoned']}, {age} days ago: reason it again"
-        if "below" in hold and version_key(best) >= version_key(hold["below"]):
+        if "below" in hold and order_of(pin)(best) >= order_of(pin)(hold["below"]):
             return None, f"held below {hold['below']}, which is out: {hold['why']}"
         if "while" in hold and newest_of.get(hold["while"]["pin"]) != hold["while"]["newest"]:
             return None, f"held while {hold['while']['pin']}'s newest is {hold['while']['newest']}, now {newest_of.get(hold['while']['pin'])}: {hold['why']}"
         return hold, hold["why"]
     return None, ""
+
+
+def lifted(holds):
+    """The holds kept until right after a release of Passenger's own (after) that is out: each is to be lifted and its pin
+    moved, which a line it follows would otherwise call newest for ever."""
+    waiting = [hold for hold in holds if "after" in hold]
+    out = version_key(github("repos/Zaneris/passenger/releases/latest")["tag_name"].lstrip("v")) if waiting else None
+    return [hold for hold in waiting if out >= version_key(hold["after"])]
 
 
 def main(arguments):
@@ -660,7 +674,7 @@ def main(arguments):
         if failure is not None:
             state = f"unread: {failure}"
             failing.append(pin)
-        elif best is None or best == pin.pinned or (version_key(best) <= version_key(pin.pinned) and not word.startswith("its line")):
+        elif best is None or best == pin.pinned or (order_of(pin)(best) <= order_of(pin)(pin.pinned) and not word.startswith("its line")):
             state = word or "newest"
         elif pin.kind == "minimum":
             state = f"the least a feature needs; {word or 'newest'} {best}"
@@ -679,9 +693,12 @@ def main(arguments):
     if "advisories" in vulnerable:
         rows.append(("advisories", "", "", vulnerable["advisories"][0], ""))
         failing.append(None)
+    ended = lifted(holds)
     for hold in holds:
-        if not any(p.name == hold["pin"] for p in listed):
-            rows.append((hold["pin"], "", "", "a hold on no pin the tool reads: take it out", "tools/versions.json"))
+        word = ("a hold on no pin the tool reads: take it out" if not any(p.name == hold["pin"] for p in listed)
+                else f"a hold until right after {hold['after']}, which is out: move the pin and take it out" if hold in ended else None)
+        if word:
+            rows.append((hold["pin"], "", "", word, "tools/versions.json"))
             failing.append(None)
     widths = [max(len(r[i]) for r in rows) for i in range(3)]
     for row in sorted(rows):
@@ -689,7 +706,7 @@ def main(arguments):
     if failing:
         print("to look at:")
         for row in sorted(r for r in rows if any(p is not None and p.name == r[0] for p in failing) or r[0] == "advisories"
-                          or r[3].startswith("a hold on no pin")):
+                          or r[3].startswith("a hold ")):
             print(f"  {row[0]}: {row[1]} -> {row[2] or '?'}: {row[3]} ({row[4]})")
     for entry, word in upstream(data["upstream"]):
         print(f"upstream {entry['item']}: {word} ({entry['for']})")

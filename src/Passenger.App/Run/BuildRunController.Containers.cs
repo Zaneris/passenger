@@ -188,7 +188,8 @@ public sealed partial class BuildRunController
         ContainerPlan plan;
         try
         {
-            plan = await ContainerPlans.ResolveAsync(chosen, session.Projects, configured, parts.StateFolder(), engine, session.Containers.Labels, work.Stopping)
+            plan = await ContainerPlans.ResolveAsync(chosen, session.Projects, configured, parts.StateFolder(), engine, session.Containers.Labels, work.Stopping,
+                session.SettingsLoadedBy)
                 with { Workspace = configured };
             later = [.. later.Where(s => plan.Dotnet.Any(d => d.Service == s && d.Action == ServiceStart.DontStart && d.Unfit is null))];
             // A run let go of whose Compose project this one brings up again is this one's now.

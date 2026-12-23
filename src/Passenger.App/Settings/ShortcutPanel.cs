@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -21,6 +22,8 @@ public sealed class ShortcutPanel : StackPanel
         Second = new StrokeField(passesDialogKeys: false);
         ToolButtons.Grey(Second, SettingsWords.SecondStrokeOff);
         SecondStroke = new CheckBox { [ShownWords.ContentProperty] = secondLabel, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
+        ShownWords.SetName(First, SettingsWords.KeyboardShortcutTitle);
+        AutomationProperties.SetLabeledBy(Second, SecondStroke);
         DockPanel second = new();
         DockPanel.SetDock(SecondStroke, Dock.Left);
         second.Children.Add(SecondStroke);

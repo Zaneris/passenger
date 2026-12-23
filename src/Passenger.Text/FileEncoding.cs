@@ -28,22 +28,22 @@ public sealed record FileEncoding(string Name, int CodePage, bool Bom = false)
     private static FileEncoding? eightBit;
 
     /// <summary>What a file whose bytes are not UTF-8 is read in when nothing names another: the system's ANSI code page
-    /// on Windows (a single-byte one), else windows-1252, as Roslyn reads such a source file. Never Latin-1, which reads
-    /// 1252's quotes, dashes and € (0x80–0x9F) as control characters, written back as UTF-8 controls once the file can
-    /// no longer be Latin-1.</summary>
-    public static FileEncoding EightBit => eightBit ??= SystemEightBit() ?? Windows1252;
+    /// on Windows, of one byte a character or two (936 GBK, 950 Big5, 932 Shift_JIS, 949), else windows-1252, as Roslyn
+    /// reads such a source file. Never Latin-1, which reads 1252's quotes, dashes and € (0x80–0x9F) as control
+    /// characters, written back as UTF-8 controls once the file can no longer be Latin-1.</summary>
+    public static FileEncoding EightBit => eightBit ??= EightBitOf(OperatingSystem.IsWindows() ? SystemCodePage() : null);
 
-    private static FileEncoding? SystemEightBit()
+    /// <summary>The encoding a file not UTF-8 is read in where the system's ANSI code page is <paramref name="system"/>
+    /// (null where it has none): that code page, unless it is UTF-8 or ASCII, which read no more than UTF-8 does.</summary>
+    internal static FileEncoding EightBitOf(Encoding? system) =>
+        system is { CodePage: not (65001 or 20127) } ? Of(system, false) : Windows1252;
+
+    private static Encoding? SystemCodePage()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return null;
-        }
         try
         {
             // Code page 0 is the system's ANSI code page, which the code pages' provider knows on Windows alone.
-            Encoding system = Encoding.GetEncoding(0);
-            return system.IsSingleByte && system.CodePage is not (65001 or 20127) ? Of(system, false) : null;
+            return Encoding.GetEncoding(0);
         }
         catch (Exception missing) when (missing is NotSupportedException or ArgumentException)
         {
@@ -61,7 +61,7 @@ public sealed record FileEncoding(string Name, int CodePage, bool Bom = false)
         new("ISO-8859-2", 28592), new("ISO-8859-5", 28595), new("ISO-8859-7", 28597), new("ISO-8859-9", 28599),
         new("ISO-8859-15", 28605), new("KOI8-R", 20866), new("KOI8-U", 21866), new("IBM437", 437), new("IBM850", 850),
         new("IBM866", 866), new("x-MacRoman", 10000), new("Shift_JIS", 932), new("EUC-JP", 51932), new("GBK", 936),
-        new("GB18030", 54936), new("Big5", 950), new("EUC-KR", 51949),
+        new("GB18030", 54936), new("Big5", 950), new("EUC-KR", 51949), new("windows-949", 949),
     ];
 
     /// <summary>The encoding itself, which writes no BOM of its own: the BOM is written apart, when <see cref="Bom"/>.</summary>

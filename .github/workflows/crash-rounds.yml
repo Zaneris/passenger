@@ -1,0 +1,18 @@
+# Started by hand alone, from a branch whose own version of this file says what it runs: rounds that look for the crash
+# which ended the macOS report lane's test process with exit code 139 (CI 49009087803, 49635237319 and 51193032695).
+# GitHub starts a workflow by hand only where the default branch has its file, so it stands here until the cause is found.
+name: Crash rounds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rounds:
+    name: Started from no branch of its own
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Start this from the branch that says what it runs" && exit 1

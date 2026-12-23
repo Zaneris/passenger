@@ -22,6 +22,10 @@ public static class PointerTips
     /// <summary>Where the pointer last stood in each top level, in its own coordinates.</summary>
     private static readonly ConditionalWeakTable<TopLevel, StrongBox<Point>> Pointers = [];
 
+    /// <summary>The part of a control a tip at the pointer stands clear of where the control draws rows of its own (a grid's
+    /// row under the pointer), in its own coordinates; none for the control whole.</summary>
+    public static readonly AttachedProperty<Rect?> OverProperty = AvaloniaProperty.RegisterAttached<Control, Rect?>("Over", typeof(PointerTips));
+
     /// <summary>The placement laid on a control while its tip shows, taken back as it closes.</summary>
     private static readonly ConditionalWeakTable<Control, IDisposable> Laid = [];
 
@@ -72,7 +76,8 @@ public static class PointerTips
         double scaleX = host.Bounds.Width > 0 ? bounds.Width / host.Bounds.Width : 1;
         double scaleY = host.Bounds.Height > 0 ? bounds.Height / host.Bounds.Height : 1;
         Point at = new(bounds.X + (pointer.X * scaleX), bounds.Y + (pointer.Y * scaleY));
-        double top = Math.Max(bounds.Top, at.Y - (ListRow.Height * scaleY)) - Above;
+        double over = host.GetValue(OverProperty) is { } part ? bounds.Y + (part.Y * scaleY) : bounds.Top;
+        double top = Math.Max(over, at.Y - (ListRow.Height * scaleY)) - Above;
         placement.AnchorRectangle = new Rect(at.X, top, 1, Math.Max(1, at.Y + below - top));
         placement.Anchor = PopupAnchor.BottomLeft;
         placement.Gravity = PopupGravity.BottomRight;

@@ -18,7 +18,7 @@ namespace Passenger.Tests;
 /// its items, by the pointer or the keys; its rows' menu adds a watch and takes a value set; and it goes as the pointer
 /// leaves it or the program goes on; Quick Evaluate Expression shows its value there. The tests share one program as
 /// written (<see cref="People"/>). Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class DebuggerHoverTests : IClassFixture<DebuggerHoverTests.People>
 {
     private readonly People people;

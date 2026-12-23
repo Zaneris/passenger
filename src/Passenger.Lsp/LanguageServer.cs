@@ -80,10 +80,24 @@ public sealed class LanguageServer : IAsyncDisposable
 
     /// <summary>The requests waiting on the server, each named, with when it was asked and whether someone waits on its
     /// answer (<see cref="NobodyWaits"/>).</summary>
-    private readonly Dictionary<long, (string Method, long Since, bool WaitedOn)> waiting = [];
+    private readonly Dictionary<long, (string Method, long Since, Asker? By)> waiting = [];
 
-    /// <summary>Whether the requests this flow asks are ones nobody waits on (<see cref="NobodyWaits"/>).</summary>
-    private static readonly AsyncLocal<bool> unwaited = new();
+    /// <summary>Who asks the requests of this flow (<see cref="AskedBy"/>); none where someone waits on them, as on any
+    /// request a flow says nothing of.</summary>
+    private static readonly AsyncLocal<Asker?> asker = new();
+
+    /// <summary>Who asks a flow's requests, and whether anyone waits on their answers: the window asking of itself, until a
+    /// person's own question takes its question over (<see cref="Waits"/> set), from when a long wait is told to them.</summary>
+    public sealed class Asker
+    {
+        private volatile bool waits;
+
+        public bool Waits
+        {
+            get => waits;
+            set => waits = value;
+        }
+    }
     private readonly Dictionary<string, (int Left, TaskCompletionSource Spent)> refusing = [];
     private readonly List<Hold> holding = [];
     private readonly Timer watch;
@@ -118,7 +132,15 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             Interlocked.Increment(ref changes);
         }
+        if (method is LspMethods.DidChange or LspMethods.DidClose)
+        {
+            Interlocked.Increment(ref textsTold);
+        }
     }
+
+    /// <summary>A count of the open documents' texts told changed or gone: one opened moves no place a request names.</summary>
+    private long textsTold;
+
     private long partialResults;
     private long checkedAt;
     private long checkAnsweredAt;
@@ -226,6 +248,21 @@ public sealed class LanguageServer : IAsyncDisposable
     /// where it runs from the app's own roslyn/, and for every other server.</summary>
     public string? ServerCopy { get; private set; }
 
+    /// <summary>The server's temporary folder where the folder is the server's alone (<see cref="RoslynServerFolder.GiveTemporary"/>),
+    /// removed once it is ended (<see cref="LetGoOfTemporary"/>); null for one that shares its folder, and for every other server.</summary>
+    private string? temporary;
+
+    /// <summary>Removes the server's own temporary folder, off the caller's thread, once its process is ended: the library code,
+    /// loose files' projects and runtime files it wrote there are no other's.</summary>
+    private void LetGoOfTemporary()
+    {
+        if (Interlocked.Exchange(ref temporary, null) is { } own)
+        {
+            // Unheld: a server's end, which the window's own end may wait on, and which nothing shown waits for.
+            UnawaitedWork.Observe(BackgroundWork.Unheld(() => UserTemporary.LetGo(own)));
+        }
+    }
+
     /// <summary>The language the server words its titles and messages in, as it was started (<see cref="ServerLocales"/>).</summary>
     public string Locale { get; private set; } = ServerLocales.English;
 
@@ -238,11 +275,11 @@ public sealed class LanguageServer : IAsyncDisposable
 
     /// <summary>Each project a server that loads its own projects said it loads (F#'s, <see cref="LspMethods.FSharpNotifyWorkspace"/>),
     /// by its file, as it last said: still loading, loaded, or failed with why.</summary>
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ServerProjectLoad> projectLoads = new(PathNames.Comparer);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ServerProjectLoad> loadsSaid = new(PathNames.Comparer);
 
-    /// <summary>How the server last said a project's load stands (<see cref="projectLoads"/>); null where it has said nothing
+    /// <summary>How the server last said a project's load stands (<see cref="loadsSaid"/>); null where it has said nothing
     /// of the project. Any thread.</summary>
-    public ServerProjectLoad? ProjectLoadOf(string project) => projectLoads.GetValueOrDefault(project);
+    public ServerProjectLoad? ProjectLoadOf(string project) => loadsSaid.GetValueOrDefault(project);
 
     /// <summary>The server said a project's load moved on (<see cref="ProjectLoadOf"/>); raised on any thread.</summary>
     public event EventHandler? ProjectLoadsChanged;
@@ -250,7 +287,7 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>A project's load as the server said it, from its file on.</summary>
     private void ProjectLoadSaid(string project, ServerProjectLoad load)
     {
-        projectLoads[PathNames.Canonical(project)] = load;
+        loadsSaid[PathNames.Canonical(project)] = load;
         ProjectLoadsChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -324,8 +361,22 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>Roslyn has finished loading the projects it was asked to open; raised on any thread.</summary>
     public event EventHandler? ProjectsLoaded;
 
+    /// <summary>How many times the server has said its projects loaded (<see cref="ProjectsLoaded"/>), counted before it is told.</summary>
+    public int ProjectLoads => Volatile.Read(ref projectLoads);
+
+    private int projectLoads;
+
     /// <summary>Where Passenger's project loader in the server gets the projects' design-time builds it asks for.</summary>
     public IProjectFeed? Feed { get; set; }
+
+    /// <summary>The words the server logs its loads in, as Passenger's loader in it says them; null for a server without it.</summary>
+    public LoaderWords? LoaderWords
+    {
+        get => Volatile.Read(ref loaderWords);
+        set => Volatile.Write(ref loaderWords, value);
+    }
+
+    private LoaderWords? loaderWords;
 
     /// <summary>A project's design-time builds given to Passenger's project loader in the server, which loads the project
     /// from them (or, given none, fails to): the project as it named it, and when it asked, so every file on disk before
@@ -572,7 +623,8 @@ public sealed class LanguageServer : IAsyncDisposable
             start.Environment[Roslyn.Extension.ProjectMethods.AnalyzerCopiesVariable] = Path.Combine(stateCache, AnalyzerCopiesFolder);
         }
         // A temporary folder of its own, where no other server takes away the library code it writes for Go to Declaration.
-        if (RoslynServerFolder.GiveTemporary(start, stateCache))
+        (bool ownTemporary, string? alone) = RoslynServerFolder.GiveTemporary(start, stateCache);
+        if (ownTemporary)
         {
             // NuGet's scratch stays where Passenger's own restores take it, its extraction locks shared with them.
             NuGetScratch.Give(start);
@@ -591,7 +643,21 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             start.Environment[RuntimeVariables.GcServer] = "0";
         }
-        LanguageServer server2 = await StartCoreAsync(start, folder, logFolder, ClientCapabilities.Value, null, options, null, null, cancel, ServerLocales.InForce).ConfigureAwait(false);
+        LanguageServer server2;
+        try
+        {
+            server2 = await StartCoreAsync(start, folder, logFolder, ClientCapabilities.Value, null, options, null, null, cancel, ServerLocales.InForce).ConfigureAwait(false);
+        }
+        catch
+        {
+            // A start that failed or was given up left its process ended: what it wrote in its folder goes with it.
+            if (alone is not null)
+            {
+                UserTemporary.LetGo(alone);
+            }
+            throw;
+        }
+        server2.temporary = alone;
         if (copy is not null)
         {
             server2.ServerCopy = copy;
@@ -842,6 +908,7 @@ public sealed class LanguageServer : IAsyncDisposable
             End(process);
         }
         log.Dispose();
+        LetGoOfTemporary();
     }
 
     /// <summary>Whether the server said it answers a request (its capability for it, such as <c>renameProvider</c>, there
@@ -909,19 +976,30 @@ public sealed class LanguageServer : IAsyncDisposable
 
     /// <summary>A request the server is watched answering: one still waiting after <see cref="SlowRequest"/> has the
     /// server checked, and raises <see cref="NotResponding"/> if that goes unanswered too; <paramref name="about"/> names
-    /// what it asks where the method alone does not (an extension handler's, a diagnostic pull's source). A
-    /// <see cref="LanguageServerFailed"/> when the server does not answer it.</summary>
+    /// what it asks where the method alone does not (an extension handler's, a diagnostic pull's source). One the server
+    /// cancels by itself is asked again (<see cref="AsksAgain"/>). A <see cref="LanguageServerFailed"/> when the server does
+    /// not answer it.</summary>
     public async Task<T?> RequestAsync<T>(string method, object parameters, CancellationToken cancel = default, string? about = null)
     {
+        long texts = Interlocked.Read(ref textsTold);
         long id = Interlocked.Increment(ref requests);
         lock (waiting)
         {
-            waiting[id] = (about is null ? method : $"{method} ({about[(about.LastIndexOf('.') + 1)..]})", Stopwatch.GetTimestamp(), !unwaited.Value);
+            waiting[id] = (about is null ? method : $"{method} ({about[(about.LastIndexOf('.') + 1)..]})", Stopwatch.GetTimestamp(), asker.Value);
         }
         try
         {
-            // Not back on the caller's thread: an answer read where it arrives (completion's) must not wait for a window's.
-            return await InvokeAsync<T>(method, parameters, cancel).ConfigureAwait(false);
+            for (int asked = 1; ; asked++)
+            {
+                try
+                {
+                    // Not back on the caller's thread: an answer read where it arrives (completion's) must not wait for a window's.
+                    return await InvokeAsync<T>(method, parameters, cancel).ConfigureAwait(false);
+                }
+                catch (LanguageServerFailed failed) when (AsksAgain(failed, texts, asked))
+                {
+                }
+            }
         }
         finally
         {
@@ -932,10 +1010,24 @@ public sealed class LanguageServer : IAsyncDisposable
         }
     }
 
+    /// <summary>How many times in a row a request the server cancels by itself is asked.</summary>
+    private const int Asks = 5;
+
+    /// <summary>Whether a request the server cancelled by itself (one a change made stale) is asked again as it was:
+    /// while no open document's text was told changed since, as the places it names would be another text's, and never a
+    /// command, which may have done some of its work. One not asked again fails as cancelled, for its caller to ask of the
+    /// text as it stands.</summary>
+    private bool AsksAgain(LanguageServerFailed failed, long texts, int asked) =>
+        failed.Cancelled && asked < Asks && failed.Method != LspMethods.ExecuteCommand && !HasExited && texts == Interlocked.Read(ref textsTold);
+
     /// <summary>Marks the rest of an async method's flow as asking what nobody waits on (an open file's diagnostics pulled
     /// as the window keeps its marks): a request of it past <see cref="Patience"/> is the log's alone, unless the server
     /// has stopped answering its check too (<see cref="LongWait.Told"/>). Its caller's flow is left as it was.</summary>
-    public static void NobodyWaits() => unwaited.Value = true;
+    public static void NobodyWaits() => asker.Value = new Asker();
+
+    /// <summary>Marks the rest of an async method's flow as asking for <paramref name="by"/>, whose requests are told as
+    /// <see cref="NobodyWaits"/>' are until someone waits on them (<see cref="Asker.Waits"/>).</summary>
+    public static void AskedBy(Asker by) => asker.Value = by;
 
     /// <summary>A notification the caller waits to see sent (the solution to open); a <see cref="LanguageServerFailed"/>
     /// when the server can no longer take it.</summary>
@@ -1075,14 +1167,15 @@ public sealed class LanguageServer : IAsyncDisposable
 
     /// <summary>The connection's exception as the server's failure: gone (it crashed, was ended for hanging or let go for
     /// one started again, the connection disposed or its pipe closed), refused (an error it answered with), or cancelled
-    /// by the server rather than the caller (Roslyn cancels what a change made stale). Null for anything else: the
-    /// caller's own cancellation, or a bug (an answer that does not read as asked), which must surface as itself.</summary>
+    /// by the server rather than the caller (Roslyn cancels what a change made stale, and all it still works on as it is
+    /// asked to shut down, which is its end). Null for anything else: the caller's own cancellation, or a bug (an answer
+    /// that does not read as asked), which must surface as itself.</summary>
     private LanguageServerFailed? Failure(string method, Exception error, CancellationToken cancel) => error switch
     {
         OperationCanceledException when cancel.IsCancellationRequested => null,
-        OperationCanceledException => new LanguageServerFailed(LspWords.ServerCancelled, method, error) { Cancelled = true },
-        ConnectionLostException or ObjectDisposedException or IOException => new LanguageServerFailed(
-            killed ? LspWords.StoppedResponding : LspWords.StoppedBeforeAnswering, method, error) { Ended = true },
+        OperationCanceledException when !disposing => new LanguageServerFailed(LspWords.ServerCancelled, method, error) { Cancelled = true, LetGo = true },
+        OperationCanceledException or ConnectionLostException or ObjectDisposedException or IOException => new LanguageServerFailed(
+            killed ? LspWords.StoppedResponding : LspWords.StoppedBeforeAnswering, method, error) { Ended = true, LetGo = disposing && !killed },
         RemoteRpcException refused => new LanguageServerFailed(LspWords.ServerRefused(refused.Message.Split('\n')[0].Trim()), method, error)
         {
             Outdated = refused is RemoteInvocationException { ErrorCode: ContentModified },
@@ -1210,6 +1303,7 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             ChildProcesses.Kill(process);
         }
+        LetGoOfTemporary();
     }
 
     /// <summary>Checks the server, at most once in <see cref="SlowRequest"/>, while a request has waited that long; runs
@@ -1373,12 +1467,12 @@ public sealed class LanguageServer : IAsyncDisposable
         lock (waiting)
         {
             waitSaid.RemoveWhere(id => !waiting.ContainsKey(id));
-            foreach ((long id, (string asked, long since, bool waitedOn)) in waiting)
+            foreach ((long id, (string asked, long since, Asker? by)) in waiting)
             {
                 TimeSpan age = Stopwatch.GetElapsedTime(since);
                 if (age >= Patience && waitSaid.Add(id))
                 {
-                    past.Add((asked, age, waitedOn));
+                    past.Add((asked, age, by?.Waits ?? true));
                 }
             }
         }
@@ -1483,8 +1577,11 @@ public sealed class LanguageServer : IAsyncDisposable
     public async Task<IReadOnlyList<HierarchyItem>> SupertypesAsync(HierarchyItem item, CancellationToken cancel = default) =>
         await RequestAsync<List<HierarchyItem>>(LspMethods.Supertypes, new HierarchyItemParams(item), cancel) ?? [];
 
+    /// <summary>A type hierarchy item's subtypes: in every project its file is in where Passenger's extension answers
+    /// (<see cref="Roslyn.Extension.ExtensionMethods.Subtypes"/>), as the server's own finds them only in the one project
+    /// the item names.</summary>
     public async Task<IReadOnlyList<HierarchyItem>> SubtypesAsync(HierarchyItem item, CancellationToken cancel = default) =>
-        await RequestAsync<List<HierarchyItem>>(LspMethods.Subtypes, new HierarchyItemParams(item), cancel) ?? [];
+        await RequestAsync<List<HierarchyItem>>(ExtensionProblem is null ? Roslyn.Extension.ExtensionMethods.Subtypes : LspMethods.Subtypes, new HierarchyItemParams(item), cancel) ?? [];
 
     /// <summary>Asks the server to shut down and exit, waits a little for it to go, then ends it and its log. Nothing in it
     /// blocks the caller's thread, the window's included: each wait is awaited, and what follows one runs off it.</summary>
@@ -1532,6 +1629,7 @@ public sealed class LanguageServer : IAsyncDisposable
         ChildProcesses.Kill(process);
         process.Dispose();
         log.Dispose();
+        LetGoOfTemporary();
     }
 
     /// <summary>The server's options Passenger sets: parameter name hints before a literal, a null or an indexer's argument,
@@ -2049,6 +2147,10 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             Owner?.Note(LoadedNote);
             Owner?.Changing(LspMethods.ProjectInitializationComplete);
+            if (Owner is { } owner)
+            {
+                Interlocked.Increment(ref owner.projectLoads);
+            }
             Owner?.ProjectsLoaded?.Invoke(Owner, EventArgs.Empty);
         }
 

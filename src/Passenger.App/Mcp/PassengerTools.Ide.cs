@@ -67,7 +67,7 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.SettingsSet, Title = "Change settings", Destructive = true), Description(
-        "Changes settings as the Settings dialog's OK does: changes maps each name settings lists to a JSON value of its kind " +
+        "Changes settings: changes maps each name settings lists to a JSON value of its kind " +
         "({\"editorFontSize\": 15, \"theme\": \"Dark\"}): a number brought into its range, text (null for none), a choice by " +
         "name, an object's members to change. Anything Settings lacks or refuses is refused, changing nothing. On a person's window the " +
         "change is theirs, kept; Enable MCP server, agentFolders and each setting naming a program Passenger runs or a server it asks are theirs alone. Returns each as it was and is now.")]
@@ -264,8 +264,8 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.ReplaceInFiles, Title = "Replace in Files", Destructive = true), Description(
-        "Replaces every match find_in_files finds (its text, options, scope and mask) with replacement, as Replace All does, " +
-        "a closed file written in its own encoding (UTF-8 where that cannot hold the " +
+        "Replaces every match find_in_files finds (its text, options, scope and mask) with replacement, as " +
+        "one Undo step: an open file's saved; a closed one's in its own encoding (UTF-8 where that cannot hold the " +
         "replacement, as the answer says). A regex's replacement takes its groups ($1, ${name}) and \\n, \\t, \\\\ for a line break, a tab, a backslash; " +
         "every line break is written as the file's own. Returns how many matches in " +
         "which files, and each file left as it was with why.")]
@@ -488,7 +488,7 @@ public sealed partial class PassengerTools
     // Local History
 
     [McpServerTool(Name = McpTools.LocalHistory, Title = "Local History", ReadOnly = true), Description(
-        "The Local History of a file or folder (the open folder by default), as its window lists it, 5 days of activity: each " +
+        "The Local History of a file or folder (the open folder by default), 5 days of activity: each " +
         "change set that touched it, newest first (at most 100), with its number, time, title (Change, Create, Rename, External " +
         "change, a refactoring's, a Git operation's, a label's...) and files (at most 10). With set, what was there before it, which " +
         "local_history_revert puts back: a file's text (exists false where there was none), or the folder's files that differ " +
@@ -571,8 +571,8 @@ public sealed partial class PassengerTools
     private const int MostRowFiles = 10;
 
     [McpServerTool(Name = McpTools.LocalHistoryRevert, Title = "Revert to a Local History version", Destructive = true), Description(
-        "Puts a file or folder back as it was before Local History's change set set, as Revert Selected and Later Changes " +
-        "does: an open file's text, a closed one's bytes; a file that did not exist then deleted. The " +
+        "Puts a file or folder back as it was before Local History's change set set: " +
+        "an open file's text as one Undo step, saved; a closed one's bytes; a file that did not exist then deleted. The " +
         "revert is kept in the history too.")]
     public Task<string> LocalHistoryRevert(string path, long set, CancellationToken cancel = default) =>
         OnUi(cancel, async () =>
@@ -640,6 +640,11 @@ public sealed partial class PassengerTools
             without = WentWithout(await UntakenAsync(cancel) ?? [])?.English;
         }
         string? unanalysed = null;
+        // A worktree's solution is analysed whole only from when its problems are asked for (WorktreePassengers).
+        if (AgentCall.Current is { NamesInFull: true } && !Beside && Session.CSharp is { SolutionWide: false } unasked)
+        {
+            unasked.SolutionWide = true;
+        }
         if (Session.CSharp is { SolutionWide: true } wide)
         {
             long began = System.Diagnostics.Stopwatch.GetTimestamp();

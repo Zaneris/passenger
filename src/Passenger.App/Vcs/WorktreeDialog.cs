@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.App.Editors;
 using Passenger.Core;
 using Passenger.Editor;
@@ -115,7 +114,7 @@ public sealed class WorktreeDialog : IdeWindow
         Opened += (_, _) =>
         {
             looking.Restart();
-            Dispatcher.UIThread.Post(() => (kind.Choice ? name : (Control)existing).Focus(), DispatcherPriority.Loaded);
+            FirstKeys = kind.Choice ? name : CreateButton;
         };
     }
 

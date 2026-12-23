@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.App.Welcome;
 using Passenger.Core;
 using Passenger.Editor;
@@ -76,7 +75,7 @@ public sealed class FeedDialog : IdeWindow
                 problem,
             },
         }, DialogFooter.OkCancel(ok, () => Close(false)));
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => (feed is null ? url : name).Focus(), DispatcherPriority.Loaded);
+        FirstKeys = feed is null ? url : name;
     }
 
     /// <summary>The feed as the dialog left it, once OK took it.</summary>

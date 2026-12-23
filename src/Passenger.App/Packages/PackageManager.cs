@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Passenger.Core;
+using Passenger.Host;
 
 namespace Passenger.App.Packages;
 
@@ -20,9 +21,26 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
     /// <summary>The files of a change that failed that were saved while it ran, which it left as saved rather than put back.</summary>
     public IReadOnlyList<string> Meanwhile { get; init; } = [];
 
+    /// <summary>What it came to, in words: done, with what it left unrestored, refused, or failed with what became of its files.</summary>
+    public Words Ending => this switch
+    {
+        { Done: true, Unrestored: { } unrestored } => Clauses.Then(PackagesWords.ChangeDone(Name), unrestored),
+        { Done: true } => PackagesWords.ChangeDone(Name),
+        { Refused: { } why } => PackagesWords.ChangeRefused(Name, why),
+        { Left: { } left } => PackagesWords.ChangeFailedLeftLog(Name, left),
+        _ => PackagesWords.ChangeFailedLog(Name),
+    };
+
     /// <summary>The Unity project manifest a change of a Unity project's packages wrote, which Unity resolves; null for a
     /// change of a .NET project's.</summary>
     public string? Manifest { get; init; }
+
+    /// <summary>The projects the change reached that do not restore with it, and why, as it stands done all the same; null
+    /// where every one does.</summary>
+    public Words? Unrestored { get; init; }
+
+    /// <summary>The file whose central version alone the change moved, writing no reference; null for any other change.</summary>
+    public Words? Central { get; init; }
 
     /// <summary>Under central package management, the packages whose central versions Passenger's own writes moved, those
     /// sharing a property set among them; null without it.</summary>
@@ -65,6 +83,15 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
     public static Words Named(IReadOnlyList<string> files) => files.Count == 0 ? PackagesWords.NoFile : Plural.Listed(Words.Names(files.Select(file => Path.GetFileName(file))));
 }
 
+/// <summary>How a project's restore keeps its lock file (packages.lock.json): it has none, it writes it, or, in locked mode
+/// (RestoreLockedMode), it refuses to and fails where the project asks otherwise.</summary>
+public enum LockUse
+{
+    None,
+    Written,
+    Locked,
+}
+
 /// <summary>Adds, updates and removes a project's packages through dotnet add and remove package, so the SDK checks the
 /// package fits and writes a central version where it belongs, none in a folder not trusted. What the command says goes
 /// to the log.</summary>
@@ -83,16 +110,19 @@ public sealed class PackageManager
     /// before the command's run returns.</summary>
     public event EventHandler<Words>? Line;
 
-    /// <summary>Adds a package at a version, or moves it to that version when the project has it.</summary>
-    public Task<bool> InstallAsync(string project, string id, string version) =>
-        Refused(id, version) ? Task.FromResult(false) : RunAsync(["add", project, "package", id, "--version", version]);
+    /// <summary>Adds a package at a version, or moves it to that version when the project has it: in locked mode, which
+    /// dotnet add package's own restore keeps to, written without it, then restored.</summary>
+    public Task<bool> InstallAsync(string project, string id, string version, LockUse locks) =>
+        Refused(id, version) ? Task.FromResult(false)
+            : locks == LockUse.Locked ? InstallSetAsync(project, [(id, version)], again: false, locks)
+            : RunAsync(["add", project, "package", id, "--version", version]);
 
     public Task<bool> RemoveAsync(string project, string id) => Refused(id) ? Task.FromResult(false) : RunAsync(["remove", project, "package", id]);
 
     /// <summary>Moves several packages to their versions together (EF Core's packages and a provider): each written without a
     /// restore, so none is refused for a downgrade the others take back, then one restore of the project, resolving every
     /// package <paramref name="again"/> where a floating version is to take a newer one.</summary>
-    public async Task<bool> InstallSetAsync(string project, IReadOnlyList<(string Id, string Version)> packages, bool again, CancellationToken cancel = default)
+    public async Task<bool> InstallSetAsync(string project, IReadOnlyList<(string Id, string Version)> packages, bool again, LockUse locks, CancellationToken cancel = default)
     {
         if (packages.Any(p => Refused(p.Id, p.Version)))
         {
@@ -105,12 +135,48 @@ public sealed class PackageManager
                 return false;
             }
         }
-        return !cancel.IsCancellationRequested && await RestoreAsync(project, again);
+        return !cancel.IsCancellationRequested && await RestoreAsync(project, again, locks);
     }
 
-    /// <summary>Restores the project as it is; <paramref name="again"/>, resolving every package again though nothing
-    /// changed, its feeds asked afresh, so a floating version takes the newest they now hold.</summary>
-    public Task<bool> RestoreAsync(string project, bool again = false) => RunAsync(["restore", project, .. again ? new[] { "--force", "--no-http-cache" } : []]);
+    /// <summary>Restores the project as it is, its lock file written as a change's (<paramref name="locks"/>), else kept to as
+    /// the project says; <paramref name="again"/>, resolving every package again though nothing changed, its feeds asked
+    /// afresh, so a floating version takes the newest they now hold.</summary>
+    public Task<bool> RestoreAsync(string project, bool again = false, LockUse locks = LockUse.None) =>
+        RunAsync(["restore", project, .. Restoring(again, locks), .. locks == LockUse.None ? [] : Alone]);
+
+    /// <summary>Restores projects in one command, each alone (<see cref="Alone"/>), as <see cref="RestoreAsync"/> restores
+    /// one: whether every one is restored, those that are kept so whatever the others came to. NuGet's static graph, which
+    /// restores the one project the command is run on, is off for it.</summary>
+    public async Task<bool> RestoreTogetherAsync(IReadOnlyList<string> projects, bool again, LockUse locks)
+    {
+        bool restored = true;
+        foreach (string[] some in projects.Chunk(Together))
+        {
+            restored &= await RunAsync(["restore", some[0], .. Restoring(again, locks), .. Alone, PropertySwitch.Of(MSBuildNames.RestoreUseStaticGraphEvaluation, "false")], some);
+            if (stopped)
+            {
+                return false;
+            }
+        }
+        return restored;
+    }
+
+    /// <summary>How many projects one restore is given: their paths go in one environment variable, which Windows bounds.</summary>
+    private const int Together = 64;
+
+    /// <summary>The project named restored and none it references, whose own lock files a restore not theirs would write.</summary>
+    private static readonly string[] Alone = ["--no-dependencies"];
+
+    /// <summary>The switches of a restore. With a lock file, it is evaluated again and written, locked mode off for this
+    /// restore alone: NuGet writes none where the last restore was asked the same, though Undo put the file back since, nor
+    /// where a referenced project lost a package the file still holds. Resolving <paramref name="again"/>, the feeds are asked
+    /// afresh.</summary>
+    private static IEnumerable<string> Restoring(bool again, LockUse locks) =>
+    [
+        .. locks == LockUse.Locked ? [PropertySwitch.Of(CarriedProperties.RestoreLockedMode, "false")] : Array.Empty<string>(),
+        .. locks != LockUse.None ? ["--force-evaluate"] : again ? ["--force"] : Array.Empty<string>(),
+        .. again ? ["--no-http-cache"] : Array.Empty<string>(),
+    ];
 
     /// <summary>Whether the last change was stopped (<see cref="Stop"/>), as its folder was left.</summary>
     public bool Stopped => stopped;
@@ -138,7 +204,9 @@ public sealed class PackageManager
         return true;
     }
 
-    private async Task<bool> RunAsync(IReadOnlyList<string> arguments)
+    /// <summary>Runs dotnet in the project's folder (the second of <paramref name="arguments"/>), what it says to the log,
+    /// restoring the projects <paramref name="together"/> in its place where given.</summary>
+    private async Task<bool> RunAsync(IReadOnlyList<string> arguments, IReadOnlyList<string>? together = null)
     {
         UiThread.Check();
         // A folder left stops the change under way; the next folder's changes run, retried as ever.
@@ -165,6 +233,10 @@ public sealed class PackageManager
             }
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
+            if (together is not null)
+            {
+                start.Environment[MSBuildNames.RestoreGraphProjectInput] = string.Join(';', together.Select(PropertySwitch.Escaped));
+            }
             Line?.Invoke(this, Words.Verbatim(ChildProcesses.Shown(start)));
             (bool succeeded, bool fileInUse) = await RunOnceAsync(start);
             if (succeeded || !fileInUse || attempt == Attempts || stopped)

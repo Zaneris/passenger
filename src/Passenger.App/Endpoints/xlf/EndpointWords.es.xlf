@@ -527,6 +527,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Cuerpo</target>
         <note>A response pane's part and Interactive Test's tab: the body.</note>
       </trans-unit>
+      <trans-unit id="MethodName">
+        <source>Method</source>
+        <target state="translated" state-qualifier="leveraged-mt">Método</target>
+        <note>The accessible name of the interactive endpoint test's drop-down of the request's HTTP method (GET, POST).</note>
+      </trans-unit>
+      <trans-unit id="AddressName">
+        <source>Address</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dirección</target>
+        <note>The accessible name of the interactive endpoint test's field of the address the request goes to.</note>
+      </trans-unit>
+      <trans-unit id="SendRow">
+        <source>Send this row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Enviar esta fila</target>
+        <note>The accessible name of the check box before a header or a query's parameter in the interactive endpoint test: ticked, the row goes with the request.</note>
+      </trans-unit>
       <trans-unit id="Headers">
         <source>Headers</source>
         <target state="translated" state-qualifier="leveraged-mt">Encabezados</target>

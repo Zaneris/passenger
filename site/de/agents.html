@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/de/agents"/>
     <meta property="og:title" content="Passenger: eine ganze C#-IDE für deinen KI-Coding-Agenten"/>
     <meta property="og:description" content="Dein KI-Coding-Agent debuggt und testet deine C#-App über Passenger, untersucht sie mit dem Profiler und probiert sie aus, kostenlos. Verbinde Claude Code, Codex, GitHub Copilot, Antigravity oder jeden MCP-Agenten."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/de/social-bb3ae8af.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/de/social-707a3ba7.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger: eine ganze C#-IDE für deinen KI-Coding-Agenten"/>
     <meta name="twitter:description" content="Dein KI-Coding-Agent debuggt und testet deine C#-App über Passenger, untersucht sie mit dem Profiler und probiert sie aus, kostenlos. Verbinde Claude Code, Codex, GitHub Copilot, Antigravity oder jeden MCP-Agenten."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-bb3ae8af.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-707a3ba7.png"/>
     <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -87,6 +87,7 @@
                 <a href="/de/">Startseite</a>
                 <a href="#examples">Beispiele</a>
                 <a href="#setup">Einrichtung</a>
+                <a href="#asks">Berechtigungen</a>
                 <a href="/de/containers">Container</a>
             </div>
             <a href="/de/agents" aria-current="page">KI-Agenten</a>
@@ -144,6 +145,7 @@
     <li><p class="ask">Warum braucht die Berichtsseite so lange?</p><p>Er untersucht einen Lauf mit dem Profiler und liest die Hotspots, jeden mit Datei und Zeile, beschleunigt dann den langsamen Pfad und untersucht den Lauf erneut.</p></li>
     <li><p class="ask">Wie viele Bestellungen sind gestern eingegangen?</p><p>Er liest deine Datenbank über das DB-Deck: ihre Tabellen, deren Spalten und die Zeilen einer Abfrage. Schreibgeschützt, er kann also keine Zeile ändern.</p></li>
     <li><p class="ask">Die Spielfigur fällt nach einem Sprung durch den Boden. Warum?</p><p>Er startet dein Godot-Spiel, pausiert es, lässt es Frame für Frame weiterlaufen und liest bei jedem den Node der Spielfigur und seine Werte.</p></li>
+    <li><p class="ask">Probier drei Wege aus, den Import schneller zu machen, und behalte den besten.</p><p>Er startet für jeden einen Helfer in einem eigenen Git-Worktree, und Passenger antwortet jedem über seine eigene Kopie des Codes: wer was aufruft und was nicht mehr kompiliert.</p></li>
     <li><p class="ask">Der Checkout schlägt fehl, sobald die Datenbank neu startet. Warum?</p><p>Er startet deinen Aspire-AppHost oder deine Compose-Dienste, liest die Protokolle und Traces jedes Dienstes und debuggt den Dienst, der fehlschlägt.</p></li>
 </ul>
 
@@ -375,18 +377,53 @@ tool_timeout_sec = 1800</pre>
             <div class="pair">
                 <div>
                     <h3><code>--mcp-attach</code>: Dein Fenster</h3>
-                    <p>Der Agent schließt sich dem Passenger-Fenster an, das du über dem Ordner geöffnet hast, in dem er arbeitet. Seine Haltepunkte und Halts erscheinen in deinem Editor, seine Läufe in deinem Fenster „Ausführen“, und die Statusleiste nennt, was er gerade tut. Richte ihn ein, bevor Passenger überhaupt läuft: Der Agent hat seine Tools von Anfang an, und sein erster Aufruf öffnet den Ordner in Passenger und startet es bei Bedarf. Er schließt sich nie einem Fenster über einem anderen Ordner an, und seine Tools erreichen nur den Ordner, den du geöffnet hast, und – sobald du ihm vertraust – die Projekte, die seine Projektmappe daneben nennt.</p>
-                    <p>Das Fenster fragt, bevor es einen Agenten hereinlässt, über einen Socket im Ordner deines eigenen Benutzers: Zulassen, Nicht zulassen oder Immer für diesen Ordner (oder schalte Einstellungen | Agenten | MCP-Server aktivieren ein). In jedem Fall fragt Passenger du vor jedem Aufruf eines Tools, das etwas ändert, Code in einem angehaltenen Programm ausführt oder einen anderen Ordner in deinem Fenster öffnet, und zeigt, was der Agent übergeben hat: „Einmal zulassen“ für diesen Aufruf oder „Für diese Sitzung zulassen“ für jeden Aufruf dieses Tools, bis sich der Agent trennt. Ein Agent, der mehrere Änderungen vorhat, kann einmal für alle Tools fragen, die er mit „Für diese Sitzung zulassen“ ungefragt nutzen darf, bis er sich trennt; „Verweigern“ lässt jedes Tool weiter fragen. Eine Frage, die niemand beantwortet, schließt sich nach zwei Minuten, und der Agent erfährt es.</p>
+                    <p>Der Agent arbeitet in dem Passenger-Fenster, das du über seinem Ordner oder über einem Ordner darin geöffnet hast, statt ein weiteres zu öffnen. Seine Haltepunkte und Halts erscheinen in deinem Editor, seine Läufe in deinem Fenster „Ausführen“, und die Statusleiste nennt, was er gerade tut. Er holt nie ein Fenster nach vorn und nimmt dir nie die Tastatur weg, und die Dateien, die er öffnet, kommen in Registerkarten hinter deinen.</p>
+                    <p>Richte ihn ein, bevor Passenger überhaupt läuft: Der Agent hat seine Tools von Anfang an, und sein erster Aufruf öffnet den Ordner in Passenger und startet es bei Bedarf. Er schließt sich nie einem Fenster über einem fremden Ordner an, und seine Tools erreichen nur den Ordner, den du geöffnet hast, und – sobald du ihm vertraust – die Projekte, die seine Projektmappe daneben nennt.</p>
+                    <h3>Ein Agent pro Worktree</h3>
+                    <p>Mehrere Agenten können gleichzeitig arbeiten, jeder in einem eigenen Git-Worktree. Passenger antwortet jedem über den Code in seinem Worktree, auch Helfern, die sich die Verbindung eines Agenten teilen, und öffnet dafür kein Fenster. Neben dir liest ein Helfer dort nur, bis du diesen Worktree in einem Fenster öffnest.</p>
                 </div>
                 <div>
                     <h3><code>--mcp ORDNER</code>: ein eigenes</h3>
                     <p>Der Agent startet ein eigenes Passenger ohne Fenster, über einem Ordner oder einer Projektmappe, für Arbeit, die er allein erledigt. Es fragt nichts – passend für einen Agenten, den du arbeiten lässt, während du weg bist.</p>
+                    <h3>Er weiß, welches Tool er braucht</h3>
+                    <p>Beim Verbinden sagt Passenger dem Agenten, welches Tool was tut: Code finden, ihn in der ganzen Projektmappe ändern, testen, debuggen und deine App ausprobieren, und wonach dein Fenster dich fragen wird. Das ist kurz genug, dass Claude Code es ganz liest, du musst also nichts erklären.</p>
                     <h3>Lange Aufrufe</h3>
                     <p>Ein Aufruf, der dauert (ein Build, ein Testlauf, eine Debugsitzung, die auf einen Halt wartet), sagt dem Agenten alle 10 Sekunden, was er tut, wenn der Agent nach dem Fortschritt fragt – so wartet ein Agent weiter, der bei einem stillen Aufruf aufgeben würde.</p>
                     <h3>Für das ganze Team</h3>
                     <p>Eine in deinem Repository committete <code>.mcp.json</code> gibt allen, die dort mit Claude Code oder GitHub Copilot arbeiten, die Tools von Passenger.</p>
                 </div>
             </div>
+        </section>
+
+        <section id="asks">
+            <h2>Du entscheidest, was er darf</h2>
+            <p class="intro">Dein Fenster fragt, bevor es einen Agenten hereinlässt: Zulassen, Nicht zulassen oder Immer für diesen Ordner (Einstellungen | Agenten | MCP-Server aktivieren lässt Agenten ungefragt herein). Dann fragt es vor jedem Aufruf eines Tools, das etwas ändert, Code in einem angehaltenen Programm ausführt oder dort einen anderen Ordner öffnet, und sagt in deiner Sprache, was der Agent tun möchte und was er dem Tool übergeben hat.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Einmal zulassen</dt>
+                    <dd>Dieser Aufruf geht weiter, und der nächste fragt wieder.</dd>
+                </div>
+                <div>
+                    <dt>Bis zum Schließen zulassen</dt>
+                    <dd>Jeder Agent darf dieses Tool in diesem Fenster nutzen, bis du es schließt oder darin einen anderen Ordner öffnest.</dd>
+                </div>
+                <div>
+                    <dt>Immer zulassen</dt>
+                    <dd>Jeder Agent darf dieses Tool in diesem Ordner von nun an nutzen. Einstellungen | Agenten listet die so zugelassenen Tools, und du kannst jedes zurücknehmen.</dd>
+                </div>
+                <div>
+                    <dt>Alle Tools auf einmal</dt>
+                    <dd>Ein Agent, der mehrere Änderungen vorhat, kann einmal für alle fragen. „Einmal zulassen“ gilt dann, bis er sich trennt, und „Verweigern“ lässt jedes Tool weiter fragen.</dd>
+                </div>
+                <div>
+                    <dt>Wenn niemand antwortet</dt>
+                    <dd>Die Frage schließt sich nach zwei Minuten, und der Agent erfährt es.</dd>
+                </div>
+                <div>
+                    <dt>Nur du antwortest</dt>
+                    <dd>Ein Agent kann weder für dich antworten noch einem Ordner vertrauen, was er auch anklickt oder tippt. Bis du dem Ordner vertraust, läuft nichts von seinem Code.</dd>
+                </div>
+            </dl>
         </section>
     </div>
 </main>

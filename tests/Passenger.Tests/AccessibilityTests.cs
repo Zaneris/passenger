@@ -1,8 +1,10 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -15,6 +17,7 @@ using Passenger.App.Explorer;
 using Passenger.App.Migrations;
 using Passenger.App.Packages;
 using Passenger.App.Settings;
+using Passenger.App.ToolWindows;
 using Passenger.App.Vcs;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
@@ -38,15 +41,17 @@ public sealed class AccessibilityTests : IDisposable
 
     public void Dispose() => TestFolders.Delete(folder);
 
-    /// <summary>A question, what the window tells, the colour picker, the toolbar's icons and the regions the keys go
-    /// round are each named and heard as a screen reader asks, as one flow, each step the check one test made in an
-    /// instance of its own.</summary>
+    /// <summary>A question, what the window tells, what comes by itself (a banner, a search's answers, why a dialog refused),
+    /// the colour picker, the toolbar's icons and the regions the keys go round are each named and heard as a screen reader
+    /// asks, as one flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void What_the_window_tells_and_asks_reaches_a_screen_reader_by_name()
     {
         Flow.StepApart<AccessibilityTests>("a question is a window by its title saying its words and pressing Cancel by name answers it", t => t.A_question_is_a_window_by_its_title_saying_its_words_and_pressing_Cancel_by_name_answers_it());
         Flow.StepApart<AccessibilityTests>("what the window tells is heard once a refusal at once and a progress tick never", t => t.What_the_window_tells_is_heard_once_a_refusal_at_once_and_a_progress_tick_never());
-        Flow.StepApart<AccessibilityTests>("the colour picker a swatch opens is a group called colour its hex a named field", t => t.The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field());
+        Flow.StepApart<AccessibilityTests>("a banner is heard once it has stood and Next Region takes the keys to its links in the order they read", t => t.A_banner_is_heard_once_it_has_stood_and_Next_Region_takes_the_keys_to_its_links_in_the_order_they_read());
+        Flow.StepApart<AccessibilityTests>("a searchs answers are heard while the keys stay in its field and why a dialog refused is heard in the dialog", t => t.A_searchs_answers_are_heard_while_the_keys_stay_in_its_field_and_why_a_dialog_refused_is_heard_in_the_dialog());
+        Flow.StepApart<AccessibilityTests>("the colour picker a swatch opens is a group called colour its hex a named field its square and bars sliders the arrows step", t => t.The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field_its_square_and_bars_sliders_the_arrows_step());
         Flow.StepApart<AccessibilityTests>("the toolbar and stripes icons are named by what they do their keys left in the tip", t => t.The_toolbar_and_stripes_icons_are_named_by_what_they_do_their_keys_left_in_the_tip());
         Flow.StepApart<AccessibilityTests>("Next and Previous Region take the keys round the window saying each region in every keymap", t => t.Next_and_Previous_Region_take_the_keys_round_the_window_saying_each_region_in_every_keymap());
         Flow.StepApart<AccessibilityTests>("Under titled tabs an edge of hidden tool windows is a region of tabs named as buttons Tab goes along and Enter opens over the editors saying so", t => t.Under_titled_tabs_an_edge_of_hidden_tool_windows_is_a_region_of_tabs_named_as_buttons_Tab_goes_along_and_Enter_opens_over_the_editors_saying_so());
@@ -60,6 +65,7 @@ public sealed class AccessibilityTests : IDisposable
         Flow.StepApart<AccessibilityTests>("an Explorer row is named by its words never by its items type", t => t.An_Explorer_row_is_named_by_its_words_never_by_its_items_type());
         Flow.StepApart<AccessibilityTests>("a trees row says its level its place and whether it is open telling a reader as that changes", t => t.A_trees_row_says_its_level_its_place_and_whether_it_is_open_telling_a_reader_as_that_changes());
         Flow.StepApart<AccessibilityTests>("a trees row reused from a folder for a file answers as a file and tells a reader nothing it cannot ask", t => t.A_trees_row_reused_from_a_folder_for_a_file_answers_as_a_file_and_tells_a_reader_nothing_it_cannot_ask());
+        Flow.StepApart<AccessibilityTests>("a changed files row says whether it goes into the commit telling a reader as Space turns it", t => t.A_changed_files_row_says_whether_it_goes_into_the_commit_telling_a_reader_as_Space_turns_it());
         Flow.StepApart<AccessibilityTests>("a settings field is named by its label and the project button by the project", t => t.A_settings_field_is_named_by_its_label_and_the_project_button_by_the_project());
         Flow.StepApart<AccessibilityTests>("every field of a dialogs form is named by the label beside it", t => t.Every_field_of_a_dialogs_form_is_named_by_the_label_beside_it());
         Flow.StepApart<AccessibilityTests>("every field of a refactorings dialog is named by the label beside it", t => t.Every_field_of_a_refactorings_dialog_is_named_by_the_label_beside_it());
@@ -148,7 +154,7 @@ public sealed class AccessibilityTests : IDisposable
                 $"Add Aspire Orchestration refused with no solution open was heard as {Said(heard)}, not at once as \"{Refusals.NoSolution.Shown}\"");
 
             heard.Clear();
-            ConfirmDialog question = new("Delete", "Move notes.txt to the Trash?", "Delete") { ShowActivated = false };
+            ConfirmDialog question = new("Delete", "Move notes.txt to the Trash?", "Delete") { Lasting = false, ShowActivated = false };
             question.Show(window);
             Ui.Settle();
             question.Close();
@@ -184,9 +190,88 @@ public sealed class AccessibilityTests : IDisposable
     internal static string Said(IEnumerable<(string Words, AutomationLiveSetting Live)> heard) =>
         heard.Any() ? string.Join(", ", heard.Select(h => $"\"{h.Words}\" ({h.Live})")) : "nothing";
 
+    /// <summary>A banner that comes by itself (the solution above the folder open) is heard once it has stood, though nothing
+    /// takes the keys to it; Next Region from the toolbar does, saying its words, onto the first of its links as they read
+    /// from the left, each of which says the banner's words as its help, and Tab goes on to the next.</summary>
+    private void A_banner_is_heard_once_it_has_stood_and_Next_Region_takes_the_keys_to_its_links_in_the_order_they_read()
+    {
+        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        List<(string Words, AutomationLiveSetting Live)> heard = [];
+        MainWindow window = Ui.OpenFolder(Path.Combine(folder, "Lib"), languageServer: false, shown: opened => heard = Listen(opened));
+        try
+        {
+            string said = WindowWords.PartOfSolutionAbove("Shop.slnx").Shown;
+            Ui.WaitFor(() => window.SolutionAboveSaid == said, () => $"the banner naming Shop.slnx, not '{window.SolutionAboveSaid}'");
+            Ui.Settle();
+            Assert.True(heard.Count(h => h == (said, AutomationLiveSetting.Polite)) == 1, $"The banner that came by itself was heard as {Said(heard)}, not once as \"{said}\"");
+
+            Assert.True(window.FindControl<Button>("ProjectButton")!.Focus(NavigationMethod.Tab), "The toolbar's project button takes no keys");
+            heard.Clear();
+            Ui.Run(window, AppActions.NextRegion);
+            Banner banner = window.FindControl<Banner>("SolutionBanner")!;
+            Button first = window.FocusManager?.GetFocusedElement() as Button ?? throw new Xunit.Sdk.XunitException($"Next Region from the toolbar gave the keys to {window.FocusManager?.GetFocusedElement()}, not to the banner's link");
+            Assert.True(banner.IsVisualAncestorOf(first) && Ringed(first) && heard is [(var words, _)] && words == said,
+                $"Next Region from the toolbar came to {Ui.WordsOf(first)}, ringed {Ringed(first)}, heard as {Said(heard)}, not to the banner's links by its words");
+            Assert.Equal(said, ControlAutomationPeer.CreatePeerForElement(first).GetHelpText());
+            Ui.Press(window, "TAB");
+            Button second = window.FocusManager?.GetFocusedElement() as Button ?? first;
+            Assert.True(banner.IsVisualAncestorOf(second) && second.TranslatePoint(default, banner)!.Value.X > first.TranslatePoint(default, banner)!.Value.X,
+                $"Tab from the banner's {Ui.WordsOf(first)} went to {Ui.WordsOf(second)}, not to the link after it as they read");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>What a search found is heard once it has stood and each choice its arrows make at once, by its row's words
+    /// and which row it is, as the keys never leave the search's field; and why a dialog refused what was asked of it is
+    /// heard at once in the dialog itself, the window with the keys.</summary>
+    private void A_searchs_answers_are_heard_while_the_keys_stay_in_its_field_and_why_a_dialog_refused_is_heard_in_the_dialog()
+    {
+        foreach (string name in (string[])["Order.cs", "OrderLine.cs"])
+        {
+            File.WriteAllText(Path.Combine(folder, name), $"// {name}\n");
+        }
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            List<(string Words, AutomationLiveSetting Live)> heard = Listen(window);
+            Ui.Run(window, AppActions.GoToFile);
+            window.KeyTextInput("order");
+            Ui.Settle();
+            string First(int at) => AssistWords.ChosenItem(Words.Verbatim(((string[])["Order.cs", "OrderLine.cs"])[at]), at + 1, 2).Shown;
+            Assert.True(heard.Count > 0 && heard[^1] == (First(0), AutomationLiveSetting.Polite), $"Go to File's answers to \"order\" were heard as {Said(heard)}, not by the first of them, \"{First(0)}\"");
+            heard.Clear();
+            Ui.Press(window, "DOWN");
+            Ui.Settle();
+            Assert.True(heard is [(var chosen, AutomationLiveSetting.Assertive)] && chosen == First(1), $"Down in Go to File was heard as {Said(heard)}, not at once as \"{First(1)}\"");
+            Ui.Press(window, "ESCAPE");
+
+            CloneDialog clone = window.ShowCloneRepository();
+            Ui.Settle();
+            heard = Listen(clone);
+            Assert.NotSame(Announcer.Of(window), Announcer.Of(clone));
+            TextBlock problem = clone.GetVisualDescendants().OfType<WrappingWords>().Single(words => words.Classes.Contains(StyleClasses.Error));
+            ShownWords.Set(problem, TextBlock.TextProperty, Refusals.Untrusted);
+            problem.IsVisible = true;
+            Ui.Settle();
+            Assert.True(heard is [(var refused, AutomationLiveSetting.Assertive)] && refused == Refusals.Untrusted.Shown,
+                $"Why a dialog refused was heard in it as {Said(heard)}, not at once as \"{Refusals.Untrusted.Shown}\"");
+            clone.Close();
+            Ui.Settle();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>The colour picker a swatch opens is met as a group called Colour, placed at its line as every popup there
-    /// is, its hex a field named so.</summary>
-    private void The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field()
+    /// is, its hex a field named so; its square and its bars of hue and opacity are sliders named by what they choose, which
+    /// Tab reaches with their ring and the arrows step, a reader told each; Enter on Cancel leaves the colour as it was.</summary>
+    private void The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field_its_square_and_bars_sliders_the_arrows_step()
     {
         string palette = TestFolders.Write(folder, "Palette.cs", "class Palette\n{\n    static object Brand = Avalonia.Media.Color.FromRgb(0x33, 0x66, 0x99);\n}\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
@@ -194,16 +279,39 @@ public sealed class AccessibilityTests : IDisposable
         {
             window.OpenFile(palette);
             CodeEditor editor = window.EditorArea.CodeEditor;
-            OpenDocument shown = window.EditorArea.Active!;
-            Ui.WaitFor(() => shown.ColourMarks.Any(m => m.Line == 2), "the swatch of the colour FromRgb makes");
-            Ui.Click(editor, editor.GutterColumnPoint(editor.Gutter!.Marks, 2));
+            Ui.Click(editor, Ui.Swatch(editor, "Avalonia.Media.Color.FromRgb"));
             Ui.Settle();
             Assert.Equal("#336699", window.PickingColour);
             AutomationPeer[] met = [.. Walk(ControlAutomationPeer.CreatePeerForElement(window))];
             AutomationPeer picker = met.FirstOrDefault(peer => peer.GetAutomationControlType() == AutomationControlType.Group && peer.GetName() == "Color")
                 ?? throw new Xunit.Sdk.XunitException($"A walk of the window meets no group called Colour with the picker open, only: {Heard(met.Where(peer => peer.GetAutomationControlType() == AutomationControlType.Group))}");
             AutomationPeer[] fields = [.. Walk(picker).Where(peer => peer.GetAutomationControlType() == AutomationControlType.Edit)];
-            Assert.True(fields is [{ } hex] && hex.GetName() == "Hex", $"The picker's fields are met as {Heard(fields)}, not one named Hex");
+            Assert.True(fields is [{ } hex] && hex.GetName() == XamlWords.Hex.Shown, $"The picker's fields are met as {Heard(fields)}, not one named Hex");
+
+            AutomationPeer[] sliders = [.. Walk(picker).Where(peer => peer.GetAutomationControlType() == AutomationControlType.Slider)];
+            Assert.True(sliders.Select(s => s.GetName()).SequenceEqual([XamlWords.Shade.Shown, XamlWords.Hue.Shown, XamlWords.Opacity.Shown]),
+                $"The picker's square and bars are met as {Heard(sliders)}, not as sliders named by what they choose");
+            string? shade = sliders[0].GetProvider<IValueProvider>()?.Value;
+            Assert.True(shade == XamlWords.ShadeSaid(saturation: Numbers.Percent(67, 0), brightness: Numbers.Percent(60, 0)).Shown, $"The square says \"{shade}\" of #336699");
+            IRangeValueProvider hue = sliders[1].GetProvider<IRangeValueProvider>() ?? throw new Xunit.Sdk.XunitException("The hue's bar says no number");
+            Assert.True((hue.Value, hue.Maximum) == (210, 360), $"The hue's bar says {hue.Value} of {hue.Maximum}, not #336699's 210 degrees");
+            List<object?> told = [];
+            sliders[1].PropertyChanged += (_, e) => told.Add(e.NewValue);
+            Control bar = ((ControlAutomationPeer)sliders[1]).Owner;
+            for (int tabs = 0; tabs < 8 && !bar.IsFocused; tabs++)
+            {
+                Ui.Press(window, "TAB");
+            }
+            Assert.True(bar.IsFocused && Ringed(bar), $"Tab round the picker came to {window.FocusManager?.GetFocusedElement()}, ringed {Ringed(bar)}, not to the hue's bar");
+            Ui.Press(window, "shift RIGHT");
+            Assert.True(hue.Value == 246 && told.Contains(246.0), $"Shift+Right on the hue's bar went to {hue.Value}, telling {string.Join(", ", told)}, not a tenth on to 246");
+            hue.SetValue(0);
+            Assert.True(window.PickingColour == "#993333", $"A reader's hue of 0 made {window.PickingColour} of #336699");
+            ((ControlAutomationPeer)Walk(picker).Single(peer => peer is ControlAutomationPeer { Owner: Button { IsDefault: false } })).Owner.Focus(NavigationMethod.Tab);
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+            Assert.True(window.PickingColour is null && editor.Document.Snapshot.ToString().Contains("FromRgb(0x33, 0x66, 0x99)", StringComparison.Ordinal),
+                $"Enter on the picker's Cancel left it open ({window.PickingColour}) or wrote a colour: {editor.Document.Snapshot}");
         }
         finally
         {
@@ -238,7 +346,8 @@ public sealed class AccessibilityTests : IDisposable
         try
         {
             AutomationPeer[] rows = [.. Walk(ControlAutomationPeer.CreatePeerForElement(window)).Where(peer => peer.GetAutomationControlType() == AutomationControlType.TreeItem)];
-            Assert.True(rows.Any(row => row.GetName().StartsWith("notes.txt, level 2", StringComparison.Ordinal)), $"No row is named notes.txt with its level, only: {Heard(rows)}");
+            string named = SharedWords.TreeRowNamed(row: Words.Verbatim("notes.txt"), place: SharedWords.TreeRowLevel(level: Numbers.Words(2))).Shown;
+            Assert.True(rows.Any(row => row.GetName().StartsWith(named, StringComparison.Ordinal)), $"No row is named notes.txt with its level, only: {Heard(rows)}");
             Assert.False(rows.Any(row => row.GetName().StartsWith("Passenger.", StringComparison.Ordinal)), $"A row is named by its item's type: {Heard(rows)}");
         }
         finally
@@ -414,7 +523,9 @@ public sealed class AccessibilityTests : IDisposable
     /// <summary>Holds a row's peer to what a reader hears of it and what its system is given.</summary>
     private static void RowSays(TreeList.TreeRowPeer row, string words, int level, int position, int size, ExpandCollapseState state)
     {
-        string heard = OperatingSystem.IsLinux() ? $"{words}, level {level}" : $"{words}, level {level}, {position} of {size}";
+        Words place = OperatingSystem.IsLinux() || OperatingSystem.IsWindows() ? SharedWords.TreeRowLevel(level: Numbers.Words(level))
+            : SharedWords.TreeRowPlace(level: Numbers.Words(level), position: Numbers.Words(position), size: Numbers.Words(size));
+        string heard = SharedWords.TreeRowNamed(row: Words.Verbatim(words), place: place).Shown;
         Control owner = row.Owner;
         Assert.True(row.GetAutomationControlType() == AutomationControlType.TreeItem && row.GetName() == heard,
             $"A reader meets {words} as a {row.GetAutomationControlType()} named \"{row.GetName()}\", not a tree item named \"{heard}\"");
@@ -560,6 +671,68 @@ public sealed class AccessibilityTests : IDisposable
         }
     }
 
+    /// <summary>A changed file's row in the Commit window says whether it goes into the commit, beside its name, with what its
+    /// tip says as its help and its box named by it: by the state a system's bridge reads of it, or on macOS, whose row
+    /// takes none, in its words. Space, the keys staying on the row, tells a reader the state it turned to, under Held Back
+    /// as under Changes, and Tab goes on to the commit's form.</summary>
+    private void A_changed_files_row_says_whether_it_goes_into_the_commit_telling_a_reader_as_Space_turns_it()
+    {
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "one\n");
+        TestGit.Init(folder);
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "two\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            List<(string Words, AutomationLiveSetting Live)> heard = Listen(window);
+            window.Perform(AppActions.ShowCommit);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 1, "the changed file");
+            TreeList list = commit.GetVisualDescendants().OfType<TreeList>().First(l => ReferenceEquals(l.ItemsSource, commit.Rows));
+            CommitRow notes = commit.Rows.OfType<CommitRow>().Single();
+            Says(ticked: true);
+            AutomationPeer box = Walk(PeerOf(list, notes)).Single(peer => peer.GetAutomationControlType() == AutomationControlType.CheckBox);
+            Assert.True(box.GetName().StartsWith("Notes.txt", StringComparison.Ordinal), $"The row's box is named \"{box.GetName()}\", not by its file");
+            list.SelectedItem = notes;
+            list.ContainerFromItem(notes)!.Focus(NavigationMethod.Tab);
+            TreeList.TreeRowPeer row = PeerOf(list, notes);
+            List<object?> told = [];
+            row.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == TogglePatternIdentifiers.ToggleStateProperty)
+                {
+                    told.Add(e.NewValue);
+                }
+            };
+            heard.Clear();
+            Ui.Press(window, "SPACE");
+            Ui.Settle();
+            Assert.True(notes.CheckState == false, "Space on the row left it in the commit");
+            Assert.True(OperatingSystem.IsMacOS() ? heard.Any(h => h.Words.StartsWith(SharedWords.RowNotTicked(row: Words.Verbatim("Notes.txt")).Shown, StringComparison.Ordinal)) : told.Contains(ToggleState.Off),
+                $"Space on the row told a reader {string.Join(", ", told)} and was heard as {Said(heard)}, not that it is no longer ticked");
+            Says(ticked: false);
+
+            // On from the files to the form under them, where the commit is made.
+            Ui.Press(window, "TAB");
+            Assert.True(window.FocusManager?.GetFocusedElement() is CheckBox next && commit.IsVisualAncestorOf(next) && !list.IsVisualAncestorOf(next),
+                $"Tab from the changed files went to {window.FocusManager?.GetFocusedElement()}, not on to the commit's options under them");
+
+            void Says(bool ticked)
+            {
+                TreeList.TreeRowPeer peer = PeerOf(list, notes);
+                Words named = Words.Verbatim("Notes.txt");
+                bool said = OperatingSystem.IsMacOS()
+                    ? peer.GetName().StartsWith((ticked ? SharedWords.RowTicked(row: named) : SharedWords.RowNotTicked(row: named)).Shown, StringComparison.Ordinal) && peer.GetProvider<IToggleProvider>() is null
+                    : peer.GetProvider<IToggleProvider>()?.ToggleState == (ticked ? ToggleState.On : ToggleState.Off);
+                Assert.True(said, $"The row of a file {(ticked ? "in" : "left out of")} the commit says \"{peer.GetName()}\" and {peer.GetProvider<IToggleProvider>()?.ToggleState}");
+                Assert.Contains("Notes.txt", peer.GetHelpText(), StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private void A_settings_field_is_named_by_its_label_and_the_project_button_by_the_project()
     {
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
@@ -573,11 +746,10 @@ public sealed class AccessibilityTests : IDisposable
             AutomationPeer[] met = [.. Walk(ControlAutomationPeer.CreatePeerForElement(settings))];
             Assert.True(met.Any(peer => peer.GetAutomationControlType() == AutomationControlType.ComboBox && peer.GetName() == "Theme"),
                 $"Settings' Theme box goes unnamed, among: {Heard(met.Where(peer => peer.GetAutomationControlType() == AutomationControlType.ComboBox))}");
-            // On the Layout page, where macOS's menu, the system's, holds no check box to ask of.
-            settings.Page = SettingsDialog.LayoutPage;
+            settings.Page = SettingsDialog.AccessibilityPage;
             Ui.Settle();
             met = [.. Walk(ControlAutomationPeer.CreatePeerForElement(settings))];
-            Assert.True(OperatingSystem.IsMacOS() || met.Any(peer => peer.GetAutomationControlType() == AutomationControlType.CheckBox && peer.GetName() == "Show main menu as a menu bar"),
+            Assert.True(met.Any(peer => peer.GetAutomationControlType() == AutomationControlType.CheckBox && peer.GetName() == Declared.FollowSystemContrast.Row!.Label.Shown),
                 $"Settings' check box goes unnamed, among: {Heard(met.Where(peer => peer.GetAutomationControlType() == AutomationControlType.CheckBox))}");
             settings.Close();
             Ui.Settle();

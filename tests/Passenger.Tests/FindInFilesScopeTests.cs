@@ -322,8 +322,10 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
 
         popup = Find(first);
         Assert.Equal((SearchScopeKind.Directory, Full("Lib"), false, "*.cs, !*.g.cs"), (popup.ScopeKind, popup.Directory, popup.Recursive, popup.FileMask));
+        popup.Words = true;
         Search(popup, "total");
         Assert.Equal(["Money.cs"], Found(popup));
+        Passenger.Text.SearchQuery asked = popup.Query;
         Ui.Press(first, "ESCAPE");
         first.Close();
 
@@ -331,15 +333,16 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
         popup = Find(second);
         Assert.True((popup.ScopeKind, popup.Directory, popup.Recursive, popup.FileMask) == (SearchScopeKind.Directory, Full("Lib"), false, "*.cs, !*.g.cs"),
             $"After a restart Find in Files opened on {popup.ScopeKind} {popup.Directory} (recursive {popup.Recursive}) with the mask {popup.FileMask ?? "off"}");
+        Assert.True(popup.Query == asked && Found(popup).SequenceEqual(["Money.cs"]), $"After a restart Find in Files opened on {popup.Query}, not on the folder's last search, {asked}");
         Ui.Press(second, "ESCAPE");
 
-        // Another folder has its own scope, and the mask is every folder's.
+        // Another folder has its own scope and last search, and the mask is every folder's.
         string other = TestFolders.Create("other-");
         File.WriteAllText(Path.Combine(other, "One.cs"), "class One { }\n");
         second.OpenFolder(other);
         Ui.Settle();
         popup = Find(second);
-        Assert.Equal((SearchScopeKind.Solution, "*.cs, !*.g.cs"), (popup.ScopeKind, popup.FileMask));
+        Assert.Equal((SearchScopeKind.Solution, "*.cs, !*.g.cs", string.Empty), (popup.ScopeKind, popup.FileMask, popup.Text));
         Ui.Press(second, "ESCAPE");
         second.Close();
     }

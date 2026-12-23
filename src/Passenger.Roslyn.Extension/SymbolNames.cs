@@ -28,7 +28,8 @@ public sealed class SymbolAt : IExtensionDocumentMessageHandler<Caret, SymbolsFo
 }
 
 /// <summary>Copy Reference's name of the symbol at a caret, as <see cref="SymbolAt"/> finds it: its namespace, the types it
-/// is in and its own name with its type parameters, no parameters; none for a local, a parameter or a label.</summary>
+/// is in and its own name with its type parameters, no parameters (an extension method called on its receiver in the class
+/// declaring it); none for a local, a parameter or a label.</summary>
 public sealed class SymbolReference : IExtensionDocumentMessageHandler<Caret, SymbolReferenced>
 {
     private static readonly SymbolDisplayFormat Whole = new(
@@ -43,7 +44,7 @@ public sealed class SymbolReference : IExtensionDocumentMessageHandler<Caret, Sy
         ISymbol? symbol = await SymbolNames.AtAsync(context.Document(), message.At, cancellationToken).ConfigureAwait(false);
         return new SymbolReferenced(symbol is null or ILocalSymbol or IParameterSymbol or ILabelSymbol or IRangeVariableSymbol or IDiscardSymbol
             ? null
-            : symbol.OriginalDefinition.ToDisplayString(Whole));
+            : SymbolNames.Unreduced(symbol).OriginalDefinition.ToDisplayString(Whole));
     }
 }
 
@@ -87,6 +88,45 @@ public sealed class ComponentClass : IExtensionWorkspaceMessageHandler<Component
 {
     public Task<ComponentFound> ExecuteAsync(ComponentAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken) =>
         SymbolNames.ComponentAsync(context.Solution, message.Path, cancellationToken);
+}
+
+/// <summary>The C# Razor's generator makes of each Razor component of the projects named, the first build's of a project
+/// of several target frameworks: what a test a component's <c>@code</c> writes is read from, as the server holds it.</summary>
+public sealed class ComponentsCode : IExtensionWorkspaceMessageHandler<ComponentsCodeAsked, ComponentsCodeFound>
+{
+    public async Task<ComponentsCodeFound> ExecuteAsync(ComponentsCodeAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        HashSet<string> asked = new(message.Projects, PathNames.Comparer);
+        HashSet<string> loaded = new(PathNames.Comparer);
+        List<ComponentCode> code = [];
+        foreach (Project project in context.Solution.Projects.Where(p => p.FilePath is { } path && asked.Contains(path)))
+        {
+            if (!loaded.Add(project.FilePath!))
+            {
+                continue;
+            }
+            Dictionary<string, string> made = new(StringComparer.OrdinalIgnoreCase);
+            foreach (AdditionalDocument razor in project.AdditionalDocuments.Where(d => d.FilePath is { } file && file.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)))
+            {
+                foreach (string hint in SymbolNames.HintsOf(project, razor.FilePath!))
+                {
+                    made[hint] = razor.FilePath!;
+                }
+            }
+            if (made.Count == 0)
+            {
+                continue;
+            }
+            foreach (SourceGeneratedDocument generated in await project.GetSourceGeneratedDocumentsAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (made.TryGetValue(Path.GetFileName(generated.HintName), out string? file))
+                {
+                    code.Add(new ComponentCode(project.FilePath!, file, (await generated.GetTextAsync(cancellationToken).ConfigureAwait(false)).ToString()));
+                }
+            }
+        }
+        return new ComponentsCodeFound([.. loaded], code);
+    }
 }
 
 internal static class SymbolNames
@@ -192,8 +232,10 @@ internal static class SymbolNames
         return new SymbolsFound([.. named.Take(limit)], Math.Max(0, named.Count - limit));
     }
 
-    public static NamedSymbol Named(Solution solution, ISymbol symbol)
+    /// <summary>A symbol named as it is declared, an extension method called on its receiver as its class declares it.</summary>
+    public static NamedSymbol Named(Solution solution, ISymbol found)
     {
+        ISymbol symbol = Unreduced(found);
         (string? path, Place? at) = Declared(solution, symbol);
         NamedSymbol named = new(symbol.Name, symbol.ToDisplayString(Short), SymbolKinds.Of(symbol), symbol.OriginalDefinition.GetDocumentationCommentId(), ContainerOf(symbol), path, at);
         if (path is not null || GeneratedPlace(solution, symbol) is not { } made)
@@ -202,6 +244,12 @@ internal static class SymbolNames
         }
         return named with { Generated = made.Uri, At = made.At, MadeOf = ToolkitRenames.MakerOf(symbol, solution) is { } maker ? Named(solution, maker) : null };
     }
+
+    /// <summary>A symbol as its declaration has it: an extension method called on its receiver (reduced, its containing type
+    /// shown as the receiver's and its first parameter gone) as the static method its class declares, with the call's type
+    /// arguments; any other symbol as it is.</summary>
+    public static ISymbol Unreduced(ISymbol symbol) =>
+        symbol is IMethodSymbol { ReducedFrom: { } declared } reduced ? reduced.GetConstructedReducedFrom() ?? declared : symbol;
 
     /// <summary>The symbol a name at an offset refers to, else the one it ends just before, as a caret at a name's end
     /// stands after it.</summary>

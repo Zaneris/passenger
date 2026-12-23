@@ -1,5 +1,7 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -19,13 +21,15 @@ public static class NumberBoxes
     {
         box.FormatString = format;
         box.NumberFormat = UiLanguage.InForce.Formats.NumberFormat;
-        void Follow(object? sender, EventArgs e) => box.NumberFormat = UiLanguage.InForce.Formats.NumberFormat;
-        box.AttachedToVisualTree += (_, _) =>
+        ShownWords.Follow(box, () => box.NumberFormat = UiLanguage.InForce.Formats.NumberFormat);
+        // The keys are in the field its template holds, which a screen reader hears by the box's name.
+        box.TemplateApplied += (_, e) =>
         {
-            Follow(null, EventArgs.Empty);
-            UiLanguage.Changed += Follow;
+            if (e.NameScope.Find<TextBox>("PART_TextBox") is { } typed)
+            {
+                AutomationProperties.SetLabeledBy(typed, box);
+            }
         };
-        box.DetachedFromVisualTree += (_, _) => UiLanguage.Changed -= Follow;
         return box;
     }
 }

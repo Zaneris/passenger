@@ -8,6 +8,7 @@ using Passenger.App;
 using Passenger.App.Packages;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Packages;
 
 namespace Passenger.Tests;
@@ -99,25 +100,26 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Ui.Click(tab, settle: false);
         Ui.Landed(() => nuget.ShowsSources && nuget.Sources.Files.Count > 0, "the Sources tab");
 
-        ConfirmDialog confirm = AskToDelete();
-        // Each a row, its label before its patterns: past three, the first two and how many more.
-        string[] said = [.. Descendants<TextBlock>(confirm).Select(text => text.Text ?? string.Empty)];
-        (string Label, string Patterns)[] rows =
+        ConfirmDialog confirm = DialogButtonsTests.Check(AskToDelete());
+        // Each a row, its label's words before its patterns': past three, the first two and how many more.
+        Words?[] said = [.. Descendants<TextBlock>(confirm).Select(text => ShownWords.Of(text, TextBlock.TextProperty))];
+        (Words Label, Words Patterns)[] rows =
         [
-            (ToolWindowWords.PackagesWithNoFeed.Shown, WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2).Shown),
-            (ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(["private"]))).Shown, Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"])).Shown),
+            (ToolWindowWords.PackagesWithNoFeed, WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2)),
+            (ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(["private"]))), Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"]))),
         ];
-        Assert.True(rows.All(row => Array.IndexOf(said, row.Label) is >= 0 and var at && at + 1 < said.Length && said[at + 1] == row.Patterns),
-            $"Deleting the feed did not say first which patterns lose it and which the inherited feed takes ({string.Join("; ", rows.Select(row => $"{row.Label}: {row.Patterns}"))}):\n"
-            + string.Join("\n", said));
+        Assert.True(said.Any(words => words == ToolWindowWords.DeleteFeedQuestion("local"))
+            && rows.All(row => Array.IndexOf(said, row.Label) is >= 0 and var at && at + 1 < said.Length && said[at + 1] == row.Patterns),
+            $"Deleting the feed did not say first which patterns lose it and which the inherited feed takes ({string.Join("; ", rows.Select(row => $"{row.Label.English}: {row.Patterns.English}"))}):\n"
+            + string.Join("\n", said.Select(words => words?.English)));
         Assert.Equal(original, File.ReadAllText(childConfig));
-        Ui.ClickButton(confirm, "Cancel");
+        Ui.ClickButton(confirm, SharedWords.Cancel.Shown);
         Assert.Equal(original, File.ReadAllText(childConfig));
         Assert.Null(window.EditorArea.Commands.ToUndo(null));
 
         confirm = AskToDelete();
-        Ui.ClickButton(confirm, "Delete Feed");
-        Ui.Landed(() => window.EditorArea.Commands.ToUndo(null)?.Name.English == ToolWindowWords.DeleteFeed.English, "the config change in Undo");
+        Ui.ClickButton(confirm, ToolWindowWords.DeleteFeed.Shown);
+        Ui.Landed(() => window.EditorArea.Commands.ToUndo(null)?.Name == ToolWindowWords.DeleteFeed, "the config change in Undo");
         Assert.DoesNotContain("packageSourceMapping", File.ReadAllText(childConfig), StringComparison.Ordinal);
         Assert.Equal(inherited, File.ReadAllText(config));
 
@@ -155,6 +157,8 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Assert.True(FeedRows(nuget).SequenceEqual(["local", "private"]), $"The folder's file shows the feeds [{string.Join(", ", FeedRows(nuget))}]");
         Assert.True(Toggle(nuget, "local").IsChecked == true && Toggle(nuget, "private").IsChecked == true, "A feed the file enables is shown disabled");
         Assert.True(Locks(nuget, "private") == 1 && Locks(nuget, "local") == 0, "Only the private feed holds credentials in the file, but its row does not say so");
+        Assert.True(FeedRow(nuget, "local").GetVisualAncestors().OfType<FeedsTable>().Any(), "The file's feeds stand in no table under their columns' titles");
+        Assert.Equal(2, nuget.Sources.GetVisualDescendants().OfType<ColumnTitles>().Count());
         Assert.True(Math.Abs(FeedRow(nuget, "local").Bounds.Height - ListRow.Height) < 0.5,
             $"A feed's row is {FeedRow(nuget, "local").Bounds.Height:0.#} px tall, where every row a person checks is {ListRow.Height}");
 
@@ -334,7 +338,7 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
 /// <summary>A credential provider gives the NuGet window and restore what the folder's nuget.config does not. Alone: NuGet
 /// and the IDE find a credential provider on this process's own PATH, which its test changes while it runs, so nothing may
 /// run beside it and inherit that PATH.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class CredentialProviderTests : NuGetFeedsFolder
 {
     /// <summary>A feed without credentials in its nuget.config gets them from a credential provider, and a provider

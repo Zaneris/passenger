@@ -47,6 +47,8 @@ public sealed partial class Vim
             op = "c";
         }
         bool lines = mode == VimMode.VisualLine || op is "S" or "R" || (op is "X" or "Y" or "D" or "C" && !block);
+        // The column each cursor aims at, which a delete over lines, a shift or = keeps: the caret's own where . takes lines again.
+        int[] aimed = [.. taken.Select((r, i) => lines && i < againAims.Length ? againAims[i] : i < visualAims.Length && visualAims[i] >= 0 ? visualAims[i] : AimFrom(text, r.Cursor, tab))];
         if (block && op is "D" or "C")
         {
             // A block's D and C take each line from the block's left to its end.
@@ -138,6 +140,10 @@ public sealed partial class Vim
             (List<Stretch> stretches, SelectionSet carets) = block && !lines
                 ? BlockStretches(text, top, bottom, left, right, tab, perLine: basic == "c", lineEnds: basic == "c" || op is ">" or "p" or "P", emptyToo: op != ">")
                 : RegionStretches(text, taken, lines);
+            for (int i = 0; !block && basic is "d" or ">" or "<" or "=" && i < stretches.Count && i < aimed.Length; i++)
+            {
+                stretches[i] = stretches[i] with { Aim = aimed[i] };
+            }
             if (lines && !block && basic is "y" or "g~" or "gu" or "gU")
             {
                 // Over lines whose cursor stands above where the stretch began, a yank or a change of case leaves the caret there.
@@ -148,6 +154,11 @@ public sealed partial class Vim
                         stretches[i] = stretches[i] with { Landing = taken[i].Cursor };
                     }
                 }
+            }
+            if (op is VimKeys.CtrlA or VimKeys.CtrlX or "g" + VimKeys.CtrlA or "g" + VimKeys.CtrlX)
+            {
+                Remember(acting);
+                return VisualAdded(op, text, stretches, carets, Math.Max(1, command.Count));
             }
             blockChange = block && !lines && basic == "c" && stretches.Count > 0;
             if (stretches.Count == 0)
@@ -373,6 +384,44 @@ public sealed partial class Vim
         }
         // Past the last line's end, the stretch takes its line break.
         return new Region(caret, extent.ToEnd || TextNavigation.VisualColumn(text, end.End, tab) <= extent.Columns ? end.End : VimMotions.OffsetAtColumn(text, line, extent.Columns, tab));
+    }
+
+    /// <summary>Visual CTRL-A and CTRL-X: on each line of the stretches the first number within its part, a minus sign
+    /// before it only where taken in too, added to by the count, g's adding one more count on each line it changes; the
+    /// caret where the stretch began, [ where the first number began, ] on the last one's last character, . at the first
+    /// one's line's start.</summary>
+    private VimResult VisualAdded(string op, TextSnapshot text, List<Stretch> stretches, SelectionSet carets, int count)
+    {
+        long step = op.EndsWith(VimKeys.CtrlA, StringComparison.Ordinal) ? count : -count;
+        bool rising = op.StartsWith('g');
+        List<TextEdit> edits = [];
+        foreach (Stretch stretch in stretches.OrderBy(s => s.Start))
+        {
+            for (int line = stretch.First; line <= stretch.Last; line++)
+            {
+                LineSpan span = text.GetLine(line);
+                int from = stretch.Lines ? 0 : Math.Max(stretch.Start, span.Start) - span.Start;
+                int to = stretch.Lines ? span.Length : Math.Min(stretch.End, span.End) - span.Start;
+                string written = text.GetText(span.Start, span.Length);
+                if (from < to && VimNumbers.FirstIn(written, from, to) is { } number && (edits.Count == 0 || edits[^1].End <= span.Start + number.Start))
+                {
+                    edits.Add(new TextEdit(span.Start + number.Start, number.End - number.Start,
+                        VimNumbers.Added(written, number, rising ? step * (edits.Count + 1) : step, ref hexUpper)));
+                }
+            }
+        }
+        if (edits.Count == 0)
+        {
+            return new VimResult(true, carets);
+        }
+        stepTaken = true;
+        TextSnapshot after = text.Apply(edits);
+        TextEdit lastEdit = edits[^1];
+        int moved = edits.Sum(e => e.Text.Length - e.Length) - (lastEdit.Text.Length - lastEdit.Length);
+        LandAt('[', after, edits[0].Start);
+        LandAt(']', after, lastEdit.Start + moved + lastEdit.Text.Length - 1);
+        LandAt('.', after, after.GetLineStart(after.GetLineFromOffset(edits[0].Start)));
+        return new VimResult(true, Edits: [new EditPlan(edits, TextEditing.MapThrough(carets, edits), EditKind.Other)]);
     }
 
     /// <summary>The stretches of character or line regions, and a caret at each one's start (a line region's first line's).
@@ -722,7 +771,8 @@ public sealed partial class Vim
         if ((command.Register == '_' ? new VimRegister([string.Empty], false) : Registers.Get(command.Register)) is not { } value)
         {
             char? into = keep ? '_' : null;
-            return Act(command with { Keys = into is { } none ? ["\"", none.ToString(), "d"] : ["d"], Register = into }, "d", stretches, text, carets, view, block, over);
+            // Over lines it leaves the caret at the line's start, as Vim's, whatever column j and k aim at.
+            return Act(command with { Keys = into is { } none ? ["\"", none.ToString(), "d"] : ["d"], Register = into }, "d", [.. stretches.Select(s => s with { Aim = 0 })], text, carets, view, block, over);
         }
         Remember(command with { Keys = keep ? ["\"", "_", "d"] : ["d"], Count = 0 });
         stretches.Sort((a, b) => a.Start.CompareTo(b.Start));

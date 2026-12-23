@@ -107,15 +107,30 @@
         <target state="translated" state-qualifier="leveraged-mt">最低为 {least}：低于此值，在系统未缩放的屏幕上，最小的文字笔画会糊成一团</target>
         <note>A clause said of the display scale, in its Settings note (after “It”) and in an agent's refusal of a smaller one (after the setting's name, the scale refused and the place of its row); {least} is the least scale, as 75%; a screen the system does not scale is one at the system's own 100%.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarLabel">
-        <source>Show main menu as a menu bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">将主菜单显示为菜单栏</target>
-        <note>Settings row label: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookLabel">
+        <source>Main menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">主菜单</target>
+        <note>Settings row label: MainMenuLook.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarNote">
-        <source>File, Edit, View and the rest side by side on the toolbar rather than behind its button. Those the toolbar has no room for go behind the button after them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“文件”“编辑”“视图”等菜单在工具栏上并排显示，而不是收在工具栏的按钮后面。工具栏放不下的菜单收进其后的按钮中。</target>
-        <note>Settings row note: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookNote">
+        <source>File, Edit, View and the rest behind one button on the toolbar, or side by side as a menu bar. Those the bar has no room for go behind the button after them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“文件”“编辑”“视图”等菜单收在工具栏的一个按钮后面，或作为菜单栏并排显示。菜单栏放不下的菜单收进其后的按钮中。</target>
+        <note>Settings row note: MainMenuLook.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarLabel">
+        <source>Toolbar</source>
+        <target state="translated" state-qualifier="leveraged-mt">工具栏</target>
+        <note>Settings row label: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNote">
+        <source>At the title bar's two ends, or in a row of its own under it that starts at the left: New Item, Open, Save, Undo, Redo, the run buttons and the branch.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在标题栏的两端，或在其下方从左侧开始的单独一行中：新建项、打开、保存、撤消、重做、运行按钮和分支。</target>
+        <note>Settings row note on Windows and Linux: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNoteInTitleBar">
+        <source>At the title bar's two ends, or in a row that starts at its left: New Item, Open, Save, Undo, Redo, the run buttons and the branch, the search at its right.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在标题栏的两端，或在从其左侧开始的一行中：新建项、打开、保存、撤消、重做、运行按钮和分支，搜索在右侧。</target>
+        <note>Settings row note on macOS, whose title bar holds the row: Toolbar.</note>
       </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
@@ -312,6 +327,16 @@
         <target state="translated" state-qualifier="leveraged-mt">代码的字号（磅）。在你设置之前使用主题的字号，否则为 13；“{place}”会恢复为该字号。</target>
         <note>Settings row note: EditorFontSize; {place} is where Reset Font Size is in the menus (View | Active Editor | Reset Font Size).</note>
       </trans-unit>
+      <trans-unit id="MarkdownFontSizeLabel">
+        <source>Markdown font size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Markdown 字号</target>
+        <note>Settings row label: MarkdownFontSize.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownFontSizeNote">
+        <source>The size in points of the words in a Markdown file's preview and in {notes}, their headings and code keeping their proportions. Where {keys} changes the font size, it changes this over them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Markdown 文件预览和“{notes}”中文本的字号（磅），标题和代码保持各自的比例。在 {keys} 会更改字号时，在它们上方使用它会更改此字号。</target>
+        <note>Settings row note: MarkdownFontSize; {notes} is What's New's title (Help | What's New), the release notes Passenger shows; {keys} is the modifier held with the mouse wheel (Ctrl+Mouse Wheel), as in the row above it, “Change font size with {keys}”.</note>
+      </trans-unit>
       <trans-unit id="EditorLineSpacingLabel">
         <source>Line spacing</source>
         <target state="translated" state-qualifier="leveraged-mt">行距</target>
@@ -332,10 +357,30 @@
         <target state="translated" state-qualifier="leveraged-mt">启用连字</target>
         <note>Settings row label: Ligatures.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersLabel">
-        <source>Show line numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">显示行号</target>
-        <note>Settings row label: ShowLineNumbers.</note>
+      <trans-unit id="LineNumbersLabel">
+        <source>Line numbers</source>
+        <target state="translated" state-qualifier="leveraged-mt">行号</target>
+        <note>Settings row label: how the gutter beside the code numbers its lines (Off, On, Relative).</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOff">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">关闭</target>
+        <note>Settings | Editor | Line numbers: the choice that shows no line numbers, and no gutter beside the code.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOn">
+        <source>On</source>
+        <target state="translated" state-qualifier="leveraged-mt">开启</target>
+        <note>Settings | Editor | Line numbers: the choice that shows each line's own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersRelative">
+        <source>Relative</source>
+        <target state="translated" state-qualifier="leveraged-mt">相对</target>
+        <note>Settings | Editor | Line numbers: the choice that numbers each line by how many lines it is from the caret's line, which shows its own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersNote">
+        <source>Relative shows how many lines each line is from the caret's, a closed fold counting as one, and the caret's line its own number. In Vim mode, {number} and {relativenumber} change it too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">相对：每行显示与光标所在行相隔的行数，折叠区域计为一行，光标所在行显示其自身的行号。在 Vim 模式下，{number} 和 {relativenumber} 也会更改此项。</target>
+        <note>Settings row note: Line numbers. {number} and {relativenumber} are Vim's commands, kept as written: “:set number” and “:set relativenumber”.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarLabel">
         <source>Show navigation bar</source>
@@ -366,6 +411,26 @@
         <source>Each key does what Vim mode does with it, or what the keymap does.</source>
         <target state="translated" state-qualifier="leveraged-mt">每个键执行 Vim 模式赋予它的功能，或执行键盘映射赋予它的功能。</target>
         <note>Settings row note: VimKeysToKeymap.</note>
+      </trans-unit>
+      <trans-unit id="VimrcLabel">
+        <source>Vim mode's mappings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 模式的映射</target>
+        <note>Settings row label: Vim mode's mappings file (vimrc), which maps keys as Vim's own vimrc does.</note>
+      </trans-unit>
+      <trans-unit id="VimrcOpen">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开</target>
+        <note>Settings | Typing | Vim mode's mappings: the button that opens the mappings file in an editor tab.</note>
+      </trans-unit>
+      <trans-unit id="VimrcNote">
+        <source>Vim mode reads its key mappings from {file}, again each time it is saved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 模式从 {file} 读取按键映射，每次保存后重新读取。</target>
+        <note>Settings row note: Vim mode's mappings; {file} the mappings file's path (the vimrc beside settings.json).</note>
+      </trans-unit>
+      <trans-unit id="VimrcWords">
+        <source>vim vimrc mappings map keys file leader nnoremap</source>
+        <target state="translated" state-qualifier="leveraged-mt">vim vimrc 映射 按键 文件 leader nnoremap</target>
+        <note>Settings' search: the words that find the row “Vim mode's mappings”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CloseTagsLabel">
         <source>Close tags on '&gt;' and '&lt;/'</source>
@@ -1108,8 +1173,8 @@
         <note>Settings row label: McpServer.</note>
       </trans-unit>
       <trans-unit id="McpServerNote">
-        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for the agent's session.</source>
-        <target state="translated" state-qualifier="leveraged-mt">使用 passenger --mcp-attach 启动的 AI 智能体无需请求即可使用此窗口：读取和更改文件，生成、运行和调试，使用 Git、NuGet 和终端。关闭后，窗口会在允许每个智能体接入之前询问。无论哪种情况，在调用会更改保存、停止和单步执行之外任何内容的工具之前，窗口都会询问，除非你已在该智能体的会话中允许该工具，或应智能体的请求允许了所有工具。</target>
+        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for longer than one call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">使用 passenger --mcp-attach 启动的 AI 智能体无需请求即可使用此窗口：读取和更改文件，生成、运行和调试，使用 Git、NuGet 和终端。关闭后，窗口会在允许每个智能体接入之前询问。无论哪种情况，在调用会更改保存、停止和单步执行之外任何内容的工具之前，窗口都会询问，除非你已允许该工具，或应智能体的请求允许了所有工具，且允许不限于一次调用。</target>
         <note>Settings row note: McpServer.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsLabel">
@@ -1302,6 +1367,21 @@
         <target state="translated" state-qualifier="leveraged-mt">在 C# 中，结束语句的 ';' 会排版该语句，闭合代码块的 '''}''' 会排版该代码块，在 '''{''' 与其 '''}''' 之间按 {enter} 会把 '''{''' 放到代码块布局所要求的位置，与“重新格式化代码”相同；一次撤消会同时撤回按键及其排版。for 循环头、字符串或注释中的 ';' 保持键入时的样子。</target>
         <note>Settings row note: FormatOnType; {enter} is the key; a brace is quoted as '''{''' to stand for itself between quotes.</note>
       </trans-unit>
+      <trans-unit id="WheelLinesLabel">
+        <source>Lines a wheel notch scrolls</source>
+        <target state="translated" state-qualifier="leveraged-mt">滚轮每格滚动的行数</target>
+        <note>Settings row label: WheelLines, how many lines one notch of the mouse wheel scrolls.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesNote">
+        <source>How far a notch scrolls the editor, the Terminal, consoles, tables, completion's list and the tabs: as the system's mouse settings say (3 lines where they say nothing), or the lines set here.</source>
+        <target state="translated" state-qualifier="leveraged-mt">鼠标滚轮每格在编辑器、终端、控制台、表格、补全列表和标签页中滚动的距离：按系统的鼠标设置（未设置时为 3 行），或按此处设置的行数。</target>
+        <note>Settings row note: WheelLines.</note>
+      </trans-unit>
+      <trans-unit id="FromTheSystem">
+        <source>From the system</source>
+        <target state="translated" state-qualifier="leveraged-mt">跟随系统</target>
+        <note>Settings: the choice of a value that follows the system's own setting (the lines a mouse wheel notch scrolls).</note>
+      </trans-unit>
       <trans-unit id="WheelZoomLabel">
         <source>Change font size with {keys}</source>
         <target state="translated" state-qualifier="leveraged-mt">使用 {keys} 更改字号</target>
@@ -1487,10 +1567,15 @@
         <target state="translated" state-qualifier="leveraged-mt">显示缩放 缩放 字号 放大 缩小 更大 更小 界面 辅助功能 无障碍 高分屏 显示器 百分比</target>
         <note>Settings' search: the words that find the row “Display scale”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarWords">
-        <source>main menu bar hamburger file edit view toolbar ribbon menus</source>
-        <target state="translated" state-qualifier="leveraged-mt">主菜单 菜单栏 汉堡菜单 文件 编辑 视图 工具栏 功能区 菜单</target>
-        <note>Settings' search: the words that find the row “Show main menu as a menu bar”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="MainMenuLookWords">
+        <source>show main menu as a menu bar hamburger button file edit view toolbar ribbon menus layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">主菜单 菜单栏 汉堡菜单 按钮 文件 编辑 视图 工具栏 功能区 菜单 布局 排列</target>
+        <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarWords">
+        <source>toolbar row title bar buttons new open save undo redo run debug search standard layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">工具栏 行 标题栏 按钮 新建 打开 保存 撤消 重做 运行 调试 搜索 标准 布局 排列</target>
+        <note>Settings' search: the words that find the row “Toolbar”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
@@ -1647,6 +1732,11 @@
         <target state="translated" state-qualifier="leveraged-mt">字号 字体大小 字体 文本</target>
         <note>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="MarkdownFontSizeWords">
+        <source>markdown preview what's new release notes font size text zoom larger smaller reading</source>
+        <target state="translated" state-qualifier="leveraged-mt">markdown 预览 新增功能 发行说明 字号 文本 缩放 更大 更小 阅读</target>
+        <note>Settings' search: the words that find the row “Markdown font size”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="EditorLineSpacingWords">
         <source>font line height</source>
         <target state="translated" state-qualifier="leveraged-mt">字体 行高 行距 间距</target>
@@ -1662,10 +1752,10 @@
         <target state="translated" state-qualifier="leveraged-mt">字体 连字 箭头</target>
         <note>Settings' search: the words that find the row “Enable ligatures”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersWords">
-        <source>gutter appearance</source>
-        <target state="translated" state-qualifier="leveraged-mt">行号 装订线 外观</target>
-        <note>Settings' search: the words that find the row “Show line numbers”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="LineNumbersWords">
+        <source>gutter appearance show relative relativenumber hybrid</source>
+        <target state="translated" state-qualifier="leveraged-mt">行号 装订线 外观 显示 相对 relativenumber 混合</target>
+        <note>Settings' search: the words that find the row “Line numbers”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarWords">
         <source>breadcrumbs path namespace type member outline structure jump appearance</source>
@@ -1791,6 +1881,11 @@
         <source>whitespace spaces tabs dots arrows invisible characters appearance</source>
         <target state="translated" state-qualifier="leveraged-mt">空白 空格 制表符 点 箭头 不可见字符 外观</target>
         <note>Settings' search: the words that find the row “Show whitespaces”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesWords">
+        <source>mouse wheel scroll lines notch speed system</source>
+        <target state="translated" state-qualifier="leveraged-mt">鼠标 滚轮 滚动 行数 每格 速度 系统</target>
+        <note>Settings' search: the words that find the row “Lines a wheel notch scrolls”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WheelZoomWords">
         <source>zoom font size mouse wheel scroll ctrl control command cmd</source>
@@ -2232,6 +2327,26 @@
         <target state="translated" state-qualifier="leveraged-mt">浅色</target>
         <note>Settings | Dark or light: the name of the choice Light.</note>
       </trans-unit>
+      <trans-unit id="MainMenuLookButtonChoice">
+        <source>Behind a button</source>
+        <target state="translated" state-qualifier="leveraged-mt">收在按钮后面</target>
+        <note>Settings | Main menu: the name of the choice Button.</note>
+      </trans-unit>
+      <trans-unit id="MainMenuLookMenuBarChoice">
+        <source>Menu bar</source>
+        <target state="translated" state-qualifier="leveraged-mt">菜单栏</target>
+        <note>Settings | Main menu: the name of the choice MenuBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarTitleBarChoice">
+        <source>At the title bar's ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">在标题栏两端</target>
+        <note>Settings | Toolbar: the name of the choice TitleBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarRowChoice">
+        <source>In a row</source>
+        <target state="translated" state-qualifier="leveraged-mt">在一行中</target>
+        <note>Settings | Toolbar: the name of the choice Row.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>
         <target state="translated" state-qualifier="leveraged-mt">顶部</target>
@@ -2657,6 +2772,11 @@
         <target state="translated" state-qualifier="leveraged-mt">搜索设置</target>
         <note>Settings: the search field over the pages, its accessible name and placeholder.</note>
       </trans-unit>
+      <trans-unit id="SearchKeymap">
+        <source>Action name or shortcut</source>
+        <target state="translated" state-qualifier="leveraged-mt">操作名称或快捷键</target>
+        <note>Settings: the search field over the pages while the Keymap page shows, its accessible name and placeholder, saying it finds an action by its name or by a shortcut's keys. Short: the field is about 25 letters wide.</note>
+      </trans-unit>
       <trans-unit id="ClearSearch">
         <source>Clear Search</source>
         <target state="translated" state-qualifier="leveraged-mt">清除搜索</target>
@@ -2957,55 +3077,110 @@
         <target state="translated" state-qualifier="leveraged-mt">外观</target>
         <note>Settings: the name of the page Appearance in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="AppearancePageAbout">
+        <source>The theme, its colors and fonts, and how large the window draws</source>
+        <target state="translated" state-qualifier="leveraged-mt">主题、其颜色和字体，以及窗口绘制的大小</target>
+        <note>Settings: what the page Appearance is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="LayoutPage">
         <source>Layout</source>
         <target state="translated" state-qualifier="leveraged-mt">布局</target>
         <note>Settings: the name of the page Appearance | Layout in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="LayoutPageAbout">
+        <source>Where the main menu, editor tabs and tool windows stand, and how a wide window lays them out</source>
+        <target state="translated" state-qualifier="leveraged-mt">主菜单、编辑器选项卡和工具窗口的位置，以及宽窗口如何排列它们</target>
+        <note>Settings: what the page Appearance | Layout is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="AccessibilityPage">
         <source>Accessibility</source>
         <target state="translated" state-qualifier="leveraged-mt">辅助功能</target>
         <note>Settings: the name of the page Accessibility in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="AccessibilityPageAbout">
+        <source>High Contrast, colors that tell states apart, and sounds that mark what happens</source>
+        <target state="translated" state-qualifier="leveraged-mt">高对比度、区分状态的颜色，以及提示所发生事情的声音</target>
+        <note>Settings: what the page Accessibility is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="GeneralPage">
         <source>General</source>
         <target state="translated" state-qualifier="leveraged-mt">常规</target>
         <note>Settings: the name of the page General in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="GeneralPageAbout">
+        <source>Passenger's language, what it does as it starts and closes, and its updates</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的语言、启动和关闭时的行为，以及更新</target>
+        <note>Settings: what the page General is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="TrustPage">
         <source>Trusted Folders</source>
         <target state="translated" state-qualifier="leveraged-mt">受信任的文件夹</target>
         <note>Settings: the name of the page General | Trusted Folders in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="TrustPageAbout">
+        <source>The folders you said to trust or not: a folder's code runs only once you trust it</source>
+        <target state="translated" state-qualifier="leveraged-mt">你已答复是否信任的文件夹：文件夹的代码仅在你信任它之后才会运行</target>
+        <note>Settings: what the page General | Trusted Folders is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="DiscordPage">
         <source>Discord</source>
         <target state="translated" state-qualifier="leveraged-mt">Discord</target>
         <note>Settings: the name of the page General | Discord in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="DiscordPageAbout">
+        <source>What Discord shows your friends of what you work on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Discord 向你的好友显示你正在处理的内容</target>
+        <note>Settings: what the page General | Discord is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="DiagnosticsPage">
         <source>Diagnostics</source>
         <target state="translated" state-qualifier="leveraged-mt">诊断</target>
         <note>Settings: the name of the page General | Diagnostics in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="DiagnosticsPageAbout">
+        <source>What Passenger's logs keep, for finding out what went wrong</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的日志记录的内容，用于查明出了什么问题</target>
+        <note>Settings: what the page General | Diagnostics is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="KeymapPage">
         <source>Keymap</source>
         <target state="translated" state-qualifier="leveraged-mt">键盘映射</target>
         <note>Settings: the name of the page Keymap in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="KeymapPageAbout">
+        <source>The keys and mouse shortcuts that run each action, from the keymap you choose</source>
+        <target state="translated" state-qualifier="leveraged-mt">所选键盘映射中运行每个操作的按键和鼠标快捷键</target>
+        <note>Settings: what the page Keymap is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="EditorPage">
         <source>Editor</source>
         <target state="translated" state-qualifier="leveraged-mt">编辑器</target>
         <note>Settings: the name of the page Editor in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="EditorPageAbout">
+        <source>How code looks in the editor: its font, line numbers, whitespace and braces, and what the mouse does</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码在编辑器中的外观：字体、行号、空白和大括号，以及鼠标的作用</target>
+        <note>Settings: what the page Editor is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="TypingPage">
         <source>Typing</source>
         <target state="translated" state-qualifier="leveraged-mt">键入</target>
         <note>Settings: the name of the page Editor | Typing in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="TypingPageAbout">
+        <source>What the editor does as you type: Vim mode, closing tags and brackets, a method's parentheses</source>
+        <target state="translated" state-qualifier="leveraged-mt">编辑器在你键入时所做的事：Vim 模式、闭合标记和括号、方法的圆括号</target>
+        <note>Settings: what the page Editor | Typing is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="AnalysisPage">
         <source>Analysis and Hints</source>
         <target state="translated" state-qualifier="leveraged-mt">分析和提示</target>
         <note>Settings: the name of the page Editor | Analysis and Hints in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="AnalysisPageAbout">
+        <source>Checking the code as you work, and the hints, signposts and documentation shown beside it</source>
+        <target state="translated" state-qualifier="leveraged-mt">在你工作时检查代码，以及显示在旁边的提示、路标和文档</target>
+        <note>Settings: what the page Editor | Analysis is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="CodeFoldingPage">
         <source>Code Folding</source>
@@ -3016,6 +3191,11 @@
         <source>Saving</source>
         <target state="translated" state-qualifier="leveraged-mt">保存</target>
         <note>Settings: the name of the page Editor | Saving in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="SavingPageAbout">
+        <source>When files are saved, and what is tidied as they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件何时保存，以及保存时整理哪些内容</target>
+        <note>Settings: what the page Editor | Saving is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="CodeStylePage">
         <source>Code Style</source>
@@ -3067,25 +3247,50 @@
         <target state="translated" state-qualifier="leveraged-mt">实时模板</target>
         <note>Settings: the name of the page Editor | Live Templates in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="LiveTemplatesPageAbout">
+        <source>Snippets a short name expands into as you type, and where each is offered</source>
+        <target state="translated" state-qualifier="leveraged-mt">键入时由短名称展开成的代码片段，以及每个片段在何处提供</target>
+        <note>Settings: what the page Editor | Live Templates is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="PostfixPage">
         <source>Postfix Completion</source>
         <target state="translated" state-qualifier="leveraged-mt">后缀补全</target>
         <note>Settings: the name of the page Editor | Postfix Completion in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="PostfixPageAbout">
+        <source>Templates that wrap the expression before a dot as you type the template's name after it</source>
+        <target state="translated" state-qualifier="leveraged-mt">在点之后键入模板名称时，包裹点之前表达式的模板</target>
+        <note>Settings: what the page Editor | Postfix Completion is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="ExplorerPage">
         <source>Explorer</source>
         <target state="translated" state-qualifier="leveraged-mt">资源管理器</target>
         <note>Settings: the name of the page Explorer in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="ExplorerPageAbout">
+        <source>How the Explorer opens files, follows the editor, and shows files and folders</source>
+        <target state="translated" state-qualifier="leveraged-mt">资源管理器如何打开文件、跟随编辑器以及显示文件和文件夹</target>
+        <note>Settings: what the page Explorer is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="TerminalPage">
         <source>Terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">终端</target>
         <note>Settings: the name of the page Terminal in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="TerminalPageAbout">
+        <source>The shell the Terminal starts, its font and cursor, and copying from it</source>
+        <target state="translated" state-qualifier="leveraged-mt">终端启动的 shell、其字体和光标，以及从中复制</target>
+        <note>Settings: what the page Terminal is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="VersionControlPage">
         <source>Version Control</source>
         <target state="translated" state-qualifier="leveraged-mt">版本控制</target>
         <note>Settings: the name of the page Version Control in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="VersionControlPageAbout">
+        <source>Where diffs open and how they show differences, and what a checkout does with your changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">差异在何处打开以及如何显示不同之处，以及签出如何处理你的更改</target>
+        <note>Settings: what the page Version Control is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="BuildRunDebugPage">
         <source>Build, Run and Debug</source>
@@ -3182,15 +3387,30 @@
         <target state="translated" state-qualifier="leveraged-mt">ESLint</target>
         <note>Settings: the name of the page Languages and Frameworks | Web | ESLint in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="EslintPageAbout">
+        <source>The ESLint package a project's files are checked with, and fixing them as you save</source>
+        <target state="translated" state-qualifier="leveraged-mt">检查项目文件所用的 ESLint 包，以及保存时修复文件</target>
+        <note>Settings: what the page Languages and Frameworks | Web | ESLint is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="PrettierPage">
         <source>Prettier</source>
         <target state="translated" state-qualifier="leveraged-mt">Prettier</target>
         <note>Settings: the name of the page Languages and Frameworks | Web | Prettier in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
+      <trans-unit id="PrettierPageAbout">
+        <source>The Prettier package a project's files are laid out with, and when it runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">格式化项目文件所用的 Prettier 包，以及其运行时机</target>
+        <note>Settings: what the page Languages and Frameworks | Web | Prettier is for, under its heading.</note>
+      </trans-unit>
       <trans-unit id="AgentsPage">
         <source>Agents</source>
         <target state="translated" state-qualifier="leveraged-mt">AI 智能体</target>
         <note>Settings: the name of the page Agents in its tree, its heading and wherever a message names it.</note>
+      </trans-unit>
+      <trans-unit id="AgentsPageAbout">
+        <source>Connecting AI agents to Passenger, and how to set up each one</source>
+        <target state="translated" state-qualifier="leveraged-mt">将 AI 智能体连接到 Passenger，以及如何设置每一个</target>
+        <note>Settings: what the page Agents is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="ToolDisabledChoice">
         <source>Disabled {tool} configuration</source>
@@ -3281,6 +3501,36 @@
         <source>Always for this folder, in the question a window asks an agent, puts its folder here: agents then join that folder's window without the question. Remove takes it back once you choose OK or Apply, and an agent on its window is asked again at its next call.</source>
         <target state="translated" state-qualifier="leveraged-mt">在窗口向智能体提出的问题中勾选“始终针对此文件夹”，会把其文件夹放到这里：此后智能体无需询问即可接入该文件夹的窗口。“移除”会在你选择“确定”或“应用”后撤回，该窗口中的智能体会在其下次调用时再次被询问。</target>
         <note>Settings row note: Folders agents join unasked.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsLabel">
+        <source>Tools allowed always in this folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件夹中始终允许的工具</target>
+        <note>Settings row label: Tools allowed always in this folder (Agents): the agents' tools whose question the person answered Allow Always.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsWords">
+        <source>{pageWords} allow always tool allowed every tool unasked take back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{pageWords} 始终允许 工具 已允许 所有工具 无需询问 撤回</target>
+        <note>Settings' search: the words that find the row “Tools allowed always in this folder”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsNote">
+        <source>Allow Always, in the question an agent's tool asks, puts the tool here: any agent then uses it in this folder without asking. Remove takes it back once you choose OK or Apply, and the tool asks again at its next call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在智能体工具的提问中选择“始终允许”，会把该工具放到这里：此后任何智能体都可在此文件夹中无需询问即可使用它。“移除”会在你选择“确定”或“应用”后撤回，该工具会在其下次调用时再次询问。</target>
+        <note>Settings row note: Tools allowed always in this folder.</note>
+      </trans-unit>
+      <trans-unit id="NoAllowedTools">
+        <source>None: each tool asks before it changes something</source>
+        <target state="translated" state-qualifier="leveraged-mt">无：每个工具在更改内容前都会询问</target>
+        <note>Settings | Agents | Tools allowed always in this folder: what the empty list says.</note>
+      </trans-unit>
+      <trans-unit id="EveryTool">
+        <source>Every tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">所有工具</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the row of every tool at once, which an agent asks for in one request.</note>
+      </trans-unit>
+      <trans-unit id="ToolColumn">
+        <source>Tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">工具</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the title of the table's column of agents' tools, by their names (edit, build).</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgent">
         <source>Set up an agent</source>
@@ -4338,6 +4588,66 @@
         <source>{project} has Passenger's package {newer}, later than the {version} this Passenger carries, which leaves it as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} 中有 Passenger 的包 {newer}，比此 Passenger 自带的 {version} 更新，因此保持原样</target>
         <note>The Unity package's row's note where the open project has a later package than Passenger carries.</note>
+      </trans-unit>
+      <trans-unit id="GuidesOff">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">关闭</target>
+        <note>Settings | Editor | Indentation guides: the choice that shows no guides.</note>
+      </trans-unit>
+      <trans-unit id="GuidesPlain">
+        <source>One color</source>
+        <target state="translated" state-qualifier="leveraged-mt">单色</target>
+        <note>Settings | Editor | Indentation guides: the choice that draws every guide in one quiet color.</note>
+      </trans-unit>
+      <trans-unit id="GuidesLevels">
+        <source>Color by level</source>
+        <target state="translated" state-qualifier="leveraged-mt">按层级着色</target>
+        <note>Settings | Editor | Indentation guides: the choice that draws each nesting level's guide in its brackets' color, as rainbow braces are.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesLabel">
+        <source>Indentation guides</source>
+        <target state="translated" state-qualifier="leveraged-mt">缩进参考线</target>
+        <note>Settings row label: the vertical lines down each block of code, at its indentation.</note>
+      </trans-unit>
+      <trans-unit id="IndentGuidesWords">
+        <source>indent nesting block vertical lines rainbow</source>
+        <target state="translated" state-qualifier="leveraged-mt">缩进 嵌套 代码块 垂直线 彩虹</target>
+        <note>Settings search words for the indentation guides' row, space-separated.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerLabel">
+        <source>Show line length guide</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示行长参考线</target>
+        <note>Settings row label: a vertical line at the column a line of code should not pass.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerWords">
+        <source>ruler right margin maximum column</source>
+        <target state="translated" state-qualifier="leveraged-mt">标尺 右边距 最大列</target>
+        <note>Settings search words for the line length guide's row, space-separated.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnLabel">
+        <source>Default line length</source>
+        <target state="translated" state-qualifier="leveraged-mt">默认行长</target>
+        <note>Settings row label: the column the line length guide stands at where a file names no length of its own.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnWords">
+        <source>ruler column max_line_length</source>
+        <target state="translated" state-qualifier="leveraged-mt">标尺 列 max_line_length</target>
+        <note>Settings search words for the default line length's row, space-separated; max_line_length is an .editorconfig key, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="RulerColumnNote">
+        <source>At 0, the guide shows only where a file names a length.</source>
+        <target state="translated" state-qualifier="leveraged-mt">为 0 时，仅在文件指定了长度的地方显示参考线。</target>
+        <note>Settings: the note under the default line length's row, before the sentence naming the .editorconfig key that says over it.</note>
+      </trans-unit>
+      <trans-unit id="ShowRulerOff">
+        <source>The line length guide is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">行长参考线已关闭</target>
+        <note>Why the default line length's row is greyed: the line length guide is switched off.</note>
+      </trans-unit>
+      <trans-unit id="UnitColumns">
+        <source>columns</source>
+        <target state="translated" state-qualifier="leveraged-mt">列</target>
+        <note>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</note>
       </trans-unit>
     </body>
   </file>

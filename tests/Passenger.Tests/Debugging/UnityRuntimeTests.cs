@@ -94,15 +94,10 @@ public class UnityRuntimeTests(ITestOutputHelper testOutputHelper)
     private static readonly Lazy<Task<(string? Host, string? Why)>> Host = new(BuildHostAsync);
 
     [Fact]
-    public async Task The_debugger_follows_programs_on_Unity_7s_editor_and_player_runtimes_as_one_flow()
-    {
-        await Flow.StepApartAsync("a program launched on unity 7s editor runtime stops at a breakpoint steps and evaluates", () => new UnityRuntimeTests(testOutputHelper),
-            t => t.A_program_launched_on_Unity_7s_editor_runtime_stops_at_a_breakpoint_steps_and_evaluates());
-        await Flow.StepApartAsync("a program held at its start on unity 7s player runtime is attached to stopped stepped and evaluated", () => new UnityRuntimeTests(testOutputHelper),
-            t => t.A_program_held_at_its_start_on_Unity_7s_player_runtime_is_attached_to_stopped_stepped_and_evaluated());
-        await Flow.StepApartAsync("a unity editor is named for its project and only the projects own code is the users", () => new UnityRuntimeTests(testOutputHelper),
-            t => t.A_Unity_editor_is_named_for_its_project_and_only_the_projects_own_code_is_the_users());
-    }
+    public Task The_debugger_follows_programs_on_Unity_7s_editor_and_player_runtimes_as_one_flow() => Flow.ApartAllAsync(4, () => new UnityRuntimeTests(testOutputHelper),
+        ("a program launched on unity 7s editor runtime stops at a breakpoint steps and evaluates", t => t.A_program_launched_on_Unity_7s_editor_runtime_stops_at_a_breakpoint_steps_and_evaluates()),
+        ("a program held at its start on unity 7s player runtime is attached to stopped stepped and evaluated", t => t.A_program_held_at_its_start_on_Unity_7s_player_runtime_is_attached_to_stopped_stepped_and_evaluated()),
+        ("a unity editor is named for its project and only the projects own code is the users", t => t.A_Unity_editor_is_named_for_its_project_and_only_the_projects_own_code_is_the_users()));
 
     /// <summary>The host run as a Unity editor is laid out (Unity.app's executable) on a project, its runtime Unity's editor's,
     /// held at its start: Attach to Process names it for its project, and attached as Passenger attaches to a Unity editor,

@@ -17,15 +17,22 @@ namespace Passenger.App.Vcs;
 /// <param name="keep">Keeps the way a person chose in a diff.</param>
 /// <param name="takeSettings">Has a pane take the editor's settings, as the window's editors take them.</param>
 /// <param name="wraps">Whether a new diff or merge wraps its lines, as Settings has it now.</param>
-public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep, Action<CodeEditor> takeSettings, Func<bool> wraps)
+/// <param name="sideMenu">Opens a diff's side's menu, at the pointer that asked or from the keys.</param>
+public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep, Action<CodeEditor> takeSettings, Func<bool> wraps,
+    Action<CodeEditor, Avalonia.Point?> sideMenu)
 {
     /// <summary>A file's diff: <paramref name="diff"/>'s other text on the left in <paramref name="leftPath"/>'s colours,
     /// <paramref name="mine"/> on the right in <paramref name="rightPath"/>'s, editable while it is <paramref name="open"/>'s
-    /// own text; <paramref name="noFile"/> the side whose version has no such file, shown saying so.</summary>
-    public DiffView ForFile(string name, FileDiff diff, TextDocument mine, OpenDocument? open, (Words Left, Words Right) titles,
-        string leftPath, string rightPath, MergeSide? noFile = null)
+    /// own text; <paramref name="noFile"/> the side whose version has no such file, shown saying so; <paramref name="places"/>
+    /// where each side's lines are (<see cref="DiffView.Places"/>).</summary>
+    public DiffView ForFile(Words name, FileDiff diff, TextDocument mine, OpenDocument? open, (Words Left, Words Right) titles,
+        string leftPath, string rightPath, (string? Left, string? Right) places, MergeSide? noFile = null)
     {
-        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath };
+        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath, Places = places };
+        foreach (CodeEditor side in (CodeEditor[])[view.Left, view.Right])
+        {
+            side.ContextMenuRequested += (_, at) => sideMenu(side, at);
+        }
         view.HighlightingChanged += (_, way) => keep(way);
         Colour(view, [(view.Left, leftPath, null), (view.Right, rightPath, open)]);
         takeSettings(view.Left);
@@ -34,10 +41,11 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
         return view;
     }
 
-    /// <summary>A file's three-way merge, its three panes in the file's colours.</summary>
-    public MergeView ForMerge(MergeTexts texts, string path)
+    /// <summary>A file's three-way merge, its three panes in the file's colours, its result's lines at <paramref name="place"/>
+    /// (<see cref="MergeView.Place"/>).</summary>
+    public MergeView ForMerge(MergeTexts texts, string path, string place)
     {
-        MergeView view = new(texts, Path.GetFileName(path));
+        MergeView view = new(texts, Path.GetFileName(path)) { Place = place };
         Colour(view, [(view.Left, path, null), (view.Result, path, null), (view.Right, path, null)]);
         foreach (CodeEditor pane in (CodeEditor[])[view.Left, view.Result, view.Right])
         {
@@ -81,7 +89,9 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
     /// the theme's for the file's language over them.</summary>
     private static void ColourPane(CodeEditor pane, string path, OpenDocument? open, List<Action> letGo)
     {
-        ThemeLanguages.Follow(pane, (open?.Language ?? Languages.Language.ForPath(path)).Id);
+        Languages.Language language = open?.Language ?? Languages.Language.ForPath(path);
+        pane.SetGuideSource(language.Blocks, open?.Conventions["max_line_length"]);
+        ThemeLanguages.Follow(pane, language.Id);
         if (open is not null && ReferenceEquals(pane.Document, open.Text))
         {
             pane.Highlighter = open.Highlighter;

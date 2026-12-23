@@ -1,40 +1,20 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Profiler;
 
 namespace Passenger.App.Profiling;
-
-/// <summary>A row of an object set's Shortest Paths to Roots: a step, how deep it sits, and whether the steps after it are
-/// listed under it.</summary>
-public sealed class RetentionRow(RetentionNode node, int depth) : Observable, ITreeRow
-{
-    private bool isExpanded;
-    private List<RetentionRow>? steps;
-
-    public RetentionNode Node { get; } = node;
-
-    public int Depth { get; } = depth;
-
-    public bool Expands => Node.Children.Count > 0;
-
-    /// <summary>The rows of the steps after it, made the first time it opens.</summary>
-    public IReadOnlyList<RetentionRow> Steps => steps ??= [.. Node.Children.Select(c => new RetentionRow(c, Depth + 1))];
-
-    public bool IsExpanded
-    {
-        get => isExpanded;
-        set => Set(ref isExpanded, value);
-    }
-}
 
 /// <summary>A memory snapshot as the Memory page lists it, with whether it still keeps its objects as last read.</summary>
 public sealed class SnapshotRow(MemorySnapshot snapshot) : Observable
@@ -57,11 +37,17 @@ public sealed class SnapshotRow(MemorySnapshot snapshot) : Observable
 /// <summary>The profiler window's Memory page: the run's memory snapshots on the left, only the newest keeping their
 /// objects, Delete removing one; on the right the chosen one's types, a comparison of two (Compare with…), or an object
 /// set opened from either, with its objects, Shortest Paths to Roots and Key Retention Paths; above it the trail of what
-/// was opened, to go back along. What takes a while on a large heap (a comparison, an object set's paths) is worked out
-/// off the UI thread.</summary>
+/// was opened, to go back along, and the filter that narrows the list shown by the words of its rows (<see cref="ListFilter"/>):
+/// the types' words kept from a snapshot to another and to a comparison, an object set's lists each their own, kept with
+/// the set along the trail. What takes a while on a large heap (a comparison, an object set's paths) is worked out off
+/// the UI thread.</summary>
 public sealed class MemoryView : DockPanel
 {
     private const double NumberWidth = 104;
+
+    /// <summary>The least a table's first column keeps (a type's name, an object's, a path's), the table scrolling sideways
+    /// where its place is narrower: a row's name is the first thing it shows, at the smallest window too.</summary>
+    public const double NameLeast = 200;
 
     private readonly ObservableCollection<SnapshotRow> snapshots = [];
     private readonly ListBox snapshotList;
@@ -69,24 +55,44 @@ public sealed class MemoryView : DockPanel
     private readonly StackPanel actions;
     private readonly TextBlock summary;
     private readonly EmptyState waiting;
-    private readonly ListBox types;
-    private readonly ListBox deltas;
-    private readonly ListBox objects;
-    private readonly TreeRows<RetentionRow> pathRows = [];
-    private readonly TreeList paths;
-    private readonly ListBox keyPaths;
+    private readonly CellGrid types;
+    private readonly CellGrid deltas;
+    private readonly CellGrid objects;
+    private readonly MeasuredTree<RetentionNode> paths;
+    private readonly CellGrid keyPaths;
+    private readonly TextBox filter = SearchBox.Finding(ProfilingWords.FilterTypes);
+    /// <summary>What the filter holds over a snapshot's or a comparison's types, the same on every such page.</summary>
+    private string typesFilter = string.Empty;
+    /// <summary>What each table says in place of its rows where the filter leaves none.</summary>
+    private readonly Dictionary<CellGrid, EmptyState> noneFits = [];
+    /// <summary>Each list's rows in their order, before the filter narrows them.</summary>
+    private IReadOnlyList<HeapType> typeOrder = [];
+    private IReadOnlyList<TypeDelta> deltaOrder = [];
+    private IReadOnlyList<RetentionPath> keyPathOrder = [];
+    /// <summary>The object set whose objects are listed, or null.</summary>
+    private ObjectSet? listedSet;
+    /// <summary>The set whose objects the list holds now, a pass over another's still under way meanwhile.</summary>
+    private ObjectSet? objectsShown;
+    /// <summary>The filter's pass over a set's objects while one is under way, which a later key's ends, as leaving the set
+    /// does; and what the next waits for (<see cref="HoldNextObjectsPass"/>).</summary>
+    private CancellationTokenSource? objectsPass;
+    private (Task Until, TaskCompletionSource Holding)? objectsHeld;
+    /// <summary>What waits for the objects to follow the filter's words (<see cref="WhenLanded"/>).</summary>
+    private Action? objectsLanded;
     /// <summary>A set's pages: its objects, its shortest paths to roots, its key retention paths.</summary>
     private readonly ToolTabs.Strip<int> setTabs = new() { Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Tight), [DockProperty] = Dock.Top };
-    private readonly DockPanel typePage;
-    private readonly DockPanel deltaPage;
+    private readonly Control typePage;
+    private readonly Control deltaPage;
     private readonly DockPanel setPage;
-    private readonly DockPanel objectsPage;
-    private readonly DockPanel pathsPage;
-    private readonly DockPanel keyPathsPage;
+    private readonly Control objectsPage;
+    private readonly Control pathsPage;
+    private readonly Control keyPathsPage;
     private readonly List<Page> trail = [];
     private int loading;
     private int typeSort;
     private int deltaSort;
+    private readonly ColumnTitles typeTitles;
+    private readonly ColumnTitles deltaTitles;
 
     /// <summary>An action its empty state's link asks the window for (Get Memory Snapshot).</summary>
     public event EventHandler<string>? ActionRequested;
@@ -125,86 +131,55 @@ public sealed class MemoryView : DockPanel
         Children.Add(left);
 
         crumbs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight, VerticalAlignment = VerticalAlignment.Center };
-        actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, [DockProperty] = Dock.Right };
-        // The trail and its actions a bar's height, what the page shows under them.
-        DockPanel head = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Normal, 0), MinHeight = ToolBars.Height, Children = { actions, crumbs } };
+        actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center };
+        TypedText.Hear(filter, Narrow);
+        // The trail, the filter and the actions a bar's height, what the page shows under them; in a narrow window, in rows.
+        ToolFlow head = ToolBars.Flow(Gaps.Small, crumbs, ToolFlow.Spring(), filter, actions);
+        head.Margin = new Thickness(Gaps.Wide, 0, Gaps.Normal, 0);
+        head.MinHeight = ToolBars.Height;
         summary = MutedText.CaptionWrapped(string.Empty);
         summary.Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small);
         Border top = ToolBars.Top(new StackPanel { Children = { head, summary } });
 
         ColumnTitles typeTable = ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.BytesColumn, NumberWidth),
             (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
-        types = List(() =>
-        {
-            (TextBlock name, TextBlock[] numbers) = (Cell(), Numbers(3));
-            return typeTable.Row([name, .. numbers]).Showing<HeapType>(type =>
-            {
-                Named(name, type.Name);
-                Put(numbers, Count(type.Count), Size(type.Bytes), Size(type.RetainedBytes));
-            });
-        });
-        ListKeys.Act(types, new ListActs { Open = OpenType });
-        typePage = Framed(typeTable.Sorting(SortTypes), types);
+        typeTitles = typeTable.Sorting(SortTypes);
+        types = Framed(typeTitles, ProfilingWords.NoTypeFits, out typePage);
+        types.RowActed += (_, _) => OpenType();
 
         ColumnTitles deltaTable = ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ObjectsDeltaColumn, NumberWidth), (ProfilingWords.BytesDeltaColumn, NumberWidth),
             (ProfilingWords.NewObjectsColumn, NumberWidth), (ProfilingWords.NewBytesColumn, NumberWidth), (ProfilingWords.DeadObjectsColumn, NumberWidth),
             (ProfilingWords.DeadBytesColumn, NumberWidth), (ProfilingWords.SurvivedObjectsColumn, NumberWidth + 16));
-        deltas = List(() =>
-        {
-            (TextBlock name, TextBlock[] numbers) = (Cell(), Numbers(7));
-            return deltaTable.Row([name, .. numbers]).Showing<TypeDelta>(type =>
-            {
-                Named(name, type.Name);
-                Put(numbers, Signed(type.ObjectsDelta, Core.Numbers.Words), Signed(type.BytesDelta, Sizes.Words), Count(type.NewObjects), Size(type.NewBytes),
-                    Count(type.DeadObjects), Size(type.DeadBytes), Count(type.SurvivedObjects));
-            });
-        });
-        ListKeys.Act(deltas, new ListActs { Open = () => OpenDelta(Kind.New) });
-        deltaPage = Framed(deltaTable.Sorting(SortDeltas), deltas);
+        deltaTitles = deltaTable.Sorting(SortDeltas);
+        deltas = Framed(deltaTitles, ProfilingWords.NoTypeFits, out deltaPage);
+        deltas.RowActed += (_, _) => OpenDelta(Kind.New);
 
-        ColumnTitles objectTable = ColumnTitles.OfNumbers((ProfilingWords.ObjectColumn, 0), (ProfilingWords.BytesColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
-        objects = List(() =>
-        {
-            Avalonia.Controls.Documents.Run type = new();
-            Avalonia.Controls.Documents.Run address = new Avalonia.Controls.Documents.Run { FontSize = TypeRamp.Code }.InCodeFont();
-            TextBlock name = Cell();
-            address.Bind(Avalonia.Controls.Documents.TextElement.ForegroundProperty, name.GetResourceObservable(TokenKeys.TextMuted));
-            // An object: its type, then its address in the code font, muted.
-            name.Inlines = [type, address];
-            TextBlock[] numbers = Numbers(2);
-            return objectTable.Row([name, .. numbers]).Showing<HeapObject>(item =>
-            {
-                type.Text = item.Type;
-                address.Text = "  0x" + item.Address.ToString("x", System.Globalization.CultureInfo.InvariantCulture);
-                // Its words are runs, which no tip of a label cut short reads: the type is said whole here.
-                ShownWords.Set(name, ToolTip.TipProperty, Words.Code(item.Type));
-                Put(numbers, Size(item.Bytes), Size(item.RetainedBytes));
-            });
-        });
-        ListKeys.Act(objects, new ListActs { Open = OpenObject });
-        objectsPage = Framed(objectTable, objects);
+        ColumnTitles objectTable = ColumnTitles.OfNumbers((ProfilingWords.ObjectColumn, 0), (ProfilingWords.AddressColumn, NumberWidth + 16), (ProfilingWords.BytesColumn, NumberWidth),
+            (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
+        objects = Framed(objectTable, ProfilingWords.NoObjectFits, out objectsPage);
+        objects.RowActed += (_, _) => OpenObject();
 
-        ColumnTitles pathTable = ColumnTitles.OfNumbers((ProfilingWords.PathColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
-        paths = List<TreeList>(() =>
+        paths = new MeasuredTree<RetentionNode>(PathColumns, node => node.Children, new TreeLook<RetentionNode>
         {
-            TextBlock[] numbers = Numbers(2);
-            return pathTable.Row([PathStep(), .. numbers]).Showing<RetentionRow>(row => Put(numbers, Count(row.Node.Objects), Size(row.Node.RetainedBytes)));
+            TopStrong = true,
+            StrongBefore = node => node.Root is { } root ? root.KindWords.Shown.Length : 0,
+            Tip = node => node.TextWords,
+            NameLeast = NameLeast,
+            Order = TreeLook<RetentionNode>.AsGiven,
+            Named = ProfilingWords.PathsToRootsTab,
         });
-        paths.ItemsSource = pathRows;
-        TreeKeys.Attach<RetentionRow>(paths, Toggle);
-        pathsPage = Framed(pathTable, paths);
+        pathsPage = paths.Table;
 
         ColumnTitles keyTable = ColumnTitles.OfNumbers((ProfilingWords.KeyPathColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
-        keyPaths = List(() =>
+        keyPaths = Framed(keyTable, ProfilingWords.NoKeyPathFits, out keyPathsPage);
+        ShownWords.Set(keyPaths, AutomationProperties.NameProperty, ProfilingWords.KeyPathsTab);
+        ListFilter.Over(filter, [types, deltas, objects, keyPaths], () => Current switch
         {
-            (TextBlock name, TextBlock[] numbers) = (Cell(), Numbers(2));
-            return keyTable.Row([name, .. numbers]).Showing<RetentionPath>(path =>
-            {
-                Named(name, path.TextWords);
-                Put(numbers, Count(path.Objects), Size(path.RetainedBytes));
-            });
-        });
-        keyPathsPage = Framed(keyTable, keyPaths);
+            ComparisonPage => deltas,
+            SetPage { Tab: 2 } => keyPaths,
+            SetPage => objects,
+            _ => types,
+        }, landing: WhenLanded);
 
         setTabs.Add(0, ProfilingWords.ObjectsTab);
         setTabs.Add(1, ProfilingWords.PathsToRootsTab);
@@ -239,15 +214,39 @@ public sealed class MemoryView : DockPanel
 
     /// <summary>The rows as listed now: the snapshot's types, the comparison's, the set's objects, its paths' steps (as far
     /// as they are open) and its key retention paths.</summary>
-    public IReadOnlyList<HeapType> TypeRows => types.ItemsSource as IReadOnlyList<HeapType> ?? [];
+    public IReadOnlyList<HeapType> TypeRows => RowsOf<HeapType>(types);
 
-    public IReadOnlyList<TypeDelta> DeltaRows => deltas.ItemsSource as IReadOnlyList<TypeDelta> ?? [];
+    public IReadOnlyList<TypeDelta> DeltaRows => RowsOf<TypeDelta>(deltas);
 
-    public IReadOnlyList<HeapObject> ObjectRows => objects.ItemsSource as IReadOnlyList<HeapObject> ?? [];
+    public IReadOnlyList<HeapObject> ObjectRows => RowsOf<HeapObject>(objects);
 
-    public IReadOnlyList<RetentionRow> PathRows => pathRows;
+    /// <summary>Holds the filter's next pass over a set's objects, on its worker before it reads one, until
+    /// <paramref name="until"/> ends, for a test of what the window does meanwhile: done once it is held.</summary>
+    public Task HoldNextObjectsPass(Task until)
+    {
+        TaskCompletionSource holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        objectsHeld = (until, holding);
+        return holding.Task;
+    }
 
-    public IReadOnlyList<RetentionPath> KeyPathRows => keyPaths.ItemsSource as IReadOnlyList<RetentionPath> ?? [];
+    public IReadOnlyList<MeasuredRow<RetentionNode>> PathRows => paths.Rows;
+
+    /// <summary>Whether a set's shortest paths to roots show, the page's one tree.</summary>
+    public bool PathsShown => Current is SetPage { Tab: 1 };
+
+    /// <summary>Raised as the page or a set's tab shown changes, which may show the paths or hide them.</summary>
+    public event EventHandler? PathsShownChanged;
+
+    /// <summary>Every step of the paths opened, at every depth.</summary>
+    public void ExpandAll() => paths.ExpandAll();
+
+    /// <summary>Every step of the paths closed.</summary>
+    public void CollapseAll() => paths.CollapseAll();
+
+    public IReadOnlyList<RetentionPath> KeyPathRows => RowsOf<RetentionPath>(keyPaths);
+
+    /// <summary>A table's rows as listed now.</summary>
+    private static IReadOnlyList<T> RowsOf<T>(CellGrid grid) => (grid.Table as ListedTable<T>)?.Items ?? [];
 
     /// <summary>The trail of what was opened, as its crumbs read: "Snapshot #2 › New objects of the type Item".</summary>
     public string Trail => string.Join(" › ", trail.Select(p => p.Crumb.English));
@@ -257,18 +256,34 @@ public sealed class MemoryView : DockPanel
     /// <summary>What the page says while its work is under way, or why it shows nothing.</summary>
     public string Waiting => waiting.IsVisible ? waiting.Text ?? string.Empty : string.Empty;
 
+    /// <summary>The filter's words.</summary>
+    public string Filter
+    {
+        get => filter.Text ?? string.Empty;
+        set => filter.Text = value;
+    }
+
+    /// <summary>The filter's field, for a person's keys.</summary>
+    public TextBox FilterBox => filter;
+
+    /// <summary>What the list shown says in place of its rows, or null while it lists some.</summary>
+    public string? NoneFits => noneFits.Values.FirstOrDefault(n => n.IsEffectivelyVisible)?.Text;
+
     /// <summary>Compare with…'s menu as last opened.</summary>
     public MenuFlyout? CompareMenu { get; private set; }
 
-    /// <summary>The lists, for a person's keys.</summary>
-    public ListBox TypeList => types;
+    /// <summary>The tables, for a person's keys and clicks.</summary>
+    public CellGrid TypesGrid => types;
 
-    public ListBox DeltaList => deltas;
+    public CellGrid DeltasGrid => deltas;
 
-    public ListBox ObjectList => objects;
+    public CellGrid ObjectsGrid => objects;
 
     /// <summary>Which of the object set's views is shown: its objects (0), Shortest Paths to Roots (1), Key Retention Paths (2).</summary>
     public int SetTab => setTabs.HasChoice ? setTabs.Choice : -1;
+
+    /// <summary>The tabs over a chosen set: its objects, their shortest paths to the roots, their key retention paths.</summary>
+    public ToolTabs.Strip<int> SetTabs => setTabs;
 
     /// <summary>A snapshot taken: listed and shown, the rows of those it had the run let go of saying so. The first of a run
     /// puts the earlier run's away, which it cannot be compared with.</summary>
@@ -321,12 +336,32 @@ public sealed class MemoryView : DockPanel
         Go([]);
     }
 
-    /// <summary>Chooses a row in its list: a snapshot's type, a comparison's, or an object set's object.</summary>
+    /// <summary>Chooses a row in its table: a snapshot's type, a comparison's, or an object set's object.</summary>
     public void Choose(object row)
     {
-        ListBox list = row is TypeDelta ? deltas : row is HeapObject ? objects : types;
-        list.SelectedItem = row;
+        CellGrid grid = row is TypeDelta ? deltas : row is HeapObject ? objects : types;
+        for (int at = 0; grid.Table is { } table && at < table.RowCount; at++)
+        {
+            if (Equals(table.StandsFor(at), row))
+            {
+                grid.Choose((at, 0), (at, 0));
+                return;
+            }
+        }
     }
+
+    /// <summary>A table's first row chosen, where it has one, as a page shows it.</summary>
+    private static void ChooseFirst(CellGrid grid)
+    {
+        if (grid.Table is { RowCount: > 0 })
+        {
+            grid.Choose((0, 0), (0, 0));
+        }
+    }
+
+    /// <summary>The row the keys stand on among those chosen in a table, null where none is.</summary>
+    private static T? ChosenIn<T>(CellGrid grid)
+        where T : class => grid.ChosenRows.Count > 0 && RowsOf<T>(grid) is { } rows && grid.Caret.Row < rows.Count ? rows[grid.Caret.Row] : null;
 
     /// <summary>Compares the snapshot shown with another, the older to the newer, as Compare with…'s menu does.</summary>
     public async Task CompareWithAsync(MemorySnapshot other)
@@ -394,10 +429,14 @@ public sealed class MemoryView : DockPanel
             crumbs.Children.Add(crumb);
         }
         actions.Children.Clear();
+        objectsLanded = null;
         // Only an object set's own list reads its snapshot's objects, which it would hold on after.
         if (page is not SetPage)
         {
-            objects.ItemsSource = null;
+            listedSet = null;
+            objectsShown = null;
+            EndObjectsPass();
+            objects.Table = null;
         }
         typePage.IsVisible = page is SnapshotPage;
         deltaPage.IsVisible = page is ComparisonPage;
@@ -412,8 +451,11 @@ public sealed class MemoryView : DockPanel
                     Moments.Words(new DateTimeOffset(snapshot.Taken), MomentParts.ClockSeconds), Durations.Words(snapshot.Took), snapshot.Phases.Words);
                 taken = snapshot.Lacks is { } lacks ? SharedWords.Sentences(taken, lacks) : taken;
                 ShownWords.Set(summary, TextBlock.TextProperty, snapshot.Gone is { } gone ? SharedWords.Sentences(taken, ProfilingWords.SnapshotGone(gone)) : taken);
-                types.ItemsSource = snapshot.Types;
-                types.SelectedIndex = snapshot.Types.Count > 0 ? 0 : -1;
+                ShownWords.Set(types, AutomationProperties.NameProperty, snapshot.NameWords);
+                // A snapshot lists its types by their bytes, the most first.
+                typeSort = 0;
+                SortTypes(2);
+                ChooseFirst(types);
                 Button compare = Action(ProfilingWords.CompareWith, () => ShowCompareMenu(snapshot));
                 ToolButtons.Grey(compare, snapshots.Count > 1 ? null : Refusals.NoOtherSnapshot, ProfilingWords.CompareTip);
                 break;
@@ -421,24 +463,252 @@ public sealed class MemoryView : DockPanel
                 Words compared = ProfilingWords.ComparisonSummary(Core.Numbers.Words(comparison.NewObjects), Core.Numbers.Words(comparison.DeadObjects),
                     Core.Numbers.Words(comparison.SurvivedObjects), comparison.Older.NameWords, comparison.Newer.NameWords);
                 ShownWords.Set(summary, TextBlock.TextProperty, comparison.Inexact is { } inexact ? SharedWords.Sentences(compared, ProfilingWords.ComparisonInexact(inexact)) : compared);
-                deltas.ItemsSource = comparison.Types;
-                deltas.SelectedIndex = comparison.Types.Count > 0 ? 0 : -1;
+                ShownWords.Set(deltas, AutomationProperties.NameProperty, comparison.TitleWords);
+                // A comparison lists its types by how many more objects each has, the most first.
+                deltaSort = 0;
+                SortDeltas(1);
+                ChooseFirst(deltas);
                 Action(ProfilingWords.OpenNewObjects, () => OpenDelta(Kind.New));
                 Action(ProfilingWords.OpenDeadObjects, () => OpenDelta(Kind.Dead));
                 Action(ProfilingWords.OpenSurvivedObjects, () => OpenDelta(Kind.Survived));
                 break;
             case SetPage set:
                 ShownWords.Set(summary, TextBlock.TextProperty, ProfilingWords.SetSummary(set.Set.Count, Sizes.Words(set.Set.Bytes), Sizes.Words(set.Set.RetainedBytes), set.Set.Snapshot.NameWords));
-                objects.ItemsSource = set.Set.Objects;
-                objects.SelectedIndex = set.Set.Count > 0 ? 0 : -1;
+                listedSet = set.Set;
+                ShownWords.Set(objects, AutomationProperties.NameProperty, set.Set.TitleWords);
+                NarrowObjects(set.ObjectsFilter, chooseFirst: true);
                 ShowPaths(set.Paths);
-                keyPaths.ItemsSource = set.KeyPaths;
+                keyPathOrder = set.KeyPaths;
+                NarrowKeyPaths(set.KeyPathsFilter);
                 ShowTab(set.Tab);
                 break;
             default:
                 ShownWords.Set(summary, TextBlock.TextProperty, null);
                 break;
         }
+        ShowFilter();
+        PathsShownChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The filter typed in over the list shown: what it holds kept as that list's own, which it narrows.</summary>
+    private void Narrow()
+    {
+        switch (Current)
+        {
+            case SnapshotPage:
+                typesFilter = Filter;
+                Narrow(types, typeOrder, TypeFits, typesFilter);
+                break;
+            case ComparisonPage:
+                typesFilter = Filter;
+                Narrow(deltas, deltaOrder, DeltaFits, typesFilter);
+                break;
+            case SetPage { Tab: 0 } set:
+                trail[^1] = set with { ObjectsFilter = Filter };
+                NarrowObjects(Filter);
+                break;
+            case SetPage { Tab: 2 } set:
+                trail[^1] = set with { KeyPathsFilter = Filter };
+                NarrowKeyPaths(Filter);
+                break;
+        }
+    }
+
+    private static string[] Split(string typed) => typed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>A table given the rows of <paramref name="order"/> that hold every word of <paramref name="typed"/>.</summary>
+    private void Narrow<T>(CellGrid grid, IReadOnlyList<T> order, Func<T, string, bool> fits, string typed)
+    {
+        string[] words = Split(typed);
+        Narrowed(grid, order.Count, words.Length == 0 ? order : [.. order.Where(row => words.All(word => fits(row, word)))]);
+    }
+
+    /// <summary>The object set's objects holding every word typed, made as the list asks for them, as the set's own are:
+    /// found off the window's thread, a set's objects being as many as millions, the latest key's pass ending any earlier
+    /// one; with no word typed, the set's own at once.</summary>
+    private void NarrowObjects(string typed, bool chooseFirst = false)
+    {
+        EndObjectsPass();
+        if (listedSet is not { } set)
+        {
+            return;
+        }
+        string[] words = Split(typed);
+        if (words.Length == 0)
+        {
+            objectsLanded = null;
+            ListObjects(set, set.Objects, chooseFirst);
+            return;
+        }
+        if (!ReferenceEquals(objectsShown, set))
+        {
+            objectsShown = null;
+            objects.Table = null;
+            noneFits[objects].IsVisible = false;
+        }
+        CancellationTokenSource pass = objectsPass = new();
+        IdeErrors.Observe(NarrowObjectsAsync(set, words, chooseFirst, pass));
+    }
+
+    private async Task NarrowObjectsAsync(ObjectSet set, string[] words, bool chooseFirst, CancellationTokenSource pass)
+    {
+        (Task Until, TaskCompletionSource Holding)? held = objectsHeld;
+        objectsHeld = null;
+        CancellationToken cancel = pass.Token;
+        IReadOnlyList<HeapObject>? rows = await BackgroundWork.Run(async () =>
+        {
+            if (held is { } hold)
+            {
+                hold.Holding.TrySetResult();
+                await hold.Until;
+            }
+            try
+            {
+                return set.ObjectsHolding(words, cancel);
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                return null;
+            }
+        });
+        pass.Dispose();
+        if (rows is not null && !cancel.IsCancellationRequested && ReferenceEquals(listedSet, set))
+        {
+            objectsPass = null;
+            ListObjects(set, rows, chooseFirst);
+            Action? then = objectsLanded;
+            objectsLanded = null;
+            if (Current is SetPage { Tab: 0 })
+            {
+                then?.Invoke();
+            }
+        }
+    }
+
+    /// <summary>Ends the filter's pass under way and forgets it: it is disposed of as its worker answers, never to be ended again.</summary>
+    private void EndObjectsPass()
+    {
+        objectsPass?.Cancel();
+        objectsPass = null;
+    }
+
+    /// <summary>Runs what comes next once the list shown follows the filter's words: at once, but for a set's objects with
+    /// their pass still under way, once it has listed them.</summary>
+    private void WhenLanded(Action then)
+    {
+        if (objectsPass is null || Current is not SetPage { Tab: 0 })
+        {
+            then();
+            return;
+        }
+        objectsLanded = then;
+    }
+
+    private void ListObjects(ObjectSet set, IReadOnlyList<HeapObject> rows, bool chooseFirst)
+    {
+        objectsShown = set;
+        Narrowed(objects, set.Count, rows);
+        if (chooseFirst)
+        {
+            ChooseFirst(objects);
+        }
+    }
+
+    /// <summary>The key retention paths whose words, as the list shows them in the person's language, hold every word typed.</summary>
+    private void NarrowKeyPaths(string typed)
+    {
+        string[] words = [.. Split(typed).Select(WordsMatch.Folded)];
+        Narrowed(keyPaths, keyPathOrder.Count, words.Length == 0 ? keyPathOrder : [.. keyPathOrder.Where(path => Holds(WordsMatch.Folded(path.TextWords.Shown)))]);
+
+        bool Holds(string shown) => words.All(word => WordsMatch.Holds(shown, word));
+    }
+
+    /// <summary>A table given the rows the filter leaves of <paramref name="all"/>, in its columns, the row chosen kept chosen
+    /// where it is left, a name cut short whole in its cell's tip; where none is left, the table says so in their place.</summary>
+    private void Narrowed<T>(CellGrid grid, int all, IReadOnlyList<T> rows)
+    {
+        if (!ReferenceEquals(RowsOf<T>(grid), rows))
+        {
+            grid.Table = rows switch
+            {
+                IReadOnlyList<HeapType> listed => new ListedTable<HeapType>(TypeColumns, listed, key: type => type),
+                IReadOnlyList<TypeDelta> listed => new ListedTable<TypeDelta>(DeltaColumns, listed, key: type => type),
+                IReadOnlyList<HeapObject> listed => new ListedTable<HeapObject>(ObjectColumns, listed, key: item => item),
+                IReadOnlyList<RetentionPath> listed => new ListedTable<RetentionPath>(KeyPathColumns, listed, key: path => path),
+                _ => throw new ArgumentException($"No table lists {typeof(T).Name}", nameof(rows)),
+            };
+        }
+        noneFits[grid].IsVisible = rows.Count == 0 && all > 0;
+    }
+
+    /// <summary>A snapshot's types: each one's name, its objects, their bytes and what they keep alive, a number muted where
+    /// it is nothing.</summary>
+    private static readonly TableColumn<HeapType>[] TypeColumns =
+    [
+        new(ProfilingWords.TypeColumn, type => type.Name),
+        Counted<HeapType>(ProfilingWords.ObjectsColumn, type => type.Count),
+        Sized<HeapType>(ProfilingWords.BytesColumn, type => type.Bytes),
+        Sized<HeapType>(ProfilingWords.RetainedBytesColumn, type => type.RetainedBytes),
+    ];
+
+    /// <summary>A comparison's types: each one's name, how its objects and bytes changed, and the objects made, collected and
+    /// kept between the two snapshots.</summary>
+    private static readonly TableColumn<TypeDelta>[] DeltaColumns =
+    [
+        new(ProfilingWords.TypeColumn, type => type.Name),
+        new(ProfilingWords.ObjectsDeltaColumn, type => Signed(type.ObjectsDelta, Core.Numbers.Words).Shown, Number: true, Muted: type => type.ObjectsDelta == 0),
+        new(ProfilingWords.BytesDeltaColumn, type => Signed(type.BytesDelta, Sizes.Words).Shown, Number: true, Muted: type => type.BytesDelta == 0),
+        Counted<TypeDelta>(ProfilingWords.NewObjectsColumn, type => type.NewObjects),
+        Sized<TypeDelta>(ProfilingWords.NewBytesColumn, type => type.NewBytes),
+        Counted<TypeDelta>(ProfilingWords.DeadObjectsColumn, type => type.DeadObjects),
+        Sized<TypeDelta>(ProfilingWords.DeadBytesColumn, type => type.DeadBytes),
+        Counted<TypeDelta>(ProfilingWords.SurvivedObjectsColumn, type => type.SurvivedObjects),
+    ];
+
+    /// <summary>An object set's objects: each one's type, its address in the code's face, muted, its own bytes and what it
+    /// keeps alive.</summary>
+    private static readonly TableColumn<HeapObject>[] ObjectColumns =
+    [
+        new(ProfilingWords.ObjectColumn, item => item.Type),
+        new(ProfilingWords.AddressColumn, item => "0x" + item.Address.ToString("x", CultureInfo.InvariantCulture), Number: true, Muted: _ => true),
+        Sized<HeapObject>(ProfilingWords.BytesColumn, item => item.Bytes),
+        Sized<HeapObject>(ProfilingWords.RetainedBytesColumn, item => item.RetainedBytes),
+    ];
+
+    /// <summary>An object set's key retention paths: each one's words, the objects it keeps and their bytes.</summary>
+    private static readonly TableColumn<RetentionPath>[] KeyPathColumns =
+    [
+        new(ProfilingWords.KeyPathColumn, path => path.TextWords.Shown),
+        Counted<RetentionPath>(ProfilingWords.ObjectsColumn, path => path.Objects),
+        Sized<RetentionPath>(ProfilingWords.RetainedBytesColumn, path => path.RetainedBytes),
+    ];
+
+    /// <summary>A column of counts in the person's words, each muted where it is nothing.</summary>
+    private static TableColumn<T> Counted<T>(Words title, Func<T, long> count) =>
+        new(title, row => Core.Numbers.Words(count(row)).Shown, Number: true, Muted: row => count(row) == 0);
+
+    /// <summary>A column of sizes in the person's words, each muted where it is nothing.</summary>
+    private static TableColumn<T> Sized<T>(Words title, Func<T, long> bytes) =>
+        new(title, row => Sizes.Words(bytes(row)).Shown, Number: true, Muted: row => bytes(row) == 0);
+
+    private static bool TypeFits(HeapType type, string word) => type.Name.Contains(word, StringComparison.OrdinalIgnoreCase);
+
+    private static bool DeltaFits(TypeDelta type, string word) => type.Name.Contains(word, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The filter shown over a list it narrows, named for that list's rows and holding what was typed over it; none
+    /// over the paths' steps, a tree whose steps only mean something under those before them, nor where no page is.</summary>
+    private void ShowFilter()
+    {
+        (bool shown, Words name, string typed) = Current switch
+        {
+            SnapshotPage or ComparisonPage => (true, ProfilingWords.FilterTypes, typesFilter),
+            SetPage { Tab: 0 } set => (true, ProfilingWords.FilterObjects, set.ObjectsFilter),
+            SetPage { Tab: 2 } set => (true, ProfilingWords.FilterKeyPaths, set.KeyPathsFilter),
+            _ => (false, ProfilingWords.FilterTypes, string.Empty),
+        };
+        filter.IsVisible = shown;
+        SearchBox.Rename(filter, name);
+        TypedText.Set(filter, typed);
     }
 
     private void ShowCompareMenu(MemorySnapshot snapshot)
@@ -463,7 +733,7 @@ public sealed class MemoryView : DockPanel
 
     private void OpenType()
     {
-        if (Current is SnapshotPage { Snapshot: var snapshot } && types.SelectedItem is HeapType type)
+        if (Current is SnapshotPage { Snapshot: var snapshot } && ChosenIn<HeapType>(types) is { } type)
         {
             IdeErrors.Observe(OpenSetAsync(() => snapshot.ObjectsOf(type), 0));
         }
@@ -471,7 +741,7 @@ public sealed class MemoryView : DockPanel
 
     private void OpenDelta(Kind kind)
     {
-        if (Current is ComparisonPage { Comparison: var comparison } && deltas.SelectedItem is TypeDelta type)
+        if (Current is ComparisonPage { Comparison: var comparison } && ChosenIn<TypeDelta>(deltas) is { } type)
         {
             IdeErrors.Observe(OpenSetAsync(kind switch
             {
@@ -484,7 +754,7 @@ public sealed class MemoryView : DockPanel
 
     private void OpenObject()
     {
-        if (Current is SetPage { Set: var set } && objects.SelectedItem is HeapObject item)
+        if (Current is SetPage { Set: var set } && ChosenIn<HeapObject>(objects) is { } item)
         {
             IdeErrors.Observe(OpenSetAsync(() => set.Snapshot.ObjectAt(item.Address)!, 1));
         }
@@ -530,50 +800,24 @@ public sealed class MemoryView : DockPanel
         {
             trail[^1] = page with { Tab = tab };
         }
+        ShowFilter();
+        PathsShownChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The paths' steps, the set's most retaining path open down to its root.</summary>
     private void ShowPaths(RetentionNode top)
     {
-        pathRows.Clear();
-        RetentionRow row = new(top, 0);
-        pathRows.Add(row);
-        while (row.Node.Children.Count > 0)
+        paths.Show([top]);
+        List<RetentionNode> path = [];
+        for (RetentionNode? at = top; at is not null; at = at.Children.Count > 0 ? at.Children[0] : null)
         {
-            Expand(row);
-            row = pathRows[pathRows.IndexOf(row) + 1];
+            path.Add(at);
         }
-        paths.SelectedItem = row;
+        paths.Reveal(path);
     }
 
     /// <summary>Opens or closes a step of the paths.</summary>
-    public void Toggle(RetentionRow row)
-    {
-        if (row.IsExpanded)
-        {
-            Collapse(row);
-        }
-        else
-        {
-            Expand(row);
-        }
-    }
-
-    private void Expand(RetentionRow row)
-    {
-        if (row.IsExpanded || !row.Expands)
-        {
-            return;
-        }
-        row.IsExpanded = true;
-        pathRows.Open(row, TreeRows<RetentionRow>.Shown(row.Steps, r => r.Steps));
-    }
-
-    private void Collapse(RetentionRow row)
-    {
-        row.IsExpanded = false;
-        pathRows.Close(row);
-    }
+    public void Toggle(MeasuredRow<RetentionNode> row) => paths.Toggle(row);
 
     /// <summary>A column's header clicked: the list by that column, the most first (the type's name from A); again, the other way.</summary>
     private void SortTypes(int column)
@@ -590,7 +834,9 @@ public sealed class MemoryView : DockPanel
             2 => snapshot.Types.OrderByDescending(t => t.Bytes),
             _ => snapshot.Types.OrderByDescending(t => t.RetainedBytes),
         };
-        types.ItemsSource = typeSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
+        typeOrder = typeSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
+        typeTitles.SortedBy(column, column == 0 ? typeSort < 0 : typeSort > 0);
+        Narrow(types, typeOrder, TypeFits, typesFilter);
     }
 
     private void SortDeltas(int column)
@@ -611,7 +857,9 @@ public sealed class MemoryView : DockPanel
             _ => t => t.SurvivedObjects,
         };
         IEnumerable<TypeDelta> sorted = column == 0 ? comparison.Types.OrderBy(t => t.Name, StringComparer.Ordinal) : comparison.Types.OrderByDescending(key);
-        deltas.ItemsSource = deltaSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
+        deltaOrder = deltaSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
+        deltaTitles.SortedBy(column, column == 0 ? deltaSort < 0 : deltaSort > 0);
+        Narrow(deltas, deltaOrder, DeltaFits, typesFilter);
     }
 
     private Button Action(Words label, Action run)
@@ -622,47 +870,28 @@ public sealed class MemoryView : DockPanel
         return button;
     }
 
-    private static ListBox List(Func<Control> row) => List<ListBox>(row);
-
-    private static T List<T>(Func<Control> row)
-        where T : ListBox, new()
+    /// <summary>A table of rows under its column titles (<see cref="CellGrid.Under"/>), each column as wide as its title in
+    /// any language, scrolled sideways with them where its place is narrower than its columns, with what it says in their
+    /// rows' place where the filter leaves none, in sight however the table is scrolled: <paramref name="page"/>.</summary>
+    private CellGrid Framed(ColumnTitles titles, Words none, out Control page)
     {
-        T list = new() { Classes = { StyleClasses.Tree } };
-        ReusedRows.Use(list, row);
-        // Rows fill the list's width, so their columns line up under the header's.
-        list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
-        {
-            Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
-        });
-        return list;
+        CellGrid grid = CellGrid.Under(titles.Fitting(_ => { }));
+        EmptyState fits = new(none) { IsVisible = false, Margin = new Thickness(0, ListRow.Height, 0, 0) };
+        noneFits[grid] = fits;
+        page = new Panel { Children = { titles.Across(grid, NameLeast), fits } };
+        return grid;
     }
 
-    private static DockPanel Framed(ColumnTitles titles, ListBox list) => new() { Children = { titles, list } };
-
-    /// <summary>A step of the paths for whichever row the list hands its container: its chevron, and what it is (a root's
-    /// kind strong before its name).</summary>
-    private Control PathStep()
-    {
-        RowExpander chevron = RowExpander.Of<RetentionRow>(Toggle);
-        TextBlock text = Cell();
-        Avalonia.Controls.Documents.Run kind = new() { FontWeight = FontWeight.SemiBold };
-        Avalonia.Controls.Documents.Run named = new();
-        TextBlock root = Cell();
-        root.Inlines = [kind, named];
-        ShrinkingRow step = new() { Children = { chevron, text, root } };
-        return step.Showing<RetentionRow>(row =>
-        {
-            step.Margin = ListRow.Indent(row.Depth);
-            chevron.Expands = row.Node.Children.Count > 0;
-            chevron.IsOpen = row.IsExpanded;
-            text.IsVisible = row.Node.Root is null;
-            root.IsVisible = row.Node.Root is not null;
-            Named(row.Node.Root is null ? text : root, row.Node.TextWords);
-            text.Classes.Set(StyleClasses.Strong, row.Depth == 0);
-            ShownWords.Set(kind, Avalonia.Controls.Documents.Run.TextProperty, row.Node.Root?.KindWords);
-            ShownWords.Set(named, Avalonia.Controls.Documents.Run.TextProperty, row.Node.Root is { Name.Length: > 0 } rooted ? ProfilerWords.AfterKind(rooted.NameWords) : null);
-        });
-    }
+    /// <summary>A step's cells: what it is (a root's kind, strong, before what it names), its objects and the bytes they keep.</summary>
+    private static readonly TableColumn<RetentionNode>[] PathColumns =
+    [
+        new(ProfilingWords.PathColumn, node => node.Root is { } root
+            ? root.KindWords.Shown + (root.Name.Length > 0 ? ProfilerWords.AfterKind(root.NameWords).Shown : string.Empty)
+            : node.TextWords.Shown),
+        new(ProfilingWords.ObjectsColumn, node => Core.Numbers.Words(node.Objects).Shown, Number: true, Muted: node => node.Objects == 0, Width: NumberWidth, Value: node => node.Objects),
+        new(ProfilingWords.RetainedBytesColumn, node => Sizes.Words(node.RetainedBytes).Shown, Number: true, Muted: node => node.RetainedBytes == 0, Width: NumberWidth + 16,
+            Value: node => node.RetainedBytes),
+    ];
 
     /// <summary>A row for whichever snapshot the list hands its container: its name, whether it let go of its objects, and
     /// when it was taken and what it holds.</summary>
@@ -685,54 +914,17 @@ public sealed class MemoryView : DockPanel
         });
     }
 
-    /// <summary>A name's cell, cut short with an ellipsis where its column ends.</summary>
-    private static TextBlock Cell() => new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-
-    /// <summary>A name in its cell, whole in its tooltip.</summary>
-    private static void Named(TextBlock cell, Words text)
-    {
-        if (cell.Inlines is not { Count: > 0 })
-        {
-            ShownWords.Set(cell, TextBlock.TextProperty, text);
-        }
-        ShownWords.Set(cell, ToolTip.TipProperty, text);
-    }
-
-    private static TextBlock[] Numbers(int count)
-    {
-        TextBlock[] cells = new TextBlock[count];
-        for (int i = 0; i < count; i++)
-        {
-            cells[i] = ColumnTitles.Number();
-        }
-        return cells;
-    }
-
-    /// <summary>Numbers in their cells, said in the person's language, each muted where it is nothing.</summary>
-    private static void Put(TextBlock[] cells, params (Words Said, long Value)[] numbers)
-    {
-        for (int i = 0; i < cells.Length; i++)
-        {
-            ShownWords.Set(cells[i], TextBlock.TextProperty, numbers[i].Said);
-            cells[i].Classes.Set(StyleClasses.Muted, numbers[i].Value == 0);
-        }
-    }
-
-    private static (Words, long) Count(long count) => (Core.Numbers.Words(count), count);
-
-    private static (Words, long) Size(long bytes) => (Sizes.Words(bytes), bytes);
-
     private static TextBlock Muted(string text)
     {
         return MutedText.Caption(text);
     }
 
-    private static (Words, long) Signed(long value, Func<long, Words> said) => (value switch
+    private static Words Signed(long value, Func<long, Words> said) => value switch
     {
         > 0 => ProfilingWords.MoreBy(said(value)),
         < 0 => ProfilingWords.LessBy(said(-value)),
         _ => Words.Verbatim("0"),
-    }, value);
+    };
 
     private abstract record Page(Words Crumb)
     {
@@ -752,6 +944,11 @@ public sealed class MemoryView : DockPanel
 
     private sealed record SetPage(ObjectSet Set, RetentionNode Paths, IReadOnlyList<RetentionPath> KeyPaths, int Tab) : Page(Set.TitleWords)
     {
+        /// <summary>What the filter holds over its objects, and over its key retention paths.</summary>
+        public string ObjectsFilter { get; init; } = string.Empty;
+
+        public string KeyPathsFilter { get; init; } = string.Empty;
+
         public override bool Holds(MemorySnapshot snapshot) => Set.Snapshot == snapshot;
     }
 }

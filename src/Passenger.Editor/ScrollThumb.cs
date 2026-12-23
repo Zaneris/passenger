@@ -7,9 +7,12 @@ namespace Passenger.Editor;
 /// <summary>Every scrollbar's thumb (the host's ScrollBar theme), dragged one way: its track's value is the value at the
 /// press moved by how far the pointer has gone along the track since, measured where the track stands, which the drag never
 /// moves, so the thumb stays under the pointer to the release however the moves fall between layouts, and a move across
-/// the bar alone moves nothing. Its track leaves the thumb's drag to it (IgnoreThumbDrag).</summary>
+/// the bar alone moves nothing. Its track leaves the thumb's drag to it (IgnoreThumbDrag), and lays it out again as the
+/// view alone changes: Avalonia's own does so only for the range and the value.</summary>
 public sealed class ScrollThumb : Thumb
 {
+    static ScrollThumb() => Track.ViewportSizeProperty.Changed.AddClassHandler<Track>((track, _) => track.InvalidateArrange());
+
     /// <summary>Where the pointer was pressed, in its track's place, and the track's value then; null between drags.</summary>
     private (Point At, double Value)? pressed;
 

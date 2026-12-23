@@ -46,8 +46,23 @@ public static class ActionButtons
             ShownWords.Set(button, ToolTip.TipProperty, null);
         }
         ActionTips.Set(button, id, given ?? actions[id]?.Title ?? id);
+        Greys(button, id, actions);
+    }
+
+    /// <summary>Has a button that asks for its action its own way (a tool window's, made by ToolButtons.Of over the action,
+    /// its tip naming the action's keys already) grey as the action does and show its work, as a bound one does: as it
+    /// comes into the window too, since a view first shown may come after the window's buttons were last greyed.</summary>
+    public static void Greys(Button button, string id, ActionRegistry actions)
+    {
         Show(button, id, actions);
         Bound.GetOrCreateValue(actions).Add((button, id));
+        button.AttachedToVisualTree += (_, _) =>
+        {
+            if (!IsWorking(button))
+            {
+                Grey(button, id, actions, actions.Context());
+            }
+        };
     }
 
     /// <summary>Each button bound to the window's actions greyed as its action is now, in the window's context, its tip
@@ -63,15 +78,20 @@ public static class ActionButtons
         ActionContext context = actions.Context();
         foreach ((Button button, string id) in bound)
         {
-            if (IsWorking(button))
+            if (!IsWorking(button))
             {
-                continue;
+                Grey(button, id, actions, context);
             }
-            Words? why = actions.WhyNot(id, context);
-            if (button.IsEnabled != (why is null) || !Equals(ToolButtons.WhyGreyed(button), why))
-            {
-                ToolButtons.Grey(button, why, ActionTips.Said(button));
-            }
+        }
+    }
+
+    /// <summary>One bound button greyed as its action is now in <paramref name="context"/>, set only where that changed.</summary>
+    private static void Grey(Button button, string id, ActionRegistry actions, ActionContext context)
+    {
+        Words? why = actions.WhyNot(id, context);
+        if (button.IsEnabled != (why is null) || !Equals(ToolButtons.WhyGreyed(button), why))
+        {
+            ToolButtons.Grey(button, why, ActionTips.Said(button));
         }
     }
 
@@ -104,6 +124,11 @@ public static class ActionButtons
             Words? words = ActionTips.Said(button) ?? tip;
             ShownWords.Set(button, ToolTip.TipProperty, under is null ? ToolButtons.Refusing(button, words) : WindowWords.WorkingTip(words ?? Words.Verbatim(string.Empty), under.Stage));
             Ring(button, under is not null);
+            // A bound button's work ended: greyed as its action is now, whichever heard the work's end first.
+            if (under is null && Bound.TryGetValue(actions, out List<(Button Button, string Id)>? bound) && bound.Contains((button, id)))
+            {
+                Grey(button, id, actions, actions.Context());
+            }
         }
         actions.Work.Changed += (_, change) =>
         {
@@ -119,16 +144,30 @@ public static class ActionButtons
     /// toggle while what it turns on works.</summary>
     public static void Ring(Button button, bool on)
     {
-        if (on && button.Content is Control icon and not Panel { Children: [_, WorkingRing] })
+        Control? mark = button.Content is WordedIcon worded ? worded.Icon : button.Content as Control;
+        if (on && mark is not null and not Panel { Children: [_, WorkingRing] })
         {
             WorkingRing ring = new() { Margin = new Thickness(-RingOutset), HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
-            button.Content = null;
-            button.Content = new Panel { Children = { icon, ring } };
+            Put(null);
+            Put(new Panel { Children = { mark, ring } });
         }
-        else if (!on && button.Content is Panel { Children: [Control own, WorkingRing] } shown)
+        else if (!on && mark is Panel { Children: [Control own, WorkingRing] } shown)
         {
             shown.Children.Clear();
-            button.Content = own;
+            Put(own);
+        }
+
+        // Round the icon alone where a word stands beside it.
+        void Put(Control? shown)
+        {
+            if (button.Content is WordedIcon held)
+            {
+                held.Icon = shown;
+            }
+            else
+            {
+                button.Content = shown;
+            }
         }
     }
 }

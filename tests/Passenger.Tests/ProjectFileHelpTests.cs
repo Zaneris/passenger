@@ -71,20 +71,74 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         folder = PathNames.Canonical(shop.Folder);
     }
 
-    /// <summary>The gate's eight checks of a project file's completion, cards, marks and saves, as one flow.</summary>
+    /// <summary>The gate's eight non-server checks of a project file's completion, cards, marks, central packages and
+    /// layer rules, sharing one warm window.</summary>
     [Gate]
     [AvaloniaFact]
     public void The_gates_project_file_help_holds_as_one_flow()
     {
-        Flow.StepApart("a project file completes its properties their values paths and the names its evaluation knows", () => new ProjectFileHelpTests(shop), t => t.A_project_file_completes_its_properties_their_values_paths_and_the_names_its_evaluation_knows());
-        Flow.StepApart("a package reference completes ids and versions from the folders feed and a vulnerable version is marked", () => new ProjectFileHelpTests(shop), t => t.A_package_reference_completes_ids_and_versions_from_the_folders_feed_and_a_vulnerable_version_is_marked());
-        Flow.StepApart("the card over a name says its evaluated value and where it was set and go to declaration goes there", () => new ProjectFileHelpTests(shop), t => t.The_card_over_a_name_says_its_evaluated_value_and_where_it_was_set_and_go_to_declaration_goes_there());
-        Flow.StepApart("an item elements card counts the files come into and gone from the folders its wildcards walk with nothing typed", () => new ProjectFileHelpTests(shop), t => t.An_item_elements_card_counts_the_files_come_into_and_gone_from_the_folders_its_wildcards_walk_with_nothing_typed());
-        Flow.StepApart("the evaluations errors are marked on their lines as typed and listed in problems", () => new ProjectFileHelpTests(shop), t => t.The_evaluations_errors_are_marked_on_their_lines_as_typed_and_listed_in_problems());
-        Flow.StepApart("a project reference breaking the folders layer rules is marked on its include and its fix lets the layer use the other", () => new ProjectFileHelpTests(shop), t => t.A_project_reference_breaking_the_folders_layer_rules_is_marked_on_its_include_and_its_fix_lets_the_layer_use_the_other());
-        Flow.StepApart("directory packages props completes versions marks a vulnerable one and takes a new references version", () => new ProjectFileHelpTests(shop), t => t.Directory_packages_props_completes_versions_marks_a_vulnerable_one_and_takes_a_new_references_version());
-        Flow.StepApart("a new references version goes beside the others in a directory packages props holding line breaks only roslyn counts", () => new ProjectFileHelpTests(shop), t => t.A_new_references_version_goes_beside_the_others_in_a_directory_packages_props_holding_line_breaks_only_roslyn_counts());
-        Flow.StepApart("a project file saved has the solution view and the language server take what it says now", () => new ProjectFileHelpTests(shop), t => t.A_project_file_saved_has_the_solution_view_and_the_language_server_take_what_it_says_now());
+        TestProjects.NeedsOwnFeedPacks();
+        MainWindow window = Open("App/App.csproj");
+        try
+        {
+            Flow.Step("a package reference completes ids and versions from the folders feed and a vulnerable version is marked",
+                () => A_package_reference_completes_ids_and_versions_from_the_folders_feed_and_a_vulnerable_version_is_marked(window));
+            Reopen(window, "App/App.csproj");
+            Flow.Step("the card over a name says its evaluated value and where it was set and go to declaration goes there",
+                () => The_card_over_a_name_says_its_evaluated_value_and_where_it_was_set_and_go_to_declaration_goes_there(window));
+            Reopen(window, "App/App.csproj");
+            Flow.Step("a project file completes its properties their values paths and the names its evaluation knows",
+                () => A_project_file_completes_its_properties_their_values_paths_and_the_names_its_evaluation_knows(window));
+            Reopen(window, "App/App.csproj");
+            Flow.Step("the evaluations errors are marked on their lines as typed and listed in problems",
+                () => The_evaluations_errors_are_marked_on_their_lines_as_typed_and_listed_in_problems(window));
+            Reopen(window, "Core/Core.csproj");
+            Flow.Step("an item elements card counts the files come into and gone from the folders its wildcards walk with nothing typed",
+                () => An_item_elements_card_counts_the_files_come_into_and_gone_from_the_folders_its_wildcards_walk_with_nothing_typed(window));
+            ResetToCleanDisk(window);
+            Flow.Step("directory packages props completes versions marks a vulnerable one and takes a new references version",
+                () => Directory_packages_props_completes_versions_marks_a_vulnerable_one_and_takes_a_new_references_version(window));
+            ResetToCleanDisk(window);
+            Flow.Step("a new references version goes beside the others in a directory packages props holding line breaks only roslyn counts",
+                () => A_new_references_version_goes_beside_the_others_in_a_directory_packages_props_holding_line_breaks_only_roslyn_counts(window));
+            ResetToCleanDisk(window);
+            Flow.Step("a project reference breaking the folders layer rules is marked on its include and its fix lets the layer use the other",
+                () => A_project_reference_breaking_the_folders_layer_rules_is_marked_on_its_include_and_its_fix_lets_the_layer_use_the_other(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A project file saved has the Solution view show what it says now and the language server reload it.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void A_project_file_saved_has_the_solution_view_and_the_language_server_take_what_it_says_now()
+    {
+        TestProjects.NeedsOwnFeedPacks();
+        MainWindow window = Open("App/App.csproj", autosaves: true, languageServer: true);
+        try
+        {
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Assert.DoesNotContain("Passenger.Sample", Children(window, "Dependencies"));
+            Assert.True(window.CSharpService?.Session is not null, "No language server started");
+            string log = window.CSharpService!.Session!.Server.LogPath;
+            int Loads() => Ui.Shared(log).Split('\n').Count(l => l.Contains("Completed (re)load of ", StringComparison.Ordinal));
+            int before = Loads();
+            Ui.PlaceAfter(editor, "<ProjectReference Include=\"../\" />");
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("<PackageReference Include=\"Passenger.Sample\" Version=\"2.0.0\" />");
+            Ui.Press(window, "ESCAPE");
+            Ui.Run(window, AppActions.Save);
+            Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Name == "Passenger.Sample"), "the Dependencies to show the package the saved project references");
+            Assert.Contains(("Passenger.Sample", "2.0.0"), Children(window, "Dependencies").Select(name => (name, Row(window, name).Detail?.English)));
+            Ui.WaitFor(() => Loads() > before, "the language server to load the saved project again");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A deprecated package version is marked with why and in completion, Go to Declaration lands below a lone
@@ -93,6 +147,7 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
     [AvaloniaFact]
     public void A_project_file_marks_deprecated_versions_and_follows_what_it_says_now()
     {
+        TestProjects.NeedsOwnFeedPacks();
         Flow.StepApart("a package reference to a deprecated version is marked with why and what to use instead", () => new ProjectFileHelpTests(shop), t => t.A_package_reference_to_a_deprecated_version_is_marked_with_why_and_what_to_use_instead());
         Flow.StepApart("completing a package version marks those its owner deprecated", () => new ProjectFileHelpTests(shop), t => t.Completing_a_package_version_marks_those_its_owner_deprecated());
         Flow.StepApart("Go to declaration lands on a target defined below a lone carriage return", () => new ProjectFileHelpTests(shop), t => t.Go_to_declaration_lands_on_a_target_defined_below_a_lone_carriage_return());
@@ -100,9 +155,8 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         Flow.StepApart("a typing pause in a project file of thousands of items costs the window what one of forty does", () => new ProjectFileHelpTests(shop), t => t.A_typing_pause_in_a_project_file_of_thousands_of_items_costs_the_window_what_one_of_forty_does());
     }
 
-    private void A_project_file_completes_its_properties_their_values_paths_and_the_names_its_evaluation_knows()
+    private void A_project_file_completes_its_properties_their_values_paths_and_the_names_its_evaluation_knows(MainWindow window)
     {
-        MainWindow window = Open("App/App.csproj");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "<OutputType>Exe</OutputType>");
         Ui.Press(window, "ENTER");
@@ -146,12 +200,10 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         Assert.DoesNotContain("Store.cs", window.Assist.CompletionLabels);
         Ui.Press(window, "ENTER");
         Assert.Contains("<ProjectReference Include=\"../Core/Core.csproj|\" />", CaretLine(editor), StringComparison.Ordinal);
-        window.Close();
     }
 
-    private void A_package_reference_completes_ids_and_versions_from_the_folders_feed_and_a_vulnerable_version_is_marked()
+    private void A_package_reference_completes_ids_and_versions_from_the_folders_feed_and_a_vulnerable_version_is_marked(MainWindow window)
     {
-        MainWindow window = Open("App/App.csproj");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => document.Markers.Any(m => m.Message.StartsWith("NU1902", StringComparison.Ordinal)), "the vulnerable package's warning");
@@ -182,7 +234,6 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         Ui.Press(window, "ENTER");
         Assert.EndsWith("<PackageReference Include=\"Passenger.Sample|\" Version=\"2.0.0\" />", CaretLine(editor), StringComparison.Ordinal);
         Assert.False(window.DockHost[ToolWindowIds.NuGet].IsBuilt, "The project file's package completion built the hidden NuGet window's view");
-        window.Close();
     }
 
     /// <summary>A reference to a version its owner deprecated, as the folder's feed's registration says, is marked as a
@@ -226,9 +277,8 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         window.Close();
     }
 
-    private void The_card_over_a_name_says_its_evaluated_value_and_where_it_was_set_and_go_to_declaration_goes_there()
+    private void The_card_over_a_name_says_its_evaluated_value_and_where_it_was_set_and_go_to_declaration_goes_there(MainWindow window)
     {
-        MainWindow window = Open("App/App.csproj");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "'$(Shop");
         Ui.Run(window, AppActions.QuickDocumentation);
@@ -275,7 +325,6 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         Ui.Run(window, AppActions.QuickDocumentation);
         Ui.WaitFor(() => window.Assist.HoverText is not null, "the card over the SDK's property");
         Assert.StartsWith("BuildDependsOn = ", window.Assist.HoverText);
-        window.Close();
     }
 
     /// <summary>MSBuild's places are an XML reader's, which ends a line at a lone '\r' where the editor does not: Go to
@@ -296,9 +345,8 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
 
     /// <summary>Core takes in its own folder's C# by the SDK's wildcard and Shared's by its own element, so a file come into or
     /// gone from either folder, whether another program or the IDE made it, changes what the cards count with nothing typed.</summary>
-    private void An_item_elements_card_counts_the_files_come_into_and_gone_from_the_folders_its_wildcards_walk_with_nothing_typed()
+    private void An_item_elements_card_counts_the_files_come_into_and_gone_from_the_folders_its_wildcards_walk_with_nothing_typed(MainWindow window)
     {
-        MainWindow window = Open("Core/Core.csproj");
         OpenDocument document = window.EditorArea.Active!;
         MSBuildDocument help = window.Session.MSBuild.For(document)!;
         void Counted(int count, string why) => Ui.WaitFor(() => help.Insight?.ItemType("Compile")?.Count == count, why);
@@ -325,12 +373,10 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         window.OpenFile(Path.Combine(folder, "Core", "Core.csproj"));
         Ui.Settle();
         Assert.Equal($"MSBuild item, 3 Compile items in the project: {price}", ItemCard(window, "<Comp"));
-        window.Close();
     }
 
-    private void The_evaluations_errors_are_marked_on_their_lines_as_typed_and_listed_in_problems()
+    private void The_evaluations_errors_are_marked_on_their_lines_as_typed_and_listed_in_problems(MainWindow window)
     {
-        MainWindow window = Open("App/App.csproj");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error), "the import that is not there marked");
@@ -353,18 +399,17 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         Ui.WaitFor(() => document.Markers.Any(m => m.Message.StartsWith("MSB4236", StringComparison.Ordinal)), "the unknown SDK marked");
         Assert.Equal("MSB4236: The SDK 'Microsoft.NET.Sdk.Nowhere' specified could not be found.", MarkerOn(editor, document, "Microsoft.NET.Sdk.Nowhere").Message);
         Ui.WaitFor(() => window.BottomPanel.Problems.FileProblems.Count(p => p.Severity == ProblemSeverity.Error) == 1, "Problems listing the one error the evaluation stopped on");
-        window.Close();
     }
 
     /// <summary>The folder's passenger-layers.json puts App and Core in layers of their own, App let use no other: App's
     /// project file's reference to Core is marked on its include, saying which layers it breaks, and its fix lets App use
     /// Core in the file, after which the mark goes.</summary>
-    private void A_project_reference_breaking_the_folders_layer_rules_is_marked_on_its_include_and_its_fix_lets_the_layer_use_the_other()
+    private void A_project_reference_breaking_the_folders_layer_rules_is_marked_on_its_include_and_its_fix_lets_the_layer_use_the_other(MainWindow window)
     {
         Write("passenger-layers.json", "{\n  \"passengerLayers\": 1,\n  \"layers\": [\n    { \"name\": \"App\", \"projects\": [\"App\"] },\n"
             + "    { \"name\": \"Core\", \"projects\": [\"Core\"] }\n  ]\n}\n");
         Write("App/App.csproj", Project.Replace("<ProjectReference Include=\"../\" />", "<ProjectReference Include=\"../Core/Core.csproj\" />", StringComparison.Ordinal));
-        MainWindow window = Open("App/App.csproj");
+        Reopen(window, "App/App.csproj");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         const string Broken = "The App layer may not use the Core layer, which Core is in: passenger-layers.json lets it use no other layer";
@@ -381,12 +426,9 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         }
         Ui.Press(window, "ENTER");
         Ui.WaitFor(() => document.Markers.All(m => m.Message != Broken), () => $"the mark gone once App may use Core, the file reading {File.ReadAllText(shop.PathOf("passenger-layers.json"))}");
-        window.Close();
-        Write("App/App.csproj", Project);
-        File.Delete(shop.PathOf("passenger-layers.json"));
     }
 
-    private void Directory_packages_props_completes_versions_marks_a_vulnerable_one_and_takes_a_new_references_version()
+    private void Directory_packages_props_completes_versions_marks_a_vulnerable_one_and_takes_a_new_references_version(MainWindow window)
     {
         Write("Directory.Packages.props", """
             <Project>
@@ -401,7 +443,7 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
 
             """);
         Write("App/App.csproj", Project.Replace(" Version=\"1.0.0\"", string.Empty, StringComparison.Ordinal));
-        MainWindow window = Open("Directory.Packages.props");
+        Reopen(window, "Directory.Packages.props");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument props = window.EditorArea.Active!;
         Ui.WaitFor(() => props.Markers.Any(m => m.Message.StartsWith("NU1902", StringComparison.Ordinal)), "the vulnerable version's warning");
@@ -454,12 +496,11 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
                 <PackageVersion Include="Passenger.Other" Version="3.0.0" />
                 <PackageVersion Include="Passenger.Sample" Version="$(SampleVersion)" />
             """.ReplaceLineEndings("\n"), props.Text.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>A lone '\r', U+0085, U+2028 and U+2029 end a line for the edits a workspace edit makes, not for the editor:
     /// the version a new reference takes goes into Directory.Packages.props, not open, beside the others below them.</summary>
-    private void A_new_references_version_goes_beside_the_others_in_a_directory_packages_props_holding_line_breaks_only_roslyn_counts()
+    private void A_new_references_version_goes_beside_the_others_in_a_directory_packages_props_holding_line_breaks_only_roslyn_counts(MainWindow window)
     {
         string props = $"""
             <Project>
@@ -476,7 +517,7 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
             """;
         Write("Directory.Packages.props", props);
         Write("App/App.csproj", Project.Replace(" Version=\"1.0.0\"", string.Empty, StringComparison.Ordinal));
-        MainWindow window = Open("App/App.csproj");
+        Reopen(window, "App/App.csproj");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument project = window.EditorArea.Active!;
         Ui.WaitFor(() => project.Markers.Any(m => m.Message.StartsWith("NU1902", StringComparison.Ordinal)), "the reference to the vulnerable central version warned of");
@@ -495,27 +536,6 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         Assert.Equal(props.Replace("    <PackageVersion Include=\"Passenger.Sample\"",
             "    <PackageVersion Include=\"Passenger.Other\" Version=\"3.0.0\" />\n    <PackageVersion Include=\"Passenger.Sample\"", StringComparison.Ordinal),
             File.ReadAllText(Path.Combine(folder, "Directory.Packages.props")));
-        window.Close();
-    }
-
-    private void A_project_file_saved_has_the_solution_view_and_the_language_server_take_what_it_says_now()
-    {
-        MainWindow window = Open("App/App.csproj", autosaves: true, languageServer: true);
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        Assert.DoesNotContain("Passenger.Sample", Children(window, "Dependencies"));
-        Assert.True(window.CSharpService?.Session is not null, "No language server started");
-        string log = window.CSharpService!.Session!.Server.LogPath;
-        int Loads() => Ui.Shared(log).Split('\n').Count(l => l.Contains("Completed (re)load of ", StringComparison.Ordinal));
-        int before = Loads();
-        Ui.PlaceAfter(editor, "<ProjectReference Include=\"../\" />");
-        Ui.Press(window, "ENTER");
-        window.KeyTextInput("<PackageReference Include=\"Passenger.Sample\" Version=\"2.0.0\" />");
-        Ui.Press(window, "ESCAPE");
-        Ui.Run(window, AppActions.Save);
-        Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Name == "Passenger.Sample"), "the Dependencies to show the package the saved project references");
-        Assert.Contains(("Passenger.Sample", "2.0.0"), Children(window, "Dependencies").Select(name => (name, Row(window, name).Detail?.English)));
-        Ui.WaitFor(() => Loads() > before, "the language server to load the saved project again");
-        window.Close();
     }
 
     /// <summary>A project file saved while the system's watcher hears nothing, as macOS's falls minutes behind under a load
@@ -604,6 +624,31 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
             least = round > 0 ? Math.Min(least, used) : least;
         }
         return least;
+    }
+
+    /// <summary>Discards open tabs without saving and opens <paramref name="file"/> cleanly from disk.</summary>
+    private void Reopen(MainWindow window, string file)
+    {
+        CloseTabs(window);
+        window.OpenFile(Path.Combine(folder, file));
+        Ui.Settle();
+    }
+
+    /// <summary>Discards open tabs without saving and restores the solution's files on disk.</summary>
+    private void ResetToCleanDisk(MainWindow window)
+    {
+        CloseTabs(window);
+        shop.Reset();
+        Ui.Settle();
+    }
+
+    private static void CloseTabs(MainWindow window)
+    {
+        Ui.Press(window, "ESCAPE");
+        foreach (OpenDocument doc in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.CloseDeleted(doc);
+        }
     }
 
     /// <summary>A window on the solution, with no C# language server unless asked for, since the project files' help is the
@@ -701,6 +746,10 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
             Put("Core/Store.cs", "class Store\n{\n}\n");
             Put("Shared/Price.cs", "class Price\n{\n}\n");
         }
+
+        /// <summary>Restored where this machine has the packs its own feed can't bring (<see cref="TestProjects.OwnFeedWhyNot"/>),
+        /// else only taken as written, for the tests to skip saying why.</summary>
+        public override ValueTask InitializeAsync() => new(PrepareAsync(restore: TestProjects.OwnFeedWhyNot is null));
 
         public override async ValueTask DisposeAsync()
         {

@@ -253,8 +253,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         Banner moved = new();
         moved.Link(ReadAgain, model.ReadAgain);
         moved.Say(model.Moved);
-        // Over the live stop's values, where nothing of the person's was recorded in its frame lately: where Step Back goes.
-        quiet = Banner.Wrapping();
+        // Over the live stop's values, on one line so they stay in sight: where Step Back goes, further than it looks.
+        quiet = new Banner();
         quiet.Say(QuietSaid());
         // Over the values of a snapshot shown as a past stop: which it is, its values as they were then, as a moment's says.
         Banner past = Banner.Past();
@@ -279,8 +279,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             quiet.Say(QuietSaid());
             past.Say(PastSaid());
             string? before = recalled.Said;
-            recalled.Say(RecalledSaid());
-            if (recalled.Said is { } now && now != before)
+            Words? now = RecalledSaid();
+            recalled.Say(now);
+            if (recalled.Said is { } shown && shown != before)
             {
                 Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(now, Urgency.Polite, recalled);
             }
@@ -453,8 +454,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         foreach ((string action, string icon, Words title) in DebugModel.StepsInTime)
         {
             steps.Children.Add(Tool(action, icon, title));
-            // What a step through the recording passes, under its keys; why it goes nowhere again once shown.
-            ActionTips.About(tools[action], DebuggingWords.RecordingKeepsCalls);
+            // What it says is asked again once shown.
             tools[action].AttachedToVisualTree += (_, _) => ShowStepsInTime();
         }
         steps.Children.AddRange(
@@ -1101,12 +1101,14 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private void Grey(string action, Words? why) => ToolButtons.Grey(tools[action], why, ActionTips.Said(tools[action]));
 
     /// <summary>The steps through the recording greyed where they go nowhere (nothing recorded, the live stop shown), their
-    /// tips saying why.</summary>
+    /// tips saying why, and under their keys where Step Back goes from what is shown, then what a step passes.</summary>
     private void ShowStepsInTime()
     {
         foreach ((string action, string _, Words _) in DebugModel.StepsInTime)
         {
             Button tool = tools[action];
+            ActionTips.About(tool, action == AppActions.StepBack && model.StepBackGoes is { } goes
+                ? SharedWords.Explained(goes, DebuggingWords.RecordingKeepsCalls) : DebuggingWords.RecordingKeepsCalls);
             ToolButtons.Grey(tool, model.NotPaused() ?? model.StepsInTimeWhyNot(action), ActionTips.Said(tool));
         }
     }

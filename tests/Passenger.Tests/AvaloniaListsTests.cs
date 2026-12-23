@@ -3,7 +3,9 @@ using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.LiveTree;
 using Passenger.App.Profiling;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Profiler;
 
 namespace Passenger.Tests;
 
@@ -11,7 +13,7 @@ namespace Passenger.Tests;
 /// own: its profiled frames' layout by control and its Live Visual Tree, each of a hundred controls against a thousand,
 /// from tests/Debuggees/FramesApp built once (<see cref="ListsApp"/>), whose "--lists" puts a panel of a hundred borders
 /// and one of a thousand text blocks in its window. Profiled and debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AvaloniaListsTests : IClassFixture<AvaloniaListsTests.ListsApp>
 {
     private readonly ListsApp app;
@@ -36,11 +38,11 @@ public sealed class AvaloniaListsTests : IClassFixture<AvaloniaListsTests.ListsA
             FramesView frames = view.FramesPage;
             LongListsTests.Holds("The Frames page's layout", "controls", 100, 1000, count =>
             {
-                LayoutRow type = frames.Rows.FirstOrDefault(r => r.Depth == 0 && r.Cost.Name == (count == 100 ? "Border" : "TextBlock"))
-                    ?? throw new Xunit.Sdk.XunitException($"The Frames page has no row for the app's {count} controls: {string.Join(", ", frames.Rows.Where(r => r.Depth == 0).Select(r => r.Cost.Name))}");
-                Assert.True(type.Cost.Controls.Count >= count, $"The Frames page's {type.Cost.Name} lists {type.Cost.Controls.Count} controls, not the app's {count}");
+                MeasuredRow<LayoutCost> type = frames.Rows.FirstOrDefault(r => r.Depth == 0 && r.Node.Name == (count == 100 ? "Border" : "TextBlock"))
+                    ?? throw new Xunit.Sdk.XunitException($"The Frames page has no row for the app's {count} controls: {string.Join(", ", frames.Rows.Where(r => r.Depth == 0).Select(r => r.Node.Name))}");
+                Assert.True(type.Node.Controls.Count >= count, $"The Frames page's {type.Node.Name} lists {type.Node.Controls.Count} controls, not the app's {count}");
                 Press(window, frames.Table, type, "Right");
-                Ui.WaitFor(() => frames.Rows.Count(r => r.Depth == 1) >= count, () => $"the {type.Cost.Name} row to open to its controls, where the page lists {frames.Rows.Count} rows");
+                Ui.WaitFor(() => frames.Rows.Count(r => r.Depth == 1) >= count, () => $"the {type.Node.Name} row to open to its controls, where the page lists {frames.Rows.Count} rows");
                 return (frames.Table, () => Press(window, frames.Table, type, "Left"));
             });
         }

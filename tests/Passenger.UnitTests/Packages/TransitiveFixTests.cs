@@ -15,7 +15,7 @@ public class TransitiveFixTests
             new Advisory(AdvisorySeverity.High, "https://github.com/advisories/GHSA-two", "[1.1.0, 1.1.2)")],
     }, []);
 
-    private static readonly string[] Offered = ["1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.1", "1.0.0"];
+    private static readonly OfferedVersions Offered = new(["1.2.0", "1.1.2", "1.1.1", "1.1.0", "1.0.1", "1.0.0"], Prereleases: false);
 
     [Fact]
     public void A_vulnerable_version_a_project_gets_through_others_is_fixed_by_a_reference_at_the_least_safe_version_where_it_is_got() => Cases.All(
@@ -43,7 +43,13 @@ public class TransitiveFixTests
         ("nothing fixes a safe version or one no offered version is without an advisory", () =>
         {
             Assert.Null(TransitiveFix.Of(Id, [new("net10.0", "1.0.1", ["Passenger.Charts"])], [], ["net10.0"], Known, Offered));
-            Assert.Null(TransitiveFix.Of(Id, [new("net10.0", "1.0.0", ["Passenger.Charts"])], [], ["net10.0"], Known, ["1.1.0", "1.0.0"]));
+            Assert.Null(TransitiveFix.Of(Id, [new("net10.0", "1.0.0", ["Passenger.Charts"])], [], ["net10.0"], Known, new OfferedVersions(["1.1.0", "1.0.0"], Prereleases: false)));
+        }),
+        ("a prerelease fixes only a prerelease, and a stable version takes the least stable one", () =>
+        {
+            OfferedVersions offered = new(["1.2.0", "1.1.3-beta.1", "1.1.1", "1.1.1-beta.1"], Prereleases: false);
+            Assert.Equal("1.2.0", TransitiveFix.Of(Id, [new("net10.0", "1.1.1", ["Passenger.Charts"])], [], ["net10.0"], Known, offered)?.Version);
+            Assert.Equal("1.1.3-beta.1", TransitiveFix.Of(Id, [new("net10.0", "1.1.1-beta.1", ["Passenger.Charts"])], [], ["net10.0"], Known, offered)?.Version);
         }),
         ("only the frameworks no reference stands for are left to what brings it in", () =>
         {

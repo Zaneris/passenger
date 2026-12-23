@@ -2,11 +2,16 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App;
+
+/// <summary>A row of a question's <see cref="FormRows.Asked"/>: its label, the words it reads, and their look (a style
+/// class), none for the plain.</summary>
+public readonly record struct AskedRow(Words Label, Words Words, [IdentifierOf(typeof(StyleClasses))] string? Look = null);
 
 /// <summary>A form's rows of a label and what it names (Run Configurations, Publish, a feed, Clone, a breakpoint, a
 /// refactoring), written one way: the labels in one column at the rows' left, as wide as the form's longest and wrapping
@@ -50,7 +55,7 @@ public static class FormRows
         if (label is { IsEmpty: false })
         {
             row.Children.Add(name);
-            AutomationProperties.SetLabeledBy(field is BrowseRow browse ? browse.Field : field, name);
+            Label(field, name);
         }
         Grid.SetColumn(field, 1);
         row.Children.Add(field);
@@ -65,13 +70,64 @@ public static class FormRows
         return row;
     }
 
+    /// <summary>Has a row's label name its field to a screen reader, and each part of a field of several that takes a value
+    /// (a check box before the number it turns on, a drop-down beside its button), but one labelled or named already.</summary>
+    public static void Label(Control field, TextBlock name)
+    {
+        Control whole = field is BrowseRow browse ? browse.Field : field;
+        foreach (Control part in field.GetLogicalDescendants().OfType<Control>().Where(TakesValue).Prepend(whole))
+        {
+            if (AutomationProperties.GetLabeledBy(part) is null && (part == whole || AutomationProperties.GetName(part) is null or ""))
+            {
+                AutomationProperties.SetLabeledBy(part, name);
+            }
+        }
+    }
+
+    /// <summary>Whether a control takes a value it has no words of its own to say what of: a field, a drop-down, a bare box.</summary>
+    public static bool TakesValue(Control control) => control is TextBox or NumericUpDown or ComboBox or CheckBox { Content: null };
+
     /// <summary>What a screen reader hears of a form's rows whose fields are words: each label, then its words.</summary>
-    public static IEnumerable<string> Said(Panel form) =>
-        form.Children.OfType<Grid>().Where(row => row.Children is [TextBlock, TextBlock]).Select(row => $"{((TextBlock)row.Children[0]).Text}: {((TextBlock)row.Children[1]).Text}");
+    public static IEnumerable<string> Said(Panel form) => form.Children.OfType<Grid>().Where(row => row.Children is [TextBlock, TextBlock])
+        .Select(row => $"{((TextBlock)row.Children[0]).Text}: {((TextBlock)row.Children[1]).Text?.Replace(TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal)}");
+
+    /// <summary>A row of words to read where a form has a field (the source a comparison reads), laid out as a question's
+    /// rows are (<see cref="Asked"/>): the words whole, wrapping to the room and breaking a long address or name between its
+    /// parts (a host at its dots) where they must, there to select and copy, their label at their first line, heard as the label, then the words; a
+    /// <paramref name="look"/> (a style class: strong for what is new, muted for what was) gives them a look of their own.</summary>
+    public static Grid Read(Words label, Words words, [IdentifierOf(typeof(StyleClasses))] string? look = null)
+    {
+        SelectableWords value = new(breaksAtParts: true) { [ShownWords.TextProperty] = words, TextWrapping = TextWrapping.Wrap };
+        if (look is not null)
+        {
+            value.Classes.Add(look);
+        }
+        Grid row = Of(label, value, [], out TextBlock name, top: false);
+        name.VerticalAlignment = VerticalAlignment.Top;
+        return row;
+    }
+
+    /// <summary>The room between a question's rows, closer than a form's: they are read together, as one answer to what it
+    /// is about.</summary>
+    public const double AskedBetween = Gaps.Tight;
+
+    /// <summary>A question's rows of what it is about (the servers a sign-in goes to, what a deleted feed's packages come
+    /// to, a migration and its database), laid out one way: <see cref="Read"/> rows, <see cref="AskedBetween"/> apart in one
+    /// form, whose labels share their column. UiRulesTests fails a question's rows of words made otherwise.</summary>
+    public static StackPanel Asked(params IEnumerable<AskedRow> rows)
+    {
+        StackPanel form = new() { Spacing = AskedBetween };
+        Scope(form);
+        foreach (AskedRow row in rows)
+        {
+            form.Children.Add(Read(row.Label, row.Words, row.Look));
+        }
+        return form;
+    }
 
     /// <summary>A field's note, under it in its row: muted, at the caption's size, wrapping as every wrapping words do, or
     /// for a path (<paramref name="path"/>) on one line, cut short by its folders.</summary>
     public static TextBlock Note(Words? words = null, bool path = false) => path
-        ? new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words, TextTrimming = TextTrimming.PathSegmentEllipsis }
+        ? new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words, TextTrimming = PathTrimming.LastNames }
         : new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words };
 }

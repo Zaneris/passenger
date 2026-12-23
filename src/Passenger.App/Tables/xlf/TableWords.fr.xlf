@@ -37,6 +37,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Trier par ordre décroissant</target>
         <note>A table's menu choice sorting its rows by a column, largest first.</note>
       </trans-unit>
+      <trans-unit id="SortedAscending">
+        <source>{column}, sorted ascending</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}, par ordre croissant</target>
+        <note>What a screen reader hears of the title of the column a table's rows are sorted by, smallest first, where the title shows an arrow: {column} the title.</note>
+      </trans-unit>
+      <trans-unit id="SortedDescending">
+        <source>{column}, sorted descending</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}, par ordre décroissant</target>
+        <note>What a screen reader hears of the title of the column a table's rows are sorted by, largest first, where the title shows an arrow: {column} the title.</note>
+      </trans-unit>
       <trans-unit id="FileOrder">
         <source>File Order</source>
         <target state="translated" state-qualifier="leveraged-mt">Ordre du fichier</target>

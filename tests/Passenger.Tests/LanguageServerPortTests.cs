@@ -9,8 +9,8 @@ namespace Passenger.Tests;
 /// <summary>A language server reached over TCP on a loopback port, as Godot's editor serves GDScript, against a stand-in
 /// that answers with the bytes Godot 4.7.2's server sent: the client's frames carry their Content-Length alone (Godot
 /// reads the length at the header's start), it is told the folder's path as well as its URI, and a server that says it
-/// works on another folder is known to; with nothing listening, the start fails as a server that ended; and a start that
-/// fails or is given up holds no server after it.</summary>
+/// works on another folder is known to; with nothing listening, the start fails as a server that ended; a start that
+/// fails or is given up holds no server after it; and a request a server cancels by itself is asked again or let go.</summary>
 [Collection(Beside.Name)]
 public sealed class LanguageServerPortTests
 {
@@ -27,6 +27,147 @@ public sealed class LanguageServerPortTests
         await Flow.StepAsync("nothing listening on the port fails the start as a server that ended", Nothing_listening_on_the_port_fails_the_start_as_a_server_that_ended);
         await Flow.StepAsync("a start the server fails leaves no server held", A_start_the_server_fails_leaves_no_server_held);
         await Flow.StepAsync("a start given up leaves no server held", A_start_given_up_leaves_no_server_held);
+        await Flow.StepAsync("a request the server cancels by itself is asked again while the texts it was asked of stand",
+            A_request_the_server_cancels_by_itself_is_asked_again_while_the_texts_it_was_asked_of_stand);
+        await Flow.StepAsync("a request a server let go of cancels as it ends is no error to tell a person",
+            A_request_a_server_let_go_of_cancels_as_it_ends_is_no_error_to_tell_a_person);
+    }
+
+    /// <summary>A hover the server cancels by itself twice is answered at the third asking, its caller hearing nothing; one it
+    /// cancels every time fails as cancelled after five; one whose document was told changed meanwhile fails at once, as its
+    /// place would be another text's; and a command, which may have done some of its work, is asked once.</summary>
+    private async Task A_request_the_server_cancels_by_itself_is_asked_again_while_the_texts_it_was_asked_of_stand()
+    {
+        string folder = TestFolders.Create("lsp-port-");
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        Cancelling standIn = new();
+        Task serving = standIn.ServeAsync(listener);
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        await using (LanguageSession session = await LanguageSession.StartAsync(Start(folder, listener), cancel))
+        {
+            LanguageServer server = session.Server;
+            standIn.Cancels = 2;
+            JsonElement said = await server.RequestAsync<JsonElement>(LspMethods.Hover, new { }, cancel);
+            Assert.True(said.GetProperty("contents").GetString() == "said" && standIn.Asked(LspMethods.Hover) == 3,
+                $"A hover the server cancelled twice was asked {standIn.Asked(LspMethods.Hover)} times and answered {said}");
+
+            standIn.Cancels = int.MaxValue;
+            LanguageServerFailed failed = await Assert.ThrowsAsync<LanguageServerFailed>(() => server.RequestAsync<JsonElement>(LspMethods.Definition, new { }, cancel));
+            Assert.True(failed is { Cancelled: true, LetGo: true, Ended: false } && standIn.Asked(LspMethods.Definition) == 5,
+                $"A request the server cancels every time was asked {standIn.Asked(LspMethods.Definition)} times and failed as {failed.Reason}");
+
+            failed = await Assert.ThrowsAsync<LanguageServerFailed>(() => server.RequestAsync<JsonElement>(LspMethods.ExecuteCommand, new { }, cancel));
+            Assert.True(failed.Cancelled && standIn.Asked(LspMethods.ExecuteCommand) == 1, $"A command the server cancelled was asked {standIn.Asked(LspMethods.ExecuteCommand)} times");
+
+            Task<JsonElement> held = server.RequestAsync<JsonElement>(LspMethods.References, new { }, cancel);
+            server.Notify(LspMethods.DidChange, new { });
+            failed = await Assert.ThrowsAsync<LanguageServerFailed>(() => held);
+            Assert.True(failed.Cancelled && standIn.Asked(LspMethods.References) == 1,
+                $"A request whose document changed as the server cancelled it was asked {standIn.Asked(LspMethods.References)} times, its places read in another text");
+        }
+        await serving;
+    }
+
+    /// <summary>A server let go of (its window closed) cancels what it still works on as it shuts down: the request fails as the
+    /// server's end, which the IDE's errors pass over where nobody caught it.</summary>
+    private async Task A_request_a_server_let_go_of_cancels_as_it_ends_is_no_error_to_tell_a_person()
+    {
+        string folder = TestFolders.Create("lsp-port-");
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        Cancelling standIn = new();
+        Task serving = standIn.ServeAsync(listener);
+        LanguageSession session = await LanguageSession.StartAsync(Start(folder, listener), TestContext.Current.CancellationToken);
+        Task<JsonElement> held = session.Server.RequestAsync<JsonElement>(LspMethods.References, new { }, TestContext.Current.CancellationToken);
+        await session.DisposeAsync();
+        LanguageServerFailed failed = await Assert.ThrowsAsync<LanguageServerFailed>(() => held);
+        Assert.True(failed is { Ended: true, LetGo: true, Cancelled: false } && standIn.Asked(LspMethods.References) == 1,
+            $"A request in flight as its server was let go was asked {standIn.Asked(LspMethods.References)} times and failed as {failed.Reason}");
+        await serving;
+    }
+
+    /// <summary>The stand-in once started: it answers each request, or cancels it by itself, as Roslyn's server does, for as many
+    /// as <see cref="Cancels"/> says; one for references it holds until it hears a document changed or is asked to shut down,
+    /// then cancels.</summary>
+    private sealed class Cancelling
+    {
+        private readonly List<string> asked = [];
+        private volatile int cancels;
+
+        public int Cancels
+        {
+            set => cancels = value;
+        }
+
+        /// <summary>How many times a method was asked.</summary>
+        public int Asked(string method)
+        {
+            lock (asked)
+            {
+                return asked.Count(m => m == method);
+            }
+        }
+
+        /// <summary>Serves the one connection until it is told to exit, or the connection ends.</summary>
+        public async Task ServeAsync(TcpListener listener)
+        {
+            using TcpClient client = await listener.AcceptTcpClientAsync();
+            NetworkStream stream = client.GetStream();
+            string? held = null;
+            while (true)
+            {
+                JsonElement message;
+                try
+                {
+                    message = JsonDocument.Parse((await ReadAsync(stream)).Body).RootElement;
+                }
+                catch (IOException)
+                {
+                    return;
+                }
+                string method = message.GetProperty("method").GetString()!;
+                string? id = message.TryGetProperty("id", out JsonElement named) ? named.GetRawText() : null;
+                if (held is not null && method is (LspMethods.DidChange or LspMethods.Shutdown))
+                {
+                    await CancelAsync(stream, held);
+                    held = null;
+                }
+                if (method == LspMethods.Exit)
+                {
+                    return;
+                }
+                if (id is null)
+                {
+                    continue;
+                }
+                lock (asked)
+                {
+                    asked.Add(method);
+                }
+                if (method == LspMethods.Initialize)
+                {
+                    await WriteAsync(stream, Initialized.Replace("\"id\":1,", $"\"id\":{id},", StringComparison.Ordinal));
+                }
+                else if (method == LspMethods.References)
+                {
+                    held = id;
+                }
+                else if (method != LspMethods.Shutdown && cancels > 0)
+                {
+                    cancels--;
+                    await CancelAsync(stream, id);
+                }
+                else
+                {
+                    await WriteAsync(stream, $$$"""{"jsonrpc":"2.0","id":{{{id}}},"result":{"contents":"said"}}""");
+                }
+            }
+        }
+
+        /// <summary>Answers with LSP's error for a request cancelled.</summary>
+        private static Task CancelAsync(NetworkStream stream, string id) =>
+            WriteAsync(stream, $$$"""{"jsonrpc":"2.0","id":{{{id}}},"error":{"code":-32800,"message":"Canceled"}}""");
     }
 
     private async Task A_server_on_a_port_is_sent_bare_frames_and_the_folders_path_and_takes_whole_texts()

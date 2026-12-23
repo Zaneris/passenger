@@ -227,7 +227,12 @@ public sealed class CompletionItem
     public string Label { get; init; } = string.Empty;
     public CompletionItemLabelDetails? LabelDetails { get; init; }
     public CompletionItemKind? Kind { get; init; }
-    public string? Detail { get; init; }
+
+    /// <summary>What a server says beside the label (a type, a namespace), which a server's answer alone sets: Passenger's own
+    /// items say theirs in <see cref="Said"/>.</summary>
+    [JsonInclude]
+    public string? Detail { get; internal init; }
+
     public JsonElement? Documentation { get; init; }
     public string? SortText { get; init; }
     public string? FilterText { get; init; }
@@ -274,6 +279,11 @@ public sealed class CompletionItem
     [JsonIgnore]
     public string? TypeShown { get; internal set; }
 
+    /// <summary>What an item no server gave is, in words: Passenger's own, said in the language in force as the list shows them,
+    /// or a name or code said as written (a type, a file). Never sent back.</summary>
+    [JsonIgnore]
+    public Words? Said { get; init; }
+
     private InsertTextFormat? insertTextFormat;
     private LspTextEdit? textEdit;
     private JsonElement? data;
@@ -285,7 +295,7 @@ public sealed class CompletionItem
     public static bool Same(CompletionItem? one, CompletionItem? other) =>
         ReferenceEquals(one, other)
         || (one is not null && other is not null && one.Label == other.Label && one.Kind == other.Kind
-            && one.LabelDetails == other.LabelDetails && one.Detail == other.Detail);
+            && one.LabelDetails == other.LabelDetails && one.Detail == other.Detail && Equals(one.Said, other.Said));
 
     /// <summary>What a list's defaults say of the item that it does not say itself: its edit over the default range,
     /// putting in its own edit text or its label, its text's format, its data, which resolving it sends back, and the
@@ -370,10 +380,37 @@ public sealed record RenameParams(TextDocumentIdentifier TextDocument, LspPositi
 
 public sealed record CodeActionContext(IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<string>? Only = null, CodeActionTriggerKind? TriggerKind = null);
 
-public sealed record CodeActionParams(TextDocumentIdentifier TextDocument, LspRange Range, CodeActionContext Context);
+public sealed record CodeActionParams(TextDocumentIdentifier TextDocument, LspRange Range, CodeActionContext Context)
+{
+    /// <summary>The part of the list asked of Passenger's extension (<see cref="Roslyn.Extension.CodeActionParts"/>): null
+    /// for any other server, which answers its list whole.</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Member)]
+    public int? Part { get; init; }
+
+    /// <summary>How many actions the parts before listed (<see cref="Roslyn.Extension.CodeActionParts.Before"/>).</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Before)]
+    public int? Before { get; init; }
+
+    /// <summary>Asked as though the project had yet to compile (<see cref="Roslyn.Extension.CodeActionParts.Uncompiled"/>).</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Uncompiled)]
+    public bool? Uncompiled { get; init; }
+
+    /// <summary>The refactoring providers found binding before (<see cref="Roslyn.Extension.CodeActionParts.Binding"/>).</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Binding)]
+    public IReadOnlyList<string>? Binding { get; init; }
+}
 
 public sealed class CodeAction
 {
+    /// <summary>The part of a list asked in parts the action came in (<see cref="Roslyn.Extension.CodeActionParts"/>), by
+    /// which Passenger's extension finds it again to resolve it; null from any other server.</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Member)]
+    public int? Part { get; set; }
+
+    /// <summary>How many actions the parts before its own had listed as it was asked for, which finds it as it was listed.</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Before)]
+    public int? Before { get; set; }
+
     public string Title { get; init; } = string.Empty;
     public string? Kind { get; init; }
     public bool? IsPreferred { get; init; }
@@ -383,6 +420,10 @@ public sealed class CodeAction
     public JsonElement? Data { get; init; }
     public List<Diagnostic>? Diagnostics { get; init; }
 }
+
+/// <summary>The refactorings that bind nothing at a place, before its project has compiled, the project's file, and the
+/// refactoring providers found binding (<see cref="Roslyn.Extension.CodeActionParts.Binding"/>).</summary>
+public sealed record UnboundActions(IReadOnlyList<CodeAction> Actions, string? Project, IReadOnlyList<string> Binding);
 
 /// <summary>A command a completion item or a code action carries, run once it is chosen, after its edit. Roslyn's are
 /// the client's own to run (<see cref="ClientCommands"/>).</summary>
@@ -394,7 +435,15 @@ public sealed record ExecuteCommandParams(string Command, IReadOnlyList<JsonElem
 public sealed record ServerMessage(string Method, JsonElement Params);
 
 /// <summary>Roslyn's codeAction/resolveFixAll: a fix-all's data, as its code action carried it, and the scope chosen.</summary>
-public sealed record FixAllCodeActionParams(string Title, JsonElement Data, string Scope);
+public sealed record FixAllCodeActionParams(string Title, JsonElement Data, string Scope)
+{
+    /// <summary>The part of a list asked in parts the fix-all came in (<see cref="CodeAction.Part"/>).</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Member)]
+    public int? Part { get; init; }
+
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Before)]
+    public int? Before { get; init; }
+}
 
 /// <summary>How a whole document is formatted, the same for every server (<see cref="Of"/>).</summary>
 public sealed record FormattingOptions(int TabSize, bool InsertSpaces, bool TrimTrailingWhitespace, bool InsertFinalNewline, bool TrimFinalNewlines)
@@ -945,6 +994,11 @@ public sealed record ColorInformation(LspRange Range, LspColor Color);
 public sealed record LspColor(double Red, double Green, double Blue, double Alpha);
 
 public sealed record DocumentColorParams(TextDocumentIdentifier TextDocument);
+
+public sealed record ColorPresentationParams(TextDocumentIdentifier TextDocument, LspColor Color, LspRange Range);
+
+/// <summary>A form a server writes a colour in (<c>rgb(255, 0, 0)</c>), its text the label.</summary>
+public sealed record ColorPresentation(string Label);
 
 // Messages from the server
 

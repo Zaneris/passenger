@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -19,12 +21,26 @@ public enum ConfigPlace
 }
 
 /// <summary>A user name and password for a feed, held in memory only and written nowhere but the nuget.config a person
-/// saves them to. Its text names the user and never the password, so a log line or a record printed leaks nothing.</summary>
-public sealed class FeedCredentials(string username, string password)
+/// saves them to, with the ways of signing in they are for (<c>ValidAuthenticationTypes</c>; every way where the file says
+/// none). Its text names the user and never the password, so a log line or a record printed leaks nothing.</summary>
+public sealed class FeedCredentials(string username, string password, IEnumerable<string>? ways = null)
 {
+    private readonly HashSet<string> only = new(ways ?? [], StringComparer.OrdinalIgnoreCase);
+
     public string Username { get; } = username;
 
     public string Password { get; } = password;
+
+    /// <summary>Whether they are given for a way of signing in, as HTTP names it (Basic, Negotiate, NTLM).</summary>
+    public bool For(string way) => only.Count == 0 || only.Contains(way);
+
+    /// <summary>Who they sign in as, the password by its SHA-256 alone: alike for the same user and password whichever read
+    /// of the files or provider gave them, so a feed's refusal of them holds until either changes (<see cref="FeedSignIns"/>).</summary>
+    internal string Who { get; } = $"{username}\n{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(password)))}";
+
+    /// <summary>The account they name, for a feed that takes one (Negotiate, NTLM): a domain before a '\' apart.</summary>
+    public NetworkCredential Account() => Username.IndexOf('\\') is > 0 and int domain
+        ? new NetworkCredential(Username[(domain + 1)..], Password, Username[..domain]) : new NetworkCredential(Username, Password);
 
     /// <summary>The value of an HTTP Basic Authorization header.</summary>
     public string Basic() => Convert.ToBase64String(Encoding.UTF8.GetBytes($"{Username}:{Password}"));
@@ -67,6 +83,10 @@ public sealed record FeedSource(string Name, string Source, bool Enabled, string
     /// <summary>Why the credentials NuGet gives the feed by its name are not sent to it (<see cref="FeedCredentialHosts"/>);
     /// null where they are, or there are none.</summary>
     public Words? Withheld { get; init; }
+
+    /// <summary>The folder asking, whose trust lets the person's own account sign in to the feed (<see cref="FeedClient"/>); null
+    /// where a nuget.config or a variable gives credentials for it, read or not, as the account is never sent in their place.</summary>
+    public string? AccountFor { get; init; }
 }
 
 /// <summary>Where a feed's credentials go: only to the host they were stored for, matched by the feed's URL, never by its
@@ -287,6 +307,7 @@ public sealed class PackageSourceSet
                     source.ProtocolVersion, source.AllowInsecureConnections, source.DisableTLSCertificateValidation, credentials)
                 {
                     Withheld = withheld,
+                    AccountFor = source.Credentials is null ? root : null,
                     MinPublishAge = source.MinPublishAge,
                 });
             }
@@ -294,7 +315,7 @@ public sealed class PackageSourceSet
             {
                 (FeedCredentials? credentials, Words? withheld) = Credentials(source, files);
                 audits.Add(new FeedSource(source.Name, source.Source, true, null, source.ProtocolVersion, source.AllowInsecureConnections,
-                    source.DisableTLSCertificateValidation, credentials) { Withheld = withheld });
+                    source.DisableTLSCertificateValidation, credentials) { Withheld = withheld, AccountFor = source.Credentials is null ? root : null });
             }
         }
         catch (Exception failed) when (failed is NuGetConfigurationException or InvalidOperationException or ArgumentException)
@@ -335,7 +356,7 @@ public sealed class PackageSourceSet
         }
         try
         {
-            return (new FeedCredentials(given.Username, given.Password), null);
+            return (new FeedCredentials(given.Username, given.Password, given.ValidAuthenticationTypes), null);
         }
         catch (Exception unreadable) when (unreadable is NotSupportedException or PlatformNotSupportedException or System.Security.Cryptography.CryptographicException or FormatException)
         {

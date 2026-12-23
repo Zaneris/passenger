@@ -16,15 +16,13 @@ public class SetValueTests(ITestOutputHelper testOutputHelper)
     /// once and answers what it wrote, writes a string with a NUL inside whole, changes a pointer's address and not
     /// what it pointed at, and takes a value fitting the type a frame runs a type parameter as.</summary>
     [Fact]
-    public async Task Set_Value_writes_what_it_says_where_its_target_refers_and_nothing_else()
-    {
-        await Flow.StepApartAsync<SetValueTests>("set Value on an object holding a box changes the reference and leaves the shared box as it was", () => new SetValueTests(testOutputHelper), t => t.Set_Value_on_an_object_holding_a_box_changes_the_reference_and_leaves_the_shared_box_as_it_was());
-        await Flow.StepApartAsync<SetValueTests>("set Value runs its target once and answers the value it wrote", () => new SetValueTests(testOutputHelper), t => t.Set_Value_runs_its_target_once_and_answers_the_value_it_wrote());
-        await Flow.StepApartAsync<SetValueTests>("a string set with a NUL inside it is the whole string in the program", () => new SetValueTests(testOutputHelper), t => t.A_string_set_with_a_NUL_inside_it_is_the_whole_string_in_the_program());
-        await Flow.StepApartAsync<SetValueTests>("set Value on a pointer changes its address and leaves what it pointed at", () => new SetValueTests(testOutputHelper), t => t.Set_Value_on_a_pointer_changes_its_address_and_leaves_what_it_pointed_at());
-        await Flow.StepApartAsync<SetValueTests>("set Value on a variable typed by a type parameter takes a value fitting the type its frame runs", () => new SetValueTests(testOutputHelper), t => t.Set_Value_on_a_variable_typed_by_a_type_parameter_takes_a_value_fitting_the_type_its_frame_runs());
-        await Flow.StepApartAsync<SetValueTests>("set Value on a variable typed by a type parameter in a larger type takes a value fitting the type its frame runs", () => new SetValueTests(testOutputHelper), t => t.Set_Value_on_a_variable_typed_by_a_type_parameter_in_a_larger_type_takes_a_value_fitting_the_type_its_frame_runs());
-    }
+    public Task Set_Value_writes_what_it_says_where_its_target_refers_and_nothing_else() => Flow.ApartAllAsync(4, () => new SetValueTests(testOutputHelper),
+        ("set Value on an object holding a box changes the reference and leaves the shared box as it was", t => t.Set_Value_on_an_object_holding_a_box_changes_the_reference_and_leaves_the_shared_box_as_it_was()),
+        ("set Value runs its target once and answers the value it wrote", t => t.Set_Value_runs_its_target_once_and_answers_the_value_it_wrote()),
+        ("a string set with a NUL inside it is the whole string in the program", t => t.A_string_set_with_a_NUL_inside_it_is_the_whole_string_in_the_program()),
+        ("set Value on a pointer changes its address and leaves what it pointed at", t => t.Set_Value_on_a_pointer_changes_its_address_and_leaves_what_it_pointed_at()),
+        ("set Value on a variable typed by a type parameter takes a value fitting the type its frame runs", t => t.Set_Value_on_a_variable_typed_by_a_type_parameter_takes_a_value_fitting_the_type_its_frame_runs()),
+        ("set Value on a variable typed by a type parameter in a larger type takes a value fitting the type its frame runs", t => t.Set_Value_on_a_variable_typed_by_a_type_parameter_in_a_larger_type_takes_a_value_fitting_the_type_its_frame_runs()));
 
     /// <summary>An object local holding a box another local shares takes null and then a new box: the reference changes,
     /// never the box the other local still holds.</summary>

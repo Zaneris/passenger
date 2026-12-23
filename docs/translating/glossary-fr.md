@@ -246,6 +246,7 @@ where the word alone could leave it in doubt.
 | layout | disposition |  |  |
 | dock, float, pin | ancrer, rendre flottant, épingler |  |  |
 | toolbar | barre d’outils |  |  |
+| title bar | barre de titre |  |  |
 | status bar | barre d’état |  |  |
 | menu | menu |  |  |
 | context menu | menu contextuel |  |  |
@@ -456,7 +457,7 @@ where the word alone could leave it in doubt.
 | FPS | IPS |  | ToolWindowWords, FpsOverlay |
 | stash pop | Pop |  | ToolWindowWords, PopStash |
 | Sign-off; Soft/Mixed/Hard (reset) | kept |  | ToolWindowWords, SignOff |
-| Staged / Unstaged | Indexés / Non indexés |  | ToolWindowWords, StagedGroup |
+| staged / partly staged (a changed file's tag) | indexé / partiellement indexé |  | VcsWords, StagedTag |
 | Unversioned Files | Fichiers non versionnés |  | ToolWindowWords, UnversionedGroup |
 | vulnerable | vulnérable |  | ToolWindowWords, VulnerableCount |
 | prerelease | préversion |  | ToolWindowWords, Prerelease |

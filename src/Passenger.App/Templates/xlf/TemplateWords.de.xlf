@@ -402,6 +402,91 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ist bereits vorhanden</target>
         <note>Why New Item's Create is greyed.</note>
       </trans-unit>
+      <trans-unit id="ItemsCode">
+        <source>Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Code</target>
+        <note>A heading of New Item's list: the templates of code files (a class, an interface).</note>
+      </trans-unit>
+      <trans-unit id="ItemsFiles">
+        <source>Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dateien</target>
+        <note>A heading of New Item's list: the templates of plain and configuration files (a text file, .editorconfig, global.json).</note>
+      </trans-unit>
+      <trans-unit id="ItemsOther">
+        <source>Other</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sonstige</target>
+        <note>A heading of New Item's list: the templates that say no kind of their own.</note>
+      </trans-unit>
+      <trans-unit id="ItemsRefused">
+        <source>Not for this project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nicht für dieses Projekt</target>
+        <note>A heading of New Item's list, its last: the templates dotnet new refuses where the item would go, each greyed saying why.</note>
+      </trans-unit>
+      <trans-unit id="MadeBy">
+        <source>Made by</source>
+        <target state="translated" state-qualifier="leveraged-mt">Erstellt von</target>
+        <note>A label of New Item's, under More options, over a choice of who makes the file chosen, where both make it: Passenger or dotnet new (their names).</note>
+      </trans-unit>
+      <trans-unit id="Makes">
+        <source>Makes {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Erstellt {files}</target>
+        <note>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</note>
+      </trans-unit>
+      <trans-unit id="EmptyFile">
+        <source>An empty file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine leere Datei</target>
+        <note>What New Item shows in the place of a file's code before Create where the file it makes starts empty (a text file).</note>
+      </trans-unit>
+      <trans-unit id="FailureDetails">
+        <source>Details</source>
+        <target state="translated" state-qualifier="leveraged-mt">Details</target>
+        <note>A link of New Item's footer beside why Create failed in a sentence: it shows, or hides, all dotnet new said.</note>
+      </trans-unit>
+      <trans-unit id="MadeInProject">
+        <source>Made only inside a project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wird nur innerhalb eines Projekts erstellt</target>
+        <note>Why New Item greys a dotnet new template outside a project: its template asks for a project's capabilities, which dotnet new reads only inside one. Said as a greyed row's tip and beside Create.</note>
+      </trans-unit>
+      <trans-unit id="MadeInOneProject">
+        <source>Made only in one project, and {folder} holds several</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wird nur in einem einzigen Projekt erstellt, und {folder} enthält mehrere</target>
+        <note>Why New Item greys a dotnet new template whose project dotnet new cannot tell: {folder}, the nearest folder above holding project files, holds more than one.</note>
+      </trans-unit>
+      <trans-unit id="MadeOnceRestored">
+        <source>Made only once {project} is restored</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wird erst erstellt, wenn {project} wiederhergestellt ist</target>
+        <note>Why New Item greys a dotnet new template that asks for a project's capabilities: {project}, a project file's name, has not been restored, which dotnet new needs to read them.</note>
+      </trans-unit>
+      <trans-unit id="MadeWithCapability">
+        <source>Made only in a project with the capability {capability}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wird nur in einem Projekt mit der Projektfunktion {capability} erstellt</target>
+        <note>Why New Item greys a dotnet new template in a project that lacks what it asks: {capability} is the template's capability expression as written (Avalonia, CSharp &amp; WPF), code.</note>
+      </trans-unit>
+      <trans-unit id="MadeOnSystems">
+        <source>Made only on {systems}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wird nur unter {systems} erstellt</target>
+        <note>Why New Item greys a dotnet new template made only on other systems: {systems} is a list of them (Windows, Linux, macOS), joined with or.</note>
+      </trans-unit>
+      <trans-unit id="MadeByHosts">
+        <source>Made only by {hosts}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wird nur von {hosts} erstellt</target>
+        <note>Why New Item greys a dotnet new template made only by other programs than dotnet new: {hosts} is a list of their names as the template writes them (vs), joined with or.</note>
+      </trans-unit>
+      <trans-unit id="MadeWithSdks">
+        <source>Made only with the .NET SDK {versions}, not {sdk}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wird nur mit dem .NET SDK {versions} erstellt, nicht mit {sdk}</target>
+        <note>Why New Item greys a dotnet new template the .NET SDK in use does not make: {versions} is a list of the versions or ranges it takes, joined with or; {sdk} is the version in use.</note>
+      </trans-unit>
+      <trans-unit id="MadeWithWorkloads">
+        <source>Made only with {workloads} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wird nur erstellt, wenn {workloads} installiert ist</target>
+        <note>Why New Item greys a dotnet new template that needs a .NET workload: {workloads} is a list of them, each named as "the .NET maui workload", joined with or.</note>
+      </trans-unit>
+      <trans-unit id="ConstraintUnread">
+        <source>dotnet new can't read its {type} constraint</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new kann seine Einschränkung {type} nicht lesen</target>
+        <note>Why New Item greys a dotnet new template one of whose constraints dotnet new does not know or can't read, which it refuses for that: {type} is the constraint's type as the template writes it (os, host), code.</note>
+      </trans-unit>
       <trans-unit id="GodotDotnet">
         <source>{editor} builds and runs a game here on .NET {major} at most, that of {root}, older than Passenger's .NET {own}</source>
         <target state="translated" state-qualifier="leveraged-mt">{editor} erstellt und führt ein Spiel hier höchstens auf .NET {major} aus, dem von {root}, älter als das .NET {own} von Passenger</target>
@@ -532,11 +617,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger schreibt {name}.csproj auf dem Windows App SDK {sdk}, App.xaml, MainWindow.xaml und ihren Code, app.manifest und sein Startprofil, Package.appxmanifest und seine Logos</target>
         <note>The line saying what Create does for a packaged WinUI app.</note>
       </trans-unit>
-      <trans-unit id="PassengerMakes">
-        <source>Passenger makes {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger erstellt {file}</target>
-        <note>New Item's line saying what Create does for a template Passenger makes itself.</note>
-      </trans-unit>
       <trans-unit id="SolutionWhere">
         <source>The solution will be created in {root}</source>
         <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe wird in {root} erstellt</target>
@@ -556,11 +636,6 @@
         <source>the solution {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">der Projektmappe {name}</target>
         <note>Where a project is added.</note>
-      </trans-unit>
-      <trans-unit id="ItemWhere">
-        <source>It will be made in {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es wird in {folder} erstellt</target>
-        <note>New Item's words under its fields.</note>
       </trans-unit>
       <trans-unit id="NoOffer">
         <source>{pack} is not installed, and Passenger offers no install of it here.</source>
@@ -686,6 +761,16 @@
         <source>An empty text file</source>
         <target state="translated" state-qualifier="leveraged-mt">Eine leere Textdatei</target>
         <note>Passenger's own item template's description.</note>
+      </trans-unit>
+      <trans-unit id="DesktopItemName">
+        <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Formular} FormsUserControl {Benutzersteuerelement} Window {Fenster} Page {Seite} WpfUserControl {Benutzersteuerelement} ResourceDictionary {Ressourcenwörterbuch} other {Formular}}</target>
+        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add | New's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
+      </trans-unit>
+      <trans-unit id="DesktopItemDescription">
+        <source>{kind, select, Form {A Windows Forms form: its code and its designer's file, in the namespace of its folder} FormsUserControl {A Windows Forms user control: its code and its designer's file, in the namespace of its folder} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Ein Windows Forms-Formular: sein Code und seine Designer-Datei, im Namespace seines Ordners} FormsUserControl {Ein Windows Forms-Benutzersteuerelement: sein Code und seine Designer-Datei, im Namespace seines Ordners} Window {Ein WPF-Fenster: sein XAML und sein Code-Behind, im Namespace seines Ordners} Page {Eine WPF-Seite: ihr XAML und ihr Code-Behind, im Namespace ihres Ordners} WpfUserControl {Ein WPF-Benutzersteuerelement: sein XAML und sein Code-Behind, im Namespace seines Ordners} other {Ein WPF-Ressourcenwörterbuch in einer eigenen XAML-Datei}}</target>
+        <note>New Item's description of one of Passenger's own item templates of a Windows Forms or WPF project, by its kind as DesktopItemName names it.</note>
       </trans-unit>
       <trans-unit id="OwnItemName">
         <source>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</source>

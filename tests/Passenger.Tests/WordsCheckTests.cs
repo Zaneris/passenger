@@ -12,9 +12,9 @@ namespace Passenger.Tests;
 /// English in one language, a .resx without one language's file, a file of the desktop's words (the Linux desktop entry,
 /// a macOS bundle's language) written before a translation changed, or a unit an agent's commit marked a person's
 /// review, is refused, naming each unit or file and its language; one a person's commit marked passes, one no commit
-/// wrote yet is told. A release's notes are held to every language alike (tools/release-notes.sh, publishing): a version
-/// translated in each from the English as it stands passes, one a language's notes are missing in, still the stand-in
-/// in, translated from an earlier English in, or written unmarked by an agent's commit is refused naming it.</summary>
+/// wrote yet is told. A release's notes are held to every language alike (tools/words.py --notes before any build, then
+/// tools/release-notes.sh, publishing): translated in each from the English as it stands they pass; not written, or in a
+/// language missing, the stand-in, of an earlier English or an agent's unmarked, they are refused by both.</summary>
 [Collection(Beside.Name)]
 public sealed class WordsCheckTests
 {
@@ -25,17 +25,18 @@ public sealed class WordsCheckTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "release.yml checks the words on Linux, and just words runs them with python3, which Windows names otherwise");
         Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the words' check");
-        await Cases.EachAsync<(string Holds, Dictionary<string, string?> Changed, string? Committed, bool Refused, string[] Named, string[] Unnamed)>(
+        await Cases.EachAsync<(string Holds, Dictionary<string, string?> Changed, string? Committed, bool Refused, string[] Named, string[] Unnamed,
+            (Dictionary<string, string?> Changed, string Message)? Before)>(
         [
             ("every word translated in each language passes, one read as its English told", [], null, false,
                 ["  src/Lib/LibWords.resx: Product in de, fr: Passenger", "every word of Passenger's is translated in each language it carries (de, fr)",
                     "no git history here tells whose review a unit marked a person's is, so 14 units marked so are not judged"],
-                ["TestWords", "unfinished"]),
+                ["TestWords", "unfinished"], null),
             ("a unit new in one language is refused, naming it, its file and its language",
                 new() { ["src/Lib/xlf/LibWords.de.xlf"] = Translation("de", "LibWords", ("Greeting", "Hello", "translated", "Hallo"), ("Product", "Passenger", "translated", "Passenger"),
                     ("Farewell", "Goodbye {name}", "new", "Goodbye {name}")) }, null, true,
                 ["  de: src/Lib/xlf/LibWords.de.xlf: Farewell is untranslated", "1 unit unfinished, 0 units marked a person's review by an agent and 0 files missing"],
-                ["fr: src/Lib", "TestWords"]),
+                ["fr: src/Lib", "TestWords"], null),
             ("a unit translated as its English where that English is a sentence's words is refused, naming it and its language, one German writes as English does told",
                 new()
                 {
@@ -47,29 +48,33 @@ public sealed class WordsCheckTests
                 }, null, true,
                 ["  de: src/Other/xlf/OtherWords.de.xlf: Found is left as its English, words a person reads in their own language: found in {place}",
                     "  src/Lib/LibWords.resx: Product in de, fr: Passenger", "  src/Other/OtherWords.resx: Kept in de: {name} in .env", "1 unit unfinished"],
-                ["fr: src/Other", "Kept is left"]),
+                ["fr: src/Other", "Kept is left"], null),
             ("a unit translated as nothing and one older than its English are refused, each named",
                 new() { ["src/Lib/xlf/LibWords.fr.xlf"] = Translation("fr", "LibWords", ("Greeting", "Hello", "translated", " "), ("Product", "Passenger", "translated", "Passenger"),
                     ("Farewell", "Goodbye", "translated", "Au revoir {name}")) }, null, true,
-                ["  fr: src/Lib/xlf/LibWords.fr.xlf: Greeting is untranslated", "  fr: src/Lib/xlf/LibWords.fr.xlf: Farewell is older than its English"], ["de: src/Lib"]),
+                ["  fr: src/Lib/xlf/LibWords.fr.xlf: Greeting is untranslated", "  fr: src/Lib/xlf/LibWords.fr.xlf: Farewell is older than its English"], ["de: src/Lib"], null),
             ("a .resx without a language another file under src/ carries is refused, naming the file and its language",
                 new() { ["src/Other/xlf/OtherWords.de.xlf"] = null }, null, true,
                 ["  de: src/Other/xlf/OtherWords.de.xlf is missing, so OtherWords.resx is untranslated", "0 units unfinished, 0 units marked a person's review by an agent and 1 file missing"],
-                ["fr: src/Other"]),
+                ["fr: src/Other"], null),
             ("a desktop entry and a bundle's language written before their translation changed are refused, each named",
                 new() { [DesktopGerman] = Translation("de", "DesktopWords", ("GenericName", "Integrated Development Environment", "translated", "Entwicklungsumgebung"),
                     ("Comment", "An IDE for C# and .NET", "translated", "Eine IDE für C# und .NET"), ("SolutionKind", "Solution File", "translated", "Projektmappe")) }, null, true,
                 ["2 files of the desktop's and the carried themes' words not as just words writes them", "  tools/linux/io.github.zaneris.passenger.desktop", "  tools/mac/de.lproj/InfoPlist.strings"],
-                ["tools/mac/fr.lproj", "tools/mac/en.lproj"]),
+                ["tools/mac/fr.lproj", "tools/mac/en.lproj"], null),
             ("a unit a commit an agent made marked a person's review is refused, naming it and its language, the units a person's commit marked passing",
-                ReviewedGreeting, "Greeting reviewed\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", true,
+                ReviewedGreeting, "Greeting reviewed\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", true,
                 ["  de: src/Lib/xlf/LibWords.de.xlf: Greeting is marked a person's review by a commit an agent made", "0 units unfinished, 1 unit marked a person's review by an agent"],
-                ["Farewell is marked", "Product is marked", "fr: src/Lib"]),
+                ["Farewell is marked", "Product is marked", "fr: src/Lib"], null),
             ("a unit a person's commit marked a person's review passes", ReviewedGreeting, "Greeting reviewed", false,
-                ["every word of Passenger's is translated in each language it carries (de, fr)"], ["marked a person's review"]),
+                ["every word of Passenger's is translated in each language it carries (de, fr)"], ["marked a person's review"], null),
             ("a unit marked a person's review that no commit wrote yet passes, told as judged once committed", ReviewedGreeting, "", false,
                 ["1 unit marked a person's review that no commit tells of yet", "  src/Lib/xlf/LibWords.de.xlf: Greeting", "every word of Passenger's is translated"],
-                ["Farewell", "a commit an agent made"]),
+                ["Farewell", "a commit an agent made"], null),
+            ("a unit whose target of two paragraphs a person's commit reviewed passes, its empty line an agent's commit wrote before",
+                ReviewedParagraphs("Guten Tag.", "Schön, dass Sie da sind."), "Greeting reviewed", false,
+                ["every word of Passenger's is translated in each language it carries (de, fr)"], ["marked a person's review"],
+                (ReviewedParagraphs("Hallo.", "Schön, dass du da bist."), "Greeting translated\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")),
         ], async row =>
         {
             string root = TestFolders.Create("words-check-");
@@ -91,28 +96,11 @@ public sealed class WordsCheckTests
             {
                 await TestGit.InitAsync(root);
             }
-            foreach ((string path, string? text) in row.Changed)
+            if (row.Before is { } before)
             {
-                if (text is null)
-                {
-                    File.Delete(Path.Combine(root, path));
-                }
-                else
-                {
-                    TestFolders.Write(root, path, text);
-                }
+                await CommitAsync(before.Changed, before.Message);
             }
-            if (row.Committed is { } message)
-            {
-                // Written again as just words writes it, so the commit changes the unit's lines alone, as a translator's does.
-                ChildResult again = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", script], root),
-                    limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
-                Assert.True(again.Succeeded, $"just words did not write the row's translation (exit {again.ExitCode}):\n{again.Output}{again.Error}");
-                if (message.Length > 0)
-                {
-                    await TestGit.RunAsync(root, "commit", "-q", "-am", message);
-                }
-            }
+            await CommitAsync(row.Changed, row.Committed);
             ChildResult checkedWords = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", script, "--check"], root),
                 limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
             string said = checkedWords.Output + checkedWords.Error;
@@ -122,6 +110,106 @@ public sealed class WordsCheckTests
             Assert.True(unnamed.Length == 0, $"The words' check said nothing of {string.Join("; ", unnamed)}, so whoever releases can't tell what to translate:\n{said}");
             string[] named = [.. row.Unnamed.Where(line => said.Contains(line, StringComparison.Ordinal))];
             Assert.True(named.Length == 0, $"The words' check named {string.Join("; ", named)}, words it holds nothing against:\n{said}");
+
+            // Writes the files changed, then, given a message, has just words write them again and commits them with it.
+            async Task CommitAsync(Dictionary<string, string?> changed, string? committed)
+            {
+                foreach ((string path, string? text) in changed)
+                {
+                    if (text is null)
+                    {
+                        File.Delete(Path.Combine(root, path));
+                    }
+                    else
+                    {
+                        TestFolders.Write(root, path, text);
+                    }
+                }
+                if (committed is { } message)
+                {
+                    // Written again as just words writes it, so the commit changes the unit's lines alone, as a translator's does.
+                    ChildResult again = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", script], root),
+                        limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+                    Assert.True(again.Succeeded, $"just words did not write the row's translation (exit {again.ExitCode}):\n{again.Output}{again.Error}");
+                    if (message.Length > 0)
+                    {
+                        await TestGit.RunAsync(root, "commit", "-q", "-am", message);
+                    }
+                }
+            }
+        }, row => row.Holds);
+    }
+
+    /// <summary>Whose review a unit marked a person's is, told by its history in a repository of its own, by just words
+    /// --check and just xlf check alike: a person's whatever lines an agent wrote before they kept, however the branches
+    /// were merged and whatever the commits' dates; an agent's where one took the machine's mark off, or changed a line
+    /// since the review, by a commit after it, one merged beside it or a merge resolved by hand.</summary>
+    [Fact]
+    public async Task A_persons_review_counts_with_the_lines_it_kept_until_an_agent_changes_one()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "just words and just xlf run with python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the words' check");
+        const string arguments = "{before}\n{next}";
+        const string machines = "Eins {before}\nzwei\ndrei\nvier\nfünf {next}";
+        const string persons = "Erstens {before}\nzwei\ndrei\nvier\nfünf {next}";
+        const string changed = "Erstens {before}\nzwei\ndrei\nvier\nfünftens {next}";
+        await Cases.EachAsync<(string Holds, Step[] History, bool Refused)>(
+        [
+            ("a review that kept a later line as an agent wrote it counts, its first line an argument alone", [Machine(arguments), Review(arguments)], false),
+            ("a review of a target of one line counts", [Machine("{before} {next}"), Review("{before} {next}")], false),
+            ("a review whose author's date is before the translation's it read counts", [Machine(machines, "2026-03-01T12:00:00Z"), Review(machines, "2026-02-01T12:00:00Z")], false),
+            ("a review a person changed a line of since counts, the others kept", [Machine(machines), Review(persons), Review(changed)], false),
+            ("a review not committed yet counts, judged once it is", [Machine(arguments), Review(arguments) with { Run = [] }], false),
+            ("a review merged by an agent's commit into a branch gone on since counts",
+                [Machine(machines), Git("switch", "-q", "-c", "review"), Review(persons), Git("switch", "-q", "main"), Git("commit", "-q", "--allow-empty", "-m", AgentsMessage),
+                    Git("merge", "-q", "--no-ff", "-m", AgentsMessage, "review")], false),
+            ("a review of a file an agent's commit has since moved counts", [Machine(machines), Review(persons), Git("mv", "src/Lib", "src/Moved"), Git("commit", "-q", "-m", AgentsMessage)], false),
+            ("a review made again once an agent changed a line counts", [Machine(machines), Review(persons), Marked(changed), Review(changed.Replace("Erstens", "Zuerst", StringComparison.Ordinal))], false),
+            ("an agent taking the machine's mark off a target of one line is refused", [Machine("{before} {next}"), Marked("{before} {next}")], true),
+            ("an agent taking the machine's mark off a target of several lines is refused", [Machine(arguments), Marked(arguments)], true),
+            ("an agent changing a later line and taking the mark off in one commit is refused", [Machine(machines), Marked(machines.Replace("drei", "dritte", StringComparison.Ordinal))], true),
+            ("an agent changing a later line of a reviewed target is refused", [Machine(machines), Review(persons), Marked(changed)], true),
+            ("an agent changing the first line of a reviewed target is refused", [Machine(machines), Review(persons), Marked(machines)], true),
+            ("an agent putting two lines a review kept the other way round is refused", [Machine(machines), Review(persons), Marked("Erstens {before}\ndrei\nzwei\nvier\nfünf {next}")], true),
+            ("an agent's change of a later line merged beside the review, which never read it, is refused",
+                [Machine(machines), Git("switch", "-q", "-c", "review"), Review(persons), Git("switch", "-q", "main"), Machine(machines.Replace("fünf", "fünftens", StringComparison.Ordinal)),
+                    Git("merge", "-q", "--no-ff", "-m", AgentsMessage, "review")], true),
+            ("an agent's change picked onto the review with its author's date before it is refused",
+                [Machine(machines), Git("switch", "-q", "-c", "agents"), Machine(machines.Replace("fünf", "fünftens", StringComparison.Ordinal), "2026-01-01T12:00:00Z"),
+                    Git("switch", "-q", "main"), Review(persons), Git("cherry-pick", "agents")], true),
+            ("an agent's merge putting the line a review changed back as an agent wrote it before is refused",
+                [Machine(machines), Git("switch", "-q", "-c", "review"), Review(changed), Git("switch", "-q", "main"), Git("commit", "-q", "--allow-empty", "-m", AgentsMessage),
+                    Git("merge", "-q", "--no-ff", "--no-commit", "review"), Marked(persons)], true),
+        ], async row =>
+        {
+            string root = TestFolders.Create("words-review-");
+            foreach (string carried in (string[])["tools/words.py", "tools/xlf.py", "src/Passenger.Core/PluralRules.Cldr.cs"])
+            {
+                TestFolders.Write(root, carried, File.ReadAllText(Path.Combine(Debuggees.Root, carried)));
+            }
+            TestFolders.Write(root, "src/Lib/LibWords.resx", Resx(("Greeting", ReviewedEnglish)));
+            TestFolders.Write(root, "src/Lib/xlf/LibWords.de.xlf", Translation("de", "LibWords", ("Greeting", ReviewedEnglish, "new", ReviewedEnglish)));
+            await TestGit.InitAsync(root);
+            foreach (Step step in row.History)
+            {
+                if (step.Target is { } target)
+                {
+                    TestFolders.Write(root, "src/Lib/xlf/LibWords.de.xlf", Translation("de", "LibWords", ("Greeting", ReviewedEnglish, step.State, target))
+                        .Replace("state=\"leveraged-mt\"", "state=\"translated\" state-qualifier=\"leveraged-mt\"", StringComparison.Ordinal));
+                }
+                if (step.Run.Length > 0)
+                {
+                    await TestGit.RunAsync(root, step.Run);
+                }
+            }
+            foreach (string[] check in (string[][])[["tools/words.py", "--check"], ["tools/xlf.py", "check", "de"]])
+            {
+                ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", .. check], root),
+                    limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+                string said = ran.Output + ran.Error;
+                Assert.True(said.Contains("marked a person's review by a commit an agent made", StringComparison.Ordinal) == row.Refused && ran.Succeeded != row.Refused,
+                    $"{string.Join(' ', check)} {(row.Refused ? "took an agent's words for a person's review" : "refused a person's review, which so can never count")} (exit {ran.ExitCode}):\n{said}");
+            }
         }, row => row.Holds);
     }
 
@@ -139,6 +227,10 @@ public sealed class WordsCheckTests
             ("notes missing in one language are refused, naming it", new() { ["docs/release-notes/fr/0.9.0.md"] = null }, [], null, true, true,
                 ["  fr: docs/release-notes/fr/0.9.0.md is missing", "release-notes: docs/release-notes/0.9.0.md is not translated in each language Passenger carries, each named above"],
                 ["  de:", NotesEnglish]),
+            ("a version whose English notes are not written is refused, its commits never given as its notes", new() { ["docs/release-notes/0.9.0.md"] = null }, [], Commit, true, true,
+                ["docs/release-notes/0.9.0.md is not written"], [Commit]),
+            ("a dry run of a version whose English notes are not written gives its commits, saying that a published release refuses it",
+                new() { ["docs/release-notes/0.9.0.md"] = null }, [], Commit, false, false, ["docs/release-notes/0.9.0.md is not written, which a published release refuses", Commit], []),
             ("a dry run's notes missing in one language are given, the language named as one a published release refuses",
                 new() { ["docs/release-notes/fr/0.9.0.md"] = null }, [], null, false, false,
                 ["  fr: docs/release-notes/fr/0.9.0.md is missing", "which a published release refuses", NotesEnglish], ["  de:"]),
@@ -155,7 +247,7 @@ public sealed class WordsCheckTests
             ("a language's notes naming no English they were translated from are refused, naming it", new() { ["docs/release-notes/de/0.9.0.md"] = Mark + "Die Notizen von 0.9.0.\n" }, [], null, true, true,
                 ["  de: docs/release-notes/de/0.9.0.md names no English it was translated from"], ["  fr:"]),
             ("a language's notes a commit an agent made wrote without the machine's line are refused, naming it",
-                new() { ["docs/release-notes/de/0.9.0.md"] = from + "Die Notizen von 0.9.0.\n" }, [], "German notes\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", true, true,
+                new() { ["docs/release-notes/de/0.9.0.md"] = from + "Die Notizen von 0.9.0.\n" }, [], "German notes\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", true, true,
                 ["  de: docs/release-notes/de/0.9.0.md is marked a person's review by a commit an agent made"], ["  fr:"]),
             ("a language's notes a person's commit took the machine's line out of, keeping the line that names their English, pass",
                 new() { ["docs/release-notes/de/0.9.0.md"] = from + "Die Notizen von 0.9.0.\n" }, [], "German notes read", true, false,
@@ -207,6 +299,11 @@ public sealed class WordsCheckTests
             }
             ChildResult given = await ChildProcesses.RunAsync(start, limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
             string said = given.Output + given.Error;
+            // Before any build the check alone runs, and refuses what the notes' own step would, a dry run's unfinished notes too.
+            ChildResult check = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", Path.Combine(root, "tools", "words.py"), "--notes", "0.9.0"], root),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            Assert.True(check.Succeeded == (row.Publish && !row.Refused), $"just words --notes 0.9.0 ended with exit {check.ExitCode}, so a release "
+                + $"{(check.Succeeded ? "builds every package before its unfinished notes stop it" : "is held back before its build for notes that are finished")}:\n{check.Output}{check.Error}");
             Assert.True(given.Succeeded != row.Refused, $"The release's notes were {(row.Refused ? "given" : "refused")} with exit {given.ExitCode}, so a release "
                 + $"{(row.Refused ? "ships What's New in English, or as an earlier English said it, where a language Passenger carries reads its own" : "is held back for notes in every language")}:\n{said}");
             string[] unnamed = [.. row.Named.Where(line => !said.Contains(line, StringComparison.Ordinal))];
@@ -460,6 +557,9 @@ public sealed class WordsCheckTests
     /// <summary>The English notes of the version a notes' check is asked of, the release's body.</summary>
     private const string NotesEnglish = "Passenger 0.9.0's notes, in English.";
 
+    /// <summary>The message of the commit a version whose notes are not written was made by.</summary>
+    private const string Commit = "Undo keeps its step near a file's end";
+
     /// <summary>The line that marks a language's notes a machine's translation.</summary>
     private const string Mark = "<!-- leveraged-mt: made by machine from the English; a person who speaks the language takes this line out once they have read the notes. -->\n";
 
@@ -486,12 +586,40 @@ public sealed class WordsCheckTests
         ["tools/linux/io.github.zaneris.passenger.desktop"] = "[Desktop Entry]\nType=Application\nName=Passenger\nGenericName=IDE\nComment=An IDE\nExec=passenger-ide %f\n",
     };
 
+    /// <summary>The English of the unit whose history <see cref="A_persons_review_counts_with_the_lines_it_kept_until_an_agent_changes_one"/>
+    /// makes, naming the arguments a row's translation may.</summary>
+    private const string ReviewedEnglish = "First {before}\nsecond {next}";
+
+    private const string AgentsMessage = "Words\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>";
+
+    /// <summary>A step of a unit's history: its translation written in a state, where one is given, then git run as given,
+    /// where it is.</summary>
+    private sealed record Step(string? Target, string State, string[] Run);
+
+    /// <summary>An agent's commit of a translation marked a machine's.</summary>
+    private static Step Machine(string target, string date = "2026-01-15T12:00:00Z") => new(target, "leveraged-mt", ["commit", "-q", "-am", AgentsMessage, "--date", date]);
+
+    /// <summary>An agent's commit of a translation marked a person's.</summary>
+    private static Step Marked(string target) => new(target, "translated", ["commit", "-q", "-am", AgentsMessage]);
+
+    /// <summary>A person's commit of a translation marked a person's.</summary>
+    private static Step Review(string target, string date = "2026-01-15T12:00:00Z") => new(target, "translated", ["commit", "-q", "-am", "Words reviewed", "--date", date]);
+
+    private static Step Git(params string[] run) => new(null, "", run);
+
     private const string DesktopGerman = "src/Passenger.App/xlf/DesktopWords.de.xlf";
 
     /// <summary>German's Greeting written over, as a person or an agent writes a review: translated, no machine's mark.</summary>
     private static Dictionary<string, string?> ReviewedGreeting => new()
     {
         ["src/Lib/xlf/LibWords.de.xlf"] = Translation("de", "LibWords", ("Greeting", "Hello", "translated", "Guten Tag"), ("Product", "Passenger", "translated", "Passenger"),
+            ("Farewell", "Goodbye {name}", "translated", "Auf Wiedersehen {name}")),
+    };
+
+    /// <summary>German's Greeting translated as two paragraphs, an empty line between them, marked a person's review.</summary>
+    private static Dictionary<string, string?> ReviewedParagraphs(string first, string second) => new()
+    {
+        ["src/Lib/xlf/LibWords.de.xlf"] = Translation("de", "LibWords", ("Greeting", "Hello", "translated", $"{first}\n\n{second}"), ("Product", "Passenger", "translated", "Passenger"),
             ("Farewell", "Goodbye {name}", "translated", "Auf Wiedersehen {name}")),
     };
 

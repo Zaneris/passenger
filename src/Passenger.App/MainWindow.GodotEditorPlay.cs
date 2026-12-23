@@ -44,7 +44,7 @@ public partial class MainWindow
         string? scene;
         if (chosen.GodotScene == RunConfiguration.CurrentScene)
         {
-            string? open = Editors.Active?.Path is { } at ? await BackgroundWork.Run(() => GodotProject.SceneOf(folder, at, GodotProject.Read(folder)?.MainScene)) : null;
+            string? open = Editors.Active?.FilePath is { } at ? await BackgroundWork.Run(() => GodotProject.SceneOf(folder, at, GodotProject.Read(folder)?.MainScene)) : null;
             if (open is null)
             {
                 return LaunchWords.NoSceneOpen(chosen.Name);
@@ -108,7 +108,7 @@ public partial class MainWindow
         {
             return why;
         }
-        if (!await ConfirmAsync(LaunchWords.OpenGodotEditorTitle, LaunchWords.OpenGodotEditorQuestion(name, chosen.Name), LaunchWords.OpenInGodotEditor, null))
+        if (!await ConfirmAsync(LaunchWords.OpenGodotEditorTitle, LaunchWords.OpenGodotEditorQuestion(name, chosen.Name), LaunchWords.OpenInGodotEditor, null, lasting: false))
         {
             return why;
         }

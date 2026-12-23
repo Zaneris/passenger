@@ -1,9 +1,4 @@
 using System.Globalization;
-using JustyBase.NetezzaDriver;
-using Microsoft.Data.SqlClient;
-using Microsoft.Data.Sqlite;
-using MySqlConnector;
-using Npgsql;
 using Passenger.App.Containers;
 using Passenger.App.Tables;
 using Passenger.Core;
@@ -15,6 +10,12 @@ namespace Passenger.App.Database;
 public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folder)
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+
+    /// <summary>What its kind is: its engine.</summary>
+    public DatabaseEngine Engine => Kind.Engine;
+
+    /// <summary>Its engine read in SQL, refused for a store that speaks none.</summary>
+    internal SqlEngine Sql => Engine as SqlEngine ?? throw new RefusedException(Refusals.NotSql(Engine.Title));
     internal string ConnectionString { get; init; } = string.Empty;
 
     /// <summary>Where it was found (found in Shop), or null for a connection made by hand.</summary>
@@ -30,15 +31,15 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
 
     /// <summary>Whether it is the DuckDB in memory that reads the open folder's Parquet and CSV files, named
     /// <see cref="DuckDbFiles.Schema"/> in English, as agents and what is kept name it.</summary>
-    public bool IsFolderFiles => Kind == DatabaseKind.DuckDb && Name == DuckDbFiles.Schema && Found == DatabaseWords.FoundInFolderFiles.English;
+    public bool IsFolderFiles => Engine.ReadsFolderFiles && Name == DuckDbFiles.Schema && Found == DatabaseWords.FoundInFolderFiles.English;
 
     /// <summary>Whether it is a database file the open folder holds, found by its header (<see cref="DatabaseFiles"/>), which
     /// gives way to another connection opening the same file.</summary>
-    public bool IsFolderFile => DatabaseKinds.IsFile(Kind) && Found == DatabaseWords.FoundInFolder.English;
+    public bool IsFolderFile => Kind.Engine.IsFile && Found == DatabaseWords.FoundInFolder.English;
 
     /// <summary>The file a database file's connection opens, whole, a relative one from Passenger's own working folder as its
     /// engine opens it; null for a server's, a database in memory and a URI.</summary>
-    internal string? FileOpened => DatabaseKinds.IsFile(Kind) && DatabaseKinds.FileOf(Kind, ConnectionString) is { Length: > 0 } file && file != ":memory:"
+    internal string? FileOpened => Kind.Engine.IsFile && Kind.Engine.FileOf(ConnectionString) is { Length: > 0 } file && file != ":memory:"
         && !file.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? Path.GetFullPath(file) : null;
 
     /// <summary>Its name as a person reads it: the folder's files' in their words, any other its own.</summary>
@@ -86,24 +87,22 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     public string HistoryKey => Found is null ? Account : FoundKey;
 
     /// <summary>The database it opens in: its connection string's, for a file of its own the file's name (DuckDB's in
-    /// memory "memory"), for ClickHouse's none named its "default".</summary>
-    public string Database => Kind switch
+    /// memory "memory"), for ClickHouse's none named its "default". A string holding a keyword its driver refuses is read
+    /// plainly, its driver saying why as it connects.</summary>
+    public string Database
     {
-        DatabaseKind.Sqlite => Path.GetFileName(new SqliteConnectionStringBuilder(ConnectionString).DataSource),
-        DatabaseKind.Netezza => new NzConnectionStringBuilder(ConnectionString).Database ?? string.Empty,
-        DatabaseKind.Postgres or DatabaseKind.Redshift => new NpgsqlConnectionStringBuilder(ConnectionString).Database ?? string.Empty,
-        DatabaseKind.SqlServer => new SqlConnectionStringBuilder(ConnectionString).InitialCatalog,
-        DatabaseKind.MySql => new MySqlConnectionStringBuilder(ConnectionString).Database,
-        DatabaseKind.DuckDb => DatabaseKinds.FileOf(Kind, ConnectionString) is { Length: > 0 } file ? Path.GetFileName(file) : "memory",
-        DatabaseKind.ClickHouse => DatabaseKinds.Value(ConnectionString, "Database") ?? "default",
-        DatabaseKind.MongoDb => DatabaseKinds.Value(ConnectionString, "Database")
-            ?? (DatabaseKinds.Value(ConnectionString, "Uri") is { } uri ? new MongoDB.Driver.MongoUrl(uri).DatabaseName : null) ?? "test",
-        DatabaseKind.CosmosDb => DatabaseKinds.Value(ConnectionString, "Database") ?? string.Empty,
-        DatabaseKind.DynamoDb => DatabaseKinds.Value(ConnectionString, "Region") ?? "us-east-1",
-        DatabaseKind.Cassandra => DatabaseKinds.Value(ConnectionString, "Default Keyspace", "Keyspace") ?? string.Empty,
-        DatabaseKind.Redis => DatabaseKinds.Value(ConnectionString, "Database") is { } numbered ? RedisNames.Database(RedisNames.Number(numbered)) : RedisNames.Database(0),
-        _ => DatabaseKinds.Value(ConnectionString, "db") ?? string.Empty,
-    };
+        get
+        {
+            try
+            {
+                return Engine.DatabaseOf(ConnectionString);
+            }
+            catch (ArgumentException)
+            {
+                return DatabaseKinds.Value(ConnectionString, "Database", "Initial Catalog") ?? string.Empty;
+            }
+        }
+    }
 
     /// <summary>Whether a session opened on it reaches what one opened on <paramref name="other"/> would, as it would: the same
     /// connection, string, settings laid over it, tunnel, sign-in and mark (a read-only one's session is read-only).</summary>
@@ -116,22 +115,12 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
         && Tunnel == other.Tunnel && SignIn == other.SignIn;
 
     /// <summary>The same connection opening another database of its server.</summary>
-    public DatabaseSource In(string database) => database == Database || DatabaseKinds.IsFile(Kind) ? this : this with
+    public DatabaseSource In(string database) => database == Database || Kind.Engine.IsFile ? this : this with
     {
-        ConnectionString = Kind switch
-        {
-            DatabaseKind.Netezza => new NzConnectionStringBuilder(ConnectionString) { Database = database }.ConnectionString,
-            DatabaseKind.Postgres or DatabaseKind.Redshift => new NpgsqlConnectionStringBuilder(ConnectionString) { Database = database }.ConnectionString,
-            DatabaseKind.SqlServer => new SqlConnectionStringBuilder(ConnectionString) { InitialCatalog = database }.ConnectionString,
-            DatabaseKind.MySql => new MySqlConnectionStringBuilder(ConnectionString) { Database = database }.ConnectionString,
-            DatabaseKind.ClickHouse or DatabaseKind.MongoDb or DatabaseKind.CosmosDb or DatabaseKind.Redis => DatabaseKinds.With(ConnectionString, "Database", database),
-            DatabaseKind.DynamoDb => DatabaseKinds.With(ConnectionString, "Region", database),
-            DatabaseKind.Cassandra => DatabaseKinds.With(ConnectionString, "Default Keyspace", database),
-            _ => DatabaseKinds.With(ConnectionString, "db", database),
-        },
+        ConnectionString = Engine.InDatabase(ConnectionString, database),
     };
 
-    public override string ToString() => ContainerSecrets.InSaid($"{Name} · {DatabaseKinds.Title(Kind).Shown}");
+    public override string ToString() => ContainerSecrets.InSaid($"{Name} · {Kind.Engine.Title.Shown}");
 }
 
 /// <summary>A found connection's string as written where it was read, before Passenger read it into its own, and the files
@@ -174,8 +163,8 @@ public sealed record DatabaseSchema(DatabaseTable Table, IReadOnlyList<DatabaseC
     public bool RowsFixed { get; init; }
 }
 
-/// <summary>A part of a table by its own name (an index, a trigger) and the words its row shows.</summary>
-public sealed record DatabasePart(string Name, string Said);
+/// <summary>A part of a table by its own name (an index, a trigger) and what its row shows of it.</summary>
+public sealed record DatabasePart(string Name, [property: VerbatimWords("an index or a trigger as its database describes it, in that database's own terms")] string Said);
 
 /// <summary>What kind of thing a schema holds, or a table holds of its own (an index, a trigger, a column).</summary>
 public enum DatabaseObjectKind
@@ -189,12 +178,17 @@ public enum DatabaseObjectKind
     File,
 }
 
-/// <summary>A table, view or routine of a schema; a routine's detail says whether it is a function or a procedure.</summary>
+/// <summary>A table, view or routine of a schema; a routine's detail says whether it is a function or a procedure, a
+/// partition's its bound.</summary>
 public sealed record DatabaseObject(string Schema, string Name, DatabaseObjectKind Kind, string Detail = "")
 {
     /// <summary>Its detail in each reader's language where Passenger words it (a Redis key's time to live), which its row
     /// shows; null where <see cref="Detail"/> is the database's own.</summary>
     public Words? DetailSaid { get; init; }
+
+    /// <summary>A partitioned table's partitions, each a table holding its own where it is partitioned too; null for a table
+    /// that is not partitioned (<see cref="DatabasePartitions"/>).</summary>
+    public IReadOnlyList<DatabaseObject>? Partitions { get; init; }
 }
 
 /// <summary>A field a document lacks, which its row's cell stands for apart from null: shown muted as "missing", a cell
@@ -221,7 +215,7 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     public bool More { get; } = more;
     public int Affected { get; } = affected;
     public DatabaseSchema? Schema { get; init; }
-    public int Offset { get; init; }
+    public long Offset { get; init; }
 
     /// <summary>Each column's type as its database names it, as the reader gave it.</summary>
     public string[] Types { get; init; } = [];
@@ -289,7 +283,7 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     public override int RowCount => Rows.Length;
     public override int ColumnCount => Columns.Length;
     public override string Header(int column) => ContainerSecrets.InSaid(Columns[column]);
-    public override int RowNumber(int row) => Offset + row + 1;
+    public override long RowNumber(int row) => Offset + row + 1;
     public override bool IsNumber(int row, int column) => Rows[row][column] is byte or short or int or long or float or double or decimal
         or System.Numerics.BigInteger or MongoDB.Bson.BsonDecimal128;
 

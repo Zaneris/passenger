@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.App.Containers;
 
 /// <summary>The compose files <c>docker compose</c> reads in a folder when it is given none: the first of its file names the
@@ -71,5 +73,11 @@ public static class ComposeFiles
         ["compose", .. project is null ? Array.Empty<string>() : ["-p", project], .. files.SelectMany(f => (string[])["-f", f]),
             .. envFiles.SelectMany(e => (string[])["--env-file", e]), .. profiles.SelectMany(p => (string[])["--profile", p]), "--project-directory", runsIn];
 
-    private static string? First(string folder, IReadOnlyList<string> names) => names.Select(name => Path.Combine(folder, name)).FirstOrDefault(File.Exists);
+    private static string? First(string folder, IReadOnlyList<string> names) => names.Select(name => Path.Combine(folder, name)).FirstOrDefault(IsThere);
+
+    /// <summary>Whether a file is there, as last looked at within a look (<see cref="FileLook"/>), which asks the disk nothing on
+    /// the window's thread and asks it again apart; else as the disk says now.</summary>
+    private static bool IsThere(string path) => There.Read(path, static found => found) is not null;
+
+    private static readonly FileMemo<string> There = new();
 }

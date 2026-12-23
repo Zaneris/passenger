@@ -23,9 +23,10 @@ public sealed class SqlSession(DatabaseSource source, DbConnection connection) :
     internal static async Task<SqlSession> OpenAsync(DatabaseSource source, CancellationToken cancel) =>
         new(source, await DatabaseClient.OpenAsync(source, cancel, transacted: false));
 
-    /// <summary>Whether its runs are DuckDB's marked read-only, each in a read-only transaction of its own, which DuckDB.NET's
-    /// transactions cannot begin and nothing is left in to commit.</summary>
-    private bool ReadsOnly => Source is { Kind: DatabaseKind.DuckDb, Mark: DatabaseMark.ReadOnly };
+    /// <summary>Whether its runs are marked read-only where the engine holds a read-only connection's reads in a read-only
+    /// transaction (<see cref="SqlEngine.ReadsInReadOnlyTransaction"/>), each in one of its own, which its driver's transactions
+    /// cannot begin and nothing is left in to commit.</summary>
+    private bool ReadsOnly => Source is { Engine: SqlEngine { ReadsInReadOnlyTransaction: true }, Mark: DatabaseMark.ReadOnly };
 
     /// <summary>Runs statements in the transaction, beginning it first where none is open.</summary>
     internal async Task<bool> RunAsync(IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null)

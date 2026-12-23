@@ -27,7 +27,11 @@ public sealed record GodotPlace(string Res, int Start, int End, bool Defines, st
 }
 
 /// <summary>A name a Godot project defines, what it is in words shown beside it, and every place its files write it.</summary>
-public sealed record GodotDefined(string Name, Words Detail, IReadOnlyList<GodotPlace> Places);
+public sealed record GodotDefined(string Name, Words Detail, IReadOnlyList<GodotPlace> Places)
+{
+    /// <summary>What it is, then a place of it where there is one, as a completion list says it beside its name.</summary>
+    public Words DetailAt(GodotPlace? place) => place is null ? Detail : GodotDefinedWords.DefinedAt(what: Detail, place: Words.Verbatim(place.Shown));
+}
 
 /// <summary>A theme item a project's file writes: its theme type (a node's class, for a scene's override of one), its kind
 /// (<see cref="GodotThemeTable.Kinds"/>), its name and the place of the name in its key (<c>Label/colors/font_color</c>,

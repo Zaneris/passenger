@@ -357,6 +357,51 @@
         <target state="translated" state-qualifier="leveraged-mt">{fps, number, integer} FPS · ana iş parçacığı {time} ms · kare başına {allocated} ayrıldı · {used} kullanımda · {draws, plural, one {# çizim çağrısı} other {# çizim çağrısı}}</target>
         <note>A Unity Editor Play mode's counters in a line, in the Live Visual Tree: frames a second, the main thread's time in the last frame in milliseconds, what the GC allocated in that frame, the memory Unity uses, and that frame's draw calls.</note>
       </trans-unit>
+      <trans-unit id="CounterFrames">
+        <source>Frames a second</source>
+        <target state="translated" state-qualifier="leveraged-mt">Saniyedeki kare sayısı</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: how many frames the editor drew in a second.</note>
+      </trans-unit>
+      <trans-unit id="CounterMainThread">
+        <source>Main thread time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ana iş parçacığı süresi</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: how long the main thread took over the last frame.</note>
+      </trans-unit>
+      <trans-unit id="CounterGcAllocated">
+        <source>GC allocated a frame</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kare başına GC ayırması</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: what the garbage collector allocated in the last frame.</note>
+      </trans-unit>
+      <trans-unit id="CounterGcUsed">
+        <source>GC used memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">GC’nin kullandığı bellek</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the memory the garbage collector holds.</note>
+      </trans-unit>
+      <trans-unit id="CounterUsed">
+        <source>Total used memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Toplam kullanılan bellek</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: all the memory Unity uses.</note>
+      </trans-unit>
+      <trans-unit id="CounterDrawCalls">
+        <source>Draw calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çizim çağrıları</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the draw calls of the last frame.</note>
+      </trans-unit>
+      <trans-unit id="CounterBatches">
+        <source>Batches</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yığınlar</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the batches the last frame was drawn in.</note>
+      </trans-unit>
+      <trans-unit id="CounterSetPassCalls">
+        <source>SetPass calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">SetPass çağrıları</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the times the last frame changed shader pass (Unity's SetPass, a name of its own).</note>
+      </trans-unit>
+      <trans-unit id="CounterTriangles">
+        <source>Triangles</source>
+        <target state="translated" state-qualifier="leveraged-mt">Üçgenler</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the triangles the last frame drew.</note>
+      </trans-unit>
       <trans-unit id="WaitingForCounters">
         <source>Waiting for {game}'s counters, which Passenger reads from Unity's profiler every second while they show</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} sayaçları bekleniyor; Passenger bunları görüntülendikleri sürece her saniye Unity’nin profil oluşturucusundan okur</target>

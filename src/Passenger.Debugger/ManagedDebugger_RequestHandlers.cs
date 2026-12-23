@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
 using Passenger.Dap;
@@ -198,7 +197,7 @@ public partial class ManagedDebugger
         {
             try
             {
-                using StreamReader reader = new(stream, Encoding.UTF8);
+                using StreamReader reader = new(stream, launch.Text);
                 char[] buffer = new char[4096];
                 int read;
                 while ((read = await reader.ReadAsync(buffer)) > 0)
@@ -1306,6 +1305,41 @@ public partial class ManagedDebugger
         return new CompiledExpressionEvaluationContext(thread, threadId, frameStackDepth);
     }
 
+    /// <summary>Set once the program was asked to end (<see cref="AskToEnd"/>): it runs to its end, nothing stopping it.</summary>
+    private bool _runsToItsEnd;
+
+    /// <summary>Asks the program the session launched to end, as Ctrl+C in its console does, unless its client asks it itself
+    /// (<paramref name="askedByClient"/>, one the client started), and lets it run to its end: on from the stop shown,
+    /// its breakpoints let go, no step, exception or Debugger.Break() stopping it again. Its end is told as any end is.
+    /// False, the program left as it is, where it cannot be asked.</summary>
+    public bool AskToEnd(bool askedByClient)
+    {
+        if (_process is not { } process || _exited.IsSet || Failure is not null || !askedByClient && _launch?.AskToEnd() != true)
+        {
+            _logger?.Invoke("The program cannot be asked to end");
+            return false;
+        }
+        _logger?.Invoke(askedByClient ? "Let run to its end, its client asking it to" : "Asked to end");
+        _runsToItsEnd = true;
+        _pauseRequested = false;
+        EndStepForStop();
+        ForgetDataBreakpoints(exited: false);
+        foreach (BreakpointManager.BreakpointInfo each in _breakpointManager.GetAllBreakpoints())
+        {
+            LetGo(each);
+        }
+        if (_stopShown || process.TryIsRunning(out bool isRunning) is Cor.S_OK && !isRunning)
+        {
+            Continue(clearVariables: true, allowSuperfluous: true);
+        }
+        return true;
+    }
+
+    /// <summary>Whether an event is one that may stop the program, passed over once it runs to its end.</summary>
+    private static bool MayStop(CorDebugManagedCallbackEventArgs e) => e is BreakpointCorDebugManagedCallbackEventArgs or StepCompleteCorDebugManagedCallbackEventArgs
+        or DataBreakpointCorDebugManagedCallbackEventArgs or BreakCorDebugManagedCallbackEventArgs or Exception2CorDebugManagedCallbackEventArgs
+        or DeferredExceptionStop or HandlingFailed;
+
     /// <summary>Ends the program and lets go of it, once the runtime has seen it go; one nothing here can end
     /// (<see cref="Unending"/>) is let go to run on, the console saying why.</summary>
     public async Task TerminateAsync()
@@ -1619,7 +1653,7 @@ public partial class ManagedDebugger
         {
             try
             {
-                launch.Input.Write(Encoding.UTF8.GetBytes(text));
+                launch.Input.Write(launch.Text.GetBytes(text));
                 launch.Input.Flush();
                 if (close)
                 {

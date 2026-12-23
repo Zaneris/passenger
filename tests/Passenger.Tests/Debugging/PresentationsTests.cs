@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -5,7 +6,8 @@ namespace Passenger.Tests.Debugging;
 
 /// <summary>Type presentations a client gives the debugger at launch, for a library's types that carry no debugger
 /// attributes of their own (PassengerCasesProxies' Presentable.cs, in PassengerCases' presented case), a debugger view
-/// a type names closed, displays and views an assembly declares for a type (Targeted.cs), and a dictionary's rows.</summary>
+/// a type names closed, displays and views an assembly declares for a type (Targeted.cs), a dictionary's rows, and a
+/// view made through its constructor that takes the value (Heaps.cs).</summary>
 [Collection(DebugSession.Collection)]
 public class PresentationsTests(ITestOutputHelper testOutputHelper)
 {
@@ -19,15 +21,14 @@ public class PresentationsTests(ITestOutputHelper testOutputHelper)
     /// <summary>A presented value reads from its fields and opens to its own type's members, its rows, then Raw View;
     /// an assembly's display and view for a type show its values as its own attributes would, constructions of a
     /// generic type reaching only their own; a display reads a member typed by a type parameter at the value's exact
-    /// type.</summary>
+    /// type; a view is made through its constructor that takes the value.</summary>
     [Fact]
-    public async Task A_value_is_presented_as_its_own_types_and_its_libraries_attributes_say()
-    {
-        await Flow.StepApartAsync<PresentationsTests>("a presented value reads from its fields and opens to its own type's members then its rows then Raw View", () => new PresentationsTests(testOutputHelper), t => t.A_presented_value_reads_from_its_fields_and_opens_to_its_own_types_members_then_its_rows_then_Raw_View());
-        await Flow.StepApartAsync<PresentationsTests>("an assembly's display and view for a type show its values as its own attributes would", () => new PresentationsTests(testOutputHelper), t => t.An_assemblys_display_and_view_for_a_type_show_its_values_as_its_own_attributes_would());
-        await Flow.StepApartAsync<PresentationsTests>("an assembly's displays and views for constructions of a generic type reach only their own", () => new PresentationsTests(testOutputHelper), t => t.An_assemblys_displays_and_views_for_constructions_of_a_generic_type_reach_only_their_own());
-        await Flow.StepApartAsync<PresentationsTests>("a display reads a member typed by a type parameter at the value's exact type", () => new PresentationsTests(testOutputHelper), t => t.A_display_reads_a_member_typed_by_a_type_parameter_at_the_values_exact_type());
-    }
+    public Task A_value_is_presented_as_its_own_types_and_its_libraries_attributes_say() => Flow.ApartAllAsync(4, () => new PresentationsTests(testOutputHelper),
+        ("a presented value reads from its fields and opens to its own type's members then its rows then Raw View", t => t.A_presented_value_reads_from_its_fields_and_opens_to_its_own_types_members_then_its_rows_then_Raw_View()),
+        ("an assembly's display and view for a type show its values as its own attributes would", t => t.An_assemblys_display_and_view_for_a_type_show_its_values_as_its_own_attributes_would()),
+        ("an assembly's displays and views for constructions of a generic type reach only their own", t => t.An_assemblys_displays_and_views_for_constructions_of_a_generic_type_reach_only_their_own()),
+        ("a display reads a member typed by a type parameter at the value's exact type", t => t.A_display_reads_a_member_typed_by_a_type_parameter_at_the_values_exact_type()),
+        ("a view with a constructor for each type it shows opens each through its own", t => t.A_view_with_a_constructor_for_each_type_it_shows_opens_each_through_its_own()));
 
     /// <summary>A value of a presented type reads as its presentation's format from its fields, its ToString never called; one
     /// of the program's type deriving from a presented type with rows opens to what its own type declares, the marked member
@@ -105,6 +106,40 @@ public class PresentationsTests(ITestOutputHelper testOutputHelper)
         Assert.True(Shown("numbers").StartsWith("3 long, 7 and <error: 'int[]' does not contain a definition for 'Lacking'", StringComparison.Ordinal), $"The pair of numbers reads {Shown("numbers")}");
         Assert.True(Shown("words").StartsWith("4 long, 9 and <error: 'string' does not contain a definition for 'Lacking'", StringComparison.Ordinal), $"The pair of words reads {Shown("words")}");
         Assert.True(Shown("row") == "3 and 6", $"The row nested in a generic type reads {Shown("row")}");
+    }
+
+    /// <summary>A view with constructors for several types is made through the one that takes the value: a priority queue made
+    /// with a comparer of its own (Heaps.cs, #3331) opens in Variables and in the hover card to its items in the comparer's
+    /// order, its UnorderedItems to them in the heap's, and the program runs on to its own end.</summary>
+    private async Task A_view_with_a_constructor_for_each_type_it_shows_opens_each_through_its_own()
+    {
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        string heaps = Debuggees.Source("PassengerCases", "Heaps.cs");
+        await host
+            .InitializeAsync()
+            .LaunchAsync(Debuggees.Program("PassengerCases"), stopAtEntry: false, justMyCode: true, arguments: ["heaps"])
+            .WaitForInitializedEvent();
+        await host.BreakpointsAsync([Debuggees.Line("PassengerCases", "Heaps.cs", "while (maxHeap.Count > 1)")], heaps)
+            .ConfigurationDoneAsync();
+        StoppedEvent stop = await host.WaitForStoppedEvent();
+        int frame = (await host.TopFrameAsync(stop.ThreadId!.Value)).Id;
+        DapVariable queue = Assert.Single(await host.LocalsAsync(stop), v => v.Name == "maxHeap");
+        EvaluateResponse hovered = await host.RequestAsync<EvaluateResponse>(DapCommands.Evaluate, new EvaluateArguments("maxHeap", frame, EvaluateContexts.Hover));
+        string[] heaviestFirst = ["(8, 8)", "(7, 7)", "(4, 4)", "(2, 2)", "(1, 1)", "(1, 1)"];
+        foreach ((string where, int opened) in (List<(string, int)>)[("Variables", queue.VariablesReference), ("the hover card", hovered.VariablesReference)])
+        {
+            List<DapVariable> items = await host.VariablesAsync(opened);
+            Assert.True(items.Where(r => r.Name != DapRows.RawView).Select(r => r.Value).SequenceEqual(heaviestFirst),
+                $"The queue opens in {where} to {Typed(items)}, not to its stones heaviest first");
+        }
+        List<DapVariable> raw = await host.VariablesAsync(Assert.Single(await host.VariablesAsync(queue.VariablesReference), r => r.Name == DapRows.RawView).VariablesReference);
+        List<DapVariable> unordered = await host.VariablesAsync(Assert.Single(raw, r => r.Name == "UnorderedItems").VariablesReference);
+        Assert.True(unordered.Where(r => r.Name != DapRows.RawView).Select(r => r.Value).SequenceEqual(["(8, 8)", "(2, 2)", "(4, 4)", "(1, 1)", "(7, 7)", "(1, 1)"]),
+            $"The queue's UnorderedItems open to {Typed(unordered)}, not to its stones in the heap's order");
+        await host.ClearBreakpointsAsync(heaps).ContinueAsync();
+        (string output, int? exitCode) = await host.WaitForEnd();
+        Assert.True(exitCode == 0 && output.Contains("heaps 1", StringComparison.Ordinal),
+            $"The program ended with {exitCode?.ToString(CultureInfo.InvariantCulture) ?? "no exit code"}, writing {output}, where it was to run on to the last stone's weight once its queue was opened");
     }
 
     private static string Listed(List<DapVariable> rows) => string.Join(", ", rows.Select(r => $"{r.Name} = {r.Value}"));

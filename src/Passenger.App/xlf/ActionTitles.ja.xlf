@@ -522,6 +522,11 @@
         <target state="translated" state-qualifier="leveraged-mt">クエリ コンソールを開く</target>
         <note>The title of the action app.database.console, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DatabaseNewConsole">
+        <source>New Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しいクエリ コンソール</target>
+        <note>The title of the action app.database.newConsole, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="DatabaseRun">
         <source>Run Statement</source>
         <target state="translated" state-qualifier="leveraged-mt">ステートメントの実行</target>
@@ -632,6 +637,11 @@
         <target state="translated" state-qualifier="leveraged-mt">テーブル データの再読み込み</target>
         <note>The title of the action app.database.tableReadAgain, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DatabaseTableFirstPage">
+        <source>First Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーブルデータの最初のページ</target>
+        <note>Opens the first page with the current filter and order.</note>
+      </trans-unit>
       <trans-unit id="DatabaseTablePreviousPage">
         <source>Previous Page of Table Data</source>
         <target state="translated" state-qualifier="leveraged-mt">テーブル データの前のページ</target>
@@ -641,6 +651,16 @@
         <source>Next Page of Table Data</source>
         <target state="translated" state-qualifier="leveraged-mt">テーブル データの次のページ</target>
         <note>The title of the action app.database.tableNextPage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableLastPage">
+        <source>Last Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーブルデータの最後のページ</target>
+        <note>Opens the last page once the person has counted the matching rows.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableCount">
+        <source>Count Matching Rows</source>
+        <target state="translated" state-qualifier="leveraged-mt">一致する行をカウント</target>
+        <note>Asks the server for the exact number of rows matching the table tab's filter.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableStop">
         <source>Stop Reading Table Data</source>
@@ -666,6 +686,11 @@
         <source>Lay Out Schema Diagram Again</source>
         <target state="translated" state-qualifier="leveraged-mt">スキーマ図の再レイアウト</target>
         <note>The title of the action app.database.diagramLayOut, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DependencyMapMermaid">
+        <source>Copy Dependency Map as Mermaid</source>
+        <target state="translated" state-qualifier="leveraged-mt">依存関係マップを Mermaid としてコピー</target>
+        <note>The title of the action app.dependencyMap.mermaid, as the menus, Find Action and its tips show it: the Dependency Map or the class diagram it shows put on the clipboard as Mermaid's text.</note>
       </trans-unit>
       <trans-unit id="DependencyMapReadAgain">
         <source>Read Dependency Map Again</source>
@@ -1051,6 +1076,11 @@
         <source>Edit Project File</source>
         <target state="translated" state-qualifier="leveraged-mt">プロジェクト ファイルの編集</target>
         <note>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="EditSolutionFile">
+        <source>Edit Solution File</source>
+        <target state="translated" state-qualifier="leveraged-mt">ソリューション ファイルの編集</target>
+        <note>The title of the action app.explorer.editSolutionFile, as the menus, Find Action and its tips show it: the open solution's .sln or .slnx opened in the editor.</note>
       </trans-unit>
       <trans-unit id="UnloadProject">
         <source>Unload Project</source>
@@ -1967,6 +1997,11 @@
         <target state="translated" state-qualifier="leveraged-mt">参照のコピー</target>
         <note>The title of the action app.copyReference, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="CopyPathWithLine">
+        <source>Copy Path with Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">行付きパスのコピー</target>
+        <note>The title of the action app.copyPathWithLine, as the menus, Find Action and its tips show it: copies a file's path and the caret's line (src/App/Program.cs:14), or the lines selected (src/App/Program.cs:10-20).</note>
+      </trans-unit>
       <trans-unit id="SmartTypeCompletion">
         <source>Smart Type Completion</source>
         <target state="translated" state-qualifier="leveraged-mt">スマート型補完</target>
@@ -2576,6 +2611,11 @@
         <source>Commit Message History</source>
         <target state="translated" state-qualifier="leveraged-mt">コミット メッセージの履歴</target>
         <note>The title of the action app.vcs.commitMessageHistory, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RefreshProblems">
+        <source>Refresh Problems</source>
+        <target state="translated" state-qualifier="leveraged-mt">問題の更新</target>
+        <note>The title of the action app.problems.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NuGetRefresh">
         <source>Refresh NuGet</source>

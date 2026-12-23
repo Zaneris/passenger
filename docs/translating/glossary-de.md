@@ -253,6 +253,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | layout | Layout |  | as German developers and Windows' German write it |
 | dock, float, pin | andocken, abdocken, anheften |  |  |
 | toolbar | Symbolleiste |  |  |
+| title bar | Titelleiste |  |  |
 | status bar | Statusleiste |  |  |
 | menu | Menü |  |  |
 | context menu | Kontextmenü |  |  |
@@ -462,7 +463,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | FPS | FPS |  | ToolWindowWords, FpsOverlay |
 | stash pop | Pop |  | ToolWindowWords, PopStash |
 | Sign-off; Soft/Mixed/Hard (reset) | kept |  | ToolWindowWords, SignOff |
-| Staged / Unstaged | Gestagt / Nicht gestagt |  | ToolWindowWords, StagedGroup |
+| staged / partly staged (a changed file's tag) | gestagt / teilweise gestagt |  | VcsWords, StagedTag |
 | Unversioned Files | Nicht versionierte Dateien |  | ToolWindowWords, UnversionedGroup |
 | vulnerable | anfällig |  | ToolWindowWords, VulnerableCount |
 | prerelease | Vorabversion |  | ToolWindowWords, Prerelease |

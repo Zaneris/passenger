@@ -183,6 +183,9 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     /// keeps from it: elsewhere what keeps it is said whatever the trust, as trusting would draw nothing.</summary>
     private static bool PreviewsHere(XamlDialect dialect) => dialect is AvaloniaDialect or MauiDialect || dialect is WpfDialect && OperatingSystem.IsWindows();
 
+    /// <summary>Whether the previewer draws another of the project's files from its text, which an edit there sends again.</summary>
+    public bool Includes(string path) => host?.Includes(path) ?? false;
+
     /// <summary>The file's text as it stands, sent to the previewer to draw, or to a new one where the last ended.</summary>
     public void Update()
     {
@@ -621,6 +624,10 @@ internal interface IPreviewHost : IDisposable
     void Update();
 
     void Rescale(double scaling);
+
+    /// <summary>Whether it draws another of the project's files from its text (a view the file includes), so an edit there
+    /// draws the file again.</summary>
+    bool Includes(string path) => false;
 }
 
 /// <summary>A build a previewer draws from: its assembly, found as <see cref="XamlPreview.Output"/> finds it

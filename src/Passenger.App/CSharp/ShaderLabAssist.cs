@@ -64,7 +64,7 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
     {
         List<(CompletionItem, Said)> items = [];
         void Add(string label, CompletionItemKind kind, Words detail, Said said) =>
-            items.Add((new CompletionItem { Label = label, Kind = kind, Detail = detail.Shown, FilterText = label, SortText = string.Create(CultureInfo.InvariantCulture, $"{items.Count:D4}") }, said));
+            items.Add((new CompletionItem { Label = label, Kind = kind, Said = detail, FilterText = label, SortText = string.Create(CultureInfo.InvariantCulture, $"{items.Count:D4}") }, said));
         switch (spot.Kind)
         {
             case ShaderLabSpotKind.Command:

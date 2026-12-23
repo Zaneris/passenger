@@ -22,7 +22,7 @@ public partial class MainWindow
     private void AddMigrations()
     {
         MigrationsController controller = migrations = new MigrationsController(new MigrationsParts(Editors, Bottom, Dock, work, Say, () => session, () => buildRun,
-            AskAsync, (project, id, version, recording) => session.Packages.InstallAsync(project, id, version, recording),
+            AskAsync, AskOverAsync, (project, id, version, recording) => session.Packages.InstallAsync(project, id, version, recording),
             (project, packages, recording, alongside) => session.Packages.InstallSetAsync(project, packages, recording, alongside),
             () => session.Packages.FeedAsync(null), FollowWritten, OpenFile, () => StateFolder, ShowPendingModelChanges)
         {
@@ -177,8 +177,9 @@ public partial class MainWindow
     {
         migrations?.Bind(next);
         next.WorkspaceChanged += (_, _) => FollowMigrations(next);
-        next.ProjectsEvaluated += (_, _) => FollowMigrations(next);
-        next.EfProjects.Landed += (_, _) => FollowMigrations(next);
+        // A landing changes no file the tool's defaults are read from.
+        next.ProjectsEvaluated += (_, _) => FollowMigrations(next, defaultsStand: true);
+        next.EfProjects.Landed += (_, _) => FollowMigrations(next, defaultsStand: true);
         buildRun.BuildFinished += (_, built) =>
         {
             if (session == next && !next.IsEnded)
@@ -246,11 +247,11 @@ public partial class MainWindow
         return fixes;
     }
 
-    private void FollowMigrations(ProjectSession next)
+    private void FollowMigrations(ProjectSession next, bool defaultsStand = false)
     {
         if (session == next && migrations is { Busy: null } shown)
         {
-            shown.Follow();
+            shown.Follow(defaultsStand);
         }
     }
 
@@ -426,4 +427,10 @@ public partial class MainWindow
     /// one chosen, or null.</summary>
     private Task<Words?> AskAsync(Words title, Words text, IReadOnlyList<Words> choices, Words? chosen) =>
         new ChoiceDialog(title, text, choices, chosen).ShowDialog<Words?>(this);
+
+    /// <summary>Asks whether to do it, what it is about given as a question's rows under it where there are any
+    /// (<see cref="FormRows.Asked"/>), Cancel the default for what lasts past Undo (a database rolled back): whether the
+    /// person chose <paramref name="yes"/>.</summary>
+    private Task<bool> AskOverAsync(Words title, Words text, IReadOnlyList<AskedRow> rows, Words yes, bool lasting) =>
+        new ConfirmDialog(title, text, yes, detail: rows.Count == 0 ? null : FormRows.Asked(rows)) { Lasting = lasting }.ShowDialog<bool>(this);
 }

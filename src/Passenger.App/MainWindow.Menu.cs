@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Editor;
@@ -36,8 +38,8 @@ public partial class MainWindow
         Closed += (_, _) => UiLanguage.Changed -= follow;
     }
 
-    /// <summary>The menu bar, the action buttons' tips and the signposts said again in the language put in force, as
-    /// Settings previews or applies it.</summary>
+    /// <summary>The menu bar, the action buttons' tips, the signposts and Git's annotations said again in the language put in
+    /// force, as Settings previews or applies it.</summary>
     private void FollowLanguage()
     {
         if (menuBar is not null)
@@ -45,17 +47,18 @@ public partial class MainWindow
             BuildMenuBar();
         }
         signposts?.FollowLanguage();
+        session.Vcs.FollowLanguage();
         foreach (Visual within in (Visual[])[this, .. OwnedWindows])
         {
             ActionTips.Follow(within);
         }
     }
 
-    /// <summary>The main menu as a bar on the toolbar or behind its button, as Settings says; its titles made once, each
-    /// menu built from the actions as it opens.</summary>
+    /// <summary>The main menu as a bar on the toolbar or behind its button, as Settings or the theme says; its titles made
+    /// once, each menu built from the actions as it opens.</summary>
     private void FollowMainMenu(AppSettings next)
     {
-        MainMenuPlace.ShowsBar = next.MainMenuBar && MainMenuPlace.IsVisible;
+        MainMenuPlace.ShowsBar = next.MainMenuAs() == MainMenuLook.MenuBar && !SystemMenuBar;
         if (MainMenuPlace.ShowsBar && MainMenuPlace.Children.Count == 1)
         {
             foreach (string menu in MainMenu.Titles)
@@ -82,6 +85,13 @@ public partial class MainWindow
     /// <summary>Whether Alt is held: Windows repeats a held Alt's press, which keeps what a press or another key since its
     /// first made of it, so Alt released after an Alt-drag never takes the bar.</summary>
     private bool altHeld;
+
+    /// <summary>Whether the keys lead in the bar's menus: from the key that opens one, or a key in it, until the pointer moves.</summary>
+    private bool barKeysLead;
+
+    /// <summary>Where on the screen the pointer rests while one of the bar's menus is open, as it was last told; null as
+    /// the keys open the first of them, until it is told.</summary>
+    private PixelPoint? barPointer;
 
     /// <summary>The bar's titles and button a key moves among, as shown, in order.</summary>
     private List<Button> BarStops() =>
@@ -127,6 +137,7 @@ public partial class MainWindow
         object? focused = FocusManager?.GetFocusedElement();
         if (barMenu is { IsOpen: true } && barMenuFrom is { } from)
         {
+            barKeysLead = true;
             // Heard by the window and the item both where the menu stands in the window's own tree: once.
             if (e.Handled || focused is not MenuItem item)
             {
@@ -179,6 +190,8 @@ public partial class MainWindow
     /// <summary>A title's menu (the button's, those it holds) opened from the keys, its first item taking them.</summary>
     private void OpenByKeys(Button title)
     {
+        barKeysLead = true;
+        barPointer = barMenu is { IsOpen: true } ? barPointer : null;
         if (title == MenuButton)
         {
             barMenu?.Hide();
@@ -188,8 +201,7 @@ public partial class MainWindow
         OpenBarMenu(title);
         if (barMenu is { } flyout)
         {
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                flyout.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsEffectivelyEnabled)?.Focus(NavigationMethod.Directional));
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => MenuKeys.TakeFirst(flyout.Items));
         }
     }
 
@@ -226,6 +238,8 @@ public partial class MainWindow
     private void NoteBarPress(object? sender, PointerPressedEventArgs e)
     {
         altAlone = false;
+        barKeysLead = false;
+        barPointer = this.PointToScreen(e.GetPosition(this));
         Button? title = BarTitleAt(this, e);
         barPressedOpen = barMenu is { IsOpen: true } && title is not null && title == barMenuFrom ? title : null;
         if (title is not null && FocusManager?.GetFocusedElement() is { } focused && !IsBarStop(focused) && focused is not MenuItem)
@@ -243,13 +257,37 @@ public partial class MainWindow
             && t.TranslatePoint(default, this) is { } corner && new Rect(corner, t.Bounds.Size).Contains(at));
     }
 
-    /// <summary>While one of the bar's menus is open, the pointer moving over another title opens that one. The open
-    /// menu holds the pointer, so its moves are followed from the menu's own popup as well as the window.</summary>
+    /// <summary>Whether the pointer moved since the bar's menus were last told of it: a menu opening or closing tells of a
+    /// move where the pointer rests, which is none, nor is a pixel's difference between two popups' places for one point.</summary>
+    private bool BarPointerMoved(Visual root, PointerEventArgs e)
+    {
+        PixelPoint at = root.PointToScreen(e.GetPosition(root));
+        if (barPointer is { } rests && Math.Abs(at.X - rests.X) <= 1 && Math.Abs(at.Y - rests.Y) <= 1)
+        {
+            return false;
+        }
+        bool moved = barPointer is not null;
+        barPointer = at;
+        return moved;
+    }
+
+    /// <summary>An item of the bar's menus come under the pointer, as its menu opened there, is not chosen while the keys lead.</summary>
+    private void OnBarItemEntered(object? sender, RoutedEventArgs e) => e.Handled |= barKeysLead;
+
+    /// <summary>While one of the bar's menus is open, the pointer moving over another title opens that one, and moving over
+    /// an item takes the lead from the keys. The open menu holds the pointer, so its moves are followed from the menu's own
+    /// popup as well as the window.</summary>
     private void FollowBarPointer(object? sender, PointerEventArgs e)
     {
-        if (barMenu is not { IsOpen: true } || sender is not Visual root)
+        if (barMenu is not { IsOpen: true } || sender is not Visual root || !BarPointerMoved(root, e))
         {
             return;
+        }
+        if (barKeysLead)
+        {
+            barKeysLead = false;
+            // The item it is over, passed over while the keys led, is chosen as the pointer coming over it chooses it.
+            (e.Source as Visual)?.FindAncestorOfType<MenuItem>(includeSelf: true)?.RaiseEvent(new RoutedEventArgs(MenuItem.PointerEnteredItemEvent));
         }
         Button? over = BarTitleAt(root, e);
         if (over is not null && over != barMenuFrom)
@@ -291,16 +329,14 @@ public partial class MainWindow
         Action release = KeepKeys(title, () => flyout.IsOpen ? flyout.Items.OfType<Control>().FirstOrDefault()?.FindLogicalAncestorOfType<MenuBase>() : null);
         AddHandler(PointerMovedEvent, FollowBarPointer, RoutingStrategies.Tunnel, handledEventsToo: true);
         flyout.ShowAt(title);
-        // A popup of its own where the platform gives one; headless, the menu stands in the window's own tree.
-        TopLevel? popup = flyout.Items.OfType<Control>().FirstOrDefault() is { } first ? TopLevel.GetTopLevel(first) : null;
-        if (popup is not null && popup != this)
-        {
-            popup.AddHandler(PointerMovedEvent, FollowBarPointer, RoutingStrategies.Tunnel, handledEventsToo: true);
-        }
+        // A window of its own where the platform gives one, else a layer of this window's, no part of the window's route.
+        Control? popup = flyout.Items.OfType<Control>().FirstOrDefault()?.GetVisualAncestors().OfType<Control>().FirstOrDefault(c => c is PopupRoot or OverlayPopupHost);
+        popup?.AddHandler(PointerMovedEvent, FollowBarPointer, RoutingStrategies.Tunnel, handledEventsToo: true);
         // Its items' keys, which reach them in a popup of its own (the window's tunnel never sees them there).
         foreach (MenuItem item in flyout.Items.OfType<MenuItem>())
         {
             item.AddHandler(KeyDownEvent, OnBarKeyDown, RoutingStrategies.Tunnel);
+            item.AddHandler(MenuItem.PointerEnteredItemEvent, OnBarItemEntered);
         }
         flyout.Closed += (_, _) =>
         {
@@ -420,8 +456,8 @@ public partial class MainWindow
 
     /// <summary>What a listed submenu holds as it opens where it opened: every tool window the dock has, one serving nothing
     /// in the open folder greyed with its action's why; the recent solutions, or, while they are not kept, that they aren't,
-    /// greyed, saying where they are kept again; the solution windows open; or the kinds Add's New makes where the
-    /// Explorer's row is.</summary>
+    /// greyed, saying where they are kept again; the solution windows open; the kinds Add's New makes where the Explorer's
+    /// row is; or the frameworks of the project whose row it is.</summary>
     private IReadOnlyList<ListedItem> Listed(string submenu, ActionContext context) => submenu switch
     {
         MainMenu.ToolWindows => [.. Dock.Windows.OrderBy(w => w.Title.Shown, Collation.Shown).Select(w => new ListedItem(w.Title, () => ShowToolWindow(w.Id))
@@ -429,9 +465,10 @@ public partial class MainWindow
             WhyNot = w.Action is { } shows ? actions!.WhyNot(shows, actions.Context()) : w.Unserved,
         })],
         MainMenu.RecentSolutions => RecentListedOnce is { } once ? [new ListedItem(Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle, () => { }) { WhyNot = once }]
-            : [.. RecentListed().Select(row => new ListedItem(RecentTitle(row), () => OpenRecent(row.Path)))],
+            : [.. RecentListed().Select(RecentItem)],
         MainMenu.OpenSolutionWindows => SolutionWindows(),
         MainMenu.NewKinds => NewKinds(RowOf(context)),
+        MainMenu.TargetFrameworks => RowFrameworks(RowOf(context)),
         _ => throw new UnreachableException($"No window lists a submenu called {submenu}"),
     };
 
@@ -439,7 +476,7 @@ public partial class MainWindow
     {
         Command = new MenuCommand(item.Run),
         IsEnabled = item.WhyNot is null,
-        ToolTip = item.WhyNot?.Shown,
+        ToolTip = (item.WhyNot ?? item.Tip)?.Shown,
         ToggleType = item.Checked is null ? MenuItemToggleType.None : MenuItemToggleType.Radio,
         IsChecked = item.Checked == true,
     };
@@ -477,6 +514,9 @@ public partial class MainWindow
     {
         /// <summary>Why it cannot be chosen, which greys it and is its tip; null where it can.</summary>
         public Words? WhyNot { get; init; }
+
+        /// <summary>What its tip says while it can be chosen: where a recent solution is, its title telling it apart alone.</summary>
+        public Words? Tip { get; init; }
 
         /// <summary>Whether it begins a group of its own, a separator before it.</summary>
         public bool Apart { get; init; }
@@ -521,7 +561,7 @@ public partial class MainWindow
             {
                 listed.Items.Add(item);
             }
-            ToolWindows.ListMenus.Grey(listed, listed.Items.Count > 0 ? null : Refusals.NothingListed);
+            ToolWindows.ListMenus.Grey(listed, listed.Items.Count > 0 ? null : WhyNoneListed(entry.Title!, context) ?? Refusals.NothingListed);
             return listed;
         }
         if (entry.Items is { } items)
@@ -596,6 +636,10 @@ public partial class MainWindow
             IsChecked = listed.Checked == true,
         };
         ToolWindows.ListMenus.Grey(item, listed.WhyNot);
+        if (listed is { WhyNot: null, Tip: { } tip })
+        {
+            ShownWords.Set(item, ToolTip.TipProperty, tip);
+        }
         item.Click += (_, _) => listed.Run();
         return item;
     }
@@ -632,7 +676,7 @@ public partial class MainWindow
     private static readonly Dictionary<string, Action<SelectableWords>> WordsEdits = new(StringComparer.Ordinal)
     {
         [EditorActions.Copy] = words => words.Copy(),
-        [EditorActions.SelectAll] = words => words.SelectAll(),
+        [EditorActions.SelectAll] = words => words.SelectWhole(),
     };
 
     /// <summary>Why words with the keys refuse an action they take (<see cref="WordsEdits"/>): Copy with none selected.</summary>

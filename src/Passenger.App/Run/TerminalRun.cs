@@ -6,15 +6,19 @@ namespace Passenger.App.Run;
 
 /// <summary>A program run in a tab of the Terminal window, for a configuration that uses the terminal: a real terminal,
 /// which it reads keys from and draws on as it likes. It ends with the IDE, a crash included
-/// (<see cref="ChildProcesses.Adopt"/>), Stop ends it and all it started, and its tab says when it ended and its exit
-/// code. A UI-thread object.</summary>
+/// (<see cref="ChildProcesses.Adopt"/>), Stop asks it to end first and then ends it with all it started
+/// (<see cref="ProgramStop"/>), and its tab says when it ended and its exit code. A UI-thread object.</summary>
 public sealed class TerminalRun : INamedRun
 {
-    /// <summary>The exit code a shell gives a program SIGKILL ended, which is how Stop ends one on macOS and Linux.</summary>
-    private const int Killed = 128 + 9;
+    /// <summary>SIGKILL, which is how a program is ended on macOS and Linux.</summary>
+    private const int Killed = 9;
+
+    /// <summary>What Ctrl+C types.</summary>
+    private const string Interrupt = "\x03";
 
     private readonly TaskCompletionSource<int> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly ProcessStartInfo start;
+    private readonly ProgramStop stop;
 
     /// <summary>The lines it said of itself on its tab's screen (why it could not start, how it ended): each one's words and
     /// its text as shown, which an agent reads in English (<see cref="ForAgents"/>).</summary>
@@ -22,11 +26,15 @@ public sealed class TerminalRun : INamedRun
     private long began;
     private bool stopping;
 
+    /// <summary>Whether the IDE has ended it, rather than asked it to end.</summary>
+    private bool killed;
+
     public TerminalRun(string name, TerminalSession session, ProcessStartInfo start)
     {
         Name = name;
         Session = session;
         this.start = start;
+        stop = new ProgramStop(AskToEnd, EndNow, SayStopping, ended.Task);
     }
 
     /// <summary>What runs it, as its tab and the status bar name it: the run configuration's name.</summary>
@@ -58,16 +66,61 @@ public sealed class TerminalRun : INamedRun
     /// <summary>Whether it ended because the IDE ended it (Stop, or the debugger's).</summary>
     public bool WasStopped => stopping;
 
-    /// <summary>Ends the program and everything it started, now: its process group on macOS and Linux, its process tree on
-    /// Windows.</summary>
-    public void Stop()
+    public StopWay? Stopped => stop.Way;
+
+    /// <summary>Asks the program to end, or, asked already, ends it (<see cref="End"/>).</summary>
+    public void Stop(Func<Words>? says = null)
     {
         UiThread.Check();
-        if (!IsRunning)
+        if (IsRunning)
         {
-            return;
+            stopping = true;
+            stop.Press(says);
         }
-        Stopping();
+    }
+
+    /// <summary>Ends the program and everything it started, now: its process group on macOS and Linux, its process tree on
+    /// Windows.</summary>
+    public void End()
+    {
+        UiThread.Check();
+        if (IsRunning)
+        {
+            stopping = true;
+            stop.End();
+        }
+    }
+
+    /// <summary>Ctrl+C in its terminal: the signal to what runs there, its process group, on macOS and Linux, and the key
+    /// itself on Windows, whose console makes the signal of it; false for a program that takes no asking, and for a batch file
+    /// there, which would wait for the person to answer whether to go on.</summary>
+    public bool AskToEnd()
+    {
+        if (!ChildProcesses.CanAsk(start) || OperatingSystem.IsWindows() && WindowsCommandLine.IsBatch(start.FileName))
+        {
+            return false;
+        }
+        stopping = true;
+        if (!OperatingSystem.IsWindows())
+        {
+            return ChildProcesses.AskToEnd(ProcessId, start);
+        }
+        Session.Write(Interrupt);
+        return true;
+    }
+
+    /// <summary>What its Stop is doing said below what it wrote, unless a full-screen program has the screen.</summary>
+    private void SayStopping(Words said)
+    {
+        if (!Session.Screen.IsAlternate)
+        {
+            Session.Say($"{(Session.Screen.CursorColumn > 0 ? "\r\n" : string.Empty)}{Shown(said)}\r\n");
+        }
+    }
+
+    private void EndNow()
+    {
+        killed = true;
         try
         {
             using Process program = Process.GetProcessById(ProcessId);
@@ -79,9 +132,8 @@ public sealed class TerminalRun : INamedRun
         }
     }
 
-    /// <summary>Says the IDE is ending it, the debugger's Stop included: an end Porta.Pty gives no code of its own (a
-    /// signal's, on macOS and Linux) is then told as SIGKILL's.</summary>
-    public void Stopping() => stopping = true;
+    /// <summary>Says the IDE is ending it, the debugger's Stop included.</summary>
+    public void Stopping() => stopping = killed = true;
 
     /// <summary>The program has started, as this process.</summary>
     public void Started(int processId)
@@ -102,7 +154,15 @@ public sealed class TerminalRun : INamedRun
     /// wrote.</summary>
     public void OnExited(int code)
     {
-        int exitCode = stopping && code == 0 && !OperatingSystem.IsWindows() ? Killed : code;
+        if (stopping)
+        {
+            // What it started and left running goes with it, as with one ended.
+            ChildProcesses.KillLeft(ProcessId);
+        }
+        // A signal's end is said as a shell says it, 128 and the signal; one ended here whose signal went unread, as SIGKILL's.
+        int signal = Session.ExitSignal > 0 ? Session.ExitSignal
+            : killed && code == 0 && !OperatingSystem.IsWindows() ? Killed : 0;
+        int exitCode = signal > 0 ? 128 + signal : code;
         ChildProcesses.Exited(ProcessId, start, exitCode, Stopwatch.GetElapsedTime(began));
         // After a blank line wherever the program left the cursor, in the terminal's colours, and the cursor hidden.
         Session.Say($"\x1b[0m{(Session.Screen.CursorColumn > 0 ? "\r\n" : string.Empty)}\r\n{Shown(LaunchWords.ProcessFinished(ExitCodes.Words(exitCode)))}\r\n\x1b[?25l");

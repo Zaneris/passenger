@@ -28,8 +28,11 @@ public static class XmlFormatter
     public static XamlFormatSettings XmlDefaults { get; } = new() { BlankLineAfterProcessingInstructions = false };
 
     /// <summary>The edits laying out <paramref name="text"/>, XAML by its rules where <paramref name="xaml"/>, else XML by
-    /// its own; only those in the lines of <paramref name="within"/> when given.</summary>
-    public static XmlFormatted Format(string text, XamlFormatSettings settings, IndentOptions indent, string eol, TextRange? within = null, bool xaml = true)
+    /// its own; only those in the lines of <paramref name="within"/> when given. <paramref name="keepsWhitespace"/> is where each
+    /// XAML element starts whose type keeps the white space between its children (<see cref="XamlFile.KeepingWhitespace"/>),
+    /// kept as written beside those <see cref="Writer.InlineHolders"/> names.</summary>
+    public static XmlFormatted Format(string text, XamlFormatSettings settings, IndentOptions indent, string eol, TextRange? within = null, bool xaml = true,
+        IReadOnlySet<int>? keepsWhitespace = null)
     {
         XmlTree tree = XmlTree.Parse(text);
         if (tree.Stopped is not null)
@@ -41,7 +44,7 @@ public static class XmlFormatter
             XmlProblem first = tree.Problems.OrderBy(p => p.Range.Start).First();
             return new XmlFormatted([], XamlDiagnosticWords.FormatNotWellFormed(first.Message, LineOf(text, first.Range.Start)));
         }
-        Writer writer = new(text, settings, indent, eol, xaml);
+        Writer writer = new(text, settings, indent, eol, xaml, keepsWhitespace);
         // A measure that ran short may have been taken while the layout went on, so either is refused.
         bool laid = writer.Document(tree);
         if (!laid || writer.ShortOfStack)
@@ -98,7 +101,7 @@ public static class XmlFormatter
 
     /// <summary>One layout of a text; <paramref name="xaml"/> for XAML's rules, else XML's, whose settings it reads only
     /// for what XML lays out (<see cref="XmlFormatter"/>).</summary>
-    private sealed class Writer(string text, XamlFormatSettings settings, IndentOptions indent, string eol, bool xaml)
+    private sealed class Writer(string text, XamlFormatSettings settings, IndentOptions indent, string eol, bool xaml, IReadOnlySet<int>? keepsWhitespace)
     {
         private readonly XamlFormatSettings settings = xaml ? settings
             : settings with { AttributeStyle = XamlAttributeStyle.DoNotTouch, WrapTags = false, ReorderAttributes = false, CollapseEmptyElements = false };
@@ -335,6 +338,8 @@ public static class XmlFormatter
                 _ => null,
             };
             bool hasElements = items.Any(i => i.Kind == ItemKind.Element);
+            // Between inlines a line break is a space the reader sees, so the gaps there keep their breaks as written.
+            bool inlines = keepsWhitespace?.Contains(element.Start) == true || HoldsInlines(element);
             int end = element.EndTagStart ?? element.End;
             int inner = indent.Columns(childIndent ?? lineIndent + indent.Unit);
             // Whether the content will span lines once laid out, not as it is written, so a second Reformat changes nothing.
@@ -351,9 +356,9 @@ public static class XmlFormatter
                 bool itemMultiline = Spans(item, inner);
                 bool broken = i == 0
                     ? (breaks > 0 && settings.KeepLineBreaks) || (hasElements && settings.BreaksInsideElementsWithChildren) || (multiline && settings.BreaksInsideMultilineElements)
-                    : (breaks > 0 && settings.KeepLineBreaks) || (itemMultiline ? settings.MultilineElementsOnNewLine : settings.SinglelineElementsOnNewLine)
-                        || (previousMultiline && settings.MultilineElementsOnNewLine);
-                if (!broken && settings.WrapAroundElements && settings.RightMargin > 0 && at + 1 + Width(item) > settings.RightMargin)
+                    : (breaks > 0 && settings.KeepLineBreaks) || (!inlines && ((itemMultiline ? settings.MultilineElementsOnNewLine
+                        : settings.SinglelineElementsOnNewLine && item.Kind == ItemKind.Element) || (previousMultiline && settings.MultilineElementsOnNewLine)));
+                if (!broken && !inlines && settings.WrapAroundElements && settings.RightMargin > 0 && at + 1 + Width(item) > settings.RightMargin)
                 {
                     broken = true;
                 }
@@ -372,7 +377,7 @@ public static class XmlFormatter
                 }
                 else
                 {
-                    string between = breaks > 0 || item.Start == previousEnd ? string.Empty : " ";
+                    string between = item.Start == previousEnd || (breaks > 0 && !inlines) ? string.Empty : " ";
                     Replace(previousEnd, item.Start, between);
                     at += between.Length;
                 }
@@ -631,6 +636,18 @@ public static class XmlFormatter
         }
 
         private bool Starts(int at, string what) => string.CompareOrdinal(text, at, what, 0, what.Length) == 0;
+
+        /// <summary>Whether an element's children are inlines, between which whitespace is a space a reader sees, by its name where
+        /// its type says nothing: a text block's, a paragraph's, a span's or one of its kinds', or an Inlines property element's.</summary>
+        private static bool HoldsInlines(XmlElement element) =>
+            element.LocalName.EndsWith(".Inlines", StringComparison.Ordinal) || InlineHolders.Contains(element.LocalName);
+
+        /// <summary>The XAML types whose children are inlines, in WPF, WinUI and Avalonia alike: read by name where the project's
+        /// types are not in, and where they are, for a framework whose collections carry no <c>[WhitespaceSignificantCollection]</c>.</summary>
+        private static readonly HashSet<string> InlineHolders = new(StringComparer.Ordinal)
+        {
+            "TextBlock", "SelectableTextBlock", "Paragraph", "Span", "Bold", "Italic", "Underline", "Hyperlink",
+        };
 
         /// <summary>Whether an element or one it is in keeps its whitespace (<c>xml:space="preserve"</c>).</summary>
         private static bool Preserves(XmlElement element)

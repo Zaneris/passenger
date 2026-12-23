@@ -58,9 +58,9 @@ public sealed class VulnerabilityData
         byPackage.TryGetValue(id, out IReadOnlyList<Advisory>? known) ? [.. known.Where(a => a.Affects(version)).OrderByDescending(a => a.Severity)] : [];
 
     /// <summary>The version that fixes what affects an installed one: the least version above it that no advisory
-    /// affects, among those offered; null when every one is affected.</summary>
-    public string? FixedVersion(string id, string installed, IEnumerable<string> offered) =>
-        offered.Where(v => VersionOrder.Instance.Compare(v, installed) > 0 && Of(id, v).Count == 0)
+    /// affects, among those offered it; null when every one is affected.</summary>
+    public string? FixedVersion(string id, string installed, OfferedVersions offered) =>
+        offered.For(installed).Where(v => VersionOrder.Instance.Compare(v, installed) > 0 && Of(id, v).Count == 0)
             .OrderBy(v => v, VersionOrder.Instance)
             .FirstOrDefault();
 

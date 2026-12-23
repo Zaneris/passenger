@@ -54,7 +54,7 @@ public sealed class TrustedFoldersTable : EditableTable
 
     private void Add(string folder, bool trusted)
     {
-        TextBlock name = new() { Text = folder, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.PathSegmentEllipsis };
+        TextBlock name = new() { Text = folder, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = PathTrimming.LastNames };
         CheckBox box = CheckRows.Box();
         box.IsChecked = trusted;
         Avalonia.Automation.AutomationProperties.SetLabeledBy(box, name);
@@ -69,7 +69,7 @@ public sealed class TrustedFoldersTable : EditableTable
         forget.Click += (_, _) =>
         {
             rows.Remove(row);
-            Table.Children.Remove(view);
+            TakeOut(view);
             SayInstead(rows.Count == 0 ? NoneAnswered : null);
             Tell();
         };

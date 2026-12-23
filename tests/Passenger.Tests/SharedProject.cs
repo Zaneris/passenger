@@ -44,7 +44,8 @@ public abstract class SharedProject : IAsyncLifetime
     /// <summary>The server the class's windows share.</summary>
     public WarmServer Server { get; } = new();
 
-    public string PathOf(string name) => Path.Combine(Folder, name);
+    /// <summary>A path in the project, its name written with either separator, in the system's own as the IDE names it.</summary>
+    public string PathOf(string name) => Path.GetFullPath(Path.Combine(Folder, name));
 
     /// <summary>The project made ready once its constructor has written it: restored, and its files taken as the ones
     /// every test starts on (<see cref="PrepareAsync"/>). A fixture that makes more with programs (dotnet new, git), or
@@ -276,10 +277,14 @@ public abstract class SharedProject : IAsyncLifetime
             }
         }
         // Its old time, so no edit takes it as just written, but after all builds made since, which then make it again.
-        DateTime built = LastBuilt();
-        foreach (string file in written.Keys.Where(file => File.GetLastWriteTimeUtc(file) != stamps[file]))
+        List<string> changedTimes = [.. written.Keys.Where(file => File.GetLastWriteTimeUtc(file) != stamps[file])];
+        if (changedTimes.Count > 0)
         {
-            File.SetLastWriteTimeUtc(file, stamps[file] > built ? stamps[file] : Min(built + TimeSpan.FromSeconds(1), DateTime.UtcNow));
+            DateTime built = LastBuilt();
+            foreach (string file in changedTimes)
+            {
+                File.SetLastWriteTimeUtc(file, stamps[file] > built ? stamps[file] : Min(built + TimeSpan.FromSeconds(1), DateTime.UtcNow));
+            }
         }
         // A folder's time is a file that came or went there, but for a save's temporary file renamed over one rewritten.
         structure |= retimed.Any(folder => !rewritten.Any(file => PathNames.Same(Path.GetDirectoryName(file)!, folder)));

@@ -97,8 +97,9 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     private readonly EventHandler onHistoryChanged;
     private readonly EventHandler onSignatures;
 
-    /// <summary>Raised when signatures the rows asked for have been read, for the rows shown to mark them.</summary>
-    private event EventHandler? SignaturesLanded;
+    /// <summary>Raised when signatures the rows asked for have been read, for the rows shown to mark them, and as their words
+    /// are written in another face or language, to measure their columns again.</summary>
+    private event EventHandler? RowsFollow;
     private IReadOnlyList<GraphRow> all = [];
 
     /// <summary>The commits listed that HEAD's history holds, as last read, on which Cherry-Pick is greyed.</summary>
@@ -237,7 +238,15 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             }
         };
         vcs.HistoryChanged += onHistoryChanged;
-        onSignatures = (_, _) => SignaturesLanded?.Invoke(this, EventArgs.Empty);
+        // Once the rows' own words took the face or language: what follows a change here first would measure those before.
+        Action remeasure = () => UiThread.Post(() =>
+        {
+            ForgetMeasures();
+            RowsFollow?.Invoke(this, EventArgs.Empty);
+        });
+        Tokens.Follow(list, remeasure);
+        ShownWords.Follow(list, remeasure);
+        onSignatures = (_, _) => RowsFollow?.Invoke(this, EventArgs.Empty);
         vcs.Signatures.Landed += onSignatures;
         AttachedToVisualTree += (_, _) =>
         {
@@ -580,14 +589,20 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             rows = Layout(matches, onlyListed: true);
         }
         keptLanes = Math.Clamp(rows.Count == 0 ? 1 : rows.Max(r => r.Width), 1, MinimumLanes);
-        (authorColumn, rowNeeds, dateColumn) = (null, null, null);
-        labelLeasts.Clear();
+        ForgetMeasures();
         MeasureSections();
         list.ItemsSource = rows;
         if (chosen is not null && rows.FirstOrDefault(r => r.Commit.Hash == chosen) is { } again)
         {
             list.SelectedIndex = IndexOf(rows, again);
         }
+    }
+
+    /// <summary>Lets go of how wide the rows' words are, measured again as a row next fits itself.</summary>
+    private void ForgetMeasures()
+    {
+        (authorColumn, rowNeeds, dateColumn) = (null, null, null);
+        labelLeasts.Clear();
     }
 
     /// <summary>Rows sharing outer lanes must agree on their spacing where they meet. Once only the
@@ -637,7 +652,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         if (Selected is not { } commit || vcs.Repository is not { } repository)
         {
             files.Show([]);
-            details.Text = string.Empty;
+            ShownWords.Set(details, TextBox.TextProperty, null);
             return;
         }
         // A history's commit lists what it did there, which the history read with it.
@@ -652,8 +667,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         }
         files.Show(changed);
         string refs = commit.Refs.Count > 0 ? $"\n{string.Join(", ", Ranked(commit.Refs))}" : string.Empty;
-        string signed = signature is null ? string.Empty : $"\n{signature.Said.Shown}";
-        details.Text = $"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>\n{Moments.Words(commit.Time, MomentParts.Long).Shown}{signed}";
+        Words written = Clauses.Below(Words.Verbatim($"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>"), Moments.Words(commit.Time, MomentParts.Long));
+        ShownWords.Set(details, TextBox.TextProperty, signature is null ? written : Clauses.Below(written, signature.Said));
     }
 
     /// <summary>Show Diff's keys, as the log's list of a commit's files takes them (<see cref="ChangedFileList.TakesKey"/>).</summary>
@@ -666,10 +681,13 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         Graph graph = new(GoTo, ArrowTip) { Height = RowHeight };
 
         DockPanel subject = new() { VerticalAlignment = VerticalAlignment.Center, ClipToBounds = true };
-        TextBlock then = Muted();
-        then[DockProperty] = Dock.Right;
-        then.MaxWidth = 280;
-        TextBlock words = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        ShownCommit commit = new();
+        TextBlock then = new()
+        {
+            Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(Gaps.Normal, 0),
+            [DockProperty] = Dock.Right, MaxWidth = 280,
+        };
+        TextBlock words = commit.Subject;
         RowIcon mark = new() { [DockProperty] = Dock.Right, IsVisible = false, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         string? marked = null;
         subject.Children.Add(mark);
@@ -700,11 +718,11 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         ShrinkingRow.SetHandsBack(tags, true);
 
         // Sized once per read, never from the pane, so scrolling a long name out of view leaves the columns in place.
-        TextBlock author = Muted();
+        TextBlock author = commit.Author;
         ColumnCell authorSlot = new() { Child = author, MaxWidth = NarrowAuthorWidth };
         ShrinkingRow.SetAtEnd(authorSlot, true);
         ShrinkingRow.SetKeepsWidth(authorSlot, true);
-        TextBlock date = Muted();
+        TextBlock date = commit.Date;
         ColumnCell dateSlot = new() { Child = date, MaxWidth = DateColumnWidth };
         ShrinkingRow.SetKeepsWidth(dateSlot, true);
         ShrinkingRow line = new()
@@ -717,11 +735,15 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             Fit();
             graph.Fit(e.NewSize.Width);
         };
-        EventHandler landed = (_, _) => Mark();
+        EventHandler follow = (_, _) =>
+        {
+            Mark();
+            Fit();
+        };
         // A row is styled only in the window, its words' face and a tag's padding with it: what it measures waits for that.
         line.AttachedToVisualTree += (_, _) => Fit();
-        line.AttachedToVisualTree += (_, _) => SignaturesLanded += landed;
-        line.DetachedFromVisualTree += (_, _) => SignaturesLanded -= landed;
+        line.AttachedToVisualTree += (_, _) => RowsFollow += follow;
+        line.DetachedFromVisualTree += (_, _) => RowsFollow -= follow;
         return line.Showing<GraphRow>(row =>
         {
             // HEAD's branch stays named however narrow the log: its subject gives way, to nothing, before its label goes.
@@ -752,11 +774,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             string? moved = FileChangeOf(row.Commit) is { } change && change.Path != Scope!.Path && vcs.Repository is { } repository ? repository.Relative(change.Path) : null;
             then.IsVisible = moved is not null;
             then.Text = moved;
-            words.Text = row.Commit.Subject;
-            // A merge's subject gives way to the work it brought in, as Git's own words for it mostly are.
-            words.Classes.Set(StyleClasses.Muted, row.Commit.Parents.Count > 1);
-            author.Text = row.Commit.Author;
-            ShownWords.Set(date, TextBlock.TextProperty, Moments.Words(row.Commit.Time, MomentParts.Recent));
+            commit.Show(row.Commit);
             marked = row.Commit.Hash;
             Mark();
         });
@@ -798,13 +816,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 _ => (null, null),
             };
             ShownWords.Set(mark, ToolTip.TipProperty, signature?.Said);
-        }
-
-        static TextBlock Muted()
-        {
-            TextBlock block = MutedText.Of(string.Empty);
-            block.Margin = new Thickness(Gaps.Normal, 0);
-            return block;
         }
     }
 

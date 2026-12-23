@@ -90,9 +90,9 @@ public partial class MainWindow
     internal async Task<bool> ConfirmedAsync(bool quits)
     {
         ConfirmDialog asked = quits
-            ? new ConfirmDialog(WindowWords.QuitAsked(QuitSaid), WindowWords.QuitEnds, QuitSaid, offersNotAgain: true) { PersonsAlone = Refusals.QuitIsThePersons }
+            ? new ConfirmDialog(WindowWords.QuitAsked(QuitSaid), WindowWords.QuitEnds, QuitSaid, offersNotAgain: true) { Lasting = false, PersonsAlone = Refusals.QuitIsThePersons }
             : new ConfirmDialog(WindowWords.CloseWindowAsked, Folder is null ? WindowWords.WindowCloses : WindowWords.WindowOnCloses(SolutionTitle),
-                WindowWords.CloseAnswer, offersNotAgain: true) { PersonsAlone = Refusals.CloseIsThePersons };
+                WindowWords.CloseAnswer, offersNotAgain: true) { Lasting = false, PersonsAlone = Refusals.CloseIsThePersons };
         bool agreed = await asked.ShowDialog<bool>(this);
         if (agreed && asked.NotAgain)
         {

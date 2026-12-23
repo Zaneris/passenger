@@ -2,12 +2,13 @@
 # Release --ref vX.Y.Z -f dry_run=false`; pushing the tag alone runs nothing): the gate's tests (unless Skip the tests
 # is ticked), then each system's package, its portable build, DuckDB's engine, the container tools and the debugger's
 # 32-bit host at the tag's version, each build checked to say that version, published as the tag's GitHub release with
-# SHA256SUMS, the version's notes and Velopack's feed for each Windows channel, then told to Homebrew, WinGet and the
-# AUR. The files' names never change, since the site's download links, an installed Passenger and a package manager's manifest take them
-# by name. Signed only when the repository's secrets hold the credentials (the signing steps name them), else unsigned.
-# A dry run, the default and from a branch the only kind, builds and checks everything and keeps what the release would
-# carry as the run's artifact. Only the job that publishes writes to this repository, and only the last, with secrets of
-# its own, reaches the package managers. Actions are pinned to a release's commit.
+# SHA256SUMS, the version's notes, Velopack's feed for each Windows channel and the release's own file, by which every
+# Passenger finds the latest release, then told to Homebrew, WinGet and the AUR. The files' names never change, since the
+# site's download links, an installed Passenger and a package manager's manifest take them by name. Signed only when the
+# repository's secrets hold the credentials (the signing steps name them), else unsigned. A dry run, the default and from
+# a branch the only kind, builds and checks everything and keeps what the release would carry as the run's artifact. Only
+# the job that publishes writes to this repository, and only the last, with secrets of its own, reaches the package
+# managers. Actions are pinned to a release's commit.
 name: Release
 
 on:
@@ -98,10 +99,10 @@ jobs:
           fi
           echo "::warning title=Untranslated words::Words Passenger carries are unfinished in a language it carries, each named above, which a published release refuses"
 
-      # The version's release notes translated in each language Passenger carries (tools/words.py --notes), What's New's in
-      # that language, before any build: a release published with one missing, still the stand-in, an agent's unmarked or
-      # translated from an English that changed since fails here naming each, as its Notes step would again
-      # (tools/release-notes.sh); a dry run warns.
+      # The version's release notes written, and translated in each language Passenger carries (tools/words.py --notes),
+      # What's New's in that language, before any build: a release published with the English or one language's missing,
+      # still the stand-in, an agent's unmarked or translated from an English that changed since fails here naming each,
+      # as its Notes step would again (tools/release-notes.sh); a dry run warns.
       - name: Every language's notes
         env:
           PUBLISH: ${{ steps.version.outputs.publish }}
@@ -109,10 +110,10 @@ jobs:
         run: |
           python3 -I tools/words.py --notes "$VERSION" && exit 0
           if [ "$PUBLISH" = true ]; then
-            echo "::error title=Untranslated notes::$VERSION's release notes are unfinished in a language Passenger carries, each named above: translate them before publishing"
+            echo "::error title=Unfinished notes::$VERSION's release notes are not written, or unfinished in a language Passenger carries, as said above: finish them before publishing"
             exit 1
           fi
-          echo "::warning title=Untranslated notes::$VERSION's release notes are unfinished in a language Passenger carries, each named above, which a published release refuses"
+          echo "::warning title=Unfinished notes::$VERSION's release notes are not written, or unfinished in a language Passenger carries, as said above, which a published release refuses"
 
       # Every pin at its newest stable release or held with its reason, none of a known vulnerability (tools/versions.py
       # --check), before any build: a release published with one newer and unheld, a hold past its date or a vulnerable
@@ -316,8 +317,10 @@ jobs:
           fi
           key=$RUNNER_TEMP/notary-key.p8
           echo "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$key"
-          xcrun notarytool store-credentials passenger-notary --key "$key" --key-id "$APPLE_API_KEY_ID" \
-            --issuer "$APPLE_API_ISSUER_ID" --keychain "$keychain"
+          # The notary checks the credentials first, tried again while it fails (tools/release-common.sh).
+          . tools/release-common.sh
+          outside_service "$RUNNER_TEMP" notary_failed xcrun notarytool store-credentials passenger-notary --key "$key" \
+            --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" --keychain "$keychain"
           rm -f "$key"
           echo "PASSENGER_NOTARY_PROFILE=passenger-notary" >> "$GITHUB_ENV"
 
@@ -606,6 +609,14 @@ jobs:
           cat SHA256SUMS
           echo "sums=$(jq -cRn '[inputs | capture("^(?<sum>[0-9a-f]{64}) [ *](?<name>.+)$") | {(.name): .sum}] | add' < SHA256SUMS)" >> "$GITHUB_OUTPUT"
 
+      # The release's own file, which every Passenger reads through releases/latest/download/ to find the latest release, as
+      # GitHub's API counts each question against a limit shared by a whole network: its tag, its files and the newest
+      # security release up to it (tools/release-file.py). After the sums, which never list it.
+      - name: The release's own file
+        run: |
+          python3 -I tools/release-file.py "$VERSION" release/assets
+          cat release/assets/Passenger-release.json
+
       # What Homebrew, WinGet and the AUR are told of the release, written from its sums: kept beside the assets, so a
       # dry run shows what would be sent.
       - name: The package managers' files
@@ -614,8 +625,8 @@ jobs:
           ruby -c release/packages/homebrew/passenger-ide.rb
           cat release/packages/homebrew/passenger-ide.rb release/packages/winget/*.yaml release/packages/aur/PKGBUILD
 
-      # The version's own notes (docs/release-notes), in English, else the commits since the last release; a release
-      # published with notes still the stand-in, or not yet in each language Passenger carries, fails here.
+      # The version's own notes (docs/release-notes), in English, else a dry run's the commits since the last release; a
+      # release published with none, with notes still the stand-in, or not yet in each language Passenger carries, fails here.
       - name: Notes
         env:
           PUBLISH: ${{ needs.version.outputs.publish }}

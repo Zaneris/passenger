@@ -239,6 +239,7 @@ Push*, *Efetuar Pull*, *Efetuar Fetch*, *Efetuar Rebase*; *Mesclar* for merge.
 | layout | layout |  |  |
 | dock, float, pin | Encaixar, Flutuar, Fixar |  |  |
 | toolbar | barra de ferramentas |  |  |
+| title bar | barra de título |  |  |
 | status bar | barra de status |  |  |
 | menu | menu |  |  |
 | context menu | menu de contexto |  |  |
@@ -453,7 +454,7 @@ Push*, *Efetuar Pull*, *Efetuar Fetch*, *Efetuar Rebase*; *Mesclar* for merge.
 | Callers / Callees | Chamadores / Chamados |  | ToolWindowWords Callers |
 | Supertypes / Subtypes | Supertipos / Subtipos |  | ToolWindowWords Supertypes |
 | token (lexical) | token |  | ToolWindowWords CloneSetTip |
-| Staged / Unstaged (groups) | Preparadas / Não Preparadas |  | ToolWindowWords StagedGroup |
+| staged / partly staged (a changed file's tag) | preparado / parcialmente preparado |  | VcsWords StagedTag |
 | Unversioned Files | Arquivos Não Versionados |  | ToolWindowWords UnversionedGroup |
 | Pop / Apply / Drop (a stash) | Retirar / Aplicar / Descartar |  | ToolWindowWords PopStash |
 | advisory (security) | comunicado |  | ToolWindowWords Advisory |

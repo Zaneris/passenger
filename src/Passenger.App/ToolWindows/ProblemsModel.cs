@@ -959,8 +959,13 @@ public sealed class ProblemsModel
     /// <summary>The projects' load problems, in Toolset, Environment.</summary>
     public void ShowToolset(IReadOnlyList<Problem> problems)
     {
-        toolset = Ordered(problems);
-        Refresh();
+        IReadOnlyList<Problem> ordered = Ordered(problems);
+        // Each batch of evaluations landing asks again, mostly with the same problems: the list is drawn again only where they differ.
+        if (!ordered.SequenceEqual(toolset))
+        {
+            toolset = ordered;
+            Refresh();
+        }
     }
 
     /// <summary>Why nothing checked the file shown (<paramref name="file"/>: no C# language server for a C# file) or loaded

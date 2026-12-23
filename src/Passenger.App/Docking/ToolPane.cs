@@ -16,9 +16,9 @@ namespace Passenger.App.Docking;
 /// to and Hide in a menu, a hide button) over its content. The header drags the window elsewhere. In a narrow one, it
 /// gives way as it is read, from its end back: what follows the title narrows first (a view switch's words, its tabs
 /// going behind Hidden Tabs but the open one, <see cref="ToolWindows.ToolTabs.Row"/>); then Close and Hide go, Options holding
-/// both, before the title gives a letter; then the title narrows down to a few letters, then what follows it goes whole,
-/// then the window's own buttons go: nothing is cut or drawn over another (<see cref="ToolbarRow"/>), and the place is
-/// never narrower than that (<see cref="LeastWidth"/>).</summary>
+/// both, before the title gives a letter (before what follows it narrows, where Close stands beside the pin); then the title
+/// narrows down to a few letters, then what follows it goes whole, then the window's own buttons go: nothing is cut or drawn
+/// over another (<see cref="ToolbarRow"/>), and the place is never narrower than that (<see cref="LeastWidth"/>).</summary>
 internal sealed class ToolPane : DockPanel
 {
     private readonly DockHost host;
@@ -45,9 +45,11 @@ internal sealed class ToolPane : DockPanel
     private readonly Border tabStrip;
     private readonly FittingTabs tabRow;
 
-    /// <summary>The band of the frame under the tabs, parting them from the window below, shown with them.</summary>
-    private readonly Border band = new() { Classes = { StyleClasses.ToolFootBand }, [DockProperty] = Dock.Bottom };
     private readonly Dictionary<ToolWindow, Border> tabs = [];
+
+    /// <summary>The band of the frame under the tabs, parting them from the window below, while no room between the panels
+    /// does.</summary>
+    private readonly Border band = new() { Classes = { StyleClasses.ToolFootBand }, [DockProperty] = Dock.Bottom };
 
     /// <summary>At the tabs' end, shown while some have no room: a menu of them.</summary>
     private readonly Button hiddenTabs;
@@ -194,12 +196,19 @@ internal sealed class ToolPane : DockPanel
             Classes = { StyleClasses.TabStrip, StyleClasses.ToolTabStrip },
             [DockProperty] = Dock.Bottom,
             IsVisible = false,
-            // The bottom area's right place's tabs stand at its foot's end, its left place's from its start.
-            Child = beside is null ? tabRow : beside.Place == ToolAnchor.BottomRight ? new TwoPlaces(tabRow, beside.Row, down: false)
-                : new TwoPlaces(beside.Row, tabRow, down: false) { SecondAtEnd = false },
+            Child = new Panel
+            {
+                Children =
+                {
+                    Panels.Line(VerticalAlignment.Top),
+                    // The bottom area's right place's tabs stand at its foot's end, its left place's from its start.
+                    beside is null ? tabRow : beside.Place == ToolAnchor.BottomRight ? new TwoPlaces(tabRow, beside.Row, down: false)
+                        : new TwoPlaces(beside.Row, tabRow, down: false) { SecondAtEnd = false },
+                },
+            },
         };
         tabStrip.Styles.Add(TurnedOver(tabStrip));
-        band.Bind(IsVisibleProperty, tabStrip.GetObservable(IsVisibleProperty));
+        tabStrip.SizeChanged += (_, _) => FollowEdge();
         Children.Add(band);
         // A right click on a tab opens its window's Options; beside the tabs it lists the side's closed windows.
         tabStrip.AddHandler(ContextRequestedEvent, (_, e) =>
@@ -323,7 +332,11 @@ internal sealed class ToolPane : DockPanel
     public bool Closes
     {
         get => close.IsVisible;
-        set => close.IsVisible = value;
+        set
+        {
+            close.IsVisible = value;
+            headerRow.KeepsStartWhole = value && AutoHides;
+        }
     }
 
     /// <summary>Whether it stands over the editors beside its edge (<see cref="DockHost.Peek"/>): its header then offers
@@ -365,6 +378,7 @@ internal sealed class ToolPane : DockPanel
             {
                 hide.Content = value ? pinGlyph : hideGlyph;
                 ActionTips.Set(hide, AppActions.HideToolWindow, value ? DockingWords.AutoHide : DockingWords.Hide);
+                headerRow.KeepsStartWhole = value && Closes;
             }
         }
     }
@@ -420,7 +434,7 @@ internal sealed class ToolPane : DockPanel
             {
                 holder.Content = null;
             }
-            tools.Content = ToolWindows.ToolTabs.InHeader(window.HeaderTools);
+            tools.Content = window.HeaderTools;
         }
         tools.IsVisible = tools.Content is not null;
         if (own is not null)
@@ -436,7 +450,18 @@ internal sealed class ToolPane : DockPanel
         }
         expandAll.IsVisible = window?.ExpandAll is not null;
         collapseAll.IsVisible = window?.CollapseAll is not null;
+        GreyTreeButtons();
         IsVisible = window is not null;
+        FollowEdge();
+    }
+
+    /// <summary>Expand All and Collapse All greyed while the window shows no tree (a page of none), their tips saying why, as
+    /// the actions grey.</summary>
+    private void GreyTreeButtons()
+    {
+        bool none = Window is { TreeShown: { } shown } && !shown();
+        ToolButtons.Grey(expandAll, none ? WindowWords.NoRowsTo(Window!.Title, "open") : null, ActionTips.Said(expandAll));
+        ToolButtons.Grey(collapseAll, none ? WindowWords.NoRowsTo(Window!.Title, "close") : null, ActionTips.Said(collapseAll));
     }
 
     /// <summary>Titled tabs along its foot for the windows of its place, in their order, the one shown joined to it, those
@@ -449,6 +474,7 @@ internal sealed class ToolPane : DockPanel
         bool shown = docked.Count > 1;
         tabRow.IsVisible = shown;
         tabStrip.IsVisible = shown || Beside is { HasTabs: true };
+        FollowEdge();
         tabRow.Hold(shown ? [.. docked.Select(w => (w, (Control)TabOf(w)))] : [], sight);
         foreach ((ToolWindow window, Border tab) in tabs)
         {
@@ -456,6 +482,28 @@ internal sealed class ToolPane : DockPanel
         }
         // The open window's tab stays in the strip, however many crowd it.
         tabRow.Kept = Window is { } open && tabs.TryGetValue(open, out Border? shownTab) ? shownTab : null;
+    }
+
+    /// <summary>The line round the window's header and page (<see cref="Panels"/>), which the dock lays over its place: open
+    /// below while tabs hang there, whose strip draws it along their top.</summary>
+    internal Border Edge { get; } = Panels.Edge();
+
+    private void FollowEdge()
+    {
+        bool tabbed = tabStrip.IsVisible;
+        band.IsVisible = tabbed && Panels.GetGap(this) == 0;
+        Edge.IsVisible = Window is not null;
+        Edge.BorderThickness = tabbed ? Hairlines.OpenBelow : Hairlines.Round;
+        Edge.Margin = new Thickness(0, 0, 0, tabbed ? Math.Max(0, tabStrip.Bounds.Height - Hairlines.Width) : 0);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == Panels.GapProperty)
+        {
+            FollowEdge();
+        }
     }
 
     /// <summary>The tabs of the place beside it in the bottom area, named at its foot's end while that place shows none
@@ -523,6 +571,10 @@ internal sealed class ToolPane : DockPanel
         if (e.PropertyName == nameof(ToolWindow.Title) && Window is { } window)
         {
             ShownWords.Set(title, TextBlock.TextProperty, window.Title);
+        }
+        else if (e.PropertyName == nameof(ToolWindow.TreeShown))
+        {
+            GreyTreeButtons();
         }
     }
 

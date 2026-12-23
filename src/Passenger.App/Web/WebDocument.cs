@@ -39,14 +39,8 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>When the text a push is awaited for was sent, as a Stopwatch timestamp.</summary>
     private long sentAt;
 
-    /// <summary>How long a push is waited for: longer for TypeScript, which reads its project before its first, and longer
-    /// still for F#, which loads its projects through MSBuild and checks what the file depends on first.</summary>
-    private TimeSpan PushLimit => Kind switch
-    {
-        WebServerKind.TypeScript => Waits.Of(TimeSpan.FromSeconds(15)),
-        WebServerKind.FSharp => Waits.Of(TimeSpan.FromSeconds(45)),
-        _ => TimeSpan.FromSeconds(5),
-    };
+    /// <summary>How long a push is waited for, as its server's entry says (<see cref="WebServer.PushLimit"/>).</summary>
+    private TimeSpan PushLimit => WebServers.Of(Kind).PushLimit();
 
     /// <summary>Who checks the file, as an agent is told while its check is under way.</summary>
     public string Checker => $"the {WebLanguages.Name(Kind)} language server";
@@ -108,6 +102,13 @@ public sealed class WebDocument : IServerDocument, IDisposable
 
     /// <summary>The language the server is told the file is in (<c>typescriptreact</c>, <c>scss</c>, <c>jsonc</c>).</summary>
     public string LanguageId { get; }
+
+    /// <summary>Whether the file is JSON .NET reads as configuration, whose reader takes a trailing comma: the server's word
+    /// of one (<see cref="TrailingComma"/>) is left unmarked.</summary>
+    public bool Configuration { get; init; }
+
+    /// <summary>The JSON server's code for a comma after an object's or array's last item.</summary>
+    private const string TrailingComma = "519";
 
     public LspDocument? Lsp { get; private set; }
 
@@ -269,9 +270,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>Holds the file's checks until its server's push for the text as it stands (<see cref="awaitingPush"/>).</summary>
     private void AwaitPush()
     {
-        if (Lsp is null
-            || Kind is not (WebServerKind.Dockerfile or WebServerKind.Yaml or WebServerKind.TypeScript or WebServerKind.GDScript or WebServerKind.FSharp)
-            || Kind == WebServerKind.TypeScript && !Tsserver)
+        if (Lsp is null || !WebServers.Of(Kind).AwaitsPush || Kind == WebServerKind.TypeScript && !Tsserver)
         {
             return;
         }
@@ -501,7 +500,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
         {
             await folds.AskAsync(lsp, document.Text, cancel);
         }
-        if (Kind == WebServerKind.FSharp && session?.Server.Provides("inlayHintProvider") == true)
+        if (WebServers.Of(Kind).ShowsHints && session?.Server.Provides("inlayHintProvider") == true)
         {
             await ShowHintsAsync(lsp, cancel);
         }
@@ -520,7 +519,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
             (IReadOnlyList<ColorInformation> colours, int coloured) = await lsp.ColoursAsync(cancel);
             if (!cancel.IsCancellationRequested && coloured == document.Text.Version)
             {
-                document.ColourMarks = Swatches(lsp, colours);
+                document.Swatches = Editors.ColourSwatches.Of(lsp, colours);
             }
         }
     }
@@ -561,7 +560,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
     {
         spoken = true;
         // The server's own codes stay with the diagnostics, which its quick fixes are asked for by.
-        diagnostics.Take(reported, (d, range) => DiagnosticMarks.Marker(Named(d), range));
+        diagnostics.Take(Configuration ? [.. reported.Where(d => d.Code != TrailingComma)] : reported, (d, range) => DiagnosticMarks.Marker(Named(d), range));
         document.Markers = Shown();
     }
 
@@ -602,14 +601,6 @@ public sealed class WebDocument : IServerDocument, IDisposable
         return await BackgroundWork.Run(() => PageStylesheets.Unknown(text, razor: false, classes), cancel);
     }
 
-    /// <summary>A swatch in the gutter for each line that writes a colour, the first on the line.</summary>
-    private static IReadOnlyList<ColourMark> Swatches(LspDocument lsp, IReadOnlyList<ColorInformation> colours) =>
-        [.. colours
-            .Select(c => (Line: lsp.Text.Snapshot.GetLineFromOffset(Math.Min(lsp.OffsetOf(c.Range.Start), lsp.Text.Snapshot.Length)), c.Color))
-            .DistinctBy(c => c.Line)
-            .Select(c => new ColourMark(c.Line, Avalonia.Media.Color.FromArgb(Byte(c.Color.Alpha), Byte(c.Color.Red), Byte(c.Color.Green), Byte(c.Color.Blue))))];
-
-    private static byte Byte(double component) => (byte)Math.Clamp(Math.Round(component * 255), 0, 255);
 }
 
 /// <summary>A file's marks of Passenger's own reading as its last server had them: those beside the server's

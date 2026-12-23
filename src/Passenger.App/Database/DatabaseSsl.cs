@@ -3,7 +3,6 @@ using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using NzSslMode = JustyBase.NetezzaDriver.SslMode;
 using Microsoft.Data.SqlClient;
 using MySqlConnector;
 using Npgsql;
@@ -37,49 +36,13 @@ public static class DatabaseSsl
     public static readonly Words[] Titles = [DatabaseWords.SslAsDriver, DatabaseWords.SslOff, DatabaseWords.SslRequired, DatabaseWords.SslVerifyAuthority, DatabaseWords.SslVerifyHost];
 
     /// <summary>Whether a kind of database takes a client certificate.</summary>
-    public static bool TakesClientCertificate(DatabaseKind kind) => kind is DatabaseKind.Postgres or DatabaseKind.MySql;
+    public static bool TakesClientCertificate(DatabaseKind kind) => kind.Engine.TakesClientCertificate;
 
-    /// <summary>Whether the connection dialog offers the kind's SSL: PostgreSQL's, SQL Server's, MySQL's and Netezza's,
-    /// whose drivers take it from these settings (ClickHouse's https and Snowflake's own are their connection strings').</summary>
-    public static bool Offered(DatabaseKind kind) => DatabaseKinds.SpeaksPostgres(kind) || kind is DatabaseKind.SqlServer or DatabaseKind.MySql or DatabaseKind.Netezza;
-
-    /// <summary>The choices PostgreSQL's SSL modes stand for; any other is the driver's own.</summary>
-    private static readonly (SslMode Mode, SslChoice Choice)[] PostgresModes =
-        [(SslMode.Disable, SslChoice.Off), (SslMode.VerifyCA, SslChoice.VerifyAuthority), (SslMode.VerifyFull, SslChoice.VerifyHost), (SslMode.Require, SslChoice.Required)];
-
-    /// <summary>The choices MySQL's SSL modes stand for; any other is the driver's own.</summary>
-    private static readonly (MySqlSslMode Mode, SslChoice Choice)[] MySqlModes =
-        [(MySqlSslMode.None, SslChoice.Off), (MySqlSslMode.Required, SslChoice.Required), (MySqlSslMode.VerifyCA, SslChoice.VerifyAuthority), (MySqlSslMode.VerifyFull, SslChoice.VerifyHost)];
-
-    /// <summary>The choices Netezza's SSL modes stand for; Prefer among them is the driver's own.</summary>
-    private static readonly (NzSslMode Mode, SslChoice Choice)[] NetezzaModes =
-        [(NzSslMode.Disable, SslChoice.Off), (NzSslMode.Require, SslChoice.Required), (NzSslMode.VerifyCA, SslChoice.VerifyAuthority), (NzSslMode.VerifyFull, SslChoice.VerifyHost)];
+    /// <summary>Whether the connection dialog offers the kind's SSL, its driver taking it from these settings.</summary>
+    public static bool Offered(DatabaseKind kind) => kind.Engine.SslOffered;
 
     /// <summary>What a connection string says of its SSL.</summary>
-    public static SslSettings Of(DatabaseKind kind, string connection)
-    {
-        switch (kind)
-        {
-            case DatabaseKind.Postgres or DatabaseKind.Redshift:
-                NpgsqlConnectionStringBuilder pg = new(connection);
-                return new SslSettings(Chosen(connection, pg.SslMode, PostgresModes), Named(pg.RootCertificate), Named(pg.SslCertificate), Named(pg.SslKey));
-            case DatabaseKind.MySql:
-                MySqlConnectionStringBuilder my = new(connection);
-                return new SslSettings(Chosen(connection, my.SslMode, MySqlModes), Named(my.SslCa), Named(my.SslCert), Named(my.SslKey));
-            case DatabaseKind.Netezza:
-                JustyBase.NetezzaDriver.NzConnectionStringBuilder nz = new(connection);
-                return new SslSettings(Chosen(connection, nz.SslMode, NetezzaModes), Named(nz.SslCertFilePath));
-            case DatabaseKind.SqlServer:
-                SqlConnectionStringBuilder sql = new(connection);
-                SslChoice sqlChoice = !Has(connection, "encrypt") ? SslChoice.Driver
-                    : sql.Encrypt == SqlConnectionEncryptOption.Optional ? SslChoice.Off
-                    : sql.TrustServerCertificate ? SslChoice.Required
-                    : sql.Encrypt == SqlConnectionEncryptOption.Strict ? SslChoice.VerifyHost : SslChoice.VerifyAuthority;
-                return new SslSettings(sqlChoice, Named(sql.ServerCertificate));
-            default:
-                return new SslSettings(SslChoice.Driver);
-        }
-    }
+    public static SslSettings Of(DatabaseKind kind, string connection) => kind.Engine.SslOf(connection);
 
     /// <summary>A connection string holding <paramref name="ssl"/> in its driver's keys, its key's password given where it
     /// is (else left as the string holds it); the driver's own choice leaves the mode and its file out.</summary>
@@ -88,86 +51,7 @@ public static class DatabaseSsl
         string? authority = Named(ssl.Authority);
         string? certificate = ssl.Choice == SslChoice.Off ? null : Named(ssl.Certificate);
         string? key = certificate is null ? null : Named(ssl.Key);
-        switch (kind)
-        {
-            case DatabaseKind.Postgres or DatabaseKind.Redshift:
-                NpgsqlConnectionStringBuilder pg = new(connection);
-                pg.Remove("SSL Mode");
-                pg.Remove("Root Certificate");
-                pg.Remove("SSL Certificate");
-                pg.Remove("SSL Key");
-                if (ssl.Choice != SslChoice.Driver)
-                {
-                    pg.SslMode = ssl.Choice switch
-                    {
-                        SslChoice.Off => SslMode.Disable,
-                        SslChoice.Required => SslMode.Require,
-                        SslChoice.VerifyAuthority => SslMode.VerifyCA,
-                        _ => SslMode.VerifyFull,
-                    };
-                    pg.RootCertificate = authority;
-                }
-                pg.SslCertificate = certificate;
-                pg.SslKey = key;
-                if (certificate is null)
-                {
-                    pg.Remove("SSL Password");
-                }
-                else if (keyPassword is { Length: > 0 })
-                {
-                    pg.SslPassword = keyPassword;
-                }
-                return pg.ConnectionString;
-            case DatabaseKind.MySql:
-                MySqlConnectionStringBuilder my = new(connection);
-                my.Remove("SslCert");
-                my.Remove("SslKey");
-                Mode(my, "SslCa", ssl.Choice, authority, MySqlSslMode.None, MySqlSslMode.Required, MySqlSslMode.VerifyCA, MySqlSslMode.VerifyFull,
-                    static (MySqlConnectionStringBuilder builder, MySqlSslMode mode) => builder.SslMode = mode,
-                    static (MySqlConnectionStringBuilder builder, string file) => builder.SslCa = file);
-                if (certificate is not null)
-                {
-                    my.SslCert = certificate;
-                    my.SslKey = key ?? string.Empty;
-                }
-                if (certificate is null)
-                {
-                    my.Remove("CertificatePassword");
-                }
-                else if (keyPassword is { Length: > 0 })
-                {
-                    my.CertificatePassword = keyPassword;
-                }
-                return my.ConnectionString;
-            case DatabaseKind.Netezza:
-                JustyBase.NetezzaDriver.NzConnectionStringBuilder nz = new(connection);
-                Mode(nz, "SslCertFilePath", ssl.Choice, authority, NzSslMode.Disable, NzSslMode.Require, NzSslMode.VerifyCA, NzSslMode.VerifyFull,
-                    static (JustyBase.NetezzaDriver.NzConnectionStringBuilder builder, NzSslMode mode) => builder.SslMode = mode,
-                    static (JustyBase.NetezzaDriver.NzConnectionStringBuilder builder, string file) => builder.SslCertFilePath = file);
-                return nz.ConnectionString;
-            case DatabaseKind.SqlServer:
-                SqlConnectionStringBuilder sql = new(connection);
-                sql.Remove("Encrypt");
-                sql.Remove("TrustServerCertificate");
-                sql.Remove("ServerCertificate");
-                if (ssl.Choice != SslChoice.Driver)
-                {
-                    sql.Encrypt = ssl.Choice switch
-                    {
-                        SslChoice.Off => SqlConnectionEncryptOption.Optional,
-                        SslChoice.VerifyHost => SqlConnectionEncryptOption.Strict,
-                        _ => SqlConnectionEncryptOption.Mandatory,
-                    };
-                    sql.TrustServerCertificate = ssl.Choice == SslChoice.Required;
-                    if (authority is not null && ssl.Choice is SslChoice.VerifyAuthority or SslChoice.VerifyHost)
-                    {
-                        sql.ServerCertificate = authority;
-                    }
-                }
-                return sql.ConnectionString;
-            default:
-                return connection;
-        }
+        return kind.Engine.WithSsl(connection, ssl, authority, certificate, key, keyPassword);
     }
 
     /// <summary>A connection string as a cloud's sign-in goes over it, the one place that decides it. A token (Microsoft Entra
@@ -182,31 +66,7 @@ public static class DatabaseSsl
             return connection;
         }
         bool verified = host is CloudHost.Azure or CloudHost.Aws || host == CloudHost.Rds && Of(kind, connection).Authority is not null;
-        switch (kind)
-        {
-            case DatabaseKind.Postgres or DatabaseKind.Redshift:
-                NpgsqlConnectionStringBuilder pg = new(connection);
-                pg.SslMode = verified ? SslMode.VerifyFull : pg.SslMode is SslMode.VerifyCA or SslMode.VerifyFull ? pg.SslMode : SslMode.Require;
-                // Kerberos' encryption, which the driver would take in SSL's place, checks no certificate.
-                pg.GssEncryptionMode = GssEncryptionMode.Disable;
-                return pg.ConnectionString;
-            case DatabaseKind.MySql:
-                MySqlConnectionStringBuilder my = new(connection);
-                my.SslMode = verified ? MySqlSslMode.VerifyFull : my.SslMode is MySqlSslMode.VerifyCA or MySqlSslMode.VerifyFull ? my.SslMode : MySqlSslMode.Required;
-                return my.ConnectionString;
-            case DatabaseKind.SqlServer:
-                SqlConnectionStringBuilder sql = new(connection);
-                // No system knows RDS's authority, so encryption the string turns off is turned on with nothing verified.
-                sql.TrustServerCertificate = !verified && (sql.TrustServerCertificate || host == CloudHost.Rds && sql.Encrypt == SqlConnectionEncryptOption.Optional);
-                sql.Encrypt = sql.Encrypt == SqlConnectionEncryptOption.Strict ? SqlConnectionEncryptOption.Strict : SqlConnectionEncryptOption.Mandatory;
-                if (verified)
-                {
-                    sql.Remove("Host Name In Certificate");
-                }
-                return sql.ConnectionString;
-            default:
-                return connection;
-        }
+        return kind.Engine.HeldToSsl(connection, verified, host);
     }
 
     /// <summary>Whether a sign-in goes encrypted to an Amazon RDS server whose certificate nothing verifies: its authority is
@@ -219,7 +79,7 @@ public static class DatabaseSsl
         Holds(HostOf(kind, connection), signIn) ? Of(kind, ForSignIn(kind, connection, signIn)).Choice : null;
 
     /// <summary>Whether a choice verifies a server's certificate and its host name both, as SQL Server's driver always does the name.</summary>
-    public static bool Verifies(DatabaseKind kind, SslChoice choice) => choice == SslChoice.VerifyHost || choice == SslChoice.VerifyAuthority && kind == DatabaseKind.SqlServer;
+    public static bool Verifies(DatabaseKind kind, SslChoice choice) => choice == SslChoice.VerifyHost || choice == SslChoice.VerifyAuthority && kind.Engine.VerifiesNameAtAuthority;
 
     /// <summary>Why a server a sign-in is held to SSL with was not given it, by its driver's failure, and what to do; null where
     /// the failure is another.</summary>
@@ -250,12 +110,12 @@ public static class DatabaseSsl
 
     private static bool Holds(CloudHost host, CloudSignInKind signIn) => signIn != CloudSignInKind.AwsSecret || host is CloudHost.Aws or CloudHost.Rds;
 
-    private static CloudHost HostOf(DatabaseKind kind, string connection) => CloudHosts.Of(DatabaseKinds.Endpoint(kind, connection).Host);
+    private static CloudHost HostOf(DatabaseKind kind, string connection) => CloudHosts.Of(kind.Engine.Endpoint(connection).Host);
 
     /// <summary>A driver's SSL mode and authority file from <paramref name="choice"/>, its mode and authority keys out first;
     /// the driver's own choice leaves both out. MySQL's and Netezza's builders take the same choice the same way, each in
     /// its own mode's values and authority key.</summary>
-    private static void Mode<TBuilder, TMode>(TBuilder builder, string authorityKey, SslChoice choice, string? authority,
+    internal static void Mode<TBuilder, TMode>(TBuilder builder, string authorityKey, SslChoice choice, string? authority,
         TMode off, TMode required, TMode verifyAuthority, TMode verifyFull,
         Action<TBuilder, TMode> setMode, Action<TBuilder, string> setAuthority)
         where TBuilder : System.Data.Common.DbConnectionStringBuilder where TMode : struct, Enum
@@ -341,7 +201,7 @@ public static class DatabaseSsl
 
     /// <summary>The choice a driver's SSL mode stands for by <paramref name="choices"/>, where the connection string sets
     /// sslmode; the driver's own (<see cref="SslChoice.Driver"/>) where it does not, or names a mode no choice stands for.</summary>
-    private static SslChoice Chosen<TMode>(string connection, TMode mode, IReadOnlyList<(TMode Mode, SslChoice Choice)> choices) where TMode : struct, Enum
+    internal static SslChoice Chosen<TMode>(string connection, TMode mode, IReadOnlyList<(TMode Mode, SslChoice Choice)> choices) where TMode : struct, Enum
     {
         if (Has(connection, "sslmode"))
         {
@@ -357,11 +217,11 @@ public static class DatabaseSsl
     }
 
     /// <summary>Whether a connection string sets a key, written with any case, spaces, hyphens or underscores.</summary>
-    private static bool Has(string connection, string key)
+    internal static bool Has(string connection, string key)
     {
         System.Data.Common.DbConnectionStringBuilder written = new() { ConnectionString = connection };
         return written.Keys.Cast<string>().Any(k => string.Concat(k.Where(c => c is not (' ' or '_' or '-'))).Equals(key, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string? Named(string? file) => string.IsNullOrWhiteSpace(file) ? null : file;
+    internal static string? Named(string? file) => string.IsNullOrWhiteSpace(file) ? null : file;
 }

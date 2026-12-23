@@ -30,26 +30,51 @@ public sealed partial class Git
 {
     /// <summary>The repository's working trees, the main one first, as git lists them, each linked one with when it was
     /// made (<see cref="Worktrees.Made"/>).</summary>
-    public async Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync()
+    public Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync() => DatedAsync(Root, CommonDir);
+
+    /// <summary>The working trees of the repository kept in <paramref name="common"/> (<see cref="CommonDir"/>), as
+    /// <see cref="WorktreesAsync()"/> lists them from one: asked where the one it was read from is gone. None where git
+    /// cannot say, the repository gone too.</summary>
+    public static Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync(string common) => DatedAsync(common, common);
+
+    private static async Task<IReadOnlyList<WorktreeInfo>> DatedAsync(string from, string common)
     {
-        IReadOnlyList<WorktreeInfo> read = (await WorktreesListedAsync()).Listed;
+        IReadOnlyList<WorktreeInfo> read = (await ListedAsync(from)).Listed;
         if (read.Count == 0)
         {
             return [];
         }
         return await BackgroundWork.Run<IReadOnlyList<WorktreeInfo>>(() =>
         {
-            IReadOnlyDictionary<string, DateTimeOffset> made = Worktrees.Made(CommonDir);
+            IReadOnlyDictionary<string, DateTimeOffset> made = Worktrees.Made(common);
             return [.. read.Select(w => made.TryGetValue(System.IO.Path.GetFullPath(w.Folder), out DateTimeOffset at) ? w with { Made = at } : w)];
         });
     }
 
     /// <summary>The repository's working trees as git lists them, with no dates, and why git listed none where it failed.</summary>
-    public async Task<(IReadOnlyList<WorktreeInfo> Listed, Words? Unread)> WorktreesListedAsync()
+    public Task<(IReadOnlyList<WorktreeInfo> Listed, Words? Unread)> WorktreesListedAsync() => ListedAsync(Root);
+
+    private static async Task<(IReadOnlyList<WorktreeInfo> Listed, Words? Unread)> ListedAsync(string from)
     {
         // Lines, not -z, which git 2.36 brought.
-        GitResult listed = await RunAsync(Root, ["worktree", "list", "--porcelain"]);
+        GitResult listed = await RunAsync(from, ["worktree", "list", "--porcelain"]);
         return listed.Succeeded ? (Worktrees.Read(listed.Output), null) : ([], listed.Said);
+    }
+
+    /// <summary>The folders of the working trees there to work in, this one's among them: each git lists for the repository
+    /// whose own <c>.git</c> leads back to it (<see cref="Worktrees.CommonOf"/>), so neither a folder that only says it is one
+    /// nor another's that the repository's files name counts. Canonical paths; none where git could not list them, saying
+    /// why, or did not list this one.</summary>
+    public async Task<(IReadOnlyList<string> Folders, Words? Unread)> WorktreeFoldersAsync()
+    {
+        (IReadOnlyList<WorktreeInfo> listed, Words? unread) = await WorktreesListedAsync();
+        IReadOnlyList<string> folders = await BackgroundWork.Run<IReadOnlyList<string>>(() =>
+        {
+            string[] own = [.. listed.Where(w => w.Gone is null && !w.Bare && FoundPaths.Askable(w.Folder, [Root])).Select(w => PathNames.Canonical(w.Folder))
+                .Where(folder => Worktrees.CommonOf(folder) is { } common && PathNames.Same(common, CommonDir))];
+            return own.Contains(Root, PathNames.Comparer) ? own : [];
+        });
+        return (folders, unread);
     }
 
     /// <summary>Whether the repository has a working tree besides its main one, read where git keeps a folder for each such
@@ -155,6 +180,45 @@ public static class Worktrees
     /// inside another's folder, as agents make them under a dot folder, so the path's own is the innermost. Canonical paths.</summary>
     public static string? Holding(string path, IEnumerable<string> folders) =>
         folders.Where(folder => PathNames.Within(path, folder)).MaxBy(folder => folder.Length);
+
+    /// <summary>The folder git keeps what a working tree shares with its repository's others in, as the tree's own files say
+    /// (<see cref="GitFolders"/>); null where it is none, or they cannot be read. A canonical path.</summary>
+    public static string? CommonOf(string tree)
+    {
+        try
+        {
+            return GitFolders.Of(tree) is { } git && FoundPaths.Askable(git, [tree]) && GitFolders.CommonOf(git) is var common && FoundPaths.Askable(common, [tree])
+                ? PathNames.Canonical(common)
+                : null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whether git still lists a folder among the linked working trees of the repository kept in
+    /// <paramref name="common"/>, there or not: false once `git worktree remove` or `prune` forgot it. Null where that cannot
+    /// be told, the repository itself not there (its drive away) or a file of it unread. Off the window's thread.</summary>
+    public static bool? Lists(string common, string folder)
+    {
+        try
+        {
+            if (!File.Exists(Path.Combine(common, "HEAD")))
+            {
+                return null;
+            }
+            string kept = Path.Combine(common, "worktrees");
+            // Git takes the folder itself away with the last of them.
+            return Directory.Exists(kept) && Directory.GetDirectories(kept).Select(one => Path.Combine(one, "gitdir")).Where(File.Exists)
+                .Select(file => Path.GetDirectoryName(Path.GetFullPath(File.ReadAllText(file).Trim(), Path.GetDirectoryName(file)!)))
+                .Any(listed => listed is not null && PathNames.Same(PathNames.Canonical(listed), folder));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>When each linked working tree was made, by its folder: git keeps no date, but writes the gitdir file it keeps
     /// for one (worktrees/NAME/gitdir in its common folder, naming the working tree's .git) as it adds it, and again only as

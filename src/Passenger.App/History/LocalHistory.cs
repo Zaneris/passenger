@@ -127,7 +127,7 @@ public sealed class LocalHistory
     private int sincePrune;
     private (long Set, string Name)? activity;
     private int activityDepth;
-    private (long Set, string Name, DateTime Until)? lingering;
+    private (long Set, string Name, Deadline Until)? lingering;
 
     /// <summary>When each named activity's moment ended (its end, and <see cref="Lingering"/> after), by its set: a change
     /// written to a file after it is no longer that activity's, however early the watcher heard the file.</summary>
@@ -223,6 +223,14 @@ public sealed class LocalHistory
         {
             if (activityDepth++ == 0)
             {
+                if (lingering is { } previous)
+                {
+                    if (!previous.Until.Passed)
+                    {
+                        endedAt[previous.Set] = DateTime.UtcNow;
+                    }
+                    lingering = null;
+                }
                 activity = (NewSet(), name);
             }
             return new Activity(this, activity!.Value);
@@ -235,13 +243,13 @@ public sealed class LocalHistory
         {
             if (--activityDepth == 0 && activity is { } ended)
             {
-                lingering = (ended.Set, ended.Name, DateTime.UtcNow + Lingering);
+                lingering = (ended.Set, ended.Name, Deadline.In(Lingering));
                 activity = null;
                 foreach (long old in endedAt.Where(e => e.Value < DateTime.UtcNow - HeardWithin).Select(e => e.Key).ToList())
                 {
                     endedAt.Remove(old);
                 }
-                endedAt[ended.Set] = lingering.Value.Until;
+                endedAt[ended.Set] = DateTime.UtcNow + Lingering;
             }
         }
     }
@@ -281,7 +289,7 @@ public sealed class LocalHistory
         lock (gate)
         {
             DateTime now = DateTime.UtcNow;
-            bool another = activity is not null || (lingering is { } after && now < after.Until);
+            bool another = activity is not null || (lingering is { } after && !after.Until.Passed);
             return claims.LastOrDefault(c => c.Files.Contains(path) && (c.Until == DateTime.MaxValue || (!another && now - HeardWithin < c.Until)))?.Named;
         }
     }
@@ -612,7 +620,7 @@ public sealed class LocalHistory
             {
                 return named;
             }
-            if (lingering is { } after && DateTime.UtcNow < after.Until)
+            if (lingering is { } after && !after.Until.Passed)
             {
                 return (after.Set, after.Name);
             }
@@ -950,9 +958,10 @@ public sealed class LocalHistory
     }
 
     /// <summary>Keeps a save: its change, after an external change where the disk held what the history did not know. A
-    /// save whose bytes a notice read before this record came (the watcher's word of an earlier change, read as this save
-    /// wrote) is held already as an external change from the same bytes to the same, whose place it takes (<see cref="TakeIn"/>),
-    /// so it is kept once, with no external change back to what it wrote over.</summary>
+    /// save whose bytes a notice read before this record came (the watcher's word of an earlier change or of this save
+    /// itself, read as this save wrote) is held already from the same bytes to the same (as an external change whose place
+    /// it takes in <see cref="TakeIn"/>, or already under the active change set), so it is kept once, with no external
+    /// change back to what it wrote over.</summary>
     private void RecordWrite(string path, byte[]? before, byte[] after, long set, string? name, DateTimeOffset time)
     {
         if (!IsText(after))
@@ -976,7 +985,7 @@ public sealed class LocalHistory
         lock (gate)
         {
             isKnown = known.TryGetValue(path, out was);
-            heard = change is not null && Twice(change) is { Name: ExternalChange };
+            heard = change is not null && Twice(change) is not null;
         }
         if (isKnown && was != beforeHash && !heard)
         {

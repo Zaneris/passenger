@@ -49,7 +49,7 @@ public sealed class SchemaDiagramTab : IDatabaseTab
     /// <summary>Its view, once made.</summary>
     public DiagramCanvas? Shown { get; private set; }
 
-    public string Title => Containers.ContainerSecrets.InSaid(DatabaseWords.DiagramTitle(Schema.Schema.Length > 0 ? Schema.Schema : Database, connection.Named).Shown);
+    public Words Title => DatabaseWords.DiagramTitle(Containers.ContainerSecrets.InSaid(Schema.Schema.Length > 0 ? Schema.Schema : Database), Containers.ContainerSecrets.InSaid(connection.Named));
 
     public Words ShownAs => DatabaseWords.ShownAsDiagram;
 
@@ -107,30 +107,20 @@ public sealed class SchemaDiagramTab : IDatabaseTab
     }
 }
 
-/// <summary>A schema's diagram shown at a zoom and a place: drawn once in its own units (<see cref="DiagramPanel"/>) and
-/// moved and zoomed as a whole through its layer's transform, so panning and zooming lay nothing out again. The wheel pans,
-/// with the command key it zooms about the pointer, and a drag on the ground pans; a click chooses a table, whose lines are
-/// drawn over the rest, or the arrow keys the nearest that way, brought into view; a drag on its box moves it, and a double
-/// click or Enter opens its rows.</summary>
-public sealed class DiagramCanvas : Control, IZoomed
+/// <summary>A schema's diagram shown at a zoom and a place, a graph's picture as every graph is (<see cref="GraphPicture{TNode}"/>:
+/// it pans and zooms, the arrow keys choose the nearest table that way, a table's tip says what it holds, and its lines run
+/// the one router), drawn once in its own units (<see cref="DiagramPanel"/>): a click chooses a table, whose lines are drawn
+/// over the rest; a drag on its box moves it, and a double click or Enter opens its rows.</summary>
+public sealed class DiagramCanvas : GraphPicture<string>
 {
-    private readonly Panel layer = new() { RenderTransformOrigin = RelativePoint.TopLeft };
     private readonly DiagramPanel panel;
-    private readonly PanAndZoom view;
-    private Point? pressed;
-    private Vector pressedOffset;
     private (string Table, double X, double Y)? moving;
-    private bool dragged;
 
     public DiagramCanvas(SchemaShape schema, IReadOnlyDictionary<string, (double X, double Y)> places)
     {
-        view = new PanAndZoom(this, layer, () => Zoomed?.Invoke(this, EventArgs.Empty)) { Offset = new(Gaps.Wide, Gaps.Wide) };
+        View.Offset = new(Gaps.Wide, Gaps.Wide);
         panel = new DiagramPanel(schema, places);
-        layer.Children.Add(panel);
-        VisualChildren.Add(layer);
-        LogicalChildren.Add(layer);
-        ClipToBounds = true;
-        Focusable = true;
+        Layer.Children.Add(panel);
     }
 
     /// <summary>A table to open, double clicked or chosen as Enter was pressed.</summary>
@@ -139,20 +129,9 @@ public sealed class DiagramCanvas : Control, IZoomed
     /// <summary>A box was moved where the person left it.</summary>
     public event EventHandler? Moved;
 
-    /// <summary>The zoom changed.</summary>
-    public event EventHandler? Zoomed;
-
-    public double Zoom => view.Zoom;
-    public Vector Offset => view.Offset;
+    public Vector Offset => View.Offset;
     public DiagramPanel Panel => panel;
     public IReadOnlyDictionary<string, (double X, double Y)> Places => panel.Moved;
-
-    /// <summary>The table chosen, whose lines are drawn over the rest.</summary>
-    public string? Chosen
-    {
-        get => panel.Chosen;
-        set => panel.Chosen = value;
-    }
 
     /// <summary>Draws the schema read again, its boxes where the person left them.</summary>
     public void Show(SchemaShape schema) => panel.Show(schema);
@@ -160,167 +139,54 @@ public sealed class DiagramCanvas : Control, IZoomed
     /// <summary>Lays the boxes out as they first were, forgetting where the person left them.</summary>
     public void LayOutAgain() => panel.LayOutAgain();
 
-    public void ZoomIn() => view.ZoomIn();
-
-    public void ZoomOut() => view.ZoomOut();
-
-    public void ActualSize() => view.ActualSize();
-
-    /// <summary>The zoom at which the whole diagram fits, centred, never enlarged.</summary>
-    public void Fit()
-    {
-        Rect content = panel.Content;
-        if (content.Width <= 0 || Bounds.Width <= 0)
-        {
-            return;
-        }
-        view.Zoom = Math.Min(1, Math.Min(Bounds.Width / (content.Width + 2 * Gaps.Wide), Bounds.Height / (content.Height + 2 * Gaps.Wide)));
-        view.Offset = new Vector((Bounds.Width - content.Width * view.Zoom) / 2 - content.X * view.Zoom, (Bounds.Height - content.Height * view.Zoom) / 2 - content.Y * view.Zoom);
-        view.Place();
-        Zoomed?.Invoke(this, EventArgs.Empty);
-    }
-
     /// <summary>A point of the control in the diagram's own units.</summary>
-    public Point ToDiagram(Point at) => view.ToContent(at);
+    public Point ToDiagram(Point at) => View.ToContent(at);
 
-    /// <summary>Where a table's box stands in the control as it is shown now.</summary>
-    public Rect? Shown(string table) => panel.Boxes.FirstOrDefault(b => b.Table.Name == table) is { } box
-        ? new Rect(box.X * view.Zoom + view.Offset.X, box.Y * view.Zoom + view.Offset.Y, box.Width * view.Zoom, box.Height * view.Zoom)
-        : null;
+    protected override IEnumerable<(string Node, Rect Box)> Placed => panel.Boxes.Select(box => (box.Table.Name, new Rect(box.X, box.Y, box.Width, box.Height)));
 
+    protected override Rect Drawn => panel.Content;
 
-    protected override Size MeasureOverride(Size availableSize)
+    protected override Words NameOf(string node) => Words.Verbatim(node);
+
+    protected override Words? TipOf(string node) => panel.Boxes.FirstOrDefault(b => b.Table.Name == node) is { Table: { } table }
+        ? DatabaseWords.DiagramTableTip(table.Name, table.Columns.Count, table.ForeignKeys.Count, panel.Lines.Count(l => l.To == table.Name)) : null;
+
+    public override string? Mermaid() => panel.Boxes.Count == 0 ? null : DiagramLayout.MermaidOf(panel.Schema);
+
+    protected override void OnChosen() => panel.Chosen = Chosen;
+
+    protected override void Open(string node)
     {
-        layer.Measure(Size.Infinity);
-        return default;
-    }
-
-    protected override Size ArrangeOverride(Size finalSize)
-    {
-        layer.Arrange(new Rect(layer.DesiredSize));
-        view.Place();
-        return finalSize;
-    }
-
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
-    {
-        base.OnPointerPressed(e);
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-        Focus();
-        Point at = e.GetPosition(this);
-        DiagramBox? box = panel.BoxAt(ToDiagram(at));
-        if (e.ClickCount == 2 && box is not null)
+        if (panel.Boxes.FirstOrDefault(b => b.Table.Name == node) is { } box)
         {
             Opened?.Invoke(this, box.Table);
-            e.Handled = true;
-            return;
-        }
-        pressed = at;
-        pressedOffset = view.Offset;
-        dragged = false;
-        moving = box is null ? null : (box.Table.Name, box.X, box.Y);
-        if (box is not null)
-        {
-            Chosen = box.Table.Name;
-        }
-        e.Pointer.Capture(this);
-        e.Handled = true;
-    }
-
-    protected override void OnPointerMoved(PointerEventArgs e)
-    {
-        base.OnPointerMoved(e);
-        if (pressed is not { } from)
-        {
-            return;
-        }
-        Vector by = e.GetPosition(this) - from;
-        dragged |= Docking.DragGesture.Drags(by);
-        if (!dragged)
-        {
-            return;
-        }
-        if (moving is { } box)
-        {
-            panel.MoveTo(box.Table, box.X + by.X / view.Zoom, box.Y + by.Y / view.Zoom);
-        }
-        else
-        {
-            view.Offset = pressedOffset + by;
-            view.Place();
         }
     }
 
-    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    /// <summary>A table pressed is chosen and picked up, so a drag moves its box.</summary>
+    protected override void Pressed(string node, Point at)
     {
-        base.OnPointerReleased(e);
-        if (pressed is null)
+        Chosen = node;
+        moving = panel.Boxes.FirstOrDefault(b => b.Table.Name == node) is { } box ? (box.Table.Name, box.X, box.Y) : null;
+    }
+
+    protected override bool Dragged(string node, Vector moved)
+    {
+        if (moving is not { } box)
         {
-            return;
+            return false;
         }
-        pressed = null;
-        e.Pointer.Capture(null);
-        if (dragged && moving is not null)
+        panel.MoveTo(box.Table, box.X + (moved.X / View.Zoom), box.Y + (moved.Y / View.Zoom));
+        return true;
+    }
+
+    protected override void Released(string node, Point at, bool wasDragged)
+    {
+        if (wasDragged && moving is not null)
         {
             Moved?.Invoke(this, EventArgs.Empty);
         }
         moving = null;
-    }
-
-    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
-    {
-        base.OnPointerWheelChanged(e);
-        view.Wheel(e);
-    }
-
-    /// <summary>The zoom's keys, the arrows choosing a table, and Enter or F4 opening the chosen table's rows.</summary>
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.Handled)
-        {
-            return;
-        }
-        if (ZoomBar.CommandFor(this, e) is { } zoom)
-        {
-            zoom();
-            e.Handled = true;
-        }
-        else if (e.KeyModifiers == KeyModifiers.None && e.Key is ListKeys.OpenKey or ListKeys.SourceKey
-            && Chosen is { } chosen && panel.Boxes.FirstOrDefault(b => b.Table.Name == chosen) is { } box)
-        {
-            Opened?.Invoke(this, box.Table);
-            e.Handled = true;
-        }
-        else if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
-        {
-            DiagramBox? from = panel.Boxes.FirstOrDefault(b => b.Table.Name == Chosen);
-            (int across, int down) = e.Key switch { Key.Left => (-1, 0), Key.Right => (1, 0), Key.Up => (0, -1), _ => (0, 1) };
-            if (DiagramLayout.Toward(panel.Boxes, from, across, down) is { } next)
-            {
-                Chosen = next.Table.Name;
-                BringIntoView(next);
-            }
-            e.Handled = true;
-        }
-    }
-
-    /// <summary>Pans the least that shows the whole of a box, or its top left where it is larger than the view.</summary>
-    private void BringIntoView(DiagramBox box)
-    {
-        Rect shown = new(box.X * view.Zoom + view.Offset.X, box.Y * view.Zoom + view.Offset.Y, box.Width * view.Zoom, box.Height * view.Zoom);
-        double x = shown.Left < Gaps.Wide || shown.Width > Bounds.Width - 2 * Gaps.Wide ? Gaps.Wide - shown.Left
-            : shown.Right > Bounds.Width - Gaps.Wide ? Bounds.Width - Gaps.Wide - shown.Right : 0;
-        double y = shown.Top < Gaps.Wide || shown.Height > Bounds.Height - 2 * Gaps.Wide ? Gaps.Wide - shown.Top
-            : shown.Bottom > Bounds.Height - Gaps.Wide ? Bounds.Height - Gaps.Wide - shown.Bottom : 0;
-        if (x != 0 || y != 0)
-        {
-            view.Offset += new Vector(x, y);
-            view.Place();
-        }
     }
 }
 
@@ -346,6 +212,9 @@ public sealed class DiagramPanel : Panel
 
     public IReadOnlyList<DiagramBox> Boxes { get; private set; } = [];
     public IReadOnlyList<DiagramLine> Lines { get; private set; } = [];
+
+    /// <summary>The schema it draws.</summary>
+    public SchemaShape Schema => schema;
 
     /// <summary>Where the person left the boxes they moved, by table.</summary>
     public IReadOnlyDictionary<string, (double X, double Y)> Moved => moved;
@@ -419,7 +288,10 @@ public sealed class DiagramPanel : Panel
         return finalSize;
     }
 
-    /// <summary>The foreign keys' lines, beneath the boxes as the panel's first child.</summary>
+    /// <summary>The foreign keys' lines, beneath the boxes as the panel's first child, each along its lanes through the gaps
+    /// between the tables (<see cref="DiagramLayout"/>), out of the referring column's row to the referenced key's, drawn as
+    /// every graph's edge is (<see cref="GraphEdges.Draw"/>), its head at the table referred to; the chosen table's in the
+    /// accent's colour over the rest.</summary>
     private sealed class DiagramLines : Control
     {
         private readonly DiagramPanel owner;
@@ -448,12 +320,13 @@ public sealed class DiagramPanel : Panel
 
         private static void Draw(DrawingContext context, DiagramLine line, IBrush brush, double thickness)
         {
-            Pen pen = new(brush, thickness);
-            for (int i = 1; i < line.Points.Count; i++)
+            if (line.Points.Count < 2)
             {
-                context.DrawLine(pen, new Point(line.Points[i - 1].X, line.Points[i - 1].Y), new Point(line.Points[i].X, line.Points[i].Y));
+                return;
             }
-            context.DrawEllipse(brush, null, new Point(line.Points[0].X, line.Points[0].Y), 3, 3);
+            EdgeWay way = new([.. line.Points.Select(point => new Point(point.X, point.Y))], Curved: false);
+            GraphEdges.Draw(context, new Pen(brush, thickness), way);
+            GraphEdges.Filled(context, brush, way.Before, way.End);
         }
     }
 

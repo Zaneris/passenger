@@ -25,6 +25,7 @@ public partial class MainWindow
             UsedBeside = async document => await assist.Languages.IsUsedBesideServerAsync(document)
                 ? (lsp, offset, served) => assist.Languages.UsedBesideServerAsync(document, lsp, offset, served)
                 : null,
+            Uncountable = document => session.WhyUsesUncounted(document.Path),
         };
         assist.AboveWords = Signposts.HoverOf;
         Editors.ForEachEditor(editor => editor.RowAbovePressed += (_, press) => IdeErrors.Observe(PressSignpostAsync(editor, press)));
@@ -46,6 +47,12 @@ public partial class MainWindow
         }
         if (press.Word.Data is not SignpostWord word)
         {
+            return;
+        }
+        // A count the server refused, a word in its place: why, never what its file alone holds.
+        if (Signposts.UncountedWhy(word) is { } uncounted)
+        {
+            Refuse(uncounted);
             return;
         }
         if (word.Kind == SignpostKind.Authors)

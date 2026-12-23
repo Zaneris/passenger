@@ -23,7 +23,8 @@ public sealed class AppQueryTests
     public void An_apps_tree_is_walked_on_a_small_stack_however_deep_and_queried_step_by_step_and_by_type() => Cases.All(
         ("every walk of a tree nested past what a stack holds finishes on a small stack", Every_walk_of_a_tree_nested_past_what_a_stack_holds_finishes_on_a_small_stack),
         ("a query finds the outermost matches inside what its last step found", A_query_finds_the_outermost_matches_inside_what_its_last_step_found),
-        ("a query by a type finds an element of a type derived from it", A_query_by_a_type_finds_an_element_of_a_type_derived_from_it));
+        ("a query by a type finds an element of a type derived from it", A_query_by_a_type_finds_an_element_of_a_type_derived_from_it),
+        ("a query waited on finds none until its nth match is there, and one naming nothing is refused", A_query_waited_on_finds_none_until_its_nth_match_is_there_and_one_naming_nothing_is_refused));
 
     private void Every_walk_of_a_tree_nested_past_what_a_stack_holds_finishes_on_a_small_stack()
     {
@@ -86,6 +87,26 @@ public sealed class AppQueryTests
         Assert.Equal([2L, 3L], AppQuery.Find(nodes, "itemscontrol").Select(n => n.Element.Id));
         Assert.Equal([3L], AppQuery.Find(nodes, "TreeList").Select(n => n.Element.Id));
         Assert.Empty(AppQuery.Find(AppQuery.Flatten([window]), "ListBox#Rows"));
+    }
+
+    /// <summary>A query waited on (a screenshot's --wait-for) whose [n]th match has not come finds none, where an agent's is
+    /// refused; its words alone are told apart from one naming an element, a no before it and a property's least after it are
+    /// read apart from it, and a # or . with no name after it is no query, which would be waited on in vain.</summary>
+    private void A_query_waited_on_finds_none_until_its_nth_match_is_there_and_one_naming_nothing_is_refused()
+    {
+        List<AppNode> Rows(int count) => AppQuery.Flatten([new Element(0, "ListBox", null, [], false, false, true,
+            [.. Enumerable.Range(1, count).Select(i => new Element(i, "ListBoxItem", null, [], false, false, true, []))])]);
+        Assert.Empty(AppQuery.Found(Rows(2), "ListBoxItem[3]"));
+        Assert.Equal([3L], AppQuery.Found(Rows(3), "ListBoxItem[3]").Select(n => n.Element.Id));
+        Assert.Throws<ArgumentException>(() => AppQuery.Find(Rows(2), "ListBoxItem[3]"));
+        Assert.Equal(("Day: 5", null), (AppQuery.WordsOf("\"Day: 5\""), AppQuery.WordsOf("TextBlock\"Day: 5\"")));
+        Assert.Equal(new AwaitedElement("EmptyState", None: true, null, 0), AwaitedElement.Read("no EmptyState"));
+        Assert.Equal(new AwaitedElement("AspireView/Sparkline", None: false, "Count", 50), AwaitedElement.Read("AspireView/Sparkline{Count>=50}"));
+        Assert.Equal(new AwaitedElement("\"no rain {day}\"", None: false, null, 0), AwaitedElement.Read("\"no rain {day}\""));
+        foreach (string nothing in new[] { "#", "ListBox.", "ListBox/#", "", "no ", "{Count>=5}", "Sparkline{Count}" })
+        {
+            Assert.Throws<ArgumentException>(() => AwaitedElement.Read(nothing));
+        }
     }
 
     private class Base;

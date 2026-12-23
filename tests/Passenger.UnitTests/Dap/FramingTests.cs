@@ -8,7 +8,9 @@ namespace Passenger.UnitTests.Dap;
 /// <summary>The Debug Adapter Protocol's messages as they cross between the IDE and its debugger: a Content-Length header and
 /// a JSON body, written whole and read whole whatever pieces the pipe cuts them into, and what is no message ending the
 /// conversation rather than hanging it. Each test waits for what it checks with no limit of its own: a conversation that
-/// hangs holds its test, which the run's own limit on a test names.</summary>
+/// hangs holds its test, which the run's own limit on a test names. It runs alone: while it counts the shared pool's
+/// rents, each rent on any thread is told to its listener on that thread, as that thread's allocation.</summary>
+[Collection(Alone.Name)]
 public class FramingTests
 {
     private const string Said = "said";

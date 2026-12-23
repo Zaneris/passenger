@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Said" xml:space="preserve">
+    <value>Latest {latest}, least {least}, most {most}</value>
+    <comment>What a screen reader hears of a chart (the Stats tabs' charts, the Debug window's Timeline plot, the Profiler's frames), after its name: its latest value, the least and the most it shows, each in the chart's unit (a number, a time, a size or a percentage).</comment>
+  </data>
+  <data name="Part" xml:space="preserve">
+    <value>{name} {value}</value>
+    <comment>One line's value where a chart draws several read together, in the tip at the pointer and as a screen reader hears it: {name} the line's name (a vector's x, y or z), {value} its value. The lines' values are listed in the language's own list.</comment>
+  </data>
+</root>

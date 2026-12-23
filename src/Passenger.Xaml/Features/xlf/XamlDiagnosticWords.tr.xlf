@@ -63,8 +63,8 @@
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Load on an element with no x:Name; x:Load and x:Name are names.</note>
       </trans-unit>
       <trans-unit id="NotPhase">
-        <source>''{value}'' is not a phase, a whole number from 0</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir aşama değil; 0’dan başlayan bir tam sayı olmalı</target>
+        <source>''{value}'' is not a phase (a whole number from 0)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir aşama değil (0’dan başlayan bir tam sayı)</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Phase given another value; {value} the value.</note>
       </trans-unit>
       <trans-unit id="PhaseInTemplate">
@@ -96,6 +96,106 @@
         <source>''{value}'' is not a value of {type}</source>
         <target state="translated" state-qualifier="leveraged-mt">“{value}”, {type} türünün bir değeri değil</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an enum property given another value; {value} the value, {type} the enum.</note>
+      </trans-unit>
+      <trans-unit id="NotNumber">
+        <source>''{value}'' is not a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir sayı değil</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a number property (a width, a font size) given text that is no number; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotWholeNumber">
+        <source>''{value}'' is not a whole number</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir tam sayı değil</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a whole-number property (a grid row, a count) given another value; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="WholeNumberOutOfRange">
+        <source>''{value}'' is out of range (a whole number from {least} to {most})</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” aralık dışında ({least} ile {most} arasında bir tam sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a whole-number property, or WinUI's x:Phase, given a whole number past the least or most it holds (a byte given 256); {value} the value, {least} and {most} the least and most it holds, written as XAML writes them.</note>
+      </trans-unit>
+      <trans-unit id="NotThickness">
+        <source>''{value}'' is not a thickness (one, two or four numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir kalınlık değil (bir, iki veya dört sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a thickness property (a margin, a padding) given other than one, two or four numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotCornerRadius">
+        <source>''{value}'' is not a corner radius (one, two or four numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir köşe yarıçapı değil (bir, iki veya dört sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia corner radius property given other than one, two or four numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotCornerRadiusOneOrFour">
+        <source>''{value}'' is not a corner radius (one or four numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir köşe yarıçapı değil (bir veya dört sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF corner radius property given other than one or four numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotGridLength">
+        <source>''{value}'' is not a grid length (Auto, a number or a share such as 2*)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir ızgara uzunluğu değil (Auto, bir sayı veya 2* gibi bir pay)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a grid length (a row's height, a column's width, or one of a grid's list of them) given other than Auto, a number or a share such as 2*; {value} the value; Auto and 2* as XAML writes them.</note>
+      </trans-unit>
+      <trans-unit id="NotPoint">
+        <source>''{value}'' is not a point (two numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir nokta değil (iki sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a point property given other than two numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotRelativePoint">
+        <source>''{value}'' is not a relative point (two numbers, both or neither a percentage)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir göreli nokta değil (ikisi de yüzde olan ya da hiçbiri yüzde olmayan iki sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a relative point property (a transform's origin) given other than two numbers, both or neither a percentage; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotVector">
+        <source>''{value}'' is not a vector (two numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir vektör değil (iki sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a vector property (an offset) given other than two numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotSize">
+        <source>''{value}'' is not a size (two numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir boyut değil (iki sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia size property given other than two numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotSizeOrEmpty">
+        <source>''{value}'' is not a size (Empty or two numbers from 0)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir boyut değil (Empty veya 0’dan başlayan iki sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF size property given other than Empty or two numbers, neither below 0; {value} the value; Empty as XAML writes it.</note>
+      </trans-unit>
+      <trans-unit id="NotRect">
+        <source>''{value}'' is not a rectangle (four numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir dikdörtgen değil (dört sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia rectangle property given other than four numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotRectOrEmpty">
+        <source>''{value}'' is not a rectangle (Empty or four numbers, its width and height from 0)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir dikdörtgen değil (Empty veya genişliği ve yüksekliği 0’dan başlayan dört sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF rectangle property given other than Empty or four numbers (a left, a top, a width and a height), the width and height not below 0; {value} the value; Empty as XAML writes it.</note>
+      </trans-unit>
+      <trans-unit id="NotMatrix">
+        <source>''{value}'' is not a matrix (six or nine numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir matris değil (altı veya dokuz sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia matrix property (a transform's) given other than six numbers, or nine with its perspective; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotMatrixOrIdentity">
+        <source>''{value}'' is not a matrix (Identity or six numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir matris değil (Identity veya altı sayı)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF matrix property (a transform's) given other than Identity or six numbers; {value} the value; Identity as XAML writes it.</note>
+      </trans-unit>
+      <trans-unit id="NotTimeSpan">
+        <source>''{value}'' is not a time span (hours:minutes:seconds, such as 0:0:1.5)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir zaman aralığı değil (0:0:1.5 gibi saat:dakika:saniye)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a time span property (an animation's or a transition's duration) given other than a time; {value} the value; 0:0:1.5 as XAML writes it, one and a half seconds.</note>
+      </trans-unit>
+      <trans-unit id="NotDuration">
+        <source>''{value}'' is not a duration (Automatic, Forever or hours:minutes:seconds from 0, such as 0:0:1.5)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” bir süre değil (Automatic, Forever veya 0:0:1.5 gibi 0’dan başlayan saat:dakika:saniye)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF duration property (an animation's) given other than Automatic, Forever or a time not below 0; {value} the value; Automatic, Forever and 0:0:1.5 as XAML writes them, 0:0:1.5 one and a half seconds.</note>
+      </trans-unit>
+      <trans-unit id="NestingWithoutParent">
+        <source>The ^ of a nested selector needs a style or control theme above it</source>
+        <target state="translated" state-qualifier="leveraged-mt">İç içe bir seçicinin ^ işareti, üstünde bir stil veya denetim teması gerektirir</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia style's selector starting from ^ (the style it is nested in) where no style, control theme or template holds the style; ^ as written.</note>
+      </trans-unit>
+      <trans-unit id="NotConverter">
+        <source>''{member}'' is not an {converter}: its type is {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{member}” bir {converter} değil: türü {type}</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a static member given as a binding's converter whose type is no converter; {member} the member as written (Things.Name), {converter} the converter's interface as written (IValueConverter), {type} the member's type as written.</note>
       </trans-unit>
       <trans-unit id="CannotResolveExtension">
         <source>Cannot resolve markup extension ''{name}''</source>

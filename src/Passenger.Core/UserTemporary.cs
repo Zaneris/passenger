@@ -34,7 +34,7 @@ public static partial class UserTemporary
     public static string Of(string state, string? kind = null)
     {
         string key = $"{Environment.UserName}\n{Path.TrimEndingDirectorySeparator(PathNames.Canonical(state))}";
-        string hash = FileNames.Hash(key, 10);
+        string hash = FileNames.Hash(key, Hashed);
         return Path.Combine(Folder(), kind is null ? $"{Prefix}{hash}" : $"{Prefix}{hash}-{kind}");
     }
 
@@ -62,41 +62,174 @@ public static partial class UserTemporary
     }
 
     /// <summary>A folder of this process's own in <paramref name="kept"/> (a state's own folder of a kind, made the user's by
-    /// <see cref="Own"/>): named for its id, then <paramref name="suffix"/>, and made the user's alone. Those there of a
-    /// process no longer running are removed as it is made (<see cref="LetGoOfGone"/>), and this process's by the watchdog
-    /// once Passenger and what it started have ended (<see cref="ChildProcesses.AtIdeEnd"/>; on Windows, which has none, as
-    /// the next Passenger makes its own). An <see cref="IOException"/> where it cannot be the user's own.</summary>
+    /// <see cref="Own"/>): named for its id, then <paramref name="suffix"/>, and made the user's alone. Those of processes no
+    /// longer running go as it is made (<see cref="LetGoOfGone"/>); this process's, and <paramref name="kept"/> left empty,
+    /// with the watchdog once Passenger and its children have ended (<see cref="ChildProcesses.AtIdeEnd"/>), else at the next
+    /// start, every state's (<see cref="LetGoOfLeft"/>). An <see cref="IOException"/> where it cannot be the user's own.</summary>
     public static string OfThisProcess(string kept, string suffix = "")
     {
-        LetGoOfGone(kept);
         string id = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
         string own = Own(Path.Combine(kept, id + suffix));
+        // Another Passenger's look may have taken it as empty before the folder above made it again: the user's alone still.
+        Own(kept);
+        LetGoOfGone(kept);
         string named = Path.Combine(kept, id);
-        ChildProcesses.AtIdeEnd($"{nameof(UserTemporary)} {kept}", $"rm -rf -- {ShellKinds.QuotedAsSh(named)} {ShellKinds.QuotedAsSh(named)}-*");
+        ChildProcesses.AtIdeEnd($"{nameof(UserTemporary)} {kept}",
+            $"rm -rf -- {ShellKinds.QuotedAsSh(named)} {ShellKinds.QuotedAsSh(named)}-*; rmdir -- {ShellKinds.QuotedAsSh(kept)} 2>/dev/null");
+        if (Path.GetDirectoryName(kept) is { } within && Interlocked.Exchange(ref lookedThrough, 1) == 0)
+        {
+            // Unheld: a look through every state's folders, which nothing shown waits for and the folder made above never needs.
+            UnawaitedWork.Observe(BackgroundWork.Unheld(() => LetGoOfLeft(within)));
+        }
         return own;
     }
 
-    /// <summary>Removes each folder in <paramref name="kept"/> named for a process (its id, then a dash or nothing) that is no
-    /// longer running, nor this one: what a Passenger killed, or one on Windows, left of its own (<see cref="OfThisProcess"/>).</summary>
+    /// <summary>1 once this process has looked through every state's folders (<see cref="LetGoOfLeft"/>).</summary>
+    private static int lookedThrough;
+
+    /// <summary>The kind of a state's own folder holding each C# language server's own, a process's own each.</summary>
+    public const string LanguageServers = "roslyn";
+
+    /// <summary>What begins the kind of a state's own folder holding an installation's dotnet alone, a process's own each.</summary>
+    public const string DotnetHosts = "dotnet-";
+
+    /// <summary>How long a state's own folder (its sockets') stays empty and untouched before another Passenger's start takes
+    /// it: one a process has just made is used at once.</summary>
+    private static readonly TimeSpan Idle = TimeSpan.FromHours(1);
+
+    /// <summary>How many hex digits name a state (<see cref="Of"/>).</summary>
+    private const int Hashed = 10;
+
+    /// <summary>The kind a state's folder is named for (<see cref="Of"/>), empty for the state's own; null for any other name.</summary>
+    private static string? KindOf(string name) =>
+        name.Length >= Prefix.Length + Hashed && name.StartsWith(Prefix, StringComparison.Ordinal) && !name.AsSpan(Prefix.Length, Hashed).ContainsAnyExcept("0123456789abcdef")
+            ? name.Length == Prefix.Length + Hashed ? string.Empty
+            : name.Length > Prefix.Length + Hashed + 1 && name[Prefix.Length + Hashed] == '-' ? name[(Prefix.Length + Hashed + 1)..] : null
+            : null;
+
+    /// <summary>Whether a kind of state's folder holds only what processes made for themselves, each named for its process
+    /// first: the state's own (its sockets, <see cref="SocketFolders"/>), and the language servers', SDK's and dotnet's.</summary>
+    private static bool ByProcess(string kind) => kind.Length == 0 || kind == LanguageServers || kind == SdkTemporary.Kind || kind.StartsWith(DotnetHosts, StringComparison.Ordinal);
+
+    /// <summary>Takes from <paramref name="within"/> what Passengers no longer running left of every state's folders, killed
+    /// with their watchdog or as the machine stopped: in each kind made a process's own at a time (<see cref="ByProcess"/>),
+    /// what each gone process made (<see cref="LetGoOfGone"/>), then the folder left empty, never one a running process's is
+    /// in, nor one made again meanwhile; a state's own folder only once untouched for <see cref="Idle"/>, and a dotnet's
+    /// link an older Passenger kept for every process of a state only once no process of the state runs.</summary>
+    internal static void LetGoOfLeft(string within)
+    {
+        DateTime untouched = DateTime.UtcNow - Idle;
+        foreach (IGrouping<string, (string Folder, string Kind)> state in Directory.EnumerateDirectories(within, $"{Prefix}*")
+            .Select(folder => (Folder: folder, Kind: KindOf(Path.GetFileName(folder))))
+            .Where(each => each.Kind is { } kind && ByProcess(kind)).Select(each => (each.Folder, Kind: each.Kind!))
+            .GroupBy(each => Path.GetFileName(each.Folder)[..(Prefix.Length + Hashed)], StringComparer.Ordinal))
+        {
+            bool held = false;
+            HashSet<string> idle = new(StringComparer.Ordinal);
+            foreach ((string folder, string kind) in state)
+            {
+                Try(() =>
+                {
+                    // Untouched as found, before what gone processes left is taken out of it.
+                    if (kind.Length > 0 || Directory.GetLastWriteTimeUtc(folder) < untouched)
+                    {
+                        idle.Add(folder);
+                    }
+                    LetGoOfGone(folder);
+                    held |= Directory.EnumerateFileSystemEntries(folder).Any(entry => OwnerOf(Path.GetFileName(entry)) is not null);
+                });
+            }
+            foreach ((string folder, string kind) in state)
+            {
+                Try(() =>
+                {
+                    if (!held && kind.StartsWith(DotnetHosts, StringComparison.Ordinal))
+                    {
+                        Remove(Path.Combine(folder, Dotnet.HostName));
+                        Remove(Path.Combine(folder, Dotnet.HostCommand));
+                    }
+                    if (idle.Contains(folder))
+                    {
+                        // Removed only while empty, as rmdir does: a folder another Passenger makes in it meanwhile keeps it.
+                        Directory.Delete(folder, recursive: false);
+                    }
+                });
+            }
+        }
+
+        static void Try(Action look)
+        {
+            try
+            {
+                look();
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // Something still in it, another user's on a shared /tmp, or gone already: it stays as it is.
+            }
+        }
+    }
+
+    /// <summary>Removes each file or folder in <paramref name="kept"/> named for a process (its id, then a dash, a dot or
+    /// nothing) that is no longer running, nor this one: what a Passenger killed, or one on Windows, left of its own
+    /// (<see cref="OfThisProcess"/>, a socket of <see cref="SocketFolders"/>).</summary>
     internal static void LetGoOfGone(string kept)
     {
-        foreach (string left in Directory.EnumerateDirectories(kept))
+        foreach (string left in Directory.EnumerateFileSystemEntries(kept))
         {
-            ReadOnlySpan<char> name = Path.GetFileName(left.AsSpan());
-            int dash = name.IndexOf('-');
-            if (int.TryParse(dash < 0 ? name : name[..dash], NumberStyles.None, CultureInfo.InvariantCulture, out int owner)
-                && owner != Environment.ProcessId && !DotnetProcesses.Runs(owner))
+            if (OwnerOf(Path.GetFileName(left)) is int owner && owner != Environment.ProcessId && !DotnetProcesses.Runs(owner))
             {
                 Remove(left);
             }
         }
     }
 
+    /// <summary>The process an entry of a state's folder is named for (its id, then a dash, a dot or nothing); null for none.</summary>
+    private static int? OwnerOf(ReadOnlySpan<char> name)
+    {
+        int end = name.IndexOfAny('-', '.');
+        return int.TryParse(end < 0 ? name : name[..end], NumberStyles.None, CultureInfo.InvariantCulture, out int owner) ? owner : null;
+    }
+
+    /// <summary>A state's folder of its own when it is there and the user's alone (<see cref="Own"/>), else null: one never
+    /// made, a link, or one another user made first.</summary>
+    public static string? Found(string folder)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return null;
+        }
+        try
+        {
+            return Own(folder);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Removes a folder of this process's own (<see cref="OfThisProcess"/>) once what it was made for has ended, what
+    /// that wrote in it with it; one that cannot be removed stays for the watchdog or the next start.</summary>
+    public static void LetGo(string own) => Remove(own);
+
     private static void Remove(string folder)
     {
         try
         {
-            Directory.Delete(folder, recursive: true);
+            if (new DirectoryInfo(folder) is { Exists: true, LinkTarget: null })
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            else if (new FileInfo(folder) is { Exists: true } or { LinkTarget: not null })
+            {
+                // A socket, a file kept beside one, or a link, which goes alone.
+                File.Delete(folder);
+            }
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // Gone already: nothing is left of it.
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

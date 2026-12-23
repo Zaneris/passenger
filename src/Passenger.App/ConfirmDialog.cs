@@ -4,19 +4,23 @@ using Passenger.Core;
 
 namespace Passenger.App;
 
-/// <summary>Asks before something that cannot be undone: what happens, what it happens to when there is a list of it
-/// (Rollback's files), the button that does it and the one that does not (Cancel, or a choice of its own, as the Android
-/// licences' Decline), and, where it offers one, Don't ask again; closing with whether the person agreed. Escape answers
-/// no.</summary>
+/// <summary>Asks before something is done: what happens, what it happens to when there is a list of it (Rollback's files),
+/// the button that does it and the one that does not (Cancel, or a choice of its own, as the Android licences' Decline),
+/// and, where it offers one, Don't ask again; closing with whether the person agreed. Escape answers no, and Enter as
+/// <see cref="Lasting"/> says, which every question declares.</summary>
 public sealed class ConfirmDialog : IdeWindow
 {
     private readonly Button confirm;
+    private readonly Button cancel;
     private readonly CheckBox? notAgain;
+    private bool lasting;
+    private bool enterAgrees = true;
 
     public ConfirmDialog(Words title, Words text, Words yes, Words? no = null, Control? detail = null, bool offersNotAgain = false)
     {
         confirm = DialogFooter.Default(yes);
         confirm.Click += (_, _) => Answer(true);
+        cancel = DialogFooter.Cancel(() => Answer(false), no);
         notAgain = offersNotAgain ? DialogFooter.DontAskAgain() : null;
         TextBlock words = DialogFooter.Paragraph(text);
         if (detail is TextBox box)
@@ -25,18 +29,48 @@ public sealed class ConfirmDialog : IdeWindow
             AutomationProperties.SetLabeledBy(box, words);
         }
         DialogFooter.Question(this, title, [words, .. detail is null ? [] : new[] { detail }],
-            DialogFooter.Of(confirm, DialogFooter.Cancel(() => Answer(false), no)), notAgain);
+            DialogFooter.Of(confirm, cancel), notAgain);
     }
 
     /// <summary>Whether Don't ask again is ticked, which the asker keeps only as the person agrees, never on a Cancel.</summary>
     public bool NotAgain => notAgain?.IsChecked == true;
 
-    /// <summary>Whether Enter agrees, as it does to a question the person's own action asked; never to one that came on
-    /// its own (an agent's), which a key meant for something else must not answer.</summary>
+    /// <summary>Whether what it agrees to lasts, no Undo taking it back (a hard reset, a force push, a remote's branch
+    /// deleted): Cancel is then its default, Enter cancelling, so neither a stray Enter nor a key meant for something else
+    /// does it, which takes a click or its button's Space. A question whose action Undo takes back (a delete to the Trash,
+    /// a stash dropped, one command of global undo) has its action the default. Every question says which (UiRulesTests).</summary>
+    public required bool Lasting
+    {
+        get => lasting;
+        init
+        {
+            lasting = value;
+            Defaults();
+        }
+    }
+
+    /// <summary>Whether Enter answers it, as it does a question the person's own action asked; never one that came on its
+    /// own (an agent's), which a key meant for something else must not answer.</summary>
     public bool EnterAgrees
     {
-        get => confirm.IsDefault;
-        init => confirm.IsDefault = value;
+        get => enterAgrees;
+        init
+        {
+            enterAgrees = value;
+            Defaults();
+        }
+    }
+
+    /// <summary>The button Enter clicks, where Enter answers, and the one in the accent: the action, or Cancel for an
+    /// action that lasts. Their order stays the platform's (<see cref="DialogFooter.Of"/>).</summary>
+    private void Defaults()
+    {
+        confirm.IsDefault = enterAgrees && !lasting;
+        cancel.IsDefault = enterAgrees && lasting;
+        // Where Enter must not agree, the keys open on what does not.
+        FirstKeys = enterAgrees ? null : cancel;
+        confirm.Classes.Set(StyleClasses.Primary, !lasting);
+        cancel.Classes.Set(StyleClasses.Primary, lasting);
     }
 
     /// <summary>Whether the person agreed, once they answered: what a question shown without waiting on it reads as it

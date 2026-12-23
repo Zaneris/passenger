@@ -279,8 +279,15 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
                 Loading(project.Path, infos);
             }
         }
+        Interlocked.Increment(ref loadsAsked);
         return Server.NotifyAsync(ProjectMethods.Load, new LoadProjectsParams(projects, Solution, Server.Feed?.Restored));
     }
+
+    /// <summary>How many loads the server was sent: it says its projects loaded once after each (<see
+    /// cref="LanguageServer.ProjectLoads"/>), once every load sent before has ended.</summary>
+    public int LoadsAsked => Volatile.Read(ref loadsAsked);
+
+    private int loadsAsked;
 
     /// <summary>Whether the server loads its projects from the client's design-time builds (<see cref="IProjectFeed"/>)
     /// rather than building them itself.</summary>
@@ -288,20 +295,24 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
 
     /// <summary>Has a server fed by the client load projects again, from the design-time builds it asks for: their files
     /// or what they import changed, which the server watches only in part. One sent while the server loads is waited for
-    /// too, before <see cref="IsLoaded"/>.</summary>
-    public void Reload(IReadOnlyList<string> projects)
+    /// too, before <see cref="IsLoaded"/>. How many loads the server was sent by then, this one among them (<see
+    /// cref="LoadsAsked"/>); none where it was sent none.</summary>
+    public int Reload(IReadOnlyList<string> projects)
     {
-        if (Fed && projects.Count > 0)
+        if (!Fed || projects.Count == 0)
         {
-            lock (counting)
-            {
-                if (!IsLoaded)
-                {
-                    opens++;
-                }
-            }
-            Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution, Server.Feed?.Restored));
+            return 0;
         }
+        lock (counting)
+        {
+            if (!IsLoaded)
+            {
+                opens++;
+            }
+        }
+        int asked = Interlocked.Increment(ref loadsAsked);
+        Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution, Server.Feed?.Restored));
+        return asked;
     }
 
     /// <summary>Has a server fed by the client let go of projects, which it answers from no longer; done once it has, with
@@ -338,6 +349,7 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             IsLoaded = false;
             opens = completed + 1;
         }
+        Interlocked.Increment(ref loadsAsked);
         Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution, Server.Feed?.Restored));
     }
 
@@ -396,7 +408,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
 
     /// <summary>The solution's documents written on disk at or after a time (UTC), or gone from it since, and those heard
     /// changed that no command has seen the server read since, which it may hold as they were.</summary>
-    public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, cancel);
+    public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, null, cancel);
+
+    /// <summary>The solution's documents written on disk at or after a time (UTC), or gone from it since, and of those heard
+    /// changed that no command has seen the server read since, those heard after the change numbered
+    /// <paramref name="heardAfter"/> (<see cref="WrittenLately.AsOf"/>): for a look that follows the files written, settling
+    /// none, which has seen the rest.</summary>
+    public Task<WrittenLately> WrittenSinceAsync(DateTime since, long heardAfter, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, heardAfter, cancel);
 
     /// <summary>Has the server read now the assemblies its projects reference that a build wrote; done once it holds them,
     /// nothing pulled before then standing (<see cref="LanguageServer.Changes"/>), however few it read now: hearing of a file
@@ -560,6 +578,14 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     public async Task<IReadOnlyList<Roslyn.Extension.GeneratedFile>?> GeneratedListAsync(IReadOnlyList<string> projects, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
             ? (await ExtensionAsync<Roslyn.Extension.GeneratedListFound>(Roslyn.Extension.Handlers.GeneratedListed, new Roslyn.Extension.GeneratedListAsked(projects), cancel).ConfigureAwait(false)).Files
+            : null;
+
+    /// <summary>The projects named by their files that the server has loaded, and the C# Razor's generator makes of each of
+    /// their Razor components (Passenger's extension's <see cref="Roslyn.Extension.ComponentsCodeAsked"/>); null when the
+    /// server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.ComponentsCodeFound?> ComponentsCodeAsync(IReadOnlyList<string> projects, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? await ExtensionAsync<Roslyn.Extension.ComponentsCodeFound>(Roslyn.Extension.Handlers.ComponentsCode, new Roslyn.Extension.ComponentsCodeAsked(projects), cancel).ConfigureAwait(false)
             : null;
 
     /// <summary>The members source generators add to the types of the projects named by their files and to those the C# files
@@ -924,6 +950,10 @@ public sealed class LspDocument : IDisposable
         return (await Server.RequestAsync<List<ColorInformation>>(LspMethods.DocumentColor, new DocumentColorParams(Identifier), cancel) ?? [], version);
     }
 
+    /// <summary>The forms the server writes a colour in over a stretch of the text as it stands (CSS's #hex, rgb(), hsl()).</summary>
+    public async Task<IReadOnlyList<ColorPresentation>> ColourPresentationsAsync(LspColor colour, TextRange range, CancellationToken cancel = default) =>
+        await Server.RequestAsync<List<ColorPresentation>>(LspMethods.ColorPresentation, new ColorPresentationParams(Identifier, colour, RangeOf(range)), cancel) ?? [];
+
     /// <summary>The project the server answers for the document in, chosen from its <see cref="ProjectContextsAsync"/>;
     /// null for the one the server chooses.</summary>
     public ProjectContext? Context { get; set; }
@@ -1173,12 +1203,64 @@ public sealed class LspDocument : IDisposable
     /// from a statement's first word end in the next line's indentation, which Roslyn's Extract Method replaced with the
     /// call, joining the statement after it onto the call's line. Asked as a person asks whoever does: to a question the
     /// window marks as its own (Automatic) TypeScript's server leaves out most of the refactorings it gives a person.</summary>
-    public async Task<IReadOnlyList<CodeAction>> CodeActionsAsync(TextRange range, IReadOnlyList<Diagnostic> diagnostics, CancellationToken cancel = default)
+    public Task<IReadOnlyList<CodeAction>> CodeActionsAsync(TextRange range, IReadOnlyList<Diagnostic> diagnostics, CancellationToken cancel = default) =>
+        CodeActionsAsync(range, diagnostics, part: null, before: 0, cancel);
+
+    /// <summary>Whether the document's fixes and refactorings come in parts (<see cref="CodeActionParts"/>): a C# file's,
+    /// from Passenger's extension, so a list shows the parts that answer quickly while the rest is worked out.</summary>
+    public bool CodeActionsInParts => Extended && session is RoslynSession;
+
+    /// <summary>One part of the actions for a range (<see cref="CodeActionParts"/>), asked as of a list that already holds
+    /// <paramref name="before"/> actions (<see cref="ClientCommands.Counted"/>), each naming its part and that count; with
+    /// <paramref name="part"/> null, a server's whole list.</summary>
+    public Task<IReadOnlyList<CodeAction>> CodeActionsAsync(TextRange range, IReadOnlyList<Diagnostic> diagnostics, int? part, int before,
+        CancellationToken cancel = default) => CodeActionsAsync(RangeOf(Trimmed(Text.Snapshot, range)), diagnostics, part, before, cancel);
+
+    private async Task<IReadOnlyList<CodeAction>> CodeActionsAsync(LspRange range, IReadOnlyList<Diagnostic> diagnostics, int? part, int before, CancellationToken cancel)
     {
         await LaidOutAsync(cancel);
-        JsonElement result = await Read(Server.RequestAsync<JsonElement>(LspMethods.CodeAction,
-            new CodeActionParams(Identifier, RangeOf(Trimmed(Text.Snapshot, range)), new CodeActionContext(diagnostics, TriggerKind: CodeActionTriggerKind.Invoked)), cancel));
-        return Shapes.CodeActions(result);
+        int? counted = part is null ? null : before;
+        JsonElement result = await Read(Server.RequestAsync<JsonElement>(part is null ? LspMethods.CodeAction : ExtensionMethods.CodeAction,
+            new CodeActionParams(Identifier, range, new CodeActionContext(diagnostics, TriggerKind: CodeActionTriggerKind.Invoked)) { Part = part, Before = counted }, cancel));
+        IReadOnlyList<CodeAction> actions = Shapes.CodeActions(result);
+        foreach (CodeAction action in actions)
+        {
+            (action.Part, action.Before) = (part, counted);
+        }
+        return actions;
+    }
+
+    /// <summary>Every <see cref="UnboundCodeActionsAsync"/> asks as though its project had yet to compile, and the window
+    /// takes no project for compiled, until set again: a test's way to the list a load's end opens, as a test's project has
+    /// compiled by the time it asks.</summary>
+    public static bool AsIfUncompiled { get; set; }
+
+    /// <summary>The refactorings for a range that bind nothing (<see cref="CodeActionParts.Unbound"/>), each naming that part,
+    /// with the document's project file, where the project's compilation has yet to stand; null where it stands, or has, so
+    /// the parts that need it answer soon.</summary>
+    public async Task<UnboundActions?> UnboundCodeActionsAsync(TextRange range, IReadOnlyList<string> binding, CancellationToken cancel = default)
+    {
+        await LaidOutAsync(cancel);
+        JsonElement result = await Read(Server.RequestAsync<JsonElement>(ExtensionMethods.UnboundCodeAction,
+            new CodeActionParams(Identifier, RangeOf(Trimmed(Text.Snapshot, range)), new CodeActionContext([], TriggerKind: CodeActionTriggerKind.Invoked))
+            {
+                Part = CodeActionParts.Unbound,
+                Before = 0,
+                Uncompiled = AsIfUncompiled ? true : null,
+                Binding = binding,
+            }, cancel));
+        if (JsonMembers.Bool(result, CodeActionParts.Compiled) == true)
+        {
+            return null;
+        }
+        IReadOnlyList<CodeAction> actions = JsonMembers.Value(result, CodeActionParts.Actions) is { } listed ? Shapes.CodeActions(listed) : [];
+        foreach (CodeAction action in actions)
+        {
+            (action.Part, action.Before) = (CodeActionParts.Unbound, 0);
+        }
+        IReadOnlyList<string> bound = JsonMembers.Value(result, CodeActionParts.Binding) is { ValueKind: JsonValueKind.Array } names
+            ? [.. names.EnumerateArray().Select(n => n.GetString()).OfType<string>()] : [];
+        return new UnboundActions(actions, JsonMembers.Text(result, CodeActionParts.Project), bound);
     }
 
     /// <summary>A range without the white space at its ends; one of nothing else is left as it is.</summary>
@@ -1197,7 +1279,7 @@ public sealed class LspDocument : IDisposable
     public async Task<CodeAction?> ResolveAsync(CodeAction action, CancellationToken cancel = default)
     {
         await LaidOutAsync(cancel);
-        return await Server.RequestAsync<CodeAction>(LspMethods.CodeActionResolve, action, cancel);
+        return await Server.RequestAsync<CodeAction>(action.Part is null ? LspMethods.CodeActionResolve : ExtensionMethods.CodeActionResolve, action, cancel);
     }
 
     /// <summary>What tells the server how the document lays itself out before a request whose answer may write in it (a code
@@ -1222,15 +1304,37 @@ public sealed class LspDocument : IDisposable
         if (scope is not null)
         {
             await LaidOutAsync(cancel);
-            return await Server.RequestAsync<CodeAction>(LspMethods.CodeActionResolveFixAll, ClientCommands.FixAll(action, scope), cancel) ?? action;
+            return await Server.RequestAsync<CodeAction>(action.Part is null ? LspMethods.CodeActionResolveFixAll : ExtensionMethods.CodeActionResolveFixAll,
+                ClientCommands.FixAll(action, scope), cancel) ?? action;
         }
         return action.Edit is null && action.Data is not null ? await ResolveAsync(action, cancel) ?? action : action;
     }
 
     /// <summary>A message to Passenger's extension in the server about this document, and its answer
-    /// (<see cref="RoslynExtension"/>).</summary>
-    public Task<T> ExtensionAsync<T>(string handler, object message, CancellationToken cancel = default) =>
-        RoslynExtension.AskAsync<T>(Server, handler, message, Identifier, cancel);
+    /// (<see cref="RoslynExtension"/>); refused here, asking the server nothing, while the server holds the document where
+    /// the extension's handlers are not (<see cref="LanguageServerFailed.InNoProject"/>), as it said since its projects last loaded.</summary>
+    public async Task<T> ExtensionAsync<T>(string handler, object message, CancellationToken cancel = default)
+    {
+        int loads = Server.ProjectLoads;
+        if (Volatile.Read(ref refusedAt) == loads)
+        {
+            throw new LanguageServerFailed(LspWords.InNoProject, handler) { InNoProject = true };
+        }
+        try
+        {
+            return await RoslynExtension.AskAsync<T>(Server, handler, message, Identifier, cancel).ConfigureAwait(false);
+        }
+        catch (LanguageServerFailed failed) when (failed.InNoProject)
+        {
+            Volatile.Write(ref refusedAt, loads);
+            throw;
+        }
+    }
+
+    /// <summary>The server's count of project loads (<see cref="LanguageServer.ProjectLoads"/>) as it last refused the extension's
+    /// handlers the document, as in none of the workspaces they serve; asked again once its projects load again, which may
+    /// take the file in. -1 while it has not.</summary>
+    private int refusedAt = -1;
 
     /// <summary>The texts the document's server holds for files of its solution, by their fingerprints (null for one it
     /// has no document of), which an edit placed by its lines and columns needs the disk to match.</summary>
@@ -1247,7 +1351,7 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>The documents of the solution written on disk at or after a time (UTC), or gone from it since, and those
     /// heard changed that no command has seen the document's server read since, which it may hold as they were.</summary>
-    public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, cancel);
+    public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, null, cancel);
 
     /// <summary>The symbol at an offset, the one a name there refers to or a declaration there declares, with its
     /// documentation id; in a library's code the server wrote, the symbol as the project it was written for knows it

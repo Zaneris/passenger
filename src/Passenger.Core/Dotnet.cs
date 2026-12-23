@@ -19,8 +19,8 @@ public static partial class Dotnet
 
     /// <summary>The SDK a folder's dotnet runs (its global.json's, else the newest), as <c>dotnet --version</c> names it
     /// there: asked once for the folder and the global.json over it as it stands, on the thread pool whoever asks first, and
-    /// again after <see cref="ForgetSdks"/>; an <see cref="InvalidOperationException"/> saying why when it names none, which
-    /// is asked again next time.</summary>
+    /// again after <see cref="ForgetSdks"/>; an <see cref="InvalidOperationException"/> saying why when it names none (an
+    /// <see cref="SdkUnnamedException"/> where dotnet ran and said why), which is asked again next time.</summary>
     public static Task<string> SdkAsync(string folder, CancellationToken cancel = default) =>
         Sdks.Take($"{folder}\n{GlobalJsonOver(folder)}\n{TakesOnlyTrusted(folder)}", () => AskSdkAsync(folder)).WaitAsync(cancel);
 
@@ -49,7 +49,8 @@ public static partial class Dotnet
         {
             throw new RefusedOperationException(Directory.Exists(folder) ? VersionNotStarted(SystemFailures.Of(unstarted)) : VersionNotRunInGone(Words.Verbatim(folder)), unstarted);
         }
-        return version.Answer?.Trim() ?? throw new RefusedOperationException(VersionFailed(Words.Verbatim(version.Said)));
+        return version.Answer?.Trim() ?? throw new SdkUnnamedException(VersionFailed(Words.Verbatim(version.Said)),
+            version.Unanswered is { } unanswered && !string.IsNullOrWhiteSpace(unanswered.Error) ? unanswered.Error : version.Unanswered?.Output ?? string.Empty);
     }
 
     /// <summary>Whether an SDK's dotnet build, publish or clean of a file-based program takes MSBuild's own switches beside
@@ -77,6 +78,17 @@ public static partial class Dotnet
     /// global.json names none installed have each one's folder after it.</summary>
     [GeneratedRegex(@"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?$")]
     private static partial Regex SdkVersion();
+
+    /// <summary>The .NET an SDK's version builds up to: 10.0 for 10.0.403 and 10.0.100-rc.1; null for one that does not read.</summary>
+    public static Version? ChannelOf(string sdk) =>
+        SdkChannel().Match(sdk) is { Success: true } m
+        && int.TryParse(m.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out int major)
+        && int.TryParse(m.Groups[2].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out int minor)
+            ? new Version(major, minor)
+            : null;
+
+    [GeneratedRegex(@"^(\d+)\.(\d+)\.")]
+    private static partial Regex SdkChannel();
 
     /// <summary>The global.json dotnet reads in a folder (the nearest over it) with its last write and length; empty for none.</summary>
     public static string GlobalJsonOver(string folder) =>
@@ -154,8 +166,9 @@ public static partial class Dotnet
 
     /// <summary>The dotnet a folder's projects take: the first, in <see cref="Find()"/>'s order, whose installation holds an SDK
     /// the global.json over the folder takes (<see cref="GlobalJsonSdk.Takes"/>), any SDK without one, as the host's resolver
-    /// takes the first place holding a match; else the one <see cref="Find()"/> finds, whose dotnet then says what it lacks.
-    /// One that takes it is kept for the folder and its global.json until <see cref="ForgetSdks"/>.</summary>
+    /// takes the first place holding a match, one building what they target (<see cref="Target"/>) before it; else the one
+    /// <see cref="Find()"/> finds, whose dotnet then says what it lacks. One that takes it is kept for the folder, its
+    /// global.json and what it targets until <see cref="ForgetSdks"/>.</summary>
     public static DotnetFound? Find(string? folder)
     {
         if (folder is null || HostSearch is not null || Find() is not { } first)
@@ -163,12 +176,14 @@ public static partial class Dotnet
             return Find();
         }
         // Trusted later, the folder's global.json may name a dotnet of its own.
-        string key = $"{folder}\n{GlobalJsonOver(folder)}\n{first.Host}\n{TakesOnlyTrusted(folder)}";
+        Version? targeted = TargetOf(folder);
+        string key = $"{folder}\n{GlobalJsonOver(folder)}\n{first.Host}\n{TakesOnlyTrusted(folder)}\n{targeted}";
         if (Taken.TryGetValue(key, out DotnetFound? kept))
         {
             return kept;
         }
-        (DotnetFound? chosen, bool takes) = Choose(Candidates(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), folder, DotnetInstallation.Read);
+        (DotnetFound? chosen, bool takes) = Choose(Candidates(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), folder, DotnetInstallation.Read,
+            targeted: targeted);
         if (chosen is not null && takes)
         {
             Taken[key] = chosen;
@@ -188,48 +203,90 @@ public static partial class Dotnet
     /// runs for the folder is given as DOTNET_ROOT, as the process is given the one it takes; null where it is that one.</summary>
     public static string? Apart(string? folder) => folder is not null && Find(folder) is { } taken && Find() is { } first && taken != first ? taken.Root : null;
 
-    /// <summary>The dotnet each folder takes, by the folder, its global.json and the first dotnet found.</summary>
+    /// <summary>The dotnet each folder takes, by the folder, its global.json, the first dotnet found and what it targets.</summary>
     private static readonly ConcurrentDictionary<string, DotnetFound> Taken = new(StringComparer.Ordinal);
 
-    /// <summary>The first installation dotnet's search for the folder's SDK reaches (<see cref="Searched"/>) that holds an
-    /// SDK the global.json over <paramref name="folder"/> takes, any SDK without one, each read by <paramref name="read"/>
-    /// once; a process the system translates passes over one with no x64 dotnet, the first too. With none, the first of
-    /// <paramref name="candidates"/>, or null for none; and whether it takes it. A global.json in a folder not trusted
-    /// (<paramref name="trusts"/>, else <see cref="WorkspaceTrust.Trusts"/>) names no dotnet: only those found are searched.</summary>
+    /// <summary>The newest .NET each folder's projects were found to target (<see cref="Target"/>), by the folder.</summary>
+    private static readonly ConcurrentDictionary<string, Version> Targets = new(PathNames.Comparer);
+
+    /// <summary>Has the projects of a folder, and of the folders under it, take an installation whose SDK builds the .NET
+    /// <paramref name="framework"/> their evaluation found them targeting, where the one they take builds none of it and
+    /// no global.json asks for a version: the installation they take from now on where that changed it, the SDKs named
+    /// then forgotten; null where it did not.</summary>
+    public static string? Target(string folder, Version framework)
+    {
+        string? before = Find(folder)?.Root;
+        Targets.AddOrUpdate(folder, framework, (_, was) => was >= framework ? was : framework);
+        if (before is null || Find(folder)?.Root is not { } after || PathNames.Same(before, after))
+        {
+            return null;
+        }
+        ForgetSdks();
+        return after;
+    }
+
+    /// <summary>The newest .NET the projects of a folder, or of one it lies in, were found to target; null for none.</summary>
+    private static Version? TargetOf(string folder) => Targets.Where(t => PathNames.Within(folder, t.Key)).Select(t => t.Value).Max();
+
+    /// <summary>The first installation dotnet's search for the folder's SDK reaches (<see cref="Searched"/>) holding an SDK
+    /// the global.json over <paramref name="folder"/> takes, any without one, each read once; with no version asked, one whose
+    /// newest SDK builds .NET <paramref name="targeted"/> before it. Translated, one with no x64 dotnet is passed over. With
+    /// none, the first of <paramref name="candidates"/>; and whether it takes it. A global.json in a folder not trusted
+    /// (<paramref name="trusts"/>) names no dotnet: only those found are searched.</summary>
     internal static (DotnetFound? Found, bool Takes) Choose(IEnumerable<DotnetFound> candidates, string folder, Func<string, DotnetInstallation> read,
-        Func<string, bool>? trusts = null)
+        Func<string, bool>? trusts = null, Version? targeted = null)
     {
         GlobalJsonSdk? asked = GlobalJsonSdk.Read(GlobalJsonIn(folder)?.FullName);
         List<DotnetFound> found = [.. candidates];
         DotnetFound? first = found.FirstOrDefault();
         HashSet<string> seen = new(PathNames.Comparer);
         bool named = asked is not null && (trusts ?? WorkspaceTrust.Trusts)(Path.GetDirectoryName(asked.Path)!);
+        Version? building = asked?.Version is null ? targeted : null;
+        DotnetFound? holding = null;
         foreach (DotnetFound each in named ? Searched(found, asked) : found)
         {
             if (!seen.Add(each.Root) || (Translated && !IsX64(each.Host)))
             {
                 continue;
             }
-            if (read(each.Root).Sdks.Any(sdk => asked?.Takes(sdk) ?? true))
+            if (read(each.Root).Sdks.FirstOrDefault(sdk => asked?.Takes(sdk) ?? true) is not { } newest)
+            {
+                continue;
+            }
+            if (building is null || ChannelOf(newest) >= building)
             {
                 return (each, true);
             }
+            holding ??= each;
         }
-        return (first, false);
+        return holding is not null ? (holding, true) : (first, false);
     }
 
     /// <summary>The dotnets whose installations dotnet looks for an SDK in, in its order: each of global.json's paths in
     /// turn, its <see cref="GlobalJsonSdk.HostPath"/> the installation of whichever dotnet runs, so every one
-    /// <paramref name="found"/>, and each other folder the dotnet installed there, where there is one; without paths, every
-    /// one found.</summary>
+    /// <paramref name="found"/>, and each other folder (<see cref="InPath"/>); without paths, every one found.</summary>
     private static IEnumerable<DotnetFound> Searched(IReadOnlyList<DotnetFound> found, GlobalJsonSdk? asked)
     {
         if (asked?.Paths is not { } paths)
         {
             return found;
         }
-        return paths.SelectMany(path => path == GlobalJsonSdk.HostPath ? found
-            : Path.Join(asked.Place(path), HostName) is { } host && Programs.Runs(host) ? [new DotnetFound(host, DotnetPlace.GlobalJson)] : []);
+        return paths.SelectMany(path => path == GlobalJsonSdk.HostPath ? found : InPath(asked.Place(path), found.FirstOrDefault()));
+    }
+
+    /// <summary>The installation in a folder a global.json's paths name: its own dotnet's, else, with an sdk folder and no
+    /// dotnet, the folder itself run by the dotnet found first, as dotnet takes an SDK there and runs it on the runtime
+    /// beside it; none otherwise.</summary>
+    private static IEnumerable<DotnetFound> InPath(string place, DotnetFound? running)
+    {
+        string host = Path.GetFullPath(Path.Join(place, HostName));
+        if (Programs.Runs(host))
+        {
+            return [new DotnetFound(host, DotnetPlace.GlobalJson)];
+        }
+        return running is not null && Directory.Exists(Path.Join(place, "sdk"))
+            ? [new DotnetFound(running.Host, DotnetPlace.GlobalJson) { Root = PathNames.Canonical(place) }]
+            : [];
     }
 
     /// <summary>Every dotnet there is, in the order <see cref="Find()"/> takes them, the installers' places under
@@ -320,8 +377,14 @@ public static partial class Dotnet
 
     /// <summary>The folder <see cref="Host"/> is installed in, its sdk, packs and shared folders beside it: the folder of the
     /// host's real path, as a link to it (a Linux distribution's /usr/bin/dotnet) lies outside the installation. For a
-    /// folder, the installation its projects take (<see cref="Find(string?)"/>).</summary>
-    public static string Root(string? folder = null) => Path.GetDirectoryName(PathNames.Canonical(Host(folder)))!;
+    /// folder, the installation its projects take (<see cref="Find(string?)"/>), which a global.json's paths may name
+    /// apart from the dotnet that runs it (<see cref="DotnetFound.Root"/>).</summary>
+    public static string Root(string? folder = null) =>
+        HostSearch is not null ? HostFolder(folder) : Find(folder)?.Root ?? throw new DotnetMissingException(NotFound);
+
+    /// <summary>The folder of the real path of the dotnet a folder's commands run (<see cref="Host"/>), which a PATH lends
+    /// it from: its installation's own (<see cref="Root"/>) but where a global.json's paths name one with no dotnet.</summary>
+    public static string HostFolder(string? folder = null) => Path.GetDirectoryName(PathNames.Canonical(Host(folder)))!;
 
     /// <summary>The folder dotnet keeps a person's global tools and templates under, as the dotnet Passenger starts finds
     /// it: DOTNET_CLI_HOME, else the home folder (USERPROFILE on Windows, HOME elsewhere), read once the login shell's
@@ -356,6 +419,13 @@ public static partial class Dotnet
         return WorkloadFolders.Of(installation, sdk, CliHome());
     }
 
+    /// <summary>Where Linux's package managers and Microsoft's packages put .NET, in the order Passenger looks there, before
+    /// the install script's <see cref="InstallScriptFolder"/>: Linux's install.sh looks there too.</summary>
+    public static IReadOnlyList<string> LinuxFolders { get; } = ["/usr/share/dotnet", "/usr/lib/dotnet", "/usr/lib64/dotnet"];
+
+    /// <summary>The folder of a home Microsoft's install script puts .NET in.</summary>
+    public const string InstallScriptFolder = ".dotnet";
+
     /// <summary>Where Microsoft's installers, the package managers, then the install script put the .NET command line, the
     /// person's own under <paramref name="home"/>.</summary>
     private static IEnumerable<string> Installed(string name, string home)
@@ -372,11 +442,12 @@ public static partial class Dotnet
         }
         else
         {
-            yield return "/usr/share/dotnet/dotnet";
-            yield return "/usr/lib/dotnet/dotnet";
-            yield return "/usr/lib64/dotnet/dotnet";
+            foreach (string folder in LinuxFolders)
+            {
+                yield return Path.Combine(folder, name);
+            }
         }
-        yield return Path.Combine(home, ".dotnet", name);
+        yield return Path.Combine(home, InstallScriptFolder, name);
     }
 }
 
@@ -395,6 +466,16 @@ public enum DotnetPlace
     GlobalJson,
 }
 
+/// <summary>dotnet named no SDK for a folder (<see cref="Dotnet.SdkAsync"/>): why, in each reader's language, and what it
+/// said, its lines as written, for a reader of dotnet's words.</summary>
+public sealed class SdkUnnamedException(Words why, string said) : InvalidOperationException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+
+    /// <summary>What dotnet said in place of a version: its errors, else its output, as it wrote them.</summary>
+    public string Said { get; } = said;
+}
+
 /// <summary>No .NET installation was found to run a <c>dotnet</c> command: why, in each reader's language.</summary>
 public sealed class DotnetMissingException(Words why) : FileNotFoundException(why.English), IWordedFailure
 {
@@ -404,6 +485,7 @@ public sealed class DotnetMissingException(Words why) : FileNotFoundException(wh
 /// <summary>A <c>dotnet</c> found, and how.</summary>
 public sealed record DotnetFound(string Host, DotnetPlace Place)
 {
-    /// <summary>The installation's folder, its sdk and shared folders beside the host's real path.</summary>
-    public string Root => Path.GetDirectoryName(PathNames.Canonical(Host))!;
+    /// <summary>The installation's folder, its sdk and shared folders beside the host's real path; for a folder a
+    /// global.json's paths name with no dotnet of its own, that folder, whose SDK and runtime the host runs.</summary>
+    public string Root { get; init; } = Path.GetDirectoryName(PathNames.Canonical(Host))!;
 }

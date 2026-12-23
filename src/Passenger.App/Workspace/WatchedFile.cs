@@ -24,6 +24,10 @@ public sealed class WatchedFile : IDisposable
     /// <summary>The file's stamp as last seen, under <see cref="stamped"/>; null for a file not there.</summary>
     private FileStamp? seen;
 
+    /// <summary>The stamp of a file its owner is about to put in its place (<see cref="Writing"/>), under <see cref="stamped"/>,
+    /// until a look finds it there.</summary>
+    private FileStamp? coming;
+
     /// <summary>Watches a file, its folder made where it is not there unless it may not be (<paramref name="makesFolder"/>),
     /// <paramref name="moved"/> told from the first look on (the file as it stands now taken for seen where
     /// <paramref name="asSeen"/>), on the thread that looked; false from it has the next look tell it again. It is looked at
@@ -266,6 +270,20 @@ public sealed class WatchedFile : IDisposable
         }
     }
 
+    /// <summary>A file its owner is about to put in this one's place, which holds nothing its owner has not read: a look tells
+    /// nothing of it, however late, nor of the file as it stands until then; any thread.</summary>
+    public void Writing(FileStamp stamp)
+    {
+        lock (stamped)
+        {
+            if (!looked)
+            {
+                (looked, seen) = (true, FileStamp.Of(Path));
+            }
+            coming = stamp;
+        }
+    }
+
     /// <summary>Looks off the UI thread whether the file moved since it was last seen.</summary>
     public void LookAgain()
     {
@@ -312,6 +330,11 @@ public sealed class WatchedFile : IDisposable
         {
             if (looked && now == seen)
             {
+                return;
+            }
+            if (now is not null && now == coming)
+            {
+                (seen, coming) = (now, null);
                 return;
             }
             (looked, seen) = (true, now);

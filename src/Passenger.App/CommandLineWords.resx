@@ -69,8 +69,12 @@
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
   </data>
   <data name="ClickNameTakes" xml:space="preserve">
-    <value>--click-name takes a control's x:Name, not ''{text}''</value>
+    <value>--click-name takes a control's x:Name or an action's id, not ''{text}''</value>
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
+  </data>
+  <data name="WaitForTakes" xml:space="preserve">
+    <value>{flag} takes still, paused or an element Passenger's windows show (#name, a type, "text"), not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag; still, paused and #name are typed as written; {text} the value given.</comment>
   </data>
   <data name="UnknownFlag" xml:space="preserve">
     <value>unknown flag ''{flag}''</value>

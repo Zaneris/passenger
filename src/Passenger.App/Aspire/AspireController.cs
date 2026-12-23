@@ -490,7 +490,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 ? AppHostSteps.HostingVersionOf(host) : null;
             ConfigureDashboard(app, environment, DashboardAddress.PlacedIn(hosting));
             app.Runner.Exited += (_, _) => BackgroundWork.Track(StopAppAsync(app));
-            ProcessStartInfo hostStart = ChildProcesses.Command(plan.Program, plan.Arguments, plan.WorkingDirectory);
+            ProcessStartInfo hostStart = ChildProcesses.TakesAsking(ChildProcesses.Command(plan.Program, plan.Arguments, plan.WorkingDirectory));
             hostStart.Environment.Remove(AspireVariables.DebugSessionCertificate);
             // The runtime its orchestrator is told, where its containers are looked for first when Passenger's docker lacks them.
             app.ContainerRuntime = ((string[])[AspireVariables.ContainerRuntime, AspireVariables.DotnetContainerRuntime])
@@ -674,7 +674,8 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     /// <summary>Where the AppHost's dashboard is called, and its key: the first HTTP address its environment gives, else one
     /// Passenger adds. Where its orchestrator <paramref name="places"/> it, that is port 0, the orchestrator's to choose,
     /// read back from the dashboard's resource (<see cref="Follow"/>); else a port free now, which the dashboard binds only
-    /// as it starts.</summary>
+    /// as it starts. Its key is the dashboard's first and its second (<see cref="AspireVariables.DashboardApiKey"/>, <see
+    /// cref="AspireVariables.DashboardSecondApiKey"/>), so it holds whether or not the AppHost keeps user secrets.</summary>
     private static void ConfigureDashboard(AspireAppRun app, IDictionary<string, string> environment, bool places)
     {
         string urls = environment.TryGetValue(AspNetCoreVariables.Urls, out string? configured) ? configured
@@ -692,7 +693,8 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             added = app.DashboardEndpoint.AbsoluteUri;
         }
         app.DashboardApiKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        environment["AppHost__DashboardApiKey"] = app.DashboardApiKey;
+        environment[AspireVariables.DashboardApiKey] = app.DashboardApiKey;
+        environment[AspireVariables.DashboardSecondApiKey] = app.DashboardApiKey;
         if (added is not null)
         {
             environment[AspNetCoreVariables.Urls] = string.IsNullOrWhiteSpace(urls) ? added : $"{urls.TrimEnd(';')};{added}";
@@ -1058,7 +1060,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             throw new LaunchException(AspireWords.StoppingOrLimit);
         }
         RunConfiguration configuration = profile is null
-            ? new RunConfiguration { Name = project.Name, Project = path, WorkingDirectory = RunConfiguration.DotnetRunFolder }
+            ? new RunConfiguration { Name = project.Name, Project = path, WorkingDirectory = RunConfiguration.WorkingFolderOf(project) }
             : RunConfiguration.From(project, profile) with { Name = project.Name };
         configuration = configuration with { BuildBeforeLaunch = false, LaunchBrowser = false, Console = ConsoleKind.Internal };
         LaunchPlan plan = await LaunchPlan.ResolveAsync(configuration,
@@ -1374,7 +1376,38 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private Task StopResourceAsync(AspireAppRun app, string id)
+    /// <summary>The service of a resource whose program shuts down, asked to end: by its project and name, or, among several,
+    /// its replica, as its AppHost no longer says it runs; null for none.</summary>
+    private AspireResourceRun? ShuttingDown(AspireSelection selection)
+    {
+        AspireResourceRun[] asked = FindApp(selection.AppHostPath) is { } app && selection.Resource.Source is { } source
+            ? [.. app.Services.Where(s => IsAsked(s) && PathNames.Same(s.Project, source) && selection.Resource.IsNamed(((IRunService)s).Name))] : [];
+        return asked.Length > 1 ? asked.FirstOrDefault(s => selection.Resource.Name == s.Replica || selection.Resource.Name == s.Instance) : asked.FirstOrDefault();
+    }
+
+    private static bool IsAsked(AspireResourceRun service) => service.Runner is { IsRunning: true, Stopped: StopWay.Asked };
+
+    /// <summary>Whether a resource's command, its Stop or its Restart, asked for now ends its service at once, as that shuts
+    /// down already (<see cref="EndNow(AspireSelection, string)"/>).</summary>
+    public bool EndsNow(AspireSelection selection, string command) =>
+        command is "stop" or "resource-stop" or "restart" or "resource-restart" && ShuttingDown(selection) is not null;
+
+    /// <summary>A resource's Stop or Restart asked for again while its service shuts down: its program is ended at once, what
+    /// its AppHost was asked first going on from there. False where none shuts down, or for another command.</summary>
+    public bool EndNow(AspireSelection selection, string command)
+    {
+        UiThread.Check();
+        if (!EndsNow(selection, command))
+        {
+            return false;
+        }
+        ShuttingDown(selection)!.Runner!.End();
+        return true;
+    }
+
+    /// <summary>Ends a service's start, its session, recording and program, once however many ask, saying what
+    /// <paramref name="says"/> gives as its program is asked to end, else Stop's own line.</summary>
+    private Task StopResourceAsync(AspireAppRun app, string id, Func<Words>? says = null)
     {
         UiThread.Check();
         if (!app.Resources.TryGetValue(id, out AspireResourceRun? resource))
@@ -1388,14 +1421,21 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             resource.Stopping.Cancel();
             // Stop's order: its session (its own alone) and its recording, its snapshot read, before its program.
             await app.EndSessionsAsync(workspace.Debug, [resource]);
+            DebugSession? left = (resource.DebugTab?.Session ?? resource.Debugged) is { State: not DebugState.Ended } own ? own : null;
             if (resource.Runner is { } runner)
             {
                 if (runner.IsRunning)
                 {
-                    runner.Stop();
+                    runner.Stop(says);
                     await runner.Ended;
                 }
                 runner.Dispose();
+            }
+            if (left is not null)
+            {
+                // Let run to its program's end, it ends with it.
+                left.ProgramGone();
+                await left.Over;
             }
             resource.Inspection?.Dispose();
             resource.Handlers?.Dispose();
@@ -1410,7 +1450,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
     }
 
-    public async Task StopAppAsync(AspireAppRun app)
+    public async Task StopAppAsync(AspireAppRun app, Func<Words>? says = null)
     {
         UiThread.Check();
         if (app.Stopping)
@@ -1424,38 +1464,29 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         {
             // Stop's order, every run of services': the sessions and the recording reaching its services end first.
             await app.EndSessionsAsync(workspace.Debug);
-            foreach (string id in app.Resources.Keys.ToArray())
-            {
-                await StopResourceAsync(app, id);
-            }
-            app.Runner.Stop();
-            if (app.EndpointStarting is { } starting)
-            {
-                await DisposeEndpointAsync(starting);
-            }
+            await StopResourcesAsync();
+            app.Runner.Stop(says);
             app.Following?.Dispose();
             if (app.Interactions is { } interactions)
             {
                 await interactions.DisposeAsync();
             }
-            foreach (string id in app.Resources.Keys.ToArray())
-            {
-                await StopResourceAsync(app, id);
-            }
             if (app.Runner.IsRunning)
             {
                 await app.Runner.Ended;
             }
+            // Its orchestrator, which shuts down with it, is answered until then.
+            if (app.EndpointStarting is { } starting)
+            {
+                await DisposeEndpointAsync(starting);
+            }
+            await StopResourcesAsync();
             // Its session containers last, once its AppHost has gone.
             await Containers.TakeDownAsync(app.Configuration.Project, "as its AppHost stopped");
         }
         finally
         {
-            app.Runner.Stop();
-            foreach (AspireResourceRun resource in app.Resources.Values)
-            {
-                resource.Runner?.Stop();
-            }
+            EndNow(app);
             app.Console.SetRunning(false);
             app.Runner.Dispose();
             app.LetGoBuilt();
@@ -1463,10 +1494,38 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             app.Stopped.TrySetResult();
             Changed?.Invoke(this, EventArgs.Empty);
         }
+
+        Task StopResourcesAsync() => Task.WhenAll(app.Resources.Keys.ToArray().Select(id => StopResourceAsync(app, id, says)));
     }
 
-    public Task StopGroupAsync(string group) => Task.WhenAll(apps.Where(app => app.Group == group).ToArray().Select(StopAppAsync));
-    public Task StopAllAsync() => Task.WhenAll(apps.ToArray().Select(StopAppAsync));
+    /// <summary>Ends an AppHost's program and its services' at once, those asked to end that have not among them.</summary>
+    private static void EndNow(AspireAppRun app)
+    {
+        foreach (AspireResourceRun resource in app.Resources.Values)
+        {
+            resource.Runner?.End();
+        }
+        app.Runner.End();
+    }
+
+    /// <summary>Stop of an AppHost (<see cref="StopAppAsync"/>), its services and then its program asked to end; asked again
+    /// meanwhile, what still runs of it is ended at once, as is a service that shut down alone already. Their consoles say what
+    /// <paramref name="says"/> gives, else Stop's own line.</summary>
+    private Task StopAskedAsync(AspireAppRun app, Func<Words>? says = null)
+    {
+        if (app.Stopping)
+        {
+            EndNow(app);
+        }
+        foreach (AspireResourceRun service in app.Resources.Values.Where(IsAsked).ToArray())
+        {
+            service.Runner!.End();
+        }
+        return StopAppAsync(app, says);
+    }
+
+    public Task StopGroupAsync(string group, Func<Words>? says = null) => Task.WhenAll(apps.Where(app => app.Group == group).ToArray().Select(app => StopAskedAsync(app, says)));
+    public Task StopAllAsync() => Task.WhenAll(apps.ToArray().Select(app => StopAskedAsync(app)));
 
     public Task CloseAsync()
     {
@@ -1849,9 +1908,9 @@ public sealed class AspireAppRun : ServiceRun
     public override DebugSession? SessionOf(DebugController debug, IRunService service) =>
         service is AspireResourceRun start ? start.DebugTab?.Session ?? start.Debugged : base.SessionOf(debug, service);
 
-    /// <summary>A start's own session, never another start's of the same name: in its tab, stopped; quiet (for Hot Reload),
-    /// let go, or stopped where Hot Reload changed its program, which its runtime would then hold for good (what ends a
-    /// session ends or restarts the program next); closed as the folder ends.</summary>
+    /// <summary>A start's own session, never another start's of the same name (what ends a session ends or restarts the program
+    /// next, asking it to end): in its tab, or where Hot Reload changed its program, which its runtime would then hold for
+    /// good, let run to that end, else stopped; quiet (for Hot Reload), let go; closed as the folder ends.</summary>
     protected override Task EndSessionAsync(DebugController debug, IRunService service, bool closing)
     {
         if (service is not AspireResourceRun start)
@@ -1861,9 +1920,18 @@ public sealed class AspireAppRun : ServiceRun
         DebugSession? own = start.DebugTab?.Session ?? start.Debugged;
         return own is not { State: not DebugState.Ended } ? Task.CompletedTask
             : closing ? own.CloseAsync()
-            : start.DebugTab is { } tab ? debug.StopAsync(tab)
-            : debug.HotReloadChanged(own) ? own.StopAsync()
-            : debug.DetachAsync(own);
+            : start.DebugTab is null && !debug.HotReloadChanged(own) ? debug.DetachAsync(own)
+            : EndWithProgramAsync(debug, start, own);
+    }
+
+    /// <summary>A session ended with its program, which its runner asks to end next; the program ended by the debugger where it
+    /// cannot be let run to that, and a Functions app's worker, which its func would start again.</summary>
+    private static async Task EndWithProgramAsync(DebugController debug, AspireResourceRun start, DebugSession own)
+    {
+        if (start.DebugTab is { FollowedStarts: true } || own.FunctionsWorker || start.Runner is not { IsRunning: true } || !await own.LetRunToItsEndAsync())
+        {
+            await (start.DebugTab is { } tab ? debug.StopAsync(tab) : own.StopAsync());
+        }
     }
 
     /// <summary>A start's own quiet session, never another start's of the same name.</summary>

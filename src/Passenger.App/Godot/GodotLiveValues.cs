@@ -403,7 +403,11 @@ public sealed class GodotLiveValues
         IReadOnlyList<string> names = GodotLiveWords.PartNames(read.Value);
         int parts = readings[^1].Parts.Length;
         string[] brushes = [.. Enumerable.Range(0, parts).Select(i => Graphs[i % Graphs.Length])];
-        Sparkline line = new(Kept, fromZero: false, fromRight: true, brushes) { Height = 44, Wanted = 240 };
+        Sparkline line = new(Kept, fromZero: false, fromRight: true, brushes)
+        {
+            Height = 44, Wanted = 240, Unit = value => Words.Verbatim(GodotLiveWords.Number(value)), Names = [.. names.Select(name => Words.Verbatim(name))],
+        };
+        ShownWords.Set(line, Avalonia.Automation.AutomationProperties.NameProperty, Words.Verbatim($"{shown.NodeName}.{member}"));
         foreach ((long _, double[] values) in readings)
         {
             line.Add(values);

@@ -22,7 +22,7 @@ namespace Passenger.Tests;
 /// <summary>Aspire for an agent: <c>run</c>, <c>debug_start</c>, <c>debug_attach</c>, <c>profile</c> and <c>stop</c> on an
 /// owned AppHost's resource, <c>telemetry</c> on its logs and traces, and an agent's start given up on or its
 /// Passenger's input ended taking down what the start made. Those needing the <c>aspire</c> CLI skip without it.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpAspireTests : McpRig, IClassFixture<RestoredFolders>
 {
     /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
@@ -35,7 +35,7 @@ public sealed class McpAspireTests : McpRig, IClassFixture<RestoredFolders>
     public async Task Aspire_tools_are_discoverable_and_refuse_to_control_an_unowned_app()
     {
         await TakeFolderAsync();
-        await using McpClient client = await Start(["--mcp", Folder]);
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
         IList<McpClientTool> tools = await Exchange("Listing Aspire tools", TimeSpan.FromMinutes(1),
             cancel => client.ListToolsAsync(cancellationToken: cancel).AsTask());
         foreach (string name in new[] { McpTools.Run, McpTools.DebugStart, McpTools.DebugAttach, McpTools.Profile, McpTools.Stop, McpTools.Telemetry })
@@ -86,7 +86,7 @@ public sealed class McpAspireTests : McpRig, IClassFixture<RestoredFolders>
             WaitFor(() => window.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
             Task<JsonElement> running = Waiting.Apart(() => Call(client, McpTools.Run, new() { ["configuration"] = StandInAppHost.Configuration, ["waitSeconds"] = 0 }));
             Press(Admission(window, "the window to ask whether the agent may work there"), McpWords.Allow.English);
-            Press(Question(window, "the question for the agent's run"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's run"), McpWords.AllowUntilClose.English);
             WaitFor(() => running.IsCompleted || window.CertificateQuestion is not null, "the agent's run", TimeSpan.FromMinutes(2));
             Assert.Null(window.CertificateQuestion);
             const string Said = "StandIn.AppHost over HTTP for this run: the development certificate is not trusted, and an agent's call started this run, and asks no one";
@@ -227,7 +227,7 @@ public sealed class McpAspireTests : McpRig, IClassFixture<RestoredFolders>
         string pidFile = Path.Combine(Folder, "aspire-starting.pid");
         string endpointFile = Path.Combine(Folder, "aspire-starting.endpoint");
         Write("Program.cs", $"File.WriteAllText({JsonSerializer.Serialize(endpointFile)}, Environment.GetEnvironmentVariable(\"DEBUG_SESSION_PORT\"));\nFile.WriteAllText({JsonSerializer.Serialize(pidFile)}, Environment.ProcessId.ToString());\nConsole.WriteLine(\"starting\");\nawait Task.Delay(Timeout.Infinite);\n");
-        MainWindow window = AgentsWindow(Folder);
+        MainWindow window = AgentsWindow(Folder, languageServer: false);
         window.SetConfigurations([new RunConfiguration
         {
             Name = "Pending Aspire",
@@ -245,7 +245,7 @@ public sealed class McpAspireTests : McpRig, IClassFixture<RestoredFolders>
                 new() { ["configuration"] = configuration }, giveUp.Token));
             Window permission = Question(window, "permission for the Aspire startup");
             // Not settled: the start the answer lets go holds background work until it is given up.
-            Ui.Click(permission.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, McpWords.AllowForSession.English)), settle: false);
+            Ui.Click(permission.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, McpWords.AllowUntilClose.English)), settle: false);
             Ui.PumpUntil(() => File.Exists(pidFile) || starting.IsCompleted, "the starting AppHost process", TimeSpan.FromMinutes(5));
             Assert.True(File.Exists(pidFile), $"The AppHost process did not start: {(starting.IsCompletedSuccessfully ? Text(starting.Result) : window.Status)}{Said()}");
             int processId = Processes.WrittenId(pidFile, "the starting AppHost PID");

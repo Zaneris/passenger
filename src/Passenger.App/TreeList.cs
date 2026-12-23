@@ -1,5 +1,4 @@
 using System.Collections.Specialized;
-using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
@@ -29,11 +28,53 @@ public class TreeList : ListBox
 
     public TreeList()
     {
-        Items.CollectionChanged += (_, _) =>
+        Items.CollectionChanged += (_, e) =>
         {
             places = null;
             Retell();
+            StayOnRows(e);
         };
+    }
+
+    /// <summary>Where the view stood as rows came or went above it, a row's height then, and how far they moved those it shows;
+    /// null once it followed them.</summary>
+    private (double At, double Row, double By)? above;
+
+    /// <summary>Rows come or gone above the view (a project's, read again while a person looks further down) leave it on the
+    /// rows it shows, where Avalonia keeps how far it is scrolled and so shows others. A view at the top stays there.</summary>
+    private void StayOnRows(NotifyCollectionChangedEventArgs change)
+    {
+        int come = change.Action == NotifyCollectionChangedAction.Add ? change.NewItems!.Count : 0;
+        int gone = change.Action == NotifyCollectionChangedAction.Remove ? change.OldItems!.Count : 0;
+        if (come + gone == 0 || Scroll is not { Offset.Y: > 0 } view)
+        {
+            above = null;
+            return;
+        }
+        (double at, double row, double by) = above is { } moving && moving.At == view.Offset.Y ? moving
+            : (view.Offset.Y, view.Extent.Height / Math.Max(1, ItemCount - come + gone), 0);
+        double from = Math.Max(change.NewStartingIndex, change.OldStartingIndex) * row;
+        double top = at + by;
+        if (from < top)
+        {
+            by += come > 0 ? come * row : -Math.Min(gone * row, top - from);
+        }
+        if (above is null)
+        {
+            LayoutUpdated += FollowAbove;
+        }
+        above = (at, row, by);
+    }
+
+    /// <summary>The view moved with the rows it shows, once they are laid out where they now stand and nothing else moved it.</summary>
+    private void FollowAbove(object? sender, EventArgs e)
+    {
+        LayoutUpdated -= FollowAbove;
+        if (above is { } moved && Scroll is { } view && view.Offset.Y == moved.At)
+        {
+            view.Offset = view.Offset.WithY(moved.At + moved.By);
+        }
+        above = null;
     }
 
     protected override Type StyleKeyOverride => typeof(ListBox);
@@ -165,12 +206,13 @@ public class TreeList : ListBox
 
     /// <summary>A tree's row as a reader meets it: a tree item, open or closed where it has rows under it (a row with none
     /// says neither), its level and place given to the system as <see cref="AutomationProperties.PositionInSetProperty"/> and
-    /// <see cref="AutomationProperties.SizeOfSetProperty"/>. Avalonia's bridges pass a place on only to Linux's AT-SPI and a
-    /// level to none, so its name, the words it shows, says the level, and the place where the system is not told it.</summary>
-    public sealed class TreeRowPeer : ListItemAutomationPeer, IExpandCollapseProvider
+    /// <see cref="AutomationProperties.SizeOfSetProperty"/>. Avalonia's bridges pass a place on only to Linux's AT-SPI and
+    /// Windows' UI Automation, and a level to none, so its name, the words it shows, says the level, and the place where the
+    /// system is not told it.</summary>
+    public sealed class TreeRowPeer : RowPeer, IExpandCollapseProvider
     {
         /// <summary>Whether the system is told a row's place by its own bridge, which reads the properties set here.</summary>
-        private static readonly bool PlaceToldApart = OperatingSystem.IsLinux();
+        private static readonly bool PlaceToldApart = OperatingSystem.IsLinux() || OperatingSystem.IsWindows();
 
         /// <summary>Whether the row was open, closed or neither when a reader was last told.</summary>
         private ExpandCollapseState told;
@@ -217,9 +259,16 @@ public class TreeList : ListBox
             {
                 return words;
             }
-            string level = string.Create(CultureInfo.InvariantCulture, $"level {place.Level}");
-            string said = PlaceToldApart ? level : string.Create(CultureInfo.InvariantCulture, $"{level}, {place.Position} of {Numbers.Said(place.Size)}");
-            return string.IsNullOrWhiteSpace(words) ? said : $"{words}, {said}";
+            Words said = PlaceSaid(place.Level, place.Position, place.Size);
+            return (string.IsNullOrWhiteSpace(words) ? said : SharedWords.TreeRowNamed(row: Words.Verbatim(words), place: said)).Shown;
+        }
+
+        /// <summary>What a reader hears of a row's place after its words: its level, and where the system is not told the
+        /// row's place by its own bridge, which it is of the rows beside it and how many those are.</summary>
+        private static Words PlaceSaid(int level, int position, int size)
+        {
+            Words deep = Numbers.Words(level);
+            return PlaceToldApart ? SharedWords.TreeRowLevel(level: deep) : SharedWords.TreeRowPlace(level: deep, position: Numbers.Words(position), size: Numbers.Words(size));
         }
 
         /// <summary>A row with nothing under it is no row that opens, so a reader says neither open nor closed of it.</summary>

@@ -12,6 +12,10 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="DefinedAt" xml:space="preserve">
+    <value>{what} · {place}</value>
+    <comment>Completion's detail of a name a Godot project defines: {what} is what it is (an input action, an animation), {place} the file and line that define it (project.godot:20).</comment>
+  </data>
   <data name="InputAction" xml:space="preserve">
     <value>input action</value>
     <comment>What a name in a Godot string is, beside it in completion's list (then · where it is): an input action project.godot's [input] defines.</comment>

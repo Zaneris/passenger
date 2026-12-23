@@ -130,6 +130,33 @@ public static class Themes
     /// <summary>The theme in force gave another default layout.</summary>
     public static event EventHandler? LayoutChanged;
 
+    /// <summary>Runs <paramref name="changed"/> as the theme in force gives another layout or other fonts while <paramref
+    /// name="shown"/> is in a window, and as it is put in one once it gave others meanwhile (a page of Settings not shown):
+    /// what says a theme's default says the new one's.</summary>
+    public static void FollowDefaults(Visual shown, Action changed)
+    {
+        (ThemeLayout? Layout, ThemeFonts Fonts) said = (Layout, Fonts);
+        void Say(object? sender, EventArgs e)
+        {
+            if (!ReferenceEquals(said.Layout, Layout) || said.Fonts != Fonts)
+            {
+                said = (Layout, Fonts);
+                changed();
+            }
+        }
+        shown.AttachedToVisualTree += (_, _) =>
+        {
+            LayoutChanged += Say;
+            FontsChanged += Say;
+            Say(null, EventArgs.Empty);
+        };
+        shown.DetachedFromVisualTree += (_, _) =>
+        {
+            LayoutChanged -= Say;
+            FontsChanged -= Say;
+        };
+    }
+
     /// <summary>Puts a theme and a scheme in force over those before, each fetched first where it is not kept.</summary>
     public static void Apply(Application app, SourcedTheme? look, SourcedTheme? scheme)
     {
@@ -392,6 +419,9 @@ public static class Themes
             laid.Add(palette);
             merged.Add(palette);
         }
+        ResourceDictionary followed = Followed(app, theme);
+        laid.Add(followed);
+        merged.Add(followed);
         TakeAccentFromTokens(app);
         if ((theme?.Shows ?? ThemeShows.Both) != shows)
         {
@@ -399,8 +429,8 @@ public static class Themes
             UseVariant(app, chosenVariant);
         }
         // Depths cycle through as many brace colours as the theme and the scheme give, from three to six.
-        Passenger.Languages.CSharp.BraceLevels.InForce = Passenger.Languages.CSharp.BraceLevels.Given(level =>
-            ((ThemeFile?[])[theme, scheme]).Any(file => file is not null && Gives(file, string.Create(CultureInfo.InvariantCulture, $"Syntax.Brace{level}"))));
+        Editor.BraceLevels.InForce = Editor.BraceLevels.Given(level =>
+            ((ThemeFile?[])[theme, scheme]).Any(file => file is not null && ThemeFiles.Gives(file, string.Create(CultureInfo.InvariantCulture, $"Syntax.Brace{level}"))));
         ThemeLanguages.Use(theme, scheme);
         ThemeBackdrops.Use(theme, images);
         ThemeFonts fonts = arranged?.Fonts ?? ThemeFonts.None;
@@ -414,6 +444,27 @@ public static class Themes
             Layout = layout;
             LayoutChanged?.Invoke(null, EventArgs.Empty);
         }
+    }
+
+    /// <summary>The colours the theme gives none of that follow another (<see cref="ThemeFiles.Follows"/>), each as that one
+    /// stands in the resources just laid, in dark and light.</summary>
+    private static ResourceDictionary Followed(Application app, ThemeFile? theme)
+    {
+        ResourceDictionary followed = [];
+        foreach (ThemeVariant variant in (ThemeVariant[])[ThemeVariant.Dark, ThemeVariant.Light])
+        {
+            ResourceDictionary held = [];
+            foreach ((string token, string from) in ThemeFiles.Follows)
+            {
+                if ((theme is null || !ThemeFiles.Gives(theme, token))
+                    && (held.TryGetValue(ThemeResources.KeyOf(from), out object? found) || app.TryGetResource(ThemeResources.KeyOf(from), variant, out found)))
+                {
+                    held[ThemeResources.KeyOf(token)] = found;
+                }
+            }
+            followed.ThemeDictionaries[variant] = held;
+        }
+        return followed;
     }
 
     /// <summary>The colour-blind safe palette worked out from the grounds and words the theme and scheme just laid give, in
@@ -436,8 +487,6 @@ public static class Themes
         }
         return ThemeResources.Dictionary(new ThemeFile(nameof(StatePalette.ColourBlindSafe), string.Empty, new Dictionary<string, TokenValue>(), variants[0], variants[1]));
     }
-
-    private static bool Gives(ThemeFile file, string token) => file.Both.ContainsKey(token) || file.Dark.ContainsKey(token) || file.Light.ContainsKey(token);
 
     /// <summary>Fluent's own accented parts (a ticked box, a chosen radio button, a focused drop-down) in the theme's
     /// Passenger.Accent: Fluent takes the system's accent otherwise (the user's on macOS, #0078D4 headless).</summary>

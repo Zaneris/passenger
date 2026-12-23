@@ -42,13 +42,14 @@ applications menu and its file types, and the macOS bundle's document kinds. `ju
 |---|---|---|
 | `state="new"` | not yet translated (its target is the English) | passes it over: the English shows |
 | `state="translated" state-qualifier="leveraged-mt"` | made by machine, not yet read by a person who speaks the language | shows it |
-| `state="translated"`, no qualifier | read and kept, or written, by a person who speaks the language, in a commit no agent made | shows it |
+| `state="translated"`, no qualifier | read and kept, or written, by a person who speaks the language, and marked so in a commit no agent made | shows it |
 | `state="needs-review-translation"` | its English changed since it was translated (`just words` marks it) | shows it while its arguments are still the English's |
 
-A person's review is a person's alone. A unit marked `translated` with no qualifier counts as reviewed only where commits
-no agent made wrote its target: one a commit an agent made wrote (a commit whose trailers name an agent, as
-`Co-Authored-By: Claude …`, Copilot or Codex do, or whose author is a bot) counts as the machine's, and `just words
---check` and `just xlf check` refuse it, as a release does. An agent's translation, however careful, is written
+A person's review is a person's alone. A unit marked `translated` with no qualifier counts as reviewed only where a commit
+no agent made took the machine's mark off, whatever lines of the target you kept, and no agent changed a line since. One
+an agent marked or changed after its review (a commit whose trailers name an agent, as `Co-Authored-By: Claude …`,
+Copilot or Codex do, or whose author is a bot) counts as the machine's, and `just words --check` and `just xlf check`
+refuse it, as a release does. An agent's translation, however careful, is written
 `leveraged-mt` (`just xlf import` without `--reviewed`). A unit not committed yet is judged once it is.
 
 Never edit a unit's `<source>` or `<note>`, the order or the set of units, or a `.resx` to change a translation: the
@@ -147,9 +148,10 @@ Every value is a message as ICU's MessageFormat writes it (`src/Passenger.Core/M
 - **Vim's error numbers** (`E486:`) stay first in each of Vim mode's errors, so a search for one finds Vim's help.
 - **Another program's own words**, quoted in a message (git's and the compiler's words, given as `{said}` or `{why}`),
   and a template's or a theme's own words, come from them, not from these files.
-- **Agents' English:** what an agent reads stays English (the MCP answers are not in these files), and a few messages
-  put an agent's English inside the person's words (`McpWords.resx`). Build such a sentence so the English slots in
-  whole, after a colon or in quotation marks (`{agent} möchte: {what}`), never inflected.
+- **Agents' English:** what an agent reads stays English (the MCP answers are not in these files). What its tools do
+  and their arguments' names, which the person's question about a call shows, are translated (`AgentToolWords.resx`,
+  `AgentArgumentWords.resx`): write each tool's words in the one form `McpWords`' sentences around them take in your
+  language (`{agent} möchte {what}`, `Darf er {what}?`).
 - **Gherkin's keywords** Given, When, Then where a message names them as keywords, and Gherkin's own words in a step.
 
 Everything else is translated, Passenger's own feature names included (Local History, Live Visual Tree, Step Library),
@@ -248,15 +250,15 @@ check names each language whose notes are of the earlier English, and the `git d
 bring each language's notes in step with that change, then stamp it again.
 
 ```sh
-just words --notes 0.5.2                 # each language's notes of 0.5.2: fails naming each missing, still the stand-in,
-                                         # an agent's unmarked, or translated from an English that changed since
+just words --notes 0.5.2                 # 0.5.2's notes, the English and each language's: fails naming each missing, still
+                                         # the stand-in, an agent's unmarked, or translated from an English that changed since
 just words --notes 0.5.2 --stamp de fr   # German's and French's notes of 0.5.2 say what the English now says
 ```
 
-A release is refused while a language Passenger carries lacks the version's notes, or has them still the stand-in,
-translated from an English that changed since, or written by an agent without the machine's line (release.yml, before
-any build, and `tools/release-notes.sh` with `PUBLISH=true`); it tells, never refusing, which languages' notes a machine
-made alone.
+A release is refused while its English notes aren't written, and while a language Passenger carries lacks them, or has
+them still the stand-in, translated from an English that changed since, or written by an agent without the machine's
+line (release.yml, before any build, and `tools/release-notes.sh` with `PUBLISH=true`); it tells, never refusing, which
+languages' notes a machine made alone.
 
 ## Adding a language
 

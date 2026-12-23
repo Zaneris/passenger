@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.App.Workspace;
@@ -100,27 +101,28 @@ public sealed class FileMask
 /// <summary>The files a search reads, as the window resolves a scope: every file of the folder's index, or those under
 /// any of the folders (only a folder's own files unless recursive) but those under a folder left out, then the files
 /// named (a project's walked as the search reads them); each must pass the mask. A folder the index holds none of, outside
-/// the open folder or in one it passes over (node_modules, bin), is walked for its files.</summary>
+/// the open folder or in one it passes over (node_modules, bin), is walked for its files, the latter whole, the folders below
+/// it that the open folder's walk passes over entered too (a package's own node_modules).</summary>
 public sealed record SearchPlace(bool All, IReadOnlyList<string> Folders, bool Recursive, IReadOnlyList<string> LeftOut, IEnumerable<string> Files, FileMask? Mask)
 {
     /// <summary>Every file of the folder's index, and <paramref name="beside"/> (those its projects hold from elsewhere).</summary>
     public static SearchPlace Everything(FileMask? mask, IEnumerable<string> beside) => new(true, [], true, [], beside, mask);
 
     /// <summary>The files to read, in order, the index's first, in its order: each by its folder's canonical path and its
-    /// own name, as a walk lists it, and the folder a link in it may lead out of (the open folder, or a folder walked
-    /// outside it), or null for a file named, read by the path given. Made canonical by <see cref="Resolve"/>, as many at
-    /// once as a search reads; a file listed twice is found once, where first listed. A worker's, as what is walked is
-    /// read from the disk.</summary>
-    internal List<(string Path, string? Within)> Listing(string root, IReadOnlyList<string> indexed, CancellationToken cancel)
+    /// own name, as a walk lists it, the folder a link in it may lead out of (the open folder, or a folder walked outside
+    /// it; null for a file named, read by the path given), and whether it lies in a folder the open folder's walk passes
+    /// over, searched whole. Made canonical by <see cref="Resolve"/>, as many at once as a search reads; a file listed
+    /// twice is found once, where first listed. A worker's, as what is walked is read from the disk.</summary>
+    internal List<(string Path, string? Within, bool PassedOver)> Listing(string root, IReadOnlyList<string> indexed, CancellationToken cancel)
     {
-        List<(string Path, string? Within)> listed = [];
+        List<(string Path, string? Within, bool PassedOver)> listed = [];
         string top = PathNames.Canonical(root);
         foreach (string relative in indexed)
         {
             string full = Path.Combine(top, relative);
             if ((All || Holds(full)) && Passes(full))
             {
-                listed.Add((full, top));
+                listed.Add((full, top, false));
             }
         }
         foreach (string folder in Folders.Where(f => !PathNames.Within(f, root) || IgnoredFolders.AnyIn(root, PathNames.Below(f, root))))
@@ -128,12 +130,13 @@ public sealed record SearchPlace(bool All, IReadOnlyList<string> Folders, bool R
             cancel.ThrowIfCancellationRequested();
             string walked = PathNames.Canonical(folder);
             string within = PathNames.Within(walked, top) ? top : walked;
-            foreach (string relative in FileIndex.Walk(walked))
+            foreach (string relative in FileIndex.Walk(walked, everything: within == top))
             {
                 string full = Path.Combine(walked, relative);
                 if (Holds(full) && Passes(full))
                 {
-                    listed.Add((full, within));
+                    // No summary is kept of a file there: a package manager or a build writes it at times of its own choosing.
+                    listed.Add((full, within, within == top));
                 }
             }
         }
@@ -141,7 +144,7 @@ public sealed record SearchPlace(bool All, IReadOnlyList<string> Folders, bool R
         {
             if (Passes(file))
             {
-                listed.Add((file, null));
+                listed.Add((file, null, false));
             }
         }
         return listed;
@@ -151,7 +154,7 @@ public sealed record SearchPlace(bool All, IReadOnlyList<string> Folders, bool R
     /// listed inside the open folder (or inside a folder walked outside it) leads out of it, as a walk of the folders never
     /// goes: such a file is searched, but no Replace writes it. A walk lists a file by its folder's canonical path, so only
     /// a link's own path is asked of the system where it leads.</summary>
-    internal static (string Path, bool Outside) Resolve((string Path, string? Within) listed, string root)
+    internal static (string Path, bool Outside) Resolve((string Path, string? Within, bool PassedOver) listed, string root)
     {
         if (listed.Within is { } within)
         {
@@ -201,7 +204,7 @@ public sealed record FindSettingsState : IStateDocument<FindSettingsState>
 }
 
 /// <summary>What Find in Files keeps for a folder: the scope chosen, the project, directory and named scope the popup
-/// showed, and the directories searched lately, the latest first.</summary>
+/// showed, the directories searched lately, the latest first, and what was looked for last (null for nothing yet).</summary>
 public sealed record FindScopeState : IStateDocument<FindScopeState>
 {
     public const int RecentLimit = 15;
@@ -216,12 +219,16 @@ public sealed record FindScopeState : IStateDocument<FindScopeState>
 
     public List<string> RecentDirectories { get; init; } = [];
 
+    public SearchQuery? Query { get; init; }
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
-    /// <summary>A scope this build does not have is the solution, and a recent directory blank or twice is left out.</summary>
+    /// <summary>A scope this build does not have is the solution, a recent directory blank or twice is left out, and a search
+    /// for nothing is none.</summary>
     public FindScopeState Clamped() => this with
     {
         Scope = Enum.IsDefined(Scope) ? Scope : SearchScopeKind.Solution,
         RecentDirectories = [.. (RecentDirectories ?? []).Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).Take(RecentLimit)],
+        Query = Query is { Text.Length: > 0 } ? Query : null,
     };
 }

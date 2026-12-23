@@ -17,7 +17,11 @@ public sealed partial class Vim
     /// <summary>One caret's stretch for an operator: the text from <see cref="Start"/> to <see cref="End"/>, or the lines
     /// <see cref="First"/> to <see cref="Last"/> when <see cref="Lines"/>; <see cref="Reached"/> the line after it an exclusive
     /// motion ended at the start of, -1 for any other.</summary>
-    private readonly record struct Stretch(int Start, int End, bool Lines, int First, int Last, int Caret, int Landing = 0, bool Inclusive = false, int Reached = -1);
+    private readonly record struct Stretch(int Start, int End, bool Lines, int First, int Last, int Caret, int Landing = 0, bool Inclusive = false, int Reached = -1)
+    {
+        /// <summary>The column a visual cursor aimed at, which lines its operator takes keep (<see cref="LinewiseAim"/>); -1 for none.</summary>
+        public int Aim { get; init; } = -1;
+    }
 
     private VimResult Operate(Command command, string op, TextSnapshot text, SelectionSet selections, IVimView view)
     {
@@ -34,6 +38,7 @@ public sealed partial class Vim
                 ranOut.Add(Selection.At(ranOutAt ?? s.Caret));
                 continue;
             }
+            bool converted = madeLinewise || command.Forced == "v";
             Stretch stretch = span.Linewise
                 ? Whole(text, text.GetLineFromOffset(span.Start), text.GetLineFromOffset(span.End), s.Caret) with { Landing = landing, Reached = reachedPast ?? -1 }
                 : new Stretch(span.Start, span.End, false, text.GetLineFromOffset(span.Start), text.GetLineFromOffset(span.End), s.Caret, landing, inclusive, reachedPast ?? -1);
@@ -48,6 +53,17 @@ public sealed partial class Vim
             {
                 // A delete over lines from the indent to the line's blanks takes the lines whole, but for a motion forced characterwise.
                 stretch = Whole(text, stretch.First, stretch.Last, s.Caret) with { Landing = stretch.Landing };
+            }
+            if (op is ">" or "<" or "=" && command is { Name: "$", Forced: not "V" })
+            {
+                // $ aims j and k at the line's end before the operator acts, so a shift or = leaves the caret there, but forced linewise.
+                stretch = stretch with { Aim = int.MaxValue };
+            }
+            if (stretch.Lines && op is "d" or ">" or "<")
+            {
+                // Lines begin at the caret's aim, where [ and undo go ('nostartofline'); a delete of lines characters made, at the first non-blank.
+                stretch = converted && op == "d" ? stretch with { Aim = FirstNonBlankAim }
+                    : stretch with { Landing = text.GetLineStart(stretch.First) + ColumnOn(text, stretch.First, LinewiseAim(text, stretch, s.Caret, view.Indent.TabWidth), view.Indent.TabWidth) };
             }
             stretches.Add(stretch);
         }
@@ -239,11 +255,11 @@ public sealed partial class Vim
         stepTaken |= op is not ("y" or "=") && !(op == "d" && stretches.All(t => !t.Lines && t.End == t.Start && t.Inclusive && VimMotions.LineOf(text, t.Start).Length == 0));
         VimResult result = op switch
         {
-            "d" => Delete(text, selections, stretches),
+            "d" => Delete(text, selections, stretches, view.Indent.TabWidth),
             "c" => Change(command, text, selections, stretches, view),
             "y" => Yank(text, selections, stretches, view),
             ">" or "<" => Shift(text, selections, stretches, op == ">", view),
-            "=" => Reindent(text, selections, stretches),
+            "=" => Reindent(text, selections, stretches, view.Indent.TabWidth),
             "gq" or "gw" => Wrap(op == "gw", text, selections, stretches, view),
             _ => Case(command, op, text, selections, stretches, view),
         };
@@ -397,7 +413,7 @@ public sealed partial class Vim
         return LineEndings.In(text.GetText(s.Start, s.End - s.Start), "\n");
     }
 
-    private VimResult Delete(TextSnapshot text, SelectionSet selections, List<Stretch> stretches)
+    private VimResult Delete(TextSnapshot text, SelectionSet selections, List<Stretch> stretches, int tab)
     {
         List<Stretch> merged = Merged(stretches);
         List<TextEdit> edits = [.. merged.Where(s => s.End > s.Start).Select(s => new TextEdit(s.Start, s.End - s.Start, string.Empty))];
@@ -426,7 +442,7 @@ public sealed partial class Vim
                 // Lines deleted to the text's end below a closed fold leave the caret on the fold's first line.
                 line = after.GetLineFromOffset(TextEditing.MapOffset(text.GetLineStart(foldFirst), edits, false));
             }
-            return Selection.At(VimMotions.FirstNonBlank(after, line, breakEnds));
+            return Selection.At(s.Aim == FirstNonBlankAim ? VimMotions.FirstNonBlank(after, line, breakEnds) : AtColumn(after, line, LinewiseAim(text, s, c.Caret, tab), tab, breakEnds));
         });
         return new VimResult(true, Edits: [new EditPlan(edits, carets, EditKind.Other)]);
     }
@@ -533,7 +549,10 @@ public sealed partial class Vim
         SelectionSet carets = selections.With(c =>
         {
             Stretch? mine = Mine(stretches, c.Caret);
-            return mine is { } s ? Selection.At(VimMotions.FirstNonBlank(after, caretAtLast ? s.Last : s.First, breakEnds))
+            // :> and :< leave the caret on the last line's first non-blank, the operators at the column it kept.
+            return mine is { } s ? Selection.At(caretAtLast ? VimMotions.FirstNonBlank(after, s.Last, breakEnds)
+                    : s.Aim == FirstNonBlankAim ? VimMotions.FirstNonBlank(after, s.First, breakEnds)
+                    : AtColumn(after, s.First, LinewiseAim(text, s, c.Caret, view.Indent.TabWidth), view.Indent.TabWidth, breakEnds))
                 : Selection.At(Settled(after, TextEditing.MapOffset(c.Caret, edits, false), breakEnds));
         });
         return edits.Count == 0 ? new VimResult(true, carets) : new VimResult(true, Edits: [new EditPlan(edits, carets, EditKind.Other)]);
@@ -556,12 +575,22 @@ public sealed partial class Vim
     }
 
     /// <summary>=: the lines the stretches span laid out by the host as its Reformat Code lays them out, each caret on its
-    /// stretch's first line's first non-blank.</summary>
-    private VimResult Reindent(TextSnapshot text, SelectionSet selections, List<Stretch> stretches)
+    /// stretch's first line, at the column it kept (<see cref="VimRequest.Columns"/>) once laid out.</summary>
+    private VimResult Reindent(TextSnapshot text, SelectionSet selections, List<Stretch> stretches, int tab)
     {
-        SelectionSet carets = selections.With(c => Mine(stretches, c.Caret) is { } s ? Selection.At(VimMotions.FirstNonBlank(text, s.First, breakEnds)) : c);
+        List<int> columns = [];
+        SelectionSet carets = selections.With(c =>
+        {
+            if (Mine(stretches, c.Caret) is not { } s)
+            {
+                columns.Add(AimOf(text, c.Caret, tab));
+                return c;
+            }
+            columns.Add(LinewiseAim(text, s, c.Caret, tab));
+            return Selection.At(VimMotions.FirstNonBlank(text, s.First, breakEnds));
+        });
         layoutAsked = true;
-        VimRequest layout = new(VimRequestKind.Reformat) { Lines = LinesOf(stretches) };
+        VimRequest layout = new(VimRequestKind.Reformat) { Lines = LinesOf(stretches), Columns = columns };
         LayoutLines.AddOrUpdate(layout, new UndoLines(stretches.Min(s => s.First), stretches.Max(s => s.Last)));
         return new VimResult(true, carets) { Request = layout };
     }

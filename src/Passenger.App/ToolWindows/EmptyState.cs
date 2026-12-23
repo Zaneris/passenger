@@ -27,7 +27,7 @@ public sealed class EmptyState : StackPanel
     }
 
     /// <summary>The least it stands in with no word of what it says cut: its widest word and the room around it.</summary>
-    public double Least => words.WidestWord() + words.Margin.Left + words.Margin.Right + Margin.Left + Margin.Right;
+    public double Least => words.LeastWidth + words.Margin.Left + words.Margin.Right + Margin.Left + Margin.Right;
 
     /// <summary>One saying <paramref name="text"/>.</summary>
     public EmptyState(Words text) : this() => Say(text);

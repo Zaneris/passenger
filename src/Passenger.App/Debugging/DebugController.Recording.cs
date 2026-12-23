@@ -247,39 +247,109 @@ public sealed partial class DebugController
     /// <summary>The newest moments read at the stop shown, which say whether anything was recorded in its frame lately.</summary>
     private (DebugSession Session, int Stop, TimelineResponse Read)? newestAtStop;
 
-    /// <summary>Keeps the newest moments read at a stop, then says over its values what they tell of its frame.</summary>
+    /// <summary>Keeps the newest moments read at a stop, then says what they tell of where Step Back goes.</summary>
     private async Task NewestReadAsync(DebugSession session, Task<TimelineResponse?> reading)
     {
         int stop = session.Stops;
         if (await reading is { } read && session.Stops == stop)
         {
             newestAtStop = (session, stop, read);
-            await SayQuietAsync();
+            await SayStepBackAsync();
         }
     }
 
-    /// <summary>Says over the live stop's values, once both its frames and its newest moments are read, where nothing of the
-    /// person's code was recorded in the frame it stands in since the loop it stands in began, or since the frame began: where
-    /// Step Back goes and how long before the stop that was (<see cref="MomentSteps.Quiet"/>). Nothing at any other stop.</summary>
-    private async Task SayQuietAsync()
+    /// <summary>The stop (as <see cref="shown"/> counts them) whose frame its editor shows, laid out, so what stands in sight
+    /// beside it can be asked.</summary>
+    private int placedStop = -1;
+
+    /// <summary>What is said over the live stop's values, decided once a stop: null for nothing.</summary>
+    private (int Stop, Words? Said)? quiet;
+
+    /// <summary>Says where Step Back goes from what is shown: under its tip, always, and over the live stop's values, while its
+    /// own frame is chosen, where that is further than it looks (<see cref="QuietFrame.Surprises"/>). Asked again as each of
+    /// what it reads comes: the stop's newest moments, its frame placed in its editor, another frame or moment chosen.</summary>
+    private async Task SayStepBackAsync()
     {
         UiThread.Check();
-        if (Session is not { State: DebugState.Paused } session || newestAtStop is not { } newest || newest.Session != session || newest.Stop != session.Stops
-            || newest.Read.Stopped is not double stopped || Stop?.Top is not { Source.Path: { } path } top || MomentSteps.Quiet(newest.Read.Moments, newest.Read.StopDepth, top) is not { } quiet)
+        view.SayStepBack(StepBackGoes());
+        int stop = shown;
+        if (quiet?.Stop != stop && placedStop == stop && NewestAtStop is { } newest)
         {
-            view.SayQuiet(null);
-            return;
+            Words? said = await QuietAsync(newest);
+            if (stop != shown)
+            {
+                return;
+            }
+            quiet = (stop, said);
         }
-        int stop = session.Stops;
+        view.SayQuiet(quiet is { } decided && decided.Stop == stop && Stop?.Top is { } top && frame?.Id == top.Id ? decided.Said : null);
+    }
+
+    /// <summary>The newest moments read at the stop shown; null until they are.</summary>
+    private TimelineResponse? NewestAtStop =>
+        newestAtStop is { } newest && Session is { State: DebugState.Paused } now && newest.Session == now && newest.Stop == now.Stops ? newest.Read : null;
+
+    /// <summary>What a stop says over its values of where Step Back goes, where nothing of the person's code was recorded in
+    /// its frame for long: since the loop it stands in began, or since the frame did, its start out of sight above it. Null at
+    /// any other stop, whose Step Back holds no surprise.</summary>
+    private async Task<Words?> QuietAsync(TimelineResponse read)
+    {
+        if (read.Stopped is not double stopped || Stop?.Top is not { Source.Path: { } path } top || MomentSteps.Quiet(read.Moments, read.StopDepth, top) is not { } step)
+        {
+            return null;
+        }
         (int First, int Last)? loop = editors.Find(path)?.Syntax is { } syntax ? MethodBounds.LoopAt(await syntax.CurrentAsync(), Current(path, top.Line - 1)) : null;
-        if (Session != session || session.Stops != stop || session.State != DebugState.Paused)
+        bool sinceLoop = loop is { } around && (step.Line is not int line || Current(path, line - 1) is int at && (at < around.First || at > around.Last));
+        if (!step.Surprises(stopped, sinceLoop, () => step.Call is { } call && IsInSight(path, Current(path, call.Place.Line - 1))))
         {
-            return;
+            return null;
         }
-        bool sinceLoop = loop is { } around && (quiet.Line is not int line || Current(path, line - 1) is int at && (at < around.First || at > around.Last));
-        Words before = Durations.Words(quiet.Goes.Before(stopped));
-        view.SayQuiet(sinceLoop ? DebuggingWords.QuietLoop(ActionTitles.StepBack, quiet.Said.Said.Said, before)
-            : quiet is { SinceStart: true, Call: { } call } ? DebuggingWords.QuietCall(call.Said.Said, ActionTitles.StepBack, before) : null);
+        Words before = Durations.Words(step.Goes.Before(stopped));
+        return step.SinceStart ? DebuggingWords.QuietCall(action: ActionTitles.StepBack, before: before)
+            : DebuggingWords.QuietLoop(action: ActionTitles.StepBack, before: before, moment: step.Said.Said.Said);
+    }
+
+    /// <summary>Whether the editor the stop is shown in shows a line (from zero, the editor's) of a file, in no fold.</summary>
+    private bool IsInSight(string path, int line)
+    {
+        if (editors.Active is not { } shownFile || !PathNames.Same(shownFile.Path, path))
+        {
+            return false;
+        }
+        List<(int First, int Last)> lines = [];
+        editors.CodeEditor.AddLinesShown(0, lines);
+        return lines.Any(run => run.First <= line && line <= run.Last);
+    }
+
+    /// <summary>Where Step Back goes from what is shown and how long before it that was, as its tip says it; null where it goes
+    /// nowhere, or while that is not known: read from every moment the run keeps once they are read, else, for the live
+    /// stop's own frame, from its newest.</summary>
+    private Words? StepBackGoes()
+    {
+        if (Stop is null || WhyNotStepBack() is not null)
+        {
+            return null;
+        }
+        TimelineResponse? newest = NewestAtStop;
+        BackStep? back = null;
+        double? from = MomentShown?.Ran;
+        if ((ReadAtStop ?? (newest is { } window && window.Moments.Count == window.Total ? window : null)) is { } whole)
+        {
+            MomentSteps steps = StepsOf(whole);
+            back = StandingIn(whole, steps) is { } standing ? steps.Back(standing) : null;
+            from ??= whole.Stopped;
+        }
+        else if (MomentShown is null && newest is not null && Stop.Top is { } top && frame?.Id == top.Id && MomentSteps.Quiet(newest.Moments, newest.StopDepth, top) is { } quietly)
+        {
+            back = new BackStep(quietly.Goes, quietly.Said, quietly.SinceStart ? BackTo.Start : BackTo.Moment);
+            from = newest.Stopped;
+        }
+        return back is null || from is not double shownAt ? null : back.To switch
+        {
+            BackTo.Caller => DebuggingWords.StepBackToCaller,
+            BackTo.Start => DebuggingWords.StepBackToStart(Durations.Words(back.Goes.Before(shownAt))),
+            _ => DebuggingWords.StepBackToMoment(moment: back.Said.Said.Said, before: Durations.Words(back.Goes.Before(shownAt))),
+        };
     }
 
     /// <summary>A window of the stopped thread's moments as the pane asks it (all of them for its filter), shown there while
@@ -676,6 +746,7 @@ public sealed partial class DebugController
         MomentShown = moment;
         view.ShowMoment(moment);
         MarkShown();
+        await SayStepBackAsync();
     }
 
     /// <summary>The live stop shown again in place of a recorded moment.</summary>

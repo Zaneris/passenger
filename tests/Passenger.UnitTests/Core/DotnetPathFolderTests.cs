@@ -1,11 +1,12 @@
+using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.UnitTests.Core;
 
 /// <summary>The folder a shell finds an installation's dotnet in: the installation's own where it holds .NET's layout alone,
-/// as its installers and the SDK lay it down; else one of the user's own, in their temporary folder, holding that dotnet
-/// alone (a link to it, or on Windows a dotnet.cmd running it), never the installation's folder with a program of another
-/// name beside its dotnet; one for each installation, kept as it is once right and put right where it is not.</summary>
+/// as its installers and the SDK lay it down; else this process's own, in the user's temporary folder, holding that
+/// dotnet alone (a link to it, or on Windows a dotnet.cmd running it), never the installation's folder with a program of
+/// another name beside its dotnet; one for each installation, kept as it is once right and put right where it is not.</summary>
 public sealed class DotnetPathFolderTests : IDisposable
 {
     private readonly string installation = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
@@ -35,7 +36,20 @@ public sealed class DotnetPathFolderTests : IDisposable
         {
             Directory.Delete(folder, recursive: true);
         }
+        // The state's own folder each installation's process folders stand in, which this made and leaves empty.
+        foreach (string kept in made.Select(Path.GetDirectoryName).OfType<string>().Distinct(StringComparer.Ordinal).Where(IsDotnetHosts))
+        {
+            if (Directory.Exists(kept) && !Directory.EnumerateFileSystemEntries(kept).Any())
+            {
+                Directory.Delete(kept);
+            }
+        }
     }
+
+    /// <summary>Whether a folder is one of this state's folders holding an installation's dotnet alone, a process's own each.</summary>
+    private bool IsDotnetHosts(string folder) =>
+        Path.GetDirectoryName(folder) is { } within && PathNames.Same(within, Path.TrimEndingDirectorySeparator(UserTemporary.Folder()))
+        && Path.GetFileName(folder).StartsWith(Path.GetFileName(UserTemporary.Of(state, UserTemporary.DotnetHosts)), StringComparison.Ordinal);
 
     private string Lent(string root)
     {
@@ -84,8 +98,9 @@ public sealed class DotnetPathFolderTests : IDisposable
     {
         File.WriteAllText(Path.Combine(installation, "git"), "#!/bin/sh\n");
         string folder = Lent(installation);
-        Assert.True(Path.GetDirectoryName(folder) == Path.TrimEndingDirectorySeparator(UserTemporary.Folder()),
-            $"The folder lending dotnet, {folder}, is not in the user's own temporary folder, {UserTemporary.Folder()}");
+        string kept = Path.GetDirectoryName(folder)!;
+        Assert.True(Path.GetFileName(folder) == Environment.ProcessId.ToString(CultureInfo.InvariantCulture) && IsDotnetHosts(kept),
+            $"The folder lending dotnet, {folder}, is not this process's own in its state's dotnet folder in the user's own temporary folder, {UserTemporary.Folder()}, so it would not go with the process");
         string[] held = [.. Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName).OfType<string>()];
         string host = Path.Combine(installation, Dotnet.HostName);
         if (OperatingSystem.IsWindows())
@@ -98,9 +113,12 @@ public sealed class DotnetPathFolderTests : IDisposable
         Assert.True(held.SequenceEqual([Dotnet.HostName]), $"The folder first on a shell's PATH holds {string.Join(", ", held)}, so the shell would run them in place of the system's");
         Assert.True(new FileInfo(Path.Combine(folder, Dotnet.HostName)).LinkTarget == host,
             $"The folder's dotnet is no link to {host}, so the shell would not run the installation's dotnet");
-        UnixFileMode mode = File.GetUnixFileMode(folder);
-        Assert.True(mode == (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute),
-            $"The folder lending dotnet has mode {mode}, so another user could put a program in it that the shell would run");
+        foreach (string own in new[] { folder, kept })
+        {
+            UnixFileMode mode = File.GetUnixFileMode(own);
+            Assert.True(mode == (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute),
+                $"The folder lending dotnet or the one it stands in, {own}, has mode {mode}, so another user could put a program in it that the shell would run");
+        }
     }
 
     private void A_dotnet_put_wrong_in_the_folder_is_put_right_and_another_installation_has_a_folder_of_its_own()

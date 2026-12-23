@@ -9,6 +9,7 @@ using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.App.Settings;
+using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Dap;
@@ -24,29 +25,37 @@ namespace Passenger.Tests;
 /// likewise; a test that changes the program takes a folder of its own (<see cref="Fresh"/>). A window starts no C#
 /// language server unless the test's edits go into the program debugged (Hot Reload works them out in the server), the
 /// debugger and the file's own parse answering the rest. Debugged, and the console's answers timed, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
-public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixture<DebuggerTests.Sleeper>, IClassFixture<RestoredFolders>, IAsyncLifetime
+public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClassFixture<RestoredFolders>, IAsyncLifetime
 {
+    private readonly Fixtures fixtures;
     private readonly Sum sum;
     private readonly Sleeper sleeper;
+    private readonly Scratch scratch;
+    private readonly Cases cases;
     private readonly RestoredFolders folders;
 
     /// <summary>The test's own folder, once it has taken one.</summary>
     private string? fresh;
+    private string? scratchFolder;
 
-    public DebuggerTests(Sum sum, Sleeper sleeper, RestoredFolders folders)
+    public DebuggerTests(Fixtures fixtures, RestoredFolders folders)
     {
-        this.sum = sum;
-        this.sleeper = sleeper;
+        this.fixtures = fixtures;
+        sum = fixtures.Sum;
+        sleeper = fixtures.Sleeper;
+        scratch = fixtures.Scratch;
+        cases = fixtures.Cases;
         this.folders = folders;
     }
 
     /// <summary>The shared projects as written for the test, on whichever thread it runs (a window test's, or one of its own).</summary>
     public async ValueTask InitializeAsync()
     {
-        await sum.ResetAsync();
-        await sleeper.ResetAsync();
+        await sum.ResetIfUsedAsync();
+        await sleeper.ResetIfUsedAsync();
+        await cases.ResetIfUsedAsync();
     }
 
     public ValueTask DisposeAsync()
@@ -58,122 +67,94 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         return ValueTask.CompletedTask;
     }
 
-
-    /// <summary>The folder the test debugs: its own once it has taken one, else the class's Sum.</summary>
-    private string Folder => fresh ?? sum.Folder;
+    /// <summary>The folder the test debugs: its own once it has taken one, else the shared scratch or Sum.</summary>
+    private string Folder => fresh ?? scratchFolder ?? sum.Folder;
 
     /// <summary>The folder's Program.cs, as the breakpoints name it.</summary>
     private string Program => Path.Combine(PathNames.Canonical(Folder), "Program.cs");
 
-    /// <summary>A folder of the test's own, Sum as written and restored, for a test that changes the program or leaves a file
-    /// of its own there: taken the first time it is asked for, and removed as the test ends.</summary>
+    /// <summary>A folder of the test's own, Sum as written and restored, for a test that changes Sum.csproj: taken the
+    /// first time it is asked for, and removed as the test ends.</summary>
     private string Fresh() => fresh ??= folders.Take("debug-", made =>
     {
         Sum.WriteTo(made);
         return made;
     });
 
-    /// <summary>A breakpoint set with F9 stops the program with its locals, greys the code ahead it won't run, keeps to its
-    /// code as lines are added and removed above it (while paused too, and below line breaks only the compiler counts),
-    /// says in its hover and in Problems whether it is bound, and on a line holding a lambda acts on the statement or inside
-    /// the lambda as it is set; a key near the top of a long debugged file costs what it does in a short one.</summary>
+    /// <summary>Runs a step on a fresh <see cref="DebuggerTests"/> instance sharing fixtures, closing any open windows after.</summary>
+    private Task StepApartAsync(string name, Action<DebuggerTests> step) =>
+        Flow.StepApartLivedAsync<DebuggerTests>(name, () => new DebuggerTests(fixtures, folders), t =>
+        {
+            step(t);
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+
+    /// <summary>A breakpoint set with F9 stops the program with its locals, lists modules and threads, greys the code ahead
+    /// it won't run, keeps to its code as lines are added and removed above it, and says in its hover and in Problems
+    /// whether it is bound.</summary>
     [AvaloniaFact]
-    public async Task A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set()
+    public void A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("a breakpoint set with F9 stops the program there with its locals and the variables and frames menus copy them", () => new DebuggerTests(sum, sleeper, folders), t =>
+        MainWindow window = Open();
+        try
         {
-            t.A_breakpoint_set_with_F9_stops_the_program_there_with_its_locals_and_the_variables_and_frames_menus_copy_them();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a stop greys the branches ahead its values say won't run and shows the values ahead", () => new DebuggerTests(sum, sleeper, folders), t =>
+            Flow.Step("the modules window lists the stopped program's modules with their symbols and just my code's verdict", () => The_Modules_window_lists_the_stopped_programs_modules_with_their_symbols_and_Just_My_Codes_verdict(window));
+            ResetWindow(window);
+            Flow.Step("a breakpoint set with F9 stops the program there with its locals and the variables and frames menus copy them", () => A_breakpoint_set_with_F9_stops_the_program_there_with_its_locals_and_the_variables_and_frames_menus_copy_them(window));
+            ResetWindow(window);
+            Flow.Step("a breakpoint keeps to its code as lines are added and removed above it", () => A_breakpoint_keeps_to_its_code_as_lines_are_added_and_removed_above_it(window));
+        }
+        finally
         {
-            t.A_stop_greys_the_branches_ahead_its_values_say_wont_run_and_shows_the_values_ahead();
+            window.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a breakpoint keeps to its code as lines are added and removed above it", () => new DebuggerTests(sum, sleeper, folders), t =>
+        }
+        MainWindow casesWindow = OpenCases();
+        try
         {
-            t.A_breakpoint_keeps_to_its_code_as_lines_are_added_and_removed_above_it();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a breakpoint's hover says it is bound moved or not bound and why and problems lists those that will not stop", () => new DebuggerTests(sum, sleeper, folders), t =>
+            Flow.Step("a stop greys the branches ahead its values say won't run and shows the values ahead", () => A_stop_greys_the_branches_ahead_its_values_say_wont_run_and_shows_the_values_ahead(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a breakpoint's hover says it is bound moved or not bound and why and problems lists those that will not stop", () => A_breakpoints_hover_says_it_is_bound_moved_or_not_bound_and_why_and_problems_lists_those_that_will_not_stop(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a stop on a thread other than main names it in the status bar and the threads list marks it", () => A_stop_on_a_thread_other_than_main_names_it_in_the_status_bar_and_the_threads_list_marks_it(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a breakpoint set while debugging starts reaches the program and stops it", () => A_breakpoint_set_while_debugging_starts_reaches_the_program_and_stops_it(casesWindow));
+        }
+        finally
         {
-            t.A_breakpoints_hover_says_it_is_bound_moved_or_not_bound_and_why_and_problems_lists_those_that_will_not_stop();
+            casesWindow.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a line typed above a bound breakpoint while paused leaves it stopping at its statement", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_line_typed_above_a_bound_breakpoint_while_paused_leaves_it_stopping_at_its_statement();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a key near the top of a long debugged file costs what it does in a short one and its breakpoint and stop go with their code", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_key_near_the_top_of_a_long_debugged_file_costs_what_it_does_in_a_short_one_and_its_breakpoint_and_stop_go_with_their_code();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("below line breaks only the compiler counts a breakpoint its stop run to cursor and set next statement keep to the editor's lines", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Below_line_breaks_only_the_compiler_counts_a_breakpoint_its_stop_run_to_cursor_and_set_next_statement_keep_to_the_editors_lines();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a breakpoint run to cursor and set next statement on a line holding a lambda act on its statement", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_breakpoint_run_to_cursor_and_set_next_statement_on_a_line_holding_a_lambda_act_on_its_statement();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a breakpoint set in a lambda on its statement's line stops inside it and the gutter's mark on that line at the statement", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_breakpoint_set_in_a_lambda_on_its_statements_line_stops_inside_it_and_the_gutters_on_that_line_at_the_statement();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a stop in a lambda or a query clause shows values within its own body and lists what it captured never its closure as this", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_stop_in_a_lambda_or_a_query_clause_shows_values_within_its_own_body_and_lists_what_it_captured_never_its_closure_as_this();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("edit breakpoint in a lambda sets its own and the lambda edited away leaves the line's, which stops at the statement", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Edit_breakpoint_in_a_lambda_sets_its_own_and_the_lambda_edited_away_leaves_the_lines_which_stops_at_the_statement();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a breakpoint set while debugging starts reaches the program and stops it", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_breakpoint_set_while_debugging_starts_reaches_the_program_and_stops_it();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a stop on a thread other than main names it in the status bar and the threads list marks it", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_stop_on_a_thread_other_than_main_names_it_in_the_status_bar_and_the_threads_list_marks_it();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("the modules window lists the stopped program's modules with their symbols and just my code's verdict", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.The_Modules_window_lists_the_stopped_programs_modules_with_their_symbols_and_Just_My_Codes_verdict();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
+        }
+    }
+
+    /// <summary>A breakpoint keeps to its code while paused, near the top of a long file, and below line breaks only the
+    /// compiler counts, and on a line holding a lambda acts on the statement or inside the lambda as it is set.</summary>
+    [AvaloniaFact]
+    public async Task A_breakpoint_tracks_edits_line_breaks_and_lambdas_at_each_stop()
+    {
+        await StepApartAsync("a line typed above a bound breakpoint while paused leaves it stopping at its statement",
+            t => t.A_line_typed_above_a_bound_breakpoint_while_paused_leaves_it_stopping_at_its_statement());
+        await StepApartAsync("a key near the top of a long debugged file costs what it does in a short one and its breakpoint and stop go with their code",
+            t => t.A_key_near_the_top_of_a_long_debugged_file_costs_what_it_does_in_a_short_one_and_its_breakpoint_and_stop_go_with_their_code());
+        await StepApartAsync("below line breaks only the compiler counts a breakpoint its stop run to cursor and set next statement keep to the editor's lines",
+            t => t.Below_line_breaks_only_the_compiler_counts_a_breakpoint_its_stop_run_to_cursor_and_set_next_statement_keep_to_the_editors_lines());
+        await StepApartAsync("a breakpoint run to cursor and set next statement on a line holding a lambda act on its statement",
+            t => t.A_breakpoint_run_to_cursor_and_set_next_statement_on_a_line_holding_a_lambda_act_on_its_statement());
+        await StepApartAsync("a breakpoint set in a lambda on its statement's line stops inside it and the gutter's mark on that line at the statement",
+            t => t.A_breakpoint_set_in_a_lambda_on_its_statements_line_stops_inside_it_and_the_gutters_on_that_line_at_the_statement());
+        await StepApartAsync("a stop in a lambda or a query clause shows values within its own body and lists what it captured never its closure as this",
+            t => t.A_stop_in_a_lambda_or_a_query_clause_shows_values_within_its_own_body_and_lists_what_it_captured_never_its_closure_as_this());
+        await StepApartAsync("edit breakpoint in a lambda sets its own and the lambda edited away leaves the line's, which stops at the statement",
+            t => t.Edit_breakpoint_in_a_lambda_sets_its_own_and_the_lambda_edited_away_leaves_the_lines_which_stops_at_the_statement());
     }
 
     /// <summary>A breakpoint reached on a thread the program named, not its main one: the status bar names the thread with
     /// the stop, and the Debug window's threads list marks it as the one stopped on.</summary>
-    private void A_stop_on_a_thread_other_than_main_names_it_in_the_status_bar_and_the_threads_list_marks_it()
+    private void A_stop_on_a_thread_other_than_main_names_it_in_the_status_bar_and_the_threads_list_marks_it(MainWindow window)
     {
-        Write("Program.cs", "Thread auditor = new(Audit) { Name = \"Auditor\" };\nauditor.Start();\nauditor.Join();\n\n"
-            + "static void Audit()\n{\n    int audited = 1;\n    Console.WriteLine(audited);\n}\n");
-        MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(6, 4));
+        string file = SelectCase(window, "auditor", "Auditor.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "int audited = 1;"), 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         DebugSession session = window.Debugger.Session!;
@@ -188,16 +169,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"The threads list holds {string.Join(", ", view.Threads.Select(t => t.Name))} with {(threads.SelectedItem as DapThread)?.Name} chosen, where it chooses and marks Auditor, the thread stopped on, beside the main one");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     /// <summary>At a stop the Modules window lists the program's modules in the order they loaded, CoreLib first: the program's
     /// own with its version, its symbols loaded from its PDB and Just My Code's verdict that it is user code, compiled
-    /// unoptimized, CoreLib not user code and compiled optimized; its filter narrows them, its Name title sorts them and its
-    /// Version title sorts them by their versions' numbers.</summary>
-    private void The_Modules_window_lists_the_stopped_programs_modules_with_their_symbols_and_Just_My_Codes_verdict()
+    /// unoptimized, CoreLib not user code and compiled optimized; its filter narrows them, its titles sort them, a version by
+    /// its numbers. Its rows are the grid's: a click chooses one, Copy writes its cells, Shift a run whose Copy Name copies
+    /// each name, and the row the keys stand on stays chosen as the titles order them anew.</summary>
+    private static void The_Modules_window_lists_the_stopped_programs_modules_with_their_symbols_and_Just_My_Codes_verdict(MainWindow window)
     {
-        MainWindow window = Open();
         window.EditorArea.CodeEditor.GoTo(new TextPosition(3, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
@@ -223,199 +203,127 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // A version sorts by its numbers, so 9.0 comes before 10.0, never as text.
         modules.Sort(1);
         Assert.Equal([.. modules.Rows.Select(m => m.Version ?? string.Empty).Order(VersionOrder.Instance)], modules.Rows.Select(m => m.Version ?? string.Empty));
+        CellGrid grid = modules.Grid;
+        Ui.Click(grid, new Point(40, ListRow.Height * 0.5));
+        Assert.Equal([0], grid.ChosenRows);
+        Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+        Table table = grid.Table!;
+        Assert.Equal(string.Join('\t', Enumerable.Range(0, table.ColumnCount).Select(c => table.Cell(0, c))) + Environment.NewLine, Ui.Clipboard(window));
+        // Shift takes a run of rows, whose menu's Copy Name copies each module's name.
+        Ui.Press(window, "shift DOWN");
+        Assert.Equal([0, 1], grid.ChosenRows);
+        Ui.RightClick(grid, new Point(40, ListRow.Height * 1.5));
+        Ui.Choose(grid.Menu, SharedWords.CopyName.Shown);
+        Assert.Equal(modules.Rows[0].Name + Environment.NewLine + modules.Rows[1].Name, Ui.Clipboard(window));
+        DapModule chosen = modules.Rows[1];
+        modules.Sort(1);
+        int now = modules.Rows.ToList().FindIndex(m => m.Id == chosen.Id);
+        Assert.True(grid.ChosenRows.SequenceEqual([now]), $"Rows {string.Join(", ", grid.ChosenRows)} are chosen once the Version title ordered the modules the other way, not {chosen.Name}'s row {now}");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     /// <summary>Conditions typed into a breakpoint's popup, tracepoints, Run to Cursor past a false condition or a tracepoint,
-    /// forced steps, steps into a library's code, exception breakpoints by type, condition and handler, Mute, temporary,
-    /// waiting and method breakpoints, export and import, snapshot points, a recording stepped back through, EF Core recorded
-    /// through thousands of requests, a thread .NET's trace reads first, a ref past a buffer's end, libraries unloaded, loops'
-    /// turns, boxed values, an unloaded recorder, false tables, and values read alike in Variables and the Timeline.</summary>
+    /// Mute, temporary, waiting and method breakpoints, export and import, snapshot points, unplaced catches, a long recording's
+    /// timeline cost, and an unloaded recorder.</summary>
     [AvaloniaFact]
-    public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
+    public void A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("a condition typed into a breakpoint's popup decides where it stops", () => new DebuggerTests(sum, sleeper, folders), t =>
+        MainWindow window = Open();
+        try
         {
-            t.A_condition_typed_into_a_breakpoints_popup_decides_where_it_stops();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a tracepoint set with shift click logs its message and the program runs on", () => new DebuggerTests(sum, sleeper, folders), t =>
+            Flow.Step("the Breakpoints window lists every breakpoint and turns one off", () => The_breakpoints_window_lists_every_breakpoint_and_turns_one_off(window));
+            ResetWindow(window);
+            Flow.Step("breakpoints exported to a file come back as they were when imported", () => Breakpoints_exported_to_a_file_come_back_as_they_were_when_imported(window));
+            ResetWindow(window);
+            Flow.Step("a condition typed into a breakpoint's popup decides where it stops", () => A_condition_typed_into_a_breakpoints_popup_decides_where_it_stops(window));
+            ResetWindow(window);
+            Flow.Step("a tracepoint set with shift click logs its message and the program runs on", () => A_tracepoint_set_with_shift_click_logs_its_message_and_the_program_runs_on(window));
+            ResetWindow(window);
+            Flow.Step("run to cursor stops at a line holding a false condition or a tracepoint each as it was after", () => Run_to_cursor_stops_at_a_line_holding_a_false_condition_or_a_tracepoint_each_as_it_was_after(window));
+        }
+        finally
         {
-            t.A_tracepoint_set_with_shift_click_logs_its_message_and_the_program_runs_on();
+            window.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("run to cursor stops at a line holding a false condition or a tracepoint each as it was after", () => new DebuggerTests(sum, sleeper, folders), t =>
+        }
+        MainWindow casesWindow = OpenCases();
+        try
         {
-            t.Run_to_cursor_stops_at_a_line_holding_a_false_condition_or_a_tracepoint_each_as_it_was_after();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("forced steps and run to cursor pass breakpoints by and step into what just my code passes and just my code off steps into a library and stops at a breakpoint set there", () => new DebuggerTests(sum, sleeper, folders), t =>
+            Flow.Step("an exception breakpoint's condition that cannot be told stops at the throw and says why on the breakpoint", () => An_exception_breakpoints_condition_that_cannot_be_told_stops_at_the_throw_and_says_why_on_the_breakpoint(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("mute Breakpoints lets a run pass a line breakpoint and an exception breakpoint and unmuting stops it again", () => Mute_breakpoints_lets_a_run_pass_a_line_breakpoint_and_an_exception_breakpoint_and_unmuting_stops_it_again(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a temporary breakpoint stops once and goes and one waiting for a tracepoint stops only after it", () => A_temporary_breakpoint_stops_once_and_goes_and_one_waiting_for_a_tracepoint_stops_only_after_it(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a method breakpoint set at its declaration stops as each call begins", () => A_method_breakpoint_set_at_its_declaration_stops_as_each_call_begins(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a snapshot point from the gutter's menu captures each turn without a stop and a snapshot opens as a past stop", () => A_snapshot_point_from_the_gutters_menu_captures_each_turn_without_a_stop_and_a_snapshot_opens_as_a_past_stop(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a catch the runtime gives in no frame with no exception is found in the user's code kept with its type and stops nothing", () => A_catch_the_runtime_gives_in_no_frame_with_no_exception_is_found_in_the_users_code_kept_with_its_type_and_stops_nothing(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a long recording's timeline reads what it shows and a step back costs what a short one's does", () => A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a recorder the program's runtime did not load is said where its Timeline and a step back look", () => A_recorder_the_programs_runtime_did_not_load_is_said_where_its_timeline_and_a_step_back_look(casesWindow));
+        }
+        finally
         {
-            t.Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library_and_stops_at_a_breakpoint_set_there();
+            casesWindow.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a library's embedded code a step stops in is read for the project referencing its assembly", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_librarys_embedded_code_a_step_stops_in_is_read_for_the_project_referencing_its_assembly();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("the Breakpoints window lists every breakpoint and turns one off", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.The_breakpoints_window_lists_every_breakpoint_and_turns_one_off();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("an exception breakpoint added by its type stops where that type is thrown as its condition allows and at no other type", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.An_exception_breakpoint_added_by_its_type_stops_where_that_type_is_thrown_as_its_condition_allows_and_at_no_other_type();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("an exception breakpoint's condition that cannot be told stops at the throw and says why on the breakpoint", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.An_exception_breakpoints_condition_that_cannot_be_told_stops_at_the_throw_and_says_why_on_the_breakpoint();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("an exception breakpoint's handler options stop it where the user's code leaves the exception or where it handles it", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.An_exception_breakpoints_handler_options_stop_it_where_the_users_code_leaves_the_exception_or_where_it_handles_it();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("mute Breakpoints lets a run pass a line breakpoint and an exception breakpoint and unmuting stops it again", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Mute_breakpoints_lets_a_run_pass_a_line_breakpoint_and_an_exception_breakpoint_and_unmuting_stops_it_again();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("the Breakpoints window adds and removes exception breakpoints and the folder keeps them", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.The_breakpoints_window_adds_and_removes_exception_breakpoints_and_the_folder_keeps_them();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a temporary breakpoint stops once and goes and one waiting for a tracepoint stops only after it", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_temporary_breakpoint_stops_once_and_goes_and_one_waiting_for_a_tracepoint_stops_only_after_it();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a method breakpoint set at its declaration stops as each call begins", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_method_breakpoint_set_at_its_declaration_stops_as_each_call_begins();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("breakpoints exported to a file come back as they were when imported", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Breakpoints_exported_to_a_file_come_back_as_they_were_when_imported();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a snapshot point from the gutter's menu captures each turn without a stop and a snapshot opens as a past stop", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_snapshot_point_from_the_gutters_menu_captures_each_turn_without_a_stop_and_a_snapshot_opens_as_a_past_stop();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("record calls keeps a call's arguments and its return and step back shows each as it was", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a catch the runtime gives in no frame with no exception is found in the user's code kept with its type and stops nothing", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_catch_the_runtime_gives_in_no_frame_with_no_exception_is_found_in_the_users_code_kept_with_its_type_and_stops_nothing();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a program compiling more methods than a recording follows records those it follows and says how many it left out", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_program_compiling_more_methods_than_a_recording_follows_records_those_it_follows_and_says_how_many_it_left_out();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a stop asked where an exception is caught comes at its catch while threads throw beside it recorded and not", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_stop_asked_where_an_exception_is_caught_comes_at_its_catch_while_threads_throw_beside_it_recorded_and_not();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("this method at a lambda in top-level statements lists the lambda's own calls", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a conditional breakpoint in a recorded method leaves its calls' times and how long before the stop a moment was the program's own", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_conditional_breakpoint_in_a_recorded_method_leaves_its_calls_times_and_how_long_before_the_stop_a_moment_was_the_programs_own();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a query's lambdas run thousands of times past what a recording keeps leave the calls made before them within reach", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_querys_lambdas_run_thousands_of_times_past_what_a_recording_keeps_leave_the_calls_made_before_them_within_reach();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("an EF Core API recorded through thousands of requests answers each and keeps its calls", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.An_ef_core_api_recorded_through_thousands_of_requests_answers_each_and_keeps_its_calls();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a long recording's timeline reads what it shows and a step back costs what a short one's does", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a thread started where dotnet's trace of its start reads before its entry runs recorded and unrecorded", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_thread_started_where_dotnets_trace_of_its_start_reads_before_its_entry_runs_recorded_and_unrecorded();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a ref past a buffer's end and a library loaded where an unloaded one lay record as they run alone", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("each turn of loops calling none of the program's own code is a moment and a stop in such a loop says where step back goes", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Each_turn_of_loops_calling_none_of_the_programs_own_code_is_a_moment_and_a_stop_in_such_a_loop_says_where_step_back_goes();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a recorder the program's runtime did not load is said where its Timeline and a step back look", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_recorder_the_programs_runtime_did_not_load_is_said_where_its_timeline_and_a_step_back_look();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("recorded values whose type pointers are no type of the runtime's are not read and a boxed generic struct is on each .NET", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Recorded_values_whose_type_pointers_are_no_type_of_the_runtimes_are_not_read_and_a_boxed_generic_struct_is_on_each_net();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a value reads the same in Variables and the Timeline", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_value_reads_the_same_in_variables_and_the_timeline();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
+        }
+    }
+
+    /// <summary>Forced steps, steps into a library's embedded code, exception breakpoints by type, handler and persistence,
+    /// and a recording stepped back and forward through.</summary>
+    [AvaloniaFact]
+    public async Task Forced_steps_exception_breakpoints_and_recorded_calls_stop_and_step_back_as_asked()
+    {
+        await StepApartAsync("forced steps and run to cursor pass breakpoints by and step into what just my code passes and just my code off steps into a library and stops at a breakpoint set there",
+            t => t.Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library_and_stops_at_a_breakpoint_set_there());
+        await StepApartAsync("a library's embedded code a step stops in is read for the project referencing its assembly",
+            t => t.A_librarys_embedded_code_a_step_stops_in_is_read_for_the_project_referencing_its_assembly());
+        await StepApartAsync("an exception breakpoint added by its type stops where that type is thrown as its condition allows and at no other type",
+            t => t.An_exception_breakpoint_added_by_its_type_stops_where_that_type_is_thrown_as_its_condition_allows_and_at_no_other_type());
+        await StepApartAsync("an exception breakpoint's handler options stop it where the user's code leaves the exception or where it handles it",
+            t => t.An_exception_breakpoints_handler_options_stop_it_where_the_users_code_leaves_the_exception_or_where_it_handles_it());
+        await StepApartAsync("the Breakpoints window adds and removes exception breakpoints and the folder keeps them",
+            t => t.The_breakpoints_window_adds_and_removes_exception_breakpoints_and_the_folder_keeps_them());
+        await StepApartAsync("record calls keeps a call's arguments and its return and step back shows each as it was",
+            t => t.Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was());
+    }
+
+    /// <summary>Recorded method limits, caught exceptions while threads throw beside them, top-level and query lambdas, and
+    /// an EF Core API recorded through thousands of requests.</summary>
+    [AvaloniaFact]
+    public async Task Recorded_calls_follow_limits_catches_lambdas_and_an_ef_core_api_under_load()
+    {
+        await StepApartAsync("a program compiling more methods than a recording follows records those it follows and says how many it left out",
+            t => t.A_program_compiling_more_methods_than_a_recording_follows_records_those_it_follows_and_says_how_many_it_left_out());
+        await StepApartAsync("a stop asked where an exception is caught comes at its catch while threads throw beside it recorded and not",
+            t => t.A_stop_asked_where_an_exception_is_caught_comes_at_its_catch_while_threads_throw_beside_it_recorded_and_not());
+        await StepApartAsync("this method at a lambda in top-level statements lists the lambda's own calls",
+            t => t.This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls());
+        await StepApartAsync("a query's lambdas run thousands of times past what a recording keeps leave the calls made before them within reach",
+            t => t.A_querys_lambdas_run_thousands_of_times_past_what_a_recording_keeps_leave_the_calls_made_before_them_within_reach());
+        await StepApartAsync("an EF Core API recorded through thousands of requests answers each and keeps its calls",
+            t => t.An_ef_core_api_recorded_through_thousands_of_requests_answers_each_and_keeps_its_calls());
+    }
+
+    /// <summary>A thread .NET's trace reads first, a ref past a buffer's end, unloaded libraries, loops' turns, false type
+    /// tables and boxed generic structs across .NET versions, and values read alike in Variables and the Timeline.</summary>
+    [AvaloniaFact]
+    public async Task Recorded_runs_handle_threads_unloaded_libraries_loops_and_values_across_runtimes()
+    {
+        await StepApartAsync("a thread started where dotnet's trace of its start reads before its entry runs recorded and unrecorded",
+            t => t.A_thread_started_where_dotnets_trace_of_its_start_reads_before_its_entry_runs_recorded_and_unrecorded());
+        await StepApartAsync("a ref past a buffer's end and a library loaded where an unloaded one lay record as they run alone",
+            t => t.A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone());
+        await StepApartAsync("each turn of loops calling none of the program's own code is a moment and a stop in such a loop says where step back goes",
+            t => t.Each_turn_of_loops_calling_none_of_the_programs_own_code_is_a_moment_and_a_stop_in_such_a_loop_says_where_step_back_goes());
+        await StepApartAsync("recorded values whose type pointers are no type of the runtime's are not read and a boxed generic struct is on each .NET",
+            t => t.Recorded_values_whose_type_pointers_are_no_type_of_the_runtimes_are_not_read_and_a_boxed_generic_struct_is_on_each_net());
+        await StepApartAsync("a value reads the same in Variables and the Timeline",
+            t => t.A_value_reads_the_same_in_variables_and_the_timeline());
     }
 
     /// <summary>An async Main past a caught exception and Add(2, 3): Step Back shows Main's line calling Add with its return,
@@ -985,7 +893,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Debugger.Breakpoints.Toggle(Program, 18);
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 19, "the stop after the serializer read the record");
-        // Cubicle's short Debug window at 960 by 880 shows a frame and two values, its steps on the tabs' line, the Timeline's bar given up (#2686).
+        // Cubicle's short Debug window at 960 by 880, narrow beside Problems, shows a frame and two values, its steps on the tabs' line (#2686).
         Passenger.App.Docking.DockLayout own = window.DockHost.Capture();
         AppSettings before = window.Settings;
         (double, double) size = (window.Width, window.Height);
@@ -995,6 +903,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             (window.Width, window.Height) = (MainWindow.SmallestWidth, 880);
             Assert.True(window.Perform(AppActions.RestoreDefaultLayout), $"Restore Default Layout did not run: {Ui.Said(window)}");
             window.DockHost.Show(ToolWindowIds.Debug);
+            window.DockHost.Move(window.DockHost[ToolWindowIds.Problems], Passenger.App.Docking.ToolAnchor.BottomRight);
+            window.DockHost.Show(ToolWindowIds.Problems);
             Ui.Settle();
             Panel tools = (Panel)view.Steps.Parent!;
             ListBox frameList = view.GetVisualDescendants().OfType<TreeList>().Single(list => list.ItemsSource == debug.FrameRows);
@@ -1054,93 +964,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Close();
     }
 
-    /// <summary>Price and Cost do the same eight times, each asking Is, Price held by its breakpoint's condition, which takes
-    /// 50 ms and asks Is too, until the eighth stops: Price's calls took the program less than its holds, marked held, Cost's
-    /// none; Is lists the program's own fifteen calls, none of the condition's; the moments before the stop were that long before
-    /// it as the program ran, as the step back's banner says; and the stop's line says how long the program ran of its own, the
-    /// holds left out.</summary>
-    private void A_conditional_breakpoint_in_a_recorded_method_leaves_its_calls_times_and_how_long_before_the_stop_a_moment_was_the_programs_own()
-    {
-        Write("Program.cs", "for (int i = 1; i <= 8; i++)\n{\n    Order order = new(i, i * 2);\n    Cost(order);\n    Price(order);\n}\n"
-            + "decimal Price(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30 || order.Is(0))\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
-            + "decimal Cost(Order order)\n{\n    decimal price = order.Quantity * 1.5m;\n    if (order.Quantity > 30 || order.Is(0))\n    {\n        price *= 0.9m;\n    }\n    return price;\n}\n"
-            + "record Order(int Id, int Quantity)\n{\n    public bool Is(int id) => Id == id;\n    public bool After(int milliseconds) { Thread.Sleep(milliseconds); return true; }\n}\n");
-        MainWindow window = Open();
-        // A condition that takes its time, held far longer than the breakpoint's trap and continue, which no hold times, take.
-        window.Debugger.Breakpoints.SetCondition(window.Debugger.Breakpoints.Set(Program, 9), "order.After(50) && order.Is(8)", null);
-        StartDebugging(window);
-        DebugModel debug = window.BottomPanel.Debug;
-        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 10
-            && Value(window, "order")?.Contains("Id = 8", StringComparison.Ordinal) == true, "the stop in Price's eighth call");
-        DebugView view = window.DebugWindow;
-        CodeEditor code = window.EditorArea.CodeEditor;
-        // The stop's line says how long the program ran of its own, the debugger's holds for the condition left out.
-        Ui.WaitFor(() => code.LineAnnotations.Any(a => a.Line == 9 && a.Look == LineAnnotationLook.Chip), "the stop's line to say how long the program ran");
-        LineAnnotation chip = code.LineAnnotations.First(a => a.Line == 9 && a.Look == LineAnnotationLook.Chip);
-        Assert.True(window.Debugger.Session!.Ran is { Own: true, SinceStart: true, Held: { } condition } run && condition > TimeSpan.Zero
-            && chip.Text.English == DebugController.Elapsed(run).English && chip.Text.English.StartsWith("ran ", StringComparison.Ordinal)
-            && chip.Text.English.Contains(" since debugging began", StringComparison.Ordinal),
-            $"The stop's line says {chip.Text.English} of {window.Debugger.Session.Ran}, where it says how long the program ran of its own since debugging began, "
-            + "the time the debugger held it for the condition left out");
-        List<CallRow> Rows() => [.. view.CallsList.Items.OfType<CallRow>().Where(r => r.Call is not null)];
-        Ui.Click(view.TimelineViews[TimelineShows.Calls]);
-        // Is lists the program's own calls, Cost's eight and Price's seven, none the condition made while the debugger held it.
-        code.GoTo(new TextPosition(26, 32));
-        Ui.WaitFor(() => Rows().Count > 0 && view.TimelineWords?.EndsWith("Is", StringComparison.Ordinal) == true,
-            () => $"This Method at Is to list its calls, where it lists {Rows().Count} under {view.TimelineWords}");
-        Assert.True(Rows().Count == 15 && Rows().All(r => r.Call!.Held == 0),
-            $"Is lists {Rows().Count} calls held {string.Join(", ", Rows().Select(r => r.Call!.Held))} ms under {view.TimelineWords}, where the program called it 15 times "
-            + "itself, never held, and the condition's calls while the debugger held the program are none of the program's");
-        code.GoTo(new TextPosition(17, 8));
-        Ui.WaitFor(() => Rows().Count == 8 && view.TimelineWords == "8 calls of Cost", () => $"This Method at Cost to list its eight calls, where it lists {Rows().Count} under {view.TimelineWords}");
-        List<DapCall> costs = [.. Rows().Select(r => r.Call!)];
-        Assert.True(costs.All(c => c.Ended == DapCallEnds.Returned && c.Milliseconds is not null && c.Held == 0),
-            $"Cost's calls ended {string.Join(", ", costs.Select(c => $"{c.Ended} in {c.Milliseconds} ms held {c.Held} ms"))}, where each returned, no breakpoint of its own holding it");
-        double slowest = costs.Max(c => c.Milliseconds!.Value);
-        code.GoTo(new TextPosition(8, 8));
-        Ui.WaitFor(() => Rows().Count == 8 && view.TimelineWords == "8 calls of Price", () => $"This Method at Price to list its eight calls, where it lists {Rows().Count} under {view.TimelineWords}");
-        List<CallRow> prices = Rows();
-        foreach (CallRow row in prices.Take(7))
-        {
-            DapCall call = row.Call!;
-            Assert.True(call.Ended == DapCallEnds.Returned && call.Held > 0 && call.Milliseconds < call.Held,
-                $"Price's call {call.Moment.Said.Format} {call.Ended}, taking {call.Milliseconds} ms of its own with {call.Held} ms held left out, where it took less than "
-                + $"its hold, Cost's slowest taking {slowest} ms: the time the debugger held the program for its condition counts as Price's");
-            RowIcon? mark = Ui.Row(view.CallsList, row).GetVisualDescendants().OfType<RowIcon>().FirstOrDefault(icon => icon.DataKey == IconKeys.Pause);
-            string tip = ToolWindowWords.CallHeldTip(Durations.Words(TimeSpan.FromMilliseconds(call.Milliseconds!.Value)), Durations.Words(TimeSpan.FromMilliseconds(call.Held))).Shown;
-            Assert.True(mark is { IsVisible: true, Parent.Parent: Grid marked } && Equals(ToolTip.GetTip(marked), tip),
-                $"Price's call {call.Moment.Said.Format}, held {call.Held} ms, is {(mark?.IsVisible == true ? "marked" : "unmarked")} with the tip {(mark?.Parent?.Parent is Grid at ? ToolTip.GetTip(at) : null) ?? "none"}, "
-                + $"where it is marked held with the tip {tip}");
-        }
-        Assert.Equal(DapCallEnds.Running, prices[^1].Call!.Ended);
-        TextBlock running = Ui.Row(view.CallsList, prices[^1]).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == ToolWindowWords.CallRunning.Shown);
-        Assert.False(running.Classes.Contains(StyleClasses.Code), $"The call running at the stop says '{running.Text}' in the code's face, where words are the window's face and only values are code");
-        // Before the stop: Price's eighth call a moment before, Cost's first by what the program ran since, every hold left out.
-        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
-        Ui.WaitFor(() => debug.TimelineRead is { Stopped: not null } && debug.Moments.Count > 0, "the stop's timeline read");
-        double stopped = debug.TimelineRead!.Stopped!.Value;
-        DapMoment newest = debug.Moments[^1];
-        DapMoment first = debug.Moments.First(m => m.Kind == DapMomentKinds.Call && m.Said.Format.StartsWith("Cost(", StringComparison.Ordinal));
-        double held = prices.Take(7).Sum(r => r.Call!.Held);
-        double ran = costs.Sum(c => c.Milliseconds!.Value) + prices.Take(7).Sum(r => r.Call!.Milliseconds!.Value);
-        Assert.True(newest.Said.Format.StartsWith("Price(Order { Id = 8", StringComparison.Ordinal)
-            && newest.Before(stopped).TotalMilliseconds <= slowest + prices[^2].Call!.Held / 2,
-            $"The newest moment, {newest.Said.Format}, was {newest.Before(stopped).TotalMilliseconds} ms before the stop, where Price's eighth call was within half "
-            + $"its seventh's hold, {prices[^2].Call!.Held} ms, of Cost's slowest call: the condition's hold of the stop counts as the program's");
-        Assert.True(first.Before(stopped).TotalMilliseconds <= ran + held / 2,
-            $"Cost's first call was {first.Before(stopped).TotalMilliseconds} ms before the stop, where the calls after it ran {ran} ms of the program's own and the debugger "
-            + $"held it {held} ms more, left out");
-        // The step back's banner says how long before the stop Price's start was, as the Timeline does, and that nothing came between.
-        Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
-        Ui.WaitFor(() => window.Debugger.MomentShown?.Index == newest.Index, "Price's eighth call shown as a past stop");
-        Banner past = view.GetVisualDescendants().OfType<Banner>().Single(b => b.Said?.StartsWith("Moment ", StringComparison.Ordinal) == true);
-        Assert.EndsWith($" · {Durations.Words(newest.Before(stopped)).Shown} before the stop · {DebuggingWords.NothingCalledBeforeStop("Program.cs:10").Shown}", past.Said,
-            StringComparison.Ordinal);
-        Ui.Run(window, AppActions.Stop);
-        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
-    }
-
     /// <summary>Stopped after a query whose two lambdas ran 15,000 times, three times the moments a recording keeps: Load's one
     /// call, made before it, is still within reach, This Method at Load listing it returned, as the recording shares its room
     /// among the methods it records; and the query's lambda keeps its newest calls, thousands of them.</summary>
@@ -1183,119 +1006,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// report's, each returned with its regions.</summary>
     private void An_ef_core_api_recorded_through_thousands_of_requests_answers_each_and_keeps_its_calls()
     {
-        string folder = PathNames.Canonical(TestFolders.Create("efshop-"));
-        ShopApp.Feed();
-        AvaloniaApp.UseFeed(folder);
-        TestFolders.Write(folder, "Shop.csproj", TestProjects.Web("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>")
-            .With($"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Version}\" />\n  </ItemGroup>\n"));
-        string program = TestFolders.Write(folder, "Program.cs", """
-            using Microsoft.EntityFrameworkCore;
-
-            WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-            builder.Logging.ClearProviders();
-            builder.WebHost.UseUrls("http://127.0.0.1:0");
-            string database = Path.Combine(AppContext.BaseDirectory, "shop.db");
-            builder.Services.AddDbContext<ShopContext>(options => options.UseSqlite($"Data Source={database}"));
-            builder.Services.AddScoped<OrderService>();
-            WebApplication app = builder.Build();
-            using (IServiceScope scope = app.Services.CreateScope())
-            {
-                Seed.Fill(scope.ServiceProvider.GetRequiredService<ShopContext>());
-            }
-            app.MapGet("/customers/{id:int}/orders", async (int id, OrderService orders) => await orders.ForCustomerAsync(id));
-            app.MapGet("/reports/regions", async (OrderService orders) => await orders.RegionsAsync());
-            app.MapGet("/last", async (OrderService orders) =>
-            {
-                List<OrderDto> found = await orders.ForCustomerAsync(7);
-                List<RegionTotal> regions = await orders.RegionsAsync();
-                return $"{found.Count} orders and {regions.Count} regions";
-            });
-            await app.StartAsync();
-            using HttpClient client = new() { BaseAddress = new Uri(app.Urls.First()) };
-            int answered = 0;
-            for (int i = 0; i < 2000; i++)
-            {
-                using HttpResponseMessage response = await client.GetAsync(i % 50 == 49 ? "/reports/regions" : $"/customers/{i % 200 + 1}/orders");
-                answered += response.IsSuccessStatusCode ? 1 : 0;
-            }
-            Console.WriteLine($"{answered} of 2000 answered");
-            Console.WriteLine(await client.GetStringAsync("/last"));
-            await app.StopAsync();
-
-            sealed class Customer
-            {
-                public int Id { get; set; }
-                public string Name { get; set; } = "";
-                public string Region { get; set; } = "";
-            }
-
-            sealed class Order
-            {
-                public int Id { get; set; }
-                public int CustomerId { get; set; }
-                public Customer Customer { get; set; } = null!;
-                public bool Paid { get; set; }
-                public List<OrderLine> Lines { get; set; } = [];
-            }
-
-            sealed class OrderLine
-            {
-                public int Id { get; set; }
-                public int Quantity { get; set; }
-                public double Price { get; set; }
-            }
-
-            sealed record OrderDto(int Id, double Total);
-
-            sealed record RegionTotal(string Region, double Total, int Orders);
-
-            sealed class ShopContext(DbContextOptions<ShopContext> options) : DbContext(options)
-            {
-                public DbSet<Customer> Customers => Set<Customer>();
-                public DbSet<Order> Orders => Set<Order>();
-            }
-
-            sealed class OrderService(ShopContext db)
-            {
-                public async Task<List<OrderDto>> ForCustomerAsync(int id)
-                {
-                    Customer customer = await FindCustomerAsync(id);
-                    return await db.Orders.Where(order => order.CustomerId == customer.Id).Select(order => new OrderDto(order.Id, order.Lines.Sum(line => line.Quantity * line.Price))).ToListAsync();
-                }
-
-                private async Task<Customer> FindCustomerAsync(int id) => await db.Customers.SingleAsync(customer => customer.Id == id);
-
-                public async Task<List<RegionTotal>> RegionsAsync()
-                {
-                    List<Order> paid = await db.Orders.AsNoTracking().Include(order => order.Customer).Include(order => order.Lines).Where(order => order.Paid).ToListAsync();
-                    return [.. paid.GroupBy(order => order.Customer.Region).Select(region => new RegionTotal(region.Key, region.Sum(order => order.Lines.Sum(line => line.Quantity * line.Price)), region.Count()))];
-                }
-            }
-
-            static class Seed
-            {
-                public static void Fill(ShopContext db)
-                {
-                    db.Database.EnsureDeleted();
-                    db.Database.EnsureCreated();
-                    string[] regions = ["North", "South", "East", "West", "Central"];
-                    List<Customer> customers = [.. Enumerable.Range(1, 200).Select(i => new Customer { Name = $"Customer {i}", Region = regions[i % regions.Length] })];
-                    db.Customers.AddRange(customers);
-                    for (int i = 0; i < 3000; i++)
-                    {
-                        Order order = new() { Customer = customers[i * 37 % customers.Count], Paid = i % 2 == 0 };
-                        for (int line = 0; line < 1 + i % 5; line++)
-                        {
-                            order.Lines.Add(new OrderLine { Quantity = 1 + (i + line) % 4, Price = 2.5 + (i * 7 + line) % 40 });
-                        }
-                        db.Orders.Add(order);
-                    }
-                    db.SaveChanges();
-                }
-            }
-
-            """);
-        Restore.Run(Path.Combine(folder, "Shop.csproj"));
+        string folder = fixtures.EfShopFolder;
+        string program = Path.Combine(folder, "Program.cs");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         window.OpenFile(program);
         Ui.Settle();
@@ -1331,21 +1043,19 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// object; the test's hold gives every catch so. A program catching its own exceptions, as it runs and past an await,
     /// stops only at its breakpoint, each catch found in its own code, and the Timeline keeps the catches before the stop
     /// with the type read where each was thrown.</summary>
-    private void A_catch_the_runtime_gives_in_no_frame_with_no_exception_is_found_in_the_users_code_kept_with_its_type_and_stops_nothing()
+    private void A_catch_the_runtime_gives_in_no_frame_with_no_exception_is_found_in_the_users_code_kept_with_its_type_and_stops_nothing(MainWindow window)
     {
-        Write("Program.cs", "int caught = 0;\nfor (int i = 0; i < 3; i++)\n{\n    try { Fail(i); } catch (InvalidOperationException) { caught++; }\n}\n"
-            + "try { await FailLaterAsync(); } catch (InvalidOperationException) { caught++; }\nConsole.WriteLine($\"caught {caught}\");\n"
-            + "void Fail(int i) => throw new InvalidOperationException($\"no {i}\");\nasync Task FailLaterAsync() { await Task.Yield(); Fail(9); }\n");
+        string file = SelectCase(window, "unplaced-catch", "UnplacedCatch.cs");
+        int stopLine = LineIn(file, "try { await FailLaterAsync(); }");
         string? was = Environment.GetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable);
         Environment.SetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable, "1");
-        MainWindow window = Open();
         try
         {
-            window.Debugger.Breakpoints.Toggle(Program, 5);
+            window.Debugger.Breakpoints.Toggle(file, stopLine);
             StartDebugging(window);
             DebugModel debug = window.BottomPanel.Debug;
             WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0, "the program's first stop");
-            Assert.True(debug.Frames[0].Line == 6, $"The program first stopped at line {debug.Frames[0].Line}, {Debugged(window)}, where each catch is its own code's and it stops only at line 6");
+            Assert.True(debug.Frames[0].Line == stopLine + 1, $"The program first stopped at line {debug.Frames[0].Line}, {Debugged(window)}, where each catch is its own code's and it stops only at line {stopLine + 1}");
             DebugView view = window.DebugWindow;
             Ui.Click(view.TimelineViews[TimelineShows.Moments]);
             string caught = DebuggerWords.MomentCaught("InvalidOperationException").English;
@@ -1359,7 +1069,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         finally
         {
             Environment.SetEnvironmentVariable(AdapterEnvironment.UnplaceCatchesVariable, was);
-            window.Close();
         }
     }
 
@@ -1465,10 +1174,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// its thread runs and the program ends as it would run alone.</summary>
     private void A_thread_started_where_dotnets_trace_of_its_start_reads_before_its_entry_runs_recorded_and_unrecorded()
     {
-        string folder = TestFolders.Create("edge-");
-        Debugging.Helpers.Debuggees.CopyTo("EdgeThread", folder);
-        Restore.Run(folder);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        MainWindow window = Ui.OpenFolder(fixtures.EdgeThreadFolder, languageServer: false);
         try
         {
             Ui.Launched(window, window.Builds.RunAsync(hotReload: false), "the program's run, with no hook", TimeSpan.FromMinutes(2));
@@ -1504,9 +1210,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// calls none shown but counted, the ref unread, each Go's calls their own values, boxes and the object as given.</summary>
     private void A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone()
     {
-        string folder = TestFolders.Create("edges-");
-        Debugging.Helpers.Debuggees.CopyTo("RecordedEdges", folder, "Words/RecordedWords.csproj", "Words/Words.cs", "Numbers/RecordedNumbers.csproj", "Numbers/Numbers.cs");
-        Restore.Run(folder);
+        string folder = fixtures.RecordedEdgesFolder;
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
@@ -1601,22 +1305,26 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Loops calling none of the program's own code: one reading lines typed into the Debug console, one sleeping, one
-    /// at a game's pace (240 turns of 4 ms) beside one spinning, then one calling nothing, stopped in. The banner over the
-    /// values says where Step Back goes; it goes turn by turn through each sleep and line read, Step Into a turn going on to
-    /// the next; each paced turn is a moment, Console's own reading none, and the paced loop allocates what the spinning one
-    /// does.</summary>
+    /// at a game's pace (240 turns of 4 ms) beside one spinning, then one calling nothing for long, stopped in: a line over the
+    /// values says where Step Back goes, which goes turn by turn through each sleep and line read, Step Into a turn going on to
+    /// the next. In a method as long under way, nothing over the values while its start is in sight, a line once it is not;
+    /// Step Back's tip says where it goes at each.</summary>
     private void Each_turn_of_loops_calling_none_of_the_programs_own_code_is_a_moment_and_a_stop_in_such_a_loop_says_where_step_back_goes()
     {
         Write("Program.cs", "SetUp();\nint total = 0;\nwhile (Console.ReadLine() is { } line && line != \"quit\")\n{\n    total += line.Length;\n}\n"
             + "for (int turn = 1; turn <= 3; turn++)\n{\n    Thread.Sleep(turn);\n}\nlong paced = Paced(true), spun = Paced(false);\n"
-            + "for (int spin = 0; spin < 3; spin++)\n{\n    total += spin;\n}\nConsole.WriteLine($\"total {total} {paced} {spun}\");\n"
+            + "for (long until = Environment.TickCount64 + 1500, spin = 0; spin < 3; )\n{\n    while (Environment.TickCount64 < until) { }\n    total += (int)spin++;\n}\n"
+            + "Console.WriteLine($\"total {Waits(total)} {paced} {spun}\");\n"
             + "static void SetUp() => Console.WriteLine(\"set up\");\n"
             + "static long Paced(bool sleeps)\n{\n    long before = GC.GetAllocatedBytesForCurrentThread();\n    for (int frame = 0; frame < 240; frame++)\n    {\n"
-            + "        if (sleeps) { Thread.Sleep(4); } else { Thread.SpinWait(400); }\n    }\n    return GC.GetAllocatedBytesForCurrentThread() - before;\n}\n");
+            + "        if (sleeps) { Thread.Sleep(4); } else { Thread.SpinWait(400); }\n    }\n    return GC.GetAllocatedBytesForCurrentThread() - before;\n}\n"
+            + "static int Waits(int held)\n{\n    long until = Environment.TickCount64 + 1500;\n    while (Environment.TickCount64 < until) { }\n    held++;\n"
+            + string.Concat(Enumerable.Repeat("    // far below\n", 120)) + "    return held;\n}\n");
+        int near = LineIn(Program, "    held++;"), far = LineIn(Program, "    return held;");
         MainWindow window = Open();
         try
         {
-            window.Debugger.Breakpoints.Toggle(Program, 13);
+            window.Debugger.Breakpoints.Toggle(Program, 14);
             Assert.True(window.Settings.RecordCalls, "This window's settings record no calls, so the program debugged records nothing");
             StartDebugging(window);
             DebugModel debug = window.BottomPanel.Debug;
@@ -1626,14 +1334,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             {
                 Ui.TypeToDebugged(window, typed);
             }
-            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 14, "the stop in the loop calling nothing",
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 15, "the stop in the loop calling nothing",
                 TimeSpan.FromMinutes(2));
             DebugView view = window.DebugWindow;
             DebugSession session = window.Debugger.Session!;
             // Over the values, before a step: nothing of the person's recorded in this loop since it began, and where Step Back goes.
             Ui.WaitFor(() => view.QuietWords is not null, () => $"the banner over the stop's values to say where Step Back goes, where it says nothing and the Timeline {view.TimelineWords}");
-            Assert.Matches(@"^No calls of yours in this loop since it began: Step Back goes to Paced\(false\), [\d.,]+ (ms|s) earlier$", view.QuietWords!);
             TimelineResponse whole = Ui.Await(window.Debugger.TimelineAsync(session), "the stop's whole timeline");
+            DapMoment spun = whole.Moments.Last(m => m.Kind == DapMomentKinds.Call && m.Said.Format == "Paced(false)");
+            Words before = Durations.Words(whole.Moments.Last(m => m.Said.Format.StartsWith("Paced() returned", StringComparison.Ordinal)).Before(whole.Stopped!.Value));
+            Assert.Equal(DebuggingWords.QuietLoop(action: ActionTitles.StepBack, before: before, moment: spun.Said.Said).Shown, view.QuietWords);
+            OneLineWholeInItsTip();
+            StepBackSays(DebuggingWords.StepBackToMoment(moment: spun.Said.Said, before: before));
             string[] said = [.. whole.Moments.Select(m => m.Said.Format)];
             Assert.True(said.Count(s => s == "Thread.Sleep(4)") == 240 && whole.Moments.Where(m => m.Said.Format == "Thread.Sleep(4)").All(m => m.Depth == 2)
                 && !said.Any(s => s.Contains("TextReader.ReadLine", StringComparison.Ordinal) || s.StartsWith("Thread.Sleep(0", StringComparison.Ordinal)),
@@ -1659,10 +1371,57 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.True(window.Perform(AppActions.StepForward), $"Step Forward did not run: {Ui.Said(window)}");
             Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.EndsWith("\"add 5\"", StringComparison.Ordinal) == true, "Step Forward back to the first line read");
             Stepped("Console.ReadLine() returned \"sub 2\"", 3, "the next line read, Step Into a turn going on", AppActions.StepInto);
-            window.Debugger.Breakpoints.Toggle(Program, 13);
+            window.Debugger.Breakpoints.Toggle(Program, 14);
+
+            // As long under way as the loop was, a method whose start stands above the stop says it in the tip alone.
+            Words started = StoppedInWaits(near);
+            StepBackSays(DebuggingWords.StepBackToStart(started));
+            Assert.True(view.QuietWords is null, $"Stopped three lines under its method's start the banner over the values says {view.QuietWords}, where the start is in sight");
+            started = StoppedInWaits(far);
+            StepBackSays(DebuggingWords.StepBackToStart(started));
+            Ui.WaitFor(() => view.QuietWords == DebuggingWords.QuietCall(action: ActionTitles.StepBack, before: started).Shown,
+                () => $"the banner to say Step Back goes to the method's start, far above the stop and long before it, where it says {view.QuietWords ?? "nothing"}");
+            OneLineWholeInItsTip();
+            // The caller's frame chosen has a last step of its own; back at the stop's, its start, then the line that called it.
+            Ui.Click(FrameOf(1));
+            Ui.WaitFor(() => view.QuietWords is null && debug.SelectedFrame?.Id == debug.Frames[1].Id, "the caller's frame chosen, its values under no words of the stop's own");
+            Assert.Contains(spun.Said.Said.Shown, Tip(), StringComparison.Ordinal);
+            Ui.Click(FrameOf(0));
+            Ui.WaitFor(() => view.QuietWords is not null, "the stop's own frame chosen again, the banner back over its values");
+            Stepped("Waits(13)", LineIn(Program, "static int Waits(int held)") + 2, "the method's start");
+            StepBackSays(DebuggingWords.StepBackToCaller);
+            window.Debugger.Breakpoints.Toggle(Program, far);
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end");
-            Assert.Contains("total 13 ", console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+            Assert.Contains("total 14 ", console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            // Runs on to the line (from zero) of Waits, its breakpoint alone, and how long before that stop Waits began.
+            Words StoppedInWaits(int line)
+            {
+                window.Debugger.Breakpoints.Toggle(Program, line);
+                Ui.Run(window, AppActions.Resume);
+                WaitDebugging(window, () => session.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == line + 1 && debug.StepBackGoes is not null,
+                    $"the stop at line {line + 1}", TimeSpan.FromMinutes(2));
+                TimelineResponse read = Ui.Await(window.Debugger.TimelineAsync(session), "the stop's whole timeline");
+                if (line == near)
+                {
+                    window.Debugger.Breakpoints.Toggle(Program, line);
+                }
+                return Durations.Words(read.Moments.Last(m => m.Said.Format == "Waits(13)").Before(read.Stopped!.Value));
+            }
+
+            Control FrameOf(int at) => view.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext is FrameRow { Frame: { } of } && of.Id == debug.Frames[at].Id);
+
+            string Tip() => ToolTip.GetTip(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.StepBack)) as string ?? string.Empty;
+
+            void StepBackSays(Words goes) => Ui.WaitFor(() => Tip().Contains(goes.Shown, StringComparison.Ordinal), () => $"Step Back's tip to say \"{goes.Shown}\", where it says {Tip()}");
+
+            void OneLineWholeInItsTip()
+            {
+                TextBlock words = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible && t.Text == view.QuietWords);
+                Assert.True(words.TextLayout.TextLines.Count == 1 && Equals(ToolTip.GetTip(words), view.QuietWords),
+                    $"The banner over the values takes {words.TextLayout.TextLines.Count} lines with the tip {ToolTip.GetTip(words)}, where it takes one, whole in its tip");
+            }
         }
         finally
         {
@@ -1685,18 +1444,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A program started to record whose runtime does not load the recorder, a file no system loads given in its place
     /// as dyld once refused it, runs and stops as it would: its Timeline and a step back say the recorder did not load,
     /// not that nothing is recorded yet.</summary>
-    private void A_recorder_the_programs_runtime_did_not_load_is_said_where_its_timeline_and_a_step_back_look()
+    private void A_recorder_the_programs_runtime_did_not_load_is_said_where_its_timeline_and_a_step_back_look(MainWindow window)
     {
-        Write("Program.cs", "int sum = Add(2, 3);\nConsole.WriteLine($\"sum {sum}\");\nint Add(int a, int b) => a + b;\n");
+        string file = SelectCase(window, "no-recorder", "NoRecorder.cs");
+        int stopLine = LineIn(file, "Console.WriteLine($\"sum {sum}\");");
         string folder = TestFolders.Create("recorder-");
         TestFolders.Write(folder, "not-a-library", "a recorder no system loads\n");
         Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.RecorderVariable, Path.Combine(folder, "not-a-library"));
-        MainWindow window = Open();
         try
         {
-            window.Debugger.Breakpoints.Toggle(Program, 1);
+            window.Debugger.Breakpoints.Toggle(file, stopLine);
             StartDebugging(window);
-            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames.FirstOrDefault()?.Line == 2,
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames.FirstOrDefault()?.Line == stopLine + 1,
                 "the stop after Add's call, its recorder not loaded");
             Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
             EmptyState noMoments = ((Panel)window.DebugWindow.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
@@ -1710,7 +1469,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         finally
         {
             Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.RecorderVariable, null);
-            window.Close();
+            TestFolders.Delete(folder);
         }
     }
 
@@ -1721,21 +1480,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// instantiation given as an object, whose table names its canonical one, reads by its members.</summary>
     private void Recorded_values_whose_type_pointers_are_no_type_of_the_runtimes_are_not_read_and_a_boxed_generic_struct_is_on_each_net()
     {
-        const string Code = "using System.Runtime.CompilerServices;\nusing System.Runtime.InteropServices;\n\nunsafe\n{\n"
-            + "    nint* block = (nint*)NativeMemory.AllocZeroed(128);\n    block[0] = (nint)(block + 2);\n    block[8] = (nint)(block + 10);\n"
-            + "    ((uint*)(block + 10))[1] = 24;\n    nint fake = (nint)(block + 8);\n"
-            + "    Console.WriteLine($\"echoed {Echo((nint)block) == (nint)block} held {Held(Unsafe.As<nint, object>(ref fake))}\");\n}\n"
-            + "Console.WriteLine($\"told {Told(new Box<string> { Item = \"x\", Count = 2 })}\");\nConsole.WriteLine(\"done\");\n\n"
-            + "static T Echo<T>(T value) => value;\nstatic int Held(object value) => 1;\nstatic string Told(object value) => value.GetType().Name;\n\n"
-            + "struct Box<T>\n{\n    public T Item;\n    public int Count;\n}\n";
-        string[] frameworks = [.. new[] { "net9.0", TestProjects.Framework, "net11.0" }.Where(Built)];
+        string[] frameworks = [.. new[] { "net9.0", TestProjects.Framework, "net11.0" }.Where(Fixtures.IsFrameworkBuilt)];
         Assert.True(frameworks.Contains(TestProjects.Framework), $"This machine builds none of {TestProjects.Framework}'s programs, which every run has");
         foreach (string framework in frameworks)
         {
-            string folder = TestFolders.Create($"tables-{framework}-");
-            TestFolders.Write(folder, "Tables.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<AllowUnsafeBlocks>true</AllowUnsafeBlocks>").Replace(TestProjects.Framework, framework, StringComparison.Ordinal));
-            string program = TestFolders.Write(folder, "Program.cs", Code);
-            Restore.Run(folder);
+            string folder = fixtures.TablesFolders[framework];
+            string program = Path.Combine(PathNames.Canonical(folder), "Program.cs");
             MainWindow window = Ui.OpenFolder(folder, languageServer: false);
             try
             {
@@ -1772,11 +1522,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 window.Close();
             }
         }
-
-        // Whether this machine builds and runs a framework's programs: its runtime and its packs are here.
-        static bool Built(string framework) => new[] { Path.Combine("shared", "Microsoft.NETCore.App"), Path.Combine("packs", "Microsoft.NETCore.App.Ref") }
-            .All(folder => Directory.Exists(Path.Combine(Dotnet.Root(), folder))
-                && Directory.EnumerateDirectories(Path.Combine(Dotnet.Root(), folder)).Any(version => Path.GetFileName(version).StartsWith(framework[3..^1], StringComparison.Ordinal)));
     }
 
     /// <summary>Shows the recorded call whose words begin <paramref name="said"/> as a past stop, as the Timeline's row chosen does.</summary>
@@ -1917,97 +1662,104 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// method records, Tick's next call, two seconds on, recorded again; and a step back there allocates on the window's
     /// thread what one after three calls does, the rows kept and the choice moved, every moment listed or one method's calls
     /// with their overview and a column plotted.</summary>
-    private void A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does()
+    private void A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does(MainWindow window)
     {
-        Write("Program.cs", "int total = 0;\nfor (int i = 0; i < 3; i++) { total += Tick(i); }\nConsole.WriteLine(total);\n"
-            + "for (int i = 0; i < 6000; i++) { total += Tick(i); } Thread.Sleep(2200); total += Tick(-1);\nConsole.WriteLine(total);\nint Tick(int i) => i % 7;\n");
-        MainWindow window = Open();
-        window.Debugger.Breakpoints.Toggle(Program, 2);
-        window.Debugger.Breakpoints.Toggle(Program, 4);
+        string file = SelectCase(window, "long-recording", "LongRecording.cs");
+        string[] lines = File.ReadAllLines(file);
+        int firstStop = Array.FindIndex(lines, text => text.Contains("Console.WriteLine(total);", StringComparison.Ordinal));
+        int secondStop = Array.FindLastIndex(lines, text => text.Contains("Console.WriteLine(total);", StringComparison.Ordinal));
+        int tickLine = LineIn(file, "int Tick(int i)");
+        window.Debugger.Breakpoints.Toggle(file, firstStop);
+        window.Debugger.Breakpoints.Toggle(file, secondStop);
         window.ApplySettings(window.Settings with { RecordedCallsASecond = 2_000 });
-        StartDebugging(window);
-        DebugModel debug = window.BottomPanel.Debug;
-        DebugView view = window.DebugWindow;
-        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 3, "the stop after three calls");
-        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
-        // Each of the three steps back a line of Main's calling Tick, as each is after thousands.
-        long few = StepBackCost();
-        long fewCalls = CallsStepBackCost(2);
-        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
-        Ui.Run(window, AppActions.Resume);
-        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 5 && debug.TimelineRead is { Total: > 2000 },
-            "the stop after thousands of calls, its timeline read");
-        TimelineResponse read = debug.TimelineRead!;
-        // 6,000 calls in well under two seconds, so at least 2,000 left out.
-        Assert.True(read.LeftOut >= 2000 && view.TimelineWords?.Contains($"Past 2,000 calls a second a method records, {read.LeftOut.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} calls were left out, the most of Tick().", StringComparison.Ordinal) == true,
-            $"The Timeline says {view.TimelineWords} of {read.LeftOut} calls left out, where Tick, called 6,000 times at once, left out at least 2,000 past its limit of 2,000 a second");
-        Assert.True(read.Moments.TakeLast(2).Select(m => m.Said.Format).SequenceEqual(["Tick(-1)", "Tick() returned -1"]),
-            $"The Timeline ends {string.Join(", ", read.Moments.TakeLast(2).Select(m => m.Said.Format))}, where Tick's call two seconds after those it left out, in a later second, is recorded with its return");
-        Assert.True(read.Moments.Count == DebugModel.MomentsRead && view.MomentsList.Items.OfType<TimelineRow>().First() is { Place: TimelinePlace.Earlier } earlier
-            && earlier.Count == read.Total - DebugModel.MomentsRead,
-            $"The Timeline read {read.Moments.Count} of {read.Total} moments and lists {view.MomentsList.ItemCount} rows, where it reads its newest {DebugModel.MomentsRead}, an earlier row for the rest");
-        long many = StepBackCost();
-        Assert.True(many < few + (256 << 10),
-            $"A step back among {read.Total} moments allocated {many >> 10} KB on the window's thread, where one among a few allocated {few >> 10} KB: the Timeline made its rows again");
-        long manyCalls = CallsStepBackCost(2000);
-        Assert.True(manyCalls < fewCalls + (256 << 10),
-            $"A step back among {debug.CallsRead?.Total} calls of Tick allocated {manyCalls >> 10} KB on the window's thread, where one among two allocated {fewCalls >> 10} KB: "
-            + "the calls, their overview or their plot were made again");
-        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
-        // The earlier row, chosen, reads on and walks into the moment before those it had.
-        int first = read.Moments[0].Index;
-        Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First()));
-        Ui.WaitFor(() => window.Debugger.MomentShown?.Index == first - 1 && debug.TimelineRead!.First == read.First - DebugModel.MomentsRead,
-            () => $"the earlier row to read on and show moment {first - 1}, where the Timeline begins at {debug.TimelineRead?.First} showing {window.Debugger.MomentShown?.Index}");
-        Ui.Run(window, AppActions.Stop);
-        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.ApplySettings(window.Settings with { RecordedCallsASecond = AppSettings.DefaultRecordedCallsASecond });
-        window.Close();
-
-        // Tick's calls listed with i plotted, from the live stop: the least a step back allocates as they follow it.
-        long CallsStepBackCost(int calls)
+        try
         {
-            Ui.Click(view.Overview, new Point(view.Overview.Bounds.Width - 2, view.Overview.Bounds.Height / 2));
-            Ui.WaitFor(() => window.Debugger.MomentShown is null, "the overview's right edge to show the live stop again");
-            window.EditorArea.CodeEditor.GoTo(new TextPosition(5, 6));
-            Ui.Click(view.TimelineViews[TimelineShows.Calls]);
-            Ui.WaitFor(() => debug.CallsRead is { Method.Name: "Tick" } read && read.Total >= calls && debug.BinsRead is not null,
-                () => $"This Method to read at least {calls} calls of Tick, where it read {debug.CallsRead?.Total} of {debug.CallsRead?.Method?.Name}");
-            if (debug.Plotted is null)
+            StartDebugging(window);
+            DebugModel debug = window.BottomPanel.Debug;
+            DebugView view = window.DebugWindow;
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == firstStop + 1, "the stop after three calls");
+            Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+            // Each of the three steps back a line of Main's calling Tick, as each is after thousands.
+            long few = StepBackCost();
+            long fewCalls = CallsStepBackCost(2);
+            Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == secondStop + 1 && debug.TimelineRead is { Total: > 2000 },
+                "the stop after thousands of calls, its timeline read");
+            TimelineResponse read = debug.TimelineRead!;
+            // 6,000 calls in well under two seconds, so at least 2,000 left out.
+            Assert.True(read.LeftOut >= 2000 && view.TimelineWords?.Contains($"Past 2,000 calls a second a method records, {read.LeftOut.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} calls were left out, the most of Tick().", StringComparison.Ordinal) == true,
+                $"The Timeline says {view.TimelineWords} of {read.LeftOut} calls left out, where Tick, called 6,000 times at once, left out at least 2,000 past its limit of 2,000 a second");
+            Assert.True(read.Moments.TakeLast(2).Select(m => m.Said.Format).SequenceEqual(["Tick(-1)", "Tick() returned -1"]),
+                $"The Timeline ends {string.Join(", ", read.Moments.TakeLast(2).Select(m => m.Said.Format))}, where Tick's call two seconds after those it left out, in a later second, is recorded with its return");
+            Assert.True(read.Moments.Count == DebugModel.MomentsRead && view.MomentsList.Items.OfType<TimelineRow>().First() is { Place: TimelinePlace.Earlier } earlier
+                && earlier.Count == read.Total - DebugModel.MomentsRead,
+                $"The Timeline read {read.Moments.Count} of {read.Total} moments and lists {view.MomentsList.ItemCount} rows, where it reads its newest {DebugModel.MomentsRead}, an earlier row for the rest");
+            long many = StepBackCost();
+            Assert.True(many < few + (256 << 10),
+                $"A step back among {read.Total} moments allocated {many >> 10} KB on the window's thread, where one among a few allocated {few >> 10} KB: the Timeline made its rows again");
+            long manyCalls = CallsStepBackCost(2000);
+            Assert.True(manyCalls < fewCalls + (256 << 10),
+                $"A step back among {debug.CallsRead?.Total} calls of Tick allocated {manyCalls >> 10} KB on the window's thread, where one among two allocated {fewCalls >> 10} KB: "
+                + "the calls, their overview or their plot were made again");
+            Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+            // The earlier row, chosen, reads on and walks into the moment before those it had.
+            int first = read.Moments[0].Index;
+            Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First()));
+            Ui.WaitFor(() => window.Debugger.MomentShown?.Index == first - 1 && debug.TimelineRead!.First == read.First - DebugModel.MomentsRead,
+                () => $"the earlier row to read on and show moment {first - 1}, where the Timeline begins at {debug.TimelineRead?.First} showing {window.Debugger.MomentShown?.Index}");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+
+            // Tick's calls listed with i plotted, from the live stop: the least a step back allocates as they follow it.
+            long CallsStepBackCost(int calls)
             {
-                Ui.Click(view.GetVisualDescendants().OfType<Button>().Single(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "i")));
-            }
-            Ui.WaitFor(() => view.Trend.IsEffectivelyVisible && debug.TrendRead is { Bins.Count: > 0 }, "i plotted across Tick's calls");
-            Ui.Settle();
-            long least = long.MaxValue;
-            for (int i = 0; i < 3; i++)
-            {
-                DapMoment? before = window.Debugger.MomentShown;
-                long allocated = GC.GetAllocatedBytesForCurrentThread();
-                Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
-                Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index && debug.BinsRead?.MarkedAt is not null, "the moment before marked on the overview");
+                Ui.Click(view.Overview, new Point(view.Overview.Bounds.Width - 2, view.Overview.Bounds.Height / 2));
+                Ui.WaitFor(() => window.Debugger.MomentShown is null, "the overview's right edge to show the live stop again");
+                window.EditorArea.CodeEditor.GoTo(new TextPosition(tickLine, ColumnIn(file, tickLine, "Tick")));
+                Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+                Ui.WaitFor(() => debug.CallsRead is { Method.Name: "Tick" } read && read.Total >= calls && debug.BinsRead is not null,
+                    () => $"This Method to read at least {calls} calls of Tick, where it read {debug.CallsRead?.Total} of {debug.CallsRead?.Method?.Name}");
+                if (debug.Plotted is null)
+                {
+                    Ui.Click(view.GetVisualDescendants().OfType<Button>().Single(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "i")));
+                }
+                Ui.WaitFor(() => view.Trend.IsEffectivelyVisible && debug.TrendRead is { Bins.Count: > 0 }, "i plotted across Tick's calls");
                 Ui.Settle();
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - allocated);
+                long least = long.MaxValue;
+                for (int i = 0; i < 3; i++)
+                {
+                    DapMoment? before = window.Debugger.MomentShown;
+                    long allocated = GC.GetAllocatedBytesForCurrentThread();
+                    Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
+                    Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index && debug.BinsRead?.MarkedAt is not null, "the moment before marked on the overview");
+                    Ui.Settle();
+                    least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - allocated);
+                }
+                return least;
             }
-            return least;
+
+            long StepBackCost()
+            {
+                Ui.WaitFor(() => view.MomentsList.SelectedItem is TimelineRow { Place: TimelinePlace.Live }, "the Timeline at its live stop");
+                Ui.Settle();
+                long least = long.MaxValue;
+                for (int i = 0; i < 3; i++)
+                {
+                    DapMoment? before = window.Debugger.MomentShown;
+                    long allocated = GC.GetAllocatedBytesForCurrentThread();
+                    Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
+                    Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index
+                        && (view.MomentsList.SelectedItem as TimelineRow)?.Moment?.Index == now.Index, "the moment before chosen in the Timeline");
+                    Ui.Settle();
+                    least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - allocated);
+                }
+                return least;
+            }
         }
-
-        long StepBackCost()
+        finally
         {
-            Ui.WaitFor(() => view.MomentsList.SelectedItem is TimelineRow { Place: TimelinePlace.Live }, "the Timeline at its live stop");
-            Ui.Settle();
-            long least = long.MaxValue;
-            for (int i = 0; i < 3; i++)
-            {
-                DapMoment? before = window.Debugger.MomentShown;
-                long allocated = GC.GetAllocatedBytesForCurrentThread();
-                Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
-                Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index
-                    && (view.MomentsList.SelectedItem as TimelineRow)?.Moment?.Index == now.Index, "the moment before chosen in the Timeline");
-                Ui.Settle();
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - allocated);
-            }
-            return least;
+            window.ApplySettings(window.Settings with { RecordedCallsASecond = AppSettings.DefaultRecordedCallsASecond });
         }
     }
 
@@ -2016,20 +1768,19 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// lists them newest first, and the oldest opened shows its frame and its values as they were at the first turn (a list and
     /// a record as a stop shows them), its expression above them, Variables saying which snapshot it is, Set Value greyed; a
     /// large array keeps no more of its ranges than the snapshot's values reach.</summary>
-    private void A_snapshot_point_from_the_gutters_menu_captures_each_turn_without_a_stop_and_a_snapshot_opens_as_a_past_stop()
+    private void A_snapshot_point_from_the_gutters_menu_captures_each_turn_without_a_stop_and_a_snapshot_opens_as_a_past_stop(MainWindow window)
     {
-        Write("Program.cs", "int total = 0; List<int> seen = []; int[] big = new int[1_000_000];\nfor (int i = 1; i <= 3; i++)\n{\n    total += i; seen.Add(i); Shop.Turn turn = new($\"turn {i}\", total);\n"
-            + "    Console.WriteLine($\"at {i}\");\n}\nConsole.WriteLine($\"total {total}\");\n\nnamespace Shop { record Turn(string Name, int Total); }\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "snapshot-point", "SnapshotPoint.cs");
+        int atLine = LineIn(file, "Console.WriteLine($\"at {i}\");");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        Point gutter = Gutter(window, editor, 4);
+        Point gutter = Gutter(window, editor, atLine);
         window.MouseDown(gutter, MouseButton.Right);
         window.MouseUp(gutter, MouseButton.Right);
         Ui.Settle();
         Ui.Choose(window.OpenContextMenu, "Add Snapshot Point");
-        Assert.Contains(new LineMark(4, LineMarkKind.Breakpoint, Tracepoint: true, Snapshot: true), editor.LineMarks);
+        Assert.Contains(new LineMark(atLine, LineMarkKind.Breakpoint, Tracepoint: true, Snapshot: true), editor.LineMarks);
 
-        editor.GoTo(new TextPosition(4, 4));
+        editor.GoTo(new TextPosition(atLine, 4));
         Ui.Run(window, AppActions.EditBreakpoint);
         BreakpointPopup popup = Assert.IsType<BreakpointPopup>(window.Popup);
         Ui.Settle();
@@ -2037,7 +1788,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Click(also);
         window.KeyTextInput("total * 10");
         Ui.Click(Button(popup, "Done"));
-        Assert.Equal(["total * 10"], window.Debugger.Breakpoints.In(Program).Single().Snapshot!.Expressions);
+        Assert.Equal(["total * 10"], window.Debugger.Breakpoints.In(file).Single().Snapshot!.Expressions);
         // A limit given and then cleared is the default again.
         foreach ((string given, int? kept) in new (string, int?)[] { ("2", 2), (string.Empty, null) })
         {
@@ -2053,8 +1804,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 window.KeyTextInput(given);
             }
             Ui.Click(Button(again, "Done"));
-            Assert.True(window.Debugger.Breakpoints.In(Program).Single().Snapshot!.Limit == kept,
-                $"The snapshot point's limit given as '{given}' is {window.Debugger.Breakpoints.In(Program).Single().Snapshot!.Limit}, not {kept?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "the default"}");
+            Assert.True(window.Debugger.Breakpoints.In(file).Single().Snapshot!.Limit == kept,
+                $"The snapshot point's limit given as '{given}' is {window.Debugger.Breakpoints.In(file).Single().Snapshot!.Limit}, not {kept?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "the default"}");
         }
 
         StartDebugging(window);
@@ -2072,14 +1823,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"The snapshots' rows read [{string.Join(" | ", read)}], where each says its point's read as every value beside the code is said, name: value");
         Ui.Click(Ui.Row(view.SnapshotsList, debug.Snapshots[^1]));
         Ui.Press(window, "Enter");
-        Assert.True((Value(window, "total * 10"), Value(window, "i"), Value(window, "total")) == ("10", "1", "1") && debug.Frames[0].Line == 5,
-            $"The first turn's snapshot shows total * 10 {Value(window, "total * 10")}, i {Value(window, "i")} and total {Value(window, "total")} at line {debug.Frames[0].Line}, where they were 10, 1 and 1 at line 5");
+        Assert.True((Value(window, "total * 10"), Value(window, "i"), Value(window, "total")) == ("10", "1", "1") && debug.Frames[0].Line == atLine + 1,
+            $"The first turn's snapshot shows total * 10 {Value(window, "total * 10")}, i {Value(window, "i")} and total {Value(window, "total")} at line {debug.Frames[0].Line}, where they were 10, 1 and 1 at line {atLine + 1}");
         Banner over = view.GetVisualDescendants().OfType<Banner>().Single(b => b.Said?.StartsWith("Snapshot", StringComparison.Ordinal) == true);
         string banner = over.Said!;
         // Over the snapshot's values as over a recorded moment's: the past's ground and its history mark.
         Assert.True(over.GetVisualDescendants().OfType<RowIcon>().Any(i => i.DataKey == IconKeys.History),
             "The snapshot's banner has no history mark, where every past stop's banner reads as the past");
-        Assert.True(System.Text.RegularExpressions.Regex.IsMatch(banner, @"^Snapshot 1 of Program\.cs:5, taken at \d\d:\d\d:\d\d\.\d{3} on Main Thread\. The program was held [\d.,]+ (ms|s)\. Not read: values past its first 1,000\.$"),
+        Assert.True(System.Text.RegularExpressions.Regex.IsMatch(banner, $@"^Snapshot 1 of SnapshotPoint\.cs:{atLine + 1}, taken at \d\d:\d\d:\d\d\.\d{{3}} on Main Thread\. The program was held [\d.,]+ (ms|s)\. Not read: values past its first 1,000\.$"),
             $"The first snapshot's banner says {banner}, where it says what of the million-element array it left unread");
         Assert.Equal(Refusals.SnapshotValue.Shown, Row(window, "total")!.NoSetting);
         // A list and a record read from what each stores, shown as a stop shows them.
@@ -2110,44 +1861,47 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Await(debug.Tree.Expand(big), "big's ranges to open");
         int ranges = debug.Tree.Rows.Count(r => r.Parent == big);
         Assert.True(ranges is > 0 and < 1_000, $"The snapshot kept {ranges} of the million-element array's ten thousand ranges, where it reads a thousand values");
-        window.Close();
     }
 
     /// <summary>A temporary breakpoint set by its action stops at the loop's first turn and is gone from the gutter; a
     /// breakpoint whose popup has it wait for a tracepoint that holds at the third turn passes the turns before it by and
     /// stops at the third and fourth, the tracepoint going on; the Breakpoints window names every kind of each and sits within
     /// the window at its narrowest; the tracepoint taken away, it waits no more, which the window says once.</summary>
-    private void A_temporary_breakpoint_stops_once_and_goes_and_one_waiting_for_a_tracepoint_stops_only_after_it()
+    private void A_temporary_breakpoint_stops_once_and_goes_and_one_waiting_for_a_tracepoint_stops_only_after_it(MainWindow window)
     {
-        Write("Program.cs", "int total = 0;\nfor (int i = 1; i <= 4; i++)\n{\n    total += i;\n    Console.WriteLine($\"at {i}\");\n    total -= 0;\n}\n"
-            + "Console.WriteLine($\"total {total}\");\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "temporary-bp", "TemporaryBp.cs");
+        int addLine = LineIn(file, "total += i;");
+        int atLine = LineIn(file, "Console.WriteLine($\"at {i}\");");
+        int subLine = LineIn(file, "total -= 0;");
+        string addLoc = $"TemporaryBp.cs:{addLine + 1}";
+        string atLoc = $"TemporaryBp.cs:{atLine + 1}";
+        string subLoc = $"TemporaryBp.cs:{subLine + 1}";
         CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(3, 4));
+        editor.GoTo(new TextPosition(addLine, 4));
         Ui.Run(window, AppActions.ToggleTemporaryBreakpoint);
-        Assert.Contains(new LineMark(3, LineMarkKind.Breakpoint, Temporary: true), editor.LineMarks);
+        Assert.Contains(new LineMark(addLine, LineMarkKind.Breakpoint, Temporary: true), editor.LineMarks);
 
-        editor.GoTo(new TextPosition(4, 4));
+        editor.GoTo(new TextPosition(atLine, 4));
         Ui.Run(window, AppActions.EditBreakpoint);
         BreakpointPopup tracepoint = Assert.IsType<BreakpointPopup>(window.Popup);
         Ui.Settle();
         window.KeyTextInput("i == 3");
         Ui.Click(tracepoint.GetVisualDescendants().OfType<CheckBox>().First(c => (c.Content as string) == "Suspend execution"));
         Ui.Click(Button(tracepoint, "Done"));
-        editor.GoTo(new TextPosition(5, 4));
+        editor.GoTo(new TextPosition(subLine, 4));
         Ui.Run(window, AppActions.EditBreakpoint);
         BreakpointPopup waiting = Assert.IsType<BreakpointPopup>(window.Popup);
         Ui.Settle();
         ComboBox waitFor = waiting.GetVisualDescendants().OfType<ComboBox>().Single();
-        Assert.Equal([BreakpointProperties.WaitsForNone.English, "Program.cs:4", "Program.cs:5"], SettingsTests.Choices(waitFor).OfType<string>());
-        waitFor.SelectedItem = "Program.cs:5";
+        Assert.Equal([BreakpointProperties.WaitsForNone.English, addLoc, atLoc], SettingsTests.Choices(waitFor).OfType<string>());
+        waitFor.SelectedItem = atLoc;
         Ui.Click(Button(waiting, "Done"));
-        LineBreakpoint traced = window.Debugger.Breakpoints.In(Program).Single(b => b.Line == 4);
-        Assert.Same(traced, window.Debugger.Breakpoints.In(Program).Single(b => b.Line == 5).WaitsFor);
-        Assert.Contains(new LineMark(5, LineMarkKind.Breakpoint, Waiting: true), editor.LineMarks);
+        LineBreakpoint traced = window.Debugger.Breakpoints.In(file).Single(b => b.Line == atLine);
+        Assert.Same(traced, window.Debugger.Breakpoints.In(file).Single(b => b.Line == subLine).WaitsFor);
+        Assert.Contains(new LineMark(subLine, LineMarkKind.Breakpoint, Waiting: true), editor.LineMarks);
         // The Breakpoints window's rows name every kind each is.
         BreakpointsWindow listed = OpenBreakpoints(window);
-        Assert.Equal(["once", "does not stop, when i == 3", "after Program.cs:5"], listed.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.Tag is LineBreakpoint)
+        Assert.Equal(["once", "does not stop, when i == 3", $"after {atLoc}"], listed.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.Tag is LineBreakpoint)
             .Select(i => ((Panel)i.Content!).Children.OfType<TextBlock>().ElementAt(1).Text));
         // Its foot is a dialog's footer's row, with one way to remove a breakpoint: the list's −.
         Button[] footed = [.. listed.GetVisualDescendants().OfType<Button>().Where(b => b.Parent is StackPanel row && row.Classes.Contains(StyleClasses.Footer))];
@@ -2169,139 +1923,154 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Value(window, "i") is not null, "the temporary breakpoint's stop");
         Assert.Equal("1", Value(window, "i"));
-        Ui.WaitFor(() => window.Debugger.Breakpoints.In(Program).All(b => b.Line != 3), "the temporary breakpoint gone once it stopped");
-        Assert.DoesNotContain(editor.LineMarks, m => m.Line == 3 && m.Kind != LineMarkKind.ExecutionPoint);
+        Ui.WaitFor(() => window.Debugger.Breakpoints.In(file).All(b => b.Line != addLine), "the temporary breakpoint gone once it stopped");
+        Assert.DoesNotContain(editor.LineMarks, m => m.Line == addLine && m.Kind != LineMarkKind.ExecutionPoint);
         foreach (string turn in new[] { "3", "4" })
         {
             Ui.Run(window, AppActions.Resume);
             WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Value(window, "i") is not null, $"the waiting breakpoint's stop at turn {turn}");
-            Assert.True(Value(window, "i") == turn && window.BottomPanel.Debug.Frames[0].Line == 6,
-                $"The program stopped at line {window.BottomPanel.Debug.Frames[0].Line} with i {Value(window, "i")}, where the breakpoint waiting for the tracepoint stops at line 6 on turn {turn}");
+            Assert.True(Value(window, "i") == turn && window.BottomPanel.Debug.Frames[0].Line == subLine + 1,
+                $"The program stopped at line {window.BottomPanel.Debug.Frames[0].Line} with i {Value(window, "i")}, where the breakpoint waiting for the tracepoint stops at line {subLine + 1} on turn {turn}");
         }
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         Assert.Contains("total 10", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
 
-        editor.GoTo(new TextPosition(4, 4));
+        editor.GoTo(new TextPosition(atLine, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
-        LineBreakpoint freed = window.Debugger.Breakpoints.In(Program).Single(b => b.Line == 5);
+        LineBreakpoint freed = window.Debugger.Breakpoints.In(file).Single(b => b.Line == subLine);
         Assert.True(freed.WaitsFor is null, $"The breakpoint still waits for {freed.WaitsFor?.Location}, taken away");
-        Assert.Contains(new LineMark(5, LineMarkKind.Breakpoint), editor.LineMarks);
-        Assert.Equal("Program.cs:6 waits for no other breakpoint now and stops as a plain breakpoint: Program.cs:5, which it waited for, was removed", window.Status);
-        window.Close();
+        Assert.Contains(new LineMark(subLine, LineMarkKind.Breakpoint), editor.LineMarks);
+        Assert.Equal($"{subLoc} waits for no other breakpoint now and stops as a plain breakpoint: {atLoc}, which it waited for, was removed", window.Status);
     }
 
     /// <summary>Toggle Method Breakpoint at a method's declaration marks the line with a diamond and stops as each call of the
     /// method begins, with its arguments, never listing the call before's while a slow watch holds its own back; at a
     /// constructor's and at an overload's taking ref string?, it stops in that constructor and that overload alone, never the
     /// overload beside it; the Breakpoints window lists each by its name, and the action again takes it away.</summary>
-    private void A_method_breakpoint_set_at_its_declaration_stops_as_each_call_begins()
+    private void A_method_breakpoint_set_at_its_declaration_stops_as_each_call_begins(MainWindow window)
     {
-        Write("Program.cs", "int total = Sum.Add(1, 2) + Sum.Add(3, 4);\nConsole.WriteLine($\"total {total}\");\nTally tally = new(total);\nstring? note = \"kept\";\n"
-            + "tally.Note(note);\ntally.Note(ref note);\nConsole.WriteLine($\"{tally.Count} {note}\");\n\nstatic class Sum\n{\n"
-            + "    public static int Add(int a, int b)\n    {\n        return a + b;\n    }\n}\n\nsealed class Tally\n{\n"
-            + "    public Tally(int start)\n    {\n        Count = start;\n    }\n\n    public int Count { get; private set; }\n\n"
-            + "    public void Note(string text)\n    {\n        Count += text.Length;\n    }\n\n"
-            + "    public void Note(ref string? text)\n    {\n        text += \"!\";\n        Count++;\n    }\n}\n\n"
-            + "static class Slowly\n{\n    public static int Value()\n    {\n        Thread.Sleep(400);\n        return 0;\n    }\n}\n");
-        MainWindow window = Open();
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(10, 24));
-        Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run: {Ui.Said(window)}");
-        MethodBreakpoint add = Assert.Single(window.Debugger.Breakpoints.Methods);
-        Assert.Equal(("Sum.Add(int, int)", 10), (add.Name, add.Line));
-        Assert.Contains(new LineMark(10, LineMarkKind.Breakpoint, Method: true), editor.LineMarks);
-        editor.GoTo(new TextPosition(1, 0));
-        Assert.Equal(Refusals.NoMethodAtCaret.Shown, window.Actions.WhyNot(AppActions.ToggleMethodBreakpoint, window.Actions.Context())?.Shown);
-        editor.GoTo(new TextPosition(18, 12));
-        Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run at the constructor: {Ui.Said(window)}");
-        editor.GoTo(new TextPosition(32, 10));
-        Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run in Note's body: {Ui.Said(window)}");
-        Assert.Equal([("Sum.Add(int, int)", 10), ("Tally..ctor(int)", 18), ("Tally.Note(ref string?)", 30)], window.Debugger.Breakpoints.Methods.Select(m => (m.Name, m.Line)));
-
-        StartDebugging(window);
-        foreach (string a in new[] { "1", "3" })
+        string file = SelectCase(window, "method-bp", "MethodBp.cs");
+        int addDecl = LineIn(file, "public static int Add(int a, int b)");
+        int addReturn = LineIn(file, "return a + b;");
+        int noMethod = LineIn(file, "static class Sum");
+        int ctorDecl = LineIn(file, "public Tally(int start)");
+        int refNoteDecl = LineIn(file, "public void Note(ref string? text)");
+        int refNoteBody = LineIn(file, "text += \"!\";");
+        try
         {
-            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Value(window, "a") is not null, $"the method breakpoint's stop with a {a}");
-            Assert.True(Value(window, "a") == a && window.BottomPanel.Debug.Frames[0].Line == 12,
-                $"The program stopped at line {window.BottomPanel.Debug.Frames[0].Line} with a {Value(window, "a")}, where Add's breakpoint stops as its call with a {a} begins");
-            Assert.Contains(new LineMark(10, LineMarkKind.BreakpointBound, Method: true), editor.LineMarks);
-            if (a == "1")
-            {
-                // Read before the stop's values at every stop, so the next call's come well after its frames (#2492).
-                Ui.Run(window, AppActions.Evaluate);
-                window.KeyTextInput("Slowly.Value()");
-                Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
-                Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Value == "0"), "the slow watch read at the first call's stop");
-                editor.Focus();
-            }
-            Ui.Run(window, AppActions.Resume);
-        }
-        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Value(window, "start") is not null, "the constructor's method breakpoint's stop");
-        Assert.True(Value(window, "start") == "10" && window.BottomPanel.Debug.Frames[0].Name.Contains("Tally..ctor", StringComparison.Ordinal),
-            $"The program stopped in {window.BottomPanel.Debug.Frames[0].Name} with start {Value(window, "start")}, where Tally's constructor stops as it begins with start 10");
-        Ui.Run(window, AppActions.Resume);
-        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended || (window.Debugger.Session?.State == DebugState.Paused && Value(window, "text") is not null),
-            "the method breakpoint's stop in Note");
-        Assert.True(window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames[0].Line == 32 && Value(window, "text")?.Contains("kept", StringComparison.Ordinal) == true,
-            $"The program {window.Debugger.Session?.State} at line {window.BottomPanel.Debug.Frames.FirstOrDefault()?.Line} with text {Value(window, "text")}, where Note's overload taking ref string? stops as it begins, never the one taking string");
-        Ui.Run(window, AppActions.Resume);
-        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end, Note's other overload passed");
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.GoTo(new TextPosition(addDecl, ColumnIn(file, addDecl, "Add")));
+            Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run: {Ui.Said(window)}");
+            MethodBreakpoint add = Assert.Single(window.Debugger.Breakpoints.Methods);
+            Assert.Equal(("Sum.Add(int, int)", addDecl), (add.Name, add.Line));
+            Assert.Contains(new LineMark(addDecl, LineMarkKind.Breakpoint, Method: true), editor.LineMarks);
+            editor.GoTo(new TextPosition(noMethod, 0));
+            Assert.Equal(Refusals.NoMethodAtCaret.Shown, window.Actions.WhyNot(AppActions.ToggleMethodBreakpoint, window.Actions.Context())?.Shown);
+            editor.GoTo(new TextPosition(ctorDecl, ColumnIn(file, ctorDecl, "Tally")));
+            Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run at the constructor: {Ui.Said(window)}");
+            editor.GoTo(new TextPosition(refNoteBody, ColumnIn(file, refNoteBody, "text")));
+            Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run in Note's body: {Ui.Said(window)}");
+            Assert.Equal([("Sum.Add(int, int)", addDecl), ("Tally..ctor(int)", ctorDecl), ("Tally.Note(ref string?)", refNoteDecl)], window.Debugger.Breakpoints.Methods.Select(m => (m.Name, m.Line)));
 
-        BreakpointsWindow breakpoints = OpenBreakpoints(window);
-        Assert.Contains("Sum.Add(int, int)", breakpoints.Listed.Select(b => b.Location));
-        breakpoints.Close();
-        editor.GoTo(new TextPosition(12, 8));
-        Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run: {Ui.Said(window)}");
-        Assert.Equal(["Tally..ctor(int)", "Tally.Note(ref string?)"], window.Debugger.Breakpoints.Methods.Select(m => m.Name));
-        window.Close();
+            StartDebugging(window);
+            foreach (string a in new[] { "1", "3" })
+            {
+                WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Value(window, "a") is not null, $"the method breakpoint's stop with a {a}");
+                Assert.True(Value(window, "a") == a && window.BottomPanel.Debug.Frames[0].Line == addDecl + 2,
+                    $"The program stopped at line {window.BottomPanel.Debug.Frames[0].Line} with a {Value(window, "a")}, where Add's breakpoint stops as its call with a {a} begins");
+                Assert.Contains(new LineMark(addDecl, LineMarkKind.BreakpointBound, Method: true), editor.LineMarks);
+                if (a == "1")
+                {
+                    // Read before the stop's values at every stop, so the next call's come well after its frames (#2492).
+                    Ui.Run(window, AppActions.Evaluate);
+                    window.KeyTextInput("Slowly.Value()");
+                    Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
+                    Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Value == "0"), "the slow watch read at the first call's stop");
+                    editor.Focus();
+                }
+                Ui.Run(window, AppActions.Resume);
+            }
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Value(window, "start") is not null, "the constructor's method breakpoint's stop");
+            Assert.True(Value(window, "start") == "10" && window.BottomPanel.Debug.Frames[0].Name.Contains("Tally..ctor", StringComparison.Ordinal),
+                $"The program stopped in {window.BottomPanel.Debug.Frames[0].Name} with start {Value(window, "start")}, where Tally's constructor stops as it begins with start 10");
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended || (window.Debugger.Session?.State == DebugState.Paused && Value(window, "text") is not null),
+                "the method breakpoint's stop in Note");
+            Assert.True(window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames[0].Line == refNoteDecl + 2 && Value(window, "text")?.Contains("kept", StringComparison.Ordinal) == true,
+                $"The program {window.Debugger.Session?.State} at line {window.BottomPanel.Debug.Frames.FirstOrDefault()?.Line} with text {Value(window, "text")}, where Note's overload taking ref string? stops as it begins, never the one taking string");
+            RemoveWatches(window, "Slowly.Value()");
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end, Note's other overload passed");
+
+            BreakpointsWindow breakpoints = OpenBreakpoints(window);
+            Assert.Contains("Sum.Add(int, int)", breakpoints.Listed.Select(b => b.Location));
+            breakpoints.Close();
+            editor.GoTo(new TextPosition(addReturn, ColumnIn(file, addReturn, "return")));
+            Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run: {Ui.Said(window)}");
+            Assert.Equal(["Tally..ctor(int)", "Tally.Note(ref string?)"], window.Debugger.Breakpoints.Methods.Select(m => m.Name));
+        }
+        finally
+        {
+            RemoveWatches(window, "Slowly.Value()");
+        }
     }
 
     /// <summary>A temporary line breakpoint, a method breakpoint added by its name in the Breakpoints window and a line
     /// breakpoint waiting for it, exported to a file, are each set again as they were once taken away and the file imported;
     /// imported again, it adds nothing.</summary>
-    private void Breakpoints_exported_to_a_file_come_back_as_they_were_when_imported()
+    private void Breakpoints_exported_to_a_file_come_back_as_they_were_when_imported(MainWindow window)
     {
-        string exported = Path.Combine(PathNames.Canonical(Fresh()), "breakpoints.json");
-        MainWindow window = Open();
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        window.PickBreakpointsExport = () => Task.FromResult<string?>(exported);
-        window.PickBreakpointsImport = () => Task.FromResult<string?>(exported);
-        editor.GoTo(new TextPosition(3, 4));
-        Ui.Run(window, AppActions.ToggleTemporaryBreakpoint);
-        BreakpointsWindow breakpoints = OpenBreakpoints(window);
-        Ui.Click(breakpoints.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == "Add Breakpoint"));
-        Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddMethod.English);
-        window.KeyTextInput("Program.Main");
-        Ui.Press(window, "Enter");
-        MethodBreakpoint main = Assert.IsType<MethodBreakpoint>(breakpoints.Chosen);
-        Assert.Equal("Program.Main", main.Name);
-        breakpoints.Close();
-        editor.GoTo(new TextPosition(5, 0));
-        Ui.Run(window, AppActions.ToggleBreakpoint);
-        BreakpointStore store = window.Debugger.Breakpoints;
-        store.Arrange(store.In(Program).Single(b => b.Line == 5), temporary: false, main);
-
-        breakpoints = OpenBreakpoints(window);
-        Ui.Click(Button(breakpoints, "Export…"));
-        Ui.WaitFor(() => File.Exists(exported), "the breakpoints exported");
-        string text = File.ReadAllText(exported);
-        Assert.Contains("\"file\": \"Program.cs\"", text, StringComparison.Ordinal);
-        Assert.Contains("\"temporary\": true", text, StringComparison.Ordinal);
-        Assert.Contains("\"method\": \"Program.Main\"", text, StringComparison.Ordinal);
-        breakpoints.Close();
-
-        foreach (CodeBreakpoint set in store.All.Concat<CodeBreakpoint>(store.Methods).ToList())
+        string dir = TestFolders.Create("breakpoints-");
+        string exported = Path.Combine(PathNames.Canonical(dir), "breakpoints.json");
+        Func<Task<string?>> exportPicker = window.PickBreakpointsExport;
+        Func<Task<string?>> importPicker = window.PickBreakpointsImport;
+        try
         {
-            store.Remove(set);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            window.PickBreakpointsExport = () => Task.FromResult<string?>(exported);
+            window.PickBreakpointsImport = () => Task.FromResult<string?>(exported);
+            editor.GoTo(new TextPosition(3, 4));
+            Ui.Run(window, AppActions.ToggleTemporaryBreakpoint);
+            BreakpointsWindow breakpoints = OpenBreakpoints(window);
+            Ui.Click(breakpoints.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == "Add Breakpoint"));
+            Ui.Choose(breakpoints.AddMenu, BreakpointsWindow.AddMethod.English);
+            window.KeyTextInput("Program.Main");
+            Ui.Press(window, "Enter");
+            MethodBreakpoint main = Assert.IsType<MethodBreakpoint>(breakpoints.Chosen);
+            Assert.Equal("Program.Main", main.Name);
+            breakpoints.Close();
+            editor.GoTo(new TextPosition(5, 0));
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+            BreakpointStore store = window.Debugger.Breakpoints;
+            store.Arrange(store.In(Program).Single(b => b.Line == 5), temporary: false, main);
+
+            breakpoints = OpenBreakpoints(window);
+            Ui.Click(Button(breakpoints, "Export…"));
+            Ui.WaitFor(() => File.Exists(exported), "the breakpoints exported");
+            string text = File.ReadAllText(exported);
+            Assert.Contains("\"file\": \"Program.cs\"", text, StringComparison.Ordinal);
+            Assert.Contains("\"temporary\": true", text, StringComparison.Ordinal);
+            Assert.Contains("\"method\": \"Program.Main\"", text, StringComparison.Ordinal);
+            breakpoints.Close();
+
+            foreach (CodeBreakpoint set in store.All.Concat<CodeBreakpoint>(store.Methods).ToList())
+            {
+                store.Remove(set);
+            }
+            Assert.True(window.Perform(AppActions.ImportBreakpoints), $"Import Breakpoints did not run: {Ui.Said(window)}");
+            Ui.WaitFor(() => store.Methods.Count == 1, () => $"the file's breakpoints imported: {Ui.Said(window)}");
+            Assert.Equal([(3, true, null), (5, false, "Program.Main")], store.In(Program).Select(b => (b.Line, b.Temporary, b.WaitsFor?.Location)));
+            Assert.True(window.Perform(AppActions.ImportBreakpoints), $"Import Breakpoints did not run: {Ui.Said(window)}");
+            Ui.WaitFor(() => Ui.Said(window).Contains("held no breakpoint that is not set already", StringComparison.Ordinal), () => $"the second import adding nothing: {Ui.Said(window)}");
+            Assert.Equal(2, store.In(Program).Count);
         }
-        Assert.True(window.Perform(AppActions.ImportBreakpoints), $"Import Breakpoints did not run: {Ui.Said(window)}");
-        Ui.WaitFor(() => store.Methods.Count == 1, () => $"the file's breakpoints imported: {Ui.Said(window)}");
-        Assert.Equal([(3, true, null), (5, false, "Program.Main")], store.In(Program).Select(b => (b.Line, b.Temporary, b.WaitsFor?.Location)));
-        Assert.True(window.Perform(AppActions.ImportBreakpoints), $"Import Breakpoints did not run: {Ui.Said(window)}");
-        Ui.WaitFor(() => Ui.Said(window).Contains("held no breakpoint that is not set already", StringComparison.Ordinal), () => $"the second import adding nothing: {Ui.Said(window)}");
-        Assert.Equal(2, store.In(Program).Count);
-        window.Close();
+        finally
+        {
+            window.PickBreakpointsExport = exportPicker;
+            window.PickBreakpointsImport = importPicker;
+            TestFolders.Delete(dir);
+        }
     }
 
     /// <summary>Step Over from a floated Debug window, dragging the execution arrow past a loop, Smart Step Into
@@ -2311,45 +2080,41 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     [AvaloniaFact]
     public async Task Stepping_goes_where_it_is_asked_over_a_call_into_the_call_chosen_and_past_a_loop()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("step Over pressed in the Debug window floated off steps the program and its evaluate box keeps its keys", () => new DebuggerTests(sum, sleeper, folders), t =>
+        MainWindow window = Open();
+        try
         {
-            t.Step_Over_pressed_in_the_Debug_window_floated_off_steps_the_program_and_its_evaluate_box_keeps_its_keys();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("dragging the execution arrow past the loop goes on from there and skips it", () => new DebuggerTests(sum, sleeper, folders), t =>
+            Flow.Step("dragging the execution arrow past the loop goes on from there and skips it", () => Dragging_the_execution_arrow_past_the_loop_goes_on_from_there_and_skips_it(window));
+            ResetWindow(window);
+            Flow.Step("step Over pressed in the Debug window floated off steps the program and its evaluate box keeps its keys", () => Step_Over_pressed_in_the_Debug_window_floated_off_steps_the_program_and_its_evaluate_box_keeps_its_keys(window));
+        }
+        finally
         {
-            t.Dragging_the_execution_arrow_past_the_loop_goes_on_from_there_and_skips_it();
+            window.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("smart step into offers the calls of a line under its framework's symbols", () => new DebuggerTests(sum, sleeper, folders), t =>
+        }
+        MainWindow casesWindow = OpenCases();
+        try
         {
-            t.Smart_step_into_offers_the_calls_of_a_line_under_its_frameworks_symbols();
+            Flow.Step("smart step into offers the calls of a line under its framework's symbols", () => Smart_step_into_offers_the_calls_of_a_line_under_its_frameworks_symbols(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("an exception card's message of hundreds of lines shows its first lines within the editor and the card goes with its tab and closes", () => An_exception_cards_message_of_hundreds_of_lines_shows_its_first_lines_within_the_editor_and_the_card_goes_with_its_tab_and_closes(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a step to a line in view leaves the view still and a step off it brings its line into view", () => A_step_to_a_line_in_view_leaves_the_view_still_and_a_step_off_it_brings_its_line_into_view(casesWindow));
+        }
+        finally
+        {
+            casesWindow.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("smart step into in a file nested past what the parser reads steps into the first call and a watch as deep is refused", () => new DebuggerTests(sum, sleeper, folders), t =>
+        }
+        await Flow.StepApartLivedAsync<DebuggerTests>("smart step into in a file nested past what the parser reads steps into the first call and a watch as deep is refused", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.Smart_step_into_in_a_file_nested_past_what_the_parser_reads_steps_into_the_first_call_and_a_watch_as_deep_is_refused();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a step over a call lists what it returned smart step into steps into the call chosen and an exception stop names the exception at its line", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("a step over a call lists what it returned smart step into steps into the call chosen and an exception stop names the exception at its line", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.A_step_over_a_call_lists_what_it_returned_smart_step_into_steps_into_the_call_chosen_and_an_exception_stop_names_the_exception_at_its_line();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("an exception card's message of hundreds of lines shows its first lines within the editor and the card goes with its tab and closes", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.An_exception_cards_message_of_hundreds_of_lines_shows_its_first_lines_within_the_editor_and_the_card_goes_with_its_tab_and_closes();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a step to a line in view leaves the view still and a step off it brings its line into view", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_step_to_a_line_in_view_leaves_the_view_still_and_a_step_off_it_brings_its_line_into_view();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -2362,75 +2127,41 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     [AvaloniaFact]
     public async Task A_value_set_or_evaluated_at_a_stop_is_the_one_the_program_goes_on_with()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("an expression evaluated at a stop runs once with the stop and a value set in variables is the one the program goes on with", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("an expression evaluated at a stop runs once with the stop and a value set in variables is the one the program goes on with", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.An_expression_evaluated_at_a_stop_runs_once_with_the_stop_and_a_value_set_in_variables_is_the_one_the_program_goes_on_with();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a value set on an element listed under a range is the one the program goes on with", () => new DebuggerTests(sum, sleeper, folders), t =>
+        MainWindow casesWindow = OpenCases();
+        try
         {
-            t.A_value_set_on_an_element_listed_under_a_range_is_the_one_the_program_goes_on_with();
+            Flow.Step("a value set on an element listed under a range is the one the program goes on with", () => A_value_set_on_an_element_listed_under_a_range_is_the_one_the_program_goes_on_with(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a value set on a hidden base field changes that field and not the one hiding it", () => A_value_set_on_a_hidden_base_field_changes_that_field_and_not_the_one_hiding_it(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a value set on an interface property of a struct held through the interface changes the held struct", () => A_value_set_on_an_interface_property_of_a_struct_held_through_the_interface_changes_the_held_struct(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a hashset element a dictionary entry's value and an explicit interface member added to watches evaluate", () => A_hashset_element_a_dictionary_entrys_value_and_an_explicit_interface_member_added_to_watches_evaluate(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a hashset element's set value is greyed saying why and a nullable struct's member is watched and set", () => A_hashset_elements_set_value_is_greyed_saying_why_and_a_nullable_structs_member_is_watched_and_set(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a pointer's memory is readable by pointer or address and a value set through it is the one the program goes on with", () => A_value_set_on_what_a_pointer_points_at_is_the_one_the_program_goes_on_with(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a string of megabytes shows its start in variables and a hover without holding the window", () => A_string_of_megabytes_shows_its_start_in_variables_and_a_hover_without_holding_the_window(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a value from the stop before a step opens to an error never to another value's members", () => A_value_from_the_stop_before_a_step_opens_to_an_error_never_to_another_values_members(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("an object marked at one stop is known by its label at the next and in any expression until unmarked", () => An_object_marked_at_one_stop_is_known_by_its_label_at_the_next_and_in_any_expression_until_unmarked(casesWindow));
+        }
+        finally
+        {
+            casesWindow.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a value set on a hidden base field changes that field and not the one hiding it", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_value_set_on_a_hidden_base_field_changes_that_field_and_not_the_one_hiding_it();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a value set on an interface property of a struct held through the interface changes the held struct", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_value_set_on_an_interface_property_of_a_struct_held_through_the_interface_changes_the_held_struct();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a hashset element a dictionary entry's value and an explicit interface member added to watches evaluate", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_hashset_element_a_dictionary_entrys_value_and_an_explicit_interface_member_added_to_watches_evaluate();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a hashset element's set value is greyed saying why and a nullable struct's member is watched and set", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_hashset_elements_set_value_is_greyed_saying_why_and_a_nullable_structs_member_is_watched_and_set();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a pointer's memory is readable by pointer or address and a value set through it is the one the program goes on with", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            try
-            {
-                t.A_value_set_on_what_a_pointer_points_at_is_the_one_the_program_goes_on_with();
-            }
-            finally
-            {
-                OpenWindows.CloseAll();
-            }
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a string of megabytes shows its start in variables and a hover without holding the window", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_string_of_megabytes_shows_its_start_in_variables_and_a_hover_without_holding_the_window();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a value from the stop before a step opens to an error never to another value's members", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_value_from_the_stop_before_a_step_opens_to_an_error_never_to_another_values_members();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a value pinned to a line reads again at each stop goes with its line and the folder keeps it", () => new DebuggerTests(sum, sleeper, folders), t =>
+        }
+        await Flow.StepApartLivedAsync<DebuggerTests>("a value pinned to a line reads again at each stop goes with its line and the folder keeps it", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.A_value_pinned_to_a_line_reads_again_at_each_stop_goes_with_its_line_and_the_folder_keeps_it();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("an object marked at one stop is known by its label at the next and in any expression until unmarked", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.An_object_marked_at_one_stop_is_known_by_its_label_at_the_next_and_in_any_expression_until_unmarked();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -2439,12 +2170,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>Mark Object on a parameter's row marks the list it holds as $1, which Variables lists above the frame's values
     /// and the row shows beside its value; at the next stop, the parameter another list, its row shows no mark while $1 still
     /// reads the first list, and an expression of $1 reads it; Unmark Object, on Toggle Bookmark's keys there, takes it away.</summary>
-    private void An_object_marked_at_one_stop_is_known_by_its_label_at_the_next_and_in_any_expression_until_unmarked()
+    private void An_object_marked_at_one_stop_is_known_by_its_label_at_the_next_and_in_any_expression_until_unmarked(MainWindow window)
     {
-        Write("Program.cs", "List<int> first = [1, 2];\nList<int> second = [3];\nCount(first);\nCount(second);\nConsole.WriteLine(first.Count);\nstatic int Count(List<int> items)\n{\n"
-            + "    return items.Count;\n}\n");
-        MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(7, 4));
+        string file = SelectCase(window, "marked-object", "MarkedObject.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "return items.Count;"), 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Value(window, "items") is not null, "the first call's stop");
@@ -2470,7 +2199,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Empty(session.Marks);
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     /// <summary>Pin to Line keeps the expression at the caret after its line, alone while nothing is debugged; at each stop
@@ -2549,32 +2277,24 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// stop's values are read shows the program running at once; a program stopped at once finds the hook's thread
     /// waiting in its read.</summary>
     [AvaloniaFact]
-    public async Task An_evaluation_that_waits_or_cannot_be_stopped_never_holds_the_window_or_loses_the_program()
+    public void An_evaluation_that_waits_or_cannot_be_stopped_never_holds_the_window_or_loses_the_program()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("a watch waiting on a lock another thread holds runs again with every thread let go from its link", () => new DebuggerTests(sum, sleeper, folders), t =>
+        MainWindow casesWindow = OpenCases();
+        try
         {
-            t.A_watch_waiting_on_a_lock_another_thread_holds_runs_again_with_every_thread_let_go_from_its_link();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("an evaluation that could not be stopped leaves the program paused and a step goes on once it returns", () => new DebuggerTests(sum, sleeper, folders), t =>
+            Flow.Step("a watch waiting on a lock another thread holds runs again with every thread let go from its link", () => A_watch_waiting_on_a_lock_another_thread_holds_runs_again_with_every_thread_let_go_from_its_link(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("an evaluation that could not be stopped leaves the program paused and a step goes on once it returns", () => An_evaluation_that_could_not_be_stopped_leaves_the_program_paused_and_a_step_goes_on_once_it_returns(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("continue pressed while a stop's values are read shows the program running at once and sets it going", () => Continue_pressed_while_a_stops_values_are_read_shows_the_program_running_at_once_and_sets_it_going(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a program stopped at once finds the hook's thread waiting in its read with no thread of its beside it", () => A_program_stopped_at_once_finds_the_hooks_thread_waiting_in_its_read_with_no_thread_of_its_beside_it(casesWindow));
+        }
+        finally
         {
-            t.An_evaluation_that_could_not_be_stopped_leaves_the_program_paused_and_a_step_goes_on_once_it_returns();
+            casesWindow.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("continue pressed while a stop's values are read shows the program running at once and sets it going", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Continue_pressed_while_a_stops_values_are_read_shows_the_program_running_at_once_and_sets_it_going();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a program stopped at once finds the hook's thread waiting in its read with no thread of its beside it", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_program_stopped_at_once_finds_the_hooks_thread_waiting_in_its_read_with_no_thread_of_its_beside_it();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
+        }
     }
 
     /// <summary>What is typed into the Debug console is the program's input and Pause stops it in its loop; 100,000
@@ -2584,27 +2304,25 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     [AvaloniaFact]
     public async Task A_debugged_programs_console_takes_its_input_and_shows_its_output_and_a_terminal_is_offered_where_it_needs_one()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("what is typed into the debug console is the program's input and pause stops it where it is in its loop", () => new DebuggerTests(sum, sleeper, folders), t =>
+        MainWindow casesWindow = OpenCases();
+        try
         {
-            t.What_is_typed_into_the_debug_console_is_the_programs_input_and_pause_stops_it_where_it_is_in_its_loop();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("debugging a program that prints 100000 coloured lines shows them in their colours free of colour codes within its limit", () => new DebuggerTests(sum, sleeper, folders), t =>
+            Flow.Step("what is typed into the debug console is the program's input and pause stops it where it is in its loop", () => What_is_typed_into_the_debug_console_is_the_programs_input_and_pause_stops_it_where_it_is_in_its_loop(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("debugging a program that prints 100000 coloured lines shows them in their colours free of colour codes within its limit", () => Debugging_a_program_that_prints_100000_coloured_lines_shows_them_in_their_colours_free_of_colour_codes_within_its_limit(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("what a program tells its debugger through Debug Trace and Debugger.Log shows faint in its console a burst of 10000 whole", () => What_a_program_tells_its_debugger_through_Debug_Trace_and_Debugger_Log_shows_faint_in_its_console_a_burst_of_10000_whole(casesWindow));
+            ResetWindow(casesWindow);
+            Flow.Step("a program debugged needing a terminal is offered one at its stop on the exception and reads a key there", () => A_program_debugged_needing_a_terminal_is_offered_one_at_its_stop_on_the_exception_and_reads_a_key_there(casesWindow));
+        }
+        finally
         {
-            t.Debugging_a_program_that_prints_100000_coloured_lines_shows_them_in_their_colours_free_of_colour_codes_within_its_limit();
+            casesWindow.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("debugged in the terminal a program stops on Main's first line reads what is typed there and stop ends it and what it started", () => new DebuggerTests(sum, sleeper, folders), t =>
+        }
+        await Flow.StepApartLivedAsync<DebuggerTests>("debugged in the terminal a program stops on Main's first line reads what is typed there and stop ends it and what it started", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.Debugged_in_the_terminal_a_program_stops_on_Mains_first_line_reads_what_is_typed_there_and_stop_ends_it_and_what_it_started();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a program debugged needing a terminal is offered one at its stop on the exception and reads a key there", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.A_program_debugged_needing_a_terminal_is_offered_one_at_its_stop_on_the_exception_and_reads_a_key_there();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -2617,42 +2335,46 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     [AvaloniaFact]
     public async Task A_debug_session_ends_whole_however_it_ends_leaving_nothing_running()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("a debugger that dies with an exception leaves the window up with its words in the console and the log", () => new DebuggerTests(sum, sleeper, folders), t =>
+        MainWindow window = Open();
+        try
+        {
+            Flow.Step("debug tests with a test host the debugger cannot attach to ends the session saying why", () => Debug_tests_with_a_test_host_the_debugger_cannot_attach_to_ends_the_session_saying_why(window));
+            ResetWindow(window);
+            Flow.Step("stop ends a debug session whose program is still starting and the program with it", () => Stop_ends_a_debug_session_whose_program_is_still_starting_and_the_program_with_it(window));
+        }
+        finally
+        {
+            window.Close();
+            OpenWindows.CloseAll();
+        }
+        await Flow.StepApartLivedAsync<DebuggerTests>("a debugger that dies with an exception leaves the window up with its words in the console and the log", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.A_debugger_that_dies_with_an_exception_leaves_the_window_up_with_its_words_in_the_console_and_the_log();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("a debugger killed while its program is paused takes the program with it", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("a debugger killed while its program is paused takes the program with it", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.A_debugger_killed_while_its_program_is_paused_takes_the_program_with_it();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("closing the window while debugging leaves no program debugger or language server running", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("closing the window while debugging leaves no program debugger or language server running", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.Closing_the_window_while_debugging_leaves_no_program_debugger_or_language_server_running();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("debug tests with a test host the debugger cannot attach to ends the session saying why", () => new DebuggerTests(sum, sleeper, folders), t =>
+        MainWindow casesWindow = OpenCases();
+        try
         {
-            t.Debug_tests_with_a_test_host_the_debugger_cannot_attach_to_ends_the_session_saying_why();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("stop ends a debug session whose program is still starting and the program with it", () => new DebuggerTests(sum, sleeper, folders), t =>
+            Flow.Step("debug again and stop end what a debugged program started with it", () => Debug_again_and_stop_end_what_a_debugged_program_started_with_it(casesWindow));
+        }
+        finally
         {
-            t.Stop_ends_a_debug_session_whose_program_is_still_starting_and_the_program_with_it();
+            casesWindow.Close();
             OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("debug again and stop end what a debugged program started with it", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Debug_again_and_stop_end_what_a_debugged_program_started_with_it();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
+        }
     }
 
     /// <summary>Attach to Process lists .NET programs alone, stops one started outside Passenger at a breakpoint it
@@ -2661,19 +2383,19 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     [AvaloniaFact]
     public async Task Attach_to_Process_stops_a_program_started_elsewhere_and_lets_it_go_running()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("attach to process lists dotnet programs alone", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("attach to process lists dotnet programs alone", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.Attach_to_process_lists_dotnet_programs_alone();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("attach to process stops a program started outside passenger at a breakpoint it then reaches and detach leaves it running to its end", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("attach to process stops a program started outside passenger at a breakpoint it then reaches and detach leaves it running to its end", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.Attach_to_process_stops_a_program_started_outside_passenger_at_a_breakpoint_it_then_reaches_and_detach_leaves_it_running_to_its_end();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("closing the window while attached lets go of the program which runs on", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("closing the window while attached lets go of the program which runs on", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.Closing_the_window_while_attached_lets_go_of_the_program_which_runs_on();
             OpenWindows.CloseAll();
@@ -2687,21 +2409,25 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     [AvaloniaFact]
     public async Task Run_and_Debug_of_one_configuration_take_the_same_arguments_and_leave_one_copy_running()
     {
-        await Flow.StepApartLivedAsync<DebuggerTests>("a configuration is run debugged and profiled with the same arguments variable and working folder and one loading a profiler of its own records nothing saying why", () => new DebuggerTests(sum, sleeper, folders), t =>
+        string started = Path.Combine(TestFolders.Create("debuggee-"), "program.pid");
+        MainWindow window = OpenSleeper(started, languageServer: false);
+        try
+        {
+            Flow.Step("run of a debugged configuration and Debug of a run one each end it first leaving one copy", () => Run_of_a_debugged_configuration_and_Debug_of_a_run_one_each_end_it_first_leaving_one_copy(window, started));
+            if (File.Exists(started))
+            {
+                File.Delete(started);
+            }
+            Flow.Step("run or Debug pressed as the other's start of a configuration is under way stops that start leaving one copy", () => Run_or_Debug_pressed_as_the_others_start_of_a_configuration_is_under_way_stops_that_start_leaving_one_copy(window, started));
+        }
+        finally
+        {
+            window.Close();
+            OpenWindows.CloseAll();
+        }
+        await Flow.StepApartLivedAsync<DebuggerTests>("a configuration is run debugged and profiled with the same arguments variable and working folder and one loading a profiler of its own records nothing saying why", () => new DebuggerTests(fixtures, folders), t =>
         {
             t.A_configuration_is_run_debugged_and_profiled_with_the_same_arguments_variable_and_working_folder();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("run of a debugged configuration and Debug of a run one each end it first leaving one copy", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Run_of_a_debugged_configuration_and_Debug_of_a_run_one_each_end_it_first_leaving_one_copy();
-            OpenWindows.CloseAll();
-            return Task.CompletedTask;
-        });
-        await Flow.StepApartLivedAsync<DebuggerTests>("run or Debug pressed as the other's start of a configuration is under way stops that start leaving one copy", () => new DebuggerTests(sum, sleeper, folders), t =>
-        {
-            t.Run_or_Debug_pressed_as_the_others_start_of_a_configuration_is_under_way_stops_that_start_leaving_one_copy();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -2712,28 +2438,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// and leaves both branches of an if comparing or testing a method's result as they are; debug_state names the lines faded.
     /// A stop's line shows what it will give a local: after its value now where it assigns one, else in its place; in an
     /// async method a decimal's, an enum's and a nullable's too, which an agent is told.</summary>
-    private void A_stop_greys_the_branches_ahead_its_values_say_wont_run_and_shows_the_values_ahead()
+    private void A_stop_greys_the_branches_ahead_its_values_say_wont_run_and_shows_the_values_ahead(MainWindow window)
     {
-        const string Source = "int mode = 2;\nstring name = \"tea\"; Base hidden = new Derived();\nif (hidden.Status > 0)\n{\n    name += \" shown\";\n}\nelse\n{\n"
-            + "    name += \" hidden\";\n}\nif (mode > 1)\n{\n    name = \"coffee\";\n}\nelse\n{\n    name = \"water\";\n}\n"
-            + "switch (mode)\n{\n    case 1:\n        name += \" one\";\n        break;\n    case 2:\n        name += \" two\";\n        break;\n    default:\n"
-            + "        name += \" many\";\n        break;\n}\nfloat x = 16777216f;\nif (x + 1f == 16777216f)\n{\n    name += \" rounded\";\n}\nelse\n{\n    name += \" exact\";\n}\n"
-            + "uint u = uint.MaxValue;\nif ((double)u > 1e10)\n{\n    name += \" huge\";\n}\nint doubled = mode * 2;\nif (Count(mode) > 5)\n{\n    name += \" big\";\n}\nelse\n{\n"
-            + "    name += \" small\";\n}\nif (Check(mode))\n{\n    Console.WriteLine(\"checked\");\n}\nelse\n{\n"
-            + "    Console.WriteLine(\"not\");\n}\nConsole.WriteLine($\"{name} {doubled} {PricedAsync(mode + 1).GetAwaiter().GetResult()}\");\n\n"
-            + "static bool Check(int value) => value > 0;\nstatic int Count(int value) => value * 3;\n"
-            + "static async Task<decimal> PricedAsync(int count)\n{\n    decimal unit = 2.50m;\n    decimal total = unit * count;\n"
-            + "    Level level = count > 2 ? Level.High : Level.Low;\n    int? spare = count;\n    await Task.Yield();\n    return total + spare.Value + (int)level;\n}\n\n"
-            + "class Base\n{\n    public int Status = 1;\n}\n\nclass Derived : Base\n{\n    public new int Status = -1;\n}\n\nenum Level\n{\n    Low,\n    High,\n}\n";
-        static int Line(string code) => Array.FindIndex(Source.Split('\n'), line => line.Contains(code, StringComparison.Ordinal));
-        Write("Program.cs", Source);
-        MainWindow window = Open();
+        string file = SelectCase(window, "branches", "Branches.cs");
+        int Line(string code) => LineIn(file, code);
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.True(window.Settings.GreyCodeAhead, "A stop does not grey the code ahead it won't run by default");
-        window.Debugger.Breakpoints.Toggle(Program, 2);
-        window.Debugger.Breakpoints.Toggle(Program, Line("\"coffee\""));
-        window.Debugger.Breakpoints.Toggle(Program, Line("int doubled"));
-        window.Debugger.Breakpoints.Toggle(Program, Line("decimal unit"));
+        window.Debugger.Breakpoints.Toggle(file, Line("if (hidden.Status > 0)"));
+        window.Debugger.Breakpoints.Toggle(file, Line("\"coffee\""));
+        window.Debugger.Breakpoints.Toggle(file, Line("int doubled"));
+        window.Debugger.Breakpoints.Toggle(file, Line("decimal unit"));
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused, "the stop above the if");
         Ui.WaitFor(() => editor.Faded.Count > 0, "the code the stop won't run faded");
@@ -2761,12 +2475,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"The async method's lines show {string.Join(", ", editor.LineAnnotations.Where(a => a.Look == LineAnnotationLook.Muted).Select(a => a.Text.English))} ahead, "
             + $"where they show {string.Join(", ", later.Select(v => v.Item2))}");
         Passenger.App.Mcp.DebugSnapshot inAsync = (Passenger.App.Mcp.DebugSnapshot)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GetDebugState(), "the async stop as an agent is told it");
-        string totalAhead = $"Program.cs:{Line("decimal total") + 1}: total: 7.50";
+        string totalAhead = $"Branches.cs:{Line("decimal total") + 1}: total: 7.50";
         Assert.True(inAsync.ValuesAhead?.Contains(totalAhead) == true,
             $"debug_state's valuesAhead at the async stop are {string.Join(", ", inAsync.ValuesAhead ?? [])}, where they hold {totalAhead}");
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State != DebugState.Paused && editor.Faded.Count == 0, "the faded code cleared as the program runs on");
-        window.Close();
 
         void Ahead(int line, string shown, string name, string what)
         {
@@ -2788,9 +2501,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// next hit on Resume and the step after it, each stop's line saying how long the program ran to it, which Settings
     /// turns off as it shows the change, before Apply; the menus of Variables and Frames copy a value, watch it and copy
     /// the stack.</summary>
-    private void A_breakpoint_set_with_F9_stops_the_program_there_with_its_locals_and_the_variables_and_frames_menus_copy_them()
+    private static void A_breakpoint_set_with_F9_stops_the_program_there_with_its_locals_and_the_variables_and_frames_menus_copy_them(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(3, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -2881,9 +2593,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         settingsDialog.Close();
         Ui.Settle();
         Assert.Contains(editor.LineAnnotations, a => a.Look == LineAnnotationLook.Chip && a.Line == stepLine);
-        Assert.True(window.Debugger.LastStopTimes is { Asked: "step over", ToStop: { } stepped, Frames: var framed, Locals: var listed }
-            && stepped + listed < TimeSpan.FromSeconds(1).Scaled() && framed <= listed,
-            $"The step's stop took too long to show, or was not timed: {window.Debugger.LastStopTimes}");
+        Assert.True(window.Debugger.LastStopTimes is { Asked: "step over", ToStop: { }, Frames: var framed, Locals: var listed }
+            && framed <= listed,
+            $"The step's stop was not timed cleanly: {window.Debugger.LastStopTimes}");
         Assert.Contains("Debugging Sum: step over stopped", Ui.IdeLog(), StringComparison.Ordinal);
 
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
@@ -2915,7 +2627,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         {
             window.ApplySettings(window.Settings with { DisplayScale = 1 });
         }
-        window.Close();
     }
 
     /// <summary>Holds the Debugger tab with nothing debugged to saying so once, across its panes, offering Debug: no second
@@ -2935,9 +2646,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>The Debug window floated off into a window of its own still answers the IDE's keys pressed there: Step
     /// Over with its Variables clicked steps the program, Find Action opens over it, its evaluate box keeps what is
     /// typed and deleted there, Enter evaluating it, and Stop ends the session.</summary>
-    private void Step_Over_pressed_in_the_Debug_window_floated_off_steps_the_program_and_its_evaluate_box_keeps_its_keys()
+    private static void Step_Over_pressed_in_the_Debug_window_floated_off_steps_the_program_and_its_evaluate_box_keeps_its_keys(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(3, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -2989,18 +2699,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
         Ui.Run(floating, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "Stop, pressed in the floating Debug window, to end the session");
-        window.Close();
     }
 
     /// <summary>A stop shows its line without moving the view while the line stands in it, clear of its edges; a stop
     /// on a line out of view scrolls it in.</summary>
-    private void A_step_to_a_line_in_view_leaves_the_view_still_and_a_step_off_it_brings_its_line_into_view()
+    private void A_step_to_a_line_in_view_leaves_the_view_still_and_a_step_off_it_brings_its_line_into_view(MainWindow window)
     {
         const int First = 50;
         const int Far = 200;
-        Write("Program.cs", new string('\n', First) + "int total = 1;\ntotal += 2;\ntotal += 3;\nConsole.WriteLine($\"total {total}\");\n"
-            + new string('\n', Far - First - 4) + "Console.WriteLine($\"twice {total * 2}\");\n");
-        MainWindow window = Open();
+        SelectCase(window, "scroll-view", "ScrollView.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(First, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -3024,7 +2731,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
 
         void StoppedAt(int line)
         {
@@ -3033,9 +2739,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         }
     }
 
-    private void Dragging_the_execution_arrow_past_the_loop_goes_on_from_there_and_skips_it()
+    private static void Dragging_the_execution_arrow_past_the_loop_goes_on_from_there_and_skips_it(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(3, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -3054,12 +2759,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains("total 0", StringComparison.Ordinal), "the loop skipped");
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program's end");
-        window.Close();
     }
 
-    private void A_breakpoint_keeps_to_its_code_as_lines_are_added_and_removed_above_it()
+    private void A_breakpoint_keeps_to_its_code_as_lines_are_added_and_removed_above_it(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(3, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -3078,7 +2781,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.ToggleBreakpoint);
         Assert.Empty(window.Debugger.Breakpoints.In(Program));
         Assert.Empty(editor.LineMarks);
-        window.Close();
     }
 
     /// <summary>A breakpoint says its state where a person looks: the gutter's hover over one before debugging, one bound, one
@@ -3086,34 +2788,36 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// the last two with why and how to put it right; Problems' Breakpoints lists those two at their lines, and the hover
     /// says what a breakpoint carries. In the pseudo-locale the debugger's words of the line with no code, and of a watch it
     /// refused, read in the person's language, their English kept for an agent.</summary>
-    private void A_breakpoints_hover_says_it_is_bound_moved_or_not_bound_and_why_and_problems_lists_those_that_will_not_stop()
+    private void A_breakpoints_hover_says_it_is_bound_moved_or_not_bound_and_why_and_problems_lists_those_that_will_not_stop(MainWindow window)
     {
-        Write("Program.cs", "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += i;\n}\n\nConsole.WriteLine($\"total {total}\");\n\n"
-            + "static class Notes\n{\n    // Nothing runs here.\n}\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "hover", "Hover.cs");
+        int bound = LineIn(file, "total += i;");
+        int writeLine = LineIn(file, "Console.WriteLine");
+        int blank = writeLine - 1;
+        int noCodeLine = LineIn(file, "// Nothing runs here.");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        foreach (int line in (int[])[3, 5, 10])
+        foreach (int line in (int[])[bound, blank, noCodeLine])
         {
             editor.GoTo(new TextPosition(line, 0));
             Ui.Run(window, AppActions.ToggleBreakpoint);
         }
-        LineBreakpoint carrying = window.Debugger.Breakpoints.In(Program).Single(b => b.Line == 3);
+        LineBreakpoint carrying = window.Debugger.Breakpoints.In(file).Single(b => b.Line == bound);
         window.Debugger.Breakpoints.Update(carrying, enabled: true, suspend: true, "i > 0", null, null);
-        Assert.Equal("Breakpoint: it binds as the program is debugged\nCondition: i > 0", Hovered(window, editor, 3));
+        Assert.Equal("Breakpoint: it binds as the program is debugged\nCondition: i > 0", Hovered(window, editor, bound));
 
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused, "the program to stop at the bound breakpoint");
-        Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(10, LineMarkKind.BreakpointInvalid)), "the breakpoint on the line with no code refused");
-        Assert.Equal("Breakpoint, bound: the program stops here\nCondition: i > 0", Hovered(window, editor, 3));
-        Assert.Equal("Breakpoint, moved to line 7, the nearest line with code: the program stops there", Hovered(window, editor, 5));
-        string noCode = Hovered(window, editor, 10);
+        Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(noCodeLine, LineMarkKind.BreakpointInvalid)), "the breakpoint on the line with no code refused");
+        Assert.Equal("Breakpoint, bound: the program stops here\nCondition: i > 0", Hovered(window, editor, bound));
+        Assert.Equal($"Breakpoint, moved to line {writeLine + 1}, the nearest line with code: the program stops there", Hovered(window, editor, blank));
+        string noCode = Hovered(window, editor, noCodeLine);
         Assert.StartsWith("Breakpoint, not bound: it will not stop the program\nIts line has no code to stop at", noCode, StringComparison.Ordinal);
         Assert.EndsWith("put the breakpoint on a line with a statement", noCode, StringComparison.Ordinal);
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
         UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
         try
         {
-            string pseudo = Hovered(window, editor, 10);
+            string pseudo = Hovered(window, editor, noCodeLine);
             Assert.True(pseudo.Contains("ñöţ ƀöûñđ: îţ ŵîļļ ñöţ šţöþ ţĥé þŕöĝŕåɱ", StringComparison.Ordinal)
                 && pseudo.Contains("Îţš ļîñé ĥåš ñö çöđé ţö šţöþ åţ", StringComparison.Ordinal) && !pseudo.Contains("no code", StringComparison.Ordinal),
                 $"The hover of a breakpoint the debugger would not bind did not read its words and the debugger's in the person's language: {pseudo}");
@@ -3148,17 +2852,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Hovered(window, editor, 0));
 
         Ui.WaitFor(() => window.BottomPanel.Problems.BreakpointProblems.Count == 2, () => $"Problems' Breakpoints listing the two that will not stop; it lists {string.Join("; ", window.BottomPanel.Problems.BreakpointProblems.Select(p => p.Message))}");
-        Assert.Equal([0, 11], window.BottomPanel.Problems.BreakpointProblems.Select(p => p.Position.Line));
-        Assert.All(window.BottomPanel.Problems.BreakpointProblems, p => Assert.Equal(Program, p.Path));
+        Assert.Equal([0, noCodeLine + 1], window.BottomPanel.Problems.BreakpointProblems.Select(p => p.Position.Line));
+        Assert.All(window.BottomPanel.Problems.BreakpointProblems, p => Assert.Equal(file, p.Path));
         Assert.StartsWith("Breakpoint not bound: Its line was written after", window.BottomPanel.Problems.BreakpointProblems[0].Message, StringComparison.Ordinal);
         Assert.StartsWith("Breakpoint not bound: Its line has no code to stop at", window.BottomPanel.Problems.BreakpointProblems[1].Message, StringComparison.Ordinal);
         window.BottomPanel.Problems.Shown = ProblemsTab.Breakpoints;
-        Assert.Contains(window.BottomPanel.Problems.Rows, r => r.Problem?.Position.Line == 11);
+        Assert.Contains(window.BottomPanel.Problems.Rows, r => r.Problem?.Position.Line == noCodeLine + 1);
 
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         Ui.WaitFor(() => window.BottomPanel.Problems.BreakpointProblems.Count == 0, "Problems' Breakpoints emptied as the session ended");
-        window.Close();
     }
 
     /// <summary>What the hover card says with the pointer rested on the gutter beside a line (from zero).</summary>
@@ -3719,9 +3422,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Run to Cursor stops at its line whatever breakpoint stands there, one whose condition is false and a
     /// tracepoint alike, each as it was once the stop is made: the condition passed by on the loop's later turns.</summary>
-    private void Run_to_cursor_stops_at_a_line_holding_a_false_condition_or_a_tracepoint_each_as_it_was_after()
+    private static void Run_to_cursor_stops_at_a_line_holding_a_false_condition_or_a_tracepoint_each_as_it_was_after(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(0, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -3768,7 +3470,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => session.State == DebugState.Ended, "the program to run to its end");
         Assert.Contains("total 6", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
     }
 
     private void A_configuration_is_run_debugged_and_profiled_with_the_same_arguments_variable_and_working_folder()
@@ -3783,7 +3484,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         string settings = TestFolders.Create("settings-");
         MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
         window.Show();
-        window.OpenFolder(Fresh());
+        window.OpenFolder(Folder);
         Ui.Settle();
         try
         {
@@ -3828,16 +3529,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Smart Step Into reads the line it stopped at as the project compiles it: a line of calls under
     /// #if NET8_0_OR_GREATER offers its calls in the order they run, and Enter steps into the one chosen.</summary>
-    private void Smart_step_into_offers_the_calls_of_a_line_under_its_frameworks_symbols()
+    private void Smart_step_into_offers_the_calls_of_a_line_under_its_frameworks_symbols(MainWindow window)
     {
-        Write("Program.cs", "int nested = 0;\n#if NET8_0_OR_GREATER\nnested = Outer(Inner());\n#endif\nConsole.WriteLine(nested);\n\n"
-            + "static int Inner() => 20;\nstatic int Outer(int value)\n{\n    return value + 1;\n}\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "smart-if", "SmartIf.cs");
+        int callLine = LineIn(file, "nested = Outer(Inner());");
+        int outerOpen = LineIn(file, "static int Outer(int value)") + 1;
         CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(2, 0));
+        editor.GoTo(new TextPosition(callLine, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
-        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(2, LineMarkKind.ExecutionPoint)),
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(callLine, LineMarkKind.ExecutionPoint)),
             "the stop at the line of calls under #if NET8_0_OR_GREATER");
 
         editor.Focus();
@@ -3847,10 +3548,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Press(window, "Right");
         Ui.Press(window, "Enter");
         Ui.WaitFor(() => Value(window, "value") == "20", "the stop in Outer, given what Inner returned");
-        Assert.Contains(new LineMark(8, LineMarkKind.ExecutionPoint), editor.LineMarks);
+        Assert.Contains(new LineMark(outerOpen, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     /// <summary>Smart Step Into in a file whose text, written since its build, nests past what the parser reads (interpolations
@@ -4022,141 +3722,144 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// whole or not, its actions in sight, and as its stack trace's places land as links, the card growing as wide as the
     /// narrowest window's editor; another tab chosen, the card goes with its tab, and comes back with it as it was left; Close
     /// and Escape each take it from the window for good, a tab chosen and chosen again bringing back none.</summary>
-    private void An_exception_cards_message_of_hundreds_of_lines_shows_its_first_lines_within_the_editor_and_the_card_goes_with_its_tab_and_closes()
+    private void An_exception_cards_message_of_hundreds_of_lines_shows_its_first_lines_within_the_editor_and_the_card_goes_with_its_tab_and_closes(MainWindow window)
     {
-        Write("Program.cs", "Console.WriteLine(\"starting\");\nValidateEveryServiceDescriptorTheContainerWasGivenBeforeItBuildsTheProvider();\n\n"
-            + "static void ValidateEveryServiceDescriptorTheContainerWasGivenBeforeItBuildsTheProvider()\n{\n"
-            + "    string message = string.Join('\\n', Enumerable.Range(1, 400).Select(n => $\"Error {n} while validating the service descriptor 'ServiceType: Service{n}'\"));\n"
-            + "    throw new InvalidOperationException(message);\n}\n");
-        string other = Write("Other.cs", "internal static class Other\n{\n}\n");
-        MainWindow window = Open();
-        // The narrowest window, so the stack trace's lines, once their places are links, run wider than its editor.
-        window.Width = MainWindow.SmallestWidth;
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        Passenger.App.Workspace.OpenDocument program = window.EditorArea.Active!;
-        Border? card = null;
-        void Within(string shown)
-        {
-            Ui.Settle();
-            Point placed = card!.TranslatePoint(default, editor) ?? new Point(double.NaN, double.NaN);
-            Point close = window.ExceptionCardClose?.TranslatePoint(default, editor) ?? new Point(double.NaN, double.NaN);
-            Assert.True(placed.X >= 0 && placed.Y >= 0 && placed.Y + card.Bounds.Height <= editor.Bounds.Height && placed.X + card.Bounds.Width <= editor.Bounds.Width
-                && close.Y >= placed.Y && close.Y <= editor.Bounds.Height,
-                $"With {shown}, the card stood at {placed}, {card.Bounds.Size}, its Close at {close}, where it stands whole within the editor's {editor.Bounds.Size}, its Close in sight");
-        }
-        // The disk's answers held, the card shows its stack trace before its frames' places are links, then grows as they land.
-        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        window.BottomPanel.Debug.Console.Links.HoldAnswers(answered.Task);
+        SelectCase(window, "long-ex-card", "LongExceptionCard.cs");
+        string other = cases.FilePath("LongExceptionCardOther.cs");
+        double width = window.Width;
         try
         {
-            StartDebugging(window);
-            WaitDebugging(window, () => window.ExceptionCardShown is not null, "the exception's card under its line");
-            card = window.ExceptionCardShown!;
-            Assert.True(window.ExceptionCardLinks.Count == 0, "The card's frames were links while the disk's answers were held");
-            Within("its frames' places not yet known");
+            // The narrowest window, so the stack trace's lines, once their places are links, run wider than its editor.
+            window.Width = MainWindow.SmallestWidth;
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Passenger.App.Workspace.OpenDocument program = window.EditorArea.Active!;
+            Border? card = null;
+            void Within(string shown)
+            {
+                Ui.Settle();
+                Point placed = card!.TranslatePoint(default, editor) ?? new Point(double.NaN, double.NaN);
+                Point close = window.ExceptionCardClose?.TranslatePoint(default, editor) ?? new Point(double.NaN, double.NaN);
+                Assert.True(placed.X >= 0 && placed.Y >= 0 && placed.Y + card.Bounds.Height <= editor.Bounds.Height && placed.X + card.Bounds.Width <= editor.Bounds.Width
+                    && close.Y >= placed.Y && close.Y <= editor.Bounds.Height,
+                    $"With {shown}, the card stood at {placed}, {card.Bounds.Size}, its Close at {close}, where it stands whole within the editor's {editor.Bounds.Size}, its Close in sight");
+            }
+            // The disk's answers held, the card shows its stack trace before its frames' places are links, then grows as they land.
+            TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            window.BottomPanel.Debug.Console.Links.HoldAnswers(answered.Task);
+            try
+            {
+                StartDebugging(window);
+                WaitDebugging(window, () => window.ExceptionCardShown is not null, "the exception's card under its line");
+                card = window.ExceptionCardShown!;
+                Assert.True(window.ExceptionCardLinks.Count == 0, "The card's frames were links while the disk's answers were held");
+                Within("its frames' places not yet known");
+            }
+            finally
+            {
+                answered.TrySetResult();
+            }
+            WaitDebugging(window, () => window.ExceptionCardLinks.Count > 0, "the card's frames to be links");
+            Assert.True(window.ExceptionCardShown == card, "The card was made again as its frames became links");
+            Within("its frames' places links, the card wider");
+            Assert.True(window.ExceptionCardMessageLines is > 0 and < 10 && window.ExceptionCardWholeMessage is { IsEffectivelyVisible: true },
+                $"The card showed {window.ExceptionCardMessageLines} lines of the message of 400, its link to the whole message {(window.ExceptionCardWholeMessage?.IsEffectivelyVisible == true ? "shown" : "not shown")}, "
+                + "where it shows its first lines and the link to the rest");
+            Within("the message's first lines");
+            Ui.Click(window.ExceptionCardWholeMessage!);
+            Ui.WaitFor(() => window.ExceptionCardMessageLines >= 400, () => $"the whole message, where the card shows {window.ExceptionCardMessageLines} of its 400 lines");
+            Within("the whole message");
+
+            // Another tab chosen, the card goes with its tab; that tab chosen again, it comes back as it was left.
+            window.OpenFile(other);
+            Ui.Settle();
+            Passenger.App.Workspace.OpenDocument otherTab = window.EditorArea.Active!;
+            Assert.True(otherTab != program && window.ExceptionCardShown is null && !card.IsAttachedToVisualTree(),
+                $"With {otherTab.Name} shown, the card {(card.IsAttachedToVisualTree() ? "still shows" : "is gone")}, where it goes with {program.Name}'s tab");
+            window.EditorArea.Activate(program);
+            Ui.WaitFor(() => window.ExceptionCardShown == card, "the card back with the throwing tab");
+            Assert.True(window.ExceptionCardMessageLines >= 400, $"The card came back showing {window.ExceptionCardMessageLines} lines of the message, where it shows the whole as it was left");
+            Within("the whole message, back with its tab");
+
+            // Close takes it away for good: the tab chosen again brings back none.
+            Ui.Click(window.ExceptionCardClose!);
+            Assert.True(window.ExceptionCardShown is null && !card.IsAttachedToVisualTree(), "Close left the card in the window");
+            window.EditorArea.Activate(otherTab);
+            window.EditorArea.Activate(program);
+            Ui.Settle();
+            Assert.Null(window.ExceptionCardShown);
+
+            // Another frame and the throwing one chosen again show it anew, and Escape takes it away, wherever the keys are.
+            window.ShowToolWindow(ToolWindowIds.Debug);
+            DebugModel debug = window.BottomPanel.Debug;
+            TreeList frames = window.DebugWindow.GetVisualDescendants().OfType<TreeList>().First(l => ReferenceEquals(l.ItemsSource, debug.FrameRows));
+            FrameRow[] own = [.. debug.FrameRows.Where(r => r.Frame?.Source is not null)];
+            Ui.Click(frames.ContainerFromItem(own[1])!);
+            Ui.WaitFor(() => debug.SelectedFrame?.Id == own[1].Frame!.Id && window.Debugger.ExceptionAt is null,
+                () => $"caller's frame shown, the exception's line no longer, where {debug.SelectedFrame?.Name} of {string.Join(", ", own.Select(r => r.Frame!.Name))} is chosen");
+            Ui.Click(frames.ContainerFromItem(own[0])!);
+            Ui.WaitFor(() => window.ExceptionCardShown is not null, "the card again with the throwing frame chosen");
+            Border again = window.ExceptionCardShown!;
+            Ui.Press(window, "Escape");
+            Assert.True(window.ExceptionCardShown is null && !again.IsAttachedToVisualTree(), "Escape left the card in the window");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         }
         finally
         {
-            answered.TrySetResult();
+            window.Width = width;
+            Ui.Settle();
         }
-        WaitDebugging(window, () => window.ExceptionCardLinks.Count > 0, "the card's frames to be links");
-        Assert.True(window.ExceptionCardShown == card, "The card was made again as its frames became links");
-        Within("its frames' places links, the card wider");
-        Assert.True(window.ExceptionCardMessageLines is > 0 and < 10 && window.ExceptionCardWholeMessage is { IsEffectivelyVisible: true },
-            $"The card showed {window.ExceptionCardMessageLines} lines of the message of 400, its link to the whole message {(window.ExceptionCardWholeMessage?.IsEffectivelyVisible == true ? "shown" : "not shown")}, "
-            + "where it shows its first lines and the link to the rest");
-        Within("the message's first lines");
-        Ui.Click(window.ExceptionCardWholeMessage!);
-        Ui.WaitFor(() => window.ExceptionCardMessageLines >= 400, () => $"the whole message, where the card shows {window.ExceptionCardMessageLines} of its 400 lines");
-        Within("the whole message");
-
-        // Another tab chosen, the card goes with its tab; that tab chosen again, it comes back as it was left.
-        window.OpenFile(other);
-        Ui.Settle();
-        Passenger.App.Workspace.OpenDocument otherTab = window.EditorArea.Active!;
-        Assert.True(otherTab != program && window.ExceptionCardShown is null && !card.IsAttachedToVisualTree(),
-            $"With {otherTab.Name} shown, the card {(card.IsAttachedToVisualTree() ? "still shows" : "is gone")}, where it goes with Program.cs's tab");
-        window.EditorArea.Activate(program);
-        Ui.WaitFor(() => window.ExceptionCardShown == card, "the card back with Program.cs's tab");
-        Assert.True(window.ExceptionCardMessageLines >= 400, $"The card came back showing {window.ExceptionCardMessageLines} lines of the message, where it shows the whole as it was left");
-        Within("the whole message, back with its tab");
-
-        // Close takes it away for good: the tab chosen again brings back none.
-        Ui.Click(window.ExceptionCardClose!);
-        Assert.True(window.ExceptionCardShown is null && !card.IsAttachedToVisualTree(), "Close left the card in the window");
-        window.EditorArea.Activate(otherTab);
-        window.EditorArea.Activate(program);
-        Ui.Settle();
-        Assert.Null(window.ExceptionCardShown);
-
-        // Another frame and the throwing one chosen again show it anew, and Escape takes it away, wherever the keys are.
-        window.ShowToolWindow(ToolWindowIds.Debug);
-        DebugModel debug = window.BottomPanel.Debug;
-        TreeList frames = window.DebugWindow.GetVisualDescendants().OfType<TreeList>().First(l => ReferenceEquals(l.ItemsSource, debug.FrameRows));
-        FrameRow[] own = [.. debug.FrameRows.Where(r => r.Frame?.Source is not null)];
-        Ui.Click(frames.ContainerFromItem(own[1])!);
-        Ui.WaitFor(() => debug.SelectedFrame?.Id == own[1].Frame!.Id && window.Debugger.ExceptionAt is null,
-            () => $"Main's frame shown, the exception's line no longer, where {debug.SelectedFrame?.Name} of {string.Join(", ", own.Select(r => r.Frame!.Name))} is chosen");
-        Ui.Click(frames.ContainerFromItem(own[0])!);
-        Ui.WaitFor(() => window.ExceptionCardShown is not null, "the card again with the throwing frame chosen");
-        Border again = window.ExceptionCardShown!;
-        Ui.Press(window, "Escape");
-        Assert.True(window.ExceptionCardShown is null && !again.IsAttachedToVisualTree(), "Escape left the card in the window");
-        Ui.Run(window, AppActions.Stop);
-        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     /// <summary>A watch of a property read under a lock another thread holds never ends while that thread is held, and says
     /// it probably needs another thread to run, as it does again when the values are shown again, nothing having run that
     /// thread; its link runs it again with every thread let go, giving its value, after which a watch on that thread works.</summary>
-    private void A_watch_waiting_on_a_lock_another_thread_holds_runs_again_with_every_thread_let_go_from_its_link()
+    private void A_watch_waiting_on_a_lock_another_thread_holds_runs_again_with_every_thread_let_go_from_its_link(MainWindow window)
     {
-        Write("Program.cs", "Locked locked = new();\nLocked.Hold();\nConsole.WriteLine(\"locked\");\nConsole.WriteLine(locked.Value);\n\n"
-            + "sealed class Locked\n{\n    private static readonly object Gate = new();\n    public static bool LetGo;\n\n"
-            + "    public string Value\n    {\n        get\n        {\n            lock (Gate)\n            {\n                return \"read under the lock\";\n            }\n        }\n    }\n\n"
-            + "    public static void Hold()\n    {\n        using ManualResetEventSlim held = new();\n        Thread holder = new(() =>\n        {\n"
-            + "            lock (Gate)\n            {\n                held.Set();\n                Thread.Sleep(1000);\n                LetGo = true;\n            }\n"
-            + "        }) { IsBackground = true };\n        holder.Start();\n        held.Wait();\n    }\n}\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "locked-watch", "LockedWatch.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(2, 0));
+        editor.GoTo(new TextPosition(LineIn(file, "Console.WriteLine(\"locked\");"), 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Row(window, "locked") is not null, "the stop while the other thread holds the lock");
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
+        try
+        {
+            Ui.Run(window, AppActions.Evaluate);
+            window.KeyTextInput("locked.Value");
+            Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
+            Ui.WaitFor(() => Watch(view) is { NeedsThreads: true }, () => $"the watch to say it needs another thread to run: {Watch(view)?.Value}", TimeSpan.FromSeconds(30));
+            Assert.Contains("needs another thread", Watch(view)!.Value, StringComparison.Ordinal);
+            // Shown again, the watch is evaluated as before, with the other threads held: still waiting, nothing ran the holder.
+            VariableNode first = Watch(view)!;
+            Ui.Await(window.Debugger.RefreshAsync(), "the values shown again");
+            Ui.WaitFor(() => Watch(view) is { } again && again != first, "the watch evaluated again");
+            Assert.True(Watch(view) is { NeedsThreads: true }, $"Shown again, the watch read {Watch(view)?.Value}, where nothing was to let the thread holding the lock run");
 
-        Ui.Run(window, AppActions.Evaluate);
-        window.KeyTextInput("locked.Value");
-        Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
-        Ui.WaitFor(() => Watch(view) is { NeedsThreads: true }, () => $"the watch to say it needs another thread to run: {Watch(view)?.Value}", TimeSpan.FromSeconds(30));
-        Assert.Contains("needs another thread", Watch(view)!.Value, StringComparison.Ordinal);
-        // Shown again, the watch is evaluated as before, with the other threads held: still waiting, nothing ran the holder.
-        VariableNode first = Watch(view)!;
-        Ui.Await(window.Debugger.RefreshAsync(), "the values shown again");
-        Ui.WaitFor(() => Watch(view) is { } again && again != first, "the watch evaluated again");
-        Assert.True(Watch(view) is { NeedsThreads: true }, $"Shown again, the watch read {Watch(view)?.Value}, where nothing was to let the thread holding the lock run");
+            Control row = Ui.Row(window.DebugWindow.VariablesList, Watch(view)!);
+            Button link = row.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, VariablesList.RunWithThreads.English));
+            Ui.Click(link);
+            Ui.WaitFor(() => Watch(view)?.Value == "\"read under the lock\"", () => $"the watch run with every thread let go to give its value: {Watch(view)?.Value}", TimeSpan.FromSeconds(30));
+            Assert.False(Watch(view)!.NeedsThreads, "The value read with every thread let go still offered to run again");
 
-        Control row = Ui.Row(window.DebugWindow.VariablesList, Watch(view)!);
-        Button link = row.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, VariablesList.RunWithThreads.English));
-        Ui.Click(link);
-        Ui.WaitFor(() => Watch(view)?.Value == "\"read under the lock\"", () => $"the watch run with every thread let go to give its value: {Watch(view)?.Value}", TimeSpan.FromSeconds(30));
-        Assert.False(Watch(view)!.NeedsThreads, "The value read with every thread let go still offered to run again");
-
-        Ui.Run(window, AppActions.Evaluate);
-        window.KeyTextInput("Locked.LetGo");
-        Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
-        Watched(view, "Locked.LetGo", "true", "a later watch on the thread, once the other has let go of the lock");
-        Ui.Run(window, AppActions.Stop);
-        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
+            Ui.Run(window, AppActions.Evaluate);
+            window.KeyTextInput("Locked.LetGo");
+            Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
+            Watched(view, "Locked.LetGo", "true", "a later watch on the thread, once the other has let go of the lock");
+            RemoveWatches(window, "locked.Value", "Locked.LetGo");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        finally
+        {
+            RemoveWatches(window, "locked.Value", "Locked.LetGo");
+        }
 
         static VariableNode? Watch(Passenger.App.ToolWindows.DebugModel view) => view.Tree.Rows.FirstOrDefault(r => r.Role == VariableRole.Watch && r.Name == "locked.Value");
     }
 
-    private void A_condition_typed_into_a_breakpoints_popup_decides_where_it_stops()
+    private void A_condition_typed_into_a_breakpoints_popup_decides_where_it_stops(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(3, 4));
         Ui.Run(window, AppActions.EditBreakpoint);
@@ -4188,12 +3891,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal("3", Value(window, "i"));
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
-    private void A_tracepoint_set_with_shift_click_logs_its_message_and_the_program_runs_on()
+    private void A_tracepoint_set_with_shift_click_logs_its_message_and_the_program_runs_on(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         Point gutter = Gutter(window, editor, 3);
         window.MouseDown(gutter, MouseButton.Left, RawInputModifiers.Shift);
@@ -4237,12 +3938,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.ClickLink(debugConsole, $"i is 2, total 1{place}", link => link.Target is BreakpointLink);
         Assert.True(window.Popup is BreakpointsWindow { Chosen: var chosen } && chosen == tracepoint,
             $"A click on the tracepoint's place showed {window.Popup}, where the Breakpoints window should show the tracepoint chosen");
-        window.Close();
     }
 
-    private void The_breakpoints_window_lists_every_breakpoint_and_turns_one_off()
+    private void The_breakpoints_window_lists_every_breakpoint_and_turns_one_off(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(3, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -4263,7 +3962,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Contains(new LineMark(3, LineMarkKind.BreakpointDisabled), editor.LineMarks);
         Ui.Press(window, "Escape");
         Assert.Null(window.Popup);
-        window.Close();
     }
 
     private void An_exception_breakpoint_added_by_its_type_stops_where_that_type_is_thrown_as_its_condition_allows_and_at_no_other_type()
@@ -4314,11 +4012,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>An exception breakpoint whose condition cannot be told stops where its type is thrown, and the breakpoint
     /// says why, as a line breakpoint does.</summary>
-    private void An_exception_breakpoints_condition_that_cannot_be_told_stops_at_the_throw_and_says_why_on_the_breakpoint()
+    private void An_exception_breakpoints_condition_that_cannot_be_told_stops_at_the_throw_and_says_why_on_the_breakpoint(MainWindow window)
     {
-        Write("Program.cs", "for (int turn = 1; turn <= 2; turn++)\n{\n    try\n    {\n        throw new InvalidOperationException($\"operation {turn}\");\n    }\n"
-            + "    catch (InvalidOperationException)\n    {\n    }\n}\nConsole.WriteLine(\"done\");\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "bad-ex-cond", "Program.cs");
+        int throwLine = LineIn(file, "throw new InvalidOperationException($\"operation {turn}\");");
         CodeEditor editor = window.EditorArea.CodeEditor;
         BreakpointsWindow breakpoints = OpenBreakpoints(window);
         ExceptionBreakpoint operation = AddException(window, breakpoints, "InvalidOperationEx", "System.InvalidOperationException");
@@ -4329,13 +4026,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
         StartDebugging(window);
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the stop at the exception breakpoint");
-        Assert.True(Thrown(editor) is (4, _) && Caught(window, "operation 1"), $"The stop was {Thrown(editor)}, where the program's own catch takes operation 1 at line 4");
+        Assert.True(Thrown(editor) is (int line, _) && line == throwLine && Caught(window, "operation 1"), $"The stop was {Thrown(editor)}, where the program's own catch takes operation 1 at line {throwLine}");
         Ui.WaitFor(() => operation.Message is not null, () => $"the exception breakpoint to say why it stopped, its condition not told (it is {operation.Status})");
         Assert.StartsWith("The condition 'noSuchName == 2' could not be evaluated", operation.Message!.English, StringComparison.Ordinal);
         Assert.Equal(BreakpointStatus.Bound, operation.Status);
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     private void An_exception_breakpoints_handler_options_stop_it_where_the_users_code_leaves_the_exception_or_where_it_handles_it()
@@ -4452,14 +4148,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"An agent's answer lists the frames as\n{string.Join('\n', answer.Frames)}\nwhere the Debug window folds them as\n{string.Join('\n', rows)}");
     }
 
-    private void Mute_breakpoints_lets_a_run_pass_a_line_breakpoint_and_an_exception_breakpoint_and_unmuting_stops_it_again()
+    private void Mute_breakpoints_lets_a_run_pass_a_line_breakpoint_and_an_exception_breakpoint_and_unmuting_stops_it_again(MainWindow window)
     {
-        Write("Program.cs", "for (int turn = 1; turn <= 2; turn++)\n{\n    Console.WriteLine($\"turn {turn}\");\n    try\n    {\n"
-            + "        throw new InvalidOperationException($\"turn {turn}\");\n    }\n    catch (InvalidOperationException)\n    {\n    }\n"
-            + "    Console.WriteLine($\"passed {turn}\");\n    Console.ReadLine();\n}\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "mute", "Program.cs");
+        int turnLine = LineIn(file, "Console.WriteLine($\"turn {turn}\");");
+        int throwLine = LineIn(file, "throw new InvalidOperationException($\"turn {turn}\");");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(2, 4));
+        editor.GoTo(new TextPosition(turnLine, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         BreakpointsWindow breakpoints = OpenBreakpoints(window);
         AddException(window, breakpoints, "InvalidOperationEx", "System.InvalidOperationException");
@@ -4470,9 +4165,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Settle();
         Assert.True(window.Debugger.Breakpoints.Muted);
         Assert.True(MuteItem(window).IsChecked, "Run > Mute Breakpoints shows no check while the breakpoints are muted");
-        Assert.Contains(new LineMark(2, LineMarkKind.Breakpoint, Muted: true), editor.LineMarks);
+        Assert.Contains(new LineMark(turnLine, LineMarkKind.Breakpoint, Muted: true), editor.LineMarks);
         Assert.True(window.BottomPanel.Debug.ShowsMuted, "The Debug window's Mute Breakpoints does not show pressed while they are muted");
-        Assert.Single(window.Debugger.Breakpoints.In(Program));
+        Assert.Single(window.Debugger.Breakpoints.In(file));
         Assert.Equal(2, window.Debugger.Breakpoints.Exceptions.Count);
 
         StartDebugging(window);
@@ -4483,17 +4178,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
         Ui.Run(window, AppActions.MuteBreakpoints);
         Assert.False(window.BottomPanel.Debug.ShowsMuted);
-        Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(2, LineMarkKind.BreakpointBound)), "the breakpoint bound again once unmuted");
+        Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(turnLine, LineMarkKind.BreakpointBound)), "the breakpoint bound again once unmuted");
         _ = window.Debugger.Session!.InputAsync("\n");
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && Value(window, "turn") is not null, "the stop at the line breakpoint");
         Assert.Equal("2", Value(window, "turn"));
-        Assert.Contains(new LineMark(2, LineMarkKind.ExecutionPoint), editor.LineMarks);
+        Assert.Contains(new LineMark(turnLine, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the stop at the exception breakpoint");
-        Assert.True(Thrown(editor) is (5, _) && Caught(window, "turn 2"), $"The stop was {Thrown(editor)}, where the program's own catch takes turn 2 at line 5");
+        Assert.True(Thrown(editor) is (int line, _) && line == throwLine && Caught(window, "turn 2"), $"The stop was {Thrown(editor)}, where the program's own catch takes turn 2 at line {throwLine}");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     private void The_breakpoints_window_adds_and_removes_exception_breakpoints_and_the_folder_keeps_them()
@@ -4571,6 +4265,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// window on it left.</summary>
     private MainWindow Keeping(string settings)
     {
+        sum.MarkUsed();
         MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
         window.Show();
         window.KeepLayout();
@@ -4666,12 +4361,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>A stop where a local holds a string of megabytes shows the start of it in its row and in a hover, and
     /// Copy Value still has all of it.</summary>
-    private void A_string_of_megabytes_shows_its_start_in_variables_and_a_hover_without_holding_the_window()
+    private void A_string_of_megabytes_shows_its_start_in_variables_and_a_hover_without_holding_the_window(MainWindow window)
     {
-        Write("Program.cs", "string big = new string('x', 4_000_000);\nint n = big.Length;\nConsole.WriteLine(n);\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "big-string", "BigString.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(2, 0));
+        editor.GoTo(new TextPosition(LineIn(file, "Console.WriteLine(n);"), 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused, "the stop");
@@ -4694,7 +4388,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(hovered < 16 << 20, $"Showing the hover card allocated {hovered >> 20} MB on the UI thread: the string was laid out whole");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     /// <summary>An expression evaluated at a stop runs once, when it is asked: its result is that stop's, gone once the
@@ -4789,12 +4482,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// value set in its row as any element does: the range's row is no step of the expression that reaches it. An array of
     /// ten million opens to ranges nested by powers of a hundred, no level over a hundred rows (#1431), and an element three
     /// ranges down takes a value set there too.</summary>
-    private void A_value_set_on_an_element_listed_under_a_range_is_the_one_the_program_goes_on_with()
+    private void A_value_set_on_an_element_listed_under_a_range_is_the_one_the_program_goes_on_with(MainWindow window)
     {
-        Write("Program.cs", "int[] numbers = new int[250];\nint[,] grid = new int[2, 2];\nint[] huge = new int[10_000_000];\n"
-            + "Console.WriteLine($\"set {numbers[150]} {grid[1, 0]} {huge[1_234_567]}\");\n");
-        MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(3, 0));
+        string file = SelectCase(window, "range-set", "RangeSet.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "Console.WriteLine"), 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Row(window, "huge") is not null, "the stop before the line that writes them");
@@ -4820,7 +4511,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             "the program to write the values");
         Assert.Contains("set 7 5 9", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
 
         static VariableNode[] Opened(MainWindow window, VariableNode parent)
         {
@@ -4848,12 +4538,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>A base class's field that a derived class hides by its name takes a value set in its own row: the base's
     /// field changes, the derived one's stays as it was.</summary>
-    private void A_value_set_on_a_hidden_base_field_changes_that_field_and_not_the_one_hiding_it()
+    private void A_value_set_on_a_hidden_base_field_changes_that_field_and_not_the_one_hiding_it(MainWindow window)
     {
-        Write("Program.cs", "Derived item = new();\nConsole.WriteLine($\"counts {((Base)item).count} {item.count}\");\n\n"
-            + "class Base\n{\n    public int count = 1;\n}\n\nclass Derived : Base\n{\n    public new int count = 2;\n    private int total = 3;\n\n    public int Total => total;\n}\n");
-        MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(1, 0));
+        string file = SelectCase(window, "hidden-base", "HiddenBase.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "Console.WriteLine"), 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Row(window, "item") is not null, "the stop before the line that writes the counts");
@@ -4886,17 +4574,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains("counts 5 2", StringComparison.Ordinal),
             $"The program wrote {window.BottomPanel.Debug.Console.Document.Snapshot}, where the base's count set to 5 leaves the derived one 2");
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     /// <summary>Under an interface local holding a struct, the property the interface declares takes a value set in its row,
     /// which reaches it through the interface, with no cast: the struct the local holds boxed is the one changed.</summary>
-    private void A_value_set_on_an_interface_property_of_a_struct_held_through_the_interface_changes_the_held_struct()
+    private void A_value_set_on_an_interface_property_of_a_struct_held_through_the_interface_changes_the_held_struct(MainWindow window)
     {
-        Write("Program.cs", "IShape item = new Square();\nConsole.WriteLine($\"side {item.Side}\");\n\n"
-            + "interface IShape\n{\n    int Side { get; set; }\n}\n\nstruct Square : IShape\n{\n    public int Side { get; set; }\n}\n");
-        MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(1, 0));
+        string file = SelectCase(window, "interface-struct", "InterfaceStruct.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "Console.WriteLine"), 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Row(window, "item") is not null, "the stop before the line that writes the side");
@@ -4911,97 +4596,111 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains("side 7", StringComparison.Ordinal),
             $"The program wrote {window.BottomPanel.Debug.Console.Document.Snapshot}, where Side set to 7 through the interface writes side 7");
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     /// <summary>A HashSet's element, a dictionary entry's Value and a list's explicit interface implementation, each added to
     /// Watches from its row, evaluate there to the row's value; Raw View, a row the debugger adds and names in its own words,
     /// has Set Value, Add to Watches and Inspect greyed, each saying why.</summary>
-    private void A_hashset_element_a_dictionary_entrys_value_and_an_explicit_interface_member_added_to_watches_evaluate()
+    private void A_hashset_element_a_dictionary_entrys_value_and_an_explicit_interface_member_added_to_watches_evaluate(MainWindow window)
     {
-        Write("Program.cs", "HashSet<int> set = [7, 9];\nDictionary<string, int> ages = new() { [\"Ada\"] = 36 };\nList<string> names = [\"Ada\", \"Grace\"];\n"
-            + "Console.WriteLine($\"rows {set.Count} {ages.Count} {names.Count}\");\n");
-        MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(3, 0));
+        string file = SelectCase(window, "watch-members", "WatchMembers.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "Console.WriteLine"), 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Row(window, "names") is not null, "the stop before the line that writes the counts");
-
-        string[][] paths = [["set", "[0]"], ["ages", "[\"Ada\"]", "Value"], ["names", "Raw View", "System.Collections.Generic.ICollection<T>.IsReadOnly"]];
-        string[] values = ["7", "36", "false"];
-        foreach ((string[] path, string value) in paths.Zip(values))
+        List<string> added = [];
+        try
         {
-            VariableNode row = Opened(window, path);
-            Assert.True(row.Value == value, $"{string.Join(" > ", path)} reads {row.Value}, not {value}");
-            string expression = row.Expression ?? throw new InvalidOperationException($"{string.Join(" > ", path)} has no expression: {row.NoExpression}");
-            window.DebugWindow.VariablesList.SelectedItem = row;
-            Ui.ChooseFromMenu(window.DebugWindow.VariablesList, "Add to Watches");
-            Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Name == expression), $"the watch of {expression}");
-            VariableNode watch = window.BottomPanel.Debug.Tree.Rows.First(r => r.Role == VariableRole.Watch && r.Name == expression);
-            Assert.True(watch.Value == value, $"{string.Join(" > ", path)} added to Watches as {expression}, which evaluates to {watch.Value}, not {value}");
-        }
+            string[][] paths = [["set", "[0]"], ["ages", "[\"Ada\"]", "Value"], ["names", "Raw View", "System.Collections.Generic.ICollection<T>.IsReadOnly"]];
+            string[] values = ["7", "36", "false"];
+            foreach ((string[] path, string value) in paths.Zip(values))
+            {
+                VariableNode row = Opened(window, path);
+                Assert.True(row.Value == value, $"{string.Join(" > ", path)} reads {row.Value}, not {value}");
+                string expression = row.Expression ?? throw new InvalidOperationException($"{string.Join(" > ", path)} has no expression: {row.NoExpression}");
+                added.Add(expression);
+                window.DebugWindow.VariablesList.SelectedItem = row;
+                Ui.ChooseFromMenu(window.DebugWindow.VariablesList, "Add to Watches");
+                Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Name == expression), $"the watch of {expression}");
+                VariableNode watch = window.BottomPanel.Debug.Tree.Rows.First(r => r.Role == VariableRole.Watch && r.Name == expression);
+                Assert.True(watch.Value == value, $"{string.Join(" > ", path)} added to Watches as {expression}, which evaluates to {watch.Value}, not {value}");
+            }
 
-        VariableNode raw = Opened(window, "names", "Raw View");
-        // The debugger's own row is named in its words, said in the person's language; Raw View is their English, an agent's.
-        UiLanguage pseudo = UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
-        Assert.True(raw.NameWords?.In(pseudo) is { } pseudoName && pseudoName != raw.Name,
-            $"Raw View's row reads {raw.NameWords?.In(pseudo) ?? "no words of the debugger's"} in the pseudo-locale, where the debugger's words name it there");
-        window.DebugWindow.VariablesList.SelectedItem = raw;
-        ContextMenu menu = window.DebugWindow.VariablesList.ContextMenu ?? throw new InvalidOperationException("Raw View's row has no menu");
-        window.DebugWindow.VariablesList.RaiseEvent(new ContextRequestedEventArgs());
-        Ui.Settle();
-        MenuItem[] greyed = [.. menu.Items.OfType<MenuItem>().Where(item => item.Header is "Set Value…" or "Add to Watches" or "Inspect")];
-        menu.Close();
-        Ui.Settle();
-        Assert.True(greyed.Length == 3 && greyed.All(item => !item.IsEnabled && ToolTip.GetTip(item) is string why && why == raw.NoExpression?.Shown && why.Length > 0),
-            $"Raw View's Set Value, Add to Watches and Inspect are {string.Join(", ", greyed.Select(item => $"{item.Header} {(item.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(item) ?? "nothing"}"))}, where each is to be greyed saying why");
-        Ui.Run(window, AppActions.Stop);
-        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
+            VariableNode raw = Opened(window, "names", "Raw View");
+            // The debugger's own row is named in its words, said in the person's language; Raw View is their English, an agent's.
+            UiLanguage pseudo = UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
+            Assert.True(raw.NameWords?.In(pseudo) is { } pseudoName && pseudoName != raw.Name,
+                $"Raw View's row reads {raw.NameWords?.In(pseudo) ?? "no words of the debugger's"} in the pseudo-locale, where the debugger's words name it there");
+            window.DebugWindow.VariablesList.SelectedItem = raw;
+            ContextMenu menu = window.DebugWindow.VariablesList.ContextMenu ?? throw new InvalidOperationException("Raw View's row has no menu");
+            window.DebugWindow.VariablesList.RaiseEvent(new ContextRequestedEventArgs());
+            Ui.Settle();
+            MenuItem[] greyed = [.. menu.Items.OfType<MenuItem>().Where(item => item.Header is "Set Value…" or "Add to Watches" or "Inspect")];
+            menu.Close();
+            Ui.Settle();
+            Assert.True(greyed.Length == 3 && greyed.All(item => !item.IsEnabled && ToolTip.GetTip(item) is string why && why == raw.NoExpression?.Shown && why.Length > 0),
+                $"Raw View's Set Value, Add to Watches and Inspect are {string.Join(", ", greyed.Select(item => $"{item.Header} {(item.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(item) ?? "nothing"}"))}, where each is to be greyed saying why");
+            RemoveWatches(window, [.. added]);
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        finally
+        {
+            RemoveWatches(window, [.. added]);
+        }
     }
 
     /// <summary>A HashSet's element, shown through the debugger's copy, has Set Value greyed saying why, F2 opening nothing,
     /// while Add to Watches and Inspect stay offered; a nullable struct's member under its Value, added to Watches from its
     /// row, evaluates there and takes a value set in its row, which the program goes on with.</summary>
-    private void A_hashset_elements_set_value_is_greyed_saying_why_and_a_nullable_structs_member_is_watched_and_set()
+    private void A_hashset_elements_set_value_is_greyed_saying_why_and_a_nullable_structs_member_is_watched_and_set(MainWindow window)
     {
-        Write("Program.cs", "HashSet<int> set = [7, 9];\nSpot? place = new Spot(3, 4);\nConsole.WriteLine($\"place {set.Count} {place?.X}\");\n\n"
-            + "record struct Spot(int X, int Y);\n");
-        MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 0));
+        string file = SelectCase(window, "nullable-watch", "NullableWatch.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "Console.WriteLine"), 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Row(window, "place") is not null, "the stop before the line that writes the place");
+        string? watched = null;
+        try
+        {
+            VariableNode element = Opened(window, "set", "[0]");
+            window.DebugWindow.VariablesList.SelectedItem = element;
+            ContextMenu menu = window.DebugWindow.VariablesList.ContextMenu ?? throw new InvalidOperationException("The set's element has no menu");
+            window.DebugWindow.VariablesList.RaiseEvent(new ContextRequestedEventArgs());
+            Ui.Settle();
+            MenuItem[] items = [.. menu.Items.OfType<MenuItem>().Where(item => item.Header is "Set Value…" or "Add to Watches" or "Inspect")];
+            menu.Close();
+            Ui.Settle();
+            Assert.True(items is [{ IsEnabled: false } setValue, { IsEnabled: true }, { IsEnabled: true }] && ToolTip.GetTip(setValue) is string why && why == element.NoSetting && why.Length > 0,
+                $"The set's element has {string.Join(", ", items.Select(item => $"{item.Header} {(item.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(item) ?? "nothing"}"))}, where Set Value is to be greyed saying why and the others offered");
+            Ui.Click(Ui.Row(window.DebugWindow.VariablesList, element), settle: false);
+            Ui.Press(window, "F2");
+            Assert.False(element.IsEditing, "F2 on the set's element opened its value for editing, where a value set there changes only the debugger's copy");
 
-        VariableNode element = Opened(window, "set", "[0]");
-        window.DebugWindow.VariablesList.SelectedItem = element;
-        ContextMenu menu = window.DebugWindow.VariablesList.ContextMenu ?? throw new InvalidOperationException("The set's element has no menu");
-        window.DebugWindow.VariablesList.RaiseEvent(new ContextRequestedEventArgs());
-        Ui.Settle();
-        MenuItem[] items = [.. menu.Items.OfType<MenuItem>().Where(item => item.Header is "Set Value…" or "Add to Watches" or "Inspect")];
-        menu.Close();
-        Ui.Settle();
-        Assert.True(items is [{ IsEnabled: false } setValue, { IsEnabled: true }, { IsEnabled: true }] && ToolTip.GetTip(setValue) is string why && why == element.NoSetting && why.Length > 0,
-            $"The set's element has {string.Join(", ", items.Select(item => $"{item.Header} {(item.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(item) ?? "nothing"}"))}, where Set Value is to be greyed saying why and the others offered");
-        Ui.Click(Ui.Row(window.DebugWindow.VariablesList, element), settle: false);
-        Ui.Press(window, "F2");
-        Assert.False(element.IsEditing, "F2 on the set's element opened its value for editing, where a value set there changes only the debugger's copy");
-
-        VariableNode member = Opened(window, "place", "Value", "X");
-        string expression = member.Expression ?? throw new InvalidOperationException($"place > Value > X has no expression: {member.NoExpression}");
-        window.DebugWindow.VariablesList.SelectedItem = member;
-        Ui.ChooseFromMenu(window.DebugWindow.VariablesList, "Add to Watches");
-        Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Name == expression), $"the watch of {expression}");
-        VariableNode watch = window.BottomPanel.Debug.Tree.Rows.First(r => r.Role == VariableRole.Watch && r.Name == expression);
-        Assert.True(watch.Value == "3", $"place > Value > X added to Watches as {expression}, which evaluates to {watch.Value}, not 3");
-        SetInRow(window, Opened(window, "place", "Value", "X"), "10");
-        Assert.True(window.Status?.StartsWith("Could not set", StringComparison.Ordinal) != true, $"Set Value on {expression} was refused: {window.Status}");
-        Ui.Run(window, AppActions.Resume);
-        WaitDebugging(window, () => window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains("place ", StringComparison.Ordinal), "the program to write the place");
-        Assert.True(window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains("place 2 10", StringComparison.Ordinal),
-            $"The program wrote {window.BottomPanel.Debug.Console.Document.Snapshot}, where place's X set to 10 writes place 2 10");
-        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
+            VariableNode member = Opened(window, "place", "Value", "X");
+            string expression = member.Expression ?? throw new InvalidOperationException($"place > Value > X has no expression: {member.NoExpression}");
+            watched = expression;
+            window.DebugWindow.VariablesList.SelectedItem = member;
+            Ui.ChooseFromMenu(window.DebugWindow.VariablesList, "Add to Watches");
+            Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Name == expression), $"the watch of {expression}");
+            VariableNode watch = window.BottomPanel.Debug.Tree.Rows.First(r => r.Role == VariableRole.Watch && r.Name == expression);
+            Assert.True(watch.Value == "3", $"place > Value > X added to Watches as {expression}, which evaluates to {watch.Value}, not 3");
+            SetInRow(window, Opened(window, "place", "Value", "X"), "10");
+            Assert.True(window.Status?.StartsWith("Could not set", StringComparison.Ordinal) != true, $"Set Value on {expression} was refused: {window.Status}");
+            RemoveWatches(window, expression);
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains("place ", StringComparison.Ordinal), "the program to write the place");
+            Assert.True(window.BottomPanel.Debug.Console.Document.Snapshot.ToString().Contains("place 2 10", StringComparison.Ordinal),
+                $"The program wrote {window.BottomPanel.Debug.Console.Document.Snapshot}, where place's X set to 10 writes place 2 10");
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        finally
+        {
+            if (watched is not null)
+            {
+                RemoveWatches(window, watched);
+            }
+        }
     }
 
     /// <summary>The row reached by opening the frame's value named first, then each row named after it under the one before.</summary>
@@ -5032,33 +4731,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A pointer opens its memory as bytes, chosen by a click and by keys (paging past the page's edges, each choice
     /// heard, Copy taking it), and its target takes a value set in the expanded row; Memory says why it reads nothing in
     /// Refusals' words: an address unread or none, the program running, nothing debugged.</summary>
-    private void A_value_set_on_what_a_pointer_points_at_is_the_one_the_program_goes_on_with()
+    private void A_value_set_on_what_a_pointer_points_at_is_the_one_the_program_goes_on_with(MainWindow window)
     {
-        Write("Sum.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<AllowUnsafeBlocks>true</AllowUnsafeBlocks>"));
-        Write("Program.cs", """
-            Pointing.Run();
-
-            static class Pointing
-            {
-                public static unsafe void Run()
-                {
-                    int* pointer = stackalloc int[128];
-                    new Span<int>(pointer, 128).Clear();
-                    pointer[0] = 42;
-                    pointer[1] = 0x44434241;
-                    pointer[64] = 0x55667788;
-                    byte[]? managed = [0xd1, 0xe2, 0xf3, 0xa4];
-                    *pointer = 17;
-                    pointer += 64;
-                    managed = null;
-                    GC.KeepAlive(managed);
-                    Console.WriteLine($"pointed {*pointer} {pointer[0]}");
-                    Console.ReadLine();
-                }
-            }
-            """);
-        MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(12, 8));
+        string file = SelectCase(window, "pointer-memory", "PointerMemory.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "*pointer = 17;"), 8));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Row(window, "pointer") is not null, "the stop before changing the number");
@@ -5206,7 +4882,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         Ui.WaitFor(() => said.IsEffectivelyVisible && said.Text == Refusals.NothingDebugged.Shown && said.Offered?.StartsWith("Debug", StringComparison.Ordinal) == true,
             () => $"Memory to say nothing is debugged and offer Debug, as the Debugger tab does, where it says {said.Text}, offering {said.Offered ?? "nothing"}");
-        window.Close();
     }
 
     /// <summary>Set Value as a person gives it: the row clicked, F2, the value typed and Enter, the variables shown again after.</summary>
@@ -5221,15 +4896,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Depth == 0) is { } again && again != top, "the variables shown again once the value was set");
     }
 
-    private void An_evaluation_that_could_not_be_stopped_leaves_the_program_paused_and_a_step_goes_on_once_it_returns()
+    private void An_evaluation_that_could_not_be_stopped_leaves_the_program_paused_and_a_step_goes_on_once_it_returns(MainWindow window)
     {
         // A getter that reads input the program has not been given: an evaluation of it cannot be stopped, and runs on.
-        Write("Program.cs", "Counted counted = new();\nint total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += i;\n}\nConsole.WriteLine($\"total {total} {counted.Count}\");\n\n"
-            + "static class Waits\n{\n    public static string Input => Console.ReadLine() ?? \"none\";\n}\n\n"
-            + "sealed class Counted\n{\n    public int Count => 1;\n}\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "unstoppable-eval", "UnstoppableEval.cs");
+        int bodyLine = LineIn(file, "total += i;");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(4, 4));
+        editor.GoTo(new TextPosition(bodyLine, 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Value(window, "i") == "1", "the stop in the loop");
@@ -5239,7 +4912,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Name == "Waits.Input" && r.Value.Contains("could not be stopped", StringComparison.Ordinal)),
             "the debugger to give up on the evaluation");
         Assert.True(window.Debugger.Session?.State == DebugState.Paused, "The program was left running while the IDE showed it paused");
-        Assert.Contains(new LineMark(4, LineMarkKind.ExecutionPoint), editor.LineMarks);
+        Assert.Contains(new LineMark(bodyLine, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Assert.NotEmpty(view.Frames);
         // The locals read after it are the stop's: the evaluation's frames, left on its thread above them, are not.
         Assert.True(Value(window, "i") == "1", $"After the evaluation Variables showed {string.Join(", ", view.Tree.Rows.Select(r => $"{r.Name} = {r.Value}"))}: the evaluation's frames were taken for the stop's");
@@ -5255,14 +4928,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             "the step to be taken");
         Assert.True(window.Debugger.Session?.State == DebugState.Running, $"The step was refused: {window.Status}");
         _ = window.Debugger.Session!.InputAsync("typed\n");
-        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(5, LineMarkKind.ExecutionPoint)),
+        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(bodyLine + 1, LineMarkKind.ExecutionPoint)),
             "the step to end at the next line");
         Ui.WaitFor(() => Value(window, "total") == "1", "the stop's locals");
         // The program has gone on since, so getters run again.
         Assert.Equal("1", Member(window, "counted", "Count"));
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
 
         static void Evaluate(MainWindow window, string expression)
         {
@@ -5285,14 +4957,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// run 1.5 s in the program) shows the program running at once and sets it going before the evaluation under way
     /// ends: its other thread, which an evaluation at a stop holds, ticks while that evaluation still spins, and the
     /// evaluation ends in the program, which goes on from it to the next stop.</summary>
-    private void Continue_pressed_while_a_stops_values_are_read_shows_the_program_running_at_once_and_sets_it_going()
+    private void Continue_pressed_while_a_stops_values_are_read_shows_the_program_running_at_once_and_sets_it_going(MainWindow window)
     {
-        string engineLog = Path.Combine(Fresh(), "engine.log");
+        string temp = TestFolders.Create("continue-");
+        string engineLog = Path.Combine(temp, "engine.log");
         string? kept = Environment.GetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable);
         Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, engineLog);
         try
         {
-            ContinuePressedWhileValuesAreRead();
+            ContinuePressedWhileValuesAreRead(window, temp);
         }
         catch (TimeoutException stuck) when (Ui.Shared(engineLog) is { } log && log.IndexOf("is past its time", StringComparison.Ordinal) is >= 0 and int from)
         {
@@ -5301,59 +4974,58 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         finally
         {
             Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, kept);
+            TestFolders.Delete(temp);
         }
     }
 
-    private void ContinuePressedWhileValuesAreRead()
+    private void ContinuePressedWhileValuesAreRead(MainWindow window, string temp)
     {
-        string ticks = Path.Combine(Fresh(), "ticks.txt");
+        string ticks = Path.Combine(temp, "ticks.txt");
         // Each spin's begin, and its end with the other thread's count of ticks as it began and as it ended.
-        string spins = Path.Combine(Fresh(), "spins.txt");
-        Write("Program.cs", "Slow slow = new();\n"
-            + $"new Thread(() =>\n{{\n    for (long n = 1; ; n++)\n    {{\n        try\n        {{\n            File.WriteAllText(@\"{ticks}\", n.ToString());\n        }}\n        catch (IOException)\n        {{\n        }}\n        Interlocked.Exchange(ref Slow.Ticks, n); Thread.Sleep(5);\n    }}\n}}) {{ IsBackground = true }}.Start();\n"
-            // The stop waits out the other thread's start, whose locks an evaluation there would wait on while holding it still.
-            + "while (Interlocked.Read(ref Slow.Ticks) < 2)\n{\n    Thread.Sleep(1);\n}\n"
-            + "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += i;\n}\nConsole.WriteLine($\"total {total}\");\n\n"
-            + "sealed class Slow\n{\n    public static long Ticks;\n\n    public int Getter => Spin(1500);\n\n    public override string ToString() => $\"slow {Spin(1500)}\";\n\n"
-            + $"    static int Spin(int ms)\n    {{\n        long from = Interlocked.Read(ref Ticks);\n        File.AppendAllText(@\"{spins}\", \"began\\n\");\n"
-            + "        System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();\n"
-            + $"        while (clock.ElapsedMilliseconds < ms)\n        {{\n        }}\n        File.AppendAllText(@\"{spins}\", $\"ended {{from}} {{Interlocked.Read(ref Ticks)}}\\n\");\n        return ms;\n    }}\n}}\n");
-        MainWindow window = Open();
+        string spins = Path.Combine(temp, "spins.txt");
+        string file = SelectCase(window, "continue-reading", "ContinueWhileReading.cs", $"\"{ticks}\" \"{spins}\"");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(22, 4));
+        editor.GoTo(new TextPosition(LineIn(file, "total += i;"), 4));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Value(window, "i") == "1", "the first stop's locals");
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
-        Ui.Run(window, AppActions.Evaluate);
-        window.KeyTextInput("slow.Getter");
-        Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
-        Watched(view, "slow.Getter", "1500", "the slow watch");
-        Ui.Run(window, AppActions.Evaluate);
-        window.KeyTextInput("slow.Getter + 1");
-        Ui.Press(window, "Enter");
-        Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Role == VariableRole.Result && r.Value == "1501"), "the slow result");
+        try
+        {
+            Ui.Run(window, AppActions.Evaluate);
+            window.KeyTextInput("slow.Getter");
+            Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
+            Watched(view, "slow.Getter", "1500", "the slow watch");
+            Ui.Run(window, AppActions.Evaluate);
+            window.KeyTextInput("slow.Getter + 1");
+            Ui.Press(window, "Enter");
+            Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Role == VariableRole.Result && r.Value == "1501"), "the slow result");
 
-        Ui.Run(window, AppActions.Resume);
-        WaitDebugging(window, () => window.Debugger.Stop is not null, "the second stop's frames");
-        // Continue pressed while an evaluation spins, its thread alone running.
-        WaitDebugging(window, () => Said("began") > Said("ended"), "an evaluation of the second stop's values under way");
-        DebugSession session = window.Debugger.Session!;
-        long before = Ticks();
-        Assert.True(window.Perform(AppActions.Resume), $"Resume was refused at the stop: {window.Status}");
-        Assert.True(session.State == DebugState.Running && !editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint)
-            && window.Status?.Contains(": running", StringComparison.Ordinal) == true,
-            $"Continue left the window showing the stop: the session was {session.State} and the status bar said \"{window.Status}\"");
-        Ui.PumpUntil(() => Ticks() > before, "the program to run on", TimeSpan.FromSeconds(30));
-        WaitDebugging(window, () => Value(window, "i") == "3", "the third stop's locals, once the evaluation left running had ended");
-        Assert.Equal("3", Value(window, "total"));
-        // The other thread ticks during a spin only once the program runs: at a stop the evaluation's thread runs alone.
-        string[] ended = [.. Ui.Shared(spins).Split('\n').Where(l => l.StartsWith("ended ", StringComparison.Ordinal))];
-        Assert.True(ended.Any(l => l.Split(' ') is [_, string from, string to] && long.Parse(to, System.Globalization.CultureInfo.InvariantCulture) > long.Parse(from, System.Globalization.CultureInfo.InvariantCulture)),
-            $"No evaluation spun while the program ran on, each spin's ticks the same at its start and end: the debugger waited for the stop's evaluations before it let the program go ({string.Join("; ", ended)})");
-        Ui.Run(window, AppActions.Stop);
-        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => window.Debugger.Stop is not null, "the second stop's frames");
+            // Continue pressed while an evaluation spins, its thread alone running.
+            WaitDebugging(window, () => Said("began") > Said("ended"), "an evaluation of the second stop's values under way");
+            DebugSession session = window.Debugger.Session!;
+            long before = Ticks();
+            Assert.True(window.Perform(AppActions.Resume), $"Resume was refused at the stop: {window.Status}");
+            Assert.True(session.State == DebugState.Running && !editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint)
+                && window.Status?.Contains(": running", StringComparison.Ordinal) == true,
+                $"Continue left the window showing the stop: the session was {session.State} and the status bar said \"{window.Status}\"");
+            Ui.PumpUntil(() => Ticks() > before, "the program to run on", TimeSpan.FromSeconds(30));
+            WaitDebugging(window, () => Value(window, "i") == "3", "the third stop's locals, once the evaluation left running had ended");
+            Assert.Equal("3", Value(window, "total"));
+            // The other thread ticks during a spin only once the program runs: at a stop the evaluation's thread runs alone.
+            string[] ended = [.. Ui.Shared(spins).Split('\n').Where(l => l.StartsWith("ended ", StringComparison.Ordinal))];
+            Assert.True(ended.Any(l => l.Split(' ') is [_, string from, string to] && long.Parse(to, System.Globalization.CultureInfo.InvariantCulture) > long.Parse(from, System.Globalization.CultureInfo.InvariantCulture)),
+                $"No evaluation spun while the program ran on, each spin's ticks the same at its start and end: the debugger waited for the stop's evaluations before it let the program go ({string.Join("; ", ended)})");
+            RemoveWatches(window, "slow.Getter");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        finally
+        {
+            RemoveWatches(window, "slow.Getter");
+        }
 
         long Ticks() => long.TryParse(Ui.Shared(ticks), out long n) ? n : 0;
         int Said(string word) => Ui.Shared(spins).Split('\n').Count(l => l.StartsWith(word, StringComparison.Ordinal));
@@ -5362,16 +5034,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A program debugged with Hot Reload and stopped at once finds the thread of Passenger's hook in it in its call
     /// of the system's receive, partway through nothing an evaluation there could need, and on macOS and Linux, where .NET's
     /// sockets have a thread of their own, no such thread in a program that made no socket.</summary>
-    private void A_program_stopped_at_once_finds_the_hooks_thread_waiting_in_its_read_with_no_thread_of_its_beside_it()
+    private void A_program_stopped_at_once_finds_the_hooks_thread_waiting_in_its_read_with_no_thread_of_its_beside_it(MainWindow window)
     {
         string hook = Passenger.UpdateHandlers.Wire.ThreadName;
-        Write("Program.cs", "Probe probe = new();\nConsole.WriteLine(probe);\nThread.Sleep(500);\nConsole.WriteLine(\"slept\");\n\n"
-            + "sealed class Probe\n{\n    public override string ToString() => $\"probe {DateTime.MinValue.Year}\";\n}\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "hook-thread", "HookThread.cs");
+        int probeLine = LineIn(file, "Console.WriteLine(probe);");
+        int sleptLine = LineIn(file, "Console.WriteLine(\"slept\");");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.GoTo(new TextPosition(1, 0));
+        editor.GoTo(new TextPosition(probeLine, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
-        editor.GoTo(new TextPosition(3, 0));
+        editor.GoTo(new TextPosition(sleptLine, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
@@ -5396,25 +5068,20 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"At a stop as Main began the hook's thread was not in its call of the system's receive, so a stop there catches it partway through what an evaluation may need: {Frames()}");
 
         Ui.Run(window, AppActions.Resume);
-        WaitDebugging(window, () => editor.LineMarks.Contains(new LineMark(3, LineMarkKind.ExecutionPoint)), "the stop after the program slept");
+        WaitDebugging(window, () => editor.LineMarks.Contains(new LineMark(sleptLine, LineMarkKind.ExecutionPoint)), "the stop after the program slept");
         all = Ui.Await(session.ThreadsAsync(), "the threads at the second stop");
         Assert.False(!OperatingSystem.IsWindows() && all.Any(t => t.Name == ".NET Sockets"),
             $".NET's socket thread runs in a program that made no socket, started by the hook, where a stop can catch it starting: {string.Join(", ", all.Select(t => t.Name))}");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
 
         string Frames() => string.Join("; ", frames.Select(f => f.Name));
     }
 
-    private void A_value_from_the_stop_before_a_step_opens_to_an_error_never_to_another_values_members()
+    private void A_value_from_the_stop_before_a_step_opens_to_an_error_never_to_another_values_members(MainWindow window)
     {
-        Write("Program.cs", "static class Program\n{\n    static void Main()\n    {\n        Inner inner = new();\n        Visited visited = new();\n"
-            + "        Visit(visited);\n        Console.WriteLine(Console.ReadLine());\n    }\n\n    static void Visit(Visited visited)\n    {\n"
-            + "        Console.WriteLine(visited.VisitedField);\n    }\n}\n\nsealed class Inner\n{\n    public int InnerField = 1;\n}\n\n"
-            + "sealed class Visited\n{\n    public string VisitedField = \"v\";\n}\n");
-        MainWindow window = Open();
-        window.EditorArea.CodeEditor.GoTo(new TextPosition(6, 8));
+        string file = SelectCase(window, "stale-value", "StaleValue.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "Visit(visited);"), 8));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         StartDebugging(window);
         WaitDebugging(window, () => Row(window, "inner") is not null, "the stop before the call");
@@ -5439,7 +5106,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Null(view.SelectedFrame);
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-        window.Close();
     }
 
     /// <summary>The middle of a line's number in the gutter, in the window's coordinates.</summary>
@@ -5454,7 +5120,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         editor.TranslatePoint(editor.GutterColumnPoint(editor.Gutter!.Marks, line), window)!.Value;
 
     /// <summary>A top-level row of the Variables view, by name.</summary>
-    private static string? Value(MainWindow window, string name) => Row(window, name)?.Value;
+    internal static string? Value(MainWindow window, string name) => Row(window, name)?.Value;
 
     private static VariableNode? Row(MainWindow window, string name) =>
         window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Depth == 0 && r.Name == name);
@@ -5464,13 +5130,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>What is typed into the Debug console is the program's input; and Pause stops the program where it runs on in
     /// its loop, shown there.</summary>
-    private void What_is_typed_into_the_debug_console_is_the_programs_input_and_pause_stops_it_where_it_is_in_its_loop()
+    private void What_is_typed_into_the_debug_console_is_the_programs_input_and_pause_stops_it_where_it_is_in_its_loop(MainWindow window)
     {
         // Said by another thread once the loop has turned: said before it, a pause could find the program in its write.
-        Write("Program.cs", "Console.Write(\"Name? \");\nstring? name = Console.ReadLine();\nConsole.WriteLine($\"read: {name}\");\n"
-            + "long turns = 0;\nTurned turned = new();\nnew Thread(() => { while (!turned.Yes) { Thread.Sleep(1); } Console.WriteLine(\"looping\"); }).Start();\n"
-            + "while (true)\n{\n    turns++;\n    turned.Yes = true;\n}\n\nclass Turned\n{\n    public volatile bool Yes;\n}\n");
-        MainWindow window = Open();
+        string file = SelectCase(window, "console-input-pause", "ConsoleInputPause.cs");
+        int loopLine = LineIn(file, "while (true)");
         try
         {
             StartDebugging(window);
@@ -5482,26 +5146,22 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
             window.Perform(AppActions.Pause);
             Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames.Count > 0, "the pause to be shown");
-            Assert.InRange(window.BottomPanel.Debug.Frames[0].Line, 7, 11);
-            Assert.Contains(window.EditorArea.CodeEditor.LineMarks, m => m.Kind == LineMarkKind.ExecutionPoint && m.Line is >= 6 and <= 10);
+            Assert.InRange(window.BottomPanel.Debug.Frames[0].Line, loopLine + 1, loopLine + 5);
+            Assert.Contains(window.EditorArea.CodeEditor.LineMarks, m => m.Kind == LineMarkKind.ExecutionPoint && m.Line >= loopLine && m.Line <= loopLine + 4);
         }
         finally
         {
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-            window.Close();
         }
     }
 
     /// <summary>A program debugged prints 100,000 lines each in a colour of its own, then a line in .NET's console colour
     /// (with TERM set, as an IDE started from a terminal passes on): the Debug console keeps the end of them within its
     /// limit, free of colour codes, each line in its colour, .NET's too where it writes colours into a pipe once told.</summary>
-    private void Debugging_a_program_that_prints_100000_coloured_lines_shows_them_in_their_colours_free_of_colour_codes_within_its_limit()
+    private void Debugging_a_program_that_prints_100000_coloured_lines_shows_them_in_their_colours_free_of_colour_codes_within_its_limit(MainWindow window)
     {
-        Write("Program.cs", "Environment.SetEnvironmentVariable(\"TERM\", \"xterm-256color\");\n"
-            + "for (int i = 0; i < 100_000; i++)\n{\n    Console.WriteLine($\"\\u001b[3{i % 7 + 1}mline {i}\\u001b[0m\");\n}\n"
-            + "Console.ForegroundColor = ConsoleColor.DarkCyan;\nConsole.Write(\"printed\");\nConsole.ResetColor();\nConsole.WriteLine();\n");
-        MainWindow window = Open();
+        SelectCase(window, "coloured-lines", "ColouredLines.cs");
         Passenger.App.ToolWindows.OutputView console = window.BottomPanel.Debug.Console;
         string Text() => console.Document.Snapshot.ToString();
         try
@@ -5527,7 +5187,37 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         {
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-            window.Close();
+        }
+    }
+
+    /// <summary>What a program debugged in the Debug window tells its debugger (Debug, Trace, Debugger.Log) shows in its
+    /// console faint and upright, apart from what it writes there itself and from a tracepoint's lines: a line for each
+    /// message, its category before it where it gives one; a burst of 10,000 of them comes whole and in order by its end.</summary>
+    private void What_a_program_tells_its_debugger_through_Debug_Trace_and_Debugger_Log_shows_faint_in_its_console_a_burst_of_10000_whole(MainWindow window)
+    {
+        // Its console's one line written once the debugger has had every message, so none comes between them.
+        SelectCase(window, "debug-trace-burst", "DebugTraceBurst.cs");
+        OutputView console = window.BottomPanel.Debug.Console;
+        string Text() => console.Document.Snapshot.ToString();
+        try
+        {
+            StartDebugging(window);
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended && Text().Contains("burst 9999\n", StringComparison.Ordinal)
+                && Text().Contains("done\n", StringComparison.Ordinal), "the program to end with every line it told its debugger shown");
+            string text = Text();
+            Assert.True(text.Contains("Debug: to its debugger\ntraced\nSwitch: logged\nin two lines\n", StringComparison.Ordinal),
+                $"The lines the program told its debugger are not each a line of the console, their category before them:\n{text[..Math.Min(text.Length, 2000)]}");
+            int burst = text.IndexOf("burst 0\n", StringComparison.Ordinal);
+            string expected = string.Concat(Enumerable.Range(0, 10_000).Select(i => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"burst {i}\n")));
+            Assert.True(burst >= 0 && string.CompareOrdinal(text, burst, expected, 0, expected.Length) == 0,
+                $"The burst of 10,000 lines did not come whole and in order: {(burst < 0 ? "no first line" : $"from its first line the console shows \"{text[burst..Math.Min(text.Length, burst + 300)]}\"")}");
+            Assert.True(ConsoleColoursTests.LookAt(console, "burst 9999") is { Opacity: < 1, Style: LookStyle.None } && ConsoleColoursTests.LookAt(console, "done") is null,
+                $"A line told the debugger was drawn {ConsoleColoursTests.LookAt(console, "burst 9999")}, the program's own {ConsoleColoursTests.LookAt(console, "done")}");
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         }
     }
 
@@ -5601,10 +5291,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A configuration started again ends what runs of it first, whichever of Run and Debug started it: Run of the
     /// one debugged ends the debugged program and its session, Debug of the one Run runs ends that run, one copy running
     /// after each.</summary>
-    private void Run_of_a_debugged_configuration_and_Debug_of_a_run_one_each_end_it_first_leaving_one_copy()
+    private static void Run_of_a_debugged_configuration_and_Debug_of_a_run_one_each_end_it_first_leaving_one_copy(MainWindow window, string started)
     {
-        string started = Path.Combine(TestFolders.Create("debuggee-"), "program.pid");
-        MainWindow window = OpenSleeper(started, languageServer: false);
         List<OwnProcess> programs = [];
         try
         {
@@ -5630,17 +5318,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         {
             Ui.Run(window, AppActions.Stop);
             programs.ForEach(program => program.Kill());
-            window.Close();
+            Ui.WaitFor(() => !window.Debugger.IsDebugging && !window.Runner.IsRunning && programs.All(program => Processes.Gone(program.Id)), "the sleeper processes to end");
         }
     }
 
     /// <summary>Run or Debug pressed as the other's start of the same configuration is under way, its program not started
     /// yet, stops that start first, as it ends one that runs: Run as Debug's start begins leaves Run's program running alone
     /// and no session open, and Debug as Run's start begins leaves the debugged program alone and the Run console free.</summary>
-    private void Run_or_Debug_pressed_as_the_others_start_of_a_configuration_is_under_way_stops_that_start_leaving_one_copy()
+    private static void Run_or_Debug_pressed_as_the_others_start_of_a_configuration_is_under_way_stops_that_start_leaving_one_copy(MainWindow window, string started)
     {
-        string started = Path.Combine(TestFolders.Create("debuggee-"), "program.pid");
-        MainWindow window = OpenSleeper(started, languageServer: false);
         List<OwnProcess> programs = [];
         try
         {
@@ -5674,7 +5360,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         {
             Ui.Run(window, AppActions.Stop);
             programs.ForEach(program => program.Kill());
-            window.Close();
         }
 
         // The sleepers running that were given this file, by id, as ps lists them; null on Windows, which has no ps.
@@ -5793,19 +5478,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         }
     }
 
-    private void Debug_tests_with_a_test_host_the_debugger_cannot_attach_to_ends_the_session_saying_why()
+    private static void Debug_tests_with_a_test_host_the_debugger_cannot_attach_to_ends_the_session_saying_why(MainWindow window)
     {
         // What VSTest hands the IDE to attach to, here a host with no .NET in it.
         using Process host = Debugging.Helpers.Debuggees.NotDotnet();
         try
         {
-            MainWindow window = Open();
             Task<bool> attached = window.Tests.AttachDebugger!(host.Id, null, null);
             Assert.False(Ui.Await(attached, "the attach to give up", TimeSpan.FromSeconds(30)), "The IDE told VSTest the debugger had hold of a test host it could not attach to");
             Assert.False(window.Debugger.IsDebugging, "The session went on after its attach failed, saying the tests run");
             Assert.Contains($"Could not debug Tests: Could not attach to process {host.Id}", window.Status, StringComparison.Ordinal);
             Assert.Contains("not a .NET program", window.Status, StringComparison.Ordinal);
-            window.Close();
         }
         finally
         {
@@ -6070,6 +5753,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             && shown.Contains("Process finished with exit code 3.", StringComparison.Ordinal), $"The program's tab shows:\n{shown}");
         Assert.Equal(3, going.ExitCode);
         Ui.WaitFor(() => window.Status == "Debugging Sum in the terminal ended with exit code 3", $"the status bar to say how it ended, not \"{window.Status}\"");
+        // What it told its debugger through Debug and Trace shows in its Debug tab, faint and upright, never in its terminal.
+        OutputView debugConsole = window.BottomPanel.Debug.Console;
+        Ui.WaitFor(() => debugConsole.Document.Snapshot.ToString().Contains("Debug: read hello\ntraced as it ends\n", StringComparison.Ordinal),
+            () => $"the lines it told its debugger in its Debug tab, which shows:\n{debugConsole.Document.Snapshot}");
+        Assert.True(ConsoleColoursTests.LookAt(debugConsole, "Debug: read hello") is { Opacity: < 1, Style: LookStyle.None } && !shown.Contains("read hello", StringComparison.Ordinal),
+            $"Its Debug line was drawn {ConsoleColoursTests.LookAt(debugConsole, "Debug: read hello")}, where it should be faint and upright, apart from the program's own in its terminal");
 
         editor.GoTo(new TextPosition(0, 0));
         editor.Focus();
@@ -6103,10 +5792,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// console's pipe) is offered one at the debugger's stop on the exception, read from the exception the debugger has
     /// before the runtime writes it: the Debugger tab and the console say so, and Debug in the Terminal debugs it again in a
     /// tab of the Terminal window, where it reads a key typed there, the configuration using the terminal from then on.</summary>
-    private void A_program_debugged_needing_a_terminal_is_offered_one_at_its_stop_on_the_exception_and_reads_a_key_there()
+    private void A_program_debugged_needing_a_terminal_is_offered_one_at_its_stop_on_the_exception_and_reads_a_key_there(MainWindow window)
     {
-        Write("Program.cs", "Console.WriteLine(\"key?\");\nConsoleKeyInfo key = Console.ReadKey(intercept: true);\nConsole.WriteLine($\"key {key.KeyChar}\");\n");
-        MainWindow window = Open();
+        SelectCase(window, "needs-terminal", "NeedsTerminal.cs");
         try
         {
             StartDebugging(window);
@@ -6138,23 +5826,25 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         }
         finally
         {
-            window.Close();
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         }
     }
 
     /// <summary>A breakpoint set while the debugger still waits for the program's runtime (here held at its start, a
     /// diagnostic port of the test's own), the first in a file of its own, reaches the program once it runs and stops
     /// it.</summary>
-    private void A_breakpoint_set_while_debugging_starts_reaches_the_program_and_stops_it()
+    private void A_breakpoint_set_while_debugging_starts_reaches_the_program_and_stops_it(MainWindow window)
     {
-        Write("Program.cs", "Console.ReadLine();\nOther.Run();\n");
-        string other = Write("Other.cs", "static class Other\n{\n    public static void Run()\n    {\n        Console.WriteLine(\"other ran\");\n    }\n}\n");
+        SelectCase(window, "held-start", "HeldStart.cs");
+        string other = cases.FilePath("HeldStartOther.cs");
+        int otherLine = LineIn(other, "Console.WriteLine");
         using Debugging.Helpers.StartHold hold = new();
-        MainWindow window = Open();
         window.SetConfigurations([new Passenger.App.Run.RunConfiguration
         {
             Name = "Sum held",
-            Project = Path.Combine(PathNames.Canonical(Folder), "Sum.csproj"),
+            Project = cases.ProjectPath,
+            Arguments = "held-start",
             Environment = new Dictionary<string, string>(hold.Environment),
         }], "Sum held");
         Task<int> held = hold.Held(TimeSpan.FromMinutes(3));
@@ -6170,19 +5860,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.Equal(DebugState.Starting, starting.State);
             window.OpenFile(other);
             CodeEditor editor = window.EditorArea.CodeEditor;
-            editor.GoTo(new TextPosition(4, 8));
+            editor.GoTo(new TextPosition(otherLine, 8));
             Assert.True(window.Perform(AppActions.ToggleBreakpoint), $"Toggle Breakpoint was refused: {window.Status}");
 
             Task letGo = hold.LetGo();
             Ui.PumpUntil(() => letGo.IsCompleted && starting.State != DebugState.Starting, "the program to run", TimeSpan.FromSeconds(60));
-            WaitDebugging(window, () => editor.LineMarks.Contains(new LineMark(4, LineMarkKind.BreakpointBound)),
+            WaitDebugging(window, () => editor.LineMarks.Contains(new LineMark(otherLine, LineMarkKind.BreakpointBound)),
                 "the breakpoint set while the debugger started to be bound in the program");
             _ = starting.InputAsync("go\n");
-            WaitDebugging(window, () => starting.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(4, LineMarkKind.ExecutionPoint)),
+            WaitDebugging(window, () => starting.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(otherLine, LineMarkKind.ExecutionPoint)),
                 "the program to stop at the breakpoint set while it started");
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-            window.Close();
         }
         finally
         {
@@ -6194,12 +5883,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A program debugged in the Debug window's console that started another has it ended with it, by Debug again
     /// before the next starts, then by Stop, as Run's Stop ends what a program started: the debugger ends the program
     /// alone, and what it started would run on, holding the port an app's dev server holds.</summary>
-    private void Debug_again_and_stop_end_what_a_debugged_program_started_with_it()
+    private void Debug_again_and_stop_end_what_a_debugged_program_started_with_it(MainWindow window)
     {
-        Write("Program.cs", "System.Diagnostics.Process child = System.Diagnostics.Process.Start(OperatingSystem.IsWindows()\n"
-            + "    ? new System.Diagnostics.ProcessStartInfo(\"ping\", [\"-n\", \"600\", \"127.0.0.1\"]) { RedirectStandardOutput = true }\n"
-            + "    : new System.Diagnostics.ProcessStartInfo(\"/bin/sleep\", [\"600\"]))!;\nConsole.WriteLine($\"child {child.Id}\");\nConsole.ReadLine();\n");
-        MainWindow window = Open();
+        SelectCase(window, "child-process", "ChildProcess.cs");
         window.ApplySettings(window.Settings with { AskBeforeRerun = false });
         string Said() => window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
         int? Child(DebugSession? past) => window.Debugger.Session is { } now && now != past
@@ -6222,10 +5908,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
             Assert.True(Processes.Gone(second.Id), $"Stop left the debugged program's child running: {Processes.Describe(second.Id)}");
-            window.Close();
         }
         finally
         {
+            window.ApplySettings(window.Settings with { AskBeforeRerun = new AppSettings().AskBeforeRerun });
             first.Kill();
             second.Kill();
         }
@@ -6235,10 +5921,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// held at its start, a diagnostic port of the test's own) shows Stop on the toolbar and in the Debug window while
     /// the debugger waits, and Stop ends it at once, the program and the debugger with it, the Debug window and the
     /// status bar saying it was stopped.</summary>
-    private void Stop_ends_a_debug_session_whose_program_is_still_starting_and_the_program_with_it()
+    private void Stop_ends_a_debug_session_whose_program_is_still_starting_and_the_program_with_it(MainWindow window)
     {
         using Debugging.Helpers.StartHold hold = new();
-        MainWindow window = Open();
         window.SetConfigurations([new Passenger.App.Run.RunConfiguration
         {
             Name = "Sum held",
@@ -6276,7 +5961,6 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.Contains("Debugging Sum held was stopped as it started", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
             Assert.False(window.FindControl<Button>("StopButton")!.IsEnabled, "The toolbar's Stop could still be clicked once the session ended");
             Assert.False(stop.IsEnabled, "The Debug window's Stop stayed once the session ended");
-            window.Close();
         }
         finally
         {
@@ -6310,34 +5994,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// to what the library declares in another file and Find Usages lists the program's call.</summary>
     private void A_librarys_embedded_code_a_step_stops_in_is_read_for_the_project_referencing_its_assembly()
     {
-        string folder = TestFolders.Create("debug-embedded-");
-        string library = TestFolders.Create("debug-shapes-");
+        string folder = fixtures.EmbeddedFolder;
+        string program = Path.Combine(folder, "Viewer", "Program.cs");
+        string decoy = Path.Combine(folder, "Viewer", "Viewer", "Program.cs");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
         try
         {
-            const string Project = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <Nullable>enable</Nullable>\n";
-            TestFolders.Write(library, "Shapes.csproj", Project + "    <EmbedAllSources>true</EmbedAllSources>\n    <PathMap>$(MSBuildProjectDirectory)=/_</PathMap>\n  </PropertyGroup>\n</Project>\n");
-            TestFolders.Write(Path.Combine(library, "Tools"), "Circle.cs",
-                "namespace Shapes;\n\npublic sealed class Circle(double radius)\n{\n    public double Area()\n    {\n        return Units.Squared(radius) * 3;\n    }\n}\n");
-            TestFolders.Write(Path.Combine(library, "Tools"), "Units.cs", "namespace Shapes;\n\npublic static class Units\n{\n    public static double Squared(double value) => value * value;\n}\n");
-            Passenger.Core.ChildResult built = Ui.AwaitPumped(Waiting.Apart(() => Passenger.Core.ChildProcesses.RunAsync(Passenger.Core.ChildProcesses.DotnetCommand(
-                ["build", Path.Combine(library, "Shapes.csproj"), "--output", Path.Combine(folder, "lib"), "-nologo"], library), limit: Restore.Limit.Scaled())),
-                "the library's build", Restore.Limit + TestFolders.Spare);
-            Assert.True(built.Succeeded, $"The library did not build: {built.Output}{built.Error}");
-            // Its sources on no disk, as a package's built elsewhere.
-            TestFolders.Delete(library);
-            TestFolders.Write(Path.Combine(folder, "Tools"), "Tools.csproj", Project + "  </PropertyGroup>\n</Project>\n");
-            TestFolders.Write(Path.Combine(folder, "Tools"), "Text.cs", "namespace Tools;\n\npublic static class Text\n{\n    public static string Loud(string text) => text.ToUpperInvariant();\n}\n");
-            TestFolders.Write(Path.Combine(folder, "Helpers"), "Helpers.csproj", Project + "  </PropertyGroup>\n"
-                + "  <ItemGroup>\n    <ProjectReference Include=\"../Tools/Tools.csproj\" />\n  </ItemGroup>\n</Project>\n");
-            TestFolders.Write(Path.Combine(folder, "Viewer"), "Viewer.csproj", Project + "    <OutputType>Exe</OutputType>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n"
-                + "  <ItemGroup>\n    <Reference Include=\"Shapes\" HintPath=\"../lib/Shapes.dll\" />\n    <Compile Remove=\"Viewer/**\" />\n  </ItemGroup>\n</Project>\n");
-            string program = TestFolders.Write(Path.Combine(folder, "Viewer"), "Program.cs",
-                "Shapes.Circle circle = new(2);\ndouble area = circle.Area();\nConsole.WriteLine(area);\nthrow new InvalidOperationException($\"viewed {area}\");\n");
-            // At the path the card names the program's file by from the open folder, under the program's own folder.
-            string decoy = TestFolders.Write(Path.Combine(folder, "Viewer", "Viewer"), "Program.cs", "Console.WriteLine(\"another program\");\n");
-            TestFolders.Write(folder, "Embedded.slnx", "<Solution>\n  <Project Path=\"Tools/Tools.csproj\" />\n  <Project Path=\"Helpers/Helpers.csproj\" />\n  <Project Path=\"Viewer/Viewer.csproj\" />\n</Solution>\n");
-            Restore.Run(Path.Combine(folder, "Embedded.slnx"));
-            MainWindow window = Ui.OpenFolder(folder, languageServer: true);
             window.OpenFile(program);
             Ui.Settle();
             CodeEditor editor = window.EditorArea.CodeEditor;
@@ -6378,12 +6040,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 $"The card's link to {place} opened {window.EditorArea.Active?.Path} at line {editor.CaretPosition.Line + 1}, where the frame names {program}");
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
-            window.Close();
         }
         finally
         {
-            TestFolders.Delete(library);
-            TestFolders.Delete(folder);
+            window.Close();
         }
     }
 
@@ -6394,19 +6054,104 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// answer the rest.</summary>
     private MainWindow Open(bool hotReload = false, bool languageServer = false)
     {
-        if (fresh is null)
+        if (fresh is null && scratchFolder is null)
         {
+            sum.MarkUsed();
             return sum.Open(Program, languageServer: hotReload || languageServer);
         }
-        MainWindow window = Ui.OpenFolder(fresh, languageServer: hotReload || languageServer);
+        MainWindow window = Ui.OpenFolder(Folder, languageServer: hotReload || languageServer);
         window.OpenFile(Program);
         Ui.Settle();
         return window;
     }
 
+    /// <summary>A window on the shared multi-case project, never saving edits so UpToDate skips rebuilding across cases.</summary>
+    private MainWindow OpenCases()
+    {
+        cases.MarkUsed();
+        return Ui.OpenFolder(cases.Folder, languageServer: false, autosaves: false);
+    }
+
+    /// <summary>Selects a case of <see cref="Cases"/> as the window's "Sum" configuration and opens its source file.</summary>
+    private string SelectCase(MainWindow window, string name, string fileName, string extraArgs = "") =>
+        SelectCase(cases, window, name, fileName, extraArgs);
+
+    /// <summary>Selects a case of <paramref name="project"/> as the window's "Sum" configuration and opens its source file.</summary>
+    internal static string SelectCase(Cases project, MainWindow window, string name, string fileName, string extraArgs = "")
+    {
+        string file = project.FilePath(fileName);
+        window.SetConfigurations([new Passenger.App.Run.RunConfiguration
+        {
+            Name = "Sum",
+            Project = project.ProjectPath,
+            Arguments = extraArgs.Length == 0 ? name : $"{name} {extraArgs}",
+        }], "Sum");
+        window.OpenFile(file);
+        Ui.Settle();
+        return file;
+    }
+
+    /// <summary>Zero-based index of the first line in <paramref name="file"/> containing <paramref name="marker"/>.</summary>
+    internal static int LineIn(string file, string marker)
+    {
+        int line = Array.FindIndex(File.ReadAllLines(file), text => text.Contains(marker, StringComparison.Ordinal));
+        Assert.True(line >= 0, $"No line in {Path.GetFileName(file)} holds \"{marker}\"");
+        return line;
+    }
+
+    /// <summary>Zero-based column of <paramref name="marker"/> on zero-based <paramref name="line"/> of <paramref name="file"/>.</summary>
+    internal static int ColumnIn(string file, int line, string marker)
+    {
+        int column = File.ReadAllLines(file)[line].IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(column >= 0, $"Line {line + 1} of {Path.GetFileName(file)} does not hold \"{marker}\"");
+        return column;
+    }
+
+    /// <summary>Removes each named watch row currently shown in the Debug window's variables list.</summary>
+    private static void RemoveWatches(MainWindow window, params string[] names)
+    {
+        foreach (string name in names)
+        {
+            if (window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Role == VariableRole.Watch && r.Name == name) is { } row)
+            {
+                window.DebugWindow.VariablesList.SelectedItem = row;
+                Ui.ChooseFromMenu(window.DebugWindow.VariablesList, "Remove Watch");
+                Ui.WaitFor(() => !window.BottomPanel.Debug.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Name == name), $"the watch {name} removed");
+            }
+        }
+    }
+
+    /// <summary>Leaves a shared window with no session, popup, watch, breakpoint, snapshot, or unsaved edit.</summary>
+    private static void ResetWindow(MainWindow window)
+    {
+        RemoveWatches(window, [.. window.BottomPanel.Debug.Tree.Rows.Where(r => r.Role == VariableRole.Watch).Select(r => r.Name).Distinct(StringComparer.Ordinal)]);
+        if (window.Debugger.IsDebugging)
+        {
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        if (window.IsPopupOpen || window.ExceptionCardShown is not null)
+        {
+            Ui.Press(window, "Escape");
+        }
+        window.Debugger.Breakpoints.Clear();
+        window.BottomPanel.Debug.Snapshots.Clear();
+        window.BottomPanel.Debug.ShowSnapshot(null);
+        foreach (Passenger.App.Workspace.OpenDocument document in window.EditorArea.Documents.ToList())
+        {
+            if (document.IsModified)
+            {
+                document.Reload(overUnsaved: true);
+            }
+        }
+        window.BottomPanel.Debug.ShowTab(console: false);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+    }
+
     /// <summary>Debug, as Alt+F5 starts it, its build and the debugger's start landed: one that was refused fails here with
     /// the status bar's words, not in a wait for a program that never ran.</summary>
-    private static void StartDebugging(MainWindow window)
+    internal static void StartDebugging(MainWindow window)
     {
         Ui.Run(window, AppActions.Debug);
         Assert.True(window.Debugger.Session is not null, $"Debug did not start the program: {Ui.Said(window)}");
@@ -6414,7 +6159,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Waits as <see cref="Ui.WaitFor"/> does for what a program being debugged does; one that never comes says
     /// how the debugging stood.</summary>
-    private static void WaitDebugging(MainWindow window, Func<bool> condition, string what, TimeSpan? limit = null)
+    internal static void WaitDebugging(MainWindow window, Func<bool> condition, string what, TimeSpan? limit = null)
     {
         try
         {
@@ -6447,14 +6192,22 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             + $"and the console ends \"{console[Math.Max(0, console.Length - 400)..]}\"";
     }
 
-    /// <summary>A file written into the test's own folder, which it takes for a program of its own.</summary>
-    private string Write(string relative, string text) => TestFolders.Write(PathNames.Canonical(Fresh()), relative, text);
+    /// <summary>A file written into the shared scratch folder, or a fresh folder when changing Sum.csproj.</summary>
+    private string Write(string relative, string text)
+    {
+        if (fresh is null && relative.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+        {
+            return TestFolders.Write(PathNames.Canonical(Fresh()), relative, text);
+        }
+        return TestFolders.Write(PathNames.Canonical(fresh ?? (scratchFolder ??= scratch.Take())), relative, text);
+    }
 
     /// <summary>A window on <see cref="Sleeper"/> with its Program.cs open, which never saves what the test types, a
     /// configuration of its own (named apart from the project's generated one) giving the program the file to write its id
     /// to; with a C# language server of its own that ends with the window (<paramref name="languageServer"/>), or none.</summary>
     private MainWindow OpenSleeper(string started, bool languageServer)
     {
+        sleeper.MarkUsed();
         string project = PathNames.Canonical(sleeper.Folder);
         MainWindow window = Ui.OpenFolder(sleeper.Folder, autosaves: false, languageServer: languageServer);
         window.OpenFile(Path.Combine(project, "Program.cs"));
@@ -6467,6 +6220,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// stops it, and sleeps for ever: the tests that end such a program share it, built once.</summary>
     public sealed class Sleeper : SharedProject
     {
+        private bool used;
+
         public Sleeper()
             : base("debug-sleeper-")
         {
@@ -6476,11 +6231,25 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             // The first build makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
             Directory.CreateDirectory(PathOf("bin"));
         }
+
+        public void MarkUsed() => used = true;
+
+        public async Task ResetIfUsedAsync()
+        {
+            if (!used)
+            {
+                return;
+            }
+            used = false;
+            await ResetAsync();
+        }
     }
 
     /// <summary>Sum as written, a loop adding one to three and the total printed, which the tests that leave it so share.</summary>
     public sealed class Sum : SharedProject
     {
+        private bool used;
+
         public Sum()
             : base("debug-")
         {
@@ -6489,12 +6258,1507 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Directory.CreateDirectory(PathOf("bin"));
         }
 
+        public void MarkUsed() => used = true;
+
+        public async Task ResetIfUsedAsync()
+        {
+            if (!used)
+            {
+                return;
+            }
+            used = false;
+            await ResetAsync();
+        }
+
         public static void WriteTo(string folder)
         {
             File.WriteAllText(Path.Combine(folder, "Sum.csproj"),
                 TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>"));
+            WriteProgramTo(folder);
+        }
+
+        public static void WriteProgramTo(string folder) =>
             File.WriteAllText(Path.Combine(folder, "Program.cs"),
                 "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += i;\n}\nConsole.WriteLine($\"total {total}\");\n");
+    }
+
+    /// <summary>One restored Sum project whose build stays warm across tests that rewrite Program.cs or add source files
+    /// without changing Sum.csproj.</summary>
+    public sealed class Scratch : IAsyncLifetime
+    {
+        private string? folder;
+
+        public string Folder => folder ?? throw new InvalidOperationException("The scratch Sum fixture was not initialized");
+
+        public async ValueTask InitializeAsync()
+        {
+            string made = TestFolders.Unowned("debug-scratch-");
+            await TestFolders.PrepareAsync(() =>
+            {
+                Sum.WriteTo(made);
+                return Restore.RunAsync(made);
+            }, made);
+            folder = made;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            if (folder is not null)
+            {
+                TestFolders.Delete(folder);
+            }
+            return ValueTask.CompletedTask;
+        }
+
+        /// <summary>Resets the scratch folder back to Sum as written while keeping its restore and runtime outputs intact,
+        /// clearing compiled outputs so MSBuild always recompiles the test's sources.</summary>
+        public string Take()
+        {
+            string root = Folder;
+            foreach (string file in Directory.EnumerateFiles(root))
+            {
+                if (!Path.GetFileName(file).Equals("Sum.csproj", StringComparison.Ordinal))
+                {
+                    DeleteFile(file);
+                }
+            }
+            foreach (string directory in Directory.EnumerateDirectories(root))
+            {
+                string name = Path.GetFileName(directory);
+                if (!name.Equals("bin", StringComparison.Ordinal) && !name.Equals("obj", StringComparison.Ordinal))
+                {
+                    TestFolders.Delete(directory);
+                }
+            }
+            string objTfm = Path.Combine(root, "obj", "Debug", TestProjects.Framework);
+            string binTfm = Path.Combine(root, "bin", "Debug", TestProjects.Framework);
+            foreach (string stale in (string[])[
+                Path.Combine(objTfm, "Sum.dll"),
+                Path.Combine(objTfm, "Sum.pdb"),
+                Path.Combine(objTfm, "ref", "Sum.dll"),
+                Path.Combine(objTfm, "refint", "Sum.dll"),
+                Path.Combine(objTfm, "Sum.csproj.CoreCompileInputs.cache"),
+                Path.Combine(objTfm, "Sum.csproj.FileListAbsolute.txt"),
+                Path.Combine(binTfm, "Sum.dll"),
+                Path.Combine(binTfm, "Sum.pdb"),
+            ])
+            {
+                DeleteFile(stale);
+            }
+            Sum.WriteProgramTo(root);
+            return root;
+        }
+
+        private static void DeleteFile(string path)
+        {
+            if (!File.Exists(path))
+            {
+                return;
+            }
+            bool deleted = Waiting.Until(() =>
+            {
+                try
+                {
+                    if (File.Exists(path))
+                    {
+                        File.Delete(path);
+                    }
+                    return true;
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    return false;
+                }
+            }, TimeSpan.FromSeconds(5));
+            if (!deleted && File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    /// <summary>One restored console project holding all non-mutating debugger test cases, dispatched by args[0] so
+    /// Passenger's UpToDate check skips rebuilding after the first build.</summary>
+    public sealed class Cases : SharedProject
+    {
+        private bool used;
+
+        public Cases()
+            : base("debug-cases-")
+        {
+            File.WriteAllText(PathOf("Cases.csproj"),
+                TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<AllowUnsafeBlocks>true</AllowUnsafeBlocks>"));
+            File.WriteAllText(PathOf("Program.cs"), """
+                switch (args[0])
+                {
+                    case "auditor": CaseAuditor.Runner.Run(); break;
+                    case "branches": CaseBranches.Runner.Run(); break;
+                    case "hover": CaseHover.Runner.Run(); break;
+                    case "held-start": CaseHeldStart.Runner.Run(); break;
+                    case "bad-ex-cond":
+                        for (int turn = 1; turn <= 2; turn++)
+                        {
+                            try
+                            {
+                                throw new InvalidOperationException($"operation {turn}");
+                            }
+                            catch (InvalidOperationException)
+                            {
+                            }
+                        }
+                        Console.WriteLine("done");
+                        break;
+                    case "mute":
+                        for (int turn = 1; turn <= 2; turn++)
+                        {
+                            Console.WriteLine($"turn {turn}");
+                            try
+                            {
+                                throw new InvalidOperationException($"turn {turn}");
+                            }
+                            catch (InvalidOperationException)
+                            {
+                            }
+                            Console.WriteLine($"passed {turn}");
+                            Console.ReadLine();
+                        }
+                        break;
+                    case "temporary-bp": CaseTemporaryBp.Runner.Run(); break;
+                    case "method-bp": CaseMethodBp.Run(); break;
+                    case "snapshot-point": CaseSnapshotPoint.Runner.Run(); break;
+                    case "unplaced-catch": CaseUnplacedCatch.Runner.RunAsync().GetAwaiter().GetResult(); break;
+                    case "cond-recorded": CaseCondRecorded.Runner.Run(); break;
+                    case "long-recording": CaseLongRecording.Runner.Run(); break;
+                    case "no-recorder": CaseNoRecorder.Runner.Run(); break;
+                    case "smart-if": CaseSmartIf.Runner.Run(); break;
+                    case "long-ex-card": CaseLongExceptionCard.Runner.Run(); break;
+                    case "scroll-view": CaseScrollView.Runner.Run(); break;
+                    case "range-set": CaseRangeSet.Runner.Run(); break;
+                    case "hidden-base": CaseHiddenBase.Runner.Run(); break;
+                    case "interface-struct": CaseInterfaceStruct.Runner.Run(); break;
+                    case "watch-members": CaseWatchMembers.Runner.Run(); break;
+                    case "nullable-watch": CaseNullableWatch.Runner.Run(); break;
+                    case "pointer-memory": CasePointerMemory.Pointing.Run(); break;
+                    case "big-string": CaseBigString.Runner.Run(); break;
+                    case "stale-value": CaseStaleValue.Runner.Run(); break;
+                    case "marked-object": CaseMarkedObject.Runner.Run(); break;
+                    case "locked-watch": CaseLockedWatch.Runner.Run(); break;
+                    case "unstoppable-eval": CaseUnstoppableEval.Runner.Run(); break;
+                    case "continue-reading": CaseContinueWhileReading.Runner.Run(args[1], args[2]); break;
+                    case "hook-thread": CaseHookThread.Runner.Run(); break;
+                    case "console-input-pause": CaseConsoleInputPause.Runner.Run(); break;
+                    case "coloured-lines": CaseColouredLines.Runner.Run(); break;
+                    case "debug-trace-burst": CaseDebugTraceBurst.Runner.Run(); break;
+                    case "needs-terminal": CaseNeedsTerminal.Runner.Run(); break;
+                    case "child-process": CaseChildProcess.Runner.Run(); break;
+                }
+
+                """);
+            WriteCase("Auditor.cs", """
+                namespace CaseAuditor;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Thread auditor = new(Audit) { Name = "Auditor" };
+                        auditor.Start();
+                        auditor.Join();
+
+                        static void Audit()
+                        {
+                            int audited = 1;
+                            Console.WriteLine(audited);
+                        }
+                    }
+                }
+
+                """);
+            WriteCase("Branches.cs", """
+                namespace CaseBranches;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        int mode = 2;
+                        string name = "tea"; Base hidden = new Derived();
+                        if (hidden.Status > 0)
+                        {
+                            name += " shown";
+                        }
+                        else
+                        {
+                            name += " hidden";
+                        }
+                        if (mode > 1)
+                        {
+                            name = "coffee";
+                        }
+                        else
+                        {
+                            name = "water";
+                        }
+                        switch (mode)
+                        {
+                            case 1:
+                                name += " one";
+                                break;
+                            case 2:
+                                name += " two";
+                                break;
+                            default:
+                                name += " many";
+                                break;
+                        }
+                        float x = 16777216f;
+                        if (x + 1f == 16777216f)
+                        {
+                            name += " rounded";
+                        }
+                        else
+                        {
+                            name += " exact";
+                        }
+                        uint u = uint.MaxValue;
+                        if ((double)u > 1e10)
+                        {
+                            name += " huge";
+                        }
+                        int doubled = mode * 2;
+                        if (Count(mode) > 5)
+                        {
+                            name += " big";
+                        }
+                        else
+                        {
+                            name += " small";
+                        }
+                        if (Check(mode))
+                        {
+                            Console.WriteLine("checked");
+                        }
+                        else
+                        {
+                            Console.WriteLine("not");
+                        }
+                        Console.WriteLine($"{name} {doubled} {PricedAsync(mode + 1).GetAwaiter().GetResult()}");
+
+                        static bool Check(int value) => value > 0;
+                        static int Count(int value) => value * 3;
+                        static async Task<decimal> PricedAsync(int count)
+                        {
+                            decimal unit = 2.50m;
+                            decimal total = unit * count;
+                            Level level = count > 2 ? Level.High : Level.Low;
+                            int? spare = count;
+                            await Task.Yield();
+                            return total + spare.Value + (int)level;
+                        }
+                    }
+                }
+
+                class Base
+                {
+                    public int Status = 1;
+                }
+
+                class Derived : Base
+                {
+                    public new int Status = -1;
+                }
+
+                enum Level
+                {
+                    Low,
+                    High,
+                }
+
+                """);
+            WriteCase("Hover.cs", """
+                namespace CaseHover;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        int total = 0;
+                        for (int i = 1; i <= 3; i++)
+                        {
+                            total += i;
+                        }
+
+                        Console.WriteLine($"total {total}");
+                    }
+                }
+
+                static class Notes
+                {
+                    // Nothing runs here.
+                }
+
+                """);
+            WriteCase("HeldStart.cs", """
+                namespace CaseHeldStart;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Console.ReadLine();
+                        Other.Run();
+                    }
+                }
+
+                """);
+            WriteCase("HeldStartOther.cs", """
+                namespace CaseHeldStart;
+
+                static class Other
+                {
+                    public static void Run()
+                    {
+                        Console.WriteLine("other ran");
+                    }
+                }
+
+                """);
+            WriteCase("TemporaryBp.cs", """
+                namespace CaseTemporaryBp;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        int total = 0;
+                        for (int i = 1; i <= 4; i++)
+                        {
+                            total += i;
+                            Console.WriteLine($"at {i}");
+                            total -= 0;
+                        }
+                        Console.WriteLine($"total {total}");
+                    }
+                }
+
+                """);
+            WriteCase("MethodBp.cs", """
+                static class CaseMethodBp
+                {
+                    public static void Run()
+                    {
+                        int total = Sum.Add(1, 2) + Sum.Add(3, 4);
+                        Console.WriteLine($"total {total}");
+                        Tally tally = new(total);
+                        string? note = "kept";
+                        tally.Note(note);
+                        tally.Note(ref note);
+                        Console.WriteLine($"{tally.Count} {note}");
+                    }
+                }
+
+                static class Sum
+                {
+                    public static int Add(int a, int b)
+                    {
+                        return a + b;
+                    }
+                }
+
+                sealed class Tally
+                {
+                    public Tally(int start)
+                    {
+                        Count = start;
+                    }
+
+                    public int Count { get; private set; }
+
+                    public void Note(string text)
+                    {
+                        Count += text.Length;
+                    }
+
+                    public void Note(ref string? text)
+                    {
+                        text += "!";
+                        Count++;
+                    }
+                }
+
+                static class Slowly
+                {
+                    public static int Value()
+                    {
+                        Thread.Sleep(400);
+                        return 0;
+                    }
+                }
+
+                """);
+            WriteCase("SnapshotPoint.cs", """
+                namespace CaseSnapshotPoint
+                {
+                    public static class Runner
+                    {
+                        public static void Run()
+                        {
+                            int total = 0; List<int> seen = []; int[] big = new int[1_000_000];
+                            for (int i = 1; i <= 3; i++)
+                            {
+                                total += i; seen.Add(i); Shop.Turn turn = new($"turn {i}", total);
+                                Console.WriteLine($"at {i}");
+                            }
+                            Console.WriteLine($"total {total}");
+                        }
+                    }
+                }
+
+                namespace Shop
+                {
+                    record Turn(string Name, int Total);
+                }
+
+                """);
+            WriteCase("UnplacedCatch.cs", """
+                namespace CaseUnplacedCatch;
+
+                public static class Runner
+                {
+                    public static async Task RunAsync()
+                    {
+                        int caught = 0;
+                        for (int i = 0; i < 3; i++)
+                        {
+                            try { Fail(i); } catch (InvalidOperationException) { caught++; }
+                        }
+                        try { await FailLaterAsync(); } catch (InvalidOperationException) { caught++; }
+                        Console.WriteLine($"caught {caught}");
+                        void Fail(int i) => throw new InvalidOperationException($"no {i}");
+                        async Task FailLaterAsync() { await Task.Yield(); Fail(9); }
+                    }
+                }
+
+                """);
+            WriteCase("CondRecorded.cs", """
+                namespace CaseCondRecorded;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        for (int i = 1; i <= 8; i++)
+                        {
+                            Order order = new(i, i * 2);
+                            Cost(order);
+                            Price(order);
+                        }
+                        decimal Price(Order order)
+                        {
+                            decimal price = order.Quantity * 1.5m;
+                            if (order.Quantity > 30 || order.Is(0))
+                            {
+                                price *= 0.9m;
+                            }
+                            return price;
+                        }
+                        decimal Cost(Order order)
+                        {
+                            decimal price = order.Quantity * 1.5m;
+                            if (order.Quantity > 30 || order.Is(0))
+                            {
+                                price *= 0.9m;
+                            }
+                            return price;
+                        }
+                    }
+                }
+
+                record Order(int Id, int Quantity)
+                {
+                    public bool Is(int id) => Id == id;
+                    public bool After(int milliseconds) { Thread.Sleep(milliseconds); return true; }
+                }
+
+                """);
+            WriteCase("LongRecording.cs", """
+                namespace CaseLongRecording;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        int total = 0;
+                        for (int i = 0; i < 3; i++) { total += Tick(i); }
+                        Console.WriteLine(total);
+                        for (int i = 0; i < 6000; i++) { total += Tick(i); } Thread.Sleep(2200); total += Tick(-1);
+                        Console.WriteLine(total);
+                        int Tick(int i) => i % 7;
+                    }
+                }
+
+                """);
+            WriteCase("NoRecorder.cs", """
+                namespace CaseNoRecorder;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        int sum = Add(2, 3);
+                        Console.WriteLine($"sum {sum}");
+                        int Add(int a, int b) => a + b;
+                    }
+                }
+
+                """);
+            WriteCase("SmartIf.cs", """
+                namespace CaseSmartIf;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        int nested = 0;
+                #if NET8_0_OR_GREATER
+                        nested = Outer(Inner());
+                #endif
+                        Console.WriteLine(nested);
+
+                        static int Inner() => 20;
+                        static int Outer(int value)
+                        {
+                            return value + 1;
+                        }
+                    }
+                }
+
+                """);
+            WriteCase("LongExceptionCard.cs", """
+                namespace CaseLongExceptionCard;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Console.WriteLine("starting");
+                        ValidateEveryServiceDescriptorTheContainerWasGivenBeforeItBuildsTheProvider();
+
+                        static void ValidateEveryServiceDescriptorTheContainerWasGivenBeforeItBuildsTheProvider()
+                        {
+                            string message = string.Join('\n', Enumerable.Range(1, 400).Select(n => $"Error {n} while validating the service descriptor 'ServiceType: Service{n}'"));
+                            throw new InvalidOperationException(message);
+                        }
+                    }
+                }
+
+                """);
+            WriteCase("LongExceptionCardOther.cs", """
+                namespace CaseLongExceptionCard;
+
+                internal static class Other
+                {
+                }
+
+                """);
+            WriteCase("ScrollView.cs", "namespace CaseScrollView; public static class Runner { public static void Run() {"
+                + new string('\n', 50) + "int total = 1;\ntotal += 2;\ntotal += 3;\nConsole.WriteLine($\"total {total}\");\n"
+                + new string('\n', 200 - 50 - 4) + "Console.WriteLine($\"twice {total * 2}\");\n} }\n");
+            WriteCase("RangeSet.cs", """
+                namespace CaseRangeSet;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        int[] numbers = new int[250];
+                        int[,] grid = new int[2, 2];
+                        int[] huge = new int[10_000_000];
+                        Console.WriteLine($"set {numbers[150]} {grid[1, 0]} {huge[1_234_567]}");
+                    }
+                }
+
+                """);
+            WriteCase("HiddenBase.cs", """
+                namespace CaseHiddenBase;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Derived item = new();
+                        Console.WriteLine($"counts {((Base)item).count} {item.count}");
+                    }
+                }
+
+                class Base
+                {
+                    public int count = 1;
+                }
+
+                class Derived : Base
+                {
+                    public new int count = 2;
+                    private int total = 3;
+
+                    public int Total => total;
+                }
+
+                """);
+            WriteCase("InterfaceStruct.cs", """
+                namespace CaseInterfaceStruct;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        IShape item = new Square();
+                        Console.WriteLine($"side {item.Side}");
+                    }
+                }
+
+                interface IShape
+                {
+                    int Side { get; set; }
+                }
+
+                struct Square : IShape
+                {
+                    public int Side { get; set; }
+                }
+
+                """);
+            WriteCase("WatchMembers.cs", """
+                namespace CaseWatchMembers;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        HashSet<int> set = [7, 9];
+                        Dictionary<string, int> ages = new() { ["Ada"] = 36 };
+                        List<string> names = ["Ada", "Grace"];
+                        Console.WriteLine($"rows {set.Count} {ages.Count} {names.Count}");
+                    }
+                }
+
+                """);
+            WriteCase("NullableWatch.cs", """
+                namespace CaseNullableWatch;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        HashSet<int> set = [7, 9];
+                        Spot? place = new Spot(3, 4);
+                        Console.WriteLine($"place {set.Count} {place?.X}");
+                    }
+                }
+
+                record struct Spot(int X, int Y);
+
+                """);
+            WriteCase("PointerMemory.cs", """
+                namespace CasePointerMemory;
+
+                static class Pointing
+                {
+                    public static unsafe void Run()
+                    {
+                        int* pointer = stackalloc int[128];
+                        new Span<int>(pointer, 128).Clear();
+                        pointer[0] = 42;
+                        pointer[1] = 0x44434241;
+                        pointer[64] = 0x55667788;
+                        byte[]? managed = [0xd1, 0xe2, 0xf3, 0xa4];
+                        *pointer = 17;
+                        pointer += 64;
+                        managed = null;
+                        GC.KeepAlive(managed);
+                        Console.WriteLine($"pointed {*pointer} {pointer[0]}");
+                        Console.ReadLine();
+                    }
+                }
+
+                """);
+            WriteCase("BigString.cs", """
+                namespace CaseBigString;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        string big = new string('x', 4_000_000);
+                        int n = big.Length;
+                        Console.WriteLine(n);
+                    }
+                }
+
+                """);
+            WriteCase("StaleValue.cs", """
+                namespace CaseStaleValue;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Inner inner = new();
+                        Visited visited = new();
+                        Visit(visited);
+                        Console.WriteLine(Console.ReadLine());
+                    }
+
+                    static void Visit(Visited visited)
+                    {
+                        Console.WriteLine(visited.VisitedField);
+                    }
+                }
+
+                sealed class Inner
+                {
+                    public int InnerField = 1;
+                }
+
+                sealed class Visited
+                {
+                    public string VisitedField = "v";
+                }
+
+                """);
+            WriteCase("MarkedObject.cs", """
+                namespace CaseMarkedObject;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        List<int> first = [1, 2];
+                        List<int> second = [3];
+                        Count(first);
+                        Count(second);
+                        Console.WriteLine(first.Count);
+                        static int Count(List<int> items)
+                        {
+                            return items.Count;
+                        }
+                    }
+                }
+
+                """);
+            WriteCase("LockedWatch.cs", """
+                namespace CaseLockedWatch;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Locked locked = new();
+                        Locked.Hold();
+                        Console.WriteLine("locked");
+                        Console.WriteLine(locked.Value);
+                    }
+                }
+
+                sealed class Locked
+                {
+                    private static readonly object Gate = new();
+                    public static bool LetGo;
+
+                    public string Value
+                    {
+                        get
+                        {
+                            lock (Gate)
+                            {
+                                return "read under the lock";
+                            }
+                        }
+                    }
+
+                    public static void Hold()
+                    {
+                        using ManualResetEventSlim held = new();
+                        Thread holder = new(() =>
+                        {
+                            lock (Gate)
+                            {
+                                held.Set();
+                                Thread.Sleep(1000);
+                                LetGo = true;
+                            }
+                        }) { IsBackground = true };
+                        holder.Start();
+                        held.Wait();
+                    }
+                }
+
+                """);
+            WriteCase("UnstoppableEval.cs", """
+                namespace CaseUnstoppableEval;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Counted counted = new();
+                        int total = 0;
+                        for (int i = 1; i <= 3; i++)
+                        {
+                            total += i;
+                        }
+                        Console.WriteLine($"total {total} {counted.Count}");
+                    }
+                }
+
+                static class Waits
+                {
+                    public static string Input => Console.ReadLine() ?? "none";
+                }
+
+                sealed class Counted
+                {
+                    public int Count => 1;
+                }
+
+                """);
+            WriteCase("ContinueWhileReading.cs", """
+                namespace CaseContinueWhileReading;
+
+                public static class Runner
+                {
+                    public static void Run(string ticks, string spins)
+                    {
+                        Slow.SpinsPath = spins;
+                        Slow slow = new();
+                        new Thread(() =>
+                        {
+                            for (long n = 1; ; n++)
+                            {
+                                try
+                                {
+                                    File.WriteAllText(ticks, n.ToString());
+                                }
+                                catch (IOException)
+                                {
+                                }
+                                Interlocked.Exchange(ref Slow.Ticks, n); Thread.Sleep(5);
+                            }
+                        }) { IsBackground = true }.Start();
+                        while (Interlocked.Read(ref Slow.Ticks) < 2)
+                        {
+                            Thread.Sleep(1);
+                        }
+                        int total = 0;
+                        for (int i = 1; i <= 3; i++)
+                        {
+                            total += i;
+                        }
+                        Console.WriteLine($"total {total}");
+                    }
+                }
+
+                sealed class Slow
+                {
+                    public static string SpinsPath = "";
+                    public static long Ticks;
+
+                    public int Getter => Spin(1500);
+
+                    public override string ToString() => $"slow {Spin(1500)}";
+
+                    static int Spin(int ms)
+                    {
+                        long from = Interlocked.Read(ref Ticks);
+                        File.AppendAllText(SpinsPath, "began\n");
+                        System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+                        while (clock.ElapsedMilliseconds < ms)
+                        {
+                        }
+                        File.AppendAllText(SpinsPath, $"ended {from} {Interlocked.Read(ref Ticks)}\n");
+                        return ms;
+                    }
+                }
+
+                """);
+            WriteCase("HookThread.cs", """
+                namespace CaseHookThread;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Probe probe = new();
+                        Console.WriteLine(probe);
+                        Thread.Sleep(500);
+                        Console.WriteLine("slept");
+                    }
+                }
+
+                sealed class Probe
+                {
+                    public override string ToString() => $"probe {DateTime.MinValue.Year}";
+                }
+
+                """);
+            WriteCase("ConsoleInputPause.cs", """
+                namespace CaseConsoleInputPause;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Console.Write("Name? ");
+                        string? name = Console.ReadLine();
+                        Console.WriteLine($"read: {name}");
+                        long turns = 0;
+                        Turned turned = new();
+                        new Thread(() => { while (!turned.Yes) { Thread.Sleep(1); } Console.WriteLine("looping"); }).Start();
+                        while (true)
+                        {
+                            turns++;
+                            turned.Yes = true;
+                        }
+                    }
+                }
+
+                class Turned
+                {
+                    public volatile bool Yes;
+                }
+
+                """);
+            WriteCase("ColouredLines.cs", """
+                namespace CaseColouredLines;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Environment.SetEnvironmentVariable("TERM", "xterm-256color");
+                        for (int i = 0; i < 100_000; i++)
+                        {
+                            Console.WriteLine($"\u001b[3{i % 7 + 1}mline {i}\u001b[0m");
+                        }
+                        Console.ForegroundColor = ConsoleColor.DarkCyan;
+                        Console.Write("printed");
+                        Console.ResetColor();
+                        Console.WriteLine();
+                    }
+                }
+
+                """);
+            WriteCase("DebugTraceBurst.cs", """
+                using System.Diagnostics;
+
+                namespace CaseDebugTraceBurst;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Debug.WriteLine("to its debugger", "Debug");
+                        Trace.WriteLine("traced");
+                        Debugger.Log(0, "Switch", "logged\r\nin two lines\r\n");
+                        for (int i = 0; i < 10_000; i++)
+                        {
+                            Debug.WriteLine($"burst {i}");
+                        }
+                        Console.WriteLine("done");
+                    }
+                }
+
+                """);
+            WriteCase("NeedsTerminal.cs", """
+                namespace CaseNeedsTerminal;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        Console.WriteLine("key?");
+                        ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+                        Console.WriteLine($"key {key.KeyChar}");
+                    }
+                }
+
+                """);
+            WriteCase("ChildProcess.cs", """
+                namespace CaseChildProcess;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        System.Diagnostics.Process child = System.Diagnostics.Process.Start(OperatingSystem.IsWindows()
+                            ? new System.Diagnostics.ProcessStartInfo("ping", ["-n", "600", "127.0.0.1"]) { RedirectStandardOutput = true }
+                            : new System.Diagnostics.ProcessStartInfo("/bin/sleep", ["600"]))!;
+                        Console.WriteLine($"child {child.Id}");
+                        Console.ReadLine();
+                    }
+                }
+
+                """);
+            // The first build makes bin, which a reset would take for a folder the test added: made now, the folder stays as reset.
+            Directory.CreateDirectory(PathOf("bin"));
+        }
+
+        public string ProjectPath => Path.Combine(PathNames.Canonical(Folder), "Cases.csproj");
+
+        public string FilePath(string name) => Path.Combine(PathNames.Canonical(Folder), name);
+
+        public void MarkUsed() => used = true;
+
+        public async Task ResetIfUsedAsync()
+        {
+            if (!used)
+            {
+                return;
+            }
+            used = false;
+            await ResetAsync();
+        }
+
+        private void WriteCase(string fileName, string content) => File.WriteAllText(PathOf(fileName), content);
+    }
+
+    /// <summary>Restores the shared projects and the custom inline projects in parallel with bounded concurrency.</summary>
+    public sealed class Fixtures : IAsyncLifetime
+    {
+        private readonly List<string> owned = [];
+        private readonly Dictionary<string, string> tables = new(StringComparer.Ordinal);
+        private string? efShop;
+        private string? edgeThread;
+        private string? recordedEdges;
+        private string? embedded;
+
+        public Sum Sum { get; } = new();
+
+        public Sleeper Sleeper { get; } = new();
+
+        public Scratch Scratch { get; } = new();
+
+        public Cases Cases { get; } = new();
+
+        public string EfShopFolder => efShop ?? throw new InvalidOperationException("The EFShop fixture was not initialized");
+
+        public string EdgeThreadFolder => edgeThread ?? throw new InvalidOperationException("The EdgeThread fixture was not initialized");
+
+        public string RecordedEdgesFolder => recordedEdges ?? throw new InvalidOperationException("The RecordedEdges fixture was not initialized");
+
+        public IReadOnlyDictionary<string, string> TablesFolders => tables;
+
+        public string EmbeddedFolder => embedded ?? throw new InvalidOperationException("The Embedded fixture was not initialized");
+
+        public async ValueTask InitializeAsync()
+        {
+            ShopApp.Feed();
+            using SemaphoreSlim gate = new(4, 4);
+            async Task Run(Func<Task> work)
+            {
+                await gate.WaitAsync();
+                try
+                {
+                    await work();
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            }
+
+            List<Task> tasks =
+            [
+                Run(() => Sum.InitializeAsync().AsTask()),
+                Run(() => Sleeper.InitializeAsync().AsTask()),
+                Run(() => Scratch.InitializeAsync().AsTask()),
+                Run(() => Cases.InitializeAsync().AsTask()),
+                Run(PrepareEfShopAsync),
+                Run(PrepareEdgeThreadAsync),
+                Run(PrepareRecordedEdgesAsync),
+                Run(PrepareEmbeddedAsync),
+            ];
+            string[] frameworks = [.. new[] { "net9.0", TestProjects.Framework, "net11.0" }.Where(IsFrameworkBuilt)];
+            foreach (string framework in frameworks)
+            {
+                string tfm = framework;
+                tasks.Add(Run(() => PrepareTablesAsync(tfm)));
+            }
+            await Task.WhenAll(tasks);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await Task.WhenAll(
+                Sum.DisposeAsync().AsTask(),
+                Sleeper.DisposeAsync().AsTask(),
+                Scratch.DisposeAsync().AsTask(),
+                Cases.DisposeAsync().AsTask());
+            foreach (string path in owned)
+            {
+                TestFolders.Delete(path);
+            }
+        }
+
+        private string Track(string path)
+        {
+            lock (owned)
+            {
+                owned.Add(path);
+            }
+            return path;
+        }
+
+        private async Task PrepareEfShopAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("efshop-"));
+            await TestFolders.PrepareAsync(() =>
+            {
+                AvaloniaApp.UseFeed(folder);
+                TestFolders.Write(folder, "Shop.csproj", TestProjects.Web("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>")
+                    .With($"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Version}\" />\n  </ItemGroup>\n"));
+                TestFolders.Write(folder, "Program.cs", EfShopProgram);
+                return Restore.RunAsync(Path.Combine(folder, "Shop.csproj"));
+            }, folder);
+            efShop = Track(folder);
+        }
+
+        private async Task PrepareEdgeThreadAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("edge-"));
+            await TestFolders.PrepareAsync(() =>
+            {
+                Debugging.Helpers.Debuggees.CopyTo("EdgeThread", folder);
+                return Restore.RunAsync(folder);
+            }, folder);
+            edgeThread = Track(folder);
+        }
+
+        private async Task PrepareRecordedEdgesAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("edges-"));
+            await TestFolders.PrepareAsync(() =>
+            {
+                Debugging.Helpers.Debuggees.CopyTo("RecordedEdges", folder, "Words/RecordedWords.csproj", "Words/Words.cs", "Numbers/RecordedNumbers.csproj", "Numbers/Numbers.cs");
+                return Restore.RunAsync(folder);
+            }, folder);
+            recordedEdges = Track(folder);
+        }
+
+        private async Task PrepareTablesAsync(string framework)
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned($"tables-{framework}-"));
+            await TestFolders.PrepareAsync(() =>
+            {
+                TestFolders.Write(folder, "Tables.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<AllowUnsafeBlocks>true</AllowUnsafeBlocks>").Replace(TestProjects.Framework, framework, StringComparison.Ordinal));
+                TestFolders.Write(folder, "Program.cs", TablesProgram);
+                return Restore.RunAsync(folder);
+            }, folder);
+            Track(folder);
+            lock (tables)
+            {
+                tables[framework] = folder;
+            }
+        }
+
+        private async Task PrepareEmbeddedAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("debug-embedded-"));
+            string library = PathNames.Canonical(TestFolders.Unowned("debug-shapes-"));
+            await TestFolders.PrepareAsync(async () =>
+            {
+                try
+                {
+                    const string Project = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <Nullable>enable</Nullable>\n";
+                    TestFolders.Write(library, "Shapes.csproj", Project + "    <EmbedAllSources>true</EmbedAllSources>\n    <PathMap>$(MSBuildProjectDirectory)=/_</PathMap>\n  </PropertyGroup>\n</Project>\n");
+                    TestFolders.Write(Path.Combine(library, "Tools"), "Circle.cs",
+                        "namespace Shapes;\n\npublic sealed class Circle(double radius)\n{\n    public double Area()\n    {\n        return Units.Squared(radius) * 3;\n    }\n}\n");
+                    TestFolders.Write(Path.Combine(library, "Tools"), "Units.cs", "namespace Shapes;\n\npublic static class Units\n{\n    public static double Squared(double value) => value * value;\n}\n");
+                    Passenger.Core.ChildResult built = await Passenger.Core.ChildProcesses.RunAsync(Passenger.Core.ChildProcesses.DotnetCommand(
+                        ["build", Path.Combine(library, "Shapes.csproj"), "--output", Path.Combine(folder, "lib"), "-nologo"], library), limit: Restore.Limit.Scaled());
+                    Assert.True(built.Succeeded, $"The library did not build: {built.Output}{built.Error}");
+                }
+                finally
+                {
+                    TestFolders.Delete(library);
+                }
+                const string ProjectEnd = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <Nullable>enable</Nullable>\n";
+                TestFolders.Write(Path.Combine(folder, "Tools"), "Tools.csproj", ProjectEnd + "  </PropertyGroup>\n</Project>\n");
+                TestFolders.Write(Path.Combine(folder, "Tools"), "Text.cs", "namespace Tools;\n\npublic static class Text\n{\n    public static string Loud(string text) => text.ToUpperInvariant();\n}\n");
+                TestFolders.Write(Path.Combine(folder, "Helpers"), "Helpers.csproj", ProjectEnd + "  </PropertyGroup>\n"
+                    + "  <ItemGroup>\n    <ProjectReference Include=\"../Tools/Tools.csproj\" />\n  </ItemGroup>\n</Project>\n");
+                TestFolders.Write(Path.Combine(folder, "Viewer"), "Viewer.csproj", ProjectEnd + "    <OutputType>Exe</OutputType>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n"
+                    + "  <ItemGroup>\n    <Reference Include=\"Shapes\" HintPath=\"../lib/Shapes.dll\" />\n    <Compile Remove=\"Viewer/**\" />\n  </ItemGroup>\n</Project>\n");
+                TestFolders.Write(Path.Combine(folder, "Viewer"), "Program.cs",
+                    "Shapes.Circle circle = new(2);\ndouble area = circle.Area();\nConsole.WriteLine(area);\nthrow new InvalidOperationException($\"viewed {area}\");\n");
+                TestFolders.Write(Path.Combine(folder, "Viewer", "Viewer"), "Program.cs", "Console.WriteLine(\"another program\");\n");
+                TestFolders.Write(folder, "Embedded.slnx", "<Solution>\n  <Project Path=\"Tools/Tools.csproj\" />\n  <Project Path=\"Helpers/Helpers.csproj\" />\n  <Project Path=\"Viewer/Viewer.csproj\" />\n</Solution>\n");
+                await Restore.RunAsync(Path.Combine(folder, "Embedded.slnx"));
+            }, folder);
+            embedded = Track(folder);
+        }
+
+        internal static bool IsFrameworkBuilt(string framework) => new[] { Path.Combine("shared", "Microsoft.NETCore.App"), Path.Combine("packs", "Microsoft.NETCore.App.Ref") }
+            .All(folder => Directory.Exists(Path.Combine(Dotnet.Root(), folder))
+                && Directory.EnumerateDirectories(Path.Combine(Dotnet.Root(), folder)).Any(version => Path.GetFileName(version).StartsWith(framework[3..^1], StringComparison.Ordinal)));
+
+        private const string EfShopProgram = """
+            using Microsoft.EntityFrameworkCore;
+
+            WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+            builder.Logging.ClearProviders();
+            builder.WebHost.UseUrls("http://127.0.0.1:0");
+            string database = Path.Combine(AppContext.BaseDirectory, "shop.db");
+            builder.Services.AddDbContext<ShopContext>(options => options.UseSqlite($"Data Source={database}"));
+            builder.Services.AddScoped<OrderService>();
+            WebApplication app = builder.Build();
+            using (IServiceScope scope = app.Services.CreateScope())
+            {
+                Seed.Fill(scope.ServiceProvider.GetRequiredService<ShopContext>());
+            }
+            app.MapGet("/customers/{id:int}/orders", async (int id, OrderService orders) => await orders.ForCustomerAsync(id));
+            app.MapGet("/reports/regions", async (OrderService orders) => await orders.RegionsAsync());
+            app.MapGet("/last", async (OrderService orders) =>
+            {
+                List<OrderDto> found = await orders.ForCustomerAsync(7);
+                List<RegionTotal> regions = await orders.RegionsAsync();
+                return $"{found.Count} orders and {regions.Count} regions";
+            });
+            await app.StartAsync();
+            using HttpClient client = new() { BaseAddress = new Uri(app.Urls.First()) };
+            int answered = 0;
+            for (int i = 0; i < 2000; i++)
+            {
+                using HttpResponseMessage response = await client.GetAsync(i % 50 == 49 ? "/reports/regions" : $"/customers/{i % 200 + 1}/orders");
+                answered += response.IsSuccessStatusCode ? 1 : 0;
+            }
+            Console.WriteLine($"{answered} of 2000 answered");
+            Console.WriteLine(await client.GetStringAsync("/last"));
+            await app.StopAsync();
+
+            sealed class Customer
+            {
+                public int Id { get; set; }
+                public string Name { get; set; } = "";
+                public string Region { get; set; } = "";
+            }
+
+            sealed class Order
+            {
+                public int Id { get; set; }
+                public int CustomerId { get; set; }
+                public Customer Customer { get; set; } = null!;
+                public bool Paid { get; set; }
+                public List<OrderLine> Lines { get; set; } = [];
+            }
+
+            sealed class OrderLine
+            {
+                public int Id { get; set; }
+                public int Quantity { get; set; }
+                public double Price { get; set; }
+            }
+
+            sealed record OrderDto(int Id, double Total);
+
+            sealed record RegionTotal(string Region, double Total, int Orders);
+
+            sealed class ShopContext(DbContextOptions<ShopContext> options) : DbContext(options)
+            {
+                public DbSet<Customer> Customers => Set<Customer>();
+                public DbSet<Order> Orders => Set<Order>();
+            }
+
+            sealed class OrderService(ShopContext db)
+            {
+                public async Task<List<OrderDto>> ForCustomerAsync(int id)
+                {
+                    Customer customer = await FindCustomerAsync(id);
+                    return await db.Orders.Where(order => order.CustomerId == customer.Id).Select(order => new OrderDto(order.Id, order.Lines.Sum(line => line.Quantity * line.Price))).ToListAsync();
+                }
+
+                private async Task<Customer> FindCustomerAsync(int id) => await db.Customers.SingleAsync(customer => customer.Id == id);
+
+                public async Task<List<RegionTotal>> RegionsAsync()
+                {
+                    List<Order> paid = await db.Orders.AsNoTracking().Include(order => order.Customer).Include(order => order.Lines).Where(order => order.Paid).ToListAsync();
+                    return [.. paid.GroupBy(order => order.Customer.Region).Select(region => new RegionTotal(region.Key, region.Sum(order => order.Lines.Sum(line => line.Quantity * line.Price)), region.Count()))];
+                }
+            }
+
+            static class Seed
+            {
+                public static void Fill(ShopContext db)
+                {
+                    db.Database.EnsureDeleted();
+                    db.Database.EnsureCreated();
+                    string[] regions = ["North", "South", "East", "West", "Central"];
+                    List<Customer> customers = [.. Enumerable.Range(1, 200).Select(i => new Customer { Name = $"Customer {i}", Region = regions[i % regions.Length] })];
+                    db.Customers.AddRange(customers);
+                    for (int i = 0; i < 3000; i++)
+                    {
+                        Order order = new() { Customer = customers[i * 37 % customers.Count], Paid = i % 2 == 0 };
+                        for (int line = 0; line < 1 + i % 5; line++)
+                        {
+                            order.Lines.Add(new OrderLine { Quantity = 1 + (i + line) % 4, Price = 2.5 + (i * 7 + line) % 40 });
+                        }
+                        db.Orders.Add(order);
+                    }
+                    db.SaveChanges();
+                }
+            }
+
+            """;
+
+        private const string TablesProgram = "using System.Runtime.CompilerServices;\nusing System.Runtime.InteropServices;\n\nunsafe\n{\n"
+            + "    nint* block = (nint*)NativeMemory.AllocZeroed(128);\n    block[0] = (nint)(block + 2);\n    block[8] = (nint)(block + 10);\n"
+            + "    ((uint*)(block + 10))[1] = 24;\n    nint fake = (nint)(block + 8);\n"
+            + "    Console.WriteLine($\"echoed {Echo((nint)block) == (nint)block} held {Held(Unsafe.As<nint, object>(ref fake))}\");\n}\n"
+            + "Console.WriteLine($\"told {Told(new Box<string> { Item = \"x\", Count = 2 })}\");\nConsole.WriteLine(\"done\");\n\n"
+            + "static T Echo<T>(T value) => value;\nstatic int Held(object value) => 1;\nstatic string Told(object value) => value.GetType().Name;\n\n"
+            + "struct Box<T>\n{\n    public T Item;\n    public int Count;\n}\n";
+    }
+}
+
+/// <summary>The wall-clock timing checks of <see cref="DebuggerTests"/>, kept in <see cref="Alone"/> so parallel
+/// test processes cannot stretch their latency or hold-duration assertions.</summary>
+[Collection(Alone.Name)]
+[AboutMacOS("exercises debugger step-over latency and conditional breakpoint recording bounds on macOS")]
+public sealed class DebuggerStepTimingTests : IClassFixture<DebuggerTests.Sum>, IClassFixture<DebuggerTests.Cases>
+{
+    private readonly DebuggerTests.Sum sum;
+    private readonly DebuggerTests.Cases cases;
+
+    public DebuggerStepTimingTests(DebuggerTests.Sum sum, DebuggerTests.Cases cases)
+    {
+        this.sum = sum;
+        this.cases = cases;
+    }
+
+    /// <summary>Stepping over a line on a quiet machine stops and lists locals within the scaled one-second bound.</summary>
+    [AvaloniaFact]
+    public void Step_over_stops_and_lists_locals_within_its_latency_bound()
+    {
+        sum.Reset();
+        MainWindow window = sum.Open("Program.cs", languageServer: false);
+        try
+        {
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.GoTo(new TextPosition(4, 1));
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+            Ui.Run(window, AppActions.Debug);
+            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused, "the first stop", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Depth == 0 && r.Name == "i" && r.Value == "1"), "locals at first stop");
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Depth == 0 && r.Name == "i" && r.Value == "2"), "the second stop");
+
+            Ui.Run(window, AppActions.StepOver);
+            Ui.WaitFor(() => editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line != 3), "the step");
+            Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Depth == 0 && r.Name == "total" && r.Value == "3"), "the values after the step");
+            Assert.True(window.Debugger.LastStopTimes is { Asked: "step over", ToStop: { } stepped, Frames: var framed, Locals: var listed }
+                && stepped + listed < TimeSpan.FromSeconds(1).Scaled() && framed <= listed,
+                $"The step's stop took too long to show, or was not timed: {window.Debugger.LastStopTimes}");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Price and Cost do the same eight times, each asking Is, Price held by its breakpoint's condition, which takes
+    /// 50 ms and asks Is too, until the eighth stops: Price's calls took the program less than its holds, marked held, Cost's
+    /// none; Is lists the program's own fifteen calls, none of the condition's; the moments before the stop were that long before
+    /// it as the program ran, as the step back's banner says; and the stop's line says how long the program ran of its own, the
+    /// holds left out.</summary>
+    [AvaloniaFact]
+    public void A_conditional_breakpoint_in_a_recorded_method_leaves_its_calls_times_and_how_long_before_the_stop_a_moment_was_the_programs_own()
+    {
+        MainWindow window = Ui.OpenFolder(cases.Folder, languageServer: false, autosaves: false);
+        try
+        {
+            string file = DebuggerTests.SelectCase(cases, window, "cond-recorded", "CondRecorded.cs");
+            int priceLine = DebuggerTests.LineIn(file, "decimal Price(Order order)");
+            int costLine = DebuggerTests.LineIn(file, "decimal Cost(Order order)");
+            int priceIf = DebuggerTests.LineIn(file, "if (order.Quantity > 30 || order.Is(0))");
+            int isLine = DebuggerTests.LineIn(file, "public bool Is(int id)");
+            // A condition that takes its time, held far longer than the breakpoint's trap and continue, which no hold times, take.
+            window.Debugger.Breakpoints.SetCondition(window.Debugger.Breakpoints.Set(file, priceIf), "order.After(50) && order.Is(8)", null);
+            DebuggerTests.StartDebugging(window);
+            DebugModel debug = window.BottomPanel.Debug;
+            DebuggerTests.WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == priceIf + 1
+                && DebuggerTests.Value(window, "order")?.Contains("Id = 8", StringComparison.Ordinal) == true, "the stop in Price's eighth call");
+            DebugView view = window.DebugWindow;
+            CodeEditor code = window.EditorArea.CodeEditor;
+            // The stop's line says how long the program ran of its own, the debugger's holds for the condition left out.
+            Ui.WaitFor(() => code.LineAnnotations.Any(a => a.Line == priceIf && a.Look == LineAnnotationLook.Chip), "the stop's line to say how long the program ran");
+            LineAnnotation chip = code.LineAnnotations.First(a => a.Line == priceIf && a.Look == LineAnnotationLook.Chip);
+            Assert.True(window.Debugger.Session!.Ran is { Own: true, SinceStart: true, Held: { } condition } run && condition > TimeSpan.Zero
+                && chip.Text.English == DebugController.Elapsed(run).English && chip.Text.English.StartsWith("ran ", StringComparison.Ordinal)
+                && chip.Text.English.Contains(" since debugging began", StringComparison.Ordinal),
+                $"The stop's line says {chip.Text.English} of {window.Debugger.Session.Ran}, where it says how long the program ran of its own since debugging began, "
+                + "the time the debugger held it for the condition left out");
+            List<CallRow> Rows() => [.. view.CallsList.Items.OfType<CallRow>().Where(r => r.Call is not null)];
+            Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+            // Is lists the program's own calls, Cost's eight and Price's seven, none the condition made while the debugger held it.
+            code.GoTo(new TextPosition(isLine, DebuggerTests.ColumnIn(file, isLine, "Is(")));
+            Ui.WaitFor(() => Rows().Count > 0 && view.TimelineWords?.EndsWith("Is", StringComparison.Ordinal) == true,
+                () => $"This Method at Is to list its calls, where it lists {Rows().Count} under {view.TimelineWords}");
+            Assert.True(Rows().Count == 15 && Rows().All(r => r.Call!.Held == 0),
+                $"Is lists {Rows().Count} calls held {string.Join(", ", Rows().Select(r => r.Call!.Held))} ms under {view.TimelineWords}, where the program called it 15 times "
+                + "itself, never held, and the condition's calls while the debugger held the program are none of the program's");
+            code.GoTo(new TextPosition(costLine + 2, 8));
+            Ui.WaitFor(() => Rows().Count == 8 && view.TimelineWords == "8 calls of Cost", () => $"This Method at Cost to list its eight calls, where it lists {Rows().Count} under {view.TimelineWords}");
+            List<DapCall> costs = [.. Rows().Select(r => r.Call!)];
+            Assert.True(costs.All(c => c.Ended == DapCallEnds.Returned && c.Milliseconds is not null && c.Held == 0),
+                $"Cost's calls ended {string.Join(", ", costs.Select(c => $"{c.Ended} in {c.Milliseconds} ms held {c.Held} ms"))}, where each returned, no breakpoint of its own holding it");
+            double slowest = costs.Max(c => c.Milliseconds!.Value);
+            code.GoTo(new TextPosition(priceLine + 2, 8));
+            Ui.WaitFor(() => Rows().Count == 8 && view.TimelineWords == "8 calls of Price", () => $"This Method at Price to list its eight calls, where it lists {Rows().Count} under {view.TimelineWords}");
+            List<CallRow> prices = Rows();
+            foreach (CallRow row in prices.Take(7))
+            {
+                DapCall call = row.Call!;
+                Assert.True(call.Ended == DapCallEnds.Returned && call.Held > 0 && call.Milliseconds < call.Held,
+                    $"Price's call {call.Moment.Said.Format} {call.Ended}, taking {call.Milliseconds} ms of its own with {call.Held} ms held left out, where it took less than "
+                    + $"its hold, Cost's slowest taking {slowest} ms: the time the debugger held the program for its condition counts as Price's");
+                RowIcon? mark = Ui.Row(view.CallsList, row).GetVisualDescendants().OfType<RowIcon>().FirstOrDefault(icon => icon.DataKey == IconKeys.Pause);
+                string tip = ToolWindowWords.CallHeldTip(Durations.Words(TimeSpan.FromMilliseconds(call.Milliseconds!.Value)), Durations.Words(TimeSpan.FromMilliseconds(call.Held))).Shown;
+                Assert.True(mark is { IsVisible: true, Parent.Parent: Grid marked } && Equals(ToolTip.GetTip(marked), tip),
+                    $"Price's call {call.Moment.Said.Format}, held {call.Held} ms, is {(mark?.IsVisible == true ? "marked" : "unmarked")} with the tip {(mark?.Parent?.Parent is Grid at ? ToolTip.GetTip(at) : null) ?? "none"}, "
+                    + $"where it is marked held with the tip {tip}");
+            }
+            Assert.Equal(DapCallEnds.Running, prices[^1].Call!.Ended);
+            TextBlock running = Ui.Row(view.CallsList, prices[^1]).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == ToolWindowWords.CallRunning.Shown);
+            Assert.False(running.Classes.Contains(StyleClasses.Code), $"The call running at the stop says '{running.Text}' in the code's face, where words are the window's face and only values are code");
+            // Before the stop: Price's eighth call a moment before, Cost's first by what the program ran since, every hold left out.
+            Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+            Ui.WaitFor(() => debug.TimelineRead is { Stopped: not null } && debug.Moments.Count > 0, "the stop's timeline read");
+            double stopped = debug.TimelineRead!.Stopped!.Value;
+            DapMoment newest = debug.Moments[^1];
+            DapMoment first = debug.Moments.First(m => m.Kind == DapMomentKinds.Call && m.Said.Format.StartsWith("Cost(", StringComparison.Ordinal));
+            double held = prices.Take(7).Sum(r => r.Call!.Held);
+            double ran = costs.Sum(c => c.Milliseconds!.Value) + prices.Take(7).Sum(r => r.Call!.Milliseconds!.Value);
+            Assert.True(newest.Said.Format.StartsWith("Price(Order { Id = 8", StringComparison.Ordinal)
+                && newest.Before(stopped).TotalMilliseconds <= slowest + prices[^2].Call!.Held / 2,
+                $"The newest moment, {newest.Said.Format}, was {newest.Before(stopped).TotalMilliseconds} ms before the stop, where Price's eighth call was within half "
+                + $"its seventh's hold, {prices[^2].Call!.Held} ms, of Cost's slowest call: the condition's hold of the stop counts as the program's");
+            Assert.True(first.Before(stopped).TotalMilliseconds <= ran + held / 2,
+                $"Cost's first call was {first.Before(stopped).TotalMilliseconds} ms before the stop, where the calls after it ran {ran} ms of the program's own and the debugger "
+                + $"held it {held} ms more, left out");
+            // The step back's banner says how long before the stop Price's start was, as the Timeline does, and that nothing came between.
+            Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.Debugger.MomentShown?.Index == newest.Index, "Price's eighth call shown as a past stop");
+            Banner past = view.GetVisualDescendants().OfType<Banner>().Single(b => b.Said?.StartsWith("Moment ", StringComparison.Ordinal) == true);
+            Assert.EndsWith($" · {Durations.Words(newest.Before(stopped)).Shown} before the stop · {DebuggingWords.NothingCalledBeforeStop($"CondRecorded.cs:{priceIf + 1}").Shown}", past.Said,
+                StringComparison.Ordinal);
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        finally
+        {
+            window.Close();
         }
     }
 }

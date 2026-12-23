@@ -20,29 +20,19 @@ namespace Passenger.Tests;
 /// log to its commits; and its menu's Checkout, New Branch from, Checkout and Rebase onto, Compare with, Show Diff with
 /// Working Tree, Rebase onto, Merge into, Update, Push, Rename and Delete each doing what it says, a merge that
 /// conflicts opening the Conflicts dialog.</summary>
-public sealed class BranchesTests : IDisposable
+public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisposable
 {
     private const string Shop = "class Shop\n{\n    int count;\n\n    void Add() { count++; }\n}\n";
 
+    private readonly Template template;
     private readonly string folder = TestFolders.Create("branches-");
     private readonly string origin = TestFolders.Create("branches-origin-");
 
-    public BranchesTests() => TestFolders.Prepare(() =>
+    public BranchesTests(Template template)
     {
-        File.WriteAllText(Path.Combine(folder, "Shop.cs"), Shop);
-        TestGit.Init(folder);
-        TestGit.Run(origin, "init", "-q", "--bare", "-b", "main");
-        Git("remote", "add", "origin", origin);
-        Git("tag", "v1.0");
-        // feature is a commit ahead of main; team/login another; both on origin, main tracking origin/main.
-        Git("switch", "-q", "-c", "feature");
-        Commit("Feature.cs", "class Feature { }\n", "Feature");
-        Git("switch", "-q", "-c", "team/login", "main");
-        Commit("Login.cs", "class Login { }\n", "Login");
-        Git("switch", "-q", "main");
-        Git("tag", "-a", "v2.0", "-m", "Two");
-        Git("push", "-q", "-u", "origin", "main", "feature");
-    }, folder, origin);
+        this.template = template;
+        TestFolders.Prepare(() => template.CopyTo(folder, origin), folder, origin);
+    }
 
     public void Dispose()
     {
@@ -52,16 +42,23 @@ public sealed class BranchesTests : IDisposable
 
     /// <summary>The gate's Branches panel as one flow: head, local branches by directory, the remotes' branches and the
     /// tags listed in order, Enter filtering the log to a branch's commits, the keys renaming, making a branch from and
-    /// deleting the chosen branch, and Checkout, New Branch From, Rename, Delete, Update and Push doing what they say,
-    /// each step the gate test it names in an instance of its own.</summary>
+    /// deleting the chosen branch, and Checkout, New Branch From, Rename, Delete, Update and Push doing what they say.</summary>
     [Gate]
     [AvaloniaFact]
     public void The_branches_panel_lists_and_filters_the_branches_and_makes_renames_and_deletes_them()
     {
-        Flow.StepApart<BranchesTests>("the panel lists head local branches by directory the remotes branches and the tags in riders order", t => t.The_panel_lists_head_local_branches_by_directory_the_remotes_branches_and_the_tags_in_riders_order());
-        Flow.StepApart<BranchesTests>("enter on a branch filters the log to its commits and the filters x shows every branch again", t => t.Enter_on_a_branch_filters_the_log_to_its_commits_and_the_filters_x_shows_every_branch_again());
-        Flow.StepApart<BranchesTests>("riders keys rename make a branch from and delete the chosen branch", t => t.Riders_keys_rename_make_a_branch_from_and_delete_the_chosen_branch());
-        Flow.StepApart<BranchesTests>("checkout new branch from rename delete update and push do what they say", t => t.Checkout_new_branch_from_rename_delete_update_and_push_do_what_they_say());
+        MainWindow window = Open();
+        try
+        {
+            Flow.Step("the panel lists head local branches by directory the remotes branches and the tags in riders order", () => The_panel_lists_head_local_branches_by_directory_the_remotes_branches_and_the_tags_in_riders_order(window));
+            Flow.Step("enter on a branch filters the log to its commits and the filters x shows every branch again", () => Enter_on_a_branch_filters_the_log_to_its_commits_and_the_filters_x_shows_every_branch_again(window));
+            Flow.Step("riders keys rename make a branch from and delete the chosen branch", () => Riders_keys_rename_make_a_branch_from_and_delete_the_chosen_branch(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+        Flow.StepApart("checkout new branch from rename delete update and push do what they say", () => new BranchesTests(template), t => t.Checkout_new_branch_from_rename_delete_update_and_push_do_what_they_say());
     }
 
     /// <summary>The gate's merges, rebases and comparisons of branches as one flow: Merge Into, Rebase Onto and
@@ -72,10 +69,10 @@ public sealed class BranchesTests : IDisposable
     [AvaloniaFact]
     public void Branches_merge_rebase_and_compare_as_git_would_and_check_out_only_when_asked()
     {
-        Flow.StepApart<BranchesTests>("merge into rebase onto and checkout and rebase onto current move the branches as git would", t => t.Merge_into_rebase_onto_and_checkout_and_rebase_onto_current_move_the_branches_as_git_would());
-        Flow.StepApart<BranchesTests>("compare with current lists each branchs commits the other lacks and show diff with working tree its files", t => t.Compare_with_current_lists_each_branchs_commits_the_other_lacks_and_show_diff_with_working_tree_its_files());
-        Flow.StepApart<BranchesTests>("a merge from the panel that conflicts opens the conflicts dialog", t => t.A_merge_from_the_panel_that_conflicts_opens_the_conflicts_dialog());
-        Flow.StepApart<BranchesTests>("a branch in the toolbars branch menu opens its own menu and is checked out only by its checkout", t => t.A_branch_in_the_toolbars_branch_menu_opens_its_own_menu_and_is_checked_out_only_by_its_checkout());
+        Flow.Step("merge into rebase onto and checkout and rebase onto current move the branches as git would", Merge_into_rebase_onto_and_checkout_and_rebase_onto_current_move_the_branches_as_git_would);
+        Flow.StepApart("compare with current lists each branchs commits the other lacks and show diff with working tree its files", () => new BranchesTests(template), t => t.Compare_with_current_lists_each_branchs_commits_the_other_lacks_and_show_diff_with_working_tree_its_files());
+        Flow.StepApart("a merge from the panel that conflicts opens the conflicts dialog", () => new BranchesTests(template), t => t.A_merge_from_the_panel_that_conflicts_opens_the_conflicts_dialog());
+        Flow.StepApart("a branch in the toolbars branch menu opens its own menu and is checked out only by its checkout", () => new BranchesTests(template), t => t.A_branch_in_the_toolbars_branch_menu_opens_its_own_menu_and_is_checked_out_only_by_its_checkout());
     }
 
     /// <summary>The Branches panel beyond the gate's as one flow, each step the check one test made in an instance of
@@ -85,14 +82,14 @@ public sealed class BranchesTests : IDisposable
     [AvaloniaFact]
     public void A_branchs_diff_with_the_working_tree_opens_its_files_and_the_panel_says_what_it_cannot_do()
     {
-        Flow.StepApart<BranchesTests>("each side button is greyed with why where the chosen row gives it nothing to act on", t => t.Each_side_button_is_greyed_with_why_where_the_chosen_row_gives_it_nothing_to_act_on());
-        Flow.StepApart<BranchesTests>("show diff with working tree lists the files in the Git window and opens their diffs in a tab or a window", t => t.Show_diff_with_working_tree_lists_the_files_in_the_Git_window_and_opens_their_diffs_in_a_tab_or_a_window());
-        Flow.StepApart<BranchesTests>("show diff on an added row of the working tree comparison shows the file beside the branchs empty side", t => t.Show_diff_on_an_added_row_of_the_working_tree_comparison_shows_the_file_beside_the_branchs_empty_side());
-        Flow.StepApart<BranchesTests>("the branch menu over 5000 branches costs the window what 30 do and more branches searches them all", t => t.The_branch_menu_over_5000_branches_costs_the_window_what_30_do_and_more_branches_searches_them_all());
-        Flow.StepApart<BranchesTests>("get from a branch takes its version of a changed file one it lacks and one only it has each one undo and a closed files diff with it is edited in place", t => t.Get_from_a_branch_takes_its_version_of_a_changed_file_one_it_lacks_and_one_only_it_has_each_one_undo_and_a_closed_files_diff_with_it_is_edited_in_place());
-        Flow.StepApart<BranchesTests>("a checkout with uncommitted changes asks to bring stash or discard them saying where git cannot bring them and unstashes on return", t => t.A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_saying_where_git_cannot_bring_them_and_unstashes_on_return());
-        Flow.StepApart<BranchesTests>("a cherry-pick with changes in its way asks to stash or discard them and an agents is refused naming the files", t => t.A_cherry_pick_with_changes_in_its_way_asks_to_stash_or_discard_them_and_an_agents_is_refused_naming_the_files());
-        Flow.StepApart<BranchesTests>("the branch menu lists each remotes branches searches them with the locals and checks one out tracking it", t => t.The_branch_menu_lists_each_remotes_branches_searches_them_with_the_locals_and_checks_one_out_tracking_it());
+        Flow.Step("each side button is greyed with why where the chosen row gives it nothing to act on", Each_side_button_is_greyed_with_why_where_the_chosen_row_gives_it_nothing_to_act_on);
+        Flow.StepApart("show diff with working tree lists the files in the Git window and opens their diffs in a tab or a window", () => new BranchesTests(template), t => t.Show_diff_with_working_tree_lists_the_files_in_the_Git_window_and_opens_their_diffs_in_a_tab_or_a_window());
+        Flow.StepApart("show diff on an added row of the working tree comparison shows the file beside the branchs empty side", () => new BranchesTests(template), t => t.Show_diff_on_an_added_row_of_the_working_tree_comparison_shows_the_file_beside_the_branchs_empty_side());
+        Flow.StepApart("the branch menu over 5000 branches costs the window what 30 do and more branches searches them all", () => new BranchesTests(template), t => t.The_branch_menu_over_5000_branches_costs_the_window_what_30_do_and_more_branches_searches_them_all());
+        Flow.StepApart("get from a branch takes its version of a changed file one it lacks and one only it has each one undo and a closed files diff with it is edited in place", () => new BranchesTests(template), t => t.Get_from_a_branch_takes_its_version_of_a_changed_file_one_it_lacks_and_one_only_it_has_each_one_undo_and_a_closed_files_diff_with_it_is_edited_in_place());
+        Flow.StepApart("a checkout with uncommitted changes asks to bring stash or discard them saying where git cannot bring them and unstashes on return", () => new BranchesTests(template), t => t.A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_saying_where_git_cannot_bring_them_and_unstashes_on_return());
+        Flow.StepApart("a cherry-pick with changes in its way asks to stash or discard them and an agents is refused naming the files", () => new BranchesTests(template), t => t.A_cherry_pick_with_changes_in_its_way_asks_to_stash_or_discard_them_and_an_agents_is_refused_naming_the_files());
+        Flow.StepApart("the branch menu lists each remotes branches searches them with the locals and checks one out tracking it", () => new BranchesTests(template), t => t.The_branch_menu_lists_each_remotes_branches_searches_them_with_the_locals_and_checks_one_out_tracking_it());
     }
 
     /// <summary>The toolbar's branch menu lists a local branch with what it tracks, and each remote's branches in a menu of its
@@ -294,9 +291,8 @@ public sealed class BranchesTests : IDisposable
         }
     }
 
-    private void The_panel_lists_head_local_branches_by_directory_the_remotes_branches_and_the_tags_in_riders_order()
+    private void The_panel_lists_head_local_branches_by_directory_the_remotes_branches_and_the_tags_in_riders_order(MainWindow window)
     {
-        MainWindow window = Open();
         BranchesPanel panel = window.GitBranches;
         Assert.Equal(
             [
@@ -338,12 +334,10 @@ public sealed class BranchesTests : IDisposable
         panel.SearchText = string.Empty;
         Ui.Settle();
         TreeKeysCheck.Press(window, panel.Rows, panel.Rows.Single(r => r.Title == "Remote"), "the branches panel");
-        window.Close();
     }
 
-    private void Enter_on_a_branch_filters_the_log_to_its_commits_and_the_filters_x_shows_every_branch_again()
+    private void Enter_on_a_branch_filters_the_log_to_its_commits_and_the_filters_x_shows_every_branch_again(MainWindow window)
     {
-        MainWindow window = Open();
         BranchesPanel panel = window.GitBranches;
         GitLogView log = window.GitLog;
         Ui.Landed(() => log.Rows.Count == 3, "every branch's three commits");
@@ -365,12 +359,10 @@ public sealed class BranchesTests : IDisposable
         Ui.Settle();
         Assert.Null(log.BranchFilter);
         Assert.Equal(3, log.Rows.Count);
-        window.Close();
     }
 
-    private void Riders_keys_rename_make_a_branch_from_and_delete_the_chosen_branch()
+    private void Riders_keys_rename_make_a_branch_from_and_delete_the_chosen_branch(MainWindow window)
     {
-        MainWindow window = Open();
         BranchesPanel panel = window.GitBranches;
 
         // Rename: F2 on the Mac, Rename's Ctrl+R, R in Rider's Visual Studio keymap.
@@ -406,7 +398,6 @@ public sealed class BranchesTests : IDisposable
         panel.FocusRows();
         Ui.Press(window, AppActions.Keymap().ShortcutsFor(Passenger.Editor.EditorActions.Delete)[^1].First.Notation());
         Assert.DoesNotContain("feature", LocalBranches());
-        window.Close();
     }
 
     private void Checkout_new_branch_from_rename_delete_update_and_push_do_what_they_say()
@@ -459,8 +450,7 @@ public sealed class BranchesTests : IDisposable
 
         string clone = TestFolders.Create("branches-clone-");
         TestGit.Run(clone, "clone", "-q", "-b", "feature", origin, ".");
-        TestGit.Run(clone, "config", GitConfigKeys.UserEmail, "tests@passenger.invalid");
-        TestGit.Run(clone, "config", "user.name", "Passenger Tests");
+        TestGit.Author(clone);
         File.WriteAllText(Path.Combine(clone, "Feature.cs"), "class Feature { int more; }\n");
         TestGit.Run(clone, "commit", "-q", "-am", "More");
         TestGit.Run(clone, "push", "-q", "origin", "feature");
@@ -553,8 +543,7 @@ public sealed class BranchesTests : IDisposable
         // Update Selected on feature brings it up to the commit pushed to origin's since, fetched by the update itself.
         string clone = TestFolders.Create("branches-clone-");
         TestGit.Run(clone, "clone", "-q", "-b", "feature", origin, ".");
-        TestGit.Run(clone, "config", GitConfigKeys.UserEmail, "tests@passenger.invalid");
-        TestGit.Run(clone, "config", "user.name", "Passenger Tests");
+        TestGit.Author(clone);
         File.WriteAllText(Path.Combine(clone, "Feature.cs"), "class Feature { int more; }\n");
         TestGit.Run(clone, "commit", "-q", "-am", "More");
         TestGit.Run(clone, "push", "-q", "origin", "feature");
@@ -917,14 +906,14 @@ public sealed class BranchesTests : IDisposable
         MainWindow window;
         if (seen)
         {
-            window = new MainWindow { Width = 1300, Height = 900, Unseen = false };
+            window = new MainWindow { Width = 1300, Height = 900, Unseen = false, StartsLanguageServer = false };
             window.Show();
             window.OpenFolder(folder);
             Ui.Settle();
         }
         else
         {
-            window = Ui.OpenFolder(folder, width: 1300, height: 900);
+            window = Ui.OpenFolder(folder, width: 1300, height: 900, languageServer: false);
         }
         window.Perform(AppActions.ShowGit);
         Ui.Settle();
@@ -1085,4 +1074,106 @@ public sealed class BranchesTests : IDisposable
     }
 
     private string Git(params string[] arguments) => TestGit.Run(folder, arguments);
+
+    /// <summary>The base repository and its bare origin made once per class and copied into each instance's folders.</summary>
+    public sealed class Template : IAsyncLifetime
+    {
+        private string? folder;
+        private string? origin;
+
+        public async ValueTask InitializeAsync()
+        {
+            string work = TestFolders.Unowned("branches-template-");
+            string bare = TestFolders.Unowned("branches-origin-template-");
+            await TestFolders.PrepareAsync(async () =>
+            {
+                File.WriteAllText(Path.Combine(work, "Shop.cs"), Shop);
+                await TestGit.InitAsync(work);
+                await TestGit.RunAsync(bare, "init", "-q", "--bare", "-b", "main");
+                await TestGit.RunAsync(work, "remote", "add", "origin", bare);
+                await TestGit.RunAsync(work, "tag", "v1.0");
+                // feature is a commit ahead of main; team/login another; both on origin, main tracking origin/main.
+                await TestGit.RunAsync(work, "switch", "-q", "-c", "feature");
+                File.WriteAllText(Path.Combine(work, "Feature.cs"), "class Feature { }\n");
+                await TestGit.RunAsync(work, "add", "-A");
+                await TestGit.RunAsync(work, "commit", "-q", "-m", "Feature");
+                await TestGit.RunAsync(work, "switch", "-q", "-c", "team/login", "main");
+                File.WriteAllText(Path.Combine(work, "Login.cs"), "class Login { }\n");
+                await TestGit.RunAsync(work, "add", "-A");
+                await TestGit.RunAsync(work, "commit", "-q", "-m", "Login");
+                await TestGit.RunAsync(work, "switch", "-q", "main");
+                await TestGit.RunAsync(work, "tag", "-a", "v2.0", "-m", "Two");
+                await TestGit.RunAsync(work, "push", "-q", "-u", "origin", "main", "feature");
+            }, work, bare);
+            folder = work;
+            origin = bare;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            if (folder is not null)
+            {
+                TestFolders.Delete(folder);
+            }
+            if (origin is not null)
+            {
+                TestFolders.Delete(origin);
+            }
+            return ValueTask.CompletedTask;
+        }
+
+        public void CopyTo(string targetFolder, string targetOrigin)
+        {
+            CopyDirectory(folder ?? throw new InvalidOperationException("The branches template was not initialized"), targetFolder);
+            CopyDirectory(origin!, targetOrigin);
+            RewriteOrigin(Path.Combine(targetFolder, ".git", "config"), targetOrigin);
+        }
+
+        private static void CopyDirectory(string source, string target)
+        {
+            Directory.CreateDirectory(target);
+            foreach (string file in Directory.EnumerateFiles(source))
+            {
+                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                {
+                    continue;
+                }
+                string destination = Path.Combine(target, Path.GetFileName(file));
+                File.Copy(file, destination, overwrite: true);
+                if (OperatingSystem.IsWindows() && (File.GetAttributes(destination) & FileAttributes.ReadOnly) != 0)
+                {
+                    File.SetAttributes(destination, FileAttributes.Normal);
+                }
+            }
+            foreach (string directory in Directory.EnumerateDirectories(source))
+            {
+                if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                {
+                    continue;
+                }
+                CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)));
+            }
+        }
+
+        private static void RewriteOrigin(string configPath, string targetOrigin)
+        {
+            string[] lines = File.ReadAllLines(configPath);
+            bool inOrigin = false;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string trimmed = lines[i].Trim();
+                if (trimmed.StartsWith('['))
+                {
+                    inOrigin = trimmed.Equals("[remote \"origin\"]", StringComparison.Ordinal);
+                    continue;
+                }
+                if (inOrigin && trimmed.StartsWith("url =", StringComparison.Ordinal))
+                {
+                    lines[i] = $"\turl = {PathNames.Canonical(targetOrigin).Replace('\\', '/')}";
+                    break;
+                }
+            }
+            File.WriteAllText(configPath, string.Join('\n', lines) + "\n");
+        }
+    }
 }

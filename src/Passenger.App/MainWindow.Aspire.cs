@@ -257,6 +257,7 @@ public partial class MainWindow
                 BackgroundWork.Track(next.Debug.ChooseAsync(tab));
             }
         };
+        model.EndsNow = (selected, command) => session == next && next.Aspire.EndsNow(selected, command);
         next.Aspire.RestartCommand = (app, starts, build, cancel) => RestartAspireCommandAsync(next, app, starts, build, cancel);
         next.Aspire.Changed += (_, _) =>
         {
@@ -335,11 +336,15 @@ public partial class MainWindow
 
     /// <summary>A resource command a person or an agent runs: Restart of a .NET service of the AppHost the window runs goes
     /// through its run of services, as a container's Restart does (its session ended first, held again where debugged, one
-    /// attached as it ran attached again); any other goes to the AppHost, an agent's asking no one. What it said, else throws
-    /// why not.</summary>
+    /// attached as it ran attached again); any other goes to the AppHost, an agent's asking no one; Stop or Restart of one that
+    /// shuts down already ends it at once. What it said, else throws why not.</summary>
     private async Task<string> ResourceCommandAsync(ProjectSession current, AspireSelection selection, string command, Func<bool> isCurrent, CancellationToken cancel,
         bool forAgent = false)
     {
+        if (current.Aspire.EndNow(selection, command))
+        {
+            return $"{selection.Resource.DisplayName}: ended at once";
+        }
         if (command is "restart" or "resource-restart" && current.Aspire.FindService(selection) is IRunService service
             && current.Aspire.FindApp(selection.AppHostPath) is { IsTest: false } app)
         {
@@ -563,7 +568,8 @@ public partial class MainWindow
         {
             if (start.Runner is { } runner)
             {
-                TimeSpan limit = Waits.Of(TimeSpan.FromSeconds(30));
+                // Its program is ended once it has shut down for as long as Stop lets it.
+                TimeSpan limit = Run.ProgramStop.Limit + Waits.Of(TimeSpan.FromSeconds(5));
                 try
                 {
                     await runner.Ended.WaitAsync(limit, cancel);

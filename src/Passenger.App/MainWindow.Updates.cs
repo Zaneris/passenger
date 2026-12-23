@@ -47,6 +47,10 @@ public partial class MainWindow
     /// <summary>The release announced, for a window that keeps no state; the person's keeps it in the store.</summary>
     private string? announcedHere;
 
+    /// <summary>What the checks keep of GitHub's list of releases, for a window that keeps no state; the person's keeps it in
+    /// the store.</summary>
+    private GitHubListing? listingHere;
+
     /// <summary>The download under way, ended when the setting goes off or a newer release replaces it.</summary>
     private CancellationTokenSource? downloading;
     private LatestRelease? downloadingRelease;
@@ -202,6 +206,7 @@ public partial class MainWindow
         shownRelease = from.shownRelease ?? shownRelease;
         byHand = from.byHand ?? byHand;
         announcedHere ??= from.announcedHere;
+        listingHere ??= from.listingHere;
         answeredAt ??= from.answeredAt;
         if (selfUpdate is not null)
         {
@@ -314,11 +319,18 @@ public partial class MainWindow
         }
         ReleaseFeed feed = Releases;
         CancellationToken end = updatesEnd.Token;
-        ReleaseAnswer answer = await BackgroundWork.Run(() => Updates.Releases.AskAsync(feed, Product.Version, end));
+        GitHubListing kept = GitHubKept;
+        TimeProvider clock = UpdateClock;
+        ReleaseCheck check = await BackgroundWork.Run(() => Updates.Releases.AskAsync(feed, Product.Version, kept, clock, end));
         if (end.IsCancellationRequested)
         {
             return;
         }
+        if (check.Kept != kept)
+        {
+            GitHubKept = check.Kept;
+        }
+        ReleaseAnswer answer = check.Answer;
         answeredAt = answer is ReleaseAnswer.Failed ? null : UpdateClock.GetUtcNow();
         IdeErrors.Write($"Updates: {answer.Said}");
         UpdatedElsewhere? elsewhere = SelfUpdate is null ? updatesElsewhere : null;
@@ -655,6 +667,21 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>What the checks keep of GitHub's list of releases: the store's in the window a person uses, so a restart
+    /// neither asks before GitHub said to nor takes the whole list again where it has not changed.</summary>
+    private GitHubListing GitHubKept
+    {
+        get => (keepsSettings ? state!.Updates.Value.GitHub : listingHere) ?? GitHubListing.None;
+        set
+        {
+            listingHere = value;
+            if (keepsSettings)
+            {
+                state!.Updates.Set(state.Updates.Value with { GitHub = value });
+            }
+        }
+    }
+
     /// <summary>What a security release fixes, as its notice and the status bar say it.</summary>
     private static Words SecurityWords(LatestRelease release) =>
         release.Security is { Length: > 0 } fixes ? UpdatesWords.SecurityUpdateFixes(release.Version, Words.Verbatim(fixes)) : UpdatesWords.SecurityUpdate(release.Version);
@@ -671,7 +698,7 @@ public partial class MainWindow
         shownRelease = release with { Link = link };
         Words opens = link == release.Link && release.Asset is { } asset ? UpdatesWords.DownloadAsset(Words.Verbatim(asset)) : UpdatesWords.OpenReleasePageOf(Words.Verbatim(release.Tag));
         bool security = release.Security is not null;
-        Notice(UpdateNotice.Available, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.Warning : TokenKeys.Link,
+        Notice(UpdateNotice.Available, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.StatusBar_Warning : TokenKeys.StatusBar_Link,
             security ? UpdatesWords.SecurityAvailableNotice(release.Version) : UpdatesWords.AvailableNotice(release.Version),
             Lines([.. SecurityTip(release, UpdatesWords.InstallAsSoonAsYouCan), .. why is null ? [] : new[] { why }, opens, Words.Verbatim(link.ToString())]));
     }
@@ -681,7 +708,7 @@ public partial class MainWindow
     {
         shownRelease = release;
         bool security = release.Security is not null;
-        Notice(UpdateNotice.Downloading, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.Warning : TokenKeys.Link,
+        Notice(UpdateNotice.Downloading, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.StatusBar_Warning : TokenKeys.StatusBar_Link,
             (percent < 100, security) switch
             {
                 (true, true) => UpdatesWords.DownloadingSecurity(release.Version, percent),
@@ -697,7 +724,7 @@ public partial class MainWindow
         shownRelease = release;
         Words ready = SelfUpdate?.Asks is { } asks ? UpdatesWords.ReadyAsks(release.Version, asks) : UpdatesWords.ReadyInstallsAsItCloses(release.Version);
         bool security = release.Security is not null;
-        Notice(UpdateNotice.Ready, IconKeys.Rerun, security ? TokenKeys.Warning : TokenKeys.Link,
+        Notice(UpdateNotice.Ready, IconKeys.Rerun, security ? TokenKeys.StatusBar_Warning : TokenKeys.StatusBar_Link,
             security ? UpdatesWords.RestartToInstallSecurity(release.Version) : UpdatesWords.RestartToUpdateTo(release.Version),
             Lines([.. SecurityTip(release, UpdatesWords.RestartNowRatherThanLater), ready, .. SelfUpdate?.HowInstalled is { } how ? new[] { how } : [],
                 .. RelaysEnded() is { } relays ? new[] { relays } : []]));
@@ -707,7 +734,7 @@ public partial class MainWindow
     private void ShowRestarting(LatestRelease release)
     {
         shownRelease = release;
-        Notice(UpdateNotice.Restarting, IconKeys.Rerun, TokenKeys.TextMuted, UpdatesWords.RestartingTo(release.Version), UpdatesWords.RestartingTip(release.Version),
+        Notice(UpdateNotice.Restarting, IconKeys.Rerun, TokenKeys.StatusBar_Text, UpdatesWords.RestartingTo(release.Version), UpdatesWords.RestartingTip(release.Version),
             busy: true);
     }
 
@@ -717,7 +744,7 @@ public partial class MainWindow
     {
         shownRelease = release with { Link = release.Page };
         bool security = release.Security is not null;
-        Notice(UpdateNotice.ByHand, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.Warning : TokenKeys.Link,
+        Notice(UpdateNotice.ByHand, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.StatusBar_Warning : TokenKeys.StatusBar_Link,
             security ? UpdatesWords.SecurityReadyToInstall(release.Version) : UpdatesWords.ReadyToInstall(release.Version),
             Lines([.. SecurityTip(release, UpdatesWords.InstallAsSoonAsYouCan),
                 UpdatesWords.ByHandTip(release.Version, Words.Verbatim(SelfUpdate?.Installed ?? string.Empty), Words.Verbatim(command))]));
@@ -745,7 +772,7 @@ public partial class MainWindow
     private void ShowBlocked(LatestRelease release, string installed, IReadOnlyList<Words> named)
     {
         shownRelease = release;
-        Notice(UpdateNotice.Blocked, IconKeys.Error, TokenKeys.Warning, UpdatesWords.WaitsForPrograms(release.Version, named.Count),
+        Notice(UpdateNotice.Blocked, IconKeys.Error, TokenKeys.StatusBar_Warning, UpdatesWords.WaitsForPrograms(release.Version, named.Count),
             Lines([UpdatesWords.CannotInstallWhile(release.Version, named.Count, Words.Verbatim(installed)), .. named.Select(UpdatesWords.BlockingProgram),
                 UpdatesWords.QuitThenRestart(named.Count)]));
     }
@@ -755,7 +782,7 @@ public partial class MainWindow
     private void ShowRefused(LatestRelease release, Words why)
     {
         shownRelease = release with { Link = release.Page };
-        Notice(UpdateNotice.Refused, IconKeys.Error, TokenKeys.Warning, UpdatesWords.NotInstalledNotice(release.Version),
+        Notice(UpdateNotice.Refused, IconKeys.Error, TokenKeys.StatusBar_Warning, UpdatesWords.NotInstalledNotice(release.Version),
             Lines([why, UpdatesWords.OpenReleasePageOf(Words.Verbatim(release.Tag)), Words.Verbatim(release.Page.ToString())]));
     }
 

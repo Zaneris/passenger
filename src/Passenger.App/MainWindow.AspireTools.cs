@@ -234,6 +234,10 @@ public partial class MainWindow
         }
         if (action == "stop")
         {
+            if (current.Aspire.EndNow(fresh, action))
+            {
+                return null;
+            }
             AspireResourceCommand command = fresh.Resource.Commands.SingleOrDefault(command => command.Enabled && command.Name is "stop" or "resource-stop")
                 ?? throw new InvalidOperationException("The resource does not advertise one enabled stop command");
             await ExecuteAspireCommandAsync(current, fresh, command.Name, () => current.Aspire.FindApp(selection.AppHostPath) == app && !app.Stopping, cancel, forAgent: true);

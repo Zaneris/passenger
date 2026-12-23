@@ -28,9 +28,11 @@ public sealed class NetezzaConnectionsTests
     [Fact]
     public void A_string_names_no_place_for_its_servers_files()
     {
-        NzConnectionStringBuilder opened = new(NetezzaConnections.Of("Host=nz.example.com;Database=SALES;externaltabletransfers=true;localdatadir=/srv/files;UnloadOverwrite=true;UNLOADTIMESTAMP=true", null));
-        Assert.True(opened.LocalDataDir == Path.Combine(Product.Program, "none") && opened is { ExternalTableTransfers: false, UnloadOverwrite: false, UnloadTimestamp: false },
-            $"The string keeps a place of its own for files, {opened.LocalDataDir} (transfers {opened.ExternalTableTransfers}, overwriting {opened.UnloadOverwrite}, beside one there {opened.UnloadTimestamp})");
+        NzConnectionStringBuilder opened = new(NetezzaConnections.Of("Host=nz.example.com;Database=SALES;externaltabletransfers=true;localdatadir=/srv/files;UnloadOverwrite=true;UNLOADTIMESTAMP=true;honordeclaredexternalpaths=true", null));
+        Assert.True(opened.LocalDataDir == Path.Combine(Product.Program, "none")
+            && opened is { ExternalTableTransfers: false, HonorDeclaredExternalPaths: false, UnloadOverwrite: false, UnloadTimestamp: false },
+            $"The string keeps a place of its own for files, {opened.LocalDataDir} (transfers {opened.ExternalTableTransfers}, the paths a statement declares honored "
+            + $"{opened.HonorDeclaredExternalPaths}, overwriting {opened.UnloadOverwrite}, beside one there {opened.UnloadTimestamp})");
     }
 
     [Fact]

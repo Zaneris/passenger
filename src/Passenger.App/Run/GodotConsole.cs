@@ -58,7 +58,7 @@ public static class GodotConsole
             }
             await Task.Delay(TimeSpan.FromMilliseconds(50));
         }
-        run.Stop();
+        run.End();
         throw new LaunchException(LaunchWords.StartedNoGodot(Path.GetFileName(started), Durations.Words(Waits.Of(StartLimit))));
     }
 }

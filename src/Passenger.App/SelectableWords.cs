@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -37,8 +38,30 @@ public class SelectableWords : SelectableTextBlock
     /// <summary>The link a press began on, followed where the press ends as a click on it.</summary>
     private WordsLink? pressed;
 
-    /// <summary>A link stepped to is ringed in the theme's focus colour as the words draw, drawn again as the theme changes.</summary>
-    public SelectableWords() => Tokens.Follow(this, InvalidateVisual);
+    private readonly bool breaksAtParts;
+
+    /// <summary>Words breaking at their parts take their text with the breaks in it.</summary>
+    static SelectableWords() => TextProperty.OverrideMetadata<SelectableWords>(new StyledPropertyMetadata<string?>(
+        coerce: (words, text) => words is SelectableWords { breaksAtParts: true } && text is not null ? TrimmedTip.Parted(text) : text));
+
+    /// <summary>A link stepped to is ringed in the theme's focus colour as the words draw, drawn again as the theme changes;
+    /// a copy of words breaking at their parts leaves the breaks out.</summary>
+    public SelectableWords()
+    {
+        Tokens.Follow(this, InvalidateVisual);
+        AddHandler(CopyingToClipboardEvent, (_, copying) =>
+        {
+            if (breaksAtParts && SelectedText is { } selected && selected.Contains(TrimmedTip.PartBreak, StringComparison.Ordinal))
+            {
+                copying.Handled = true;
+                IdeErrors.Observe(ClipboardText.CopyAsync(this, selected.Replace(TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal)));
+            }
+        });
+    }
+
+    /// <summary>Words that, where <paramref name="breaksAtParts"/>, wrap between a name's or an address's parts
+    /// (<see cref="TrimmedTip.Parted"/>), a long host at its dots rather than inside a label, wherever they must wrap.</summary>
+    public SelectableWords(bool breaksAtParts) : this() => this.breaksAtParts = breaksAtParts;
 
     protected override Type StyleKeyOverride => typeof(SelectableTextBlock);
 
@@ -75,6 +98,10 @@ public class SelectableWords : SelectableTextBlock
             }
         }
     }
+
+    /// <summary>Selects the words whole, as Select All does, in the menu or by its keys: a block's whole where the words are
+    /// a part of one.</summary>
+    public virtual void SelectWhole() => SelectAll();
 
     /// <summary>A link's words, as drawn.</summary>
     public string TextOf(WordsLink link) => ((Inlines is { Count: > 0 } runs ? runs.Text : Text) ?? string.Empty)[link.Start..link.End];
@@ -135,10 +162,10 @@ public class SelectableWords : SelectableTextBlock
             {
                 Underline(held);
             }
-            Pen ring = new(Tokens.Brush(this, TokenKeys.Focus), FocusRing.RingWidth);
+            IBrush ring = Tokens.Brush(this, TokenKeys.Focus);
             foreach (Rect run in TextLayout.HitTestTextRange(held.Start, held.End - held.Start))
             {
-                context.DrawRectangle(null, ring, new RoundedRect(run.Translate(origin).Inflate(FocusRing.RingWidth / 2), FocusRing.RingWidth));
+                FocusRing.Draw(context, run.Translate(origin), 0, ring);
             }
         }
 

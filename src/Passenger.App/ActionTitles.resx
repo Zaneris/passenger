@@ -428,6 +428,10 @@
     <value>Open Query Console</value>
     <comment>The title of the action app.database.console, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DatabaseNewConsole" xml:space="preserve">
+    <value>New Query Console</value>
+    <comment>The title of the action app.database.newConsole, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="DatabaseRun" xml:space="preserve">
     <value>Run Statement</value>
     <comment>The title of the action app.database.run, as the menus, Find Action and its tips show it.</comment>
@@ -516,6 +520,10 @@
     <value>Read Table Data Again</value>
     <comment>The title of the action app.database.tableReadAgain, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DatabaseTableFirstPage" xml:space="preserve">
+    <value>First Page of Table Data</value>
+    <comment>Opens the first page with the current filter and order.</comment>
+  </data>
   <data name="DatabaseTablePreviousPage" xml:space="preserve">
     <value>Previous Page of Table Data</value>
     <comment>The title of the action app.database.tablePreviousPage, as the menus, Find Action and its tips show it.</comment>
@@ -523,6 +531,14 @@
   <data name="DatabaseTableNextPage" xml:space="preserve">
     <value>Next Page of Table Data</value>
     <comment>The title of the action app.database.tableNextPage, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseTableLastPage" xml:space="preserve">
+    <value>Last Page of Table Data</value>
+    <comment>Opens the last page once the person has counted the matching rows.</comment>
+  </data>
+  <data name="DatabaseTableCount" xml:space="preserve">
+    <value>Count Matching Rows</value>
+    <comment>Asks the server for the exact number of rows matching the table tab's filter.</comment>
   </data>
   <data name="DatabaseTableStop" xml:space="preserve">
     <value>Stop Reading Table Data</value>
@@ -543,6 +559,10 @@
   <data name="DatabaseDiagramLayOut" xml:space="preserve">
     <value>Lay Out Schema Diagram Again</value>
     <comment>The title of the action app.database.diagramLayOut, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DependencyMapMermaid" xml:space="preserve">
+    <value>Copy Dependency Map as Mermaid</value>
+    <comment>The title of the action app.dependencyMap.mermaid, as the menus, Find Action and its tips show it: the Dependency Map or the class diagram it shows put on the clipboard as Mermaid's text.</comment>
   </data>
   <data name="DependencyMapReadAgain" xml:space="preserve">
     <value>Read Dependency Map Again</value>
@@ -851,6 +871,10 @@
   <data name="EditProjectFile" xml:space="preserve">
     <value>Edit Project File</value>
     <comment>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="EditSolutionFile" xml:space="preserve">
+    <value>Edit Solution File</value>
+    <comment>The title of the action app.explorer.editSolutionFile, as the menus, Find Action and its tips show it: the open solution's .sln or .slnx opened in the editor.</comment>
   </data>
   <data name="UnloadProject" xml:space="preserve">
     <value>Unload Project</value>
@@ -1584,6 +1608,10 @@
     <value>Copy Reference</value>
     <comment>The title of the action app.copyReference, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="CopyPathWithLine" xml:space="preserve">
+    <value>Copy Path with Line</value>
+    <comment>The title of the action app.copyPathWithLine, as the menus, Find Action and its tips show it: copies a file's path and the caret's line (src/App/Program.cs:14), or the lines selected (src/App/Program.cs:10-20).</comment>
+  </data>
   <data name="SmartTypeCompletion" xml:space="preserve">
     <value>Smart Type Completion</value>
     <comment>The title of the action app.code.smartTypeCompletion, as the menus, Find Action and its tips show it.</comment>
@@ -2071,6 +2099,10 @@
   <data name="CommitMessageHistory" xml:space="preserve">
     <value>Commit Message History</value>
     <comment>The title of the action app.vcs.commitMessageHistory, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="RefreshProblems" xml:space="preserve">
+    <value>Refresh Problems</value>
+    <comment>The title of the action app.problems.refresh, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="NuGetRefresh" xml:space="preserve">
     <value>Refresh NuGet</value>

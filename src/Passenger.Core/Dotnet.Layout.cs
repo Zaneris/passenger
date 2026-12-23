@@ -49,15 +49,15 @@ public static partial class Dotnet
     /// needs Developer Mode and dotnet.exe finds its installation beside its own path.</summary>
     public const string HostCommand = "dotnet.cmd";
 
-    /// <summary>A folder of the user's own (<see cref="UserTemporary.Own"/>), one for each installation and state, holding
-    /// only the dotnet of the installation in <paramref name="root"/>: a link to it, or on Windows a
+    /// <summary>A folder of this process's own for each installation and state (<see cref="UserTemporary.OfThisProcess"/>),
+    /// holding only the dotnet of the installation in <paramref name="root"/>: a link to it, or on Windows a
     /// <see cref="HostCommand"/> running it. First on a shell's PATH, it lends the shell that dotnet alone, never the other
     /// programs beside it in the installation's folder. Off the window's thread; an <see cref="IOException"/> saying why
     /// where the folder cannot be the user's own.</summary>
     public static string HostAlone(string root, string state)
     {
         string hash = FileNames.Hash(root, 10);
-        string folder = UserTemporary.Own(UserTemporary.Of(state, $"dotnet-{hash}"));
+        string folder = UserTemporary.OfThisProcess(UserTemporary.Own(UserTemporary.Of(state, UserTemporary.DotnetHosts + hash)));
         string host = Path.Combine(root, HostName);
         if (OperatingSystem.IsWindows())
         {

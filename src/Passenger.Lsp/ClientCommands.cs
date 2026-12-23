@@ -47,6 +47,7 @@ public static class ClientCommands
         List<ActionChoice> choices = [];
         foreach (CodeAction inner in nested.Deserialize<List<CodeAction>>(Json.Options) ?? [])
         {
+            (inner.Part, inner.Before) = (action.Part, action.Before);
             string text = Path(inner);
             IReadOnlyList<string> innerScopes = Scopes(inner);
             if (innerScopes.Count == 0)
@@ -61,12 +62,15 @@ public static class ClientCommands
         return choices;
     }
 
+    /// <summary>How many actions a list holds as Roslyn's server counts them: each but the fix-all it lists beside its fix.</summary>
+    public static int Counted(IEnumerable<CodeAction> listed) => listed.Count(a => a.Command?.Command != FixAllCodeAction);
+
     /// <summary>The request for a fix-all's change over a scope, with its data as it came, named as Roslyn names it.</summary>
     public static FixAllCodeActionParams FixAll(CodeAction action, string scope)
     {
         JsonElement data = FixAllData(action) ?? throw new ArgumentException($"'{action.Title}' is not a fix-all", nameof(action));
         string title = JsonMembers.Text(data, "UniqueIdentifier") ?? action.Title;
-        return new FixAllCodeActionParams(title, data, scope);
+        return new FixAllCodeActionParams(title, data, scope) { Part = action.Part, Before = action.Before };
     }
 
     /// <summary>The scopes a fix-all may cover (Document, Project, Solution, ContainingMember...), none for another action.</summary>

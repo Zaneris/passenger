@@ -166,6 +166,10 @@ public sealed record EvaluatedProject
     /// the last given winning, as its runtimeconfig.json carries them.</summary>
     public IReadOnlyDictionary<string, string> HostOptions { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>Its project capabilities (its ProjectCapability items: CSharp, Avalonia), every framework's, each once, which a
+    /// template's project-capability constraint asks of it.</summary>
+    public IReadOnlyList<string> Capabilities { get; init; } = [];
+
     /// <summary>The feature generators' inputs by canonical path, including items hidden from the Solution view.</summary>
     public IReadOnlyList<string> FeatureFiles { get; init; } = [];
 
@@ -237,6 +241,14 @@ public static class CarriedProperties
     /// package management: the nearest above it, or the one the project names; none where the project turns it off.</summary>
     public const string DirectoryPackagesPropsPath = "DirectoryPackagesPropsPath";
 
+    /// <summary>Whether a package the project gets only through others takes its central version (transitive pinning), as
+    /// one it references does.</summary>
+    public const string CentralPackageTransitivePinningEnabled = "CentralPackageTransitivePinningEnabled";
+
+    /// <summary>Whether the project's restore keeps to its lock file, failing where the two differ (NU1004), rather than
+    /// write it.</summary>
+    public const string RestoreLockedMode = "RestoreLockedMode";
+
     /// <summary>The folder of the Godot project Godot.NET.Sdk builds the project for, which holds its project.godot (the
     /// project's own folder unless it names another); a project of another SDK may name one too, as a program running that
     /// game with Godot as a library of its own does.</summary>
@@ -300,19 +312,27 @@ public static class CarriedProperties
     /// <summary><see cref="EnableDefaultItems"/> for the code it compiles alone.</summary>
     public const string EnableDefaultCompileItems = "EnableDefaultCompileItems";
 
+    /// <summary>"True" once the project's restore succeeded, as the props it writes say: dotnet new makes a template that
+    /// asks for project capabilities only in a project restored.</summary>
+    public const string RestoreSuccess = "RestoreSuccess";
+
     public static readonly IReadOnlyList<string> Names =
     [
         EnableDefaultItems, EnableDefaultCompileItems, EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
         DockerfileFastModeStage, ContainerDevelopmentMode, DockerDefaultTargetOS, UserSecretsId, IsPublishable, ProjectAssetsFile,
         NuGetPackageRoot, NuGetPackageFolders, TargetPath, NuGetLockFilePath, RootNamespace, PublishProfileRootFolder, ManagePackageVersionsCentrally,
-        DirectoryPackagesPropsPath, GodotProjectDir, GodotProjectDirBase64, UsingGodotNETSdk, StaticWebAssetBasePath, PackageId, AspireHostingSDKVersion,
+        DirectoryPackagesPropsPath, CentralPackageTransitivePinningEnabled, RestoreLockedMode, GodotProjectDir, GodotProjectDirBase64, UsingGodotNETSdk, StaticWebAssetBasePath, PackageId, AspireHostingSDKVersion,
         AndroidApplication, Configurations, Platforms, AzureFunctionsVersion, EnableAvaloniaXamlCompilation, MSBuildNames.UseMaui,
-        MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, XamlDebuggingInformation, UnityPlatformInclude,
+        MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, MSBuildNames.ImplicitUsings, XamlDebuggingInformation, UnityPlatformInclude, RestoreSuccess,
     ];
 }
 
 public sealed record FrameworkDependencies(string? Framework, IReadOnlyList<PackageDependency> Packages, IReadOnlyList<string> Projects)
 {
+    /// <summary>The versions its central package management gives, whichever packages it references: the PackageVersion
+    /// items of the project's own files, none the SDK or a package adds; none where it is off.</summary>
+    public IReadOnlyList<CentralVersion> Central { get; init; } = [];
+
     /// <summary>The shared frameworks it references (FrameworkReference: Microsoft.NETCore.App, WPF's
     /// Microsoft.WindowsDesktop.App.WPF), the SDK's implicit ones included.</summary>
     public IReadOnlyList<string> FrameworkReferences { get; init; } = [];
@@ -353,6 +373,10 @@ public sealed record FrameworkSymbols(string Framework, IReadOnlyList<string> Sy
 
 /// <summary>A package reference, its version as restore takes it: its own, its VersionOverride, or the central one.</summary>
 public sealed record PackageDependency(string Name, string? Version, bool Implicit);
+
+/// <summary>A central version (a PackageVersion item): the package, its version as given, and the file that gives it, null
+/// for the project's Directory.Packages.props (<see cref="CarriedProperties.DirectoryPackagesPropsPath"/>).</summary>
+public sealed record CentralVersion(string Name, string Version, string? File = null);
 
 /// <summary>A file of the project: its item type, full path, its Link (where it shows when it lives elsewhere), the file
 /// it depends on, relative to its own folder, as MSBuild's DependentUpon is, the shared project's items file

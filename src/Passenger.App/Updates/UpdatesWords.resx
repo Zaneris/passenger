@@ -264,6 +264,10 @@
     <value>no answer in {while}</value>
     <comment>Why a check for updates failed: no answer came within {while}.</comment>
   </data>
+  <data name="TakesNoQuestions" xml:space="preserve">
+    <value>GitHub takes no more questions from this network until {moment}</value>
+    <comment>Why a check for updates failed: GitHub limits how often one network may ask it for Passenger's releases, and asked Passenger to wait; {moment} is when it may ask again, a date and time.</comment>
+  </data>
   <data name="WindowClosedFirst" xml:space="preserve">
     <value>the window closed before it answered</value>
     <comment>Why a check for updates failed: the window closed before the answer came.</comment>

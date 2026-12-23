@@ -4,8 +4,8 @@ namespace Passenger.App.Docking;
 
 /// <summary>Where a tool window dragged by its stripe button, its header or a tab drops: on a stripe, into the group under
 /// the pointer at its place among the buttons; on a side's edge tabs, into the half of the side the pointer is beside; over
-/// the frame, into the place whose part of it the pointer is over, which lights up as about the size the window will have
-/// there.</summary>
+/// the frame, into the place whose part of it the pointer is over, which lights up where the window will stand there
+/// (<see cref="DockHost.LandingOf"/>).</summary>
 internal sealed class DockDrag
 {
     private readonly DockHost host;
@@ -39,11 +39,11 @@ internal sealed class DockDrag
         double height = host.Bounds.Height;
         double start = host.LeftStripeWidth;
         double end = width - host.RightStripeWidth;
-        if (at.X < start)
+        if (at.X < start && (left.IsVisible || leftEdge.IsVisible))
         {
             return left.IsVisible ? left.AnchorAt(host.TranslatePoint(at, left) ?? at) : leftEdge.AnchorAt(host.TranslatePoint(at, leftEdge) ?? at);
         }
-        if (at.X > end)
+        if (at.X > end && (right.IsVisible || rightEdge.IsVisible))
         {
             return right.IsVisible ? right.AnchorAt(host.TranslatePoint(at, right) ?? at) : rightEdge.AnchorAt(host.TranslatePoint(at, rightEdge) ?? at);
         }
@@ -87,28 +87,7 @@ internal sealed class DockDrag
         {
             return null;
         }
-        double stripe = host.LeftStripeWidth;
-        double width = host.Bounds.Width - stripe - host.RightStripeWidth;
-        double height = host.Bounds.Height;
-        // An open side lights up as wide as it is, a closed one about as wide as it would open.
-        double leftSide = host.EditorBounds.Left > stripe + 0.5 ? host.LeftAreaWidth : Math.Max(160, Math.Min(width * 0.25, host.LeftAreaWidth));
-        double rightSide = host.EditorBounds.Right < stripe + width - 0.5 ? host.RightAreaWidth : Math.Max(160, Math.Min(width * 0.25, host.RightAreaWidth));
-        double bottom = Math.Max(120, Math.Min(height * 0.4, host.BottomAreaHeight));
-        double upperHeight = height - bottom;
-        // Wide, a side lights its whole height and the bottom area the width between the open sides.
-        double sideHeight = host.IsWide ? height : upperHeight;
-        double from = host.IsWide && host.EditorBounds.Left > stripe + 0.5 ? host.EditorBounds.Left : stripe;
-        double across = (host.IsWide && host.EditorBounds.Right < stripe + width - 0.5 ? host.EditorBounds.Right : stripe + width) - from;
-        Rect zone = place switch
-        {
-            ToolAnchor.LeftTop => new Rect(stripe, 0, leftSide, sideHeight / 2),
-            ToolAnchor.LeftBottom => new Rect(stripe, sideHeight / 2, leftSide, sideHeight / 2),
-            ToolAnchor.RightTop => new Rect(stripe + width - rightSide, 0, rightSide, sideHeight / 2),
-            ToolAnchor.RightBottom => new Rect(stripe + width - rightSide, sideHeight / 2, rightSide, sideHeight / 2),
-            ToolAnchor.BottomLeft => new Rect(from, upperHeight, across / 2, bottom),
-            _ => new Rect(from + (across / 2), upperHeight, across / 2, bottom),
-        };
-        return new DropZone(zone, DockingWords.DropIn(window.Title, ToolWindow.Name(place)));
+        return new DropZone(host.LandingOf(window, place), DockingWords.DropIn(window.Title, ToolWindow.Name(place)));
     }
 
     /// <summary>Docks a window where it was let go: in the place under the point, among its buttons on a stripe, or in an

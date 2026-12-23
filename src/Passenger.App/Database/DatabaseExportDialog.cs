@@ -24,12 +24,15 @@ public sealed class DatabaseExportDialog : IdeWindow
     private readonly TextBox table = new() { Name = "ExportTable" };
     private readonly TextBox file = new() { Name = "ExportFile" };
     private readonly TextBlock holds = FormRows.Note();
+    private readonly TextBlock replaces = FormRows.Note();
+    private readonly Button export = DialogFooter.Default(DatabaseWords.ExportButton);
     private readonly TextBlock problem = new WrappingWords { Name = "ExportProblem", VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid separatorRow;
     private readonly Grid headerRow;
     private readonly Grid tableRow;
     private readonly DatabaseKind kind;
     private readonly string folder;
+    private int looking;
 
     /// <param name="stem">The file's name before its extension, as first offered.</param>
     /// <param name="last">The choice the last export made, whose format, separator, header and folder it offers again.</param>
@@ -54,7 +57,7 @@ public sealed class DatabaseExportDialog : IdeWindow
         // Offered where the last export went, as a person exporting again most often wants.
         file.Text = Shown(Path.Combine(last is null ? folder : Path.GetDirectoryName(last.Path) ?? folder, FileNames.Safe(stem) + Extension));
         format.SelectionChanged += (_, _) => Follow(changed: true);
-        Button export = DialogFooter.Default(DatabaseWords.ExportButton);
+        TypedText.Hear(file, () => IdeErrors.Observe(LookAsync()));
         export.Name = "ExportConfirm";
         export.Click += (_, _) => Export();
         StackPanel fields = new()
@@ -66,12 +69,47 @@ public sealed class DatabaseExportDialog : IdeWindow
                 separatorRow,
                 headerRow,
                 tableRow,
-                FormRows.Of(DatabaseWords.FileLabel, BrowseRow.Of(file, BrowseAsync)),
+                FormRows.Of(DatabaseWords.FileLabel, BrowseRow.Of(file, BrowseAsync), [replaces]),
             },
         };
         TextBlock what = MutedText.Wrapped(source.Said);
         Content = DialogFooter.Headed(DatabaseWords.ExportDataTitle, what, fields, DialogFooter.OkCancel(export, () => Close(null), problem));
+        FirstKeys = export;
+        ReadsAsItOpens = true;
         Follow(changed: false);
+        IdeErrors.Observe(LookAsync());
+    }
+
+    /// <summary>What the file field says of the file it names: that the export replaces it, where it is there now.</summary>
+    public string Replaces => replaces.Text ?? string.Empty;
+
+    /// <summary>Whether the file named is there now, looked at off the window's thread: where it is, the field says the
+    /// export replaces it, on a line kept for it so nothing under it moves as a path is typed, and, as the dialog opens,
+    /// takes the keys, so Enter exports over nothing unseen.</summary>
+    private async Task LookAsync()
+    {
+        int mine = ++looking;
+        string typed = file.Text?.Trim() ?? string.Empty;
+        string? there = null;
+        try
+        {
+            string full = typed.Length == 0 ? string.Empty : Path.GetFullPath(typed, folder);
+            there = full.Length > 0 && await BackgroundWork.Run(() => FileLinks.LeadsToFile(full)) ? full : null;
+        }
+        catch (ArgumentException)
+        {
+            // A path the system can't read names no file there now.
+        }
+        if (mine != looking)
+        {
+            return;
+        }
+        ShownWords.Set(replaces, TextBlock.TextProperty, there is null ? null : DatabaseWords.ExportReplaces(Words.Verbatim(Path.GetFileName(there))));
+        if (ReadsAsItOpens)
+        {
+            FirstKeys = there is null ? export : file;
+            ReadsAsItOpens = false;
+        }
     }
 
     /// <summary>The format chosen.</summary>
@@ -105,7 +143,7 @@ public sealed class DatabaseExportDialog : IdeWindow
         {
             ExportFormat.Csv => DatabaseWords.CsvHolds,
             ExportFormat.Json => DatabaseWords.JsonHolds,
-            _ => DatabaseWords.InsertsHold(DatabaseKinds.Title(kind)),
+            _ => DatabaseWords.InsertsHold(kind.Engine.Title),
         });
         if (changed && file.Text is { Length: > 0 } typed && Path.GetExtension(typed).ToLowerInvariant() is ".csv" or ".json" or ".sql")
         {

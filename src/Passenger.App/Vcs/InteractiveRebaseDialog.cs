@@ -5,7 +5,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Passenger.App.Docking;
 using Passenger.App.ToolWindows;
@@ -140,8 +139,8 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         {
             shown = true;
             Foresee(Plan);
-            Dispatcher.UIThread.Post(() => ListKeys.Hold(list, chooseFirst: true), DispatcherPriority.Loaded);
         };
+        FirstKeys = list;
         Closed += (_, _) => foreseeing?.Cancel();
     }
 
@@ -511,8 +510,9 @@ public sealed class InteractiveRebaseDialog : IdeWindow
             box.Items.Add(item);
         }
         box[ShownWords.NameProperty] = VcsWords.ActionName;
-        TextBlock hash = new() { Classes = { StyleClasses.Muted, StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0) };
-        TextBlock subject = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        ShownCommit commit = new();
+        TextBlock hash = commit.Hash;
+        TextBlock subject = commit.Subject;
         TextBlock into = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0) };
         DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Hair, 0) };
         DockPanel.SetDock(box, Dock.Left);
@@ -542,11 +542,10 @@ public sealed class InteractiveRebaseDialog : IdeWindow
             box.SelectedIndex = Array.IndexOf(Commands, row.Step.Command);
             setting = false;
             box[ShownWords.TipProperty] = Tip(row.Step.Command);
-            hash.Text = row.Step.Commit.Short;
-            subject.Text = row.Step.Commit.Subject;
             bool gone = row.Step.Command is RebaseCommand.Drop;
+            commit.Show(row.Step.Commit);
+            commit.ShowSubject(row.Step.Commit.Subject, muted: gone);
             subject.TextDecorations = gone ? TextDecorations.Strikethrough : null;
-            subject.Classes.Set(StyleClasses.Muted, gone);
             into.IsVisible = row.Into is not null;
             ShownWords.Set(into, TextBlock.TextProperty, row.Into is null ? null : VcsWords.IntoCommit(Words.Verbatim(row.Into)));
             Avalonia.Automation.AutomationProperties.SetName(line, string.Join(", ", ((string?[])[Word(row.Step.Command), row.Step.Commit.Short, row.Step.Commit.Subject, into.Text]).OfType<string>()));
@@ -558,7 +557,8 @@ public sealed class InteractiveRebaseDialog : IdeWindow
     private Control MadeRowView()
     {
         Lane lane = new() { Width = 20 };
-        TextBlock subject = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        ShownCommit commit = new();
+        TextBlock subject = commit.Subject;
         // The tag of a stop for conflicts, in the conflicted files' colour, after the others.
         Border stops = Tags.Of(null, TokenKeys.Vcs_File_Conflicted);
         ShrinkingRow tags = new() { Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0), Children = { stops } };
@@ -576,8 +576,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         return line.Showing<MadeRow>(row =>
         {
             lane.Show(row.Made is null ? Lane.Foot : ReferenceEquals(row, made.FirstOrDefault()) ? Lane.Top : Lane.Through, row.Made?.Kept ?? true);
-            subject.Text = row.Subject;
-            subject.Classes.Set(StyleClasses.Muted, row.Made is null);
+            commit.ShowSubject(row.Subject, muted: row.Made is null);
             from.Text = row.From;
             while (shownTags.Count < row.Tags.Count)
             {

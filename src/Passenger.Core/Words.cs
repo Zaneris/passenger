@@ -79,6 +79,10 @@ public sealed class Words : IEquatable<Words>
     /// <summary>Whether these are verbatim words rather than a resource's or a language's patterns'.</summary>
     public bool IsVerbatim => resources is null && patterned is null;
 
+    /// <summary>Whether these are a resource's words with nothing put in them, so only ever as long as they are written in
+    /// each language: no name, which may be of any length.</summary>
+    public bool IsFixed => resources is not null && arguments.Length == 0;
+
     /// <summary>Whether these are verbatim words with nothing in them: nothing to say.</summary>
     public bool IsEmpty => IsVerbatim && name.Length == 0;
 
@@ -93,6 +97,26 @@ public sealed class Words : IEquatable<Words>
 
     /// <summary>The words in <paramref name="language"/>.</summary>
     public string In(UiLanguage language) => IsVerbatim ? name : language.Pseudo is null ? Unpadded(language) : PseudoWords.Padded(Unpadded(language));
+
+    /// <summary>Where the longest name put in these words (a test's, a file's, a branch's) stands in them as <see cref="In"/>
+    /// says them, known by the argument it is, whatever quotes the language writes round it and whichever side of it its
+    /// words stand. Null where they are no resource's words, or hold no name.</summary>
+    public (int Start, int Length)? NameIn(UiLanguage language)
+    {
+        if (resources is null)
+        {
+            return null;
+        }
+        List<(int Start, int Length)> names = [];
+        (MessagePattern pattern, CultureInfo written) = Pattern(language);
+        Write(new StringBuilder(), pattern.Parts, language, written, null, names);
+        if (names.Count == 0)
+        {
+            return null;
+        }
+        (int start, int length) = names.MaxBy(n => n.Length);
+        return (language.Pseudo is null ? start : start + PseudoWords.Before, length);
+    }
 
     /// <summary>These words without <paramref name="ending"/> where they end in it, in every language: an action's title
     /// without the "…" that says it asks more, as the popup it opens is titled.</summary>
@@ -326,7 +350,8 @@ public sealed class Words : IEquatable<Words>
         read.English.Arguments.Select(a => a.Name).Order(StringComparer.Ordinal).SequenceEqual(read.Translated.Arguments.Select(a => a.Name).Order(StringComparer.Ordinal)),
         (English: english, Translated: translated));
 
-    private void Write(StringBuilder said, IReadOnlyList<MessagePart> parts, UiLanguage language, CultureInfo written, string? count)
+    /// <param name="names">Where each name said stands, told here as it is written; null where nobody asks.</param>
+    private void Write(StringBuilder said, IReadOnlyList<MessagePart> parts, UiLanguage language, CultureInfo written, string? count, List<(int Start, int Length)>? names = null)
     {
         foreach (MessagePart part in parts)
         {
@@ -339,13 +364,13 @@ public sealed class Words : IEquatable<Words>
                     said.Append(count);
                     break;
                 case ArgumentPart argument:
-                    WriteArgument(said, argument, Value(argument.Name), language, written);
+                    WriteArgument(said, argument, Value(argument.Name), language, written, names);
                     break;
             }
         }
     }
 
-    private void WriteArgument(StringBuilder said, ArgumentPart argument, object? value, UiLanguage language, CultureInfo written)
+    private void WriteArgument(StringBuilder said, ArgumentPart argument, object? value, UiLanguage language, CultureInfo written, List<(int Start, int Length)>? names)
     {
         switch (argument.Kind)
         {
@@ -355,11 +380,11 @@ public sealed class Words : IEquatable<Words>
                 string category = PluralRules.Of(written, number, Places(number));
                 MessageCase chosen = argument.Cases.FirstOrDefault(c => c.Key == exactly)
                     ?? argument.Cases.FirstOrDefault(c => c.Key == category) ?? argument.Cases.First(c => c.Key == "other");
-                Write(said, chosen.Parts, language, written, Number(number, language, argument.Style));
+                Write(said, chosen.Parts, language, written, Number(number, language, argument.Style), names);
                 break;
             case ArgumentKind.Select:
                 string choice = value?.ToString() ?? string.Empty;
-                Write(said, (argument.Cases.FirstOrDefault(c => c.Key == choice) ?? argument.Cases.First(c => c.Key == "other")).Parts, language, written, null);
+                Write(said, (argument.Cases.FirstOrDefault(c => c.Key == choice) ?? argument.Cases.First(c => c.Key == "other")).Parts, language, written, null, names);
                 break;
             case ArgumentKind.Number:
                 said.Append(Number(Number(value), language, argument.Style));
@@ -368,6 +393,7 @@ public sealed class Words : IEquatable<Words>
                 said.Append(Moment(value, argument.Kind, argument.Style, language));
                 break;
             default:
+                int start = said.Length;
                 said.Append(value switch
                 {
                     null => string.Empty,
@@ -377,6 +403,11 @@ public sealed class Words : IEquatable<Words>
                     IConvertible convertible when convertible.GetTypeCode() is >= TypeCode.SByte and <= TypeCode.Decimal => Number(Number(value), language, string.Empty),
                     _ => Convert.ToString(value, CultureInfo.InvariantCulture),
                 });
+                if (names is not null && said.Length > start && value is string or Words { IsFixed: false })
+                {
+                    (int inside, int length) = (value as Words)?.NameIn(language) ?? (0, said.Length - start);
+                    names.Add((start + inside, length));
+                }
                 break;
         }
     }
@@ -448,6 +479,9 @@ internal static class PseudoWords
 {
     private const string Plain = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private const string Marked = "åƀçđéƒĝĥîĵķļɱñöþǫŕšţûṽŵẋýžÅƁÇĐÉƑĜĤÎĴĶĻṀÑÖÞǪŔŠŢÛṼŴẊÝŽ";
+
+    /// <summary>How far into the padded text its words stand, past the bracket before them.</summary>
+    public const int Before = 1;
 
     public static string Accented(string text) => string.Create(text.Length, text, (into, from) =>
     {

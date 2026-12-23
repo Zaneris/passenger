@@ -4,12 +4,12 @@
     "net10.0": {
       "Aspire.Hosting.AppHost": {
         "type": "Direct",
-        "requested": "[17.0.1, )",
-        "resolved": "17.0.1",
-        "contentHash": "swP9aLwDJ3EIHZbCl8C11sj6ERFNXkWQ07dO6ogidcZd+vu+0GUDdifT90FXv5a4hRNWR+SGJq+DdwPE89Zq3Q==",
+        "requested": "[17.0.2, )",
+        "resolved": "17.0.2",
+        "contentHash": "AWsfrM9rmWuErYmfoY33I4XODExAAvzmJUfLiuCQMa+N5KiKBQ2QlpYVf01LU0kB5klhGgpEfUpgNJIii2svgg==",
         "dependencies": {
           "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting": "17.0.1",
+          "Aspire.Hosting": "17.0.2",
           "Google.Protobuf": "3.36.1",
           "Grpc.AspNetCore": "2.83.0",
           "Grpc.Net.ClientFactory": "2.83.0",
@@ -43,15 +43,15 @@
       },
       "Aspire.Hosting.Azure.Functions": {
         "type": "Direct",
-        "requested": "[17.0.1, )",
-        "resolved": "17.0.1",
-        "contentHash": "rlAVRk6uPSD5kB3bw66Lvk6uU0YtqAAjDNFFGMFyHk0/BnZdDYdHfu4RytIR5mfr6GwfDdSZGJlbSM50llks9A==",
+        "requested": "[17.0.2, )",
+        "resolved": "17.0.2",
+        "contentHash": "UCS5uowgRltmc0aSXqOj+ufiL/BY2NJz/riHOHFvhDmZpXUzBYjemXwMlIGq7mlHwiFW2CplQXi5+3lJNmW5aQ==",
         "dependencies": {
           "AspNetCore.HealthChecks.Azure.Storage.Blobs": "9.0.0",
           "AspNetCore.HealthChecks.Azure.Storage.Queues": "9.0.0",
           "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting.Azure": "17.0.1",
-          "Aspire.Hosting.Azure.Storage": "17.0.1",
+          "Aspire.Hosting.Azure": "17.0.2",
+          "Aspire.Hosting.Azure.Storage": "17.0.2",
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",
           "Azure.Provisioning": "1.6.0",
@@ -97,8 +97,8 @@
       },
       "Aspire.Hosting": {
         "type": "Transitive",
-        "resolved": "17.0.1",
-        "contentHash": "g6VwTAGkMrq2fY4OIKihxLz7mGpmdhNZa3EH35W3exwECXEc02xdK9myV7furN+nCJK6xZMImDGsCazXaOBSwg==",
+        "resolved": "17.0.2",
+        "contentHash": "vmQe+EiHLXlGOE99gzJApgR/Z6XrZNq4hFiMAkRvFPlkDRVnCpal/ENHrHP7bL8+eXrqYC6MSNzdAl4hsrEJHA==",
         "dependencies": {
           "AspNetCore.HealthChecks.Uris": "9.0.0",
           "Google.Protobuf": "3.36.1",
@@ -134,11 +134,11 @@
       },
       "Aspire.Hosting.Azure": {
         "type": "Transitive",
-        "resolved": "17.0.1",
-        "contentHash": "ncgzEMDzyZNdHoGka04dwXvsgVVNrZwRepNmcedTHKbSvb7ZulXnCZ4VsD+6EnRljbRMmQy76V21G98oWG9qQA==",
+        "resolved": "17.0.2",
+        "contentHash": "c3qFPx/Pgc9rjfh8rCOrDTNmScojlCVwR9EuetoNzOezcaRZYmsjHNa81ARD0kyYg+dLp3Z08g662kXjurjJ4w==",
         "dependencies": {
           "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting": "17.0.1",
+          "Aspire.Hosting": "17.0.2",
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",
           "Azure.Provisioning": "1.6.0",
@@ -180,13 +180,13 @@
       },
       "Aspire.Hosting.Azure.Storage": {
         "type": "Transitive",
-        "resolved": "17.0.1",
-        "contentHash": "9VVVCfUtm9rNqyKC67P/BflZWPR0O2v1tN16OnNaEjW6i5ONRCfEaFMG5D+9uicpT2dWmv4YUHsG0RSglEkXyw==",
+        "resolved": "17.0.2",
+        "contentHash": "daBsJo/XMQmLP4V6vFKP0nWvl3RFgZ0KxOZMRc8vOHRVzMyTuJkruc/EWRbByzUswrL38i4IJ8/+aeEX12IRvg==",
         "dependencies": {
           "AspNetCore.HealthChecks.Azure.Storage.Blobs": "9.0.0",
           "AspNetCore.HealthChecks.Azure.Storage.Queues": "9.0.0",
           "AspNetCore.HealthChecks.Uris": "9.0.0",
-          "Aspire.Hosting.Azure": "17.0.1",
+          "Aspire.Hosting.Azure": "17.0.2",
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",
           "Azure.Provisioning": "1.6.0",
@@ -962,7 +962,7 @@
       },
       "Google.Protobuf": {
         "type": "CentralTransitive",
-        "requested": "[3.37.0, )",
+        "requested": "[3.37.1, )",
         "resolved": "3.36.1",
         "contentHash": "77AqPEoaY1ODE+syYBHti0jXiwQq0J/fUr/fRyYhNlc9oKtH5dZZEr/OLKtdKNVG83PRnCYB2r8B80ZrObzOGQ=="
       },
@@ -978,7 +978,7 @@
       },
       "Microsoft.Identity.Client": {
         "type": "CentralTransitive",
-        "requested": "[4.93.0, )",
+        "requested": "[4.94.0, )",
         "resolved": "4.90.0",
         "contentHash": "oc5A0jmu083T3OW1JVYMrM1rekIL8SkBRB/byMMQjFuYlRZsMh3wDeCwwrz9sGI6XlP5BIqO7XWgjPpF3reF5A==",
         "dependencies": {
@@ -996,7 +996,7 @@
       },
       "ModelContextProtocol.Core": {
         "type": "CentralTransitive",
-        "requested": "[2.4.1, )",
+        "requested": "[2.5.0, )",
         "resolved": "1.4.1",
         "contentHash": "G/hOBZkJsvF3MSy0sOvXdxca5uRe2Sb4xk7xRuTWNZI45khVBjOLo6nSzGilctIICavNVxbxUF908fLYI9RxkQ==",
         "dependencies": {

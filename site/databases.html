@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/databases"/>
     <meta property="og:title" content="DB Deck: free database tools in Passenger, the C# IDE"/>
     <meta property="og:description" content="Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/social-0f3dcdcb.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/social-439203ab.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="DB Deck: free database tools in Passenger, the C# IDE"/>
     <meta name="twitter:description" content="Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-0f3dcdcb.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-439203ab.png"/>
     <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -143,7 +143,7 @@
                 Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.7">What's new in 0.5.7</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.9">What's new in 0.5.9</a>
             </div>
         </div>
     </div>
@@ -165,7 +165,8 @@
                 <div class="card">
     <h3>Relational</h3>
                     <p>SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, each with its own dialect's colors, completion
-                        and checks.</p>
+                        and checks. A partitioned PostgreSQL table stands once, its partitions under it, and SQL Server's
+                        <code>geography</code>, <code>geometry</code> and <code>hierarchyid</code> read as text.</p>
                 
 </div>
 
@@ -212,15 +213,17 @@
             <div class="grid two">
                 <div class="card">
     <h3>A console that knows the schema</h3>
-                    <p>A console per connection, completed and checked against the live schema as you type, formatted by
-                        your <code>.editorconfig</code>, parameters asked for, several result sets, and a history to search.
+                    <p>As many consoles on a connection as you want, completed and checked against the live schema as you
+                        type, formatted by your <code>.editorconfig</code>, parameters asked for, several result sets, and a
+                        history to search.
                         A <code>.sql</code> file runs from the Explorer.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Edits you submit</h3>
-                    <p>A table's rows open among your files, sorted, filtered and paged. Edits, added and deleted rows wait
+                    <p>A table's rows open among your files, sorted, filtered and in pages of the size you choose, with a
+                        jump to any page and a count of the matching rows when you ask. Edits, added and deleted rows wait
                         until you submit them in one transaction, and a console commits by hand or by itself.</p>
                 
 </div>

@@ -1,0 +1,532 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../AgentArgumentWords.resx">
+    <body>
+      <trans-unit id="Action">
+        <source>Action</source>
+        <target state="translated" state-qualifier="leveraged-mt">操作</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what a tool is to do (a container's start or stop, a stash's push or pop, an action's id).</note>
+      </trans-unit>
+      <trans-unit id="AllMatches">
+        <source>Every match</source>
+        <target state="translated" state-qualifier="leveraged-mt">所有匹配项</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether an edit replaces each place its old text stands, not one alone.</note>
+      </trans-unit>
+      <trans-unit id="App">
+        <source>App</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the running app the input goes to.</note>
+      </trans-unit>
+      <trans-unit id="Attach">
+        <source>Attach to a running program</source>
+        <target state="translated" state-qualifier="leveraged-mt">附加到正在运行的程序</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the profiler attaches to what runs rather than starting it.</note>
+      </trans-unit>
+      <trans-unit id="Attribute">
+        <source>Attribute</source>
+        <target state="translated" state-qualifier="leveraged-mt">特性</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a XAML attribute a breakpoint is set on.</note>
+      </trans-unit>
+      <trans-unit id="BindingErrors">
+        <source>Binding errors</source>
+        <target state="translated" state-qualifier="leveraged-mt">绑定错误</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the program stops at a failed XAML binding.</note>
+      </trans-unit>
+      <trans-unit id="Capture">
+        <source>Expressions to capture</source>
+        <target state="translated" state-qualifier="leveraged-mt">要捕获的表达式</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what a snapshot breakpoint writes down at each hit.</note>
+      </trans-unit>
+      <trans-unit id="Choice">
+        <source>Choice</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: one of a fix's choices.</note>
+      </trans-unit>
+      <trans-unit id="Clicks">
+        <source>Clicks</source>
+        <target state="translated" state-qualifier="leveraged-mt">单击次数</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how many clicks (2 a double click).</note>
+      </trans-unit>
+      <trans-unit id="Column">
+        <source>Column</source>
+        <target state="translated" state-qualifier="leveraged-mt">列</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a column of a line.</note>
+      </trans-unit>
+      <trans-unit id="Commit">
+        <source>Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">提交</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a Git commit.</note>
+      </trans-unit>
+      <trans-unit id="Container">
+        <source>Container</source>
+        <target state="translated" state-qualifier="leveraged-mt">容器</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a Docker container.</note>
+      </trans-unit>
+      <trans-unit id="Coverage">
+        <source>Measure coverage</source>
+        <target state="translated" state-qualifier="leveraged-mt">测量覆盖率</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a test run measures which lines the tests ran.</note>
+      </trans-unit>
+      <trans-unit id="Debug">
+        <source>Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">调试</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether tests run under the debugger.</note>
+      </trans-unit>
+      <trans-unit id="DebugExport">
+        <source>Debug export</source>
+        <target state="translated" state-qualifier="leveraged-mt">调试导出</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a Godot export is a debug one.</note>
+      </trans-unit>
+      <trans-unit id="DebugSession">
+        <source>Debug session</source>
+        <target state="translated" state-qualifier="leveraged-mt">调试会话</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: which program being debugged.</note>
+      </trans-unit>
+      <trans-unit id="DespiteConflicts">
+        <source>Despite conflicts</source>
+        <target state="translated" state-qualifier="leveraged-mt">忽略冲突</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a rename goes on where it meets a name in use.</note>
+      </trans-unit>
+      <trans-unit id="DescribeOnly">
+        <source>Describe only</source>
+        <target state="translated" state-qualifier="leveraged-mt">仅描述</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a refactoring only says what it would do.</note>
+      </trans-unit>
+      <trans-unit id="Element">
+        <source>Element</source>
+        <target state="translated" state-qualifier="leveraged-mt">元素</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: an element of an app's window, as the Live Visual Tree lists them.</note>
+      </trans-unit>
+      <trans-unit id="EndColumn">
+        <source>End column</source>
+        <target state="translated" state-qualifier="leveraged-mt">结束列</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the column a selection ends at.</note>
+      </trans-unit>
+      <trans-unit id="EndLine">
+        <source>End line</source>
+        <target state="translated" state-qualifier="leveraged-mt">结束行</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the line a selection ends on.</note>
+      </trans-unit>
+      <trans-unit id="Exception">
+        <source>Exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">异常</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: an exception's type.</note>
+      </trans-unit>
+      <trans-unit id="ExportPath">
+        <source>Export path</source>
+        <target state="translated" state-qualifier="leveraged-mt">导出路径</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: where a Godot export is written.</note>
+      </trans-unit>
+      <trans-unit id="Expression">
+        <source>Expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">表达式</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a C# expression.</note>
+      </trans-unit>
+      <trans-unit id="File">
+        <source>File</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a file.</note>
+      </trans-unit>
+      <trans-unit id="FileOrFolder">
+        <source>File or folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件或文件夹</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a file or folder put back as Local History kept it.</note>
+      </trans-unit>
+      <trans-unit id="Files">
+        <source>Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the files a commit takes.</note>
+      </trans-unit>
+      <trans-unit id="Filter">
+        <source>Filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">筛选</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the tests whose names hold these words.</note>
+      </trans-unit>
+      <trans-unit id="Find">
+        <source>Find</source>
+        <target state="translated" state-qualifier="leveraged-mt">查找</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text Replace in Files looks for.</note>
+      </trans-unit>
+      <trans-unit id="FixOrRefactoring">
+        <source>Fix or refactoring</source>
+        <target state="translated" state-qualifier="leveraged-mt">修复或重构</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the fix or refactoring applied, by its title.</note>
+      </trans-unit>
+      <trans-unit id="Folder">
+        <source>Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件夹</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a folder searched.</note>
+      </trans-unit>
+      <trans-unit id="Frame">
+        <source>Frame</source>
+        <target state="translated" state-qualifier="leveraged-mt">帧</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a frame of the paused thread's stack.</note>
+      </trans-unit>
+      <trans-unit id="Framework">
+        <source>Framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">框架</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a .NET framework a project builds for.</note>
+      </trans-unit>
+      <trans-unit id="HistoryVersion">
+        <source>Local History version</source>
+        <target state="translated" state-qualifier="leveraged-mt">本地历史记录版本</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the Local History version a file is put back to.</note>
+      </trans-unit>
+      <trans-unit id="HotReload">
+        <source>Hot Reload</source>
+        <target state="translated" state-qualifier="leveraged-mt">热重载</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a run takes edits as it runs.</note>
+      </trans-unit>
+      <trans-unit id="HotSpots">
+        <source>Hot spots</source>
+        <target state="translated" state-qualifier="leveraged-mt">热点数</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how many hot spots a profile lists.</note>
+      </trans-unit>
+      <trans-unit id="InTerminal">
+        <source>In the terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">在终端中</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the program runs in a Terminal tab.</note>
+      </trans-unit>
+      <trans-unit id="Input">
+        <source>Input</source>
+        <target state="translated" state-qualifier="leveraged-mt">输入</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what an action is given to work with.</note>
+      </trans-unit>
+      <trans-unit id="Keys">
+        <source>Keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">按键</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the keys pressed.</note>
+      </trans-unit>
+      <trans-unit id="KeysHeld">
+        <source>Keys held</source>
+        <target state="translated" state-qualifier="leveraged-mt">按住的键</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the keys held down, as Ctrl or Shift.</note>
+      </trans-unit>
+      <trans-unit id="LetThreadsRun">
+        <source>Let every thread run</source>
+        <target state="translated" state-qualifier="leveraged-mt">让所有线程运行</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether an evaluation lets the program's other threads run.</note>
+      </trans-unit>
+      <trans-unit id="Line">
+        <source>Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">行</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a line of a file.</note>
+      </trans-unit>
+      <trans-unit id="Lines">
+        <source>Lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">行</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the lines of a file a commit takes.</note>
+      </trans-unit>
+      <trans-unit id="MarkObject">
+        <source>Mark the object</source>
+        <target state="translated" state-qualifier="leveraged-mt">标记对象</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the value's object is marked, as Mark Object does.</note>
+      </trans-unit>
+      <trans-unit id="MemorySnapshot">
+        <source>Memory snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">内存快照</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a profile takes a memory snapshot too.</note>
+      </trans-unit>
+      <trans-unit id="MergedText">
+        <source>Merged text</source>
+        <target state="translated" state-qualifier="leveraged-mt">合并后的文本</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text a file in conflict is resolved to.</note>
+      </trans-unit>
+      <trans-unit id="Method">
+        <source>Method</source>
+        <target state="translated" state-qualifier="leveraged-mt">方法</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a method, by its name.</note>
+      </trans-unit>
+      <trans-unit id="MouseButton">
+        <source>Mouse button</source>
+        <target state="translated" state-qualifier="leveraged-mt">鼠标按钮</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: which mouse button clicks.</note>
+      </trans-unit>
+      <trans-unit id="MovesMessage">
+        <source>Moves' commit message</source>
+        <target state="translated" state-qualifier="leveraged-mt">移动的提交消息</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the message of a commit of the moved files alone, made first.</note>
+      </trans-unit>
+      <trans-unit id="Name">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">名称</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a name given (a node's, a key's).</note>
+      </trans-unit>
+      <trans-unit id="NewBranch">
+        <source>New branch</source>
+        <target state="translated" state-qualifier="leveraged-mt">新分支</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the branch is made new.</note>
+      </trans-unit>
+      <trans-unit id="NewName">
+        <source>New name</source>
+        <target state="translated" state-qualifier="leveraged-mt">新名称</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a symbol's new name.</note>
+      </trans-unit>
+      <trans-unit id="NewText">
+        <source>New text</source>
+        <target state="translated" state-qualifier="leveraged-mt">新文本</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text an edit writes.</note>
+      </trans-unit>
+      <trans-unit id="NewValue">
+        <source>New value</source>
+        <target state="translated" state-qualifier="leveraged-mt">新值</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the value an expression is set to.</note>
+      </trans-unit>
+      <trans-unit id="OldText">
+        <source>Old text</source>
+        <target state="translated" state-qualifier="leveraged-mt">原文本</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text an edit replaces.</note>
+      </trans-unit>
+      <trans-unit id="Options">
+        <source>Options</source>
+        <target state="translated" state-qualifier="leveraged-mt">选项</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a refactoring's options.</note>
+      </trans-unit>
+      <trans-unit id="Package">
+        <source>Package</source>
+        <target state="translated" state-qualifier="leveraged-mt">包</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a NuGet package.</note>
+      </trans-unit>
+      <trans-unit id="PackageVersion">
+        <source>Version</source>
+        <target state="translated" state-qualifier="leveraged-mt">版本</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a package's version.</note>
+      </trans-unit>
+      <trans-unit id="Position">
+        <source>Position</source>
+        <target state="translated" state-qualifier="leveraged-mt">位置</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: where among its siblings a node goes.</note>
+      </trans-unit>
+      <trans-unit id="PressEnter">
+        <source>Press Enter</source>
+        <target state="translated" state-qualifier="leveraged-mt">按 Enter</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether Enter follows the text typed.</note>
+      </trans-unit>
+      <trans-unit id="Program">
+        <source>Program</source>
+        <target state="translated" state-qualifier="leveraged-mt">程序</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a running program, by its name.</note>
+      </trans-unit>
+      <trans-unit id="Properties">
+        <source>Properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">属性</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a node's properties and their values.</note>
+      </trans-unit>
+      <trans-unit id="Property">
+        <source>Property</source>
+        <target state="translated" state-qualifier="leveraged-mt">属性</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a control's property.</note>
+      </trans-unit>
+      <trans-unit id="PublishProfile">
+        <source>Publish profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">发布配置文件</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the publish profile a project is published with.</note>
+      </trans-unit>
+      <trans-unit id="ProjectToPublish">
+        <source>Project to publish</source>
+        <target state="translated" state-qualifier="leveraged-mt">要发布的项目</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the project published.</note>
+      </trans-unit>
+      <trans-unit id="PushAfter">
+        <source>Push after</source>
+        <target state="translated" state-qualifier="leveraged-mt">之后推送</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the commit is pushed once made.</note>
+      </trans-unit>
+      <trans-unit id="Refactoring">
+        <source>Refactoring</source>
+        <target state="translated" state-qualifier="leveraged-mt">重构</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: which refactoring.</note>
+      </trans-unit>
+      <trans-unit id="RegularExpression">
+        <source>Regular expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">正则表达式</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the text found is a regular expression.</note>
+      </trans-unit>
+      <trans-unit id="Remove">
+        <source>Remove</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether it is taken away rather than added.</note>
+      </trans-unit>
+      <trans-unit id="RenameFiles">
+        <source>Rename files</source>
+        <target state="translated" state-qualifier="leveraged-mt">重命名文件</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether files named after a type are renamed with it.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceItsText">
+        <source>Replace its text</source>
+        <target state="translated" state-qualifier="leveraged-mt">替换其文本</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether typing replaces what a text box holds.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceWith">
+        <source>Replace with</source>
+        <target state="translated" state-qualifier="leveraged-mt">替换为</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text Replace in Files writes.</note>
+      </trans-unit>
+      <trans-unit id="Resource">
+        <source>Resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">资源</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: an Aspire resource or a service.</note>
+      </trans-unit>
+      <trans-unit id="RestartWhenNeeded">
+        <source>Restart when needed</source>
+        <target state="translated" state-qualifier="leveraged-mt">需要时重启</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the program restarts where an edit needs it.</note>
+      </trans-unit>
+      <trans-unit id="RunConfiguration">
+        <source>Run configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行配置</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a run configuration.</note>
+      </trans-unit>
+      <trans-unit id="Scene">
+        <source>Scene</source>
+        <target state="translated" state-qualifier="leveraged-mt">场景</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a Godot scene.</note>
+      </trans-unit>
+      <trans-unit id="SceneObject">
+        <source>Object</source>
+        <target state="translated" state-qualifier="leveraged-mt">对象</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a node of a Godot scene or a GameObject of a Unity scene.</note>
+      </trans-unit>
+      <trans-unit id="Scenarios">
+        <source>Stops when</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止时机</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: when an exception breakpoint stops (thrown or handled, in which code).</note>
+      </trans-unit>
+      <trans-unit id="ScriptErrors">
+        <source>Script errors</source>
+        <target state="translated" state-qualifier="leveraged-mt">脚本错误</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a Godot game stops at a script error.</note>
+      </trans-unit>
+      <trans-unit id="SearchIn">
+        <source>Search in</source>
+        <target state="translated" state-qualifier="leveraged-mt">搜索范围</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: where Replace in Files looks.</note>
+      </trans-unit>
+      <trans-unit id="SecondsToProfile">
+        <source>Seconds to profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">探查秒数</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how long a profile records.</note>
+      </trans-unit>
+      <trans-unit id="SecondsToWait">
+        <source>Seconds to wait</source>
+        <target state="translated" state-qualifier="leveraged-mt">等待秒数</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how long the call waits.</note>
+      </trans-unit>
+      <trans-unit id="SettingsChanged">
+        <source>Settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">设置</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the settings changed and their new values.</note>
+      </trans-unit>
+      <trans-unit id="Signal">
+        <source>Signal</source>
+        <target state="translated" state-qualifier="leveraged-mt">信号</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a Godot signal.</note>
+      </trans-unit>
+      <trans-unit id="Snapshot">
+        <source>Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">快照</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a breakpoint takes a snapshot at each hit and goes on.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLimit">
+        <source>Snapshot limit</source>
+        <target state="translated" state-qualifier="leveraged-mt">快照上限</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how many snapshots a breakpoint takes at most.</note>
+      </trans-unit>
+      <trans-unit id="ScrollDown">
+        <source>Scroll down</source>
+        <target state="translated" state-qualifier="leveraged-mt">向下滚动</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how far the mouse wheel turns down (up where negative).</note>
+      </trans-unit>
+      <trans-unit id="ScrollRight">
+        <source>Scroll right</source>
+        <target state="translated" state-qualifier="leveraged-mt">向右滚动</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how far the mouse wheel turns right (left where negative).</note>
+      </trans-unit>
+      <trans-unit id="SideToTake">
+        <source>Side to take</source>
+        <target state="translated" state-qualifier="leveraged-mt">采用的一方</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: which side of a conflict a file takes whole (yours or theirs).</note>
+      </trans-unit>
+      <trans-unit id="StageOnly">
+        <source>Stage only</source>
+        <target state="translated" state-qualifier="leveraged-mt">仅暂存</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the changes are staged rather than committed.</note>
+      </trans-unit>
+      <trans-unit id="Stash">
+        <source>Stash</source>
+        <target state="translated" state-qualifier="leveraged-mt">储藏</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a stash, by its number.</note>
+      </trans-unit>
+      <trans-unit id="StepBackDebugging">
+        <source>Step back debugging</source>
+        <target state="translated" state-qualifier="leveraged-mt">后退调试</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the debugged program is recorded to step back through.</note>
+      </trans-unit>
+      <trans-unit id="SubfoldersToo">
+        <source>Subfolders too</source>
+        <target state="translated" state-qualifier="leveraged-mt">包括子文件夹</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a folder's subfolders are searched too.</note>
+      </trans-unit>
+      <trans-unit id="SuspendProgram">
+        <source>Suspend the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">挂起程序</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a breakpoint stops the program.</note>
+      </trans-unit>
+      <trans-unit id="Symbol">
+        <source>Symbol</source>
+        <target state="translated" state-qualifier="leveraged-mt">符号</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a symbol of the code, by its name.</note>
+      </trans-unit>
+      <trans-unit id="TargetObject">
+        <source>Target object</source>
+        <target state="translated" state-qualifier="leveraged-mt">目标对象</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the node or GameObject another is moved under or connected to.</note>
+      </trans-unit>
+      <trans-unit id="Telemetry">
+        <source>Telemetry</source>
+        <target state="translated" state-qualifier="leveraged-mt">遥测</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a run's logs and traces are collected.</note>
+      </trans-unit>
+      <trans-unit id="Temporary">
+        <source>Temporary</source>
+        <target state="translated" state-qualifier="leveraged-mt">临时</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a breakpoint is removed once hit.</note>
+      </trans-unit>
+      <trans-unit id="Text">
+        <source>Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">文本</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text typed.</note>
+      </trans-unit>
+      <trans-unit id="Type">
+        <source>Type</source>
+        <target state="translated" state-qualifier="leveraged-mt">类型</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a type (a node's class).</note>
+      </trans-unit>
+      <trans-unit id="UncommittedChanges">
+        <source>Uncommitted changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">未提交的更改</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what becomes of the changes not committed (brought along or stashed).</note>
+      </trans-unit>
+      <trans-unit id="WholeWords">
+        <source>Whole words</source>
+        <target state="translated" state-qualifier="leveraged-mt">全字匹配</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the text found matches whole words alone.</note>
+      </trans-unit>
+      <trans-unit id="Window">
+        <source>Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">窗口</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a window of the app.</note>
+      </trans-unit>
+      <trans-unit id="X">
+        <source>X</source>
+        <target state="translated" state-qualifier="leveraged-mt">X</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a place's distance from the left, in the element or window.</note>
+      </trans-unit>
+      <trans-unit id="Y">
+        <source>Y</source>
+        <target state="translated" state-qualifier="leveraged-mt">Y</target>
+        <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a place's distance from the top, in the element or window.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

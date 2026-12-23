@@ -179,7 +179,13 @@ public sealed partial class CodeEditor
             case EditorActions.Backspace:
                 if (!StepsBackOverEndTag())
                 {
-                    Apply(TextEditing.Backspace(document.Snapshot, selections, Indent));
+                    EditPlan? backspace = TextEditing.Backspace(document.Snapshot, selections, Indent);
+                    if (backspace is not null && vim is { Mode: VimMode.Insert })
+                    {
+                        // Vim mode follows what it took, so . takes it again where it went past the insert's start.
+                        vimView?.Backspaced(backspace.Edits);
+                    }
+                    Apply(backspace);
                 }
                 return true;
             case EditorActions.Delete:

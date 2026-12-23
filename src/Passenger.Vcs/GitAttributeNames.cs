@@ -5,7 +5,7 @@ namespace Passenger.Vcs;
 /// <summary>An attribute a .gitattributes sets: its name, who reads it, what it does, the values it takes where they are
 /// few with what each does, and whether its values are drivers git's configuration declares (<c>diff=</c>, <c>merge=</c>,
 /// <c>filter=</c>) or a number.</summary>
-public sealed record GitAttribute(string Name, string From, Words Said, IReadOnlyList<(string Value, Words Said)> Values, string? Driver = null, bool Number = false);
+public sealed record GitAttribute(string Name, Words From, Words Said, IReadOnlyList<(string Value, Words Said)> Values, string? Driver = null, bool Number = false);
 
 /// <summary>The attributes a .gitattributes sets that git reads, as its documentation (gitattributes(5)) names them, and
 /// those GitHub's Linguist reads, each in Passenger's words; the diff and merge drivers git has built in; and a file's
@@ -13,8 +13,8 @@ public sealed record GitAttribute(string Name, string From, Words Said, IReadOnl
 /// (<c>!text</c>) or given a value (<c>eol=lf</c>), a <c>[attr]</c> line defining a macro, <c>#</c> a comment.</summary>
 public static class GitAttributeNames
 {
-    public const string Git = "git";
-    public const string Linguist = "GitHub's Linguist";
+    private static readonly Words Git = Words.Verbatim("git");
+    private static readonly Words Linguist = GitWords.LinguistsAttribute;
 
     /// <summary>The configuration sections that declare each kind of driver.</summary>
     public const string Diff = "diff";

@@ -11,6 +11,7 @@ using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Roslyn.Extension;
 using Passenger.Text;
 using Passenger.Workspace;
 
@@ -26,40 +27,293 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     public XamlTests(Gallery app)
     {
         this.app = app;
-        app.Reset();
+        app.ResetIfReady();
     }
 
-    /// <summary>The gate's XAML completion, checks, renames, assets, colours and preview, as one flow.</summary>
+    /// <summary>The gate's XAML completion, checks, assets and colours, as one flow.</summary>
     [Gate]
     [AvaloniaFact]
-    public void The_gates_xaml_completion_checks_renames_assets_colours_and_preview_hold_as_one_flow()
+    public void The_gates_xaml_completion_checks_assets_and_colours_hold_as_one_flow()
     {
-        Flow.StepApart("typing a tag offers the controls, then a control's attributes, narrowed by kind, then the values of the one chosen", () => new XamlTests(app), t => t.Typing_a_tag_offers_the_controls_then_a_controls_attributes_narrowed_by_kind_then_the_values_of_the_one_chosen());
-        Flow.StepApart("a value chosen with nothing typed from the list its property opened leaves the caret after it to type on", () => new XamlTests(app), t => t.A_value_chosen_with_nothing_typed_from_the_list_its_property_opened_leaves_the_caret_after_it_to_type_on());
-        Flow.StepApart("a misspelt property, enum value, resource and binding path are marked as typed, listed in Problems and go once put right", () => new XamlTests(app), t => t.A_misspelt_property_enum_value_resource_and_binding_path_are_marked_as_typed_listed_in_problems_and_go_once_put_right());
-        Flow.StepApart("Passenger's own XAML, which compiles, is marked with no problem", () => new XamlTests(app), t => t.Passengers_own_xaml_which_compiles_is_marked_with_no_problem());
+        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
+        OpenDocument main = window.EditorArea.Active!;
+        try
+        {
+            Flow.Step("typing a tag offers the controls, then a control's attributes, narrowed by kind, then the values of the one chosen", () =>
+            {
+                Typing_a_tag_offers_the_controls_then_a_controls_attributes_narrowed_by_kind_then_the_values_of_the_one_chosen(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("a value chosen with nothing typed from the list its property opened leaves the caret after it to type on", () =>
+            {
+                A_value_chosen_with_nothing_typed_from_the_list_its_property_opened_leaves_the_caret_after_it_to_type_on(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("a misspelt property, enum value, resource and binding path are marked as typed, listed in Problems and go once put right", () =>
+            {
+                A_misspelt_property_enum_value_resource_and_binding_path_are_marked_as_typed_listed_in_problems_and_go_once_put_right(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("an avares path completes from the project's assets, is warned of when missing and goes to its file", () =>
+            {
+                An_avares_path_completes_from_the_projects_assets_is_warned_of_when_missing_and_goes_to_its_file(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("colours show as swatches before them and one chosen in the picker is written back as it was written", () =>
+                Colours_show_as_swatches_before_them_and_one_chosen_in_the_picker_is_written_back_as_it_was_written(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Passenger's own XAML, which compiles, is marked with no problem (opens no gallery folder).</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void Passengers_own_xaml_which_compiles_is_marked_with_no_problem()
+    {
+        MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false };
+        window.Show();
+        string[] files = [.. Directory.EnumerateFiles(Path.Combine(Repository, "src", "Passenger.App"), "*.axaml", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
+        Assert.True(files.Length >= 9, $"Passenger.App has only {files.Length} XAML files");
+        foreach (string file in files)
+        {
+            window.OpenFile(file);
+            Ui.Settle();
+            OpenDocument document = window.EditorArea.Active!;
+            Assert.True(window.XamlService.For(document)?.IsLoaded, $"{Path.GetFileName(file)} was not read as XAML");
+            Assert.True(document.Markers.Count == 0,
+                $"{Path.GetFileName(file)}, which compiles, is marked: {string.Join("; ", document.Markers.Select(m => $"{document.Text.Snapshot.GetPosition(m.Range.Start).Line + 1}: {m.Message}"))}");
+        }
+        window.Close();
+    }
+
+    /// <summary>The gate's XAML element renames with code-behind and preview window release on close, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_xaml_renames_and_preview_shutdown_hold_as_one_flow()
+    {
         Flow.StepApart("an element's name renames with its code-behind's uses, and Go to Declaration from the code lands on it", () => new XamlTests(app), t => t.An_elements_name_renames_with_its_code_behinds_uses_and_go_to_declaration_from_the_code_lands_on_it());
-        Flow.StepApart("an avares path completes from the project's assets, is warned of when missing and goes to its file", () => new XamlTests(app), t => t.An_avares_path_completes_from_the_projects_assets_is_warned_of_when_missing_and_goes_to_its_file());
-        Flow.StepApart("colours show as gutter swatches, and one chosen in the picker is written back as it was written", () => new XamlTests(app), t => t.Colours_show_as_gutter_swatches_and_one_chosen_in_the_picker_is_written_back_as_it_was_written());
         Flow.StepApart("a window closed as its preview waits for the previewer is let go", () => new XamlTests(app), t => t.A_window_closed_as_its_preview_waits_for_the_previewer_is_let_go());
     }
 
     /// <summary>XAML completed and checked as its compiler reads it: a resource's keys and a binding's path; Enter between
-    /// a property's empty quotes writing its element where an event's breaks the line; an x:Class no C# declares marked;
-    /// the compiler's error after a build at the editor's line below a lone carriage return; and markup nested past a
-    /// stack, a type its own base or a cycle, or half a surrogate pair leaving the XAML checked and the IDE running.</summary>
+    /// a property's empty quotes writing its element where an event's breaks the line; an x:Class no C# declares and a
+    /// value it can't parse marked; the compiler's error after a build at the editor's line below a lone carriage return;
+    /// and markup nested past a stack, a type its own base or a cycle, or half a surrogate pair leaving the XAML checked and
+    /// the IDE running.</summary>
     [AvaloniaFact]
     public void Xaml_is_completed_and_checked_as_its_compiler_reads_it_and_no_text_ends_the_ide()
     {
-        Flow.StepApart("a resource reference offers the keys the app merges in, and a binding its data type's properties through a path", () => new XamlTests(app), t => t.A_resource_reference_offers_the_keys_the_app_merges_in_and_a_binding_its_data_types_properties_through_a_path());
-        Flow.StepApart("Enter between a property's empty quotes writes its element, and between an event's, a directive's or an unknown element's breaks the line", () => new XamlTests(app), t => t.Enter_between_a_propertys_empty_quotes_writes_its_element_and_between_an_events_a_directives_or_an_unknown_elements_breaks_the_line());
-        Flow.StepApart("an x:Class no C# declares is marked as Avalonia's compiler refuses it", () => new XamlTests(app), t => t.An_x_class_no_csharp_declares_is_marked_as_avalonias_compiler_refuses_it());
-        Flow.StepApart("after a build, the XAML compiler's error below a lone carriage return is listed, marked and gone to at the editor's line", () => new XamlTests(app), t => t.After_a_build_the_xaml_compilers_error_below_a_lone_carriage_return_is_listed_marked_and_gone_to_at_the_editors_line());
-        Flow.StepApart("a value of markup extensions nested a hundred thousand deep leaves the XAML checked and the IDE running", () => new XamlTests(app), t => t.A_value_of_markup_extensions_nested_a_hundred_thousand_deep_leaves_the_xaml_checked_and_the_ide_running());
-        Flow.StepApart("an interface typed as its own base or in a cycle beside open XAML leaves the XAML checked and the IDE running", () => new XamlTests(app), t => t.An_interface_typed_as_its_own_base_or_in_a_cycle_beside_open_xaml_leaves_the_xaml_checked_and_the_ide_running());
-        Flow.StepApart("a character reference to half a surrogate pair leaves its file and the project's others with their help", () => new XamlTests(app), t => t.A_character_reference_to_half_a_surrogate_pair_leaves_its_file_and_the_projects_others_with_their_help());
-        Flow.StepApart("a property bound from XAML counts its binding in its signpost as Show Usages does, and the signpost's press lists it", () => new XamlTests(app), t => t.A_property_bound_from_xaml_counts_its_binding_in_its_signpost_as_show_usages_does_and_the_signposts_press_lists_it());
-        Flow.StepApart("a signpost whose project's XAML is still read says no property is unused, and counts its binding once read though another file was shown meanwhile", () => new XamlTests(app), t => t.A_signpost_whose_projects_xaml_is_still_read_says_no_property_is_unused_and_counts_its_binding_once_read_though_another_file_was_shown_meanwhile());
+        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
+        OpenDocument main = window.EditorArea.Active!;
+        try
+        {
+            Flow.Step("a resource reference offers the keys the app merges in, and a binding its data type's properties through a path", () =>
+            {
+                A_resource_reference_offers_the_keys_the_app_merges_in_and_a_binding_its_data_types_properties_through_a_path(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("Enter between a property's empty quotes writes its element, and between an event's, a directive's or an unknown element's breaks the line", () =>
+            {
+                Enter_between_a_propertys_empty_quotes_writes_its_element_and_between_an_events_a_directives_or_an_unknown_elements_breaks_the_line(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("a value of markup extensions nested a hundred thousand deep leaves the XAML checked and the IDE running", () =>
+            {
+                A_value_of_markup_extensions_nested_a_hundred_thousand_deep_leaves_the_xaml_checked_and_the_ide_running(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("an interface typed as its own base or in a cycle beside open XAML leaves the XAML checked and the IDE running", () =>
+            {
+                An_interface_typed_as_its_own_base_or_in_a_cycle_beside_open_xaml_leaves_the_xaml_checked_and_the_ide_running(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("an x:Class no C# declares is marked as Avalonia's compiler refuses it", () =>
+            {
+                An_x_class_no_csharp_declares_is_marked_as_avalonias_compiler_refuses_it(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("a number, thickness or grid length Avalonia's compiler can't parse is marked, and what it parses is not", () =>
+            {
+                A_number_thickness_or_grid_length_avalonias_compiler_cant_parse_is_marked_and_what_it_parses_is_not(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("after a build, the XAML compiler's error below a lone carriage return is listed, marked and gone to at the editor's line", () =>
+                After_a_build_the_xaml_compilers_error_below_a_lone_carriage_return_is_listed_marked_and_gone_to_at_the_editors_line(window));
+        }
+        finally
+        {
+            window.Close();
+            app.Reset();
+        }
+        Flow.Step("a property bound from XAML counts its binding in its signpost as Show Usages does, and the signpost's press lists it",
+            A_property_bound_from_xaml_counts_its_binding_in_its_signpost_as_show_usages_does_and_the_signposts_press_lists_it);
+        Flow.Step("a signpost whose project's XAML is still read says no property is unused, and counts its binding once read though another file was shown meanwhile",
+            A_signpost_whose_projects_xaml_is_still_read_says_no_property_is_unused_and_counts_its_binding_once_read_though_another_file_was_shown_meanwhile);
+        Flow.Step("a character reference to half a surrogate pair leaves its file and the project's others with their help", () =>
+        {
+            try
+            {
+                A_character_reference_to_half_a_surrogate_pair_leaves_its_file_and_the_projects_others_with_their_help();
+            }
+            finally
+            {
+                app.Reset();
+            }
+        });
+    }
+
+    /// <summary>Puts a shared pure-XAML window back on <c>MainWindow.axaml</c> as written, with no popups, extra tabs or
+    /// markers, so the next step starts cleanly without reopening the window.</summary>
+    private static void ResetShared(MainWindow window, OpenDocument main)
+    {
+        for (int tries = 0; tries < 4 && (window.Popup is not null || window.Assist.AtLine is not null || window.Assist.CompletionLabels.Count > 0 || window.Assist.HoverText is not null || window.Assist.Offered.Count > 0); tries++)
+        {
+            Ui.Press(window, "ESCAPE");
+            Ui.Settle();
+        }
+        foreach (OpenDocument other in window.EditorArea.Documents.Where(d => d != main).ToList())
+        {
+            if (other.IsModified && File.Exists(other.Path))
+            {
+                string disk = File.ReadAllText(other.Path);
+                string shown = other.Text.Snapshot.ToString();
+                if (shown != disk)
+                {
+                    window.EditorArea.Activate(other);
+                    Ui.Settle();
+                    window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(0, shown.Length, disk)]);
+                    Ui.Settle();
+                }
+            }
+            other.Text.MarkSaved();
+            window.EditorArea.Close(other);
+        }
+        window.EditorArea.Activate(main);
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string current = editor.Document.Snapshot.ToString();
+        if (current != Gallery.Window)
+        {
+            editor.ApplyEdits([new TextEdit(0, current.Length, Gallery.Window)]);
+        }
+        main.Text.MarkSaved();
+        editor.GoTo(new TextPosition(0, 0));
+        editor.Focus();
+        Ui.Settle();
+        Ui.WaitFor(() => main.Markers.Count == 0, () => $"the shared window's MainWindow.axaml clean between steps: {string.Join("; ", main.Markers.Select(m => m.Message))}");
+    }
+
+    /// <summary>Resets a shared warm-server window between steps: clears popups and confirmations, reverts unsaved buffers,
+    /// closes tabs, hides Find, and optionally restores modified Gallery files through Roslyn.</summary>
+    private void ResetWarmWindow(MainWindow window, bool restoreDisk = true)
+    {
+        window.Confirm = null!;
+        for (int tries = 0; tries < 4 && (window.Popup is not null || window.Assist.AtLine is not null || window.Assist.CompletionLabels.Count > 0 || window.Assist.HoverText is not null || window.Assist.Offered.Count > 0 || window.Assist.Renaming is not null); tries++)
+        {
+            Ui.Press(window, "ESCAPE");
+            Ui.Settle();
+        }
+        foreach (OpenDocument doc in window.EditorArea.Documents.ToList())
+        {
+            if (doc.IsModified && File.Exists(doc.Path))
+            {
+                string disk = File.ReadAllText(doc.Path);
+                string shown = doc.Text.Snapshot.ToString();
+                if (shown != disk)
+                {
+                    window.EditorArea.Activate(doc);
+                    Ui.Settle();
+                    window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(0, shown.Length, disk)]);
+                    Ui.Settle();
+                }
+            }
+            doc.Text.MarkSaved();
+        }
+        window.EditorArea.CloseAll();
+        window.DockHost.Hide(ToolWindowIds.Find);
+        Ui.Settle();
+        if (restoreDisk)
+        {
+            List<(string Relative, string Text)> restore = [];
+            foreach ((string relative, string expected) in ((string, string)[])[
+                ("MainWindow.axaml", Gallery.Window),
+                ("MainWindow.axaml.cs", Gallery.CodeBehind),
+                ("ViewModels/MainViewModel.cs", Gallery.MainViewModel),
+                ("Styles/Palette.axaml", Gallery.Palette)])
+            {
+                if (File.ReadAllText(app.PathOf(relative)) != expected)
+                {
+                    restore.Add((relative, expected));
+                }
+            }
+            if (restore.Count > 0)
+            {
+                RewriteInWindow(window, [.. restore]);
+                return;
+            }
+        }
+        if (window.CSharpService is { } csharp)
+        {
+            Ui.Await(csharp.TakeInWrittenAsync(TimeSpan.FromSeconds(30), null, TestContext.Current.CancellationToken), "the language server to take in files written on disk");
+            WaitHeld(window, [
+                (app.PathOf("MainWindow.axaml"), File.ReadAllText(app.PathOf("MainWindow.axaml"))),
+                (app.PathOf("MainWindow.axaml.cs"), File.ReadAllText(app.PathOf("MainWindow.axaml.cs"))),
+            ]);
+        }
+    }
+
+    /// <summary>Rewrites existing project files through the shared window's editor so disk, XamlService and Roslyn stay in
+    /// sync without dropping the warm server.</summary>
+    private void RewriteInWindow(MainWindow window, params (string Relative, string Text)[] files)
+    {
+        List<(string Path, string Text)> written = [];
+        foreach ((string relative, string text) in files)
+        {
+            string path = app.PathOf(relative);
+            window.OpenFile(path);
+            Ui.Settle();
+            OpenDocument doc = window.EditorArea.Active!;
+            string current = doc.Text.Snapshot.ToString();
+            if (current != text)
+            {
+                window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(0, current.Length, text)]);
+                Ui.Settle();
+            }
+            written.Add((path, text));
+        }
+        Ui.Run(window, AppActions.SaveAll);
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+        if (window.CSharpService is { } csharp)
+        {
+            Ui.Await(csharp.TakeInWrittenAsync(TimeSpan.FromSeconds(30), null, TestContext.Current.CancellationToken), "the language server to take in rewritten files");
+            WaitHeld(window, written);
+        }
+    }
+
+    /// <summary>Waits for the language server to hold the rewritten C# and XAML files' text.</summary>
+    private static void WaitHeld(MainWindow window, IReadOnlyList<(string Path, string Text)> files)
+    {
+        if (window.CSharpService?.Session is not { } session)
+        {
+            return;
+        }
+        (string Path, string Hash)[] wanted = [.. files
+            .Where(f => f.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || f.Path.EndsWith(".axaml", StringComparison.OrdinalIgnoreCase))
+            .Select(f => (PathNames.Canonical(f.Path), Passenger.Roslyn.Extension.TextHash.Of(f.Text)))];
+        if (wanted.Length == 0)
+        {
+            return;
+        }
+        string[] paths = [.. wanted.Select(w => w.Path)];
+        Ui.WaitFor(() =>
+        {
+            IReadOnlyList<TextHeld> held = Ui.Await(session.HeldTextsAsync(paths), "the language server's rewritten files");
+            return held.Count == wanted.Length && wanted.All(w => held.Any(h => PathNames.Same(h.Path, w.Path) && h.Hash == w.Hash));
+        }, "the language server to hold the rewritten files");
     }
 
     /// <summary>A view model's property that only XAML binds counts its binding as a usage in its signpost, as Show Usages'
@@ -77,14 +331,14 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(window.Status != reading, $"Once Greeting's signpost counted its binding the status bar still says \"{window.Status}\", of a read nobody asked for");
         Ui.PlaceAfter(editor, "string Gree");
         Ui.Run(window, AppActions.ShowUsages);
-        Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Greeting ({window.Status})");
-        Passenger.App.Navigation.UsagesPopup shown = (Passenger.App.Navigation.UsagesPopup)window.Popup!;
+        Ui.WaitFor(() => window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Greeting ({window.Status})");
+        Passenger.App.Navigation.UsagesPopup shown = (Passenger.App.Navigation.UsagesPopup)window.Assist.AtLine!;
         Assert.True(shown.Title.English == "Usages of Greeting  1 usage" && shown.Rows.Any(r => Path.GetFileName(r.Path) == "MainWindow.axaml"),
             $"Show Usages of Greeting, whose signpost counts 1 usage, says '{shown.Title.English}': {string.Join("; ", shown.Rows.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
         Ui.Press(window, "ESCAPE");
         Ui.Click(editor, editor.RowAbovePoint(line, 0, 0)!.Value);
-        Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages' popup from Greeting's signpost ({window.Status})");
-        IReadOnlyList<Passenger.App.ToolWindows.Usage> pressed = ((Passenger.App.Navigation.UsagesPopup)window.Popup!).Rows;
+        Ui.WaitFor(() => window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages' popup from Greeting's signpost ({window.Status})");
+        IReadOnlyList<Passenger.App.ToolWindows.Usage> pressed = ((Passenger.App.Navigation.UsagesPopup)window.Assist.AtLine!).Rows;
         Assert.True(pressed is [{ } bound] && Path.GetFileName(bound.Path) == "MainWindow.axaml",
             $"Greeting's signpost, which counts its binding, lists {string.Join("; ", pressed.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
         Ui.Press(window, "ESCAPE");
@@ -134,10 +388,30 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     [AvaloniaFact]
     public void A_compiled_binding_starts_from_the_type_its_data_context_gives_and_is_marked_until_given_one()
     {
-        Flow.StepApart("a compiled binding with no data type is marked, and the fix giving the view its view model's type clears it and builds", () => new XamlTests(app), t => t.A_compiled_binding_with_no_data_type_is_marked_and_the_fix_giving_the_view_its_view_models_type_clears_it_and_builds());
-        Flow.StepApart("a binding element, a data context relative source and a cast path with no data type are marked, and build once given one", () => new XamlTests(app), t => t.A_binding_element_a_data_context_relative_source_and_a_cast_path_with_no_data_type_are_marked_and_build_once_given_one());
-        Flow.StepApart("an element's own data context binding starts from the type above it and gives its path's type to what is inside", () => new XamlTests(app), t => t.An_elements_own_data_context_binding_starts_from_the_type_above_it_and_gives_its_path_type_to_what_is_inside());
-        Flow.StepApart("a compiled binding under a data context of no type is marked, and one under items starts from their type", () => new XamlTests(app), t => t.A_compiled_binding_under_a_data_context_of_no_type_is_marked_and_one_under_items_starts_from_their_type());
+        app.Write([
+            ("OwnerView.axaml", CompiledOwnerView),
+            ("FormsView.axaml", CompiledFormsView),
+            ("ContextsView.axaml", CompiledContextsView),
+            ("ViewModels/ShelfViewModel.cs", CompiledShelfModel),
+            ("ShelfView.axaml", CompiledShelfView),
+        ]);
+        MainWindow window = app.Open(app.PathOf("OwnerView.axaml"), languageServer: false);
+        try
+        {
+            Flow.Step("a compiled binding with no data type is marked, and the fix giving the view its view model's type clears it and builds", () =>
+                A_compiled_binding_with_no_data_type_is_marked_and_the_fix_giving_the_view_its_view_models_type_clears_it_and_builds(window));
+            Flow.Step("a binding element, a data context relative source and a cast path with no data type are marked, and build once given one", () =>
+                A_binding_element_a_data_context_relative_source_and_a_cast_path_with_no_data_type_are_marked_and_build_once_given_one(window));
+            Flow.Step("an element's own data context binding starts from the type above it and gives its path's type to what is inside", () =>
+                An_elements_own_data_context_binding_starts_from_the_type_above_it_and_gives_its_path_type_to_what_is_inside(window));
+            Flow.Step("a compiled binding under a data context of no type is marked, and one under items starts from their type", () =>
+                A_compiled_binding_under_a_data_context_of_no_type_is_marked_and_one_under_items_starts_from_their_type(window));
+        }
+        finally
+        {
+            window.Close();
+            app.Reset();
+        }
     }
 
     /// <summary>XAML gets its help as what it reads arrives: a view model's property added in a referenced project, a
@@ -146,31 +420,131 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     [AvaloniaFact]
     public void Xaml_gets_its_help_as_projects_and_packages_arrive_and_change()
     {
-        Flow.StepApart("a property added to a view model in a referenced project reaches the XAML that binds to it", () => new XamlTests(app), t => t.A_property_added_to_a_view_model_in_a_referenced_project_reaches_the_xaml_that_binds_to_it());
-        Flow.StepApart("a project that takes Avalonia while its XAML is open gets its XAML help once the restore lands", () => new XamlTests(app), t => t.A_project_that_takes_avalonia_while_its_xaml_is_open_gets_its_xaml_help_once_the_restore_lands());
-        Flow.StepApart("a package restored while its XAML is open has its types read once the restore lands", () => new XamlTests(app), t => t.A_package_restored_while_its_xaml_is_open_has_its_types_read_once_the_restore_lands());
-        Flow.StepApart("a package restored into artifacts while its XAML is open has its types read once the restore lands", () => new XamlTests(app), t => t.A_package_restored_into_artifacts_while_its_xaml_is_open_has_its_types_read_once_the_restore_lands(false));
-        Flow.StepApart("a project holding folder links back up its own tree gets its XAML help", () => new XamlTests(app), t => t.A_project_holding_folder_links_back_up_its_own_tree_gets_its_xaml_help());
+        string coreFolder = PathNames.Canonical(TestFolders.Create("xaml-core-"));
+        string laterFolder = PathNames.Canonical(TestFolders.Create("xaml-later-"));
+        string restoreFolder = PathNames.Canonical(TestFolders.Create("xaml-restore-"));
+        string artifactsFolder = PathNames.Canonical(TestFolders.Create("xaml-artifacts-"));
+        string linksFolder = PathNames.Canonical(TestFolders.Create("xaml-links-"));
+        string[] created = [coreFolder, laterFolder, restoreFolder, artifactsFolder, linksFolder];
+        try
+        {
+            Ui.AwaitPumped(Waiting.Apart(() => Task.WhenAll(
+                PrepareCoreFolderAsync(coreFolder),
+                PrepareLaterFolderAsync(laterFolder),
+                PrepareRestoreFolderAsync(restoreFolder),
+                PrepareArtifactsFolderAsync(artifactsFolder),
+                PrepareLinksFolderAsync(linksFolder))),
+                "the five test projects created and restored", (Restore.Limit * 2) + TestFolders.Spare);
+            Flow.Step("a property added to a view model in a referenced project reaches the XAML that binds to it", () =>
+                A_property_added_to_a_view_model_in_a_referenced_project_reaches_the_xaml_that_binds_to_it(coreFolder));
+            Flow.Step("a project that takes Avalonia while its XAML is open gets its XAML help once the restore lands", () =>
+                A_project_that_takes_avalonia_while_its_xaml_is_open_gets_its_xaml_help_once_the_restore_lands(laterFolder));
+            Flow.Step("a package restored while its XAML is open has its types read once the restore lands", () =>
+                A_package_restored_while_its_xaml_is_open_has_its_types_read_once_the_restore_lands(restoreFolder));
+            Flow.Step("a package restored into artifacts while its XAML is open has its types read once the restore lands", () =>
+                A_package_restored_into_artifacts_while_its_xaml_is_open_has_its_types_read_once_the_restore_lands(artifactsFolder, false));
+            Flow.Step("a project holding folder links back up its own tree gets its XAML help", () =>
+                A_project_holding_folder_links_back_up_its_own_tree_gets_its_xaml_help(linksFolder));
+        }
+        finally
+        {
+            foreach (string folder in created)
+            {
+                TestFolders.Delete(folder);
+            }
+        }
     }
 
-    /// <summary>XAML and the C# it names: Go to Declaration from XAML; a library's type, a bound property and a handler
-    /// with their XAML among their usages, however the path reaches them, and Safe Delete naming it; renames from the C#, of an
-    /// element's field from the code-behind and of an element's name, refused where the name would break the code,
-    /// keeping a line written meanwhile and waiting for the server to read a XAML file just written or saved.</summary>
+    /// <summary>XAML and the C# it names on one warm server: Go to Declaration from XAML, field renames from
+    /// code-behind, concurrent edits, saved XAML held before watcher delivery, refused renames and Safe Delete.</summary>
     [AvaloniaFact]
-    public void Xaml_is_found_among_usages_and_renamed_with_the_csharp_it_names_waiting_for_the_server_to_read_it()
+    public void Xaml_is_found_among_usages_and_renamed_with_the_csharp_it_names()
     {
-        Flow.StepApart("Go to Declaration from XAML opens a control's class, a resource's definition and a bound property", () => new XamlTests(app), t => t.Go_to_declaration_from_xaml_opens_a_controls_class_a_resources_definition_and_a_bound_property());
-        Flow.StepApart("a bound property and a handler have their XAML among their usages, and Safe Delete names it before breaking the build", () => new XamlTests(app), t => t.A_bound_property_and_a_handler_have_their_xaml_among_their_usages_and_safe_delete_names_it_before_breaking_the_build());
-        Flow.StepApart("a property bound by an element, its path text, a null-conditional path or after an indexer has that XAML among its usages", () => new XamlTests(app), t => t.A_property_bound_by_an_element_its_path_text_a_null_conditional_path_or_after_an_indexer_has_that_xaml_among_its_usages());
-        Flow.StepApart("Find Usages of a property no XAML names reads no project's XAML, and of one bound reads it once", () => new XamlTests(app), t => t.Find_usages_of_a_property_no_xaml_names_reads_no_projects_xaml_and_of_one_bound_reads_it_once());
-        Flow.StepApart("XAML completion asked while the project's types are read says the read as its stage and leaves the status bar as it ends", () => new XamlTests(app), t => t.Xaml_completion_asked_while_the_projects_types_are_read_says_the_read_as_its_stage_and_leaves_the_status_bar_as_it_ends());
-        Flow.StepApart("renaming a bound property, a command, a static member and a handler in C# renames the XAML using them, and the app builds", () => new XamlTests(app), t => t.Renaming_a_bound_property_a_command_a_static_member_and_a_handler_in_csharp_renames_the_xaml_using_them_and_the_app_builds());
-        Flow.StepApart("an element's field renamed from the code-behind renames the element in its XAML and every use", () => new XamlTests(app), t => t.An_elements_field_renamed_from_the_code_behind_renames_the_element_in_its_xaml_and_every_use());
-        Flow.StepApart("an element's name is not renamed to a C# keyword, another element's or its handler's, and its files are left as they were", () => new XamlTests(app), t => t.An_elements_name_is_not_renamed_to_a_csharp_keyword_another_elements_or_its_handlers_and_its_files_are_left_as_they_were());
-        Flow.StepApart("a line written in the code-behind while an element's rename is out still renames its use there", () => new XamlTests(app), t => t.A_line_written_in_the_code_behind_while_an_elements_rename_is_out_still_renames_its_use_there());
-        Flow.StepApart("an element's field renamed from the code-behind a moment after its XAML was written waits for the server to read it", () => new XamlTests(app), t => t.An_elements_field_renamed_from_the_code_behind_a_moment_after_its_xaml_was_written_waits_for_the_server_to_read_it());
-        Flow.StepApart("a XAML file saved is kept for the language server to read before the folder's watcher tells of it", () => new XamlTests(app), t => t.A_xaml_file_saved_is_kept_for_the_language_server_to_read_before_the_folders_watcher_tells_of_it());
+        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
+        try
+        {
+            Flow.Step("Go to Declaration from XAML opens a control's class, a resource's definition and a bound property", () =>
+            {
+                Go_to_declaration_from_xaml_opens_a_controls_class_a_resources_definition_and_a_bound_property(window);
+                ResetWarmWindow(window);
+            });
+            Flow.Step("an element's field renamed from the code-behind renames the element in its XAML and every use", () =>
+            {
+                An_elements_field_renamed_from_the_code_behind_renames_the_element_in_its_xaml_and_every_use(window);
+                ResetWarmWindow(window);
+            });
+            Flow.Step("a line written in the code-behind while an element's rename is out still renames its use there", () =>
+            {
+                A_line_written_in_the_code_behind_while_an_elements_rename_is_out_still_renames_its_use_there(window);
+                ResetWarmWindow(window);
+            });
+            Flow.Step("a XAML file saved is kept for the language server to read before the folder's watcher tells of it", () =>
+            {
+                A_xaml_file_saved_is_kept_for_the_language_server_to_read_before_the_folders_watcher_tells_of_it(window);
+                ResetWarmWindow(window, restoreDisk: false);
+            });
+            Flow.Step("an element's name is not renamed to a C# keyword, another element's or its handler's, and its files are left as they were", () =>
+            {
+                An_elements_name_is_not_renamed_to_a_csharp_keyword_another_elements_or_its_handlers_and_its_files_are_left_as_they_were(window);
+                ResetWarmWindow(window, restoreDisk: false);
+            });
+            Flow.Step("a bound property and a handler have their XAML among their usages, and Safe Delete names it before breaking the build", () =>
+                A_bound_property_and_a_handler_have_their_xaml_among_their_usages_and_safe_delete_names_it_before_breaking_the_build(window));
+        }
+        finally
+        {
+            window.Close();
+            app.Reset();
+        }
+    }
+
+    /// <summary>XAML usage reading, completion status while project types load, and C# renames that update XAML and build.</summary>
+    [AvaloniaFact]
+    public void Xaml_usages_reading_completion_stage_and_csharp_renames_build_cleanly()
+    {
+        Flow.Step("Find Usages of a property no XAML names reads no project's XAML, and of one bound reads it once",
+            Find_usages_of_a_property_no_xaml_names_reads_no_projects_xaml_and_of_one_bound_reads_it_once);
+        Flow.Step("XAML completion asked while the project's types are read says the read as its stage and leaves the status bar as it ends",
+            Xaml_completion_asked_while_the_projects_types_are_read_says_the_read_as_its_stage_and_leaves_the_status_bar_as_it_ends);
+        Flow.Step("renaming a bound property, a command, a static member and a handler in C# renames the XAML using them, and the app builds", () =>
+        {
+            try
+            {
+                Renaming_a_bound_property_a_command_a_static_member_and_a_handler_in_csharp_renames_the_xaml_using_them_and_the_app_builds();
+            }
+            finally
+            {
+                app.Reset();
+            }
+        });
+    }
+
+    /// <summary>Renaming a field right after XAML is written waits for the server to read it, and usages find complex binding paths.</summary>
+    [AvaloniaFact]
+    public void Xaml_rename_waits_for_written_xaml_and_usages_find_complex_binding_paths()
+    {
+        Flow.Step("an element's field renamed from the code-behind a moment after its XAML was written waits for the server to read it", () =>
+        {
+            try
+            {
+                An_elements_field_renamed_from_the_code_behind_a_moment_after_its_xaml_was_written_waits_for_the_server_to_read_it();
+            }
+            finally
+            {
+                app.Reset();
+            }
+        });
+        Flow.Step("a property bound by an element, its path text, a null-conditional path or after an indexer has that XAML among its usages", () =>
+        {
+            try
+            {
+                A_property_bound_by_an_element_its_path_text_a_null_conditional_path_or_after_an_indexer_has_that_xaml_among_its_usages();
+            }
+            finally
+            {
+                app.Reset();
+            }
+        });
     }
 
     /// <summary>A theme's XAML: Go to Declaration reaching the theme's own XAML for a control, a template part and a
@@ -179,9 +553,27 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     [AvaloniaFact]
     public void A_themes_xaml_is_gone_to_and_fixed_by_variant_and_its_include_kept_inside_its_sources()
     {
-        Flow.StepApart("Go to Declaration reaches the theme's own XAML for a control, a template part and a theme resource", () => new XamlTests(app), t => t.Go_to_declaration_reaches_the_themes_own_xaml_for_a_control_a_template_part_and_a_theme_resource());
-        Flow.StepApart("a key one theme variant lacks is warned of where defined and used, and the fix adds it to that variant", () => new XamlTests(app), t => t.A_key_one_theme_variant_lacks_is_warned_of_where_defined_and_used_and_the_fix_adds_it_to_that_variant());
-        Flow.StepApart("a theme's include that climbs out of its sources' folder is refused, and nothing is written outside it", () => new XamlTests(app), t => t.A_themes_include_that_climbs_out_of_its_sources_folder_is_refused_and_nothing_is_written_outside_it());
+        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
+        OpenDocument main = window.EditorArea.Active!;
+        try
+        {
+            Flow.Step("a key one theme variant lacks is warned of where defined and used, and the fix adds it to that variant", () =>
+            {
+                A_key_one_theme_variant_lacks_is_warned_of_where_defined_and_used_and_the_fix_adds_it_to_that_variant(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("a theme's include that climbs out of its sources' folder is refused, and nothing is written outside it", () =>
+            {
+                A_themes_include_that_climbs_out_of_its_sources_folder_is_refused_and_nothing_is_written_outside_it(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("Go to Declaration reaches the theme's own XAML for a control, a template part and a theme resource", () =>
+                Go_to_declaration_reaches_the_themes_own_xaml_for_a_control_a_template_part_and_a_theme_resource(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>The Avalonia preview: a window drawn from the last build following its text as it is typed and styles
@@ -191,34 +583,142 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     [AvaloniaFact]
     public void The_avalonia_preview_draws_the_window_follows_the_caret_and_sizes_and_shows_what_an_element_sets()
     {
-        Flow.StepApart("the preview draws a window from the last build, follows its text as it is typed and draws styles as their PreviewWith", () => new XamlTests(app), t => t.The_preview_draws_a_window_from_the_last_build_follows_its_text_as_it_is_typed_and_draws_styles_as_their_PreviewWith());
-        Flow.StepApart("an Avalonia preview outlines the caret's element, and a click on one selects its start tag", () => new XamlTests(app), t => t.An_avalonia_preview_outlines_the_carets_element_and_a_click_on_one_selects_its_start_tag());
-        Flow.StepApart("an Avalonia preview draws its root at a phone's and a tablet's size beside its design size", () => new XamlTests(app), t => t.An_avalonia_preview_draws_its_root_at_a_phones_and_a_tablets_size_beside_its_design_size());
+        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
+        OpenDocument main = window.EditorArea.Active!;
+        try
+        {
+            Ui.Run(window, AppActions.Build);
+            Ui.Settle();
+            Flow.Step("the preview draws a window from the last build, follows its text as it is typed and draws styles as their PreviewWith", () =>
+            {
+                string styles = app.PathOf("Styles/Buttons.axaml");
+                try
+                {
+                    The_preview_draws_a_window_from_the_last_build_follows_its_text_as_it_is_typed_and_draws_styles_as_their_PreviewWith(window);
+                    ResetShared(window, main);
+                }
+                finally
+                {
+                    if (File.Exists(styles))
+                    {
+                        File.Delete(styles);
+                    }
+                }
+            });
+            Flow.Step("an Avalonia preview outlines the caret's element, and a click on one selects its start tag", () =>
+                An_avalonia_preview_outlines_the_carets_element_and_a_click_on_one_selects_its_start_tag(window));
+            Flow.Step("an Avalonia preview draws its root at a phone's and a tablet's size beside its design size", () =>
+            {
+                An_avalonia_preview_draws_its_root_at_a_phones_and_a_tablets_size_beside_its_design_size(window);
+                window.DockHost.Close(ToolWindowIds.Properties);
+                window.DockHost.Hide(ToolWindowIds.Build);
+                ResetShared(window, main);
+            });
+            Flow.Step("the Properties window shows what the caret's element sets itself beside its preview, whose header brings it back", () =>
+                The_Properties_window_shows_what_the_carets_element_sets_itself_beside_its_preview_whose_header_brings_it_back(window));
+        }
+        finally
+        {
+            window.Close();
+        }
         Flow.StepApart("an app on Avalonia 11 with its obj and bin folders moved previews from its package's previewer", () => new XamlTests(app), t => t.An_app_on_Avalonia_11_with_its_obj_and_bin_folders_moved_previews_from_its_packages_previewer());
-        Flow.StepApart("the Properties window shows what the caret's element sets itself beside its preview, whose header brings it back", () => new XamlTests(app), t => t.The_Properties_window_shows_what_the_carets_element_sets_itself_beside_its_preview_whose_header_brings_it_back());
         Flow.Step("a shared library's view previews in the desktop head that runs it, once Build for XAML Preview built that head", XamlLibraryPreviewTests.A_shared_librarys_view_previews_in_the_desktop_head_that_runs_it);
     }
 
-    /// <summary>An Avalonia previewer's life: sent nothing until its session started; an edit's preview settling on its
-    /// own frame; one run for the preview shown and the one hidden last, a build starting only the shown one again; its
-    /// end said with its last line or exit, the next edit drawing in a new one; a failed XAML compile's rebuild
-    /// offered; twenty opens and closes beside busy processes faulting no read; and its pane beside one editor.</summary>
-    [AvaloniaFact]
-    public void A_previewers_life_is_followed_from_its_session_to_its_end_and_never_holds_the_window()
+    /// <summary>Writes extra files into the gallery, opens one without the language server, builds the app, runs the
+    /// steps, and closes the window and resets the gallery.</summary>
+    private void BuiltFlow(string open, Action<MainWindow, OpenDocument> run, params (string Name, string Text)[] files)
     {
-        Flow.StepApart("a previewer is sent nothing until it says its session started", () => new XamlTests(app), t => t.A_previewer_is_sent_nothing_until_it_says_its_session_started());
-        Flow.StepApart("an edit's preview settles on its own frame, never one of the window its load replaces", () => new XamlTests(app), t => t.An_edits_preview_settles_on_its_own_frame_never_one_of_the_window_its_load_replaces());
-        Flow.StepApart("previewers run for the preview shown and the one hidden last, and a build starts only the shown one again", () => new XamlTests(app), t => t.Previewers_run_for_the_preview_shown_and_the_one_hidden_last_and_a_build_starts_only_the_shown_one_again());
-        Flow.StepApart("a previewer that writes a last line and exits at once is said to have ended with that line", () => new XamlTests(app), t => t.A_previewer_that_writes_a_last_line_and_exits_at_once_is_said_to_have_ended_with_that_line());
-        Flow.StepApart("an Avalonia previewer that ends says its exit, and the next edit draws in a new one", () => new XamlTests(app), t => t.An_Avalonia_previewer_that_ends_says_its_exit_and_the_next_edit_draws_in_a_new_one());
-        Flow.StepApart("a build after a failed XAML compile says its XAML was never compiled, and the preview offers the rebuild", () => new XamlTests(app), t => t.A_build_after_a_failed_xaml_compile_says_its_xaml_was_never_compiled_and_the_preview_offers_the_rebuild());
-        Flow.StepApart("opening and closing the XAML preview twenty times beside busy processes faults no read of the previewer", () => new XamlTests(app), t => t.Opening_and_closing_the_XAML_preview_twenty_times_beside_busy_processes_faults_no_read_of_the_previewer());
-        Flow.StepApart("a XAML file's preview stays beside one of its editors until its tab moves or closes or a layout is chosen elsewhere", () => new XamlTests(app), t => t.A_xaml_files_preview_stays_beside_one_of_its_editors_until_its_tab_moves_closes_or_a_layout_is_chosen_elsewhere());
+        if (files.Length > 0)
+        {
+            app.Write(files);
+        }
+        MainWindow window = app.Open(app.PathOf(open), languageServer: false);
+        OpenDocument document = window.EditorArea.Active!;
+        try
+        {
+            Ui.Run(window, AppActions.Build);
+            Ui.Settle();
+            run(window, document);
+        }
+        finally
+        {
+            window.Close();
+            app.Reset();
+        }
     }
 
-    private void Typing_a_tag_offers_the_controls_then_a_controls_attributes_narrowed_by_kind_then_the_values_of_the_one_chosen()
+    /// <summary>An Avalonia previewer's life: sent nothing until its session started, an edit's preview settling on its
+    /// own frame, its end said with its exit and the next edit drawing in a new one, its pane beside one editor, and a
+    /// failed XAML compile's rebuild offered.</summary>
+    [AvaloniaFact]
+    public void A_previewers_life_is_followed_from_its_session_to_its_end_and_never_holds_the_window() => BuiltFlow(
+        "MainWindow.axaml",
+        (window, main) =>
+        {
+            Flow.Step("a previewer is sent nothing until it says its session started", () =>
+                A_previewer_is_sent_nothing_until_it_says_its_session_started(window));
+            Flow.Step("an edit's preview settles on its own frame, never one of the window its load replaces", () =>
+            {
+                An_edits_preview_settles_on_its_own_frame_never_one_of_the_window_its_load_replaces(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("an Avalonia previewer that ends says its exit, and the next edit draws in a new one", () =>
+            {
+                An_Avalonia_previewer_that_ends_says_its_exit_and_the_next_edit_draws_in_a_new_one(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("a XAML file's preview stays beside one of its editors until its tab moves or closes or a layout is chosen elsewhere", () =>
+            {
+                A_xaml_files_preview_stays_beside_one_of_its_editors_until_its_tab_moves_closes_or_a_layout_is_chosen_elsewhere(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("a build after a failed XAML compile says its XAML was never compiled, and the preview offers the rebuild", () =>
+                A_build_after_a_failed_xaml_compile_says_its_xaml_was_never_compiled_and_the_preview_offers_the_rebuild(window));
+        });
+
+    /// <summary>Opening and closing the XAML preview twenty times beside busy processes faults no read of the
+    /// previewer.</summary>
+    [AvaloniaFact]
+    public void The_XAML_preview_opened_and_closed_twenty_times_beside_busy_processes_faults_no_read() => BuiltFlow(
+        "Chatty.axaml",
+        (multi, _) =>
+        {
+            Flow.Step("opening and closing the XAML preview twenty times beside busy processes faults no read of the previewer", () =>
+            {
+                Opening_and_closing_the_XAML_preview_twenty_times_beside_busy_processes_faults_no_read_of_the_previewer(multi);
+                multi.EditorArea.CloseAll();
+                Ui.Settle();
+            });
+        },
+        ("Chatty.axaml", ChattyXaml),
+        ("Chatty.axaml.cs", ChattyCode));
+
+    /// <summary>A previewer that writes a last line and exits at once is quoted with that line, and previewers run only
+    /// for the preview shown and the one hidden last with a build starting only the shown one again.</summary>
+    [AvaloniaFact]
+    public void Previewers_quote_their_last_line_and_run_only_for_the_shown_and_last_hidden_views() => BuiltFlow(
+        "MainWindow.axaml",
+        (multi, _) =>
+        {
+            Flow.Step("a previewer that writes a last line and exits at once is said to have ended with that line", () =>
+            {
+                A_previewer_that_writes_a_last_line_and_exits_at_once_is_said_to_have_ended_with_that_line(multi);
+                multi.EditorArea.CloseAll();
+                Ui.Settle();
+            });
+            Flow.Step("previewers run for the preview shown and the one hidden last, and a build starts only the shown one again", () =>
+                Previewers_run_for_the_preview_shown_and_the_one_hidden_last_and_a_build_starts_only_the_shown_one_again(multi));
+        },
+        ("Ending.axaml", EndingXaml),
+        ("Ending.axaml.cs", EndingCode),
+        ("One.axaml", Panel("One", "#3D7BF5")),
+        ("One.axaml.cs", PanelCode("One")),
+        ("Two.axaml", Panel("Two", "#2E9E5B")),
+        ("Two.axaml.cs", PanelCode("Two")));
+
+    private static void Typing_a_tag_offers_the_controls_then_a_controls_attributes_narrowed_by_kind_then_the_values_of_the_one_chosen(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "<StackPanel Margin=\"12\" Spacing=\"8\">");
         Ui.Press(window, "ENTER");
@@ -264,12 +764,10 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Settle();
         Ui.Press(window, "ENTER");
         Assert.EndsWith("<Button HorizontalAlignment=\"Center|\"", CaretLine(editor), StringComparison.Ordinal);
-        window.Close();
     }
 
-    private void A_value_chosen_with_nothing_typed_from_the_list_its_property_opened_leaves_the_caret_after_it_to_type_on()
+    private static void A_value_chosen_with_nothing_typed_from_the_list_its_property_opened_leaves_the_caret_after_it_to_type_on(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "<StackPanel Margin=\"12\" Spacing=\"8\">");
         Ui.Press(window, "ENTER");
@@ -297,12 +795,10 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.KeyTextInput("H");
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("HorizontalAlignment"), "a Button's properties after the value");
         Assert.EndsWith($"<Button VerticalAlignment=\"{first}\" H|", CaretLine(editor), StringComparison.Ordinal);
-        window.Close();
     }
 
-    private void A_resource_reference_offers_the_keys_the_app_merges_in_and_a_binding_its_data_types_properties_through_a_path()
+    private static void A_resource_reference_offers_the_keys_the_app_merges_in_and_a_binding_its_data_types_properties_through_a_path(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "<Button Name=\"Go\" Content=\"Go\"");
         window.KeyTextInput(" Foreground=");
@@ -333,16 +829,14 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Name"), "the path's next step's properties, Person's after Owner.");
         Assert.Contains("Age", window.Assist.CompletionLabels);
         Assert.DoesNotContain("Greeting", window.Assist.CompletionLabels);
-        window.Close();
     }
 
     /// <summary>Enter between the empty quotes of an attribute the project's types read as a property's writes it as a
     /// property element, the element's first child with the caret inside, one step of Undo, an attached property's in an
     /// element it opens; an event's (<c>Click</c>) sets no property, and neither does a directive's or one of an element
     /// whose type nothing names, so Enter there breaks the line as anywhere.</summary>
-    private void Enter_between_a_propertys_empty_quotes_writes_its_element_and_between_an_events_a_directives_or_an_unknown_elements_breaks_the_line()
+    private static void Enter_between_a_propertys_empty_quotes_writes_its_element_and_between_an_events_a_directives_or_an_unknown_elements_breaks_the_line(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument view = window.EditorArea.Active!;
         string written = editor.Document.Snapshot.ToString();
@@ -377,14 +871,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(Text(editor).Contains("<TextBlock x:Name=\"\n", StringComparison.Ordinal) && Text(editor).Contains("<Mystery Width=\"\n", StringComparison.Ordinal)
             && !Text(editor).Contains("x:Name>", StringComparison.Ordinal) && !Text(editor).Contains("Mystery.Width", StringComparison.Ordinal),
             $"Enter between a directive's or an unknown element's empty quotes did more than break the line:\n{Text(editor)}");
-        window.Close();
     }
 
     private static string Text(CodeEditor editor) => editor.Document.Snapshot.ToString();
 
-    private void A_misspelt_property_enum_value_resource_and_binding_path_are_marked_as_typed_listed_in_problems_and_go_once_put_right()
+    private void A_misspelt_property_enum_value_resource_and_binding_path_are_marked_as_typed_listed_in_problems_and_go_once_put_right(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Assert.Empty(document.Markers);
@@ -416,14 +908,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             + "        <TextBlock Text=\"{Binding Due.Month}\" Tag=\"{Binding Due?.HasValue}\" />");
         Ui.WaitFor(() => document.Markers.Count == 3, () => $"the ?. step to the nullable's own HasValue marked beside the two left: {string.Join("; ", document.Markers.Select(m => m.Message))}");
         Assert.Equal("Cannot resolve property 'HasValue' on DateTime", MarkerOn(editor, document, "HasValue").Message);
-        window.Close();
     }
 
     /// <summary>Markup extensions nested a hundred thousand deep in one value leave the file checked and the IDE running: a
     /// mistake beside them is marked and put right.</summary>
-    private void A_value_of_markup_extensions_nested_a_hundred_thousand_deep_leaves_the_xaml_checked_and_the_ide_running()
+    private static void A_value_of_markup_extensions_nested_a_hundred_thousand_deep_leaves_the_xaml_checked_and_the_ide_running(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         const int Depth = 100_000;
@@ -434,12 +924,10 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, nested, "{Binding Greeting}");
         Replace(editor, "Contnt=\"Go\"", "Content=\"Go\"");
         Ui.WaitFor(() => document.Markers.Count == 0, "the file, put back as it was, no longer marked");
-        window.Close();
     }
 
-    private void An_interface_typed_as_its_own_base_or_in_a_cycle_beside_open_xaml_leaves_the_xaml_checked_and_the_ide_running()
+    private void An_interface_typed_as_its_own_base_or_in_a_cycle_beside_open_xaml_leaves_the_xaml_checked_and_the_ide_running(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         OpenDocument view = window.EditorArea.Active!;
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "<TextBlock Text=\"{Binding #Go.Content}\" />");
         window.KeyTextInput("\n        <TextBlock Text=\"{Binding Subtitle}\" />\n        <TextBlock Text=\"{Binding Caption}\" />");
@@ -465,7 +953,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Run(window, AppActions.QuickFix);
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the fixes offered on the binding's line");
         Assert.Equal("Create property 'Subtitle'", window.Assist.Offered[0]);
-        window.Close();
     }
 
     private void A_character_reference_to_half_a_surrogate_pair_leaves_its_file_and_the_projects_others_with_their_help()
@@ -483,7 +970,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
 
             """);
         app.Write("Emoji.axaml.cs", "using Avalonia.Controls;\n\nnamespace Gallery;\n\npublic partial class Emoji : UserControl\n{\n}\n");
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
+        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument view = window.EditorArea.Active!;
         Ui.WaitFor(() => window.XamlService.For(view)?.IsLoaded == true, "the project's XAML read, the file with the references among it");
@@ -506,43 +993,165 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.Close();
     }
 
-    private void A_property_added_to_a_view_model_in_a_referenced_project_reaches_the_xaml_that_binds_to_it()
+    private const string LaterPlain = $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n";
+
+    private const string ArtifactsProps = "<Project>\n  <PropertyGroup>\n    <UseArtifactsOutput>true</UseArtifactsOutput>\n  </PropertyGroup>\n";
+
+    private static Task PrepareCoreFolderAsync(string folder)
     {
-        // The usual layout: the app's XAML in Shop, its view models in Shop.Core, which Shop references.
-        string folder = PathNames.Canonical(TestFolders.Create("xaml-core-"));
         string shop = Path.Combine(folder, "Shop");
         string core = Path.Combine(folder, "Shop.Core");
         string viewModel = Path.Combine(core, "ViewModels", "MainViewModel.cs");
+        return TestFolders.PrepareAsync(async () =>
+        {
+            await AvaloniaApp.CreateAsync(shop, "Shop");
+            string project = Path.Combine(shop, "Shop.csproj");
+            File.WriteAllText(project, File.ReadAllText(project).Replace("</Project>",
+                "  <ItemGroup>\n    <ProjectReference Include=\"..\\Shop.Core\\Shop.Core.csproj\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
+            Directory.CreateDirectory(Path.GetDirectoryName(viewModel)!);
+            File.WriteAllText(Path.Combine(core, "Shop.Core.csproj"),
+                TestProjects.Library("<Nullable>enable</Nullable>"));
+            File.WriteAllText(viewModel, "namespace Shop.Core.ViewModels;\n\npublic class MainViewModel\n{\n    public string Greeting { get; set; } = \"Hello\";\n}\n");
+            File.WriteAllText(Path.Combine(shop, "MainWindow.axaml"), """
+                <Window xmlns="https://github.com/avaloniaui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:vm="using:Shop.Core.ViewModels"
+                        x:Class="Shop.MainWindow"
+                        x:DataType="vm:MainViewModel"
+                        Title="Shop">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Greeting}" />
+                        <TextBlock Text="{Binding Subtitle}" />
+                        <TextBlock Text="{Binding Caption}" />
+                    </StackPanel>
+                </Window>
+
+                """);
+            await Restore.RunAsync(shop);
+        }, folder);
+    }
+
+    private static Task PrepareLinksFolderAsync(string folder)
+    {
+        string shop = Path.Combine(folder, "Shop");
+        string views = Path.Combine(shop, "Views");
+        string deep = Path.Combine(views, "Parts", "Deep");
+        return TestFolders.PrepareAsync(async () =>
+        {
+            await AvaloniaApp.CreateAsync(shop, "Shop");
+            Directory.CreateDirectory(deep);
+            File.WriteAllText(Path.Combine(views, "Parts", "Palette.axaml"), Gallery.Palette);
+            File.WriteAllText(Path.Combine(deep, "Card.axaml"), """
+                <UserControl xmlns="https://github.com/avaloniaui"
+                             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                             x:Class="Shop.Views.Card">
+                    <Button Name="Pay" Content="Pay" />
+                </UserControl>
+
+                """);
+            File.WriteAllText(Path.Combine(deep, "Card.axaml.cs"), """
+                using Avalonia.Controls;
+
+                namespace Shop.Views;
+
+                public partial class Card : UserControl
+                {
+                    public Card()
+                    {
+                        InitializeComponent();
+                        Pay.Content = "Pay now";
+                    }
+                }
+
+                """);
+            File.WriteAllText(Path.Combine(shop, "MainWindow.axaml"), """
+                <Window xmlns="https://github.com/avaloniaui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        x:Class="Shop.MainWindow"
+                        Title="Shop">
+                    <StackPanel>
+                    </StackPanel>
+                </Window>
+
+                """);
+            await Restore.RunAsync(shop);
+        }, folder);
+    }
+
+    private static Task PrepareLaterFolderAsync(string folder)
+    {
+        string project = Path.Combine(folder, "Later.csproj");
+        return TestFolders.PrepareAsync(async () =>
+        {
+            File.WriteAllText(project, LaterPlain + "</Project>\n");
+            File.WriteAllText(Path.Combine(folder, "MainView.axaml"), """
+                <UserControl xmlns="https://github.com/avaloniaui"
+                             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    <StackPanel>
+                        <TextBlock Text="Later" />
+                    </StackPanel>
+                </UserControl>
+
+                """);
+            await Restore.RunAsync(folder);
+        }, folder);
+    }
+
+    private static Task PrepareRestoreFolderAsync(string folder)
+    {
+        return TestFolders.PrepareAsync(async () =>
+        {
+            await AvaloniaApp.CreateAsync(folder, "Fresh");
+            File.WriteAllText(Path.Combine(folder, "MainWindow.axaml"), """
+                <Window xmlns="https://github.com/avaloniaui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:h="using:Avalonia.Headless"
+                        x:Class="Fresh.MainWindow"
+                        Title="Fresh">
+                    <Window.Resources>
+                        <h:AvaloniaHeadlessPlatformOptions x:Key="Headless" />
+                    </Window.Resources>
+                    <TextBlock Text="Welcome" />
+                </Window>
+
+                """);
+            await Restore.RunAsync(folder);
+        }, folder);
+    }
+
+    private static Task PrepareArtifactsFolderAsync(string folder)
+    {
+        string appFolder = Path.Combine(folder, "src", "Fresh");
+        return TestFolders.PrepareAsync(async () =>
+        {
+            await AvaloniaApp.CreateAsync(appFolder, "Fresh");
+            File.WriteAllText(Path.Combine(folder, "Directory.Build.props"), ArtifactsProps + "</Project>\n");
+            File.WriteAllText(Path.Combine(appFolder, "MainWindow.axaml"), """
+                <Window xmlns="https://github.com/avaloniaui"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:h="using:Avalonia.Headless"
+                        x:Class="Fresh.MainWindow"
+                        Title="Fresh">
+                    <Window.Resources>
+                        <h:AvaloniaHeadlessPlatformOptions x:Key="Headless" />
+                    </Window.Resources>
+                    <TextBlock Text="Welcome" />
+                </Window>
+
+                """);
+            await Restore.RunAsync(appFolder);
+        }, folder);
+    }
+
+    private static void A_property_added_to_a_view_model_in_a_referenced_project_reaches_the_xaml_that_binds_to_it(string folder)
+    {
+        // The usual layout: the app's XAML in Shop, its view models in Shop.Core, which Shop references.
+        string shop = Path.Combine(folder, "Shop");
+        string core = Path.Combine(folder, "Shop.Core");
+        string viewModel = Path.Combine(core, "ViewModels", "MainViewModel.cs");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
         try
         {
-            TestFolders.Prepare(() =>
-            {
-                AvaloniaApp.Create(shop, "Shop");
-                string project = Path.Combine(shop, "Shop.csproj");
-                File.WriteAllText(project, File.ReadAllText(project).Replace("</Project>",
-                    "  <ItemGroup>\n    <ProjectReference Include=\"..\\Shop.Core\\Shop.Core.csproj\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
-                Directory.CreateDirectory(Path.GetDirectoryName(viewModel)!);
-                File.WriteAllText(Path.Combine(core, "Shop.Core.csproj"),
-                    TestProjects.Library("<Nullable>enable</Nullable>"));
-                File.WriteAllText(viewModel, "namespace Shop.Core.ViewModels;\n\npublic class MainViewModel\n{\n    public string Greeting { get; set; } = \"Hello\";\n}\n");
-                File.WriteAllText(Path.Combine(shop, "MainWindow.axaml"), """
-                    <Window xmlns="https://github.com/avaloniaui"
-                            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                            xmlns:vm="using:Shop.Core.ViewModels"
-                            x:Class="Shop.MainWindow"
-                            x:DataType="vm:MainViewModel"
-                            Title="Shop">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Greeting}" />
-                            <TextBlock Text="{Binding Subtitle}" />
-                            <TextBlock Text="{Binding Caption}" />
-                        </StackPanel>
-                    </Window>
-
-                    """);
-                Restore.Run(shop);
-            }, folder);
-            MainWindow window = Ui.OpenFolder(folder, autosaves: false);
             window.OpenFile(Path.Combine(shop, "MainWindow.axaml"));
             OpenDocument view = window.EditorArea.Active!;
             Ui.WaitFor(() => view.Markers.Count == 2, "the two properties the referenced project's view model lacks marked");
@@ -564,71 +1173,29 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Ui.Run(window, AppActions.Complete);
             Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Caption"), "the property typed into the referenced project offered in a binding");
             Assert.Contains("Subtitle", window.Assist.CompletionLabels);
-            window.Close();
         }
         finally
         {
-            TestFolders.Delete(folder);
+            window.Close();
         }
     }
 
     /// <summary>A project whose folders link back up its own tree gets its XAML help, and Go to Declaration from a named
     /// element's field in the code-behind finds the XAML that declares its class, deep among those links.</summary>
-    private void A_project_holding_folder_links_back_up_its_own_tree_gets_its_xaml_help()
+    private static void A_project_holding_folder_links_back_up_its_own_tree_gets_its_xaml_help(string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("xaml-links-"));
         string shop = Path.Combine(folder, "Shop");
         string views = Path.Combine(shop, "Views");
         string deep = Path.Combine(views, "Parts", "Deep");
+        // Links to the folder each is in and the one above it: a walk following them would double the folders each level.
+        TestFolders.LinkFolder(Path.Combine(shop, "self"), shop);
+        TestFolders.LinkFolder(Path.Combine(shop, "up"), folder);
+        TestFolders.LinkFolder(Path.Combine(views, "here"), views);
+        TestFolders.LinkFolder(Path.Combine(views, "Parts", "up"), views);
+
+        MainWindow window = Ui.OpenFolder(folder, autosaves: false);
         try
         {
-            TestFolders.Prepare(() =>
-            {
-                AvaloniaApp.Create(shop, "Shop");
-                Directory.CreateDirectory(deep);
-                File.WriteAllText(Path.Combine(views, "Parts", "Palette.axaml"), Gallery.Palette);
-                File.WriteAllText(Path.Combine(deep, "Card.axaml"), """
-                    <UserControl xmlns="https://github.com/avaloniaui"
-                                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                                 x:Class="Shop.Views.Card">
-                        <Button Name="Pay" Content="Pay" />
-                    </UserControl>
-
-                    """);
-                File.WriteAllText(Path.Combine(deep, "Card.axaml.cs"), """
-                    using Avalonia.Controls;
-
-                    namespace Shop.Views;
-
-                    public partial class Card : UserControl
-                    {
-                        public Card()
-                        {
-                            InitializeComponent();
-                            Pay.Content = "Pay now";
-                        }
-                    }
-
-                    """);
-                File.WriteAllText(Path.Combine(shop, "MainWindow.axaml"), """
-                    <Window xmlns="https://github.com/avaloniaui"
-                            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                            x:Class="Shop.MainWindow"
-                            Title="Shop">
-                        <StackPanel>
-                        </StackPanel>
-                    </Window>
-
-                    """);
-                Restore.Run(shop);
-            }, folder);
-            // Links to the folder each is in and the one above it: a walk following them would double the folders each level.
-            TestFolders.LinkFolder(Path.Combine(shop, "self"), shop);
-            TestFolders.LinkFolder(Path.Combine(shop, "up"), folder);
-            TestFolders.LinkFolder(Path.Combine(views, "here"), views);
-            TestFolders.LinkFolder(Path.Combine(views, "Parts", "up"), views);
-
-            MainWindow window = Ui.OpenFolder(folder, autosaves: false);
             window.OpenFile(Path.Combine(shop, "MainWindow.axaml"));
             Ui.Settle();
             CodeEditor editor = window.EditorArea.CodeEditor;
@@ -646,37 +1213,20 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Ui.WaitFor(() => window.EditorArea.Active?.Name == "Card.axaml", "Go to Declaration of Pay to land in the XAML declaring Card, found among the links");
             Assert.Contains("<Button Name=\"|Pay\"", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
             Assert.Equal(PathNames.Canonical(Path.Combine(deep, "Card.axaml")), window.EditorArea.Active?.Path);
-            window.Close();
         }
         finally
         {
-            TestFolders.Delete(folder);
+            window.Close();
         }
     }
 
-    private void A_project_that_takes_avalonia_while_its_xaml_is_open_gets_its_xaml_help_once_the_restore_lands()
+    private static void A_project_that_takes_avalonia_while_its_xaml_is_open_gets_its_xaml_help_once_the_restore_lands(string folder)
     {
         // A library with XAML in it but no Avalonia yet: nothing Passenger reads until the package is added and restored.
-        string folder = PathNames.Canonical(TestFolders.Create("xaml-later-"));
         string project = Path.Combine(folder, "Later.csproj");
-        const string Plain = $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n";
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
         try
         {
-            TestFolders.Prepare(() =>
-            {
-                File.WriteAllText(project, Plain + "</Project>\n");
-                File.WriteAllText(Path.Combine(folder, "MainView.axaml"), """
-                    <UserControl xmlns="https://github.com/avaloniaui"
-                                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-                        <StackPanel>
-                            <TextBlock Text="Later" />
-                        </StackPanel>
-                    </UserControl>
-
-                    """);
-                Restore.Run(folder);
-            }, folder);
-            MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
             window.OpenFile(Path.Combine(folder, "MainView.axaml"));
             OpenDocument document = window.EditorArea.Active!;
             Passenger.App.Xaml.XamlDocument xaml = window.XamlService.For(document) ?? throw new InvalidOperationException("The XAML file of a C# project was given no XAML");
@@ -684,7 +1234,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Assert.False(xaml.IsLoaded, "A project referencing neither Avalonia nor WPF had its XAML read as one of theirs");
 
             // Avalonia added, as NuGet's window or dotnet add package adds it, and restored.
-            File.WriteAllText(project, $"{Plain}  <ItemGroup>\n    <PackageReference Include=\"Avalonia\" Version=\"{AvaloniaApp.Version}\" />\n  </ItemGroup>\n</Project>\n");
+            File.WriteAllText(project, $"{LaterPlain}  <ItemGroup>\n    <PackageReference Include=\"Avalonia\" Version=\"{AvaloniaApp.Version}\" />\n  </ItemGroup>\n</Project>\n");
             Ui.Settle();
             // A tag begun before the restore lands takes its list from the project as it was, asked again once it is read.
             CodeEditor editor = window.EditorArea.CodeEditor;
@@ -698,38 +1248,18 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Ui.Press(window, "BACK_SPACE");
             window.KeyTextInput("<");
             Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Button"), "Avalonia's controls offered after a tag's '<' once the project references it");
-            window.Close();
         }
         finally
         {
-            TestFolders.Delete(folder);
+            window.Close();
         }
     }
 
-    private void A_package_restored_while_its_xaml_is_open_has_its_types_read_once_the_restore_lands()
+    private static void A_package_restored_while_its_xaml_is_open_has_its_types_read_once_the_restore_lands(string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("xaml-restore-"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
         try
         {
-            TestFolders.Prepare(() =>
-            {
-                AvaloniaApp.Create(folder, "Fresh");
-                File.WriteAllText(Path.Combine(folder, "MainWindow.axaml"), """
-                    <Window xmlns="https://github.com/avaloniaui"
-                            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                            xmlns:h="using:Avalonia.Headless"
-                            x:Class="Fresh.MainWindow"
-                            Title="Fresh">
-                        <Window.Resources>
-                            <h:AvaloniaHeadlessPlatformOptions x:Key="Headless" />
-                        </Window.Resources>
-                        <TextBlock Text="Welcome" />
-                    </Window>
-
-                    """);
-                Restore.Run(folder);
-            }, folder);
-            MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
             window.OpenFile(Path.Combine(folder, "MainWindow.axaml"));
             OpenDocument document = window.EditorArea.Active!;
             Ui.WaitFor(() => document.Markers.Any(m => m.Message.Contains("AvaloniaHeadlessPlatformOptions", StringComparison.Ordinal)),
@@ -741,103 +1271,238 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Ui.Settle();
             Restore.Run(folder);
             Ui.WaitFor(() => document.Markers.Count == 0, "the package's type resolved once its restore landed", TimeSpan.FromSeconds(30));
-            window.Close();
         }
         finally
         {
-            TestFolders.Delete(folder);
+            window.Close();
         }
     }
 
     /// <summary>The same where the solution keeps its build output in artifacts/ (UseArtifactsOutput), its project in a folder
     /// below: the restore writes artifacts/obj/Fresh/project.assets.json, under no project's folder, on either way of
     /// watching (each folder on its own, as on Linux, or the whole tree).</summary>
-    private void A_package_restored_into_artifacts_while_its_xaml_is_open_has_its_types_read_once_the_restore_lands(bool eachFolder)
+    private static void A_package_restored_into_artifacts_while_its_xaml_is_open_has_its_types_read_once_the_restore_lands(string folder, bool eachFolder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("xaml-artifacts-"));
-        string app = Path.Combine(folder, "src", "Fresh");
-        const string Artifacts = "<Project>\n  <PropertyGroup>\n    <UseArtifactsOutput>true</UseArtifactsOutput>\n  </PropertyGroup>\n";
+        string appFolder = Path.Combine(folder, "src", "Fresh");
+        Assert.True(File.Exists(Path.Combine(folder, "artifacts", "obj", "Fresh", "project.assets.json")), "The restore wrote its assets somewhere other than artifacts/obj/Fresh");
+        MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false, StartsLanguageServer = false, Watching = eachFolder ? FolderWatching.Inotify : FolderWatching.WholeTree };
         try
         {
-            TestFolders.Prepare(() =>
-            {
-                AvaloniaApp.Create(app, "Fresh");
-                File.WriteAllText(Path.Combine(folder, "Directory.Build.props"), Artifacts + "</Project>\n");
-                File.WriteAllText(Path.Combine(app, "MainWindow.axaml"), """
-                    <Window xmlns="https://github.com/avaloniaui"
-                            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                            xmlns:h="using:Avalonia.Headless"
-                            x:Class="Fresh.MainWindow"
-                            Title="Fresh">
-                        <Window.Resources>
-                            <h:AvaloniaHeadlessPlatformOptions x:Key="Headless" />
-                        </Window.Resources>
-                        <TextBlock Text="Welcome" />
-                    </Window>
-
-                    """);
-                Restore.Run(app);
-            }, folder);
-            Assert.True(File.Exists(Path.Combine(folder, "artifacts", "obj", "Fresh", "project.assets.json")), "The restore wrote its assets somewhere other than artifacts/obj/Fresh");
-            MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false, StartsLanguageServer = false, Watching = eachFolder ? FolderWatching.Inotify : FolderWatching.WholeTree };
             window.Show();
             window.OpenFolder(folder);
-            window.OpenFile(Path.Combine(app, "MainWindow.axaml"));
+            window.OpenFile(Path.Combine(appFolder, "MainWindow.axaml"));
             OpenDocument document = window.EditorArea.Active!;
             Ui.WaitFor(() => document.Markers.Any(m => m.Message.Contains("AvaloniaHeadlessPlatformOptions", StringComparison.Ordinal)),
                 "the type of a package the app does not reference marked");
 
             File.WriteAllText(Path.Combine(folder, "Directory.Build.props"),
-                $"{Artifacts}  <ItemGroup>\n    <PackageReference Include=\"Avalonia.Headless\" Version=\"{AvaloniaApp.Version}\" />\n  </ItemGroup>\n</Project>\n");
+                $"{ArtifactsProps}  <ItemGroup>\n    <PackageReference Include=\"Avalonia.Headless\" Version=\"{AvaloniaApp.Version}\" />\n  </ItemGroup>\n</Project>\n");
             Ui.Settle();
-            Restore.Run(app);
+            Restore.Run(appFolder);
             Ui.WaitFor(() => document.Markers.Count == 0, "the package's type resolved once its restore landed in artifacts/", TimeSpan.FromSeconds(30));
-            window.Close();
         }
         finally
         {
-            TestFolders.Delete(folder);
+            window.Close();
         }
     }
 
-    private void An_x_class_no_csharp_declares_is_marked_as_avalonias_compiler_refuses_it()
+    private static void An_x_class_no_csharp_declares_is_marked_as_avalonias_compiler_refuses_it(MainWindow window)
     {
         // Avalonia's compiler makes no class for it: it says "Unable to find type" (AVLN2000).
-        string badge = app.Write("Badge.axaml", """
-            <UserControl xmlns="https://github.com/avaloniaui"
-                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                         x:Class="Gallery.Badge">
-                <TextBlock Text="New" />
-            </UserControl>
-
-            """);
-        MainWindow window = app.Open(badge);
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
+        Replace(editor, "Gallery.MainWindow", "Gallery.Badge");
         Ui.WaitFor(() => document.Markers.Count > 0, "the class nothing declares marked");
         Marker marked = MarkerOn(editor, document, "Gallery.Badge");
         Assert.Equal(MarkerKind.Error, marked.Kind);
         Assert.Equal("Cannot resolve class 'Gallery.Badge'", marked.Message);
-        window.Close();
     }
+
+    /// <summary>A number, thickness, corner radius, grid length, relative point, size or time span Avalonia's compiler can't
+    /// parse (AVLN1000, AVLN2005) is marked as typed, a grid list naming its entry, a whole number past its type its range, a
+    /// value quoted without its outer space, as are a ^ with no style above it, an attached property a compiled binding's
+    /// owner lacks and an x:Static converter that is none (AVLN2000, AVLN3000); what it parses beside them (after a {} escape
+    /// too) is not, and one put right is no longer marked (#3169, #3314).</summary>
+    private static void A_number_thickness_or_grid_length_avalonias_compiler_cant_parse_is_marked_and_what_it_parses_is_not(MainWindow window)
+    {
+        const string Sizes = """
+            <UserControl xmlns="https://github.com/avaloniaui"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <UserControl.Styles>
+                    <Style Selector="Border:pointerover">
+                        <Setter Property="Opacity" Value="0.5" />
+                    </Style>
+                </UserControl.Styles>
+                <Grid RowDefinitions="Auto,*,2*,100" ColumnDefinitions="Auto * 1.5*">
+                    <Border Width="12" Height="1e3" MinWidth="{}4" Margin="1 2" Padding="1,2,3,4" CornerRadius="4" Grid.Row="1" RenderTransformOrigin="50%,50%" />
+                    <TextBlock FontSize="NaN" Opacity="0.5" Grid.Column="-1" MaxLines="2" />
+                    <TextBlock Text="{Binding (Grid.Row), RelativeSource={RelativeSource Self}}"
+                               IsVisible="{Binding Name, RelativeSource={RelativeSource Self}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Rectangle>
+                        <Rectangle.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+                            </Transitions>
+                        </Rectangle.Transitions>
+                    </Rectangle>
+                    <Path>
+                        <Path.Data>
+                            <PathGeometry>
+                                <PathFigure StartPoint="0,0">
+                                    <ArcSegment Point="10,10" Size="5,5" />
+                                </PathFigure>
+                            </PathGeometry>
+                        </Path.Data>
+                    </Path>
+                </Grid>
+            </UserControl>
+
+            """;
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        string current = editor.Document.Snapshot.ToString();
+        editor.ApplyEdits([new TextEdit(0, current.Length, Sizes)]);
+        Ui.WaitFor(() => window.XamlService.For(document)?.IsLoaded == true, "Sizes XAML read as XAML");
+        Ui.Settle();
+        Assert.True(document.Markers.Count == 0, $"A value Avalonia's compiler parses is marked: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+
+        Replace(editor, "Width=\"12\"", "Width=\"abc\"");
+        Replace(editor, "Padding=\"1,2,3,4\"", "Padding=\" 1,2,3 \"");
+        Replace(editor, "CornerRadius=\"4\"", "CornerRadius=\"1,,2\"");
+        Replace(editor, "Grid.Row=\"1\"", "Grid.Row=\"x\"");
+        Replace(editor, "FontSize=\"NaN\"", "FontSize=\"big\"");
+        Replace(editor, "\"Auto,*,2*,100\"", "\"Auto,Auto,*,Atuo,Auto\"");
+        Replace(editor, "RenderTransformOrigin=\"50%,50%\"", "RenderTransformOrigin=\"50%,0.5\"");
+        Replace(editor, "MaxLines=\"2\"", "MaxLines=\"99999999999\"");
+        Replace(editor, "Duration=\"0:0:0.2\"", "Duration=\"0:0:60\"");
+        Replace(editor, "Size=\"5,5\"", "Size=\"5\"");
+        Replace(editor, "Selector=\"Border:pointerover\"", "Selector=\"^:pointerover\"");
+        Replace(editor, "(Grid.Row)", "(Grid.Rowz)");
+        Replace(editor, "StringConverters.IsNotNullOrEmpty", "Colors.Red");
+        Ui.WaitFor(() => document.Markers.Count(m => m.Kind == MarkerKind.Error) == 13,
+            () => $"the thirteen values Avalonia's compiler can't parse marked as errors: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("abc").English, MarkerOn(editor, document, "abc").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotThickness("1,2,3").English, MarkerOn(editor, document, " 1,2,3 ").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotCornerRadius("1,,2").English, MarkerOn(editor, document, "1,,2").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotWholeNumber("x").English, MarkerOn(editor, document, "x").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("big").English, MarkerOn(editor, document, "big").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotGridLength("Atuo").English, MarkerOn(editor, document, "Auto,Auto,*,Atuo,Auto").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotRelativePoint("50%,0.5").English, MarkerOn(editor, document, "50%,0.5").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.WholeNumberOutOfRange(value: "99999999999",
+            least: int.MinValue.ToString(System.Globalization.CultureInfo.InvariantCulture), most: int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture)).English,
+            MarkerOn(editor, document, "99999999999").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotTimeSpan("0:0:60").English, MarkerOn(editor, document, "0:0:60").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotSize("5").English, MarkerOn(editor, document, "5").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NestingWithoutParent.English, MarkerOn(editor, document, "^").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.CannotResolveProperty("Rowz", "Grid").English, MarkerOn(editor, document, "Rowz").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotConverter(member: "Colors.Red", converter: "IValueConverter", type: "Color").English,
+            MarkerOn(editor, document, "Colors.Red").Message);
+
+        Replace(editor, "Width=\"abc\"", "Width=\"12\"");
+        Ui.WaitFor(() => document.Markers.Count == 12, "the width put right no longer marked");
+        Assert.DoesNotContain(document.Markers, m => m.Message.Contains("abc", StringComparison.Ordinal));
+    }
+
+    private const string CompiledOwnerView = """
+        <UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+            <StackPanel>
+                <TextBlock Text="{Binding Greeting}" />
+                <TextBlock Text="{CompiledBinding Owner.Name}" />
+            </StackPanel>
+        </UserControl>
+
+        """;
+
+    private const string CompiledFormsView = """
+        <UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:vm="using:Gallery.ViewModels">
+            <StackPanel>
+                <TextBlock>
+                    <TextBlock.Text>
+                        <Binding Path="Greeting" />
+                    </TextBlock.Text>
+                </TextBlock>
+                <ContentControl Content="{Binding RelativeSource={RelativeSource DataContext}}" />
+                <TextBlock Text="{Binding ((vm:Person)Owner).Name}" />
+            </StackPanel>
+        </UserControl>
+
+        """;
+
+    private const string CompiledContextsView = """
+        <UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:vm="using:Gallery.ViewModels"
+                     x:DataType="vm:MainViewModel">
+            <StackPanel>
+                <Border x:DataType="vm:Person" DataContext="{Binding Owner}">
+                    <TextBlock Text="{Binding Name}" />
+                </Border>
+                <Border DataContext="{Binding Owner}" Tag="{Binding Age}">
+                    <TextBlock Text="{Binding Name}" />
+                </Border>
+                <Border x:DataType="vm:Person" DataContext="{Binding Nickname}" />
+                <Border DataContext="{Binding Owner}">
+                    <TextBlock Text="{Binding Greeting}" />
+                </Border>
+            </StackPanel>
+        </UserControl>
+
+        """;
+
+    private const string CompiledShelfModel = """
+        using System.Collections.Generic;
+
+        namespace Gallery.ViewModels;
+
+        public class ShelfViewModel
+        {
+            public Person Owner { get; } = new();
+
+            public List<Person> People { get; } = [];
+        }
+
+        """;
+
+    private const string CompiledShelfView = """
+        <UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:vm="using:Gallery.ViewModels"
+                     x:DataType="vm:ShelfViewModel">
+            <StackPanel>
+                <Border DataContext="{ReflectionBinding Owner}">
+                    <TextBlock Text="{Binding Name}" />
+                </Border>
+                <ContentControl Content="{Binding Owner}">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Age}" />
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+                <ItemsControl ItemsSource="{Binding People}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Nickname}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ListBox ItemsSource="{Binding People}" DisplayMemberBinding="{Binding Name}" />
+                <TextBlock Text="{Binding Owner?.Name}" />
+            </StackPanel>
+        </UserControl>
+
+        """;
 
     /// <summary>A view with no x:DataType in an Avalonia 12 project, which compiles its bindings: its {Binding} and its
     /// {CompiledBinding}, which Avalonia's compiler refuses (AVLN2100), are marked. The fix that gives the view the view
     /// model's x:DataType, its namespace declared, clears both as one step of Undo, and the project builds.</summary>
-    private void A_compiled_binding_with_no_data_type_is_marked_and_the_fix_giving_the_view_its_view_models_type_clears_it_and_builds()
+    private static void A_compiled_binding_with_no_data_type_is_marked_and_the_fix_giving_the_view_its_view_models_type_clears_it_and_builds(MainWindow window)
     {
-        const string Unbound = """
-            <UserControl xmlns="https://github.com/avaloniaui"
-                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-                <StackPanel>
-                    <TextBlock Text="{Binding Greeting}" />
-                    <TextBlock Text="{CompiledBinding Owner.Name}" />
-                </StackPanel>
-            </UserControl>
-
-            """;
         const string NoDataType = "No x:DataType gives this compiled binding the type it binds to";
-        MainWindow window = app.Open(app.Write("OwnerView.axaml", Unbound));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => document.Markers.Count(m => m.Message == NoDataType) == 2,
@@ -852,52 +1517,36 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.Equal("Fixes and refactorings", window.Assist.OfferedTitle);
         Ui.Press(window, "ENTER");
         Ui.Settle();
-        string typed = Unbound.Replace("xaml\">", "xaml\"\n             xmlns:vm=\"using:Gallery.ViewModels\"\n             x:DataType=\"vm:MainViewModel\">", StringComparison.Ordinal);
+        string typed = CompiledOwnerView.Replace("xaml\">", "xaml\"\n             xmlns:vm=\"using:Gallery.ViewModels\"\n             x:DataType=\"vm:MainViewModel\">", StringComparison.Ordinal);
         Assert.Equal(typed, editor.Document.Snapshot.ToString());
         Ui.WaitFor(() => document.Markers.Count == 0, () => $"both bindings resolved once the view has its type: {string.Join("; ", document.Markers.Select(m => m.Message))}");
 
         window.Confirm = (_, _, _) => Task.FromResult(true);
-        Ui.Run(window, EditorActions.Undo);
-        Ui.Settle();
-        Assert.True(editor.Document.Snapshot.ToString() == Unbound, $"One Undo did not take the whole fix back: {editor.Document.Snapshot}");
-        Ui.WaitFor(() => document.Markers.Count(m => m.Message == NoDataType) == 2, "both bindings marked again once Undo took the type away");
-        Ui.Run(window, EditorActions.Redo);
-        Ui.Settle();
-        Assert.Equal(typed, editor.Document.Snapshot.ToString());
-        Ui.WaitFor(() => document.Markers.Count == 0, "both bindings resolved again after Redo");
-
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
-        // The gallery's window has a warning of its own (CS0108: its TextBlock named Title).
-        string said = $"{Ui.Said(window)}: {string.Join("; ", window.BottomPanel.Problems.Problems.Select(p => $"{p.Code} {p.Where} {p.Message}"))}";
-        Assert.True(window.Status?.StartsWith("Build succeeded", StringComparison.Ordinal) == true, $"The view given its type did not build: {said}");
-        Assert.True(!window.BottomPanel.Problems.Problems.Any(p => p.Path?.EndsWith("OwnerView.axaml", StringComparison.Ordinal) == true), $"The build said something of the view: {said}");
-        window.Close();
+        try
+        {
+            Ui.Run(window, EditorActions.Undo);
+            Ui.Settle();
+            Assert.True(editor.Document.Snapshot.ToString() == CompiledOwnerView, $"One Undo did not take the whole fix back: {editor.Document.Snapshot}");
+            Ui.WaitFor(() => document.Markers.Count(m => m.Message == NoDataType) == 2, "both bindings marked again once Undo took the type away");
+            Ui.Run(window, EditorActions.Redo);
+            Ui.Settle();
+            Assert.Equal(typed, editor.Document.Snapshot.ToString());
+            Ui.WaitFor(() => document.Markers.Count == 0, "both bindings resolved again after Redo");
+        }
+        finally
+        {
+            window.Confirm = null!;
+        }
     }
 
     /// <summary>Three forms of compiled binding that start at the data context, each refused by Avalonia's compiler with no
     /// x:DataType (AVLN2100), are marked: a binding element, a binding to RelativeSource DataContext, and a path whose first
     /// step is cast. The binding element offers the view model's x:DataType, which clears all three; the view builds.</summary>
-    private void A_binding_element_a_data_context_relative_source_and_a_cast_path_with_no_data_type_are_marked_and_build_once_given_one()
+    private void A_binding_element_a_data_context_relative_source_and_a_cast_path_with_no_data_type_are_marked_and_build_once_given_one(MainWindow window)
     {
-        const string Unbound = """
-            <UserControl xmlns="https://github.com/avaloniaui"
-                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                         xmlns:vm="using:Gallery.ViewModels">
-                <StackPanel>
-                    <TextBlock>
-                        <TextBlock.Text>
-                            <Binding Path="Greeting" />
-                        </TextBlock.Text>
-                    </TextBlock>
-                    <ContentControl Content="{Binding RelativeSource={RelativeSource DataContext}}" />
-                    <TextBlock Text="{Binding ((vm:Person)Owner).Name}" />
-                </StackPanel>
-            </UserControl>
-
-            """;
         const string NoDataType = "No x:DataType gives this compiled binding the type it binds to";
-        MainWindow window = app.Open(app.Write("FormsView.axaml", Unbound));
+        window.OpenFile(app.PathOf("FormsView.axaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => document.Markers.Count(m => m.Message == NoDataType) == 3,
@@ -913,45 +1562,19 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.Equal("Fixes and refactorings", window.Assist.OfferedTitle);
         Ui.Press(window, "ENTER");
         Ui.Settle();
-        string typed = Unbound.Replace("using:Gallery.ViewModels\">", "using:Gallery.ViewModels\"\n             x:DataType=\"vm:MainViewModel\">", StringComparison.Ordinal);
+        string typed = CompiledFormsView.Replace("using:Gallery.ViewModels\">", "using:Gallery.ViewModels\"\n             x:DataType=\"vm:MainViewModel\">", StringComparison.Ordinal);
         Assert.Equal(typed, editor.Document.Snapshot.ToString());
         Ui.WaitFor(() => document.Markers.Count == 0, () => $"all three resolved once the view has its type: {string.Join("; ", document.Markers.Select(m => m.Message))}");
-
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
-        string said = $"{Ui.Said(window)}: {string.Join("; ", window.BottomPanel.Problems.Problems.Select(p => $"{p.Code} {p.Where} {p.Message}"))}";
-        Assert.True(window.Status?.StartsWith("Build succeeded", StringComparison.Ordinal) == true, $"The view given its type did not build: {said}");
-        Assert.True(!window.BottomPanel.Problems.Problems.Any(p => p.Path?.EndsWith("FormsView.axaml", StringComparison.Ordinal) == true), $"The build said something of the view: {said}");
-        window.Close();
     }
 
     /// <summary>An element's own DataContext binding resolves against the type above it, as Avalonia's compiler reads it,
     /// whatever x:DataType the element gives what is inside it; one with no x:DataType gives what is inside it its path's
     /// type. Each binding the build refuses is marked and none it takes, and completion and Go to Declaration in the
     /// DataContext binding take the type above, in a binding beside it the type it gives. Put right, the view builds.</summary>
-    private void An_elements_own_data_context_binding_starts_from_the_type_above_it_and_gives_its_path_type_to_what_is_inside()
+    private void An_elements_own_data_context_binding_starts_from_the_type_above_it_and_gives_its_path_type_to_what_is_inside(MainWindow window)
     {
-        const string Contexts = """
-            <UserControl xmlns="https://github.com/avaloniaui"
-                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                         xmlns:vm="using:Gallery.ViewModels"
-                         x:DataType="vm:MainViewModel">
-                <StackPanel>
-                    <Border x:DataType="vm:Person" DataContext="{Binding Owner}">
-                        <TextBlock Text="{Binding Name}" />
-                    </Border>
-                    <Border DataContext="{Binding Owner}" Tag="{Binding Age}">
-                        <TextBlock Text="{Binding Name}" />
-                    </Border>
-                    <Border x:DataType="vm:Person" DataContext="{Binding Nickname}" />
-                    <Border DataContext="{Binding Owner}">
-                        <TextBlock Text="{Binding Greeting}" />
-                    </Border>
-                </StackPanel>
-            </UserControl>
-
-            """;
-        MainWindow window = app.Open(app.Write("ContextsView.axaml", Contexts));
+        window.OpenFile(app.PathOf("ContextsView.axaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => document.Markers.Count == 2, () => $"the two bindings the build refuses marked, and none it takes: {string.Join("; ", document.Markers.Select(m => m.Message))}");
@@ -985,12 +1608,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, "{Binding Nickname}", "{Binding Owner}");
         Replace(editor, "{Binding Greeting}", "{Binding Name}");
         Ui.WaitFor(() => document.Markers.Count == 0, () => $"every binding resolved once put right: {string.Join("; ", document.Markers.Select(m => m.Message))}");
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
-        string said = $"{Ui.Said(window)}: {string.Join("; ", window.BottomPanel.Problems.Problems.Select(p => $"{p.Code} {p.Where} {p.Message}"))}";
-        Assert.True(window.Status?.StartsWith("Build succeeded", StringComparison.Ordinal) == true, $"The view Passenger finds right did not build: {said}");
-        Assert.True(!window.BottomPanel.Problems.Problems.Any(p => p.Path?.EndsWith("ContextsView.axaml", StringComparison.Ordinal) == true), $"The build said something of the view: {said}");
-        window.Close();
     }
 
     /// <summary>A compiled binding under a data context Avalonia's compiler has no type for is marked as it refuses it: one a
@@ -998,53 +1615,11 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// control's items and a DisplayMemberBinding start from their type, a step it lacks marked, and <c>?.</c> is a step.
     /// The fix gives the element where the type is missing the x:DataType of the class that has the step; Go to
     /// Declaration takes the items' type too. Put right, the view builds.</summary>
-    private void A_compiled_binding_under_a_data_context_of_no_type_is_marked_and_one_under_items_starts_from_their_type()
+    private void A_compiled_binding_under_a_data_context_of_no_type_is_marked_and_one_under_items_starts_from_their_type(MainWindow window)
     {
-        const string Shelf = """
-            using System.Collections.Generic;
-
-            namespace Gallery.ViewModels;
-
-            public class ShelfViewModel
-            {
-                public Person Owner { get; } = new();
-
-                public List<Person> People { get; } = [];
-            }
-
-            """;
-        const string Untyped = """
-            <UserControl xmlns="https://github.com/avaloniaui"
-                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                         xmlns:vm="using:Gallery.ViewModels"
-                         x:DataType="vm:ShelfViewModel">
-                <StackPanel>
-                    <Border DataContext="{ReflectionBinding Owner}">
-                        <TextBlock Text="{Binding Name}" />
-                    </Border>
-                    <ContentControl Content="{Binding Owner}">
-                        <ContentControl.ContentTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Age}" />
-                            </DataTemplate>
-                        </ContentControl.ContentTemplate>
-                    </ContentControl>
-                    <ItemsControl ItemsSource="{Binding People}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Nickname}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <ListBox ItemsSource="{Binding People}" DisplayMemberBinding="{Binding Name}" />
-                    <TextBlock Text="{Binding Owner?.Name}" />
-                </StackPanel>
-            </UserControl>
-
-            """;
         const string NoDataType = "No x:DataType gives this compiled binding the type it binds to";
-        app.Write([("ViewModels/ShelfViewModel.cs", Shelf), ("ShelfView.axaml", Untyped)]);
-        MainWindow window = app.Open(app.PathOf("ShelfView.axaml"));
+        window.OpenFile(app.PathOf("ShelfView.axaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => document.Markers.Count == 3, () => $"the three bindings the build refuses marked, and none it takes: {string.Join("; ", document.Markers.Select(m => m.Message))}");
@@ -1078,12 +1653,13 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, "{Binding Nickname}", "{Binding Age}");
         Ui.WaitFor(() => document.Markers.Count == 0, () => $"every binding resolved once put right: {string.Join("; ", document.Markers.Select(m => m.Message))}");
 
+        // One shared build compiles all four views put right in this flow.
         Ui.Run(window, AppActions.Build);
         Ui.Settle();
         string said = $"{Ui.Said(window)}: {string.Join("; ", window.BottomPanel.Problems.Problems.Select(p => $"{p.Code} {p.Where} {p.Message}"))}";
-        Assert.True(window.Status?.StartsWith("Build succeeded", StringComparison.Ordinal) == true, $"The view Passenger finds right did not build: {said}");
-        Assert.True(!window.BottomPanel.Problems.Problems.Any(p => p.Path?.EndsWith("ShelfView.axaml", StringComparison.Ordinal) == true), $"The build said something of the view: {said}");
-        window.Close();
+        Assert.True(window.Status?.StartsWith("Build succeeded", StringComparison.Ordinal) == true, $"The views Passenger finds right did not build: {said}");
+        string[] views = ["OwnerView.axaml", "FormsView.axaml", "ContextsView.axaml", "ShelfView.axaml"];
+        Assert.True(!window.BottomPanel.Problems.Problems.Any(p => views.Any(v => p.Path?.EndsWith(v, StringComparison.Ordinal) == true)), $"The build said something of the views: {said}");
     }
 
     /// <summary>After a build the XAML compiler's error (a number only it reads) is marked on its line and listed with its
@@ -1091,14 +1667,13 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// which the editor reads inside its line, so below it the compiler's line runs one ahead of the editor's: its error is
     /// listed, marked, said in its message and gone to from the Build window's link at the editor's line, and an agent is
     /// told that line. The line edited, the build's word on it is the build's, no longer this text's.</summary>
-    private void After_a_build_the_xaml_compilers_error_below_a_lone_carriage_return_is_listed_marked_and_gone_to_at_the_editors_line()
+    private void After_a_build_the_xaml_compilers_error_below_a_lone_carriage_return_is_listed_marked_and_gone_to_at_the_editors_line(MainWindow window)
     {
-        string xaml = app.Write("MainWindow.axaml", Gallery.Window
-            .Replace("d:DesignWidth=\"800\" d:DesignHeight", "d:DesignWidth=\"800\"\r d:DesignHeight", StringComparison.Ordinal)
-            .Replace("<TextBlock Name=\"Title\"", "<TextBlock Name=\"Title\" Width=\"wide\"", StringComparison.Ordinal));
-        MainWindow window = app.Open(xaml);
+        string xaml = app.PathOf("MainWindow.axaml");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
+        Replace(editor, "d:DesignWidth=\"800\" d:DesignHeight", "d:DesignWidth=\"800\"\r d:DesignHeight");
+        Replace(editor, "<TextBlock Name=\"Title\"", "<TextBlock Name=\"Title\" Width=\"wide\"");
         string text = editor.Document.Snapshot.ToString();
         TextPosition width = editor.Document.Snapshot.GetPosition(text.IndexOf("Width=\"wide\"", StringComparison.Ordinal));
         Ui.Run(window, AppActions.Build);
@@ -1106,9 +1681,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Problem built = Assert.Single(window.BottomPanel.Problems.Problems, p => p.Code == "AVLN1000");
         Assert.True(built.Position == width, $"The XAML compiler's error is listed at {built.Where}, not MainWindow.axaml:{width.Line + 1}:{width.Column + 1}");
         Assert.Contains($"Line {width.Line + 1}, position {width.Column + 1}", built.Message, StringComparison.Ordinal);
-        Marker marked = MarkerOn(editor, document, "Width");
+        Assert.Contains("'wide'", built.Message, StringComparison.Ordinal);
+        // The value is marked as it is typed (#3169), so the editor shows that mark at the line, the compiler's not again.
+        Marker marked = Assert.Single(document.Markers);
         Assert.Equal(MarkerKind.Error, marked.Kind);
-        Assert.StartsWith("AVLN1000: The input string 'wide' was not in a correct format.", marked.Message, StringComparison.Ordinal);
+        Assert.Equal(width.Line, editor.Document.Snapshot.GetPosition(marked.Range.Start).Line);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("wide").English, marked.Message);
 
         // The compiler's message in the Build window names its own line, one on; its link goes to the editor's.
         Passenger.App.ToolWindows.OutputView console = window.BottomPanel.Build;
@@ -1126,30 +1704,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, "\"wide\"", "\"120\"");
         Ui.Settle();
         Assert.Empty(document.Markers);
-        window.Close();
     }
 
-    private void Passengers_own_xaml_which_compiles_is_marked_with_no_problem()
+    private void Go_to_declaration_from_xaml_opens_a_controls_class_a_resources_definition_and_a_bound_property(MainWindow window)
     {
-        MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false };
-        window.Show();
-        string[] files = [.. Directory.EnumerateFiles(Path.Combine(Repository, "src", "Passenger.App"), "*.axaml", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
-        Assert.True(files.Length >= 9, $"Passenger.App has only {files.Length} XAML files");
-        foreach (string file in files)
-        {
-            window.OpenFile(file);
-            Ui.Settle();
-            OpenDocument document = window.EditorArea.Active!;
-            Assert.True(window.XamlService.For(document)?.IsLoaded, $"{Path.GetFileName(file)} was not read as XAML");
-            Assert.True(document.Markers.Count == 0,
-                $"{Path.GetFileName(file)}, which compiles, is marked: {string.Join("; ", document.Markers.Select(m => $"{document.Text.Snapshot.GetPosition(m.Range.Start).Line + 1}: {m.Message}"))}");
-        }
-        window.Close();
-    }
-
-    private void Go_to_declaration_from_xaml_opens_a_controls_class_a_resources_definition_and_a_bound_property()
-    {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
+        window.OpenFile(app.PathOf("MainWindow.axaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "x:Class=\"Gallery.Main");
         Ui.Run(window, AppActions.GoToDeclaration);
@@ -1223,7 +1783,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Settle();
         Assert.Equal("MainViewModel.cs", window.EditorArea.Active?.Name);
         Assert.Contains("public string |Greeting", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
-        window.Close();
     }
 
     private void An_elements_name_renames_with_its_code_behinds_uses_and_go_to_declaration_from_the_code_lands_on_it()
@@ -1271,11 +1830,10 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// among their usages: Find Usages from the C# lists it, as Find Usages from the XAML lists the C#, and Safe Delete
     /// refuses each naming it, the app still building once refused. Deleted anyway, the handler breaks the build at the
     /// line Safe Delete named.</summary>
-    private void A_bound_property_and_a_handler_have_their_xaml_among_their_usages_and_safe_delete_names_it_before_breaking_the_build()
+    private void A_bound_property_and_a_handler_have_their_xaml_among_their_usages_and_safe_delete_names_it_before_breaking_the_build(MainWindow window)
     {
-        app.Rewrite("MainWindow.axaml", Gallery.Handled(Gallery.Window));
-        app.Rewrite("MainWindow.axaml.cs", Gallery.HandlingCodeBehind);
-        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "string Gree");
         Assert.Contains("MainWindow.axaml:11 <TextBlock Name=\"Title\" Text=\"{Binding Greeting}\" />", FoundUsages(window));
@@ -1305,7 +1863,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.Perform(AppActions.Build);
         Ui.WaitFor(() => !window.IsBuilding, "the build without the handler", TimeSpan.FromMinutes(2));
         Assert.Contains(window.BottomPanel.Problems.Problems, p => p.Code == "AVLN3000" && Path.GetFileName(p.Path) == "MainWindow.axaml" && p.Position.Line == 11);
-        window.Close();
 
         static void Built(MainWindow window)
         {
@@ -1358,7 +1915,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// goes as the list comes, leaving the status bar as it was (#2988).</summary>
     private void Xaml_completion_asked_while_the_projects_types_are_read_says_the_read_as_its_stage_and_leaves_the_status_bar_as_it_ends()
     {
-        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"), before: w => w.ApplySettings(w.Settings with { SignpostUsages = false }));
+        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"), before: w => w.ApplySettings(w.Settings with { SignpostUsages = false }), languageServer: false);
         List<(string Action, string Stage)> stages = WorkStages(window);
         // The read the page's opening begins held, so completion is asked of a project whose XAML is still read.
         TaskCompletionSource read = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1608,9 +2165,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// <summary>A line written at the top of the open code-behind while an element's rename in its XAML is out (from another
     /// split, or an agent) goes in above the code, and the rename still lands on the code-behind's use of the element, as
     /// on the XAML's, where the server was asked about the place the use had been and the rename landed elsewhere.</summary>
-    private void A_line_written_in_the_code_behind_while_an_elements_rename_is_out_still_renames_its_use_there()
+    private void A_line_written_in_the_code_behind_while_an_elements_rename_is_out_still_renames_its_use_there(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml.cs"));
+        window.OpenFile(app.PathOf("MainWindow.axaml.cs"));
         OpenDocument behind = window.EditorArea.Active!;
         window.OpenFile(app.PathOf("MainWindow.axaml"));
         Ui.Settle();
@@ -1626,19 +2183,17 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
 
         Assert.Equal("// written meanwhile\n" + Gallery.CodeBehind.Replace("Go.Content", "Start.Content", StringComparison.Ordinal), behind.Text.Snapshot.ToString());
         Assert.Contains("{Binding #Start.Content}", view.Text.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>An element renamed to a C# keyword, to another element's name, or to the name of its Click's handler in the
     /// code-behind is refused, saying why, and neither file changes: the generated field and the code-behind's use of it
     /// would not be C#, the window would throw as it loads, its two names registered once, or the generated field would
     /// clash with the handler.</summary>
-    private void An_elements_name_is_not_renamed_to_a_csharp_keyword_another_elements_or_its_handlers_and_its_files_are_left_as_they_were()
+    private void An_elements_name_is_not_renamed_to_a_csharp_keyword_another_elements_or_its_handlers_and_its_files_are_left_as_they_were(MainWindow window)
     {
         string handled = Gallery.Handled(Gallery.Window);
-        app.Rewrite("MainWindow.axaml", handled);
-        app.Rewrite("MainWindow.axaml.cs", Gallery.HandlingCodeBehind);
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml.cs"));
+        RewriteInWindow(window, ("MainWindow.axaml", handled), ("MainWindow.axaml.cs", Gallery.HandlingCodeBehind));
+        window.OpenFile(app.PathOf("MainWindow.axaml.cs"));
         OpenDocument behind = window.EditorArea.Active!;
         window.OpenFile(app.PathOf("MainWindow.axaml"));
         Ui.Settle();
@@ -1658,14 +2213,14 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Assert.True(view.Text.Snapshot.ToString() == handled && behind.Text.Snapshot.ToString() == Gallery.HandlingCodeBehind,
                 $"The rename to {name} changed the files, so {broken}:\n{view.Text.Snapshot}\n{behind.Text.Snapshot}");
         }
-        window.Close();
     }
 
     /// <summary>Rename on a named element's field in the code-behind renames the element: its name in the XAML, which is not
     /// open, the XAML's use of it and the code-behind's, as one command undone whole.</summary>
-    private void An_elements_field_renamed_from_the_code_behind_renames_the_element_in_its_xaml_and_every_use()
+    private void An_elements_field_renamed_from_the_code_behind_renames_the_element_in_its_xaml_and_every_use(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml.cs"));
+        window.OpenFile(app.PathOf("MainWindow.axaml.cs"));
+        Ui.Settle();
         OpenDocument behind = window.EditorArea.Active!;
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "        G");
         Ui.Run(window, AppActions.Rename);
@@ -1689,7 +2244,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Settle();
         Assert.True(behind.Text.Snapshot.ToString() == Gallery.CodeBehind && File.ReadAllText(app.PathOf("MainWindow.axaml")) == Gallery.Window,
             $"Undo of the rename ({string.Join(" | ", asked)}) did not put both files back:\n{behind.Text.Snapshot}\n{File.ReadAllText(app.PathOf("MainWindow.axaml"))}");
-        window.Close();
     }
 
     /// <summary>Rename on a named element's field in the code-behind a moment after the element's rename was written to its
@@ -1737,9 +2291,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// <summary>A XAML file saved, which the language server reads from disk, is kept as changing from its save, before the
     /// folder's watcher can tell of it: a command asked past the moment after the write still waits for the server to read
     /// it, however late the watcher's word comes on a loaded machine.</summary>
-    private void A_xaml_file_saved_is_kept_for_the_language_server_to_read_before_the_folders_watcher_tells_of_it()
+    private void A_xaml_file_saved_is_kept_for_the_language_server_to_read_before_the_folders_watcher_tells_of_it(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
+        window.OpenFile(app.PathOf("MainWindow.axaml"));
         OpenDocument view = window.EditorArea.Active!;
         Ui.Settle();
         Passenger.Lsp.WatchedFiles watched = window.CSharpService!.Session!.Server.WatchedFiles;
@@ -1750,7 +2304,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         (IReadOnlyList<string> changing, long asOf) = watched.Changing();
         Assert.True(asOf > before && changing.Any(p => PathNames.Same(p, view.Path)),
             $"The save was not kept for the server to read until the folder's watcher told of it, so a command asked past the moment after the write takes nothing for behind: {string.Join(", ", changing)}");
-        window.Close();
     }
 
     /// <summary>A window on the code-behind with a language server of its own, started on the project as written, that holds
@@ -1774,9 +2327,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         return window;
     }
 
-    private void A_key_one_theme_variant_lacks_is_warned_of_where_defined_and_used_and_the_fix_adds_it_to_that_variant()
+    private void A_key_one_theme_variant_lacks_is_warned_of_where_defined_and_used_and_the_fix_adds_it_to_that_variant(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         OpenDocument view = window.EditorArea.Active!;
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "<Button Name=\"Go\" Content=\"Go\"");
         window.KeyTextInput(" Foreground=\"{DynamicResource Danger}\"");
@@ -1788,7 +2340,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.KeyTextInput("\n            <SolidColorBrush x:Key=\"Danger\" Color=\"#E55765\" />");
         Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Warning), "the warning on the key only Dark defines");
         Assert.Equal("'Danger' is defined for Dark but not for Light", MarkerOn(palette, document, "Danger").Message);
-        Ui.WaitFor(() => view.Markers.Any(m => m.Kind == MarkerKind.Warning), "the warning on the window's use of it, from the palette as typed");
+        Ui.WaitFor(() => view.Markers.Any(m => m.Kind == MarkerKind.Warning && m.Message != "Resource 'Danger' is not found"),
+            "the warning on the window's use of it, from the palette as typed");
         Marker used = Assert.Single(view.Markers);
         Assert.Equal("'Danger' is not defined for Light", used.Message);
 
@@ -1800,12 +2353,10 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.Contains("<SolidColorBrush x:Key=\"Muted\" Color=\"#6C707E\" />\n            <SolidColorBrush x:Key=\"Danger\" Color=\"#E55765\" />\n        </ResourceDictionary>",
             palette.Document.Snapshot.ToString(), StringComparison.Ordinal);
         Ui.WaitFor(() => document.Markers.Count == 0 && view.Markers.Count == 0, "both warnings gone once Light has the key too");
-        window.Close();
     }
 
-    private void An_avares_path_completes_from_the_projects_assets_is_warned_of_when_missing_and_goes_to_its_file()
+    private void An_avares_path_completes_from_the_projects_assets_is_warned_of_when_missing_and_goes_to_its_file(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.PlaceAfter(editor, "<StackPanel Margin=\"12\" Spacing=\"8\">");
@@ -1834,19 +2385,14 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.Settle();
         Assert.Equal("Palette.axaml", window.EditorArea.Active?.Name);
-        window.Close();
     }
 
-    private void Colours_show_as_gutter_swatches_and_one_chosen_in_the_picker_is_written_back_as_it_was_written()
+    private void Colours_show_as_swatches_before_them_and_one_chosen_in_the_picker_is_written_back_as_it_was_written(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument view = window.EditorArea.Active!;
-        int button = editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("<Button Name=\"Go\"", StringComparison.Ordinal));
-        // The button's background names the palette's Accent: its swatch is the dark theme's, which the window shows.
-        Ui.WaitFor(() => view.ColourMarks.Any(m => m.Line == button), "the swatch of the brush the button's background names");
-        Assert.Equal(Color.Parse("#3D7BF5"), view.ColourMarks.Single(m => m.Line == button).Colour);
-        Point swatch = editor.TranslatePoint(editor.GutterColumnPoint(editor.Gutter!.Marks, button), window)!.Value;
+        // The button's background names the palette's Accent: its swatch, before the key, is the dark theme's, which the window shows.
+        Point swatch = editor.TranslatePoint(Ui.Swatch(editor, "Accent}"), window)!.Value;
         Assert.Equal(Color.Parse("#3D7BF5"), Ui.Pixel(window, swatch));
 
         window.MouseDown(swatch, MouseButton.Left);
@@ -1862,31 +2408,39 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         string palette = File.ReadAllText(app.PathOf("Styles/Palette.axaml"));
         Assert.Contains("<SolidColorBrush x:Key=\"Accent\" Color=\"#E2A33F\" />", palette, StringComparison.Ordinal);
         Assert.Contains("<SolidColorBrush x:Key=\"Accent\" Color=\"#3574F0\" />", palette, StringComparison.Ordinal);
-        Ui.WaitFor(() => view.ColourMarks.SingleOrDefault(m => m.Line == button).Colour == Color.Parse("#E2A33F"), "the swatch following the palette");
+        Ui.WaitFor(() => view.Swatches.Any(s => s.Label == "#FFE2A33F"), "the swatch following the palette");
+
+        // Two colours more on the button's line: each its own swatch, the second picked and written alone.
+        Replace(editor, "<Button Name=\"Go\"", "<Button BorderBrush=\"#112233\" Foreground=\"#445566\" Name=\"Go\"");
+        Point border = Ui.Swatch(editor, "#112233");
+        Point foreground = Ui.Swatch(editor, "#445566");
+        Assert.True(border.Y == foreground.Y && border.X < foreground.X, $"The line's swatches stand at {border} and {foreground}, not one before each colour along it");
+        Ui.Click(editor, foreground);
+        Assert.Equal("#445566", window.PickingColour);
+        window.KeyTextInput("#AA0000");
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Assert.Contains("<Button BorderBrush=\"#112233\" Foreground=\"#AA0000\" Name=\"Go\"", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
 
         window.OpenFile(app.PathOf("MainWindow.axaml.cs"));
         Ui.Settle();
         CodeEditor code = window.EditorArea.CodeEditor;
-        OpenDocument behind = window.EditorArea.Active!;
         Ui.PlaceAfter(code, "Go.Content = \"Start\";");
         window.KeyTextInput("\n        Go.Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(0x33, 0x66, 0x99));");
         int line = code.CaretPosition.Line;
-        Ui.WaitFor(() => behind.ColourMarks.Any(m => m.Line == line), "the swatch of the colour FromRgb makes");
-        Assert.Equal(Color.Parse("#336699"), behind.ColourMarks.Single(m => m.Line == line).Colour);
-        Ui.Click(code, code.GutterColumnPoint(code.Gutter!.Marks, line));
+        Ui.Click(code, Ui.Swatch(code, "Avalonia.Media.Color.FromRgb(0x33"));
+        Assert.Equal("#336699", window.PickingColour);
         window.KeyTextInput("#AA0000");
         Ui.Press(window, "ENTER");
         Ui.Settle();
         Assert.Contains("new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(170, 0, 0));", code.Document.Snapshot.GetLineText(line), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>Go to Declaration reaches the theme's own XAML from Source Link for a control, a template part and a theme
     /// resource; that XAML, read as the gallery references the theme, says what a name in it is and leads to its declaration
     /// as the gallery's own XAML does, and to a file it includes, had through Source Link where it was not yet.</summary>
-    private void Go_to_declaration_reaches_the_themes_own_xaml_for_a_control_a_template_part_and_a_theme_resource()
+    private void Go_to_declaration_reaches_the_themes_own_xaml_for_a_control_a_template_part_and_a_theme_resource(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         try
         {
             // Fluent's sources as its Source Link gives them, stood in: FluentControls.xaml merges Button.xaml in.
@@ -1958,7 +2512,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Assert.Equal("FluentTheme.xaml", window.EditorArea.Active?.Name);
             Assert.True(window.Status?.Contains("/Accents/BaseColorsPalette.xaml is not in the stand-in", StringComparison.Ordinal) == true,
                 $"Go to Declaration on an include Source Link cannot give said {window.Status}, not why");
-            window.Close();
         }
         finally
         {
@@ -1967,9 +2520,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         }
     }
 
-    private void A_themes_include_that_climbs_out_of_its_sources_folder_is_refused_and_nothing_is_written_outside_it()
+    private static void A_themes_include_that_climbs_out_of_its_sources_folder_is_refused_and_nothing_is_written_outside_it(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         Passenger.App.Xaml.XamlDocument xaml = window.XamlService.For(window.EditorArea.Active!)!;
         Ui.WaitFor(() => xaml.IsLoaded, "the project's XAML read");
         // Fluent's root and control list as Source Link gave them before, the list merging in a file five folders up.
@@ -1996,7 +2548,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Ui.WaitFor(() => window.Status?.Contains("leads outside its sources' folder", StringComparison.Ordinal) == true, "the include that climbs out refused, saying why");
             Assert.Equal("MainWindow.axaml", window.EditorArea.Active?.Name);
             Assert.False(Directory.Exists(escaped), $"Source Link wrote outside its folder: {escaped}");
-            window.Close();
         }
         finally
         {
@@ -2077,7 +2628,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private WeakReference<MainWindow> Previewed()
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
+        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
         OpenDocument document = window.EditorArea.Active!;
         Ui.Run(window, AppActions.Build);
         Ui.Settle();
@@ -2103,13 +2654,10 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             $"The {design.Width} × {design.Height} window's frame is {preview.FrameSize} in the window's units: the pane would show it at another size than its design's");
     }
 
-    private void The_preview_draws_a_window_from_the_last_build_follows_its_text_as_it_is_typed_and_draws_styles_as_their_PreviewWith()
+    private void The_preview_draws_a_window_from_the_last_build_follows_its_text_as_it_is_typed_and_draws_styles_as_their_PreviewWith(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
         Passenger.App.Editors.EditorGroup group = window.EditorArea.ActiveGroup;
         Assert.True(Ui.Layout(group, AppActions.EditorAndPreview).IsVisible && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true,
             "The XAML file's tab strip offers no layouts of its preview, or shows one before it is turned on");
@@ -2160,20 +2708,16 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Click(Ui.Layout(group, AppActions.EditorOnly));
         Ui.Settle();
         Assert.True(window.PreviewOf(shown) is null && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true, "The tab strip's Editor Only left XAML Preview on");
-        window.Close();
     }
 
     /// <summary>The Avalonia preview places the file's elements as Avalonia's designer draws them, through Passenger's
     /// inspector loaded into it: the element at the caret is outlined from its first placing, a click on an element in the
     /// frame selects its start tag and outlines it, a caret in the panel's tag outlines the panel, and one in the window's
     /// own tag the window.</summary>
-    private void An_avalonia_preview_outlines_the_carets_element_and_a_click_on_one_selects_its_start_tag()
+    private static void An_avalonia_preview_outlines_the_carets_element_and_a_click_on_one_selects_its_start_tag(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
         Ui.PlaceAfter(editor, "<Button Name=\"G");
         Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
         Ui.Settle();
@@ -2220,19 +2764,14 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
         Ui.Settle();
         Assert.True(editor.IsEffectivelyVisible && pane.IsEffectivelyVisible && window.PreviewOf(document) == preview, "Editor and Preview did not show the XAML's editor with the preview it had");
-        Ui.Click(Ui.Layout(group, AppActions.EditorOnly));
-        Ui.Settle();
-        Assert.True(window.PreviewOf(document) is null && group.Side is null && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true, "Editor Only left the XAML's preview on");
-        window.Close();
     }
 
     /// <summary>In the XAML workspace, with no app running, the Properties window shows beside the preview what the caret's
     /// element sets itself, as its XAML says it: the title's binding with its path, the button's own content and its resource
     /// with its key, and the Name each takes as a property. With the workspace off it goes on following the caret beside the
     /// preview, the preview's header bringing the window back once closed; with the preview off too, it shows none.</summary>
-    private void The_Properties_window_shows_what_the_carets_element_sets_itself_beside_its_preview_whose_header_brings_it_back()
+    private static void The_Properties_window_shows_what_the_carets_element_sets_itself_beside_its_preview_whose_header_brings_it_back(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.PlaceAfter(editor, "<TextBlock Name=\"T");
@@ -2325,21 +2864,16 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
         Ui.Settle();
         Assert.True(values.Shown.Element is null && window.PropertiesWindow.Shown is null, "The Properties window still shows an element's values with neither the XAML workspace nor its preview on");
-        window.Close();
     }
 
     /// <summary>An Avalonia preview draws its root at a phone's and a tablet's size beside its design's (#1549): chosen
     /// beside the preview's title, the frame takes the size chosen as the root lays itself out there, the file's text stays as
     /// written, and Design size brings the design's back.</summary>
-    private void An_avalonia_preview_draws_its_root_at_a_phones_and_a_tablets_size_beside_its_design_size()
+    private static void An_avalonia_preview_draws_its_root_at_a_phones_and_a_tablets_size_beside_its_design_size(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         OpenDocument document = window.EditorArea.Active!;
         string written = document.Text.Snapshot.ToString();
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
-        Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
-        Ui.Settle();
+        Passenger.App.Editors.EditorGroup group = window.EditorArea.ActiveGroup;
         Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
         Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
         Ui.WaitFor(() => preview.Frame is not null && preview.FrameSize.Width > 0, () => $"the previewer's first frame; the preview says: {preview.Status} {preview.Error}",
@@ -2357,9 +2891,10 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Assert.Null(preview.Error);
         }
         Assert.Equal(written, document.Text.Snapshot.ToString());
-        // XAML Preview is kept on for the next window, which the class's other tests open with it off.
-        Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
-        window.Close();
+        // XAML Preview is turned off through Editor Only so the next step starts with the preview off.
+        Ui.Click(Ui.Layout(group, AppActions.EditorOnly));
+        Ui.Settle();
+        Assert.True(window.PreviewOf(document) is null && group.Side is null && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true, "Editor Only left the XAML's preview on");
     }
 
     /// <summary>Whether the frame is a root of this size in the window's units drawn at the scale it was: a frame drawn
@@ -2487,9 +3022,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// its editor alone, and a click in either moves nothing; Editor and Preview chosen in the other brings it there; Move to
     /// Opposite Group takes it with its tab; and its tab closed hands it to the group still showing the file. Where both
     /// groups took it, the second faulted on a pane already in the first (#3086).</summary>
-    private void A_xaml_files_preview_stays_beside_one_of_its_editors_until_its_tab_moves_closes_or_a_layout_is_chosen_elsewhere()
+    private static void A_xaml_files_preview_stays_beside_one_of_its_editors_until_its_tab_moves_closes_or_a_layout_is_chosen_elsewhere(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
         OpenDocument document = window.EditorArea.Active!;
         Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
         Ui.Settle();
@@ -2534,55 +3068,89 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Settle();
         Assert.True(window.EditorArea.Groups.Count == 1 && window.EditorArea.ActiveGroup == third, "Closing the first group's only tab did not leave the group split from it");
         Beside(third, "the tab beside the preview closed");
-        window.Close();
+        Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
     }
+
+    private const string ChattyXaml = """
+        <UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     x:Class="Gallery.Chatty" Width="200" Height="100">
+            <TextBlock Text="Chatty" />
+        </UserControl>
+
+        """;
+
+    private const string ChattyCode = """
+        using System;
+        using System.Threading;
+        using Avalonia.Controls;
+
+        namespace Gallery;
+
+        public partial class Chatty : UserControl
+        {
+            public Chatty()
+            {
+                InitializeComponent();
+                if (Design.IsDesignMode)
+                {
+                    // A line a millisecond on the previewer's output and its errors, for as long as it runs.
+                    new Thread(() =>
+                    {
+                        for (long line = 0; ; line++)
+                        {
+                            Console.WriteLine($"chatty {line}");
+                            Console.Error.WriteLine($"chatty {line}");
+                            Thread.Sleep(1);
+                        }
+                    }) { IsBackground = true }.Start();
+                }
+            }
+        }
+
+        """;
+
+    private const string EndingXaml = """
+        <UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     x:Class="Gallery.Ending" Width="200" Height="100">
+            <TextBlock Text="Ending" />
+        </UserControl>
+
+        """;
+
+    private const string EndingCode = """
+        using System;
+        using Avalonia.Controls;
+
+        namespace Gallery;
+
+        public partial class Ending : UserControl
+        {
+            public Ending()
+            {
+                InitializeComponent();
+                if (Design.IsDesignMode)
+                {
+                    for (int line = 0; line < 2000; line++)
+                    {
+                        Console.Out.Write($"{line:D5} {new string('w', 58)}\n");
+                    }
+                    Console.Out.Write("the previewer's last words\n");
+                    Console.Out.Flush();
+                    Environment.Exit(3);
+                }
+            }
+        }
+
+        """;
 
     /// <summary>The XAML preview of a view whose previewer writes to its output and its errors without pause, opened and
     /// closed twenty times beside two busy processes (each other time closed as soon as its previewer has started, else
     /// once it has drawn), leaves the IDE with no error caught: no read of the previewer's output faults as it ends, nor
     /// is left faulted for the garbage collector to find.</summary>
-    private void Opening_and_closing_the_XAML_preview_twenty_times_beside_busy_processes_faults_no_read_of_the_previewer()
+    private static void Opening_and_closing_the_XAML_preview_twenty_times_beside_busy_processes_faults_no_read_of_the_previewer(MainWindow window)
     {
-        app.Write("Chatty.axaml", """
-            <UserControl xmlns="https://github.com/avaloniaui"
-                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                         x:Class="Gallery.Chatty" Width="200" Height="100">
-                <TextBlock Text="Chatty" />
-            </UserControl>
-
-            """);
-        app.Write("Chatty.axaml.cs", """
-            using System;
-            using System.Threading;
-            using Avalonia.Controls;
-
-            namespace Gallery;
-
-            public partial class Chatty : UserControl
-            {
-                public Chatty()
-                {
-                    InitializeComponent();
-                    if (Design.IsDesignMode)
-                    {
-                        // A line a millisecond on the previewer's output and its errors, for as long as it runs.
-                        new Thread(() =>
-                        {
-                            for (long line = 0; ; line++)
-                            {
-                                Console.WriteLine($"chatty {line}");
-                                Console.Error.WriteLine($"chatty {line}");
-                                Thread.Sleep(1);
-                            }
-                        }) { IsBackground = true }.Start();
-                    }
-                }
-            }
-
-            """);
-        MainWindow window = app.Open(app.PathOf("Chatty.axaml"), languageServer: false);
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
         Passenger.App.Editors.EditorGroup group = window.EditorArea.ActiveGroup;
         OpenDocument document = window.EditorArea.Active!;
         int previewers = 0;
@@ -2627,49 +3195,14 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         GC.WaitForPendingFinalizers();
         Ui.Settle();
         Assert.True(IdeErrors.Errors.Count == 0, $"Ending the previewer twenty times left the IDE with errors caught: {string.Join("; ", IdeErrors.Errors.Select(e => $"{e.Kind}: {e.Message}"))}");
-        window.Close();
     }
 
     /// <summary>The XAML preview of a view whose previewer writes more than a pipe holds and then a last line, and exits at
     /// once, says the previewer ended with that last line, each of three times beside two busy processes: what it wrote is
     /// read to its end before it is quoted, never "it said nothing" or an earlier line.</summary>
-    private void A_previewer_that_writes_a_last_line_and_exits_at_once_is_said_to_have_ended_with_that_line()
+    private void A_previewer_that_writes_a_last_line_and_exits_at_once_is_said_to_have_ended_with_that_line(MainWindow window)
     {
-        app.Write("Ending.axaml", """
-            <UserControl xmlns="https://github.com/avaloniaui"
-                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                         x:Class="Gallery.Ending" Width="200" Height="100">
-                <TextBlock Text="Ending" />
-            </UserControl>
-
-            """);
-        app.Write("Ending.axaml.cs", """
-            using System;
-            using Avalonia.Controls;
-
-            namespace Gallery;
-
-            public partial class Ending : UserControl
-            {
-                public Ending()
-                {
-                    InitializeComponent();
-                    if (Design.IsDesignMode)
-                    {
-                        for (int line = 0; line < 2000; line++)
-                        {
-                            Console.Out.Write($"{line:D5} {new string('w', 58)}\n");
-                        }
-                        Console.Out.Write("the previewer's last words\n");
-                        Console.Out.Flush();
-                        Environment.Exit(3);
-                    }
-                }
-            }
-
-            """);
-        MainWindow window = app.Open(app.PathOf("Ending.axaml"), languageServer: false);
-        Ui.Run(window, AppActions.Build);
+        window.OpenFile(app.PathOf("Ending.axaml"));
         Ui.Settle();
         Passenger.App.Editors.EditorGroup group = window.EditorArea.ActiveGroup;
         OpenDocument document = window.EditorArea.Active!;
@@ -2691,19 +3224,15 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         {
             ChildOutputTests.End(busy);
         }
-        window.Close();
     }
 
     /// <summary>An Avalonia previewer that ends as it draws (a crash, here killed) is let go of: the pane says its exit code
     /// and last words, which passenger.log has too, as the WPF previewer's end, and the next edit starts a new previewer,
     /// whose frame draws the edit.</summary>
-    private void An_Avalonia_previewer_that_ends_says_its_exit_and_the_next_edit_draws_in_a_new_one()
+    private static void An_Avalonia_previewer_that_ends_says_its_exit_and_the_next_edit_draws_in_a_new_one(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
         List<int> previewers = [];
         void OnStarted(object? sender, ChildStart start)
         {
@@ -2760,7 +3289,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         {
             ChildProcesses.Started -= OnStarted;
         }
-        window.Close();
+        Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
     }
 
     /// <summary>A build after one Avalonia's XAML compiler failed, nothing changed since, says the app's build has no compiled
@@ -2768,12 +3297,11 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// assembly the C# compiler wrote before that failure as up to date and copied it out. The preview of that build says so
     /// in the same words, offering the rebuild, where it said its previewer ended with exit code 134; the XAML put right,
     /// the rebuild it offers compiles it and the preview draws.</summary>
-    private void A_build_after_a_failed_xaml_compile_says_its_xaml_was_never_compiled_and_the_preview_offers_the_rebuild()
+    private static void A_build_after_a_failed_xaml_compile_says_its_xaml_was_never_compiled_and_the_preview_offers_the_rebuild(MainWindow window)
     {
-        string xaml = app.Write("MainWindow.axaml", Gallery.Window.Replace("<TextBlock Name=\"Title\"", "<TextBlock Name=\"Title\" Width=\"wide\"", StringComparison.Ordinal));
-        MainWindow window = app.Open(xaml, languageServer: false);
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
+        Replace(editor, "<TextBlock Name=\"Title\"", "<TextBlock Name=\"Title\" Width=\"wide\"");
         Ui.Run(window, AppActions.Build);
         Ui.Settle();
         Assert.True(window.BottomPanel.Problems.Problems.Any(p => p.Code == "AVLN1000"),
@@ -2807,19 +3335,15 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.Null(console.Offered);
         // XAML Preview is kept on for the next window, which the class's other tests open with it off.
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
-        window.Close();
     }
 
     /// <summary>A previewer is sent nothing until it says its session started, after setting itself up: what it is told
     /// while it sets up it holds until it listens, then hands over in a race that may lose a message or give it out of order.
     /// A stand-in on the preview's port hears nothing as it connects, then the formats, the scale and the file once it says
     /// its session started, and the frame it answers with is drawn.</summary>
-    private void A_previewer_is_sent_nothing_until_it_says_its_session_started()
+    private static void A_previewer_is_sent_nothing_until_it_says_its_session_started(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
         OpenDocument document = window.EditorArea.Active!;
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
         using (StandInPreviewer standIn = StandInPreviewer.InPlaceOf(window, document))
         {
             Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document)!;
@@ -2834,19 +3358,15 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         }
         // XAML Preview is kept on for the next window, which the class's other tests open with it off.
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
-        window.Close();
     }
 
     /// <summary>A preview holds screenshots and tests until the frame of the text it last sent, never one of the window that
     /// text's load replaces, which a previewer may draw as the load comes: a stand-in meeting an edit's load with a frame of
     /// its last window, then answering it a moment later, has its new window's frame shown once the window settles.</summary>
-    private void An_edits_preview_settles_on_its_own_frame_never_one_of_the_window_its_load_replaces()
+    private static void An_edits_preview_settles_on_its_own_frame_never_one_of_the_window_its_load_replaces(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
         using (StandInPreviewer standIn = StandInPreviewer.InPlaceOf(window, document))
         {
             Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document)!;
@@ -2864,7 +3384,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
                 + "a screenshot or a test taken then shows the text before the edit");
         }
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
-        window.Close();
     }
 
     /// <summary>A previewer of the test's own on the preview's port, the real one stopped as it starts: what Passenger sends
@@ -3011,14 +3530,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// build that changes nothing starts none again (on Windows, where a previewer holds the build it loaded, it ends both
     /// and starts the shown view's again), and one after an edit to the view shown builds and starts its previewer alone
     /// again, ending the hidden one's, which starts again as its view is shown.</summary>
-    private void Previewers_run_for_the_preview_shown_and_the_one_hidden_last_and_a_build_starts_only_the_shown_one_again()
+    private void Previewers_run_for_the_preview_shown_and_the_one_hidden_last_and_a_build_starts_only_the_shown_one_again(MainWindow window)
     {
-        app.Write("One.axaml", Panel("One", "#3D7BF5"));
-        app.Write("One.axaml.cs", PanelCode("One"));
-        app.Write("Two.axaml", Panel("Two", "#2E9E5B"));
-        app.Write("Two.axaml.cs", PanelCode("Two"));
-        MainWindow window = app.Open(app.PathOf("MainWindow.axaml"), languageServer: false);
-        Ui.Run(window, AppActions.Build);
+        Assert.Null(window.OpenFile(app.PathOf("MainWindow.axaml")));
         Ui.Settle();
         OpenDocument main = window.EditorArea.Active!;
         List<int> previewers = [];
@@ -3084,7 +3598,6 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         {
             ChildProcesses.Started -= OnStarted;
         }
-        window.Close();
 
         Passenger.App.Xaml.XamlPreview Preview(OpenDocument document) =>
             window.PreviewOf(document) ?? throw new InvalidOperationException($"{Path.GetFileName(document.Path)} has no preview kept");
@@ -3171,15 +3684,58 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     /// brushes in a theme dictionary merged in by App.axaml, and an asset.</summary>
     public sealed class Gallery : SharedProject
     {
+        private readonly Lazy<Task> ready;
+        private bool initialized;
+
         public Gallery()
             : base("xaml-")
         {
+            ready = new Lazy<Task>(InitAsync, LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
-        public override async ValueTask InitializeAsync()
+        public override ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+        public void EnsureReady() =>
+            Ui.AwaitPumped(Waiting.Apart(() => ready.Value), "the XAML gallery prepared", (Restore.Limit * 2) + TestFolders.Spare);
+
+        public void ResetIfReady()
+        {
+            if (initialized)
+            {
+                Reset();
+            }
+        }
+
+        public new MainWindow Open(string? file, Action<MainWindow>? before = null, string? state = null, bool languageServer = true, bool keepsLayout = false,
+            IReadOnlyDictionary<string, string>? godot = null, double width = 1200, double height = 800, bool seen = false)
+        {
+            EnsureReady();
+            return base.Open(file, before, state, languageServer, keepsLayout, godot, width, height, seen);
+        }
+
+        public new string Write(string name, string text)
+        {
+            EnsureReady();
+            return base.Write(name, text);
+        }
+
+        public new void Write(IEnumerable<(string Name, string Text)> files)
+        {
+            EnsureReady();
+            base.Write(files);
+        }
+
+        public new string Rewrite(string name, string text)
+        {
+            EnsureReady();
+            return base.Rewrite(name, text);
+        }
+
+        private async Task InitAsync()
         {
             await TestFolders.PrepareAsync(() => MakeAsync(Folder), Folder);
             await PrepareAsync();
+            initialized = true;
         }
 
         /// <summary>Makes the app in a folder, not yet restored.</summary>

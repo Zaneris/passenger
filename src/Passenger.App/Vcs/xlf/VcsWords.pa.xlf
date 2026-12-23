@@ -277,6 +277,26 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਬਮੋਡੀਊਲ</target>
         <note>The tag of a changed submodule in a list of changed files: a Git repository of its own, which this one records at a commit.</note>
       </trans-unit>
+      <trans-unit id="StagedTag">
+        <source>staged</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਟੇਜ ਕੀਤਾ</target>
+        <note>The tag of a changed file in the Commit window whose whole change Git's index holds (staged, as git add leaves it), which the commit takes as staged.</note>
+      </trans-unit>
+      <trans-unit id="PartlyStagedTag">
+        <source>partly staged</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਹਿੱਸਾ ਸਟੇਜ ਕੀਤਾ</target>
+        <note>The tag of a changed file in the Commit window only part of whose change Git's index holds (staged, as git add leaves it): the commit takes the staged part alone.</note>
+      </trans-unit>
+      <trans-unit id="StagedTip">
+        <source>Git's index holds this change, and the commit takes it as staged</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git ਦਾ ਇੰਡੈਕਸ ਇਹ ਤਬਦੀਲੀ ਰੱਖਦਾ ਹੈ, ਅਤੇ ਕਮਿਟ ਇਸ ਨੂੰ ਸਟੇਜ ਕੀਤੇ ਰੂਪ ਵਿੱਚ ਲੈਂਦਾ ਹੈ</target>
+        <note>The tip of a changed file's "staged" tag in the Commit window.</note>
+      </trans-unit>
+      <trans-unit id="PartlyStagedTip">
+        <source>Git's index holds part of this change: the commit takes the staged part and leaves the rest as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git ਦਾ ਇੰਡੈਕਸ ਇਸ ਤਬਦੀਲੀ ਦਾ ਇੱਕ ਹਿੱਸਾ ਰੱਖਦਾ ਹੈ: ਕਮਿਟ ਸਟੇਜ ਕੀਤਾ ਹਿੱਸਾ ਲੈਂਦਾ ਹੈ ਅਤੇ ਬਾਕੀ ਨੂੰ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਛੱਡ ਦਿੰਦਾ ਹੈ</target>
+        <note>The tip of a changed file's "partly staged" tag in the Commit window: the changes not staged stay in the file, uncommitted.</note>
+      </trans-unit>
       <trans-unit id="SubmoduleMoved">
         <source>Its commit moved from {from} to {to}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ ਕਮਿਟ {from} ਤੋਂ {to} 'ਤੇ ਗਿਆ</target>
@@ -676,6 +696,16 @@
         <source>The worktree {name} was not removed: its folder could not be moved to the Trash: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">worktree {name} ਨਹੀਂ ਹਟਾਇਆ ਗਿਆ: ਇਸ ਦਾ ਫੋਲਡਰ ਟ੍ਰੈਸ਼ ਵਿੱਚ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ: {why}</target>
         <note>Remove Worktree failed: its folder stayed; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="BeingRemoved">
+        <source>being removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਟਾਇਆ ਜਾ ਰਿਹਾ ਹੈ</target>
+        <note>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) from the person's yes to its removal until it has gone.</note>
+      </trans-unit>
+      <trans-unit id="NotRemoved">
+        <source>not removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਹਟਾਇਆ ਗਿਆ</target>
+        <note>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) whose removal failed; why is said under the list and on the row's tip.</note>
       </trans-unit>
       <trans-unit id="RemovingWorktree">
         <source>Removing the worktree {name}…</source>
@@ -1154,12 +1184,12 @@ Undo brings it back while git keeps its commit.</source>
       <trans-unit id="NewFile">
         <source>New file</source>
         <target state="translated" state-qualifier="leveraged-mt">ਨਵੀਂ ਫ਼ਾਈਲ</target>
-        <note>A diff's side where its version has no such file: it is new.</note>
+        <note>The tag in a diff's title over the file's side, shown alone across the diff while the other version has no such file: the file is new.</note>
       </trans-unit>
       <trans-unit id="DeletedFile">
         <source>Deleted file</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮਿਟਾਈ ਗਈ ਫ਼ਾਈਲ</target>
-        <note>A diff's side where its version has no such file: it was deleted.</note>
+        <note>The tag in a diff's title over the last version's side, shown alone across the diff while the file has gone: it was deleted.</note>
       </trans-unit>
       <trans-unit id="OnlyWorkingTreeStages">
         <source>Only a diff of the working tree against the last commit stages its changes</source>

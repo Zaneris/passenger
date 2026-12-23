@@ -6,7 +6,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Vcs;
@@ -99,7 +98,7 @@ public sealed class ConflictsDialog : IdeWindow
             vcs.Changed -= changed;
             vcs.BusyChanged -= busy;
         };
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => ListKeys.Hold(list), DispatcherPriority.Loaded);
+        FirstKeys = list;
         Fill();
     }
 
@@ -187,9 +186,8 @@ public sealed class ConflictsDialog : IdeWindow
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), [DockPanel.DockProperty] = Dock.Left };
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, [DockPanel.DockProperty] = Dock.Left };
         name.Bind(TextBlock.ForegroundProperty, name.GetResourceObservable(TokenKeys.Vcs_File_Conflicted));
-        TextBlock folder = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-        folder.Classes.Add(StyleClasses.Muted);
-        // The file narrows to its column, its folder ending in an ellipsis first, rather than running into what the sides did.
+        TextBlock folder = ListRow.BesideText(path: true);
+        // The file narrows to its column, its folder giving way first, rather than running into what the sides did.
         DockPanel file = new() { Margin = new Thickness(CellInset, 0, 0, 0), Children = { icon, name, folder } };
         TextBlock yours = Status(1);
         TextBlock theirs = Status(2);

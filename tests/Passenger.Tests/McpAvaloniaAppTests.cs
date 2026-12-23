@@ -46,7 +46,7 @@ public sealed class AgentAppFolder : IAsyncLifetime
 /// <summary>Agents testing the Avalonia app Passenger runs as a person would: they look at it through the pictures it draws
 /// and its visual tree, click, type, press keys and scroll through its window's own input, read its failed bindings, and
 /// find Passenger's own controls by name; and the app of the Debug tab they name, of two debugged at once.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
 {
     private readonly string appFolder;
@@ -60,17 +60,29 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         appFolder = app.Folder;
     }
 
-    /// <summary>An agent's Avalonia app as one flow, each step one test's check in an instance of its own: run, seen,
-    /// clicked, typed into, scrolled and its failed bindings read, each punctuation key pressed by its character and
-    /// held with Ctrl, debugged with a click into a breakpoint and its controls' sources and styles read, and a step
-    /// out of a click handler never stopping in Passenger's inspector.</summary>
+    /// <summary>An agent's Avalonia app as one flow, sharing one windowless Passenger and build across its four steps:
+    /// run, seen, clicked, typed into, scrolled and its failed bindings read, each punctuation key pressed by its
+    /// character and held with Ctrl, debugged with a click into a breakpoint and its controls' sources and styles read,
+    /// and a step out of a click handler never stopping in Passenger's inspector.</summary>
     [Fact]
     public async Task An_agent_runs_drives_and_debugs_an_Avalonia_app_through_its_inspector_never_stopping_in_Passengers_own()
     {
-        await Flow.StepApartAsync("an agent runs an avalonia app sees it clicks its button types into it scrolls it reads its failed bindings and profiles its frames", () => new McpAvaloniaAppTests(fixture), t => t.An_agent_runs_an_avalonia_app_sees_it_clicks_its_button_types_into_it_scrolls_it_reads_its_failed_bindings_and_profiles_its_frames());
-        await Flow.StepApartAsync("an agent presses each punctuation key by its character typing it and held with ctrl the app hears ctrl with that key", () => new McpAvaloniaAppTests(fixture), t => t.An_agent_presses_each_punctuation_key_by_its_character_typing_it_and_held_with_ctrl_the_app_hears_ctrl_with_that_key());
-        await Flow.StepApartAsync("an agent debugging an avalonia app clicks into a breakpoint reads a controls sources and styles breaks where a property changes and on a failed binding", () => new McpAvaloniaAppTests(fixture), t => t.An_agent_debugging_an_avalonia_app_clicks_into_a_breakpoint_reads_a_controls_sources_and_styles_breaks_where_a_property_changes_and_on_a_failed_binding());
-        await Flow.StepApartAsync("an agent stepping out of a click handler it clicked into is never stopped in passengers inspector", () => new McpAvaloniaAppTests(fixture), t => t.An_agent_stepping_out_of_a_click_handler_it_clicked_into_is_never_stopped_in_passengers_inspector());
+        await Flow.StepApartAsync("avalonia app run drive debug and step on one session", () => new McpAvaloniaAppTests(fixture), async t =>
+        {
+            await using McpClient client = await t.Start(["--mcp", t.appFolder], languageServer: false);
+            JsonElement built = await t.Call(client, McpTools.Build);
+            Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
+            Assert.False(built.TryGetProperty("outputTail", out _), $"A build that succeeded was answered with MSBuild's output: {built}");
+
+            await Flow.StepAsync("an agent runs an avalonia app sees it clicks its button types into it scrolls it reads its failed bindings and profiles its frames",
+                () => t.An_agent_runs_an_avalonia_app_sees_it_clicks_its_button_types_into_it_scrolls_it_reads_its_failed_bindings_and_profiles_its_frames(client));
+            await Flow.StepAsync("an agent presses each punctuation key by its character typing it and held with ctrl the app hears ctrl with that key",
+                () => t.An_agent_presses_each_punctuation_key_by_its_character_typing_it_and_held_with_ctrl_the_app_hears_ctrl_with_that_key(client));
+            await Flow.StepAsync("an agent debugging an avalonia app clicks into a breakpoint reads a controls sources and styles breaks where a property changes and on a failed binding",
+                () => t.An_agent_debugging_an_avalonia_app_clicks_into_a_breakpoint_reads_a_controls_sources_and_styles_breaks_where_a_property_changes_and_on_a_failed_binding(client));
+            await Flow.StepAsync("an agent stepping out of a click handler it clicked into is never stopped in passengers inspector",
+                () => t.An_agent_stepping_out_of_a_click_handler_it_clicked_into_is_never_stopped_in_passengers_inspector(client));
+        });
     }
 
     /// <summary>An attached agent's Avalonia app as one flow, each step one test's check in an instance of its own:
@@ -86,12 +98,8 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
     /// <summary>Run, driven and looked at, then profiled until it ends by itself once its window has been drawn
     /// ("--quit-once-drawn"), not for a time that a loaded machine's app may not have drawn in; and an app that draws nothing
     /// says so, its frames' count 0 and why.</summary>
-    private async Task An_agent_runs_an_avalonia_app_sees_it_clicks_its_button_types_into_it_scrolls_it_reads_its_failed_bindings_and_profiles_its_frames()
+    private async Task An_agent_runs_an_avalonia_app_sees_it_clicks_its_button_types_into_it_scrolls_it_reads_its_failed_bindings_and_profiles_its_frames(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", appFolder], languageServer: false);
-        JsonElement built = await Call(client, McpTools.Build);
-        Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
-        Assert.False(built.TryGetProperty("outputTail", out _), $"A build that succeeded was answered with MSBuild's output: {built}");
         // The app never ends by itself, so run must come back once its UI is up: an hour's wait would outlast the call's limit.
         JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The app ended as it started: {ran}");
@@ -192,11 +200,8 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
     /// <summary>An agent presses each key a US keyboard types other than a letter or digit by the character it types, as the
     /// keymap and a screenshot's --key read one: into the app's text box each types its character, a shifted one Shift's, and
     /// held with Ctrl the app hears Ctrl with the key that character is on, ctrl+/ the slash key.</summary>
-    private async Task An_agent_presses_each_punctuation_key_by_its_character_typing_it_and_held_with_ctrl_the_app_hears_ctrl_with_that_key()
+    private async Task An_agent_presses_each_punctuation_key_by_its_character_typing_it_and_held_with_ctrl_the_app_hears_ctrl_with_that_key(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", appFolder], languageServer: false);
-        JsonElement built = await Call(client, McpTools.Build);
-        Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
         JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The app ended as it started: {ran}");
 
@@ -218,12 +223,8 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
     /// value came from and its styles with why each applies or not; Break When Value Changes on the counter's text, which a
     /// click stops where the code-behind sets it; the binding values the window's XAML shows at that stop; and, debugged again,
     /// a failed binding stopping it with XAML Binding Errors on, and running on with it off.</summary>
-    private async Task An_agent_debugging_an_avalonia_app_clicks_into_a_breakpoint_reads_a_controls_sources_and_styles_breaks_where_a_property_changes_and_on_a_failed_binding()
+    private async Task An_agent_debugging_an_avalonia_app_clicks_into_a_breakpoint_reads_a_controls_sources_and_styles_breaks_where_a_property_changes_and_on_a_failed_binding(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", appFolder], languageServer: false);
-        // Built first, as the build's time on a busy machine is none of what the launch's wait below measures.
-        JsonElement built = await Call(client, McpTools.Build);
-        Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
         // The app never stops by itself, so debug_start must come back once its UI is up: an hour's wait would outlast the call's limit.
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 3600 });
         Assert.True(started.GetProperty("status").GetString()!.Contains("its UI up", StringComparison.Ordinal), $"debug_start came back from an app that never stops saying: {started}");
@@ -298,11 +299,8 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
     /// out of the handler: the app runs on, the click's handling done, never stopped in Passenger's inspector, whose code made
     /// the click and which is never the app's own code to Just My Code (#1891), nor at its next click, which the window's
     /// loop, managed code with the app's Main below it, hands the handler as it did the first (#1899).</summary>
-    private async Task An_agent_stepping_out_of_a_click_handler_it_clicked_into_is_never_stopped_in_passengers_inspector()
+    private async Task An_agent_stepping_out_of_a_click_handler_it_clicked_into_is_never_stopped_in_passengers_inspector(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", appFolder], languageServer: false);
-        JsonElement built = await Call(client, McpTools.Build);
-        Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 3600 });
         Assert.True(started.GetProperty("status").GetString()!.Contains("its UI up", StringComparison.Ordinal), $"debug_start came back from an app that never stops saying: {started}");
         int counted = Debuggees.Line("AgentApp", "MainWindow.axaml.cs", "clicks++;");
@@ -368,8 +366,8 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
 
             Task<JsonElement> clicking = Waiting.Apart(() => Call(agent, McpTools.AppClick, new() { ["control"] = "#Count" }));
             Window asked = Question(window, "the question for the agent's click");
-            Assert.Contains("Allow app_click?", Texts(asked));
-            Press(asked, McpWords.AllowForSession.English);
+            Assert.Equal(WantsTo(McpTools.AppClick), asked.Title);
+            Press(asked, McpWords.AllowUntilClose.English);
             Assert.StartsWith("Clicked Button#Count", Text(Await(clicking, "the click")), StringComparison.Ordinal);
             Assert.Contains("\"Clicked once\"", Text(Await(Waiting.Apart(() => Call(agent, McpTools.AppTree, new() { ["control"] = "#Counter" })), "the counter")), StringComparison.Ordinal);
 
@@ -380,13 +378,14 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
             // Input to Passenger's own windows is asked apart from the app's, which the session allows.
             Task<JsonElement> clickingOwn = Waiting.Apart(() => Call(agent, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "#RunConfigButton" }));
             Window own = Question(window, "the question for the agent's click in Passenger's windows");
-            Assert.Contains("Allow app_click in Passenger's windows?", Texts(own));
-            Press(own, McpWords.AllowForSession.English);
+            Assert.True(own.Title == WantsTo(McpTools.AppClick) && Texts(own).Contains(McpWords.InOwnWindows.English),
+                $"The question for the agent's click in Passenger's windows said: {string.Join(" | ", Texts(own))}");
+            Press(own, McpWords.AllowUntilClose.English);
             Await(clickingOwn, "the click on Passenger's run configurations");
             Dictionary<string, object?> menu = new() { ["app"] = "ide", ["filter"] = "MenuItem \"AgentApp\"" };
             Assert.Contains("MenuItem \"AgentApp\"", Text(Await(Waiting.Apart(() => Call(agent, McpTools.AppTree, menu)), "the run configurations' menu")), StringComparison.Ordinal);
             Task<JsonElement> escaping = Waiting.Apart(() => Call(agent, McpTools.AppKey, new() { ["app"] = "ide", ["keys"] = "Escape" }));
-            Press(Question(window, "the question for the agent's keys"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's keys"), McpWords.AllowUntilClose.English);
             string escaped = Text(Await(escaping, "the Escape"));
             string after = Text(Await(Waiting.Apart(() => Call(agent, McpTools.AppTree, menu)), "the menu closed"));
             Assert.True(after.StartsWith("Nothing in Passenger matches", StringComparison.Ordinal), $"Escape ({escaped}) left the menu open: {after}");
@@ -460,7 +459,7 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
             JsonElement failures = Unasked(window, client, McpTools.AppBindingErrors);
             Assert.True(failures.EnumerateArray().Any(f => f.GetProperty("app").GetString() == "BindingErrorsApp" && f.GetProperty("path").GetString() == "Nmae"),
                 $"The first app's failed binding was not listed under its name: {failures}");
-            Assert.Equal("Stopped", Unasked(window, client, McpTools.Stop).GetString());
+            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.Stop).GetString());
             WaitFor(() => !window.Debugger.IsDebugging, "both apps to end");
         }
         finally

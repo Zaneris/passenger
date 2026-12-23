@@ -46,6 +46,7 @@ public partial class MainWindow
         }
         BuildConfigName.Text = chosen.Shown(offered);
         BuildConfigButton[ShownWords.TipProperty] = WindowWords.BuildConfigurationTip(Named(chosen));
+        BuildConfigButton[ShownWords.NameProperty] = WindowWords.BuildConfigurationTip(Named(chosen));
     }
 
     /// <summary>A configuration as a choice and the widget's tip say it: Release (Any CPU).</summary>
@@ -64,8 +65,8 @@ public partial class MainWindow
         {
             menu.Items.Add(MenuChoice.Of(each.Shown(offered), chosen is not null && chosen.Is(each), () => IdeErrors.Observe(ChooseBuildConfigurationAsync(each))));
         }
-        // Gone from a narrow toolbar, the widget leaves its menu to the Build button beside it.
-        Open(menu, ShrinkingRow.HasGone(BuildConfigButton) ? BuildButton : BuildConfigButton);
+        // Gone from a narrow toolbar, the widget leaves its menu to the Build button beside it, or to the row's More.
+        Open(menu, Standing(BuildConfigButton, BuildButton));
     }
 
     /// <summary>A configuration chosen: kept with the folder, and said with what it changes; nothing is built.</summary>

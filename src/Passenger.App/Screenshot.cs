@@ -12,14 +12,14 @@ using Passenger.Text;
 namespace Passenger.App;
 
 /// <summary>Renders the main window to a PNG and exits (<c>--screenshot PATH</c>), after opening what the command line
-/// names and taking its steps. It runs on Avalonia's headless platform with real Skia drawing, so nothing appears on
-/// screen and nothing takes the focus. The picture is the compositor's own frame, the path the desktop draws through,
-/// not a re-render into a bitmap, so it shows what a person would see minus the system's window chrome;
-/// <c>--window-buttons</c> draws macOS's traffic lights back in (<see cref="TrafficLights"/>). Pictures along the way
-/// (<c>--picture</c>) are of the same window, in the language and theme its steps put in force as Settings would
-/// (<c>--set-language</c>, <c>--set-theme</c>, <c>--set-look</c>, <c>--set-scheme</c>), so one setup is pictured in each.
-/// The window saves nothing by itself, as it only looks; a file a step wrote (a save, a close or a run that saves first)
-/// is said on standard error.</summary>
+/// names and taking its steps, what one names waited for (<see cref="ScreenshotWaits"/>). It runs on Avalonia's headless
+/// platform with real Skia drawing, so nothing appears on screen and nothing takes the focus. The picture is the
+/// compositor's own frame, the path the desktop draws through, not a re-render into a bitmap, so it shows what a person
+/// would see minus the system's window chrome; <c>--window-buttons</c> draws macOS's traffic lights back in
+/// (<see cref="TrafficLights"/>). Pictures along the way (<c>--picture</c>) are of the same window, in the language and theme
+/// its steps put in force as Settings would (<c>--set-language</c>, <c>--set-theme</c>, <c>--set-look</c>,
+/// <c>--set-scheme</c>), so one setup is pictured in each. The window saves nothing by itself, as it only looks; a file a
+/// step wrote (a save, a close or a run that saves first) is said on standard error.</summary>
 [VerbatimWords("the headless screenshot run's words on standard error, which agents and tests drive and read in English")]
 public static class Screenshot
 {
@@ -67,6 +67,17 @@ public static class Screenshot
             Console.Error.WriteLine($"screenshot: {refused.Message}");
             return 2;
         }
+        catch (ScreenshotWaits.NeverCame never)
+        {
+            // The window as it stands says what was there in place of what was waited for.
+            camera.Take(options.Path, said: false);
+            string? opened = window.Folder;
+            PassengerApp.Quit();
+            PassengerApp.End();
+            written.Say(opened);
+            Console.Error.WriteLine($"screenshot: {never.Message}; {options.Path} shows the window as it stood");
+            return 1;
+        }
 
         TimeSpan elapsed = Stopwatch.GetElapsedTime(Program.StartedAt);
         // A program or a build the steps started ends with the windows, as it does with the person's.
@@ -93,6 +104,7 @@ public static class Screenshot
         window.Show();
         window.Start(launch);
         bool settled = Settle();
+        ScreenshotWaits waits = new(window, Settle);
         foreach (ScriptStep step in steps)
         {
             if (step is ScriptStep.Open open)
@@ -116,6 +128,10 @@ public static class Screenshot
             {
                 settled &= Start(window, launched.Start);
             }
+            else if (step is ScriptStep.WaitFor waited)
+            {
+                waits.Until(waited);
+            }
             else if (step is ScriptStep.InLanguage language)
             {
                 UiLanguage.Put(language.Language);
@@ -128,13 +144,10 @@ public static class Screenshot
             {
                 settled &= (picture ?? throw new InvalidOperationException("A picture step was given no camera."))(taken.Path, true);
             }
-            else if (step is ScriptStep.ClickNamed named && Shown(window.Frontmost, named.Name) is null && window.Actions[named.Name] is not null)
+            else if (step is ScriptStep.ClickNamed { Name: { } id } && id.Contains('.') && window.Frontmost == window && Named(window, id) is null)
             {
-                // An action no control shown asks for runs as its keys run it, refused saying why where it cannot run.
-                if (window.Actions.Run(named.Name) is { } why)
-                {
-                    throw new StepRefused($"--click-name {named.Name}: {why.English}");
-                }
+                // A name shaped as an action's id that no control shown has: the action, as Find Action runs it.
+                Act(window, id);
             }
             else
             {
@@ -270,22 +283,37 @@ public static class Screenshot
         }
     }
 
-    /// <summary>The centre of the control of a name shown in a window (<see cref="Shown"/>); a name no control shown has, nor
-    /// any action as its id, is refused, since a step that clicks nothing would picture the wrong thing.</summary>
+    /// <summary>The centre of the control of a name shown in a window (<see cref="Named"/>); a name no control shown has is
+    /// refused, since a step that clicks nothing would picture the wrong thing.</summary>
     private static Point Centre(Avalonia.Controls.Window window, string name)
     {
-        Avalonia.Controls.Control control = Shown(window, name)
-            ?? throw new StepRefused($"--click-name {name}: no control named {name} is shown in the window, and no action has it as its id");
+        Avalonia.Controls.Control control = Named(window, name) ?? throw new StepRefused($"--click-name {name}: no control named {name} is shown in the window");
         return control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)
             ?? throw new StepRefused($"--click-name {name}: {name} is not in the window");
     }
 
     /// <summary>The control of a name shown in a window, the window's own before a template's part of that name; null for none.</summary>
-    private static Avalonia.Controls.Control? Shown(Avalonia.Controls.Window window, string name) =>
+    private static Avalonia.Controls.Control? Named(Avalonia.Controls.Window window, string name) =>
         window.GetVisualDescendants().OfType<Avalonia.Controls.Control>()
             .Where(c => c.Name == name && c.IsEffectivelyVisible && c.Bounds.Width > 0 && c.Bounds.Height > 0)
             .OrderBy(c => c.TemplatedParent is null ? 0 : 1)
             .FirstOrDefault();
+
+    /// <summary>Runs the window's action of an id as Find Action runs its choice; an id no action has is refused naming the
+    /// nearest ids, and an action that cannot run here saying why, since a step that runs nothing would picture the wrong
+    /// thing.</summary>
+    private static void Act(MainWindow window, string id)
+    {
+        if (window.Actions[id] is not { } action)
+        {
+            throw new StepRefused($"--click-name {id}: no control named {id} is shown in the window, and no action has that id; the nearest ids are "
+                + string.Join(", ", Spelling.Nearest(id, window.Actions.All.Select(a => a.Id))));
+        }
+        if (window.RunAsChosen(id) is { } why)
+        {
+            throw new StepRefused($"--click-name {id}: {action.Title.English} cannot run: {why.English}");
+        }
+    }
 
     /// <summary>Runs an agent in the Terminal window, its calls answered by the window as they come, until it ends: held as
     /// background work all the while, so the picture waits for it; refused unless it ends in time with exit code 0, since
@@ -393,11 +421,25 @@ public static class Screenshot
         do
         {
             Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
-            Dispatcher.UIThread.RunJobs();
             if (BackgroundWork.Pending == 0)
             {
-                return true;
+                // Draw what the last UI jobs laid out (such as a fetched theme applied as its work ended), ensuring no new work starts.
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                Dispatcher.UIThread.RunJobs();
+                if (BackgroundWork.Pending == 0)
+                {
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                    Dispatcher.UIThread.RunJobs();
+                    if (BackgroundWork.Pending == 0)
+                    {
+                        return true;
+                    }
+                }
+            }
+            else
+            {
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                Dispatcher.UIThread.RunJobs();
             }
             Thread.Sleep(5);
         }

@@ -87,7 +87,7 @@ public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks,
             }
             if (!diff.Hunks.Any(h => Lines(h).First <= last && Lines(h).Last >= first))
             {
-                string where = diff.Hunks.Count == 0 ? "it has none" : $"{(diff.Hunks.Count == 1 ? "its one change is" : "its changes are")} at {Plural.Listed([.. diff.Hunks.Select(Said)])}";
+                string where = diff.Hunks.Count == 0 ? "it has none" : $"{(diff.Hunks.Count == 1 ? "its one change is" : "its changes are")} at {Plural.Listed([.. diff.Hunks.Select(Placed)])}";
                 return ([], $"no change is at line{(first == last ? string.Create(CultureInfo.InvariantCulture, $" {first}") : string.Create(CultureInfo.InvariantCulture, $"s {first}-{last}"))}: {where}");
             }
             lines.Add((first - 1, last - 1));
@@ -105,14 +105,15 @@ public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks,
 
         // A deletion lies between the line before it and the line after, which is where a unified diff's "+N,0" names it.
         static (int First, int Last) Lines(DiffHunk hunk) => hunk.NewCount == 0 ? (Math.Max(1, hunk.NewStart), hunk.NewStart + 1) : (hunk.NewStart + 1, hunk.NewStart + hunk.NewCount);
-
-        static string Said(DiffHunk hunk) => hunk.NewCount switch
-        {
-            0 => hunk.NewStart == 0 ? "before line 1" : string.Create(CultureInfo.InvariantCulture, $"between lines {hunk.NewStart} and {hunk.NewStart + 1}"),
-            1 => string.Create(CultureInfo.InvariantCulture, $"line {hunk.NewStart + 1}"),
-            _ => string.Create(CultureInfo.InvariantCulture, $"lines {hunk.NewStart + 1}-{hunk.NewStart + hunk.NewCount}"),
-        };
     }
+
+    /// <summary>Where a change of a diff lies in the file as it is now, by the lines an agent names it by, from 1.</summary>
+    public static string Placed(DiffHunk hunk) => hunk.NewCount switch
+    {
+        0 => hunk.NewStart == 0 ? "before line 1" : string.Create(CultureInfo.InvariantCulture, $"between lines {hunk.NewStart} and {hunk.NewStart + 1}"),
+        1 => string.Create(CultureInfo.InvariantCulture, $"line {hunk.NewStart + 1}"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"lines {hunk.NewStart + 1}-{hunk.NewStart + hunk.NewCount}"),
+    };
 
     /// <summary>The changes of <paramref name="diff"/> that chosen lines take, from 0: of <paramref name="file"/>'s lines
     /// of the file as it is now, a changed line its replacement and an added line itself; of <paramref name="head"/>'s

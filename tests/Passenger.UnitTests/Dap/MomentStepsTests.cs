@@ -214,6 +214,34 @@ public class MomentStepsTests
             Assert.True(MomentSteps.Quiet(Turns[2..], 1, main) is { Call: null, Line: 9 }, "a frame whose call began before the moments read found no step in them");
             Assert.Null(MomentSteps.Quiet(Turns, 1, Frame("Other", 12)));
             Assert.Null(MomentSteps.Quiet(Turns, 1, main with { PresentationHint = FrameHints.Subtle }));
+        }),
+        ("a step back is named before it is taken: a call by itself, a method's own start, the line that called it, none past the earliest", () =>
+        {
+            MomentSteps deep = new(Deep, 3);
+            Assert.Equal(new BackStep(Deep[8], Deep[7], BackTo.Moment), deep.Back(Live(Deep.Length)));
+            Assert.Equal(new BackStep(Deep[6], Deep[6], BackTo.Start), deep.Back(new MomentPlace(8, 1)));
+            Assert.Equal(new BackStep(Deep[6], Deep[6], BackTo.Caller), deep.Back(new MomentPlace(6, 0)));
+            Assert.Equal(new BackStep(Deep[5], Deep[5], BackTo.Start), deep.Back(Live(Deep.Length, frame: 1)));
+            Assert.Null(deep.Back(new MomentPlace(0, 0)));
+        }),
+        ("a thread's method that returned nothing before the one stopped in is a moment of its own, never the stopped one's start", () =>
+        {
+            DapMoment[] apart = [Moment(DapMomentKinds.Call, 0, "First()", 10), Moment(DapMomentKinds.Call, 0, "Second()", 20)];
+            Assert.Equal(BackTo.Start, new MomentSteps(apart, 1).Back(Live(2))?.To);
+            Assert.Equal(new BackStep(apart[0], apart[0], BackTo.Moment), new MomentSteps(apart, 1).Back(new MomentPlace(1, 0)));
+        }),
+        ("a step back surprises past a loop long under way, or to a method's start long ago and out of sight, never past what has only just begun", () =>
+        {
+            double longAgo = QuietFrame.LongUnderWay.TotalMilliseconds;
+            QuietFrame start = MomentSteps.Quiet(Turns[..1], 1, Frame("Main", 12))!;
+            QuietFrame turn = MomentSteps.Quiet(Turns, 1, Frame("Main", 12))!;
+            Assert.True(start.Surprises(longAgo, sinceLoop: false, () => false));
+            Assert.False(start.Surprises(longAgo, sinceLoop: false, () => true));
+            Assert.False(start.Surprises(longAgo - 1, sinceLoop: false, () => false));
+            Assert.True(start.Surprises(longAgo, sinceLoop: true, () => true));
+            Assert.True(turn.Surprises(longAgo, sinceLoop: true, () => true));
+            Assert.False(turn.Surprises(longAgo - 1, sinceLoop: true, () => false));
+            Assert.False(turn.Surprises(longAgo, sinceLoop: false, () => false));
         }));
 
     /// <summary>What each step in turn shows from <paramref name="from"/>, a caller's line as the moment shown there and its

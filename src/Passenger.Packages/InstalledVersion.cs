@@ -28,6 +28,9 @@ public sealed record InstalledVersion(string? Framework, string? Given, string? 
     /// <summary>The version in force as a project's line says it, else what the project gives ("8.*").</summary>
     public string? Shown => Version ?? Given;
 
+    /// <summary>Whether the version in force is a prerelease (a floating one's least before it is restored).</summary>
+    public bool IsPrerelease => (Version ?? Range?.Min) is { } now && VersionOrder.IsPrerelease(now);
+
     /// <summary>Whether the project pins one version alone ("[8.0.0]").</summary>
     public bool IsPinned => Range?.IsExact == true;
 
@@ -37,9 +40,6 @@ public sealed record InstalledVersion(string? Framework, string? Given, string? 
     /// <summary>Whether a move to <paramref name="version"/> keeps to what the project gives: any version where it gives a
     /// bare one (that or later) or none, else only one its range or floating version takes.</summary>
     public bool Takes(string version) => Range is not { Bare: false } range || range.Takes(version);
-
-    /// <summary>The newest of <paramref name="newestFirst"/> that every framework's reference takes; null where none is.</summary>
-    public static string? Newest(IEnumerable<string> newestFirst, IReadOnlyList<InstalledVersion> at) => newestFirst.FirstOrDefault(v => at.All(r => r.Takes(v)));
 
     /// <summary>What a change of every framework's reference to <paramref name="version"/> is: an update where it raises
     /// a version in force (a floating one's least before it is restored) and lowers none, a downgrade where it lowers one

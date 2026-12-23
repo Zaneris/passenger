@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -68,15 +67,6 @@ public abstract class RefactoringDialog : IdeWindow
     /// <summary>Next greyed, saying why, while the options will not do or what it makes is under way.</summary>
     private void GreyNext(Words? why) => ToolButtons.Grey(NextButton, why ?? (running ? Refusals.UnderWay : null));
 
-    /// <summary>Puts the keys in a control once the dialog shows, a text box's text chosen to type over.</summary>
-    protected void FocusOnOpen(Control control) => Opened += (_, _) => Dispatcher.UIThread.Post(() =>
-    {
-        control.Focus();
-        if (control is TextBox box)
-        {
-            box.SelectAll();
-        }
-    }, DispatcherPriority.Loaded);
 
     private async Task Next()
     {

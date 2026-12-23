@@ -75,12 +75,12 @@ public static partial class TemplatePacks
         {
             yield break;
         }
-        yield return new TemplatePack("ios", TemplateWords.OfferIos, "27.2.11078", "Microsoft",
+        yield return new TemplatePack("ios", TemplateWords.OfferIos, "27.3.11109", "Microsoft",
         [
             new("iOS Application", "ios", false, ["C#"], "A project for creating a .NET iOS application", Ios, "iOSApp1"),
             new("iOS Tabbed Application", "ios-tabbed", false, ["C#"], "A project for creating a .NET iOS tabbed application", Ios, "iOSTabbedApp1"),
         ]) { IsWorkload = true };
-        yield return new TemplatePack("maccatalyst", TemplateWords.OfferMacCatalyst, "27.2.11078", "Microsoft",
+        yield return new TemplatePack("maccatalyst", TemplateWords.OfferMacCatalyst, "27.3.11109", "Microsoft",
         [
             new("Mac Catalyst Application", "maccatalyst", false, ["C#"], "A project for creating a .NET Mac Catalyst application", ["Desktop", "macOS", "Mac Catalyst"],
                 "MacCatalystApp1"),
@@ -89,7 +89,7 @@ public static partial class TemplatePacks
 
     public static IReadOnlyList<TemplatePack> All { get; } =
     [
-        new("Avalonia.Templates", TemplateWords.OfferAvalonia, "12.2.1", "AvaloniaUI",
+        new("Avalonia.Templates", TemplateWords.OfferAvalonia, "12.2.2", "AvaloniaUI",
         [
             new("Avalonia .NET App", "avalonia.app", false, ["C#", "F#"], "A cross-platform Avalonia UI Application targeting Desktop", Desktop, "AvaloniaApplication"),
             new("Avalonia .NET MVVM App", "avalonia.mvvm", false, ["C#", "F#"], "A cross-platform Avalonia UI Application using the MVVM pattern targeting Desktop",
@@ -98,7 +98,7 @@ public static partial class TemplatePacks
                 "A cross-platform Avalonia UI Application using the MVVM pattern targeting Desktop, Mobile and Browser with WebAssembly",
                 ["Desktop", "Xaml", "Avalonia", "Browser", "Mobile", "Android", "iOS"], "AvaloniaApplication"),
         ]),
-        new("Aspire.ProjectTemplates", TemplateWords.OfferAspire, "17.0.1", "Microsoft",
+        new("Aspire.ProjectTemplates", TemplateWords.OfferAspire, "17.0.2", "Microsoft",
         [
             new("Aspire Starter App (ASP.NET Core/Blazor)", "aspire-starter", true, ["C#"],
                 "A project template for creating an Aspire app with a Blazor web frontend and web API backend service, with optional Redis caching.",

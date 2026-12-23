@@ -70,9 +70,10 @@ internal static partial class MacBridge
     [StructLayout(LayoutKind.Sequential)]
     public readonly record struct CGRect(double X, double Y, double Width, double Height);
 
-    /// <summary>Avalonia's element for a control's peer, made by its own +acquire: as AppKit's questions make it, through
-    /// the peer's native wrapper Avalonia hands its bridge: given as a reference to the smart pointer holding it, the
-    /// address of a slot holding the wrapper's pointer.</summary>
+    /// <summary>Avalonia's element for a control's peer, made by its own +acquireChild: (+acquire: before 12.2.2, which now
+    /// first asks the peer's window, which a headless control has none of) through the peer's native wrapper: given as a
+    /// reference to the smart pointer holding it, the address of a slot holding the wrapper's pointer. Retained, as the
+    /// bridge holds an element only from its parent's children, which a headless control's window keeps none of.</summary>
     public static nint ElementOf(Control control)
     {
         Load();
@@ -89,7 +90,9 @@ internal static partial class MacBridge
         try
         {
             Marshal.WriteIntPtr(held, native);
-            element = Send(Class(MacTextElements.AvaloniaClassName), Selector("acquire:"), held);
+            nint elementClass = Class(MacTextElements.AvaloniaClassName);
+            nint acquire = ClassMethod(elementClass, Selector("acquireChild:")) != 0 ? Selector("acquireChild:") : Selector("acquire:");
+            element = Send(Send(elementClass, acquire, held), Selector("retain"));
         }
         finally
         {
@@ -141,6 +144,9 @@ internal static partial class MacBridge
 
     [LibraryImport(Runtime, EntryPoint = "sel_registerName", StringMarshalling = StringMarshalling.Utf8)]
     private static partial nint Selector(string name);
+
+    [LibraryImport(Runtime, EntryPoint = "class_getClassMethod")]
+    private static partial nint ClassMethod(nint type, nint selector);
 
     [LibraryImport(Runtime, EntryPoint = "object_getClassName")]
     private static partial nint ClassNameOf(nint instance);

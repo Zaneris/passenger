@@ -9,8 +9,8 @@ namespace Passenger.App;
 
 /// <summary>What Vim mode asks of the window: :w, :q, :wq and :e as Save, Close Tab and opening a file, Ctrl+O and Ctrl+I
 /// as Back and Forward, = as Reformat Code over its lines, :action as any action of the IDE, :bufdo, :windo, :argdo, :cdo,
-/// :cfdo and a line of commands joined by '|' as its commands run in each file or place, its jumps kept among the places
-/// Back goes to, and its words in the status bar.</summary>
+/// :cfdo and a line of commands joined by '|' as its commands run in each file or place, :set number and relativenumber
+/// as Settings' line numbers, its jumps kept among the places Back goes to, and its words in the status bar.</summary>
 public partial class MainWindow
 {
     /// <summary>Vim mode's mappings file, followed once Vim mode is first on.</summary>
@@ -37,11 +37,14 @@ public partial class MainWindow
         file.LookAgain();
     }
 
-    /// <summary>A reading of the mappings file in force: its mappings and set lines; each line passed over said, once.</summary>
+    /// <summary>A reading of the mappings file in force: its mappings and set lines, the line numbers they set put in force
+    /// as Settings'; each line passed over said, once.</summary>
     private void TakeVimMappings(VimMappings read)
     {
         vimRegisters.Mappings = read;
+        vimRegisters.Options.Numbers = Settings.LineNumbers;
         IReadOnlyList<Words> refused = Vim.SetAll(vimRegisters, read.Settings);
+        NumbersAsVimSets();
         List<Words> said = [.. read.Problems.Select(p => WindowWords.VimMappingLine(p.Line.ToString(System.Globalization.CultureInfo.InvariantCulture), p.Why)), .. refused];
         if (said.Count > 0)
         {
@@ -130,6 +133,30 @@ public partial class MainWindow
                     Request(request.Kind == VimRequestKind.Older ? A.Back : A.Forward);
                 }
                 break;
+            case VimRequestKind.LineNumbers:
+                NumbersAsVimSets();
+                break;
+            case VimRequestKind.Complete when editor == Editors.CodeEditor:
+                // CTRL-N and CTRL-P walk the code's list as Down and Up do, the first opening it as Complete does.
+                if (!assist.IsCompletionOpen)
+                {
+                    Request(A.Complete);
+                }
+                else
+                {
+                    assist.TakeKey(request.Count > 0 ? EditorActions.Down : EditorActions.Up);
+                }
+                break;
+        }
+    }
+
+    /// <summary>The line numbers Vim mode's options set (number, relativenumber) put in force as Settings' Line numbers,
+    /// kept as a change in Settings is, where they differ.</summary>
+    private void NumbersAsVimSets()
+    {
+        if (vimRegisters.Options.Numbers != Settings.LineNumbers)
+        {
+            ApplySettings(Settings with { LineNumbers = vimRegisters.Options.Numbers });
         }
     }
 
@@ -139,7 +166,7 @@ public partial class MainWindow
     private async Task VimReformatAsync(CodeEditor editor, OpenDocument shown, VimRequest request)
     {
         object? before = shown.Text.NextUndo;
-        if (await Assist.Actions.ReformatLinesAsync(shown, request.Lines) is not { Applied: true } done)
+        if (await Assist.Actions.ReformatLinesAsync(shown, request.Lines, request.Columns) is not { Applied: true } done)
         {
             return;
         }

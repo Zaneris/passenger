@@ -79,8 +79,11 @@ public class XamlFileTests
         long many = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.True(few == 0 && many == 0, $"Finding no colour allocated {few:N0} bytes in a file of 10 members and {many:N0} in one of 5,000, after every parse of every open C# file");
 
-        SyntaxNode coloured = CSharpParsing.Parse(Code(10) + "class D { object c = Avalonia.Media.Color.FromRgb(1, 2, 3); object n = Colors.Red; object b = Brush.Parse(\"#102030\"); }").GetRoot();
-        Assert.Equal([ColourForm.Call, ColourForm.Named, ColourForm.Text], Colours.InCSharp(coloured).Select(c => c.Form));
+        SyntaxNode coloured = CSharpParsing.Parse(Code(10)
+            + "class D { object c = Avalonia.Media.Color.FromRgb(1, 2, 3); object n = Colors.Red; object q = Avalonia.Media.Colors.Plum; object b = Brush.Parse(\"#102030\"); }").GetRoot();
+        IReadOnlyList<ColourUse> found = Colours.InCSharp(coloured);
+        Assert.Equal([ColourForm.Call, ColourForm.Named, ColourForm.Named, ColourForm.Text], found.Select(c => c.Form));
+        Assert.Equal("Avalonia.Media.Colors.Red", Colours.Written(found[2], KnownColours.Parse("Red")!.Value, "Avalonia.Media.Colors.Plum"));
     }
 
     private void A_colours_casts_deeper_than_a_stack_holds_say_no_colour_and_end_nothing()

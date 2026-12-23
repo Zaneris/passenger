@@ -164,7 +164,7 @@ public partial class MainWindow
         using (work)
         {
             List<(int First, int Last)> runs = TextEditing.TouchedRuns(shown.Text.Snapshot, Editors.CodeEditor.Selections);
-            CSharp.CodeActions.Reformatted? done = await Assist.Actions.ReformatLinesAsync(shown, runs);
+            CSharp.CodeActions.Reformatted? done = await Assist.Actions.ReformatLinesAsync(shown, runs, []);
             work.Tell(done is { Applied: true }, done switch
             {
                 { Applied: true, Changed: true } => WindowWords.IndentedLines(runs.Sum(r => r.Last - r.First + 1), shown.Name),

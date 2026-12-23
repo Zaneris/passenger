@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/hi/linux"/>
     <meta property="og:title" content="Linux पर Passenger: मुफ़्त C# और .NET IDE इंस्टॉल करें"/>
     <meta property="og:description" content="C# और .NET के IDE, Passenger को Linux पर कैसे इंस्टॉल करें: उसे क्या चाहिए, फिर डाउनलोड, इंस्टॉल, अपडेट और अनइंस्टॉल।"/>
-    <meta property="og:image" content="https://passenger-ide.net/images/hi/social-2ba1c032.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/hi/social-ceffda9a.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Linux पर Passenger: मुफ़्त C# और .NET IDE इंस्टॉल करें"/>
     <meta name="twitter:description" content="C# और .NET के IDE, Passenger को Linux पर कैसे इंस्टॉल करें: उसे क्या चाहिए, फिर डाउनलोड, इंस्टॉल, अपडेट और अनइंस्टॉल।"/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-2ba1c032.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-ceffda9a.png"/>
     <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -123,7 +123,7 @@
     <h2>1. इसे क्या चाहिए</h2>
     <p>डेस्कटॉप वाली 64-बिट Intel या Arm मशीन, और:</p>
     <ul>
-        <li><strong>आपके खोले प्रोजेक्ट के लिए .NET SDK, .NET 8 या बाद का</strong>, Microsoft के Linux पैकेज या इंस्टॉल स्क्रिप्ट से, आपके PATH में <code>dotnet</code> के साथ (या उसका फ़ोल्डर बताने वाले <code>DOTNET_ROOT</code> के साथ)। Passenger उसी से आपके प्रोजेक्ट बिल्ड और रन करता है, और अगर नहीं है तो उस SDK का नाम बताता है जो नहीं है। इसका अपना लैंग्वेज सर्वर, प्रोजेक्ट होस्ट और डीबगर इसके साथ आने वाले .NET पर चलते हैं।</li>
+        <li><strong>आपके खोले प्रोजेक्ट के लिए .NET SDK, .NET <data value="dotnet.least">8</data> या बाद का</strong>, आपके डिस्ट्रीब्यूशन के पैकेज, Microsoft के पैकेज या उसकी इंस्टॉल स्क्रिप्ट से। Passenger उसे वहीं ढूँढ लेता है जहाँ ये उसे रखते हैं, या जहाँ आपका PATH या <code>DOTNET_ROOT</code> उसे बताता है, और .NET दो जगह हो तो फ़ोल्डर वही लेता है जिसका SDK उसे बिल्ड करता है। Passenger उसी से आपके प्रोजेक्ट बिल्ड और रन करता है, और अगर नहीं है तो उस SDK का नाम बताता है जो नहीं है। इसका अपना लैंग्वेज सर्वर, प्रोजेक्ट होस्ट और डीबगर इसके साथ आने वाले .NET पर चलते हैं।</li>
         <li><strong>Git</strong>, X11 और fontconfig लाइब्रेरी, और एक फ़ॉन्ट, जो ज़्यादातर डेस्कटॉप में पहले से होते हैं। Passenger अपने फ़ॉन्ट साथ लाता है, विंडो के लिए Inter और कोड के लिए JetBrains Mono, और जो अक्षर उनमें नहीं हैं (दूसरी लिपियाँ, कई चिह्न, इमोजी) उन्हें fontconfig के बताए फ़ॉन्ट में बनाता है। Wayland डेस्कटॉप पर Passenger, XWayland से चलता है।</li>
         <li><strong>Node.js</strong>, या उसे इस्तेमाल करने वाले फ़ोल्डर के लिए Bun, सिर्फ़ JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile और YAML के लिए (TypeScript के लिए <data value="node.least.typescript">22.22.2</data> या बाद का, YAML के लिए <data value="node.least.yaml.0">22.15.0</data> या बाद का)। आपके डिस्ट्रीब्यूशन का पैकेज पुराना हो सकता है; सेटिंग्स | भाषाएँ और फ़्रेमवर्क | वेब इस्तेमाल करने वाला बता सकती है।</li>
         <li><strong>WebKitGTK 4.1</strong>, सिर्फ़ HTML पूर्वावलोकन के लिए, जो इसके न होने पर बताता है।</li>

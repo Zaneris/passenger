@@ -41,7 +41,19 @@ public sealed partial class Vim
         public IReadOnlyList<int> Breaks { get; init; } = [];
 
         public bool JoinedNothing { get; init; }
+
+        /// <summary>The CTRL-W and CTRL-U an insert pressed past where it began, which . presses again before typing.</summary>
+        public IReadOnlyList<string> Before { get; init; } = [];
+
+        /// <summary>What the insert typed before each register's lines it put above its line, which . types and puts again in
+        /// turn before <see cref="Inserted"/>.</summary>
+        public IReadOnlyList<InsertStep> Steps { get; init; } = [];
     }
+
+    /// <summary>What an insert typed (its line breaks as Enter made them, <see cref="Breaks"/>) before the lines of a
+    /// register it put above its line (<see cref="LinesPut"/>), its indent fitted to the line's where <see cref="Fitted"/>
+    /// (CTRL-R CTRL-P).</summary>
+    private sealed record InsertStep(string Typed, IReadOnlyList<int> Breaks, char Register, bool Fitted);
 
     private static readonly HashSet<string> VisualOperators = ["d", "x", VimKeys.Delete, "X", "D", "c", "s", "C", "S", "R", "y", "Y", ">", "<", "=", "~", "u", "U", "J", "p", "P", "I", "A"];
 
@@ -116,6 +128,13 @@ public sealed partial class Vim
     /// otherwise.</summary>
     public IReadOnlyList<int> VisualCursors(SelectionSet selections) =>
         IsVisual(Mode) && shownVisual is { } shown && (ReferenceEquals(shown, selections) || shown.SameAs(selections)) ? [.. regions.Select(r => r.Cursor)] : [];
+
+    /// <summary>Where visual mode's main cursor stands while the editor shows its selections, the line Vim's cursor is on
+    /// (a linewise stretch's selection ending past it); null otherwise.</summary>
+    public int? VisualCursor(SelectionSet selections) =>
+        IsVisual(Mode) && regions.Count > 0 && shownVisual is { } shown && (ReferenceEquals(shown, selections) || shown.SameAs(selections))
+            ? regions[Math.Clamp(visualPrimary, 0, regions.Count - 1)].Cursor
+            : null;
 
     /// <summary>The editor's selections changed by something other than Vim's keys (a drag, the keymap's Select All, a
     /// click): a selection in normal mode begins visual mode, and visual mode with every selection gone ends; true where
@@ -465,6 +484,8 @@ public sealed partial class Vim
         }
         switch (first)
         {
+            case VimKeys.CtrlD or VimKeys.CtrlU:
+                return MoveVisual(command, text, view);
             case "v" or "V" or VimKeys.CtrlV:
                 VimMode to = first switch { "v" => VimMode.Visual, "V" => VimMode.VisualLine, _ => VimMode.VisualBlock };
                 return to == Mode ? LeaveVisual(text, view) : SwitchVisual(to, text, view);
@@ -494,8 +515,13 @@ public sealed partial class Vim
                 return VisualChange(command with { Argument = with }, "r", text, view);
             case "g" when second == "v":
                 return SwapLastVisual(text, view);
-            case "g" when second is "J" or "~" or "u" or "U" or "q" or "w":
+            case "g" when second is "J" or "~" or "u" or "U" or "q" or "w" or VimKeys.CtrlA or VimKeys.CtrlX:
                 return VisualChange(command with { Name = "g" + second }, "g" + second, text, view);
+            case VimKeys.CtrlA or VimKeys.CtrlX:
+                return VisualChange(command, first, text, view);
+            case VimKeys.CtrlE or VimKeys.CtrlY or VimKeys.CtrlF or VimKeys.CtrlB or VimKeys.CtrlL:
+                // Taken so the keymap's actions for them never act on the stretch.
+                return VimResult.Held;
             case var op when VisualOperators.Contains(op):
                 return VisualChange(command, op, text, view);
         }
@@ -645,6 +671,7 @@ public sealed partial class Vim
     private VimResult MoveVisual(Command command, TextSnapshot text, IVimView view)
     {
         int n = Math.Max(command.Count, 1);
+        int scrolled = command.Name is VimKeys.CtrlD or VimKeys.CtrlU ? ScrollLines(text, command.Count, view) : 0;
         int tab = view.Indent.TabWidth;
         if (visualAims.Length != regions.Count)
         {
@@ -659,10 +686,18 @@ public sealed partial class Vim
             bool block = Mode == VimMode.VisualBlock;
             switch (command.Name)
             {
-                case "j" or "k":
+                case "j" or "k" or VimKeys.CtrlD or VimKeys.CtrlU:
+                case var _ when KeepsColumn(command):
+                    // These keep the column j and k aim at, G, gg, H, M, L, a count's %, CTRL-D and CTRL-U as Neovim's 'nostartofline' does.
                     aim = block ? (blockColumns.ToEnd ? int.MaxValue : visualAims[i] >= 0 ? visualAims[i] : blockColumns.Cursor)
                         : visualAims[i] >= 0 ? visualAims[i] : AimFrom(text, cursor, tab);
-                    moved = VimMotions.LinesAway(text, cursor, command.Name == "j" ? n : -n, breakEnds, folded) is { } line
+                    int? toLine = command.Name switch
+                    {
+                        "j" or "k" => VimMotions.LinesAway(text, cursor, command.Name == "j" ? n : -n, breakEnds, folded),
+                        VimKeys.CtrlD or VimKeys.CtrlU => VimMotions.LinesAway(text, cursor, command.Name == VimKeys.CtrlD ? scrolled : -scrolled, breakEnds, folded),
+                        _ => Target(command, text, cursor, operating: false, view) is { } kept ? text.GetLineFromOffset(kept.Offset) : null,
+                    };
+                    moved = toLine is { } line
                         ? aim == int.MaxValue || TextNavigation.VisualColumn(text, text.GetLine(line).End, tab) <= aim ? LineEndOf(text, line)
                         : VimMotions.OffsetAtColumn(text, line, aim, tab)
                         : null;
@@ -720,7 +755,7 @@ public sealed partial class Vim
             {
                 // The block's cursor stands past a line too short for its aim (or after $), on a tab at its first column.
                 int width = TextNavigation.VisualColumn(text, VimMotions.LineOf(text, to).End, tab);
-                blockColumns = command.Name is "j" or "k" or "gj" or "gk"
+                blockColumns = command.Name is "j" or "k" or "gj" or "gk" or VimKeys.CtrlD or VimKeys.CtrlU || KeepsColumn(command)
                     ? blockColumns with
                     {
                         Cursor = blockColumns.ToEnd ? width
@@ -731,6 +766,10 @@ public sealed partial class Vim
             }
         }
         folded = view.Folded(text);
+        if (scrolled > 0)
+        {
+            view.Scroll(command.Name == VimKeys.CtrlD ? scrolled : -scrolled);
+        }
         return ShowVisual(text, view);
     }
 

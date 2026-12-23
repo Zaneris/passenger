@@ -1,29 +1,36 @@
 using System.Text;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Passenger.Core;
 
 namespace Passenger.App;
 
-/// <summary>How a menu item's words give way to a menu too narrow for them, every item's one rule (Shell.axaml): words
-/// naming something in quotes (Run 'name' Until Failure) give way inside the name, which keeps its start and its end
-/// either side of an ellipsis, so the words round it stay whole and items naming one long name stay told apart; other
-/// words end in an ellipsis.</summary>
-public sealed class MenuTrimming : TextTrimming
+/// <summary>How a menu item's words give way to a menu too narrow for them (<see cref="MenuRows"/>): words naming something
+/// (Run 'name' Until Failure) give way inside the name, which keeps its start and its end either side of an ellipsis, so the
+/// words round it stay whole and items naming one long name stay told apart; other words end in an ellipsis. The name is
+/// known by where it stands in the words (<see cref="Words.NameIn"/>), never by the quotes a language writes round it.</summary>
+public sealed class MenuTrimming : TextTrimming, IEquatable<MenuTrimming>
 {
     private const string Ellipsis = "…";
 
-    public static MenuTrimming InTheName { get; } = new();
+    private readonly (int Start, int Length) name;
 
-    private MenuTrimming()
-    {
-    }
+    private MenuTrimming((int Start, int Length) name) => this.name = name;
+
+    /// <summary>How these words give way as they are shown now.</summary>
+    public static TextTrimming Of(Words? words) => words?.NameIn(UiLanguage.InForce) is { } name ? new MenuTrimming(name) : CharacterEllipsis;
+
+    public bool Equals(MenuTrimming? other) => other is not null && other.name == name;
+
+    public override bool Equals(object? obj) => Equals(obj as MenuTrimming);
+
+    public override int GetHashCode() => name.GetHashCode();
 
     public override TextCollapsingProperties CreateCollapsingProperties(TextCollapsingCreateInfo createInfo) =>
-        new NameGivesWay(createInfo.Width, createInfo.TextRunProperties, createInfo.FlowDirection);
+        new NameGivesWay(name, createInfo.Width, createInfo.TextRunProperties, createInfo.FlowDirection);
 
-    /// <summary>A line's words cut to a width: inside the quoted name, half the name's room for its start and half for its
-    /// end, where the line quotes one; else at the end.</summary>
-    private sealed class NameGivesWay(double width, TextRunProperties properties, FlowDirection direction) : TextCollapsingProperties
+    /// <summary>A line's words cut to a width inside the name, half its room for its start and half for its end.</summary>
+    private sealed class NameGivesWay((int Start, int Length) name, double width, TextRunProperties properties, FlowDirection direction) : TextCollapsingProperties
     {
         public override double Width => width;
 
@@ -34,23 +41,22 @@ public sealed class MenuTrimming : TextTrimming
         public override TextRun[]? Collapse(TextLine textLine)
         {
             string text = TextOf(textLine);
-            int open = text.IndexOf('\'', StringComparison.Ordinal);
-            int close = text.LastIndexOf('\'');
-            if (open < 0 || close <= open + 1)
+            int end = Math.Min(name.Start + name.Length, text.Length);
+            if (name.Start >= end)
             {
                 return new TextTrailingCharacterEllipsis(Ellipsis, width, properties, direction).Collapse(textLine);
             }
-            double before = At(textLine, open + 1);
-            double after = textLine.WidthIncludingTrailingWhitespace - At(textLine, close);
+            double before = At(textLine, name.Start);
+            double after = textLine.WidthIncludingTrailingWhitespace - At(textLine, end);
             double room = width - TextFormatter.CreateSymbol(Symbol, direction).Size.Width - before - after;
             double half = before + (Math.Max(0, room) / 2);
-            int start = open + 1;
-            while (start < close && At(textLine, start + 1) <= half)
+            int start = name.Start;
+            while (start < end && At(textLine, start + 1) <= half)
             {
                 start++;
             }
             // A character of two halves is kept whole or not at all.
-            if (char.IsLowSurrogate(text[start]))
+            if (start < text.Length && char.IsLowSurrogate(text[start]))
             {
                 start--;
             }

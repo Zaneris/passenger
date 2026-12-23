@@ -29,7 +29,7 @@ public static class AzureSignIn
     public const string OpenSourceDatabases = "https://ossrdbms-aad.database.windows.net/.default";
 
     /// <summary>What a kind's Azure service takes tokens for: Azure SQL's, else PostgreSQL's and MySQL's.</summary>
-    public static string ScopeOf(DatabaseKind kind) => kind == DatabaseKind.SqlServer ? AzureSql : OpenSourceDatabases;
+    public static string ScopeOf(DatabaseKind kind) => kind.Engine.EntraIsAzureSql ? AzureSql : OpenSourceDatabases;
 
     /// <summary>Azure.Identity's default client for developers' tools.</summary>
     private const string Client = "04b07795-8ddb-461a-bbee-02f9e1bf7b46";

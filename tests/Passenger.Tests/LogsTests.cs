@@ -251,6 +251,11 @@ public sealed class LogsTests : IDisposable
         File.WriteAllText(Path.Combine(folder, $"{untracked}.cs"), "class Untracked { }\n");
         File.WriteAllText(Path.Combine(folder, $"{untracked}.json"), "{ \"name\": \"logs\" }\n");
         DateTime opened = DateTime.Now;
+        // Each program's command as the log writes it, by its process id: Windows soon gives a gone program's id to another.
+        System.Collections.Concurrent.ConcurrentDictionary<int, string> commands = new();
+        EventHandler<Passenger.Core.ChildStart> told = (_, start) =>
+            commands[start.ProcessId] = start.Start is { } begun ? Passenger.Core.ChildProcesses.Shown(begun) : start.Command;
+        Passenger.Core.ChildProcesses.Started += told;
         MainWindow window = Ui.OpenFolder(folder);
         window.OpenFile($"{untracked}.cs");
         Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to start ({window.CSharpService?.State})");
@@ -266,6 +271,7 @@ public sealed class LogsTests : IDisposable
             servers.Add(int.Parse(started.Match(Ui.IdeLog()).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
             Ui.Hold(TimeSpan.FromSeconds(1.5), "long enough to be a program a person waits on, had it been one");
         }
+        Passenger.Core.ChildProcesses.Started -= told;
         Passenger.App.Vcs.VcsOutcome checkout = Ui.Await(window.Vcs.CheckoutAsync("no-such-branch"), "git to refuse the checkout");
         Assert.False(checkout.Succeeded, "git checked out a branch the repository does not have");
         window.Close();
@@ -282,7 +288,9 @@ public sealed class LogsTests : IDisposable
         Assert.True(noes.Length == 0, $"The IDE's log takes git's no, for a file the last commit lacks, for a failure:\n{string.Join('\n', noes)}");
         foreach (int server in servers)
         {
-            string[] ended = [.. log.Where(line => line.Contains($"Process {server} ", StringComparison.Ordinal) && line.Contains("exited", StringComparison.Ordinal))];
+            Assert.True(commands.TryGetValue(server, out string? command), $"The language server (process {server}) started as no program the IDE told of");
+            string[] ended = [.. log.Where(line => line.Contains($"Process {server} ", StringComparison.Ordinal) && line.Contains("exited", StringComparison.Ordinal)
+                && line.EndsWith(command, StringComparison.Ordinal))];
             Assert.True(ended.Length == 0, $"The IDE's log tells of a language server it ended with its window as of a program that failed or kept it waiting:\n{string.Join('\n', ended)}");
         }
         Assert.True(log.Any(line => line.Contains("exited with code", StringComparison.Ordinal) && line.Contains("no-such-branch", StringComparison.Ordinal)),

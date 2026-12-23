@@ -31,20 +31,18 @@ public class StepTests(ITestOutputHelper testOutputHelper)
     /// tracepoint or exception breakpoint, over a call and over an await, wherever its method goes on.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_steps_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("Step Into Over and Out each stop where the code goes next", () => new StepTests(testOutputHelper), t => t.Step_Into_Over_and_Out_each_stop_where_the_code_goes_next());
-        await Flow.StepApartAsync("a step onto a breakpoints line stops once a switch expression is stopped in and a step into code without symbols shows it decompiled", () => new StepTests(testOutputHelper), t => t.A_step_onto_a_breakpoints_line_stops_once_a_switch_expression_is_stopped_in_and_a_step_into_code_without_symbols_shows_it_decompiled());
-        await Flow.StepApartAsync("a step over goes on past another threads breakpoint whose condition is false", () => new StepTests(testOutputHelper), t => t.A_step_over_goes_on_past_another_threads_breakpoint_whose_condition_is_false());
-        await Flow.StepApartAsync("a step over goes on past another threads tracepoint which logs meanwhile", () => new StepTests(testOutputHelper), t => t.A_step_over_goes_on_past_another_threads_tracepoint_which_logs_meanwhile());
-        await Flow.StepApartAsync("a step over a call goes on past a breakpoint inside it whose condition is false", () => new StepTests(testOutputHelper), t => t.A_step_over_a_call_goes_on_past_a_breakpoint_inside_it_whose_condition_is_false());
-        await Flow.StepApartAsync("a step over an await goes on past another threads breakpoint whose condition is false", () => new StepTests(testOutputHelper), t => t.A_step_over_an_await_goes_on_past_another_threads_breakpoint_whose_condition_is_false());
-        await Flow.StepApartAsync("a step over an await stops at its next line though asking the builder which run resumed would wait on a paused thread", () => new StepTests(testOutputHelper), t => t.A_step_over_an_await_stops_at_its_next_line_though_asking_the_builder_which_run_resumed_would_wait_on_a_paused_thread());
-        await Flow.StepApartAsync("a step over an await stops at its next line though asking the builder which run leaves would wait on a paused thread", () => new StepTests(testOutputHelper), t => t.A_step_over_an_await_stops_at_its_next_line_though_asking_the_builder_which_run_leaves_would_wait_on_a_paused_thread());
-        await Flow.StepApartAsync("a step over an await whose method goes on on another thread shows what the statement called there returned", () => new StepTests(testOutputHelper), t => t.A_step_over_an_await_whose_method_goes_on_on_another_thread_shows_what_the_statement_called_there_returned());
-        await Flow.StepApartAsync("a step on one thread and another threads breakpoint hit as it ends both stop", () => new StepTests(testOutputHelper), t => t.A_step_on_one_thread_and_another_threads_breakpoint_hit_as_it_ends_both_stop());
-        await Flow.StepApartAsync("a step that ends while another threads exception breakpoint tries its condition stops once the condition is tried", () => new StepTests(testOutputHelper), t => t.A_step_that_ends_while_another_threads_exception_breakpoint_tries_its_condition_stops_once_the_condition_is_tried());
-    }
+    public Task The_gates_steps_hold_as_one_flow() => Flow.ApartAllAsync(4, () => new StepTests(testOutputHelper),
+        ("Step Into Over and Out each stop where the code goes next", t => t.Step_Into_Over_and_Out_each_stop_where_the_code_goes_next()),
+        ("a step onto a breakpoints line stops once a switch expression is stopped in and a step into code without symbols shows it decompiled", t => t.A_step_onto_a_breakpoints_line_stops_once_a_switch_expression_is_stopped_in_and_a_step_into_code_without_symbols_shows_it_decompiled()),
+        ("a step over goes on past another threads breakpoint whose condition is false", t => t.A_step_over_goes_on_past_another_threads_breakpoint_whose_condition_is_false()),
+        ("a step over goes on past another threads tracepoint which logs meanwhile", t => t.A_step_over_goes_on_past_another_threads_tracepoint_which_logs_meanwhile()),
+        ("a step over a call goes on past a breakpoint inside it whose condition is false", t => t.A_step_over_a_call_goes_on_past_a_breakpoint_inside_it_whose_condition_is_false()),
+        ("a step over an await goes on past another threads breakpoint whose condition is false", t => t.A_step_over_an_await_goes_on_past_another_threads_breakpoint_whose_condition_is_false()),
+        ("a step over an await stops at its next line though asking the builder which run resumed would wait on a paused thread", t => t.A_step_over_an_await_stops_at_its_next_line_though_asking_the_builder_which_run_resumed_would_wait_on_a_paused_thread()),
+        ("a step over an await stops at its next line though asking the builder which run leaves would wait on a paused thread", t => t.A_step_over_an_await_stops_at_its_next_line_though_asking_the_builder_which_run_leaves_would_wait_on_a_paused_thread()),
+        ("a step over an await whose method goes on on another thread shows what the statement called there returned", t => t.A_step_over_an_await_whose_method_goes_on_on_another_thread_shows_what_the_statement_called_there_returned()),
+        ("a step on one thread and another threads breakpoint hit as it ends both stop", t => t.A_step_on_one_thread_and_another_threads_breakpoint_hit_as_it_ends_both_stop()),
+        ("a step that ends while another threads exception breakpoint tries its condition stops once the condition is tried", t => t.A_step_that_ends_while_another_threads_exception_breakpoint_tries_its_condition_stops_once_the_condition_is_tried()));
 
     /// <summary>Just My Code on, stopped in MyClass.MyMethod: a step of a thread the program does not have is refused and
     /// the thread that stopped steps on; a frame or value from before a step is refused; Step Into, Out and Over land where
@@ -289,16 +287,14 @@ public class StepTests(ITestOutputHelper testOutputHelper)
     /// run on so later requests never stop where no breakpoint is; a step off a lambda a library calls lands in its
     /// next call or the pipeline's next lambda, and off a getter it calls from the user's code back in that code.</summary>
     [Fact]
-    public async Task A_step_off_a_handler_or_lambda_a_framework_calls_lets_the_program_run_on_and_an_await_stops_at_its_next_line()
-    {
-        await Flow.StepApartAsync<StepTests>("a step over an await stops at its next line though the stepping thread leaving at it is told only with its step's end", () => new StepTests(testOutputHelper), t => t.A_step_over_an_await_stops_at_its_next_line_though_the_stepping_thread_leaving_at_it_is_told_only_with_its_steps_end());
-        await Flow.StepApartAsync<StepTests>("a step out of a web app's handler lets the program run on so later requests never stop where its deleted breakpoint was", () => new StepTests(testOutputHelper), t => t.A_step_out_of_a_web_apps_handler_lets_the_program_run_on_so_later_requests_never_stop_where_its_deleted_breakpoint_was());
-        await Flow.StepApartAsync<StepTests>("a step out of a web app's async handler lets the program run on where the framework awaits it", () => new StepTests(testOutputHelper), t => t.A_step_out_of_a_web_apps_async_handler_lets_the_program_run_on_where_the_framework_awaits_it());
-        await Flow.StepApartAsync<StepTests>("a step out of an async handler whose end calls the next on its thread lets the program run on", () => new StepTests(testOutputHelper), t => t.A_step_out_of_an_async_handler_whose_end_calls_the_next_on_its_thread_lets_the_program_run_on());
-        await Flow.StepApartAsync<StepTests>("a step off a handler a managed loop calls lets the program run on so its call for the next input never stops", () => new StepTests(testOutputHelper), t => t.A_step_off_a_handler_a_managed_loop_calls_lets_the_program_run_on_so_its_call_for_the_next_input_never_stops());
-        await Flow.StepApartAsync<StepTests>("a step off a lambda a library calls lands in its next call or the pipeline's next lambda", () => new StepTests(testOutputHelper), t => t.A_step_off_a_lambda_a_library_calls_lands_in_its_next_call_or_the_pipelines_next_lambda());
-        await Flow.StepApartAsync<StepTests>("a step off a getter a library calls from the user's code comes back there as the library returns", () => new StepTests(testOutputHelper), t => t.A_step_off_a_getter_a_library_calls_from_the_users_code_comes_back_there_as_the_library_returns());
-    }
+    public Task A_step_off_a_handler_or_lambda_a_framework_calls_lets_the_program_run_on_and_an_await_stops_at_its_next_line() => Flow.ApartAllAsync(4, () => new StepTests(testOutputHelper),
+        ("a step over an await stops at its next line though the stepping thread leaving at it is told only with its step's end", t => t.A_step_over_an_await_stops_at_its_next_line_though_the_stepping_thread_leaving_at_it_is_told_only_with_its_steps_end()),
+        ("a step out of a web app's handler lets the program run on so later requests never stop where its deleted breakpoint was", t => t.A_step_out_of_a_web_apps_handler_lets_the_program_run_on_so_later_requests_never_stop_where_its_deleted_breakpoint_was()),
+        ("a step out of a web app's async handler lets the program run on where the framework awaits it", t => t.A_step_out_of_a_web_apps_async_handler_lets_the_program_run_on_where_the_framework_awaits_it()),
+        ("a step out of an async handler whose end calls the next on its thread lets the program run on", t => t.A_step_out_of_an_async_handler_whose_end_calls_the_next_on_its_thread_lets_the_program_run_on()),
+        ("a step off a handler a managed loop calls lets the program run on so its call for the next input never stops", t => t.A_step_off_a_handler_a_managed_loop_calls_lets_the_program_run_on_so_its_call_for_the_next_input_never_stops()),
+        ("a step off a lambda a library calls lands in its next call or the pipeline's next lambda", t => t.A_step_off_a_lambda_a_library_calls_lands_in_its_next_call_or_the_pipelines_next_lambda()),
+        ("a step off a getter a library calls from the user's code comes back there as the library returns", t => t.A_step_off_a_getter_a_library_calls_from_the_users_code_comes_back_there_as_the_library_returns()));
 
     /// <summary>The engine holds the yield back as the runtime once did under load: the thread runs on past it, its step
     /// ending later. This await always suspends, so the yield always comes.</summary>

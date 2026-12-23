@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Settings;
 using Passenger.Core;
@@ -32,7 +33,11 @@ public sealed class VimModeTests : IDisposable
         ("insert mode's Home, Up and Down at the text's ends and a click move as Vim's do", Insert_modes_home_up_and_down_and_a_click_move_as_vims_do),
         ("registers keep what was yanked, and + is the system clipboard", Registers_keep_what_was_yanked_and_plus_is_the_system_clipboard),
         ("a read-only file refuses Vim's every change, saying why", A_read_only_file_refuses_vims_every_change_saying_why),
-        ("a closed fold is one line to Vim's keys and insert mode opens it", A_closed_fold_is_one_line_to_vims_keys_and_insert_mode_opens_it));
+        ("a closed fold is one line to Vim's keys and insert mode opens it", A_closed_fold_is_one_line_to_vims_keys_and_insert_mode_opens_it),
+        ("Vim mode's Ctrl keys scroll and count under every keymap, and Settings gives them back to the keymap", Ctrl_D_and_Ctrl_U_scroll_half_the_view_under_every_keymap),
+        (":set relativenumber and number read and change Settings' line numbers, which the gutter shows", Set_relativenumber_and_number_read_and_change_settings_line_numbers),
+        ("insert mode's Ctrl+N and Ctrl+P open and walk the code's list, and leaving insert mode lets go of it, by a mapping and by Ctrl+[",
+            Ctrl_N_and_P_walk_the_codes_list_and_leaving_insert_mode_lets_go_of_it));
 
     [AvaloniaFact]
     public void Ex_commands_save_and_change_every_file_as_one_command_of_undo() => Cases.All(
@@ -48,13 +53,20 @@ public sealed class VimModeTests : IDisposable
         string state = Path.Combine(folder, "state");
         Directory.CreateDirectory(state);
         string vimrc = Path.Combine(state, "vimrc");
-        File.WriteAllText(vimrc, "let mapleader = \",\"\nnnoremap <leader>d dd\ninoremap jk <Esc>\ninoremap <C-l> <Right>\nnnoremap <S-Tab> xx\n");
+        File.WriteAllText(vimrc, "set nocompatible\nsyntax on\nfiletype plugin indent on\nlet mapleader = \",\"\nnnoremap <leader>d dd\ninoremap jk <Esc>\n"
+            + "set incsearch relativenumber ignorecase\ninoremap <C-l> <Right>\nnnoremap <S-Tab> xx\n");
         (MainWindow window, CodeEditor editor) = Open("one\ntwo\nthree\n", state: state);
         try
         {
             Assert.Equal(PathNames.Canonical(vimrc), PathNames.Canonical(window.VimMappingsPath));
             window.ApplySettings(window.Settings with { VimMode = true });
             Ui.WaitFor(() => window.VimMappings.All.Count == 4, "the mappings file read as Vim mode came on");
+            Assert.True(window.Settings.LineNumbers == LineNumbering.Relative && editor.LineNumbers == LineNumbering.Relative,
+                $"The mappings file's set relativenumber left Settings' line numbers {window.Settings.LineNumbers}, the gutter's {editor.LineNumbers}");
+            // What Vim mode always does passes without a word, and an option it lacks leaves the rest of its line set, as Vim sets them all.
+            Assert.Equal(WindowWords.VimMappingsPassedOver(1, Path.GetFileName(window.VimMappingsPath), VimWords.UnknownOption("incsearch")).Shown, StatusWords(window));
+            Keys(window, ":set ic? nocp?<CR>");
+            Assert.Equal("ignorecase  nocompatible", StatusWords(window));
             Keys(window, ",d", together: true);
             Assert.Equal("two\nthree\n", Text(editor));
             Keys(window, "ix");
@@ -77,6 +89,20 @@ public sealed class VimModeTests : IDisposable
             Assert.Equal("Vim mode passed over 1 line of vimrc, line 2: a mapping names the keys it takes", StatusWords(window));
             Keys(window, "Q");
             Assert.Equal("three\n", Text(editor));
+
+            // Settings opens the file in a tab, made anew where there is none, and a mapping saved there maps at once (#3248).
+            File.Delete(vimrc);
+            Ui.WaitFor(() => window.VimMappings.All.Count == 0, "the mappings file read again as it went");
+            SettingsDialog settings = window.ShowSettings();
+            settings.Page = SettingsDialog.TypingPage;
+            Ui.Settle();
+            Ui.Click(settings.GetVisualDescendants().OfType<Button>().Single(b => b.Name == SettingsDialog.OpenVimrcName));
+            settings.Close();
+            Ui.WaitFor(() => window.EditorArea.ActiveFile is { } shown && PathNames.Same(shown.Path, vimrc) && File.Exists(vimrc),
+                () => $"Settings' Open left {window.EditorArea.ActiveFile?.Path} open, where the mappings file is made and opened");
+            window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(0, 0, "nnoremap Z dd\n")]);
+            window.Perform(AppActions.Save);
+            Ui.WaitFor(() => window.VimMappings.All.Count == 1, "the mapping saved in the tab Settings opened read at once");
         }
         finally
         {
@@ -84,11 +110,11 @@ public sealed class VimModeTests : IDisposable
         }
     }
 
-    /// <summary>While the command line is open an input method composes on it: what it composes shows at the line's end
-    /// in the status bar, its window opening there, never in the text, and a key it takes runs nothing; what it commits,
-    /// a dead key's character that comes with no key of its own, and press and hold's accent over the letter held are
-    /// typed on the line, the text left as it was until the command runs; closed, the line leaves the keys to Vim's
-    /// commands again, a search's error said in the person's language.</summary>
+    /// <summary>An input method composes on the command line, its composition at the line's end in the status bar, a key it
+    /// takes running nothing; what it commits, a dead key's character with no key of its own and press and hold's accent
+    /// over the letter held are typed on the line, in replace mode and for a command waiting for its character (r, f, t)
+    /// alike, the text left alone until a command runs; closed, the line leaves the keys to Vim's commands again, a
+    /// search's error said in the person's language.</summary>
     [AvaloniaFact]
     public void The_command_line_takes_what_an_input_method_composes_and_commits_and_leaves_the_text_alone()
     {
@@ -143,6 +169,39 @@ public sealed class VimModeTests : IDisposable
             Assert.Equal("alpha 日本 cafè\nsecond line\n", Text(editor));
             Keys(window, "x");
             Assert.Equal("lpha 日本 cafè\nsecond line\n", Text(editor));
+            // Replace mode types over with what comes as text alone, a dead key's character and an input method's commit.
+            Keys(window, "R");
+            Assert.True(InputMethod.GetIsInputMethodEnabled(editor), "No input method composes in replace mode");
+            window.KeyTextInput("é");
+            window.KeyTextInput("日本");
+            Keys(window, "x<Esc>");
+            Assert.Equal("é日本x 日本 cafè\nsecond line\n", Text(editor));
+            Keys(window, "u");
+            Ui.WaitFor(() => Text(editor) == "lpha 日本 cafè\nsecond line\n", () => $"u after replace mode left \"{Text(editor)}\"");
+            // Press and hold's accent in replace mode types over the letter its key just typed, not the one after it.
+            Keys(window, "0Re");
+            Avalonia.Input.TextInput.TextSelection typedOver = client.Selection;
+            client.Selection = new Avalonia.Input.TextInput.TextSelection(typedOver.End - 1, typedOver.End);
+            window.KeyTextInput("é");
+            Keys(window, "<Esc>");
+            Assert.Equal("épha 日本 cafè\nsecond line\n", Text(editor));
+            // A command waiting for its character takes one that comes as text alone, r, f and t alike, and Escape still cancels it (#3346).
+            Keys(window, "0r");
+            Assert.True(InputMethod.GetIsInputMethodEnabled(editor), "No input method composes for r's character");
+            window.KeyTextInput("ê");
+            Ui.Settle();
+            Assert.Equal("êpha 日本 cafè\nsecond line\n", Text(editor));
+            Keys(window, "f");
+            window.KeyTextInput("è");
+            Ui.Settle();
+            Assert.Equal(11, editor.Selections.Primary.Caret);
+            Keys(window, "0t");
+            window.KeyTextInput("日");
+            Ui.Settle();
+            Assert.Equal(4, editor.Selections.Primary.Caret);
+            Keys(window, "r<Esc>x");
+            Assert.True(Text(editor) == "êpha日本 cafè\nsecond line\n" && !InputMethod.GetIsInputMethodEnabled(editor),
+                $"r, Escape and x left \"{Text(editor)}\", where Escape cancels r and x deletes the blank, normal mode's keys commands again");
 
             // Vim's errors read in the person's language, their numbers kept for a search of Vim's help.
             UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
@@ -236,7 +295,7 @@ public sealed class VimModeTests : IDisposable
             Ui.Settle();
             Assert.Equal("NORMAL 2", Status(window).Mode);
             Key(window, "shift G", "G");
-            Assert.Equal(("NORMAL", "2:1"), Status(window));
+            Assert.Equal(("NORMAL", "2:5"), Status(window));
 
             Key(window, "shift Q", "Q");
             Ui.Press(window, "ENTER");
@@ -252,6 +311,16 @@ public sealed class VimModeTests : IDisposable
             Ui.Press(window, "ESCAPE");
             Assert.Equal("one wo\nZzthree\nfour\n", Text(editor));
             Assert.Equal(("NORMAL", "2:2"), Status(window));
+            // Ctrl+[ is Escape to Vim mode, as to Vim: it leaves insert mode, drops a count and closes the command line.
+            Key(window, "A", "a");
+            Ui.Press(window, "control OPEN_BRACKET");
+            Key(window, "3", "3");
+            Ui.Press(window, "control OPEN_BRACKET");
+            Assert.Equal((WindowWords.VimNormal.Shown, "2:2"), Status(window));
+            Keys(window, ":");
+            Ui.Press(window, "control OPEN_BRACKET");
+            Assert.True(editor.VimCommandLine is null && Text(editor) == "one wo\nZzthree\nfour\n",
+                $"Ctrl+[ left the command line {editor.VimCommandLine} open and the text \"{Text(editor)}\", where Vim takes it as Escape");
 
             window.ApplySettings(window.Settings with { VimMode = false });
             Ui.Settle();
@@ -381,13 +450,13 @@ public sealed class VimModeTests : IDisposable
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"the window's undo left \"{Text(editor)}\"");
             Keys(window, "`a");
             Assert.Equal("E20: Mark not set", StatusWords(window));
-            // u and the window's own undo and redo leave the caret where Vim's leave the cursor: a line's delete at its first non-blank, an opened line's redo on the line above.
+            // u and the window's own undo and redo leave the caret where Vim's leave the cursor: a line's delete in the column it began in, an opened line's redo on the line above.
             Keys(window, "gg2|ddu");
-            Assert.Equal(("NORMAL", "1:1"), Status(window));
+            Assert.Equal(("NORMAL", "1:2"), Status(window));
             Keys(window, "gg2|dd");
             Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Undo));
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"the window's undo left \"{Text(editor)}\"");
-            Assert.Equal(("NORMAL", "1:1"), Status(window));
+            Assert.Equal(("NORMAL", "1:2"), Status(window));
             Keys(window, "gg3|oX<Esc>u");
             Ui.Press(window, "control R");
             Ui.WaitFor(() => Text(editor) == "alpha\nX\nalpha\nomega\n", () => $"CTRL-R left \"{Text(editor)}\"");
@@ -395,6 +464,9 @@ public sealed class VimModeTests : IDisposable
             // An uppercase mark on a line deleted at the text's end stays past it, as Vim's, which a jump says.
             Keys(window, "GmAdd`A");
             Assert.Equal("E19: Mark has invalid line number", StatusWords(window));
+            // The editor's own Backspace past where an insert began is Vim mode's to make again: . takes as much again before it types (#3352).
+            Keys(window, "gg$a<BS><BS>Y<Esc>jj$.");
+            Assert.Equal("alpY\nX\nalpY\n", Text(editor));
             // = over a line its layout leaves as it was is a step all the same, as Vim's: u takes back the =, not the r before it.
             string xml = Path.Combine(folder, "Two.xml");
             File.WriteAllText(xml, "<a>\n    <b>x</b>\n</a>\n");
@@ -428,8 +500,8 @@ public sealed class VimModeTests : IDisposable
         }
     }
 
-    /// <summary>A named register yanked into and appended to, then put; the black hole register keeping nothing; and + reaching
-    /// the system clipboard both ways.</summary>
+    /// <summary>A named register yanked into and appended to, then put; the black hole register keeping nothing; + reaching
+    /// the system clipboard both ways; and insert mode's CTRL-R putting a named register's lines above the line, as Neovim's.</summary>
     private void Registers_keep_what_was_yanked_and_plus_is_the_system_clipboard()
     {
         (MainWindow window, CodeEditor editor) = Open("one\ntwo\nthree\n");
@@ -444,6 +516,11 @@ public sealed class VimModeTests : IDisposable
             Ui.Await(window.Clipboard!.SetTextAsync("pasted\n"), "the clipboard written");
             Keys(window, "\"+P");
             Ui.WaitFor(() => Text(editor) == "pasted\none\nthree\none\ntwo\n", () => $"\"+P put \"{Text(editor)}\", not the clipboard's line above");
+            // Neovim's CTRL-R puts a named register's lines above the line, the caret at its start, and . puts them again (#3352).
+            Keys(window, "gg\"byjjjA ");
+            Ui.Press(window, "control R");
+            Keys(window, "bZ<Esc>j.");
+            Assert.Equal("pasted\none\npasted\none\nZthree \npasted\none\nZone \ntwo\n", Text(editor));
         }
         finally
         {
@@ -519,7 +596,7 @@ public sealed class VimModeTests : IDisposable
             Keys(window, "ugg");
             Ui.WaitFor(() => Text(editor) == "one two\nfoo two\ntwo three\n", () => $"u took back :m, leaving \"{Text(editor)}\"");
             Keys(window, "j>>wmakJ0x`a");
-            Assert.Equal(("ne two foo two\ntwo three\n", "1:13"), (Text(editor), Status(window).Caret));
+            Assert.Equal(("ne two foo two\ntwo three\n", "1:9"), (Text(editor), Status(window).Caret));
             Keys(window, "uuugg");
             Ui.WaitFor(() => Text(editor) == "one two\nfoo two\ntwo three\n", () => $"u took back >>, J and x, leaving \"{Text(editor)}\"");
             Keys(window, "Vj:");
@@ -593,6 +670,183 @@ public sealed class VimModeTests : IDisposable
         static string Shown(MainWindow window, string path) => window.EditorArea.Find(PathNames.Canonical(path))!.Text.Snapshot.ToString();
     }
 
+    /// <summary>Vim mode's Ctrl keys are its own under every keymap preset, whatever the keymap binds to them: Ctrl+D and
+    /// Ctrl+U scroll the view by half the rows it shows and take the caret as many lines on, its column kept as Neovim's
+    /// 'nostartofline' keeps it; Ctrl+E and Ctrl+Y scroll a line, the caret kept on screen; Ctrl+F and Ctrl+B a page, two
+    /// lines kept in sight, the caret on the top or bottom line; Ctrl+L, Ctrl+A and Ctrl+X do Vim's and nothing of the
+    /// keymap's (Delete Line, Select All, Cut). Given back to the keymap in Settings, Ctrl+D no longer scrolls (#3248, #3345).</summary>
+    private void Ctrl_D_and_Ctrl_U_scroll_half_the_view_under_every_keymap()
+    {
+        string lines = string.Concat(Enumerable.Range(1, 300).Select(i => $"    line {i}\n"));
+        (MainWindow window, CodeEditor editor) = Open(lines);
+        try
+        {
+            window.ApplySettings(window.Settings with { VimMode = true });
+            Ui.Settle();
+            double row = editor.ScrollOffset.Y;
+            int rows = (int)Math.Floor(editor.Bounds.Height / editor.LineHeight);
+            int half = Math.Max(1, rows / 2);
+            int page = Math.Max(1, rows - 2);
+            foreach (KeymapPreset preset in SettingsDialog.KeymapChoices)
+            {
+                window.ApplySettings(window.Settings with { Keymap = preset });
+                Ui.Settle();
+                // In the word, past the indent, so a column kept tells from the first non-blank.
+                Keys(window, "gg0wl");
+                Ui.Press(window, "control D");
+                Assert.True(Status(window) == ("NORMAL", $"{half + 1}:6") && editor.ScrollOffset.Y > row,
+                    $"Under the {preset} keymap Ctrl+D left the caret at {Status(window).Caret} and the view at {editor.ScrollOffset.Y}, where Vim mode scrolls half the view, {half} lines, to {half + 1}:6");
+                Ui.Press(window, "control U");
+                Assert.True(Status(window) == ("NORMAL", "1:6") && editor.ScrollOffset.Y == row,
+                    $"Under the {preset} keymap Ctrl+U left the caret at {Status(window).Caret} and the view at {editor.ScrollOffset.Y}, where Vim mode scrolls back to 1:6 and the top");
+                Scrolls("control E", "2:6", row + editor.LineHeight);
+                Scrolls("control Y", "2:6", row);
+                Scrolls("control F", $"{page + 1}:6", row + (page * editor.LineHeight));
+                Scrolls("control B", $"{rows}:6", row);
+                Keys(window, "gg");
+                Ui.Press(window, "control L");
+                Ui.Press(window, "control A");
+                Assert.True(Text(editor).StartsWith("    line 2\n", StringComparison.Ordinal) && Status(window).Caret == "1:10",
+                    $"Under the {preset} keymap Ctrl+A left the first line \"{Text(editor).Split('\n')[0]}\" and the caret at {Status(window).Caret}, where Vim adds one to its number");
+                Ui.Press(window, "control X");
+                Assert.True(Text(editor) == lines && Status(window).Caret == "1:10",
+                    $"Under the {preset} keymap Ctrl+X after Ctrl+A left the caret at {Status(window).Caret} and the text changed, where Vim takes the one back");
+                Keys(window, "u");
+                Ui.WaitFor(() => Text(editor).StartsWith("    line 2\n", StringComparison.Ordinal), () => $"u after Ctrl+X left \"{Text(editor).Split('\n')[0]}\"");
+                // Ctrl+Y scrolls (here nowhere), never making again what u took back.
+                Ui.Press(window, "control Y");
+                Assert.True(Text(editor).StartsWith("    line 2\n", StringComparison.Ordinal),
+                    $"Under the {preset} keymap Ctrl+Y after u left the first line \"{Text(editor).Split('\n')[0]}\", where Vim scrolls and changes nothing");
+                Keys(window, "u");
+                Ui.WaitFor(() => Text(editor) == lines, () => $"u after Ctrl+A left \"{Text(editor).Split('\n')[0]}\"");
+
+                void Scrolls(string key, string caret, double at)
+                {
+                    Ui.Press(window, key);
+                    Assert.True(Status(window).Caret == caret && Math.Abs(editor.ScrollOffset.Y - at) < 0.5,
+                        $"Under the {preset} keymap {key} left the caret at {Status(window).Caret} and the view at {editor.ScrollOffset.Y}, where Vim mode puts them at {caret} and {at}");
+                }
+            }
+            window.ApplySettings(window.Settings with { VimKeysToKeymap = VimKeys.CtrlD });
+            Ui.Settle();
+            Ui.Press(window, "control D");
+            Assert.True(Status(window).Caret != $"{half + 1}:6", "Ctrl+D given back to the keymap in Settings still scrolled as Vim mode's");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>:set relativenumber (rnu), its no, ! and ? forms, and number's (nu) are Settings' Line numbers, which the
+    /// gutter shows: rnu numbers each line by how far it stands from the caret's, the caret's line by its own number, nornu
+    /// numbers each by its own, rnu! turns it round, nonu takes the numbers away with relative numbering and nu brings them
+    /// back; rnu? and nu? say what Settings has, a change there too, as Vim says an option. Visual mode counts from its
+    /// cursor's line.</summary>
+    private void Set_relativenumber_and_number_read_and_change_settings_line_numbers()
+    {
+        (MainWindow window, CodeEditor editor) = Open(string.Concat(Enumerable.Range(1, 30).Select(i => $"line {i}\n")));
+        try
+        {
+            window.ApplySettings(window.Settings with { VimMode = true });
+            Ui.Settle();
+            Keys(window, "5G:set rnu?<CR>");
+            Assert.Equal("norelativenumber", StatusWords(window));
+
+            void Numbers(string keys, LineNumbering expected, int? second, int? fifth)
+            {
+                Keys(window, keys);
+                Assert.True(window.Settings.LineNumbers == expected && editor.LineNumbers == expected && editor.NumberShown(1) == second && editor.NumberShown(4) == fifth,
+                    $"{keys} with the caret on line 5 left Settings' line numbers {window.Settings.LineNumbers}, the gutter's {editor.LineNumbers}, lines 2 and 5 numbered "
+                    + $"{editor.NumberShown(1)} and {editor.NumberShown(4)}, where Vim's options make them {expected}, {second} and {fifth}");
+            }
+
+            Numbers(":set rnu<CR>", LineNumbering.Relative, 3, 5);
+            // Linewise visual mode's selection ends on the line after its cursor's, which the numbers count from all the same.
+            Keys(window, "Vjj");
+            Assert.True(editor.NumberShown(6) == 7 && editor.NumberShown(4) == 2 && editor.NumberShown(7) == 1,
+                $"With V over lines 5 to 7, lines 5, 7 and 8 are numbered {editor.NumberShown(4)}, {editor.NumberShown(6)} and {editor.NumberShown(7)}, where Vim counts from its cursor on line 7: 2, 7 and 1");
+            // The status bar and the gutter's caret line follow the cursor too, not the selection's end on line 8.
+            Assert.True(Status(window).Caret == WindowWords.CaretSelected("7", "1", 21).Shown && editor.ShowsCaretLine(6) && !editor.ShowsCaretLine(7),
+                $"With V over lines 5 to 7 the status bar says {Status(window).Caret} and the gutter marks line 7 {editor.ShowsCaretLine(6)}, line 8 {editor.ShowsCaretLine(7)}, where Vim's cursor is on line 7");
+            Keys(window, "<Esc>5G:set relativenumber?<CR>");
+            Assert.Equal("relativenumber", StatusWords(window));
+            Numbers(":set norelativenumber<CR>", LineNumbering.On, 2, 5);
+            Numbers(":set rnu!<CR>", LineNumbering.Relative, 3, 5);
+            Numbers(":set nonu<CR>", LineNumbering.Off, null, null);
+            Keys(window, ":set nu? rnu?<CR>");
+            Assert.Equal("nonumber  norelativenumber", StatusWords(window));
+            Numbers(":set nu<CR>", LineNumbering.On, 2, 5);
+            window.ApplySettings(window.Settings with { LineNumbers = LineNumbering.Relative });
+            Ui.Settle();
+            Keys(window, ":set rnu? nu?<CR>");
+            Assert.True(StatusWords(window) == "relativenumber  number", $"With Settings' line numbers Relative, :set rnu? nu? said \"{StatusWords(window)}\"");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The code's list is insert mode's: Ctrl+N opens it as Complete does, Ctrl+N and Ctrl+P choose its next and
+    /// previous row as Down and Up do (#3352), leaving insert mode by a mapping, which no Escape closes the list for, lets
+    /// go of the list as Escape does, and Ctrl+[ closes it as Escape does (#3327).</summary>
+    private void Ctrl_N_and_P_walk_the_codes_list_and_leaving_insert_mode_lets_go_of_it()
+    {
+        string state = Path.Combine(folder, "state-list");
+        Directory.CreateDirectory(state);
+        File.WriteAllText(Path.Combine(state, "vimrc"), "inoremap jk <Esc>\n");
+        string into = Path.Combine(folder, "config");
+        Directory.CreateDirectory(into);
+        (MainWindow window, CodeEditor editor) = Open("[*]\n", into: into, name: ".editorconfig", state: state);
+        try
+        {
+            window.ApplySettings(window.Settings with { VimMode = true });
+            Ui.WaitFor(() => window.VimMappings.All.Count == 1, "the mappings file read as Vim mode came on");
+            foreach ((string keys, string leaving) in new[] { ("oindent_s", "jk"), ("A", "control OPEN_BRACKET") })
+            {
+                if (leaving == "jk")
+                {
+                    // Typed as one input, which opens no list, so Ctrl+N opens it.
+                    Keys(window, keys[..1]);
+                    window.KeyTextInput(keys[1..]);
+                    Ui.Settle();
+                    Assert.False(window.Assist.IsCompletionOpen, "The list opened as the key's name was typed, so Ctrl+N's opening of it goes untried");
+                    Ui.Press(window, "control N");
+                    Ui.WaitFor(() => window.Assist.IsCompletionOpen && window.Assist.CompletionLabels.Count > 1, "the .editorconfig's keys listed by Ctrl+N");
+                    string first = window.Assist.CompletionChosen!;
+                    List<string> labels = [.. window.Assist.CompletionLabels];
+                    Ui.Press(window, "control N");
+                    string next = window.Assist.CompletionChosen!;
+                    Ui.Press(window, "control P");
+                    Assert.True(first == labels[0] && next == labels[1] && window.Assist.CompletionChosen == first && Text(editor) == "[*]\nindent_s\n",
+                        $"Ctrl+N opened [{string.Join(", ", labels)}] on {first}, then chose {next}, and Ctrl+P {window.Assist.CompletionChosen} over \"{Text(editor)}\", where they open the list on its first row and walk it as Down and Up do");
+                }
+                else
+                {
+                    Keys(window, keys);
+                    Ui.Run(window, AppActions.Complete);
+                }
+                Ui.WaitFor(() => window.Assist.IsCompletionOpen, "the .editorconfig's keys listed");
+                if (leaving == "jk")
+                {
+                    Keys(window, leaving, together: true);
+                }
+                else
+                {
+                    Ui.Press(window, leaving);
+                }
+                Assert.True(!window.Assist.IsCompletionOpen && Status(window).Mode == WindowWords.VimNormal.Shown && Text(editor) == "[*]\nindent_s\n",
+                    $"After {leaving} the list is {(window.Assist.IsCompletionOpen ? "open" : "closed")} in {Status(window).Mode} over \"{Text(editor)}\", where leaving insert mode lets it go");
+            }
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
     /// <summary>Keys in Vim's notation pressed in turn as a keyboard types them (a character with the key that types it,
     /// Escape, Enter and Backspace by name), each let land unless <paramref name="together"/>, where they come as fast as a
     /// person types a mapping's keys, the last alone let land.</summary>
@@ -654,7 +908,8 @@ public sealed class VimModeTests : IDisposable
     {
         string path = Path.Combine(into ?? folder, name);
         File.WriteAllText(path, text);
-        MainWindow window = state is null ? new() { Width = 1200, Height = 800 } : new() { Width = 1200, Height = 800, StateFolder = state };
+        string stateFolder = state ?? Directory.CreateDirectory(Path.Combine(folder, "state")).FullName;
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = stateFolder };
         window.Show();
         window.OpenFolder(into ?? folder);
         window.OpenFile(path);

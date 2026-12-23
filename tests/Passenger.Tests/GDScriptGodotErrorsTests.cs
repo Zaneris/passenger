@@ -14,8 +14,8 @@ namespace Passenger.Tests;
 /// values their targets take none of, declarations, assignments and constructions), opened in a window whose Godot's
 /// server serves them, each script's errors from Godot's diagnostics and from Passenger's marks set beside each other
 /// (an error Godot pushes twice at one place counted once). Without a Godot each test skips saying why; a Godot editor
-/// of its own, so run alone.</summary>
-[Collection(Alone.Name)]
+/// of its own, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptGodotErrorsTests
 {
     /// <summary>Names and members Godot does not find: undeclared names (with a Godot 3 name's rename hint), built-in types

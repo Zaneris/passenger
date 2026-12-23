@@ -18,7 +18,7 @@ namespace Passenger.Tests;
 /// line that changes it, the breakpoint listed in the Breakpoints window with a line breakpoint's options. The .NET
 /// runtime watches memory for a debugger on Windows x64 alone, so there the program is debugged, and elsewhere the
 /// action is greyed saying so. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class DataBreakpointTests : IClassFixture<RestoredFolders>, IDisposable
 {
     /// <summary>Program.cs's line (from zero) where the program waits to be watched, and the one that writes the field.</summary>

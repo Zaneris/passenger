@@ -157,6 +157,101 @@ public sealed class KeysPlaceTests : IDisposable
         }
     }
 
+    /// <summary>The menu key, pressed and let go, and Shift+F10, held until it repeats and let go, each open the menu of what
+    /// has the keys and leave it open, in every kind of place: the editor, a row of a tree and of a list, a tab's button, a
+    /// tool window's button, a text field, and a dialog's field and list, which no keymap of the window's reaches. The menu's
+    /// first item that can run has the keys, and Escape gives them back to what had them.</summary>
+    internal void The_menu_key_and_ShiftF10_open_the_menu_of_whatever_has_the_keys_its_first_item_taking_them_and_Escape_giving_them_back()
+    {
+        TestFolders.Write(folder, "Alpha.txt", "first\nsecond\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile("Alpha.txt");
+        Ui.Settle();
+        Ui.Run(window, AppActions.ToggleBookmark);
+        ListBox listed = new() { ItemsSource = new[] { "one", "two" }, SelectedIndex = 1 };
+        Passenger.App.ToolWindows.ListMenus.Attach(listed, () => [Passenger.App.ToolWindows.ListMenus.Item("Greyed", () => { }, "why"), Passenger.App.ToolWindows.ListMenus.Item("Runs", () => { })]);
+        Window dialog = new() { Width = 400, Height = 300, Content = new StackPanel { Children = { new TextBox { Name = "Field", Text = "words" }, listed } } };
+        dialog.Show(window);
+        Ui.Settle();
+        List<string> wrong = [];
+        foreach ((string place, TopLevel shown, Action take) in ((string, TopLevel, Action)[])
+        [
+            ("the editor", window, () => window.EditorArea.CodeEditor.Focus()),
+            ("an Explorer row", window, () => Ui.Run(window, AppActions.FocusExplorer)),
+            ("a bookmark's row", window, () => Ui.Run(window, AppActions.ShowBookmarks)),
+            ("the \u00d7 of the file's tab", window, () => window.EditorArea.ActiveGroup.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains(StyleClasses.TabClose)).Focus()),
+            ("a tool window's button", window, () => window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First(b => b.Tag is ToolWindowIds.Explorer && b.IsEffectivelyVisible).Focus()),
+            ("the Find bar's field", window, () =>
+            {
+                window.EditorArea.CodeEditor.Focus();
+                Ui.Run(window, AppActions.Find);
+            }),
+            ("a dialog's field", dialog, () =>
+            {
+                TextBox field = dialog.GetVisualDescendants().OfType<TextBox>().First(b => b.Name == "Field");
+                field.Focus();
+                field.CaretIndex = field.Text!.Length;
+            }),
+            ("a dialog's list", dialog, () => listed.ContainerFromIndex(1)!.Focus()),
+        ])
+        {
+            foreach (string keys in (string[])["CONTEXT_MENU", "shift F10"])
+            {
+                take();
+                Ui.Settle();
+                object? had = shown.FocusManager?.GetFocusedElement();
+                Passenger.Editor.Keystroke stroke = Passenger.Editor.Keystroke.Parse(keys);
+                Avalonia.Input.RawInputModifiers held = (Avalonia.Input.RawInputModifiers)stroke.Modifiers;
+                for (int presses = keys == "CONTEXT_MENU" ? 1 : 3; presses > 0; presses--)
+                {
+                    Ui.RawKeyPress(shown, stroke.Key, held, Avalonia.Input.PhysicalKey.None, null);
+                    Ui.Settle();
+                }
+                Ui.RawKeyRelease(shown, stroke.Key, held, Avalonia.Input.PhysicalKey.None, null);
+                Ui.Settle();
+                MenuBase[] open = Menus(shown);
+                if (open.Length != 1)
+                {
+                    wrong.Add($"{keys} on {place} ({Describe(had)}) left {open.Length} menus open");
+                    continue;
+                }
+                MenuItem? first = open[0].Items.OfType<MenuItem>().FirstOrDefault(i => i.IsEffectivelyEnabled);
+                if (first is null || shown.FocusManager?.GetFocusedElement() != first)
+                {
+                    wrong.Add($"{keys} on {place} left the keys on {Describe(shown.FocusManager?.GetFocusedElement())}, not on its menu's first item, {first?.Header ?? "of which it has none"}");
+                }
+                else if (!first.Classes.Contains(":focus-visible"))
+                {
+                    wrong.Add($"{keys} on {place} gave its menu's first item, {first.Header}, the keys with no ring to show it");
+                }
+                if (had is TextBox typed && OffCaret(open[0], typed) is { } off)
+                {
+                    wrong.Add($"{keys} on {place} opened its menu {off}");
+                }
+                Ui.Press(shown, "ESCAPE");
+                object? now = shown.FocusManager?.GetFocusedElement();
+                if (Menus(shown).Length > 0 || now != had)
+                {
+                    wrong.Add($"Escape in the menu {keys} opened on {place} {(Menus(shown).Length > 0 ? "left it open" : $"gave the keys to {Describe(now)}, not back to {Describe(had)}")}");
+                }
+            }
+        }
+        dialog.Close();
+        window.Close();
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+
+        static MenuBase[] Menus(TopLevel shown) => [.. shown.GetVisualDescendants().OfType<MenuBase>().Where(m => m.IsEffectivelyVisible)];
+
+        static string? OffCaret(MenuBase menu, TextBox field)
+        {
+            Avalonia.Controls.Presenters.TextPresenter text = field.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
+            PixelPoint caret = text.PointToScreen(text.TextLayout.HitTestTextPosition(field.CaretIndex).BottomLeft);
+            PixelPoint frame = menu.GetVisualDescendants().OfType<Border>().First(b => b.BoxShadow.Count > 0).PointToScreen(default);
+            double pixel = TopLevel.GetTopLevel(field)!.RenderScaling;
+            return Math.Abs(frame.X - caret.X) <= 2 * pixel && Math.Abs(frame.Y - caret.Y) <= 2 * pixel ? null : $"with its frame at {frame}, where the caret's foot is at {caret}";
+        }
+    }
+
     private static string Describe(object? focused) => focused switch
     {
         null => "nothing",

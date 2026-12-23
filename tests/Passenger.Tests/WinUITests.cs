@@ -390,27 +390,27 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
         Replace(editor, "{x:Bind ViewModel.Greeting", "{x:Bind ViewModel.Greting");
         Replace(editor, "x:Phase=\"1\"", "x:Phase=\"one\"");
         Ui.WaitFor(() => document.Markers.Count == 5, () => $"the five mistakes marked once typing paused: {string.Join("; ", document.Markers.Select(m => m.Message))}");
-        Assert.Equal("Cannot resolve property 'Spacng' on StackPanel", MarkerOn(editor, document, "Spacng").Message);
-        Assert.Equal("'Centre' is not a value of HorizontalAlignment", MarkerOn(editor, document, "Centre").Message);
-        Assert.Equal("Resource 'TextFillColorPrimaryBrsh' is not found", MarkerOn(editor, document, "TextFillColorPrimaryBrsh").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.CannotResolveProperty(property: "Spacng", type: "StackPanel").English, MarkerOn(editor, document, "Spacng").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotEnumValue(value: "Centre", type: "HorizontalAlignment").English, MarkerOn(editor, document, "Centre").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.ResourceNotFound("TextFillColorPrimaryBrsh").English, MarkerOn(editor, document, "TextFillColorPrimaryBrsh").Message);
         Marker path = MarkerOn(editor, document, "Greting");
         // x:Bind is compiled, so a path the view model lacks fails the build.
         Assert.Equal(MarkerKind.Error, path.Kind);
-        Assert.Equal("Cannot resolve property 'Greting' on MainViewModel", path.Message);
-        Assert.Single(document.Markers, m => m.Message == "'one' is not a phase, a whole number from 0");
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.CannotResolveProperty(property: "Greting", type: "MainViewModel").English, path.Message);
+        Assert.Single(document.Markers, m => m.Message == Passenger.Xaml.Features.XamlDiagnosticWords.NotPhase("one").English);
 
         // A data template's x:Bind with no x:DataType is refused, and its fix gives the template the class its path names.
         Replace(editor, "<DataTemplate x:DataType=\"local:Person\">", "<DataTemplate>");
-        Ui.WaitFor(() => document.Markers.Any(m => m.Message == "x:Bind in a data template needs the template's x:DataType"),
+        Ui.WaitFor(() => document.Markers.Any(m => m.Message == Passenger.Xaml.Features.XamlDiagnosticWords.BindTemplateType.English),
             () => $"the template's x:Bind refused once typing paused: {string.Join("; ", document.Markers.Select(m => m.Message))}");
         Ui.PlaceAfter(editor, "{x:Bind Na");
         Ui.Run(window, AppActions.QuickFix);
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the fixes offered on the data template's x:Bind");
-        Assert.Equal("Add x:DataType 'Person' to DataTemplate", window.Assist.Offered[0]);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.AddDataTypeFix(type: "Person", element: "DataTemplate").English, window.Assist.Offered[0]);
         Ui.Press(window, "ENTER");
         Ui.Settle();
         Assert.Contains("<DataTemplate x:DataType=\"local:Person\">", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        Ui.WaitFor(() => !document.Markers.Any(m => m.Message.Contains("x:DataType", StringComparison.Ordinal)),
+        Ui.WaitFor(() => !document.Markers.Any(m => m.Message == Passenger.Xaml.Features.XamlDiagnosticWords.BindTemplateType.English),
             () => $"the template's x:Bind no longer refused: {string.Join("; ", document.Markers.Select(m => m.Message))}");
         window.Close();
     }

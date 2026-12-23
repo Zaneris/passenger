@@ -56,7 +56,7 @@ public sealed partial class EditorArea : UserControl
         emptyHint = new EmptyState(EditorWords.OpenToStart);
         emptyHint.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         folderHint = new StackPanel { Spacing = Gaps.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { emptyTitle, emptyHint } };
-        emptyState.Content = folderHint;
+        ShowEmpty(folderHint);
         main = NewFrame(new EditorFrame.Leaf(activeGroup), activeGroup, emptyState);
         Content = main.Surface;
         Rebuild(main);
@@ -64,6 +64,10 @@ public sealed partial class EditorArea : UserControl
     }
 
     public event EventHandler? ActiveChanged;
+
+    /// <summary>Whether every tab is closing (<see cref="CloseAll"/>), so a tab coming to the front meanwhile is no choice
+    /// of the person's.</summary>
+    public bool ClosingAll { get; private set; }
 
     /// <summary>A tab's menu opening, for the window to fill with its tab actions, run on that tab.</summary>
     public event EventHandler<TabMenu>? TabMenuOpening;
@@ -112,6 +116,21 @@ public sealed partial class EditorArea : UserControl
 
     internal void Browse(Uri address) => BrowseRequested?.Invoke(this, address);
 
+    /// <summary>Whether Ctrl+wheel (Cmd+wheel on macOS) and a pinch over rendered Markdown (What's New, a Markdown file's
+    /// preview) change its words' size, as they change the code's (Settings' wheel zoom).</summary>
+    public bool ZoomsMarkdown { get; set; }
+
+    /// <summary>Ctrl+wheel or a pinch over rendered Markdown while <see cref="ZoomsMarkdown"/>: by how many points the window
+    /// makes its words bigger (or, below zero, smaller).</summary>
+    public event EventHandler<int>? MarkdownZoomRequested;
+
+    /// <summary>A view of rendered Markdown, its words sized by the wheel's zoom as the editor's code is (<see cref="WheelZoom"/>).</summary>
+    internal T Zooming<T>(T view) where T : Avalonia.Input.InputElement
+    {
+        WheelZoom.Over(view, () => ZoomsMarkdown, points => MarkdownZoomRequested?.Invoke(this, points));
+        return view;
+    }
+
     /// <summary>The window's Godot project pages, each over its project.godot's editor; null in a window with none.</summary>
     public Godot.GodotProjectPages? GodotPages { get; set; }
 
@@ -125,7 +144,8 @@ public sealed partial class EditorArea : UserControl
 
     internal void MergeAsked(OpenDocument document) => MergeRequested?.Invoke(this, document);
 
-    /// <summary>The open folder, whose files alone a Markdown preview draws the images of; null for none.</summary>
+    /// <summary>The open folder, null for none: whose files alone a Markdown preview draws the images of, and from which a
+    /// file's path is named (<see cref="LinePlaces"/>).</summary>
     public Func<string?> Root { get; set; } = () => null;
 
     /// <summary>What .gitignore leaves out below a folder, which an HTML preview's page is never served: files and
@@ -309,7 +329,7 @@ public sealed partial class EditorArea : UserControl
     /// <summary>A tab's title as a list of the tabs names it (the Switcher, the tabs a strip has no room for), told apart from
     /// another tab's of its name as the window's title tells it (<see cref="ToldApart"/>): "Program.cs (Shop.Web)".</summary>
     public string ListedTitle(OpenDocument document) =>
-        ToldApart(document) is { } apart ? EditorWords.FileToldApart(Words.Verbatim(document.Title), Words.Verbatim(apart)).Shown : document.Title;
+        ToldApart(document) is { } apart ? EditorWords.FileToldApart(document.Titled, Words.Verbatim(apart)).Shown : document.Title;
 
     /// <summary>What tells a file's tab apart from the other tabs of files of its name, as its tab, the window's title and an
     /// editor window's name it (<see cref="NamesApart"/>). Null where no other tab shows a file of its name.</summary>
@@ -412,7 +432,7 @@ public sealed partial class EditorArea : UserControl
     public void ShowWelcome(Control welcome)
     {
         folderName = null;
-        emptyState.Content = welcome;
+        ShowEmpty(welcome);
         TitleWindows();
     }
 
@@ -421,7 +441,15 @@ public sealed partial class EditorArea : UserControl
     {
         emptyHint.Say(EditorWords.OpenFromExplorer);
         emptyHint.Offer(AppActions.GoToFile, ActionTitles.GoToFile);
-        emptyState.Content = folderHint;
+        ShowEmpty(folderHint);
+    }
+
+    /// <summary>What stands where the editors would with no file open: the Welcome screen, or words alone, a panel's place
+    /// with nothing in it.</summary>
+    private void ShowEmpty(Control shown)
+    {
+        emptyState.Classes.Set(StyleClasses.NoFileOpen, shown == folderHint);
+        emptyState.Content = shown;
     }
 
     /// <summary>Names the open folder as the window names it (its solution's name), over the empty area's words and in its
@@ -1036,23 +1064,24 @@ public sealed partial class EditorArea : UserControl
 
     /// <summary>Saves every changed file, but those <paramref name="waiting"/> on a question; whether all were written. A
     /// file whose folder another program moved or deleted is left unsaved but for the person's Save All (<paramref
-    /// name="asked"/>), so an autosave never brings that folder back.</summary>
+    /// name="asked"/>), so an autosave never brings that folder back; one the window left that folder with, by that too.</summary>
     public bool SaveAll(IReadOnlySet<OpenDocument>? waiting = null, bool asked = false)
     {
         bool all = true;
         foreach (OpenDocument document in documents.Where(d => d.IsModified && waiting?.Contains(d) != true).ToList())
         {
-            all &= TrySave(document, asked: asked) is null;
+            // The banner over it says so already, but to a Save All.
+            all &= (asked || !IsLeft(document)) && TrySave(document, asked: asked && !IsLeft(document)) is null;
         }
         return all;
     }
 
     /// <summary>Saves every changed file as <see cref="SaveAll"/> does: null once each was written, else why the first that
-    /// could not be was not, naming it.</summary>
+    /// could not be was not, naming it. One left behind by a folder gone is none a build or Git here would read.</summary>
     public Words? SaveAllSaying()
     {
         Words? unsaved = null;
-        foreach (OpenDocument document in documents.Where(d => d.IsModified).ToList())
+        foreach (OpenDocument document in documents.Where(d => d.IsModified && !IsLeft(d)).ToList())
         {
             if (TrySave(document) is { } why)
             {
@@ -1131,6 +1160,14 @@ public sealed partial class EditorArea : UserControl
         }
         return refused;
     }
+
+    /// <summary>The files open as their folder was removed, each with that folder once the window left it, null while it may
+    /// come back. Something of it may be left on disk, as Windows leaves what a program holds: such a file is written there
+    /// only by its own Save, as one whose folder is not there is.</summary>
+    public Dictionary<OpenDocument, string?> LeftBehind { get; } = [];
+
+    /// <summary>Whether a file stays open with its folder gone and left, a banner saying so: no part of what is open now.</summary>
+    private bool IsLeft(OpenDocument document) => LeftBehind.GetValueOrDefault(document) is not null;
 
     /// <summary>What the status bar says while saves of these files are still landing.</summary>
     public static Words Waiting(IReadOnlyCollection<string> paths) => EditorWords.WaitingToBeSaved(string.Join(", ", paths.Select(Path.GetFileName)));
@@ -1222,6 +1259,12 @@ public sealed partial class EditorArea : UserControl
         {
             return null;
         }
+        if (!asked && LeftBehind.ContainsKey(document))
+        {
+            Words gone = new FolderGoneException(Path.GetDirectoryName(document.Path)!).Why;
+            SaveFailed?.Invoke(this, EditorWords.CouldNotBeSaved(document.Name, gone));
+            return gone;
+        }
         // Over what another program holds only as the person asked, or let it (ClearAsync).
         if (!writtenOver.Remove(document.Path) && !asked && HeldElsewhere(document.Path) is { } elsewhere)
         {
@@ -1237,6 +1280,7 @@ public sealed partial class EditorArea : UserControl
             // The carets of the editor showing it, whose lines keep the whitespace a save would trim.
             EditorGroup? showing = activeGroup.Has(document) ? activeGroup : AllGroups.FirstOrDefault(g => g.Has(document));
             document.Save(showing?.SelectionsOf(document), makeFolder: asked, overDisk: overDisk);
+            LeftBehind.Remove(document);
             return null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -1411,27 +1455,38 @@ public sealed partial class EditorArea : UserControl
     }
 
     /// <summary>Closes every file, those held too, each saved first, and every diff's tab; false when a file could not be
-    /// saved, and stays open. The editor windows go with their last tabs, and the tabs Reopen Closed Tab had, which were
+    /// saved, and stays open, those after it too unless <paramref name="keepUnsaved"/>, their folder gone, when each that
+    /// could be saved closes. The editor windows go with their last tabs, and the tabs Reopen Closed Tab had, which were
     /// the folder's.</summary>
-    public bool CloseAll()
+    public bool CloseAll(bool keepUnsaved = false)
     {
-        foreach (OpenDocument table in AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.DatabaseTab is not null).Distinct().ToList())
+        ClosingAll = true;
+        try
         {
-            Close(table, forGood: true);
-        }
-        foreach (OpenDocument diff in Diffs)
-        {
-            Close(diff, forGood: true);
-        }
-        foreach (OpenDocument document in documents.ToList())
-        {
-            if (!Close(document, forGood: true))
+            foreach (OpenDocument table in AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.DatabaseTab is not null).Distinct().ToList())
             {
-                return false;
+                Close(table, forGood: true);
             }
+            foreach (OpenDocument diff in Diffs)
+            {
+                Close(diff, forGood: true);
+            }
+            bool all = true;
+            foreach (OpenDocument document in documents.ToList())
+            {
+                all &= Close(document, forGood: true);
+                if (!all && !keepUnsaved)
+                {
+                    return false;
+                }
+            }
+            closedTabs.Clear();
+            return all;
         }
-        closedTabs.Clear();
-        return true;
+        finally
+        {
+            ClosingAll = false;
+        }
     }
 
     /// <summary>Its window has closed: each open file, held ones too, lets go of its colours and folds as a closed file does

@@ -21,32 +21,66 @@ public sealed class LaunchUpToDateTests
     /// <summary>The longest a build and a run of the app take on a developer's machine, scaled by the run.</summary>
     internal static readonly TimeSpan Slow = TimeSpan.FromMinutes(2);
 
-    /// <summary>The gate's two checks that a run builds only where what its build reads changed and waits for a build
-    /// at work, as one flow.</summary>
+    /// <summary>A run after a component's scoped CSS changed, right after Build Solution, or after a failed build
+    /// builds first only where what its build reads changed.</summary>
+    [AvaloniaFact]
+    public void A_run_after_scoped_CSS_or_build_solution_builds_only_when_inputs_change()
+    {
+        (string scopedCss, string scopedCssTarget) = WriteScopedCss();
+        (string plain, string plainTarget) = WriteSolutionFiles();
+        try
+        {
+            RestoreParallel(scopedCssTarget, plainTarget);
+            Flow.StepApart<LaunchUpToDateTests>("a run after a components scoped CSS changed builds first and after another CSS file changed builds nothing", t => t.A_run_after_a_components_scoped_CSS_changed_builds_first_and_after_another_CSS_file_changed_builds_nothing(scopedCss));
+            Flow.StepApart<LaunchUpToDateTests>("a run right after build solution starts no build, builds after a change or failed build", t => t.Build_solution_and_failed_build_steps(plain));
+        }
+        finally
+        {
+            TestFolders.Delete(scopedCss);
+            TestFolders.Delete(plain);
+        }
+    }
+
+    /// <summary>A run right after Build Solution under a configuration mapping its projects, and a run reading dotnet's
+    /// SDK version without waiting for what dotnet does after.</summary>
+    [AvaloniaFact]
+    public void A_run_under_a_mapped_configuration_or_slow_sdk_builds_only_when_inputs_change()
+    {
+        (string mapped, string mappedTarget) = WriteSolutionFiles(mapped: true);
+        (string sdk, string sdkTarget) = WriteSdkApp();
+        try
+        {
+            RestoreParallel(mappedTarget, sdkTarget);
+            Flow.StepApart<LaunchUpToDateTests>("a run right after build solution under a configuration mapping its projects starts no build and builds them as mapped after a change", t => t.A_run_right_after_build_solution_under_a_configuration_mapping_its_projects_starts_no_build_and_builds_them_as_mapped_after_a_change(mapped));
+            Flow.StepApart<LaunchUpToDateTests>("a run takes the SDKs version as dotnet names it never waiting for what dotnet does after", t => t.A_run_takes_the_SDKs_version_as_dotnet_names_it_never_waiting_for_what_dotnet_does_after(sdk));
+        }
+        finally
+        {
+            TestFolders.Delete(mapped);
+            TestFolders.Delete(sdk);
+        }
+    }
+
+    /// <summary>A multi-targeted app right after Build Solution starts no build, and one whose frameworks were typed in
+    /// another order runs the one now first.</summary>
+    [AvaloniaFact]
+    public void A_multi_targeted_app_builds_only_when_inputs_or_framework_order_change()
+    {
+        string multi = RestoreSingle(WriteSolutionFiles(appFrameworks: $"{TestProjects.Framework};net11.0"));
+        try
+        {
+            Multi_targeted_build_solution_and_reordered_frameworks_steps(multi);
+        }
+        finally
+        {
+            TestFolders.Delete(multi);
+        }
+    }
+
+    /// <summary>Run with nothing its build reads changed starts no build, and each changed input builds first.</summary>
     [Gate]
     [AvaloniaFact]
-    public void The_gates_up_to_date_runs_hold_as_one_flow()
-    {
-        Flow.StepApart<LaunchUpToDateTests>("a run with nothing its build reads changed starts no build and each change builds first", t => t.A_run_with_nothing_its_build_reads_changed_starts_no_build_and_each_change_builds_first());
-        Flow.StepApart<LaunchUpToDateTests>("a run begun while a build works waits for it to end and then runs", t => t.A_run_begun_while_a_build_works_waits_for_it_to_end_and_then_runs());
-    }
-
-    /// <summary>A run right after Build Solution, under a configuration's mapping, of a multi-targeted app or after its
-    /// frameworks were reordered starts no build, and one after a scoped stylesheet changed or a failed build builds
-    /// first, as one flow, each step the check one test made in an instance of its own.</summary>
-    [AvaloniaFact]
-    public void A_run_builds_first_only_where_what_its_build_reads_changed()
-    {
-        Flow.StepApart<LaunchUpToDateTests>("a run after a components scoped CSS changed builds first and after another CSS file changed builds nothing", t => t.A_run_after_a_components_scoped_CSS_changed_builds_first_and_after_another_CSS_file_changed_builds_nothing());
-        Flow.StepApart<LaunchUpToDateTests>("a run right after build solution starts no build and one after a change typed since builds first", t => t.A_run_right_after_build_solution_starts_no_build_and_one_after_a_change_typed_since_builds_first());
-        Flow.StepApart<LaunchUpToDateTests>("a run right after build solution under a configuration mapping its projects starts no build and builds them as mapped after a change", t => t.A_run_right_after_build_solution_under_a_configuration_mapping_its_projects_starts_no_build_and_builds_them_as_mapped_after_a_change());
-        Flow.StepApart<LaunchUpToDateTests>("a run of a multi targeted app right after build solution starts no build and the build raises no IDE error", t => t.A_run_of_a_multi_targeted_app_right_after_build_solution_starts_no_build_and_the_build_raises_no_IDE_error());
-        Flow.StepApart<LaunchUpToDateTests>("a run right after its projects frameworks were typed in another order runs the one now first", t => t.A_run_right_after_its_projects_frameworks_were_typed_in_another_order_runs_the_one_now_first());
-        Flow.StepApart<LaunchUpToDateTests>("a run after a build that failed builds first", t => t.A_run_after_a_build_that_failed_builds_first());
-        Flow.StepApart<LaunchUpToDateTests>("a run takes the SDKs version as dotnet names it never waiting for what dotnet does after", t => t.A_run_takes_the_SDKs_version_as_dotnet_names_it_never_waiting_for_what_dotnet_does_after());
-    }
-
-    private void A_run_with_nothing_its_build_reads_changed_starts_no_build_and_each_change_builds_first()
+    public void A_run_with_nothing_its_build_reads_changed_starts_no_build_and_each_change_builds_first()
     {
         string folder = Write();
         string app = Path.Combine(folder, "App", "App.csproj");
@@ -84,25 +118,16 @@ public sealed class LaunchUpToDateTests
         {
             ChildProcesses.Started -= started;
             window.Close();
+            TestFolders.Delete(folder);
         }
     }
 
-    /// <summary>Run of a web app after a component's scoped CSS changed builds first, the app then reading the styles its
-    /// build bundled from the change; after a change to a CSS file outside wwwroot, which no build reads, it builds nothing.</summary>
-    private void A_run_after_a_components_scoped_CSS_changed_builds_first_and_after_another_CSS_file_changed_builds_nothing()
+    /// <summary>Run of a web app that references a library, after a component's scoped CSS changed, builds first, the app
+    /// then reading the styles its build bundled from the change; after a change to a CSS file outside wwwroot, which no
+    /// build reads, it builds nothing, the Web SDK's own metadata on its reference (#3371) no reason to.</summary>
+    private void A_run_after_a_components_scoped_CSS_changed_builds_first_and_after_another_CSS_file_changed_builds_nothing(string? preRestored = null)
     {
-        string folder = TestFolders.Create("scopedcss-");
-        TestFolders.Write(folder, "App/App.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
-        TestFolders.Write(folder, "App/Components/Counter.razor", "<h1>Counter</h1>\n");
-        TestFolders.Write(folder, "App/Components/Counter.razor.css", "h1 { color: red; }\n");
-        TestFolders.Write(folder, "App/Styles/notes.css", "p { color: red; }\n");
-        TestFolders.Write(folder, "App/Program.cs", $$"""
-            // The styles the build bundled from the components' scoped CSS, among its intermediate files.
-            string bundle = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "obj", "Debug", "{{TestProjects.Framework}}", "scopedcss", "bundle", "App.styles.css");
-            Console.WriteLine($"said: {(File.ReadAllText(bundle).Contains("color: blue", StringComparison.Ordinal) ? "blue" : "red")}");
-
-            """);
-        Restore.Run(PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")));
+        string folder = preRestored ?? RestoreSingle(WriteScopedCss());
         List<string> builds = [];
         EventHandler<ChildStart> started = Counting(builds);
         ChildProcesses.Started += started;
@@ -111,11 +136,11 @@ public sealed class LaunchUpToDateTests
         {
             Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "App"), "App's run configuration");
             Assert.True(window.SelectConfiguration("App"));
-            Ran(window, builds, built: true, "red", "its first run");
+            Ran(window, builds, built: true, "red shelf-1", "its first run");
             Edit(Path.Combine(folder, "App", "Styles", "notes.css"), "red", "blue");
-            Ran(window, builds, built: false, "red", "a run after a CSS file no build reads changed");
+            Ran(window, builds, built: false, "red shelf-1", "a run after a CSS file no build reads changed");
             Edit(Path.Combine(folder, "App", "Components", "Counter.razor.css"), "red", "blue");
-            Ran(window, builds, built: true, "blue", "a run after the component's scoped CSS changed");
+            Ran(window, builds, built: true, "blue shelf-1", "a run after the component's scoped CSS changed");
         }
         finally
         {
@@ -126,21 +151,11 @@ public sealed class LaunchUpToDateTests
 
     /// <summary>Run begun while a build works waits for that build to end, saying so in its work, and then runs; here
     /// the build is held until the test lets it go.</summary>
-    private void A_run_begun_while_a_build_works_waits_for_it_to_end_and_then_runs()
+    [Gate]
+    [AvaloniaFact]
+    public void A_run_begun_while_a_build_works_waits_for_it_to_end_and_then_runs()
     {
-        string folder = TestFolders.Create("uptodate-held-");
-        // A build, not a design-time one, held once the test puts "hold" there until it puts "go" (ten minutes at most).
-        TestFolders.Write(folder, "Directory.Build.targets", """
-            <Project>
-              <Target Name="Held" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true' And Exists('$(MSBuildThisFileDirectory)hold')">
-                <Exec Condition="'$(OS)' != 'Windows_NT'" WorkingDirectory="$(MSBuildThisFileDirectory)" Command="rm -f hold; touch held; n=0; while [ ! -f go ] &amp;&amp; [ $n -lt 2400 ]; do sleep 0.25; n=`expr $n + 1`; done" />
-                <Exec Condition="'$(OS)' == 'Windows_NT'" WorkingDirectory="$(MSBuildThisFileDirectory)" Command="powershell -NoProfile -Command &quot;Remove-Item hold; New-Item held -ItemType File | Out-Null; $n = 0; while (-not (Test-Path go) -and $n -lt 2400) { Start-Sleep -Milliseconds 250; $n++ }&quot;" />
-              </Target>
-            </Project>
-            """);
-        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console());
-        TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine(\"said: ran\");\n");
-        Restore.Run(PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")));
+        string folder = RestoreSingle(WriteHeld());
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         const string waiting = "Waiting for the build under way to end…";
         List<string> stages = [];
@@ -166,20 +181,22 @@ public sealed class LaunchUpToDateTests
             Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), "the run to end", Slow);
             Assert.True(stages.Contains(waiting), $"The run did not say it waited for the build under way; its work said: {string.Join(" | ", stages)}");
             Assert.True(Output(window).Contains("said: ran", StringComparison.Ordinal), $"The run did not run App, saying:\n{Output(window)}");
+            string[] servers = [.. Processes.SaltedBuilds($"passenger-{Environment.ProcessId}").Values.Where(command => command.Contains("VBCSCompiler", StringComparison.Ordinal))];
+            Assert.True(!OperatingSystem.IsMacOS() || servers.Length == 0, "A build of the run's started a compiler server on macOS, which takes the socket of every other build's "
+                + $"on the machine, a test process beside this one among them, and leaves them none as it ends:\n{string.Join('\n', servers)}");
         }
         finally
         {
             File.WriteAllText(Path.Combine(folder, "go"), string.Empty);
             window.Actions.Work.Changed -= worked;
             window.Close();
+            TestFolders.Delete(folder);
         }
     }
 
-    /// <summary>Run right after Build Solution starts no dotnet build of App, the Build window saying it is up to date, and
-    /// runs what the Build built; C# typed after the Build, not saved, has the next Run build first and run what was typed.</summary>
-    private void A_run_right_after_build_solution_starts_no_build_and_one_after_a_change_typed_since_builds_first()
+    /// <summary>Shares one plain solution and window across Build Solution up-to-date and failed-build invalidation checks.</summary>
+    private void Build_solution_and_failed_build_steps(string folder)
     {
-        string folder = WriteSolution();
         List<string> builds = [];
         EventHandler<ChildStart> started = Counting(builds);
         ChildProcesses.Started += started;
@@ -188,14 +205,33 @@ public sealed class LaunchUpToDateTests
         {
             Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "App"), "App's run configuration");
             Assert.True(window.SelectConfiguration("App"));
-            Built(window, AppActions.Build, succeeds: true, "Build Solution");
-            Ran(window, builds, built: false, "hello-1 lib-1", "a run right after Build Solution");
+            Flow.Step("a run right after build solution starts no build and one after a change typed since builds first", () =>
+            {
+                Built(window, AppActions.Build, succeeds: true, "Build Solution");
+                Ran(window, builds, built: false, "hello-1 lib-1", "a run right after Build Solution");
 
-            window.OpenFile(Path.Combine(folder, "App", "Program.cs"));
+                window.OpenFile(Path.Combine(folder, "App", "Program.cs"));
+                Ui.Settle();
+                string text = window.EditorArea.Active!.Text.Snapshot.ToString();
+                window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(text.IndexOf("hello-1", StringComparison.Ordinal), "hello-1".Length, "hello-2")]);
+                Ran(window, builds, built: true, "hello-2 lib-1", "a run after C# typed since Build Solution");
+            });
+
+            // Restore hello-1 on disk so App is dirty before Build Selected Projects checks up-to-date again.
+            window.EditorArea.CloseAll();
             Ui.Settle();
-            string text = window.EditorArea.Active!.Text.Snapshot.ToString();
-            window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(text.IndexOf("hello-1", StringComparison.Ordinal), "hello-1".Length, "hello-2")]);
-            Ran(window, builds, built: true, "hello-2 lib-1", "a run after C# typed since Build Solution");
+            Edit(Path.Combine(folder, "App", "Program.cs"), "hello-2", "hello-1");
+
+            Flow.Step("a run after a build that failed builds first", () =>
+            {
+                Choose(window, "App");
+                Built(window, AppActions.BuildSelected, succeeds: true, "Build Selected Projects of App");
+                Ran(window, builds, built: false, "hello-1 lib-1", "a run right after Build Selected Projects");
+
+                Edit(Path.Combine(folder, "Tool", "Program.cs"), "\"tool\"", "1 + \"tool\" - 1");
+                Built(window, AppActions.Build, succeeds: false, "Build Solution with an error in Tool");
+                Ran(window, builds, built: true, "hello-1 lib-1", "a run after Build Solution failed");
+            });
         }
         finally
         {
@@ -207,9 +243,9 @@ public sealed class LaunchUpToDateTests
     /// <summary>Under a solution whose default, Debug, maps App to Release, and whose Staging maps the library App references
     /// to Release: Run right after Build Solution starts no dotnet build of App and runs what the Build built, under each;
     /// one after the library changed builds first, building the library as Staging maps it, and one after that builds nothing.</summary>
-    private void A_run_right_after_build_solution_under_a_configuration_mapping_its_projects_starts_no_build_and_builds_them_as_mapped_after_a_change()
+    private void A_run_right_after_build_solution_under_a_configuration_mapping_its_projects_starts_no_build_and_builds_them_as_mapped_after_a_change(string? preRestored = null)
     {
-        string folder = WriteSolution(mapped: true);
+        string folder = preRestored ?? WriteSolution(mapped: true);
         List<string> builds = [];
         EventHandler<ChildStart> started = Counting(builds);
         ChildProcesses.Started += started;
@@ -239,46 +275,11 @@ public sealed class LaunchUpToDateTests
         }
     }
 
-    /// <summary>Build Solution of a solution whose app targets two frameworks raises no IDE error, and Run right after it
-    /// starts no dotnet build of the app, the Build window saying it is up to date, and runs its first framework's build.</summary>
-    private void A_run_of_a_multi_targeted_app_right_after_build_solution_starts_no_build_and_the_build_raises_no_IDE_error()
-    {
-        string folder = WriteSolution(appFrameworks: $"{TestProjects.Framework};net11.0");
-        List<string> builds = [];
-        EventHandler<ChildStart> started = Counting(builds);
-        List<string> errors = [];
-        EventHandler<IdeError> raised = (_, error) => errors.Add($"{error.Kind}: {error.Message}");
-        ChildProcesses.Started += started;
-        IdeErrors.Raised += raised;
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "App"), "App's run configuration");
-            Assert.True(window.SelectConfiguration("App"));
-            Built(window, AppActions.Build, succeeds: true, "Build Solution");
-            Ui.Settle();
-            Assert.True(errors.Count == 0, $"Build Solution of a multi-targeted app raised IDE errors: {string.Join("; ", errors)}");
-            Ran(window, builds, built: false, "hello-1 lib-1", "a run of the multi-targeted app right after Build Solution");
-            Assert.True(errors.Count == 0, $"The run after Build Solution raised IDE errors: {string.Join("; ", errors)}");
-        }
-        finally
-        {
-            ChildProcesses.Started -= started;
-            IdeErrors.Raised -= raised;
-            window.Close();
-        }
-    }
-
-    /// <summary>Run right after the app's frameworks were typed in another order in its project file, not saved, builds and
-    /// runs the one now first: Run saves the file and reads the project as saved, where it ran the framework first before,
-    /// the folder's watcher not having heard of the save yet.</summary>
-    private void A_run_right_after_its_projects_frameworks_were_typed_in_another_order_runs_the_one_now_first()
+    /// <summary>Shares one multi-targeted solution and window across Build Solution and reordered-frameworks checks.</summary>
+    private void Multi_targeted_build_solution_and_reordered_frameworks_steps(string folder)
     {
         const string Newer = "net11.0";
         string older = TestProjects.Framework;
-        string folder = WriteSolution(appFrameworks: $"{older};{Newer}");
-        TestFolders.Write(folder, "App/Program.cs",
-            $"#if NET11_0_OR_GREATER\nSystem.Console.WriteLine(\"said: {Newer}\");\n#else\nSystem.Console.WriteLine(\"said: {older}\");\n#endif\n");
         List<string> builds = [];
         EventHandler<ChildStart> started = Counting(builds);
         ChildProcesses.Started += started;
@@ -287,41 +288,37 @@ public sealed class LaunchUpToDateTests
         {
             Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "App"), "App's run configuration");
             Assert.True(window.SelectConfiguration("App"));
-            Ran(window, builds, built: true, older, "its first run");
+            Flow.Step("a run of a multi targeted app right after build solution starts no build and the build raises no IDE error", () =>
+            {
+                List<string> errors = [];
+                EventHandler<IdeError> raised = (_, error) => errors.Add($"{error.Kind}: {error.Message}");
+                IdeErrors.Raised += raised;
+                try
+                {
+                    Built(window, AppActions.Build, succeeds: true, "Build Solution");
+                    Ui.Settle();
+                    Assert.True(errors.Count == 0, $"Build Solution of a multi-targeted app raised IDE errors: {string.Join("; ", errors)}");
+                    Ran(window, builds, built: false, "hello-1 lib-1", "a run of the multi-targeted app right after Build Solution");
+                    Assert.True(errors.Count == 0, $"The run after Build Solution raised IDE errors: {string.Join("; ", errors)}");
+                }
+                finally
+                {
+                    IdeErrors.Raised -= raised;
+                }
+            });
 
-            window.OpenFile(Path.Combine(folder, "App", "App.csproj"));
-            Ui.Settle();
-            string text = window.EditorArea.Active!.Text.Snapshot.ToString();
-            window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(text.IndexOf($"{older};{Newer}", StringComparison.Ordinal), $"{older};{Newer}".Length, $"{Newer};{older}")]);
-            Ran(window, builds, built: true, Newer, "a run right after the frameworks were typed in another order");
-        }
-        finally
-        {
-            ChildProcesses.Started -= started;
-            window.Close();
-        }
-    }
+            Flow.Step("a run right after its projects frameworks were typed in another order runs the one now first", () =>
+            {
+                TestFolders.Write(folder, "App/Program.cs",
+                    $"#if NET11_0_OR_GREATER\nSystem.Console.WriteLine(\"said: {Newer}\");\n#else\nSystem.Console.WriteLine(\"said: {older}\");\n#endif\n");
+                Ran(window, builds, built: true, older, "its first run");
 
-    /// <summary>A Build that fails leaves no project it built up to date: Run right after Build Selected Projects of App
-    /// starts no build, but after Build Solution fails in Tool, which App does not reference, Run builds App first.</summary>
-    private void A_run_after_a_build_that_failed_builds_first()
-    {
-        string folder = WriteSolution();
-        List<string> builds = [];
-        EventHandler<ChildStart> started = Counting(builds);
-        ChildProcesses.Started += started;
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "App"), "App's run configuration");
-            Assert.True(window.SelectConfiguration("App"));
-            Choose(window, "App");
-            Built(window, AppActions.BuildSelected, succeeds: true, "Build Selected Projects of App");
-            Ran(window, builds, built: false, "hello-1 lib-1", "a run right after Build Selected Projects");
-
-            Edit(Path.Combine(folder, "Tool", "Program.cs"), "\"tool\"", "1 + \"tool\" - 1");
-            Built(window, AppActions.Build, succeeds: false, "Build Solution with an error in Tool");
-            Ran(window, builds, built: true, "hello-1 lib-1", "a run after Build Solution failed");
+                window.OpenFile(Path.Combine(folder, "App", "App.csproj"));
+                Ui.Settle();
+                string text = window.EditorArea.Active!.Text.Snapshot.ToString();
+                window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(text.IndexOf($"{older};{Newer}", StringComparison.Ordinal), $"{older};{Newer}".Length, $"{Newer};{older}")]);
+                Ran(window, builds, built: true, Newer, "a run right after the frameworks were typed in another order");
+            });
         }
         finally
         {
@@ -333,7 +330,10 @@ public sealed class LaunchUpToDateTests
     /// <summary>A solution of a console app, App, that says its C# constant and the word of the library it references, Lib;
     /// and another console app, Tool, that references neither; restored. App targets the frameworks given, if any. A
     /// <paramref name="mapped"/> solution declares Staging too, its Debug mapping App to Release, its Staging Lib.</summary>
-    internal static string WriteSolution(string? appFrameworks = null, bool mapped = false)
+    internal static string WriteSolution(string? appFrameworks = null, bool mapped = false) =>
+        RestoreSingle(WriteSolutionFiles(appFrameworks, mapped));
+
+    private static (string Folder, string Target) WriteSolutionFiles(string? appFrameworks = null, bool mapped = false)
     {
         string folder = TestFolders.Create("uptodate-built-");
         TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
@@ -353,8 +353,83 @@ public sealed class LaunchUpToDateTests
                 + "  <Project Path=\"Tool/Tool.csproj\" />\n</Solution>\n"
             : "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Tool/Tool.csproj\" />\n</Solution>\n");
         // By its real path, as the IDE's builds name it, so the first build's restore finds nothing to do.
-        Restore.Run(PathNames.Canonical(Path.Combine(folder, "Built.slnx")));
-        return folder;
+        return (folder, PathNames.Canonical(Path.Combine(folder, "Built.slnx")));
+    }
+
+    private static (string Folder, string Target) WriteScopedCss()
+    {
+        string folder = TestFolders.Create("scopedcss-");
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Lib/Shelf.cs", "namespace Lib;\n\npublic static class Shelf\n{\n    public const string Name = \"shelf-1\";\n}\n");
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>")
+            .With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "App/Components/Counter.razor", "<h1>Counter</h1>\n");
+        TestFolders.Write(folder, "App/Components/Counter.razor.css", "h1 { color: red; }\n");
+        TestFolders.Write(folder, "App/Styles/notes.css", "p { color: red; }\n");
+        TestFolders.Write(folder, "App/Program.cs", $$"""
+            // The styles the build bundled from the components' scoped CSS, among its intermediate files.
+            string bundle = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "obj", "Debug", "{{TestProjects.Framework}}", "scopedcss", "bundle", "App.styles.css");
+            Console.WriteLine($"said: {(File.ReadAllText(bundle).Contains("color: blue", StringComparison.Ordinal) ? "blue" : "red")} {Lib.Shelf.Name}");
+
+            """);
+        return (folder, PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")));
+    }
+
+    private static (string Folder, string Target) WriteHeld()
+    {
+        string folder = TestFolders.Create("uptodate-held-");
+        // A build, not a design-time one, held once the test puts "hold" there until it puts "go" (ten minutes at most).
+        TestFolders.Write(folder, "Directory.Build.targets", """
+            <Project>
+              <Target Name="Held" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true' And Exists('$(MSBuildThisFileDirectory)hold')">
+                <Exec Condition="'$(OS)' != 'Windows_NT'" WorkingDirectory="$(MSBuildThisFileDirectory)" Command="rm -f hold; touch held; n=0; while [ ! -f go ] &amp;&amp; [ $n -lt 2400 ]; do sleep 0.25; n=`expr $n + 1`; done" />
+                <Exec Condition="'$(OS)' == 'Windows_NT'" WorkingDirectory="$(MSBuildThisFileDirectory)" Command="powershell -NoProfile -Command &quot;Remove-Item hold; New-Item held -ItemType File | Out-Null; $n = 0; while (-not (Test-Path go) -and $n -lt 2400) { Start-Sleep -Milliseconds 250; $n++ }&quot;" />
+              </Target>
+            </Project>
+            """);
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine(\"said: ran\");\n");
+        return (folder, PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")));
+    }
+
+    private static (string Folder, string Target) WriteSdkApp()
+    {
+        string folder = TestFolders.Create("uptodate-sdk-");
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine(\"said: ran\");\n");
+        return (folder, PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")));
+    }
+
+    private static string RestoreSingle((string Folder, string Target) written)
+    {
+        Restore.Run(written.Target);
+        return written.Folder;
+    }
+
+    /// <summary>Restores the given project or solution paths in parallel, four at a time.</summary>
+    private static void RestoreParallel(params string[] targets)
+    {
+        if (targets.Length == 0)
+        {
+            return;
+        }
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            using SemaphoreSlim limit = new(4, 4);
+            await Task.WhenAll(targets.Select(async target =>
+            {
+                await limit.WaitAsync(cancel);
+                try
+                {
+                    await Restore.RunAsync(target);
+                }
+                finally
+                {
+                    limit.Release();
+                }
+            }));
+        }, cancel), "restoring the up-to-date test projects", Restore.Limit * Math.Max(1, (targets.Length + 3) / 4) + TestFolders.Spare);
     }
 
     /// <summary>A handler of the IDE's child processes that lists each dotnet build of App.csproj.</summary>
@@ -390,12 +465,9 @@ public sealed class LaunchUpToDateTests
     /// telemetry before it exits): here dotnet --version's stand-in names it, then leaves a child holding its output and
     /// goes on itself until the test lets both go, and a second Run with nothing changed still finds the first one's
     /// build standing, its check having had its answer.</summary>
-    private void A_run_takes_the_SDKs_version_as_dotnet_names_it_never_waiting_for_what_dotnet_does_after()
+    private void A_run_takes_the_SDKs_version_as_dotnet_names_it_never_waiting_for_what_dotnet_does_after(string? preRestored = null)
     {
-        string folder = TestFolders.Create("uptodate-sdk-");
-        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console());
-        TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine(\"said: ran\");\n");
-        Restore.Run(PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")));
+        string folder = preRestored ?? RestoreSingle(WriteSdkApp());
         string go = Path.Combine(folder, "go");
         string standIn = SdkStandIn(folder, go);
         List<string> builds = [];
@@ -465,7 +537,9 @@ public sealed class LaunchUpToDateTests
     /// <summary>A console app, App, that says what each of its inputs gave it: its C#, the library it references, a
     /// constant its imported .props defines, its project file's assembly metadata, EF Core's version and a constant an SDK
     /// it imports defines, at the version global.json gives it; restored.</summary>
-    private static string Write()
+    private static string Write() => RestoreSingle(WriteTracked());
+
+    private static (string Folder, string Target) WriteTracked()
     {
         string folder = TestFolders.Create("uptodate-");
         ShopApp.Feed();
@@ -521,8 +595,7 @@ public sealed class LaunchUpToDateTests
             """);
         TestFolders.Write(folder, "UpToDate.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
         // By its real path, as the IDE's builds name it, so the first build's restore finds nothing to do.
-        Restore.Run(PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")));
-        return folder;
+        return (folder, PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")));
     }
 
     /// <summary>A file changed on disk as another program changes it.</summary>

@@ -15,11 +15,11 @@ it edits or removes that file and commits what it chooses.
 | `breakpoints.json` | Line, method and exception breakpoints, and pinned values. |
 | `bookmarks.json` | Bookmarks. |
 | `runConfigurations.json` | Your own run configurations, your changes to the generated ones, and the one chosen. |
-| `find.json` | Find in Files' scope. |
+| `find.json` | Find in Files' scope and its last search. |
 | `unitTests.json` | How the Unit Tests window groups and filters tests, and its sessions. |
 | `firstTimeAnswers.json` | Your answers to the questions Passenger asks once per repository. |
 | `gitBranches.json` | Favorite branches. |
-| `commit.json` | The Commit window's sign-off and grouping, its recent messages, and the stashes a checkout keeps to bring back. |
+| `commit.json` | The Commit window's sign-off and grouping, its recent messages, the files and changes you hold back (a change by its hash alone), and the stashes a checkout keeps to bring back. |
 | `godot.json` | Whether Godot games start muted. |
 | `endpoints.json` | The OpenAPI documents named for web projects. |
 | `database.json` | DB Deck's connections made by hand (no secrets), its consoles, their marks and diagrams. |
@@ -74,14 +74,15 @@ A file's `.editorconfig` comes first, then the repository's settings, then your 
 
 Passenger's state folder keeps two kinds of thing, never `.passenger`:
 
-- What a program measured or made: the projects' evaluations and design-time builds, test results and which tests run
-  which lines, Local History, profiler snapshots, exported certificates, build glue, browser profiles and the MAUI preview
+- What a program measured or made: the projects' evaluations and design-time builds, the tests a runner found, their results
+  and the lines they run, Local History, profiler snapshots, exported certificates, build glue, browser profiles and the MAUI preview
   build.
-- What is a secret, or your consent to send something off your computer:
+- What is a secret, your consent, or what you ran:
   - what an `.http` request may send, and to which host;
   - SSH host keys you trusted;
   - the server each cloud sign-in of DB Deck's goes to;
-  - DB Deck's run history and the values given its consoles' parameters;
+  - the tools you always allow agents in the folder;
+  - DB Deck's run history, the consoles last used and the values given their parameters;
   - the values of run configurations' secret variables. A shared configuration keeps such a variable with an empty value.
 
 ## When it is made

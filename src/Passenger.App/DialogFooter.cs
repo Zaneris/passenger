@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
@@ -59,7 +61,7 @@ public static class DialogFooter
     {
         Button cancel = new() { [ShownWords.ContentProperty] = SharedWords.Cancel };
         cancel.Click += (_, _) => cancelled();
-        StackPanel answers = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal };
+        StackPanel answers = new FittingRow { Spacing = Gaps.Normal };
         answers.Children.AddRange(Ordered(chosen, cancel, []));
         return answers;
     }
@@ -135,18 +137,24 @@ public static class DialogFooter
     }
 
     /// <summary>A question's whole window, laid out one way: its title in bold over its paragraphs (words from
-    /// <see cref="Paragraph"/>, or what it is about, as a list), each wrapping, at one width and as tall as they are; its
-    /// answers in the footer's bar, and what goes beside them (Don't ask again) at the bar's left. Its words are the
-    /// window's description too, for a screen reader to say with its title.</summary>
-    public static void Question(Window dialog, Words title, IEnumerable<Control> paragraphs, StackPanel answers, Control? left = null)
+    /// <see cref="Paragraph"/>, or what it is about, as a list), each wrapping, at one width (a wider one of
+    /// <see cref="DialogWidths"/> where its answers need it) and as tall as they are; its answers in the footer's bar, and
+    /// what goes beside them (Don't ask again) at the bar's left. Its words are the window's description too.</summary>
+    public static void Question(Window dialog, Words title, IEnumerable<Control> paragraphs, StackPanel answers, Control? left = null, double width = DialogWidths.Question)
     {
         Control[] said = [.. paragraphs];
         AutomationProperties.SetHelpText(dialog, string.Join(" ", said.SelectMany(part => part is TextBlock words ? [words.Text ?? string.Empty] : part is Panel form ? FormRows.Said(form) : [])));
         ShownWords.Set(dialog, Window.TitleProperty, title);
-        DialogWidths.Fix(dialog, DialogWidths.Question);
+        DialogWidths.Fix(dialog, width);
         StackPanel page = new() { [InsetProperty] = true, Spacing = Gaps.Wide };
-        page.Children.Add(new WrappingWords { Classes = { StyleClasses.DialogTitle }, [ShownWords.TextProperty] = title });
+        TextBlock titled = new WrappingWords { Classes = { StyleClasses.DialogTitle }, [ShownWords.TextProperty] = title };
+        page.Children.Add(titled);
         page.Children.AddRange(said);
+        // A field it asks for with no label of its own is what the title asks.
+        foreach (Control field in said.Where(part => part is not TextBlock))
+        {
+            FormRows.Label(field, titled);
+        }
         // On a screen too short for its words, they scroll above the answers, which stay in reach.
         dialog.Content = Page(new ScrollViewer { Content = page }, Bar(answers, left, holdsLeft: true));
     }
@@ -180,6 +188,8 @@ public static class DialogFooter
     private sealed class FittingRow : StackPanel
     {
         private bool stacked;
+
+        public FittingRow() => AddHandler(KeyDownEvent, (_, e) => RowKeys.Step(this, Children.OfType<Button>(), e, stacked), RoutingStrategies.Bubble);
 
         /// <summary>Styled as the row it is (Shell.axaml's <c>StackPanel.footer</c>).</summary>
         protected override Type StyleKeyOverride => typeof(StackPanel);

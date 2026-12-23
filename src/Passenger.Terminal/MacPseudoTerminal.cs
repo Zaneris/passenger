@@ -48,6 +48,8 @@ internal sealed unsafe partial class MacPseudoTerminal : IPseudoTerminal
 
     public int ExitCode { get; private set; }
 
+    public int ExitSignal { get; private set; }
+
     /// <summary>Starts the program the options name, held until <see cref="LetRun"/>, through a shell that takes the
     /// terminal as its session's controlling one and then becomes the program, found on the PATH it is given as execvp
     /// finds it (<see cref="TerminalSession.Unsetting"/>); throws a <see cref="Win32Exception"/> saying why it could not.</summary>
@@ -172,6 +174,7 @@ internal sealed unsafe partial class MacPseudoTerminal : IPseudoTerminal
         }
         int signal = status & 0x7f;
         ExitCode = reaping == Pid && signal == 0 ? (status >> 8) & 0xff : 0;
+        ExitSignal = reaping == Pid ? signal : 0;
         ended.Set();
         Exited?.Invoke(this, ExitCode);
     }

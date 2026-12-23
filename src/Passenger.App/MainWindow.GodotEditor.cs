@@ -89,7 +89,7 @@ public partial class MainWindow
 
     /// <summary>The Godot project a window-wide Godot action acts on: the active file's, else the open folder's first.</summary>
     private string? GodotAtHand() =>
-        Editors.Active?.Path is { } shown && GodotOfFile(shown) is { } game ? game : GodotProjectFolders().FirstOrDefault();
+        Editors.Active?.FilePath is { } shown && GodotOfFile(shown) is { } game ? game : GodotProjectFolders().FirstOrDefault();
 
     /// <summary>Finds the Godot, reads its settings, asks unless <paramref name="asked"/> (its first-time question's Yes), and
     /// writes Passenger's values; says what it came to.</summary>
@@ -143,7 +143,7 @@ public partial class MainWindow
             StackPanel detail = new() { Spacing = Gaps.Normal, Children = { Copyable(listed), addon } };
             if (!await ConfirmAsync(GodotWording.MakeScriptEditorAsked,
                 GodotWording.MakeScriptEditorQuestion(found.Version ?? string.Empty, PathNames.Shown(found.Written!, null)),
-                GodotWording.WriteSettings, detail))
+                GodotWording.WriteSettings, detail, lasting: false))
             {
                 Told(work, false, GodotWording.SettingsLeft);
                 return;
@@ -182,7 +182,7 @@ public partial class MainWindow
             object other => GodotEditorSettings.Written(other),
         }}"));
         work.Say(GodotWording.ShowingValues);
-        bool copy = await ConfirmAsync(GodotWording.ByHandAsked, GodotWording.ByHandQuestion(why, GodotEditorPlaces.EditorSettings), GodotWording.CopyValues, Copyable(paste));
+        bool copy = await ConfirmAsync(GodotWording.ByHandAsked, GodotWording.ByHandQuestion(why, GodotEditorPlaces.EditorSettings), GodotWording.CopyValues, Copyable(paste), lasting: false);
         if (copy)
         {
             await ClipboardText.CopyAsync(this, paste);

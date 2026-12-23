@@ -277,6 +277,11 @@
         <target state="translated" state-qualifier="leveraged-mt">खोजा जा रहा है…</target>
         <note>Find in Files while it searches.</note>
       </trans-unit>
+      <trans-unit id="SearchingFound">
+        <source>Searching… {found}</source>
+        <target state="translated" state-qualifier="leveraged-mt">खोजा जा रहा है… {found}</target>
+        <note>Find in Files while it searches, with what it has found so far; {found} is as 3 matches in 2 files.</note>
+      </trans-unit>
       <trans-unit id="NothingFound">
         <source>Nothing found</source>
         <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं मिला</target>

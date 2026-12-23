@@ -55,6 +55,10 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Flow.StepApart("with reopening off the Welcome screen lists the recent ones newest first narrowed by a search and opens one by its keys", () => new WelcomeTests(workspaces), t => t.With_reopening_off_the_Welcome_screen_lists_the_recent_ones_newest_first_narrowed_by_a_search_and_opens_one_by_its_keys());
         Flow.StepApart("the Welcome screen is let go while a folder is open and made again with the recent ones as it closes", () => new WelcomeTests(workspaces), t => t.The_Welcome_screen_is_let_go_while_a_folder_is_open_and_made_again_with_the_recent_ones_as_it_closes());
         Flow.StepApart("one removed from the Welcome screen is gone for good and one deleted on disk is marked and says so when opened", () => new WelcomeTests(workspaces), t => t.One_removed_from_the_Welcome_screen_is_gone_for_good_and_one_deleted_on_disk_is_marked_and_says_so_when_opened());
+        Flow.StepApart("one gone is marked alike on the Welcome screen and in the project menu and Remove Missing forgets every one", () => new WelcomeTests(workspaces), t => t.One_gone_is_marked_alike_on_the_Welcome_screen_and_in_the_project_menu_and_Remove_Missing_forgets_every_one());
+        Flow.StepApart("a worktrees entry is forgotten once git no longer lists it", () => new WelcomeTests(workspaces), t => t.A_worktrees_entry_is_forgotten_once_git_no_longer_lists_it());
+        Flow.StepApart("what a start could not reopen stays said over the others it opened until hidden", () => new WelcomeTests(workspaces), t => t.What_a_start_could_not_reopen_stays_said_over_the_others_it_opened_until_hidden());
+        Flow.StepApart("recent ones of one name are told apart alike in every list", () => new WelcomeTests(workspaces), t => t.Recent_ones_of_one_name_are_told_apart_alike_in_every_list());
         Flow.StepApart("Close Solution saves its files ends what it runs and shows the Welcome screen with it first among the recent ones", () => new WelcomeTests(workspaces), t => t.Close_Solution_saves_its_files_ends_what_it_runs_and_shows_the_Welcome_screen_with_it_first_among_the_recent_ones());
         Flow.StepApart("with recent solutions not kept the list is cleared once applied and no open is kept shown or reopened", () => new WelcomeTests(workspaces), t => t.With_recent_solutions_not_kept_the_list_is_cleared_once_applied_and_no_open_is_kept_shown_or_reopened());
     }
@@ -72,7 +76,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Ui.Settle();
         first.OpenFolder(beta);
         Ui.Settle();
-        Assert.True(first.RecentSolutions.Count == 0, $"With recent solutions not kept, the list holds {string.Join(", ", first.RecentSolutions.Select(r => r.Name))}");
+        Assert.True(first.RecentSolutions.Count == 0, $"With recent solutions not kept, the list holds {string.Join(", ", first.RecentSolutions.Select(r => r.Title.Shown))}");
         NativeMenu recent = Ui.Submenu(Ui.Submenu(first.MenuBar, "File"), MainMenu.RecentSolutions);
         Assert.True(!recent.Items.OfType<NativeMenuItem>().Any(i => i.Header == MainWindow.NativeWords($"{Name(alpha)} – {RecentRow.Home(PathNames.Canonical(alpha))}")),
             "File | Recent Solutions still lists the folder opened before recent solutions stopped being kept");
@@ -103,6 +107,23 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Assert.True(!window.Welcome.Search.IsEnabled && ToolButtons.WhyGreyed(window.Welcome.Search) == Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle,
             $"The Welcome screen's search is {(window.Welcome.Search.IsEnabled ? "lit" : "greyed")} saying {ToolButtons.WhyGreyed(window.Welcome.Search)?.English}, with no recent solutions kept to search");
         window.Close();
+    }
+
+    /// <summary>What a look at the disk found is kept with each recent one, and one whose worktree Git no longer lists leaves
+    /// the list.</summary>
+    [Fact]
+    public void What_a_look_found_is_kept_with_each_and_one_removed_leaves_the_list()
+    {
+        RecentSolutionsState recent = new() { Solutions = { ["/shop/App.slnx"] = new() { Name = "App" }, ["/orders/App.slnx"] = new() { Name = "App" }, ["/notes"] = new() { Name = "notes" } } };
+        RecentSolutionsState found = recent.Found(new Dictionary<string, RecentPlace>
+        {
+            ["/shop/App.slnx"] = new(Missing: false, "/shop/.git"),
+            ["/orders/App.slnx"] = new(Missing: true, "/shop/.git", "/orders", Removed: true),
+            ["/notes"] = new(Missing: true),
+        });
+        Assert.Equal(["/notes", "/shop/App.slnx"], found.Solutions.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal("/shop/.git", found.Solutions["/shop/App.slnx"].Repository);
+        Assert.Same(found, found.Found(new Dictionary<string, RecentPlace> { ["/shop/App.slnx"] = new(Missing: false, "/shop/.git") }));
     }
 
     /// <summary>Open, its panels and Recent Solutions open the solution, project, folder or file chosen, a binary file
@@ -154,6 +175,13 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Assert.False(Shown(second), "The Welcome screen shows over the folder reopened");
 
         second.Close();
+
+        // Until its folder is open the start shows no Welcome screen, which would flash by; with nothing left to reopen it does.
+        MainWindow starting = Started(LaunchOptions.Empty, settle: false);
+        Assert.False(starting.Welcome.IsVisible, "The start shows the Welcome screen before the folder it reopens");
+        Ui.Settle();
+        Assert.Equal(PathNames.Canonical(beta), starting.Folder);
+        starting.Close();
         MainWindow third = Started(LaunchOptions.Empty with { Folder = alpha });
         Assert.Equal(PathNames.Canonical(alpha), third.Folder);
         third.Close();
@@ -171,7 +199,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
 
         Assert.True(window.Folder is null && Shown(window),
             $"The taskbar's New Window, starting Passenger, was to show a window with nothing open; it opened {window.Folder ?? "nothing"}, the Welcome screen {(Shown(window) ? "shown" : "not shown")}");
-        Assert.Equal([Name(alpha)], window.Welcome.Rows.Select(r => r.Name));
+        Assert.Equal([Name(alpha)], window.Welcome.Rows.Select(r => r.Title.Shown));
         // At the window's least width, German's longest tile words wrap whole beside their icons, never ending in an ellipsis.
         UiLanguage.Put(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
         try
@@ -203,19 +231,19 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         MainWindow window = Started(LaunchOptions.Empty);
         Assert.True(window.Folder is null, $"Reopening is off, yet the start opened {window.Folder}");
         Assert.True(Shown(window), "Nothing is open, and the Welcome screen is not shown");
-        Assert.Equal([Name(beta), Name(alpha)], window.Welcome.Rows.Select(r => r.Name));
+        Assert.Equal([Name(beta), Name(alpha)], window.Welcome.Rows.Select(r => r.Title.Shown));
         Assert.Equal([RecentRow.Home(PathNames.Canonical(beta)), RecentRow.Home(PathNames.Canonical(alpha))], window.Welcome.Rows.Select(r => r.Shown));
 
         Type(window, "alpha");
-        Assert.Equal([Name(alpha)], window.Welcome.Rows.Select(r => r.Name));
+        Assert.Equal([Name(alpha)], window.Welcome.Rows.Select(r => r.Title.Shown));
         Ui.Press(window, "ESCAPE");
         Assert.Equal(2, window.Welcome.Rows.Count);
         Ui.Press(window, "UP");
-        Assert.Equal(Name(beta), window.Welcome.Selected?.Name);
+        Assert.Equal(Name(beta), window.Welcome.Selected?.Title.Shown);
         Ui.Press(window, "DOWN");
-        Assert.Equal(Name(alpha), window.Welcome.Selected?.Name);
+        Assert.Equal(Name(alpha), window.Welcome.Selected?.Title.Shown);
         // Enter on the row a click gave the keys opens it, as Enter in the search does.
-        ListBox list = window.Welcome.GetVisualDescendants().OfType<ListBox>().Single();
+        ListBox list = window.Welcome.GetVisualDescendants().OfType<ListBox>().Single(l => l.IsVisible);
         Ui.Click(Ui.Row(list, window.Welcome.Selected!));
         Ui.Press(window, "ENTER");
         Assert.True(window.Folder == PathNames.Canonical(alpha), $"Down and Enter on {Name(alpha)}'s row opened {window.Folder ?? "nothing"}");
@@ -234,8 +262,8 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
             Assert.Null(window.CloseSolution());
             Ui.Settle();
             Assert.True(TopLevel.GetTopLevel(window.Welcome) == window, "Closing the folder showed no Welcome screen");
-            Assert.True(window.Welcome.Rows.Any(r => r.Name == Name(alpha)),
-                $"The Welcome screen made again lists [{string.Join(", ", window.Welcome.Rows.Select(r => r.Name))}], not the folder just closed");
+            Assert.True(window.Welcome.Rows.Any(r => r.Title.Shown == Name(alpha)),
+                $"The Welcome screen made again lists [{string.Join(", ", window.Welcome.Rows.Select(r => r.Title.Shown))}], not the folder just closed");
         }
         finally
         {
@@ -270,18 +298,18 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         // Another window opened on the same state before the removal, which it writes over after it.
         MainWindow window = Started(LaunchOptions.Empty);
         MainWindow other = Started(LaunchOptions.Empty);
-        RecentRow removed = window.Welcome.Rows.Single(r => r.Name == Name(alpha));
+        RecentRow removed = window.Welcome.Rows.Single(r => r.Title.Shown == Name(alpha));
         Ui.Click(window.Welcome.RowControl(removed)!, new Point(12, 12));
         Ui.Press(window, "DELETE");
-        Assert.Equal([Name(beta)], window.Welcome.Rows.Select(r => r.Name));
+        Assert.Equal([Name(beta)], window.Welcome.Rows.Select(r => r.Title.Shown));
         window.Close();
         other.OpenFolder(gamma);
         Ui.Settle();
         other.Close();
 
         MainWindow next = Started(LaunchOptions.Empty);
-        Assert.True(next.Welcome.Rows.Select(r => r.Name).SequenceEqual([Name(gamma), Name(beta)]),
-            $"{Name(alpha)} was removed, yet the next start lists [{string.Join(", ", next.Welcome.Rows.Select(r => r.Name))}]");
+        Assert.True(next.Welcome.Rows.Select(r => r.Title.Shown).SequenceEqual([Name(gamma), Name(beta)]),
+            $"{Name(alpha)} was removed, yet the next start lists [{string.Join(", ", next.Welcome.Rows.Select(r => r.Title.Shown))}]");
         next.Close();
 
         string gone = PathNames.Canonical(beta);
@@ -289,7 +317,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         MainWindow last = Started(LaunchOptions.Empty);
         RecentRow missing = last.Welcome.Rows.Single(r => r.Path == gone);
         Assert.True(missing.Missing, $"{gone} is gone from disk, and the Welcome screen does not mark it");
-        Assert.False(last.Welcome.Rows.Single(r => r.Name == Name(gamma)).Missing);
+        Assert.False(last.Welcome.Rows.Single(r => r.Title.Shown == Name(gamma)).Missing);
         Ui.Press(last, "DOWN");
         Ui.Press(last, "ENTER");
         Assert.Null(last.Folder);
@@ -347,14 +375,14 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Ui.Click(Recent(alpha)!.ContextMenu!.Items.OfType<MenuItem>().Last());
         Assert.True(Recent(alpha) is null && Recent(delta) is not null && Directory.Exists(alpha) && !window.RecentSolutions.Any(r => PathNames.Same(r.Path, alpha)),
             $"Remove from Recent Solutions on {Name(alpha)} left the widget listing [{string.Join(", ", widget.Items.OfType<MenuItem>().Where(i => i.Tag is RecentRow).Select(i => i.Header))}], "
-            + $"the recent ones [{string.Join(", ", window.RecentSolutions.Select(r => r.Name))}], its folder {(Directory.Exists(alpha) ? "kept" : "deleted")}");
+            + $"the recent ones [{string.Join(", ", window.RecentSolutions.Select(r => r.Title.Shown))}], its folder {(Directory.Exists(alpha) ? "kept" : "deleted")}");
         widget.Close();
         widget = window.ShowProjectMenu();
         Ui.Settle();
         Recent(gone)!.Focus();
         Ui.Press(window, "DELETE");
         Assert.True(Recent(gone) is null && !window.RecentSolutions.Any(r => r.Path == gone),
-            $"Delete on {Name(gamma)} in the widget left it among [{string.Join(", ", window.RecentSolutions.Select(r => r.Name))}]");
+            $"Delete on {Name(gamma)} in the widget left it among [{string.Join(", ", window.RecentSolutions.Select(r => r.Title.Shown))}]");
 
         widget.Close();
         widget = window.ShowProjectMenu();
@@ -365,6 +393,127 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Assert.Equal(PathNames.Canonical(delta), window.Folder);
         window.Close();
         TestFolders.Delete(delta);
+    }
+
+    private void One_gone_is_marked_alike_on_the_Welcome_screen_and_in_the_project_menu_and_Remove_Missing_forgets_every_one()
+    {
+        string gamma = TestFolders.Create("gamma-");
+        MainWindow window = Started(LaunchOptions.Empty);
+        foreach (string folder in (string[])[gamma, beta, alpha])
+        {
+            window.OpenFolder(folder);
+            Ui.Settle();
+        }
+        Assert.Null(window.CloseSolution());
+        Ui.Settle();
+        Assert.False(window.Welcome.RemoveMissingButton.IsVisible, "Remove Missing is offered with nothing missing");
+        Assert.DoesNotContain(window.RecentSolutions, row => row.Missing);
+
+        string there = RecentRow.Home(PathNames.Canonical(alpha));
+        RecentRow[] away = [.. window.RecentSolutions.Where(row => row.Shown != there)];
+        TestFolders.Delete(beta);
+        TestFolders.Delete(gamma);
+        // Opened before the disk was looked at again, the menu marks them as the look lands.
+        ContextMenu menu = window.ShowProjectMenu();
+        Ui.WaitFor(() => Lines(menu).Count(line => away.Any(row => line == (row.Title.Shown, WelcomeWords.Missing.Shown))) == 2,
+            () => $"the two gone from disk marked in the project menu, which lists {string.Join(", ", Lines(menu))}");
+        Assert.Contains((window.RecentSolutions.Single(row => row.Shown == there).Title.Shown, (string?)null), Lines(menu));
+        menu.Close();
+        Ui.Settle();
+        Assert.Equal(2, window.Welcome.Rows.Count(row => row.Missing));
+
+        Ui.Click(window.Welcome.RemoveMissingButton);
+        Assert.Equal([there], window.Welcome.Rows.Select(row => row.Shown));
+        Assert.False(window.Welcome.RemoveMissingButton.IsVisible, "Remove Missing stays offered once nothing is missing");
+        window.Close();
+
+        MainWindow next = Started(LaunchOptions.Empty);
+        Assert.Equal([there], next.RecentSolutions.Select(row => row.Shown));
+        next.Close();
+
+        // An item's words, one gone followed by the muted word that says so.
+        static IReadOnlyList<(string? Name, string? Said)> Lines(ContextMenu menu) => [.. menu.Items.OfType<MenuItem>()
+            .Select(item => item.Header is ShrinkingRow { Children: [TextBlock name, TextBlock said] } ? (name.Text, said.Text) : (item.Header as string, null))];
+    }
+
+    /// <summary>Four solutions of one name, in folders that differ only near their ends and are long: the Welcome screen, the
+    /// project menu, File, Recent Solutions and the system's lists title each alike, and the menu, which leaves out the one
+    /// open, shows what tells each of the rest apart whole.</summary>
+    private void Recent_ones_of_one_name_are_told_apart_alike_in_every_list()
+    {
+        string[] places = [.. Enumerable.Range(1, 4).Select(i => $"repositories/shop-of-a-customer-with-a-long-name-and-as-long-an-address-orders-{i}/src")];
+        MainWindow window = Started(LaunchOptions.Empty);
+        foreach (string place in places)
+        {
+            window.OpenFolder(TestFolders.Write(alpha, $"{place}/Shop.slnx", "<Solution />\n"));
+            Ui.Settle();
+        }
+        string[] titles = [.. window.RecentSolutions.Select(row => row.Title.Shown)];
+        Assert.True(titles.Distinct().Count() == 4 && Enumerable.Range(1, 4).All(i => titles[4 - i].Contains($"-orders-{i}", StringComparison.Ordinal)), $"Four solutions of one name read {string.Join(", ", titles)}");
+        Assert.Equal(titles, window.Shortcuts.Select(each => each.Shortcut.Title));
+
+        // The one open is left out of the menus, and the rest read as they do everywhere.
+        NativeMenu file = Ui.Submenu(Ui.Submenu(window.MenuBar, "File"), MainMenu.RecentSolutions);
+        Assert.Equal(titles.Skip(1).Select(MainWindow.NativeWords), file.Items.OfType<NativeMenuItem>().Select(item => item.Header));
+        ContextMenu menu = window.ShowProjectMenu();
+        Ui.Settle();
+        MenuItem[] items = [.. menu.Items.OfType<MenuItem>().Where(item => titles.Contains(item.Header as string))];
+        Assert.Equal(titles.Skip(1), items.Select(item => (string)item.Header!));
+        string[] drawn = [.. items.Select(item => Ui.Drawn(item.GetVisualDescendants().OfType<TextBlock>().First(words => words.Text == (string)item.Header!)))];
+        Assert.True(drawn.Distinct().Count() == 3 && drawn.Zip([3, 2, 1]).All(each => each.First.Contains($"-orders-{each.Second}", StringComparison.Ordinal) && each.First.Contains('…')),
+            $"The project menu cuts its recent ones where they differ: {string.Join(", ", drawn)}");
+        menu.Close();
+
+        Assert.Null(window.CloseSolution());
+        Ui.Settle();
+        Assert.Equal(titles, window.Welcome.Rows.Select(row => row.Title.Shown));
+        window.Close();
+    }
+
+    private void A_worktrees_entry_is_forgotten_once_git_no_longer_lists_it()
+    {
+        TestFolders.Write(alpha, "App.slnx", "<Solution />\n");
+        TestGit.Init(alpha);
+        string orders = Path.Combine(PathNames.Canonical(beta), "orders");
+        TestGit.Run(alpha, "worktree", "add", "-q", "-b", "orders", orders);
+        MainWindow window = Started(LaunchOptions.Empty);
+        window.OpenFolder(Path.Combine(orders, "App.slnx"));
+        Ui.Settle();
+        window.OpenFolder(Path.Combine(alpha, "App.slnx"));
+        Ui.WaitFor(() => window.Vcs.Branch is not null, "the repository read");
+        Assert.Equal(2, window.RecentSolutions.Count);
+
+        // Its folder gone alone, Git lists it still: marked, as it may come back.
+        string away = orders + "-away";
+        Directory.Move(orders, away);
+        Ui.Await(window.LookAtRecentAsync(), "the recent ones looked at");
+        Assert.True(window.RecentSolutions is [{ Missing: false }, { Missing: true }], $"The worktree's solution is to be marked gone: {string.Join(", ", window.RecentSolutions)}");
+        Directory.Move(away, orders);
+
+        TestGit.Run(alpha, "worktree", "remove", orders);
+        Ui.WaitFor(() => window.RecentSolutions is [{ Missing: false }], () => $"the removed worktree's solution forgotten as the window reads its repository: {string.Join(", ", window.RecentSolutions)}");
+        window.Close();
+    }
+
+    private void What_a_start_could_not_reopen_stays_said_over_the_others_it_opened_until_hidden()
+    {
+        MainWindow first = Started(LaunchOptions.Empty);
+        first.OpenFolder(alpha);
+        Ui.Settle();
+        MainWindow second = PassengerApp.OpenProject(beta, OpenTarget.NewWindow, first);
+        Ui.Settle();
+        Assert.Equal(PathNames.Canonical(beta), second.Folder);
+        string gone = PathNames.Canonical(alpha);
+        Ui.CloseAsQuit(second);
+        Ui.CloseAsQuit(first);
+        TestFolders.Delete(alpha);
+
+        MainWindow window = Started(LaunchOptions.Empty);
+        Ui.WaitFor(() => window.Folder == PathNames.Canonical(beta), () => $"the folder that is there reopened: {window.Folder ?? "nothing"} is open");
+        Assert.Equal(WindowWords.NotReopened(Name(alpha), RecentRow.Home(gone)).Shown, window.NotReopenedSaid);
+        Ui.ClickButton(window, WindowWords.HideBanner.Shown);
+        Assert.Null(window.NotReopenedSaid);
+        window.Close();
     }
 
     private void File_Recent_Solutions_lists_the_others_and_opens_the_one_chosen_with_its_recent_files()
@@ -382,7 +531,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
 
         NativeMenu recent = Ui.Submenu(Ui.Submenu(window.MenuBar, "File"), MainMenu.RecentSolutions);
         NativeMenuItem[] items = [.. recent.Items.OfType<NativeMenuItem>()];
-        Assert.Equal([MainWindow.NativeWords($"{Name(alpha)} – {RecentRow.Home(PathNames.Canonical(alpha))}")], items.Select(i => i.Header));
+        Assert.Equal([MainWindow.NativeWords(Name(alpha))], items.Select(i => i.Header));
         items[0].Command!.Execute(null);
         Ui.Settle();
         InThisWindow(window);
@@ -415,7 +564,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Ui.Settle();
         InThisWindow(window);
         NativeMenuItem[] items = [.. Ui.Submenu(Ui.Submenu(window.MenuBar, "File"), MainMenu.RecentSolutions).Items.OfType<NativeMenuItem>()];
-        Assert.Equal([MainWindow.NativeWords($"B – {RecentRow.Home(b)}"), MainWindow.NativeWords($"A – {RecentRow.Home(a)}")], items.Select(i => i.Header));
+        Assert.Equal([MainWindow.NativeWords("B"), MainWindow.NativeWords("A")], items.Select(i => i.Header));
         items[0].Command!.Execute(null);
         Ui.Settle();
         InThisWindow(window);
@@ -439,7 +588,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         ExplorerTree tree = window.ExplorerView.Tree;
         Assert.True(tree.IsSolutionView && tree.Rows[0].Kind == NodeKind.Project && tree.Rows.Any(r => r.Depth == 1 && r.Name == "Tool.cs"),
             $"The Solution view was to show Tool, its files under it; it shows [{string.Join(", ", tree.Rows.Select(r => $"{r.Kind} {r.Name}"))}]");
-        Assert.Equal(("Tool", tool), (window.RecentSolutions[0].Name, window.RecentSolutions[0].Path));
+        Assert.Equal(("Tool", tool), (window.RecentSolutions[0].Title.Shown, window.RecentSolutions[0].Path));
         window.Close();
 
         MainWindow next = Started(LaunchOptions.Empty, workspaces.Server);
@@ -776,7 +925,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
             Assert.False(MenuItem(window, "File", "Close Solution").IsEnabled, "Close Solution can still run with nothing open");
 
             File.Delete(Path.Combine(app, "build.pid"));
-            Assert.Null(window.OpenRecent(solution));
+            window.OpenRecent(solution);
             Ui.Settle();
             Assert.Equal(PathNames.Canonical(alpha), window.Folder);
             Assert.Equal("Program.cs", window.EditorArea.Active?.Name);
@@ -794,14 +943,17 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
 
     /// <summary>The window a person starts, as the app makes it: its layout and settings kept in the test's state folder,
     /// then the command line taken; on a warm server when given one, which it takes up only for what it opens.</summary>
-    private MainWindow Started(LaunchOptions options, Passenger.App.CSharp.WarmServer? warm = null)
+    private MainWindow Started(LaunchOptions options, Passenger.App.CSharp.WarmServer? warm = null, bool settle = true)
     {
         MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, WarmServer = warm };
         window.Show();
         window.KeepLayout();
         window.KeepSettings();
         window.Start(options);
-        Ui.Settle();
+        if (settle)
+        {
+            Ui.Settle();
+        }
         return window;
     }
 

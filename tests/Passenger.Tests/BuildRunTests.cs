@@ -11,6 +11,7 @@ using Passenger.App.Explorer;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
+using Passenger.App.Welcome;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -28,6 +29,12 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
 
     public BuildRunTests(RestoredFolders folders) => this.folders = folders;
 
+    private BuildRunTests(RestoredFolders folders, string preRestored)
+    {
+        this.folders = folders;
+        taken = preRestored;
+    }
+
     public void Dispose()
     {
         if (taken is not null)
@@ -38,58 +45,281 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
 
     /// <summary>The test's own solution of one console project, Hello, restored: taken the first time it is asked for, so a
     /// test that needs none (one of its own, or an empty folder) restores none.</summary>
-    private string Folder => taken ??= folders.Take("build-", made =>
+    private string Folder => taken ??= folders.Take("build-", WriteHelloSolution);
+
+    private static string WriteHelloSolution(string made)
     {
         TestFolders.Write(made, "Sample.slnx", "<Solution>\n  <Folder Name=\"/src/\">\n    <Project Path=\"src/Hello/Hello.csproj\" />\n  </Folder>\n</Solution>\n");
         TestFolders.Write(made, "src/Hello/Hello.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>"));
         TestFolders.Write(made, "src/Hello/Program.cs", "Console.WriteLine(\"Hello from the run\");\n");
         return Path.Combine(made, "Sample.slnx");
-    });
+    }
 
-    /// <summary>The gate's seventeen checks of Build and Run, as one flow: a solution opened by name, build errors
-    /// listed and linked, Hot Reload reaching the program, the run console's input and colours, the projects chosen
-    /// built alone, a build stopped or waiting for design-time builds, links in a program's output, the Build window, a
-    /// browser opened once listening, and a build or program ended with the window.</summary>
+    private static string WriteHelloAndToolsSolution(string made)
+    {
+        TestFolders.Write(made, "Sample.slnx", "<Solution>\n  <Folder Name=\"/src/\">\n    <Project Path=\"src/Hello/Hello.csproj\" />\n    <Project Path=\"src/Tools/Tools.csproj\" />\n  </Folder>\n</Solution>\n");
+        TestFolders.Write(made, "src/Hello/Hello.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>"));
+        TestFolders.Write(made, "src/Hello/Program.cs", "Console.WriteLine(\"Hello from the run\");\n");
+        TestFolders.Write(made, "src/Tools/Tools.csproj", TestProjects.Library());
+        TestFolders.Write(made, "src/Tools/Tool.cs", "public static class Tool\n{\n    public static int Count => \"none\";\n}\n");
+        return Path.Combine(made, "Sample.slnx");
+    }
+
+    private static string WriteHelloAndSiteSolution(string made)
+    {
+        TestFolders.Write(made, "Sample.slnx", "<Solution>\n  <Project Path=\"src/Hello/Hello.csproj\" />\n  <Project Path=\"src/Site/Site.csproj\" />\n</Solution>\n");
+        TestFolders.Write(made, "src/Hello/Hello.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>"));
+        TestFolders.Write(made, "src/Hello/Program.cs", "Console.WriteLine(\"Hello from the run\");\n");
+        TestFolders.Write(made, "src/Site/Site.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+        TestFolders.Write(made, "src/Site/Program.cs", "WebApplication app = WebApplication.Create(args);\n");
+        return Path.Combine(made, "Sample.slnx");
+    }
+
+    private static string WriteWpfOverlap(string app)
+    {
+        WpfApp.Create(app, "Overlap");
+        File.WriteAllText(Path.Combine(app, "Directory.Build.targets"), """
+            <Project>
+              <Target Name="Hold" BeforeTargets="MarkupCompilePass1" Condition="'$(DesignTimeBuild)' == 'true' And !Exists('release')">
+                <MakeDir Directories="$(IntermediateOutputPath)" />
+                <Exec Condition="'$(OS)' == 'Windows_NT'" Timeout="120000" Command="powershell -NoProfile -Command &quot;$held = [IO.File]::Open('$(IntermediateOutputPath)App.g.cs', 'OpenOrCreate', 'Write', 'Read'); Set-Content -Path held -Value held; while (-not (Test-Path release)) { Start-Sleep -Milliseconds 100 }; $held.Dispose()&quot;" />
+                <Exec Condition="'$(OS)' != 'Windows_NT'" Timeout="120000" Command="echo held &gt; held; while [ ! -f release ]; do sleep 0.1; done" />
+              </Target>
+              <Target Name="Overlap" BeforeTargets="MarkupCompilePass1" Condition="'$(DesignTimeBuild)' != 'true' And Exists('held') And !Exists('release')">
+                <WriteLinesToFile File="overlapped" Lines="begun" />
+              </Target>
+            </Project>
+            """);
+        return Path.Combine(app, "Overlap.csproj");
+    }
+
+    private static string WriteAvaloniaOverlap(string app)
+    {
+        File.WriteAllText(Path.Combine(app, "Overlap.csproj"), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"
+            + $"  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"Avalonia\" Version=\"{AvaloniaApp.Version}\" />\n"
+            + "    <AvaloniaResource Include=\"Assets/**\" />\n  </ItemGroup>\n</Project>\n");
+        Directory.CreateDirectory(Path.Combine(app, "Assets"));
+        File.WriteAllText(Path.Combine(app, "Assets", "note.txt"), "a resource\n");
+        File.WriteAllText(Path.Combine(app, "Shapes.cs"), "namespace Overlap;\n\npublic sealed class Circle\n{\n}\n");
+        File.WriteAllText(Path.Combine(app, "Directory.Build.targets"), """
+            <Project>
+              <Target Name="Hold" BeforeTargets="GenerateAvaloniaResources" Condition="'$(DesignTimeBuild)' == 'true' And !Exists('release')">
+                <MakeDir Directories="$(IntermediateOutputPath)Avalonia" />
+                <Exec Condition="'$(OS)' == 'Windows_NT'" Timeout="120000" Command="powershell -NoProfile -Command &quot;$held = [IO.File]::Open('$(IntermediateOutputPath)Avalonia\resources', 'OpenOrCreate', 'Write', 'Read'); Set-Content -Path held -Value held; while (-not (Test-Path release)) { Start-Sleep -Milliseconds 100 }; $held.Dispose(); Remove-Item '$(IntermediateOutputPath)Avalonia\resources'&quot;" />
+                <Exec Condition="'$(OS)' != 'Windows_NT'" Timeout="120000" Command="echo held &gt; held; while [ ! -f release ]; do sleep 0.1; done" />
+              </Target>
+              <Target Name="Overlap" BeforeTargets="GenerateAvaloniaResources" Condition="'$(DesignTimeBuild)' != 'true' And Exists('held') And !Exists('release')">
+                <WriteLinesToFile File="overlapped" Lines="begun" />
+              </Target>
+            </Project>
+            """);
+        return Path.Combine(app, "Overlap.csproj");
+    }
+
+    private static void RestoreParallel(params string[] targets)
+    {
+        if (targets.Length == 0)
+        {
+            return;
+        }
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            using SemaphoreSlim limit = new(4, 4);
+            await Task.WhenAll(targets.Select(async target =>
+            {
+                await limit.WaitAsync(cancel);
+                try
+                {
+                    await Restore.RunAsync(target);
+                }
+                finally
+                {
+                    limit.Release();
+                }
+            }));
+        }, cancel), "restoring the build-and-run test projects", Restore.Limit * Math.Max(1, (targets.Length + 3) / 4) + TestFolders.Spare);
+    }
+
+    private void StepApart(string name, Action<BuildRunTests> step) =>
+        Flow.StepApart(name, () => new BuildRunTests(folders), step);
+
+    private void StepApart(string name, string preRestored, Action<BuildRunTests> step) =>
+        Flow.StepApart(name, () => new BuildRunTests(folders, preRestored), step);
+
+    /// <summary>The gate's checks of solutions opened by name and build errors in Problems and the Build window, as one
+    /// flow.</summary>
     [Gate]
     [AvaloniaFact]
-    public void The_gates_builds_and_runs_hold_as_one_flow()
+    public void The_gates_solutions_and_build_errors_hold_as_one_flow()
     {
-        Flow.StepApart("a solution opened by name opens that one shows its projects framework unloads it and its design time build leaves the apphost", () => new BuildRunTests(folders), t => t.A_solution_opened_by_name_opens_that_one_shows_its_projects_framework_unloads_it_and_its_design_time_build_leaves_the_apphost());
-        Flow.StepApart("a build error is listed in problems and a link from the build window and a run whose build fails runs nothing", () => new BuildRunTests(folders), t => t.A_build_error_is_listed_in_problems_and_a_link_from_the_build_window_and_a_run_whose_build_fails_runs_nothing());
-        Flow.StepApart("a build error whose message runs over several lines is one problem showing its first line", () => new BuildRunTests(folders), t => t.A_build_error_whose_message_runs_over_several_lines_is_one_problem_showing_its_first_line());
-        Flow.StepApart("with hot reload edits reach the running program a signature change restarts it and it ends with the window", () => new BuildRunTests(folders), t => t.With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window());
-        Flow.StepApart("the run console takes typed input never shows a split colour code colours standard error clears from its menu and keeps riders buffer", () => new BuildRunTests(folders), t => t.The_run_console_takes_typed_input_never_shows_a_split_colour_code_colours_standard_error_clears_from_its_menu_and_keeps_riders_buffer());
-        Flow.StepApart("the projects chosen in the explorer build rebuild and clean on their own", () => new BuildRunTests(folders), t => t.The_projects_chosen_in_the_explorer_build_rebuild_and_clean_on_their_own());
-        Flow.StepApart("a build under dotnet tests environment ends and stopping a build ends its steps wherever msbuild ran them and nothing more is written after", () => new BuildRunTests(folders), t => t.A_build_under_dotnet_tests_environment_ends_and_stopping_a_build_ends_its_steps_wherever_msbuild_ran_them_and_nothing_more_is_written_after());
-        Flow.StepApart("a build begun while a wpf apps design time build writes its generated code waits for it and succeeds", () => new BuildRunTests(folders), t => t.A_build_begun_while_a_wpf_apps_design_time_build_writes_its_generated_code_waits_for_it_and_succeeds());
-        Flow.StepApart("a build begun while an avalonia apps design time build writes its resources waits for it and succeeds", () => new BuildRunTests(folders), t => t.A_build_begun_while_an_avalonia_apps_design_time_build_writes_its_resources_waits_for_it_and_succeeds());
-        Flow.StepApart("an address a message naming a file and a stack trace a program writes are links where they point", () => new BuildRunTests(folders), t => t.An_address_a_message_naming_a_file_and_a_stack_trace_a_program_writes_are_links_where_they_point());
-        Flow.StepApart("a console as output streams copies no line it has linked", () => new BuildRunTests(folders), t => t.A_console_as_output_streams_copies_no_line_it_has_linked());
-        Flow.StepApart("Build opens the build window as it starts and its end brings it forward as settings say", () => new BuildRunTests(folders), t => t.Build_opens_the_build_window_as_it_starts_and_its_end_brings_it_forward_as_settings_say());
-        Flow.StepApart("a web project whose profile launches the browser opens its launch url once it listens and not before", () => new BuildRunTests(folders), t => t.A_web_project_whose_profile_launches_the_browser_opens_its_launch_url_once_it_listens_and_not_before());
-        Flow.StepApart("a build that cannot start says why and leaves nothing waiting", () => new BuildRunTests(folders), t => t.A_build_that_cannot_start_says_why_and_leaves_nothing_waiting());
-        Flow.StepApart("the run windows rerun while the program runs stops it and runs it again and a program still running ends with the window", () => new BuildRunTests(folders), t => t.The_run_windows_rerun_while_the_program_runs_stops_it_and_runs_it_again_and_a_program_still_running_ends_with_the_window());
-        Flow.StepApart("a program run built and built again in the terminal starts with no build before it", () => new BuildRunTests(folders), t => t.A_program_run_built_and_built_again_in_the_terminal_starts_with_no_build_before_it());
-        Flow.StepApart("a build still running when the window closes ends with it", () => new BuildRunTests(folders), t => t.A_build_still_running_when_the_window_closes_ends_with_it());
+        folders.Expect(2);
+        StepApart("a solution opened by name opens that one shows its projects framework unloads it and its design time build leaves the apphost", t => t.A_solution_opened_by_name_opens_that_one_shows_its_projects_framework_unloads_it_and_its_design_time_build_leaves_the_apphost());
+        StepApart("a build error is listed in problems and a link from the build window and a run whose build fails runs nothing", t => t.A_build_error_is_listed_in_problems_and_a_link_from_the_build_window_and_a_run_whose_build_fails_runs_nothing());
+        StepApart("a build error whose message runs over several lines is one problem showing its first line", t => t.A_build_error_whose_message_runs_over_several_lines_is_one_problem_showing_its_first_line());
+    }
+
+    /// <summary>The gate's checks of chosen projects built alone and the Build window's opening settings, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_selected_builds_and_build_window_hold_as_one_flow()
+    {
+        folders.Expect(1);
+        string toolsFolder = TestFolders.Create("build-tools-");
+        try
+        {
+            RestoreParallel(WriteHelloAndToolsSolution(toolsFolder));
+
+            StepApart("the projects chosen in the explorer build rebuild and clean on their own", toolsFolder, t => t.The_projects_chosen_in_the_explorer_build_rebuild_and_clean_on_their_own(preRestored: true));
+            StepApart("Build opens the build window as it starts and its end brings it forward as settings say", t => t.Build_opens_the_build_window_as_it_starts_and_its_end_brings_it_forward_as_settings_say());
+        }
+        finally
+        {
+            TestFolders.Delete(toolsFolder);
+        }
+    }
+
+    /// <summary>The gate's checks of Hot Reload and streaming output links, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_hot_reload_and_streaming_links_hold_as_one_flow()
+    {
+        folders.Expect(1);
+        StepApart("with hot reload edits reach the running program a signature change restarts it and it ends with the window", t => t.With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window());
+        StepApart("a console as output streams copies no line it has linked", t => t.A_console_as_output_streams_copies_no_line_it_has_linked());
+    }
+
+    /// <summary>The gate's checks of the Run console's input, colours, buffer, and links in a program's output, as one
+    /// flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_run_console_and_output_links_hold_as_one_flow()
+    {
+        folders.Expect(2);
+        StepApart("the run console takes typed input never shows a split colour code colours standard error clears from its menu and keeps riders buffer", t => t.The_run_console_takes_typed_input_never_shows_a_split_colour_code_colours_standard_error_clears_from_its_menu_and_keeps_riders_buffer());
+        StepApart("an address a message naming a file and a stack trace a program writes are links where they point", t => t.An_address_a_message_naming_a_file_and_a_stack_trace_a_program_writes_are_links_where_they_point());
+    }
+
+    /// <summary>The gate's checks of stopping builds and builds that cannot start, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_stopped_and_refused_builds_hold_as_one_flow()
+    {
+        folders.Expect(2);
+        StepApart("a build under dotnet tests environment ends and stopping a build ends its steps wherever msbuild ran them and nothing more is written after", t => t.A_build_under_dotnet_tests_environment_ends_and_stopping_a_build_ends_its_steps_wherever_msbuild_ran_them_and_nothing_more_is_written_after());
+        StepApart("a build that cannot start says why and leaves nothing waiting", t => t.A_build_that_cannot_start_says_why_and_leaves_nothing_waiting());
+    }
+
+    /// <summary>The gate's checks of waiting for WPF and Avalonia design-time builds, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_design_time_build_overlaps_hold_as_one_flow()
+    {
+        string wpfApp = PathNames.Canonical(TestFolders.Create("wpf-build-"));
+        string avaloniaApp = PathNames.Canonical(TestFolders.Create("avalonia-build-"));
+        try
+        {
+            RestoreParallel(WriteWpfOverlap(wpfApp), WriteAvaloniaOverlap(avaloniaApp));
+
+            StepApart("a build begun while a wpf apps design time build writes its generated code waits for it and succeeds", t => t.A_build_begun_while_a_wpf_apps_design_time_build_writes_its_generated_code_waits_for_it_and_succeeds(wpfApp));
+            StepApart("a build begun while an avalonia apps design time build writes its resources waits for it and succeeds", t => t.A_build_begun_while_an_avalonia_apps_design_time_build_writes_its_resources_waits_for_it_and_succeeds(avaloniaApp));
+        }
+        finally
+        {
+            TestFolders.Delete(wpfApp);
+            TestFolders.Delete(avaloniaApp);
+        }
+    }
+
+    /// <summary>The gate's checks of a web project's browser launch and ending a build with the window, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_browser_launch_and_closing_build_hold_as_one_flow()
+    {
+        folders.Expect(1);
+        string webBrowseFolder = TestFolders.Create("build-site-");
+        try
+        {
+            RestoreParallel(WriteHelloAndSiteSolution(webBrowseFolder));
+
+            StepApart("a web project whose profile launches the browser opens its launch url once it listens and not before", webBrowseFolder, t => t.A_web_project_whose_profile_launches_the_browser_opens_its_launch_url_once_it_listens_and_not_before(preRestored: true));
+            StepApart("a build still running when the window closes ends with it", t => t.A_build_still_running_when_the_window_closes_ends_with_it());
+        }
+        finally
+        {
+            TestFolders.Delete(webBrowseFolder);
+        }
+    }
+
+    /// <summary>The gate's checks of rerunning and ending programs with the window and running after a terminal build, as
+    /// one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_reruns_and_terminal_builds_hold_as_one_flow()
+    {
+        folders.Expect(2);
+        StepApart("the run windows rerun while the program runs stops it and runs it again and a program still running ends with the window", t => t.The_run_windows_rerun_while_the_program_runs_stops_it_and_runs_it_again_and_a_program_still_running_ends_with_the_window());
+        StepApart("a program run built and built again in the terminal starts with no build before it", t => t.A_program_run_built_and_built_again_in_the_terminal_starts_with_no_build_before_it());
     }
 
     /// <summary>Rerun asks first and Stop ends the program, each stream's lines heard and shown whole however the other
-    /// writes into them, characters outside the system's code page reaching both ways, the apphost started on
-    /// Passenger's dotnet, a build's switches those the folder's SDK takes, a message naming a file linked, and the build's
-    /// compiled code shown, as one flow, each step the check one test made in an instance of its own.</summary>
+    /// writes into them, characters outside the system's code page reaching both ways, and the apphost started on
+    /// Passenger's dotnet, sharing one console solution across compatible stream/encoding/apphost checks.</summary>
     [AvaloniaFact]
     public void The_run_window_shows_a_programs_output_whole_and_reruns_or_stops_as_asked()
     {
-        Flow.StepApart("asked before a rerun cancel leaves the program running stop ends it and stop and rerun starts it again", () => new BuildRunTests(folders), t => t.Asked_before_a_rerun_cancel_leaves_the_program_running_stop_ends_it_and_stop_and_rerun_starts_it_again());
-        Flow.StepApart("a programs output and errors written into each others lines are heard a whole line of each stream at a time", () => new BuildRunTests(folders), t => t.A_programs_output_and_errors_written_into_each_others_lines_are_heard_a_whole_line_of_each_stream_at_a_time());
-        Flow.StepApart("the run window shows each streams line whole whatever the other writes into it and a prompt as written", () => new BuildRunTests(folders), t => t.The_run_window_shows_each_streams_line_whole_whatever_the_other_writes_into_it_and_a_prompt_as_written());
-        Flow.StepApart("a programs characters outside the systems code page reach the run window as written and the program as typed", () => new BuildRunTests(folders), t => t.A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed());
-        Flow.StepApart("Run starts the projects apphost on the dotnet passenger builds with", () => new BuildRunTests(folders), t => t.Run_starts_the_projects_apphost_on_the_dotnet_passenger_builds_with());
-        Flow.StepApart("a web project whose only launch profile cannot run here says so as it runs and the environment it runs in", () => new BuildRunTests(folders), t => t.A_web_project_whose_only_launch_profile_cannot_run_here_says_so_as_it_runs_and_the_environment_it_runs_in());
-        Flow.StepApart("a builds command line turns the terminal logger off only where the folders SDK takes the switch", () => new BuildRunTests(folders), t => t.A_builds_command_line_turns_the_terminal_logger_off_only_where_the_folders_SDK_takes_the_switch());
-        Flow.StepApart("Choose and Run runs the configuration chosen and Run Anything a command line in a Terminal tab from their keys", () => new BuildRunTests(folders), t => t.Choose_and_Run_runs_the_configuration_chosen_and_Run_Anything_a_command_line_in_a_Terminal_tab_from_their_keys());
-        Flow.StepApart("a build message naming a file but no place in it links the file and a failed builds error reads whole where it was first said", () => new BuildRunTests(folders), t => t.A_build_message_naming_a_file_but_no_place_in_it_links_the_file_and_a_failed_builds_error_reads_whole_where_it_was_first_said());
-        Flow.StepApart("Compiled Code shows the last build's IL and low-level C# of the file shown and follows the caret and the file", () => new BuildRunTests(folders), t => t.Compiled_Code_shows_the_last_builds_il_and_low_level_csharp_of_the_file_shown_and_follows_the_caret_and_the_file());
+        folders.Expect(2);
+        StepApart("asked before a rerun cancel leaves the program running stop ends it and stop and rerun starts it again", t => t.Asked_before_a_rerun_cancel_leaves_the_program_running_stop_ends_it_and_stop_and_rerun_starts_it_again());
+        StepApart("console streams, prompts, code-page characters, and apphost runtime", t => t.Console_streams_encoding_and_apphost_steps());
+    }
+
+    /// <summary>A web project's unrunnable launch profile, a build's SDK switches, Choose and Run and Run Anything, a
+    /// message naming a file linked, and the build's compiled code shown, as one flow.</summary>
+    [AvaloniaFact]
+    public void Launch_profiles_build_switches_run_anything_and_compiled_code_hold_as_one_flow()
+    {
+        folders.Expect(3);
+        string siteFolder = TestFolders.Create("build-site-");
+        string ilFolder = TestFolders.Create("il-viewer");
+        try
+        {
+            string ilProject = TestFolders.Write(ilFolder, "Sample.csproj", TestProjects.Library());
+            RestoreParallel(WriteHelloAndSiteSolution(siteFolder), ilProject);
+
+            StepApart("a web project whose only launch profile cannot run here says so as it runs and the environment it runs in", siteFolder, t => t.A_web_project_whose_only_launch_profile_cannot_run_here_says_so_as_it_runs_and_the_environment_it_runs_in(preRestored: true));
+            StepApart("a builds command line turns the terminal logger off only where the folders SDK takes the switch", t => t.A_builds_command_line_turns_the_terminal_logger_off_only_where_the_folders_SDK_takes_the_switch());
+            StepApart("Choose and Run runs the configuration chosen and Run Anything a command line in a Terminal tab from their keys", t => t.Choose_and_Run_runs_the_configuration_chosen_and_Run_Anything_a_command_line_in_a_Terminal_tab_from_their_keys());
+            StepApart("a build message naming a file but no place in it links the file and a failed builds error reads whole where it was first said", t => t.A_build_message_naming_a_file_but_no_place_in_it_links_the_file_and_a_failed_builds_error_reads_whole_where_it_was_first_said());
+            StepApart("Compiled Code shows the last build's IL and low-level C# of the file shown and follows the caret and the file", t => t.Compiled_Code_shows_the_last_builds_il_and_low_level_csharp_of_the_file_shown_and_follows_the_caret_and_the_file(ilFolder));
+        }
+        finally
+        {
+            TestFolders.Delete(siteFolder);
+            TestFolders.Delete(ilFolder);
+        }
+    }
+
+    /// <summary>Shares one Hello solution and MainWindow across four sequential console-program checks.</summary>
+    private void Console_streams_encoding_and_apphost_steps()
+    {
+        MainWindow window = Open();
+        try
+        {
+            Flow.Step("a programs output and errors written into each others lines are heard a whole line of each stream at a time",
+                () => A_programs_output_and_errors_written_into_each_others_lines_are_heard_a_whole_line_of_each_stream_at_a_time(window));
+            Flow.Step("the run window shows each streams line whole whatever the other writes into it and a prompt as written",
+                () => The_run_window_shows_each_streams_line_whole_whatever_the_other_writes_into_it_and_a_prompt_as_written(window));
+            Flow.Step("a programs characters outside the systems code page reach the run window as written and the program as typed in the encoding it last wrote",
+                () => A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed_in_the_encoding_it_last_wrote(window));
+            Flow.Step("Run starts the projects apphost on the dotnet passenger builds with",
+                () => Run_starts_the_projects_apphost_on_the_dotnet_passenger_builds_with(window));
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Runner.IsRunning, "the run to end");
+            window.Close();
+        }
     }
 
     /// <summary>Under dotnet watch a program that ends or whose build fails is said to wait for a change that builds,
@@ -99,11 +329,21 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     [AvaloniaFact]
     public void Hot_Reload_and_dotnet_watch_follow_each_save_and_wait_for_a_change_that_builds()
     {
-        Flow.StepApart("a program under dotnet watch that ends on a deleted method is said to wait for a change and a save or rerun starts it again", () => new BuildRunTests(folders), t => t.A_program_under_dotnet_watch_that_ends_on_a_deleted_method_is_said_to_wait_for_a_change_and_a_save_or_rerun_starts_it_again());
-        Flow.StepApart("a program under dotnet watch whose build fails is said to wait for a change naming the error and a change that builds runs it", () => new BuildRunTests(folders), t => t.A_program_under_dotnet_watch_whose_build_fails_is_said_to_wait_for_a_change_naming_the_error_and_a_change_that_builds_runs_it());
-        Flow.StepApart("with hot reload edits saved one after another each reach the program heard as their files change alone however long a save takes", () => new BuildRunTests(folders), t => t.With_hot_reload_edits_saved_one_after_another_each_reach_the_program_heard_as_their_files_change_alone_however_long_a_save_takes());
-        Flow.StepApart("under dotnet watch a program writing a log in its folder leaves no report of it in the run window but a note while a code change still shows", () => new BuildRunTests(folders), t => t.Under_dotnet_watch_a_program_writing_a_log_in_its_folder_leaves_no_report_of_it_in_the_run_window_but_a_note_while_a_code_change_still_shows());
-        Flow.StepApart("Under hot reload a web project whose profile launches the browser opens it once through the window and never through dotnet watch", () => new BuildRunTests(folders), t => t.Under_hot_reload_a_web_project_whose_profile_launches_the_browser_opens_it_once_through_the_window_and_never_through_dotnet_watch());
+        folders.Expect(4);
+        string siteFolder = TestFolders.Create("build-site-");
+        try
+        {
+            RestoreParallel(WriteHelloAndSiteSolution(siteFolder));
+            Flow.StepApart("a program under dotnet watch that ends on a deleted method is said to wait for a change and a save or rerun starts it again", () => new BuildRunTests(folders), t => t.A_program_under_dotnet_watch_that_ends_on_a_deleted_method_is_said_to_wait_for_a_change_and_a_save_or_rerun_starts_it_again());
+            Flow.StepApart("a program under dotnet watch whose build fails is said to wait for a change naming the error and a change that builds runs it", () => new BuildRunTests(folders), t => t.A_program_under_dotnet_watch_whose_build_fails_is_said_to_wait_for_a_change_naming_the_error_and_a_change_that_builds_runs_it());
+            Flow.StepApart("with hot reload edits saved one after another each reach the program heard as their files change alone however long a save takes", () => new BuildRunTests(folders), t => t.With_hot_reload_edits_saved_one_after_another_each_reach_the_program_heard_as_their_files_change_alone_however_long_a_save_takes());
+            Flow.StepApart("under dotnet watch a program writing a log in its folder leaves no report of it in the run window but a note while a code change still shows", () => new BuildRunTests(folders), t => t.Under_dotnet_watch_a_program_writing_a_log_in_its_folder_leaves_no_report_of_it_in_the_run_window_but_a_note_while_a_code_change_still_shows());
+            Flow.StepApart("Under hot reload a web project whose profile launches the browser opens it once through the window and never through dotnet watch", () => new BuildRunTests(folders, siteFolder), t => t.Under_hot_reload_a_web_project_whose_profile_launches_the_browser_opens_it_once_through_the_window_and_never_through_dotnet_watch(preRestored: true));
+        }
+        finally
+        {
+            TestFolders.Delete(siteFolder);
+        }
     }
 
     /// <summary>A build waits for a held file's save to land, goes on through the language server starting again and
@@ -112,6 +352,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     [AvaloniaFact]
     public void A_build_waits_for_a_held_save_and_outlasts_the_language_server_starting_again()
     {
+        folders.Expect(OperatingSystem.IsWindows() ? 2 : 1);
         Flow.Step("a build waits for a held save and outlasts the language server's start and its nodes", () => Cases.All(
             ("a build pressed while a held files save lands waits for it and compiles the saved text", () => Flow.StepApart("a build pressed while a held files save lands waits for it and compiles the saved text", () => new BuildRunTests(folders), t => t.A_build_pressed_while_a_held_files_save_lands_waits_for_it_and_compiles_the_saved_text())),
             ("a build goes on through the language server starting again while it runs", () => Flow.StepApart("a build goes on through the language server starting again while it runs", () => new BuildRunTests(folders), t => t.A_build_goes_on_through_the_language_server_starting_again_while_it_runs())),
@@ -190,7 +431,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
 
             """);
         // Seen, as only a window the person sees asks them.
-        MainWindow window = new() { Width = 1200, Height = 800, Unseen = false };
+        MainWindow window = new() { Width = 1200, Height = 800, Unseen = false, StartsLanguageServer = false };
         window.Show();
         window.OpenFolder(Folder);
         Ui.Settle();
@@ -289,7 +530,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         TestFolders.Write(shop, "Shop.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>"));
         TestFolders.Write(shop, "Program.cs", "Console.WriteLine(\"Hello\");\nint count = \"three\";\n");
         string program = PathNames.Canonical(Path.Combine(shop, "Program.cs"));
-        MainWindow window = Ui.OpenFolder(shop);
+        MainWindow window = Ui.OpenFolder(shop, languageServer: false);
         Ui.Press(window, Ui.Shortcut(AppActions.Build));
         Ui.Settle();
         Assert.False(window.IsBuilding);
@@ -386,10 +627,10 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     /// <summary>A compiler's message about a file as a whole, which names no place in it (MSBuild's "file : warning
     /// AVLN3001: ...", as Avalonia's XAML compiler writes one), links its file in the Build window, a path with a space in it
     /// whole, and the link opens it.</summary>
-    private void Compiled_Code_shows_the_last_builds_il_and_low_level_csharp_of_the_file_shown_and_follows_the_caret_and_the_file()
+    private void Compiled_Code_shows_the_last_builds_il_and_low_level_csharp_of_the_file_shown_and_follows_the_caret_and_the_file(string? preRestored = null)
     {
-        string folder = TestFolders.Create("il-viewer");
-        string project = TestFolders.Write(folder, "Sample.csproj", TestProjects.Library());
+        string folder = preRestored ?? TestFolders.Create("il-viewer");
+        string project = preRestored is null ? TestFolders.Write(folder, "Sample.csproj", TestProjects.Library()) : Path.Combine(folder, "Sample.csproj");
         string first = TestFolders.Write(folder, "Counter.cs", """
             using System.Threading.Tasks;
 
@@ -785,15 +1026,16 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         }
     }
 
-    /// <summary>A program under dotnet watch writing a log in its project folder every 100 ms, as a file logger does, which
-    /// dotnet watch reports, once it no longer takes the file for one just made (macOS's watcher says so for a while), as a
-    /// file updated with no code changes to apply: the Run window shows none of those reports, which drew it again for as
-    /// long as the program wrote, but says once that writes changing no code are not listed; then an edit saved, which
-    /// dotnet watch applies, still shows its report of the file and the changes applied.</summary>
+    /// <summary>A program under dotnet watch writing a log of an earlier run on, every 100 ms, in its project folder, as a
+    /// file logger does, which dotnet watch reports as a file updated with no code changes to apply: the Run window shows
+    /// none of those reports, which drew it again for as long as the program wrote, but says once that writes changing no
+    /// code are not listed; then an edit saved, which dotnet watch applies, still shows its report of the file and the
+    /// changes applied.</summary>
     private void Under_dotnet_watch_a_program_writing_a_log_in_its_folder_leaves_no_report_of_it_in_the_run_window_but_a_note_while_a_code_change_still_shows()
     {
         // Beside the project's code, whose folder dotnet watch watches whatever kind of project it is.
-        string log = Path.Combine(Folder, "src", "Hello", "app.log");
+        string logs = Path.Combine(Folder, "src", "Hello", "logs");
+        string log = Path.Combine(logs, "app.log");
         string stop = Path.Combine(Folder, "stop");
         Write("src/Hello/Program.cs", $$"""
             bool said = false;
@@ -821,6 +1063,9 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             }
 
             """);
+        // Moved in with its folder: macOS can call a file made here just made for minutes while it is written without rest.
+        Write("src/Hello/made/app.log", "an earlier run\n");
+        Directory.Move(Path.Combine(Folder, "src", "Hello", "made"), logs);
         MainWindow window = Open();
         window.ApplySettings(window.Settings with { HotReload = true });
         // What dotnet watch writes as it writes it, before the console passes over anything.
@@ -1095,7 +1340,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     /// <summary>A program whose errors begin a line its output writes a whole line into before they end it, and whose output
     /// begins a line its errors write a whole line into: each stream's lines are heard whole, as dotnet watch's words are
     /// read whatever the program it runs writes between a word's start and its end.</summary>
-    private void A_programs_output_and_errors_written_into_each_others_lines_are_heard_a_whole_line_of_each_stream_at_a_time()
+    private void A_programs_output_and_errors_written_into_each_others_lines_are_heard_a_whole_line_of_each_stream_at_a_time(MainWindow window)
     {
         Write("src/Hello/Program.cs", """
             Console.Error.Write("dotnet watch : ");
@@ -1110,7 +1355,6 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Console.Out.WriteLine("output ended");
 
             """);
-        MainWindow window = Open();
         List<string> heard = [];
         void OnLine(object? sender, string line) => heard.Add(line);
         window.Runner.Line += OnLine;
@@ -1127,14 +1371,13 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         finally
         {
             window.Runner.Line -= OnLine;
-            window.Close();
         }
     }
 
     /// <summary>A program whose errors begin a line its output writes a whole line into a moment before they end it, and
     /// whose output begins a line its errors write a whole line into, shows each line whole in the Run window; and its
     /// prompt, which ends with no line break, shows as written while it waits for its input (#2048).</summary>
-    private void The_run_window_shows_each_streams_line_whole_whatever_the_other_writes_into_it_and_a_prompt_as_written()
+    private void The_run_window_shows_each_streams_line_whole_whatever_the_other_writes_into_it_and_a_prompt_as_written(MainWindow window)
     {
         Write("src/Hello/Program.cs", """
             Console.Error.Write("dotnet watch : ");
@@ -1150,7 +1393,6 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Console.Out.WriteLine($"Hello, {name}");
 
             """);
-        MainWindow window = Open();
         OutputView run = window.BottomPanel.Run;
         try
         {
@@ -1176,48 +1418,42 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         {
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Runner.IsRunning, "the run to end");
-            window.Close();
         }
     }
 
     /// <summary>Run starts a project's apphost, as dotnet run does, so what only it carries (a Windows app's manifest, its
     /// icon, its name) reaches the program, which runs on the .NET Passenger builds with, never one the apphost finds
     /// itself (#1416).</summary>
-    private void Run_starts_the_projects_apphost_on_the_dotnet_passenger_builds_with()
+    private void Run_starts_the_projects_apphost_on_the_dotnet_passenger_builds_with(MainWindow window)
     {
         Write("src/Hello/Program.cs", $$"""
             Console.WriteLine($"started as {Path.GetFileNameWithoutExtension(Environment.ProcessPath)}");
             Console.WriteLine($"runtime from {Environment.GetEnvironmentVariable("{{RuntimeVariables.Root}}_" + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToUpperInvariant())}");
 
             """);
-        MainWindow window = Open();
-        try
-        {
-            window.Perform(AppActions.RunProgram);
-            Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), "the program to end", TimeSpan.FromMinutes(2));
-            string output = Output(window);
-            Assert.True(output.Contains("started as Hello", StringComparison.Ordinal) && output.Contains($"runtime from {Dotnet.Root()}", StringComparison.Ordinal),
-                $"Run started the program other than through its apphost on Passenger's .NET ({Dotnet.Root()}), so an app's manifest is lost or it runs on "
-                + $"another runtime: {output}");
-        }
-        finally
-        {
-            window.Close();
-        }
+        window.Perform(AppActions.RunProgram);
+        Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), "the program to end", TimeSpan.FromMinutes(2));
+        string output = Output(window);
+        Assert.True(output.Contains("started as Hello", StringComparison.Ordinal) && output.Contains($"runtime from {Dotnet.Root()}", StringComparison.Ordinal),
+            $"Run started the program other than through its apphost on Passenger's .NET ({Dotnet.Root()}), so an app's manifest is lost or it runs on "
+            + $"another runtime: {output}");
     }
 
     /// <summary>A web project whose launchSettings.json holds an IIS Express profile alone runs as its own program, with no
     /// profile, as dotnet run does; its console says the profile was passed over and why, and the environment the app runs in,
     /// which the profile's variables would have named. With an ordinary profile beside it nothing is passed over: neither
     /// that profile's plan nor one made by hand with no profile says so (#3121).</summary>
-    private void A_web_project_whose_only_launch_profile_cannot_run_here_says_so_as_it_runs_and_the_environment_it_runs_in()
+    private void A_web_project_whose_only_launch_profile_cannot_run_here_says_so_as_it_runs_and_the_environment_it_runs_in(bool preRestored = false)
     {
-        Write("Sample.slnx", "<Solution>\n  <Project Path=\"src/Hello/Hello.csproj\" />\n  <Project Path=\"src/Site/Site.csproj\" />\n</Solution>\n");
-        Write("src/Site/Site.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+        if (!preRestored)
+        {
+            Write("Sample.slnx", "<Solution>\n  <Project Path=\"src/Hello/Hello.csproj\" />\n  <Project Path=\"src/Site/Site.csproj\" />\n</Solution>\n");
+            Write("src/Site/Site.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+            Restore.Run(Path.Combine(Folder, "src", "Site"));
+        }
         Write("src/Site/Program.cs", "WebApplication app = WebApplication.Create(args);\nConsole.WriteLine($\"Environment: {app.Environment.EnvironmentName}\");\n");
         Write("src/Site/Properties/launchSettings.json", "{\n  \"iisSettings\": { \"iisExpress\": { \"applicationUrl\": \"http://localhost:51234\", \"sslPort\": 0 } },\n"
             + "  \"profiles\": {\n    \"IIS Express\": { \"commandName\": \"IISExpress\", \"environmentVariables\": { \"ASPNETCORE_ENVIRONMENT\": \"Development\" } }\n  }\n}\n");
-        Restore.Run(Path.Combine(Folder, "src", "Site"));
         MainWindow window = Open();
         try
         {
@@ -1391,7 +1627,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     /// <summary>A window on the solution that keeps the folder's state in its own state folder, as a person's does.</summary>
     private MainWindow Keeping(string settings)
     {
-        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings };
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
         window.Show();
         window.KeepLayout();
         window.OpenFolder(Folder);
@@ -1471,7 +1707,9 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.DoesNotContain("Name?", output, StringComparison.Ordinal);
             Assert.DoesNotContain("\u001b", output, StringComparison.Ordinal);
             Assert.DoesNotContain("[3", output, StringComparison.Ordinal);
-            Assert.DoesNotContain("1m", output, StringComparison.Ordinal);
+            // A split code's second half before its words, never two letters the run's paths may hold.
+            Assert.DoesNotContain("1mred", output, StringComparison.Ordinal);
+            Assert.DoesNotContain("1mbold", output, StringComparison.Ordinal);
             Assert.DoesNotContain("\r", output, StringComparison.Ordinal);
             Assert.Contains(new string('x', 8190) + "green\n", output, StringComparison.Ordinal);
             Assert.Contains("\nbefore red after\n", output, StringComparison.Ordinal);
@@ -1520,43 +1758,71 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     }
 
     /// <summary>A program run writes characters outside an English Windows' code page (an é, the narrow no-break space
-    /// French groups digits with, a CJK letter) and reads a line typed with them: the Run window shows each as the program
-    /// wrote it, and the program reads each as it was typed, on every system.</summary>
-    private void A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed()
+    /// French groups digits with, a CJK letter), then a line in the system's own code page, as a program that writes its
+    /// own way does there (Python, a C program), and reads a line typed in that code page, then one in UTF-8 after a line
+    /// of UTF-8: the Run window shows each line as the program wrote it, and the program reads each as typed, on every
+    /// system and in whatever code page this process has (a Chinese Windows' GBK too).</summary>
+    private void A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed_in_the_encoding_it_last_wrote(MainWindow window)
     {
+        // The system's code page as this process has it, which Passenger reads and writes in: elsewhere than Windows, UTF-8.
+        System.Text.Encoding system = System.Text.CodePagesEncodingProvider.Instance.GetEncoding(0) ?? System.Text.Encoding.UTF8;
         Write("src/Hello/Program.cs",
-            "Console.WriteLine(\"caf\\u00e9 1\\u202f234,5 \\u6f22\");\nstring typed = Console.ReadLine() ?? string.Empty;\n"
-            + "Console.WriteLine($\"read {typed} as {string.Join(' ', typed.Select(c => ((int)c).ToString(\"x4\")))}\");\n");
-        MainWindow window = Open();
+            "Console.WriteLine(\"caf\\u00e9 1\\u202f234,5 \\u6f22\");\n"
+            + "System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);\n"
+            + $"System.Text.Encoding system = System.Text.Encoding.GetEncoding({system.CodePage});\n"
+            + "Stream input = Console.OpenStandardInput();\n"
+            + "string Typed(System.Text.Encoding encoding)\n{\n    List<byte> line = [];\n"
+            + "    for (int b = input.ReadByte(); b is not (-1 or '\\n'); b = input.ReadByte())\n    {\n        line.Add((byte)b);\n    }\n"
+            + "    string typed = encoding.GetString([.. line]).TrimEnd('\\r');\n"
+            + "    return $\"read {typed} as {string.Join(' ', typed.Select(c => ((int)c).ToString(\"x4\")))}\";\n}\n"
+            + "Console.OpenStandardOutput().Write(system.GetBytes(\"code page caf\\u00e9 \\u4e2d\\u6587\\n\"));\n"
+            + "Console.WriteLine(Typed(system));\n"
+            + "Console.WriteLine(\"UTF-8 caf\\u00e9 \\u6f22\");\n"
+            + "Console.WriteLine(Typed(System.Text.Encoding.UTF8));\n");
+        // What the code page holds of each line, as the program writes or reads it there.
+        string Held(string text) => system.GetString(system.GetBytes(text));
+        static string Codes(string text) => string.Join(' ', text.Select(c => ((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture)));
         try
         {
             window.Perform(AppActions.RunProgram);
-            Ui.WaitFor(() => Output(window).Contains("234,5", StringComparison.Ordinal), "the program to write its line", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => Output(window).Contains("code page", StringComparison.Ordinal), "the program to write its lines", TimeSpan.FromMinutes(2));
             Assert.True(Output(window).Contains("caf\u00e9 1\u202f234,5 \u6f22\n", StringComparison.Ordinal),
                 $"The program wrote caf\u00e9 1\u202f234,5 \u6f22 but the Run window shows something else:\n{Output(window)}");
+            string inCodePage = Held("code page caf\u00e9 \u4e2d\u6587\n");
+            Assert.True(Output(window).Contains(inCodePage, StringComparison.Ordinal),
+                $"The program wrote {inCodePage.TrimEnd()} in the system's code page ({system.WebName}) but the Run window shows something else:\n{Output(window)}");
             Ui.Click(window.BottomPanel.Run.Editor, settle: false);
             window.KeyTextInput("na\u00efve \u6f22");
             Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), "the program to read the line typed and end");
+            string typed = Held("na\u00efve \u6f22");
+            Ui.WaitFor(() => Output(window).Contains("read ", StringComparison.Ordinal), "the program to read the line typed in its code page");
+            Assert.True(Output(window).Contains($"read {typed} as {Codes(typed)}\n", StringComparison.Ordinal),
+                $"na\u00efve \u6f22 was typed after the program wrote in {system.WebName}, which it reads in, but it read something else:\n{Output(window)}");
+            Ui.WaitFor(() => Output(window).Contains("UTF-8 caf\u00e9 \u6f22\n", StringComparison.Ordinal), "the program to write a line in UTF-8");
+            window.KeyTextInput("na\u00efve \u6f22");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), "the program to read the line typed in UTF-8 and end");
             Assert.True(Output(window).Contains("read na\u00efve \u6f22 as 006e 0061 00ef 0076 0065 0020 6f22\n", StringComparison.Ordinal),
-                $"na\u00efve \u6f22 was typed but the program read something else:\n{Output(window)}");
+                $"na\u00efve \u6f22 was typed after the program wrote in UTF-8, which it reads in, but it read something else:\n{Output(window)}");
         }
         finally
         {
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Runner.IsRunning, "the run to end");
-            window.Close();
         }
     }
 
-    private void The_projects_chosen_in_the_explorer_build_rebuild_and_clean_on_their_own()
+    private void The_projects_chosen_in_the_explorer_build_rebuild_and_clean_on_their_own(bool preRestored = false)
     {
-        Write("Sample.slnx", "<Solution>\n  <Folder Name=\"/src/\">\n    <Project Path=\"src/Hello/Hello.csproj\" />\n    <Project Path=\"src/Tools/Tools.csproj\" />\n  </Folder>\n</Solution>\n");
-        Write("src/Tools/Tools.csproj", TestProjects.Library());
-        Write("src/Tools/Tool.cs", "public static class Tool\n{\n    public static int Count => \"none\";\n}\n");
+        if (!preRestored)
+        {
+            Write("Sample.slnx", "<Solution>\n  <Folder Name=\"/src/\">\n    <Project Path=\"src/Hello/Hello.csproj\" />\n    <Project Path=\"src/Tools/Tools.csproj\" />\n  </Folder>\n</Solution>\n");
+            Write("src/Tools/Tools.csproj", TestProjects.Library());
+            Write("src/Tools/Tool.cs", "public static class Tool\n{\n    public static int Count => \"none\";\n}\n");
+            Restore.Run(Path.Combine(Folder, "Sample.slnx"));
+        }
         string hello = Path.Combine(Folder, "src", "Hello", "bin", "Debug", TestProjects.Framework, "Hello.dll");
         string tools = Path.Combine(Folder, "src", "Tools", "bin", "Debug", TestProjects.Framework, "Tools.dll");
-        Restore.Run(Path.Combine(Folder, "Sample.slnx"));
         MainWindow window = Open();
         ExplorerTree tree = window.ExplorerView.Tree;
         tree.Expand(Assert.Single(tree.Rows, r => r.Kind == NodeKind.SolutionFolder && r.Name == "src"));
@@ -1592,7 +1858,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         WriteTwoProjects();
         using OwnMSBuild tested = new(("MSBUILDENSURESTDOUTFORTASKPROCESSES", "1"));
         // Settling waits for Roslyn to say the projects loaded, which it says once its restore's output has ended.
-        MainWindow window = Open();
+        MainWindow window = Open(languageServer: true);
         Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         List<OwnProcess> steps = [];
         try
@@ -1705,7 +1971,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         Ui.Await(Waiting.Apart(Processes.UntilMSBuildKeepsNodesAsync), "MSBuild to count no more nodes than it keeps, for the restore to keep its own",
             TimeSpan.FromMinutes(3));
         // Settling waits for the projects to load, which Roslyn says once its restore of Tools has ended.
-        MainWindow window = Open();
+        MainWindow window = Open(languageServer: true);
         int server = window.CSharpService!.Session!.Server.ProcessId;
         if (!OperatingSystem.IsWindows() && ServerNodes(server).Length == 0)
         {
@@ -1746,7 +2012,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         WriteTwoProjects();
         using OwnMSBuild msbuild = new();
         // Settling waits for the projects to load, which Roslyn says once its restore of Tools has ended.
-        MainWindow window = Open();
+        MainWindow window = Open(languageServer: true);
         string server = $"passenger-{Environment.ProcessId}-server-";
         int[] restored = [.. Processes.WindowsMSBuildNodes().Where(node => node.Value.Contains(server, StringComparison.Ordinal)).Select(node => node.Key)];
         window.Close();
@@ -1761,29 +2027,16 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     /// build waits for the design-time build, the Build window saying so, and runs alone. Here the design-time build
     /// holds App.g.cs as MarkupCompile does while it writes it, until the test lets it go; a build's MarkupCompile
     /// begun meanwhile says so. A design-time build after the build finds its output up to date and deletes none of it.</summary>
-    private void A_build_begun_while_a_wpf_apps_design_time_build_writes_its_generated_code_waits_for_it_and_succeeds()
+    private void A_build_begun_while_a_wpf_apps_design_time_build_writes_its_generated_code_waits_for_it_and_succeeds(string? preRestored = null)
     {
-        string app = PathNames.Canonical(TestFolders.Create("wpf-build-"));
+        string app = preRestored ?? PathNames.Canonical(TestFolders.Create("wpf-build-"));
         string release = Path.Combine(app, "release");
         try
         {
-            TestFolders.Prepare(() =>
+            if (preRestored is null)
             {
-                WpfApp.Create(app, "Overlap");
-                File.WriteAllText(Path.Combine(app, "Directory.Build.targets"), """
-                    <Project>
-                      <Target Name="Hold" BeforeTargets="MarkupCompilePass1" Condition="'$(DesignTimeBuild)' == 'true' And !Exists('release')">
-                        <MakeDir Directories="$(IntermediateOutputPath)" />
-                        <Exec Condition="'$(OS)' == 'Windows_NT'" Timeout="120000" Command="powershell -NoProfile -Command &quot;$held = [IO.File]::Open('$(IntermediateOutputPath)App.g.cs', 'OpenOrCreate', 'Write', 'Read'); Set-Content -Path held -Value held; while (-not (Test-Path release)) { Start-Sleep -Milliseconds 100 }; $held.Dispose()&quot;" />
-                        <Exec Condition="'$(OS)' != 'Windows_NT'" Timeout="120000" Command="echo held &gt; held; while [ ! -f release ]; do sleep 0.1; done" />
-                      </Target>
-                      <Target Name="Overlap" BeforeTargets="MarkupCompilePass1" Condition="'$(DesignTimeBuild)' != 'true' And Exists('held') And !Exists('release')">
-                        <WriteLinesToFile File="overlapped" Lines="begun" />
-                      </Target>
-                    </Project>
-                    """);
-                Restore.Run(Path.Combine(app, "Overlap.csproj"));
-            }, app);
+                TestFolders.Prepare(() => Restore.Run(WriteWpfOverlap(app)), app);
+            }
             MainWindow window = new() { Width = 1200, Height = 800 };
             window.Show();
             window.OpenFolder(app);
@@ -1825,34 +2078,16 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     /// writer have: the build waits. Here the design-time build holds the resources open until the test lets it go,
     /// then deletes the empty file it held (taken as up to date, it would be embedded: AVLN9999) for the task to write;
     /// a build begun meanwhile says so.</summary>
-    private void A_build_begun_while_an_avalonia_apps_design_time_build_writes_its_resources_waits_for_it_and_succeeds()
+    private void A_build_begun_while_an_avalonia_apps_design_time_build_writes_its_resources_waits_for_it_and_succeeds(string? preRestored = null)
     {
-        string app = PathNames.Canonical(TestFolders.Create("avalonia-build-"));
+        string app = preRestored ?? PathNames.Canonical(TestFolders.Create("avalonia-build-"));
         string release = Path.Combine(app, "release");
         try
         {
-            TestFolders.Prepare(() =>
+            if (preRestored is null)
             {
-                File.WriteAllText(Path.Combine(app, "Overlap.csproj"), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"
-                    + $"  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"Avalonia\" Version=\"{AvaloniaApp.Version}\" />\n"
-                    + "    <AvaloniaResource Include=\"Assets/**\" />\n  </ItemGroup>\n</Project>\n");
-                Directory.CreateDirectory(Path.Combine(app, "Assets"));
-                File.WriteAllText(Path.Combine(app, "Assets", "note.txt"), "a resource\n");
-                File.WriteAllText(Path.Combine(app, "Shapes.cs"), "namespace Overlap;\n\npublic sealed class Circle\n{\n}\n");
-                File.WriteAllText(Path.Combine(app, "Directory.Build.targets"), """
-                    <Project>
-                      <Target Name="Hold" BeforeTargets="GenerateAvaloniaResources" Condition="'$(DesignTimeBuild)' == 'true' And !Exists('release')">
-                        <MakeDir Directories="$(IntermediateOutputPath)Avalonia" />
-                        <Exec Condition="'$(OS)' == 'Windows_NT'" Timeout="120000" Command="powershell -NoProfile -Command &quot;$held = [IO.File]::Open('$(IntermediateOutputPath)Avalonia\resources', 'OpenOrCreate', 'Write', 'Read'); Set-Content -Path held -Value held; while (-not (Test-Path release)) { Start-Sleep -Milliseconds 100 }; $held.Dispose(); Remove-Item '$(IntermediateOutputPath)Avalonia\resources'&quot;" />
-                        <Exec Condition="'$(OS)' != 'Windows_NT'" Timeout="120000" Command="echo held &gt; held; while [ ! -f release ]; do sleep 0.1; done" />
-                      </Target>
-                      <Target Name="Overlap" BeforeTargets="GenerateAvaloniaResources" Condition="'$(DesignTimeBuild)' != 'true' And Exists('held') And !Exists('release')">
-                        <WriteLinesToFile File="overlapped" Lines="begun" />
-                      </Target>
-                    </Project>
-                    """);
-                Restore.Run(Path.Combine(app, "Overlap.csproj"));
-            }, app);
+                TestFolders.Prepare(() => Restore.Run(WriteAvaloniaOverlap(app)), app);
+            }
             MainWindow window = new() { Width = 1200, Height = 800 };
             window.Show();
             window.OpenFolder(app);
@@ -2100,13 +2335,17 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         Assert.True(window.Status?.StartsWith(said, StringComparison.Ordinal) == true, $"The build did not end saying \"{said}\": {Ui.Said(window)}");
     }
 
-    private void A_web_project_whose_profile_launches_the_browser_opens_its_launch_url_once_it_listens_and_not_before()
+    private void A_web_project_whose_profile_launches_the_browser_opens_its_launch_url_once_it_listens_and_not_before(bool preRestored = false)
     {
         // Each profile's port held from now until its site is about to listen there.
         using HeldPort browse = new();
         using HeldPort quiet = new();
-        Write("Sample.slnx", "<Solution>\n  <Project Path=\"src/Hello/Hello.csproj\" />\n  <Project Path=\"src/Site/Site.csproj\" />\n</Solution>\n");
-        Write("src/Site/Site.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+        if (!preRestored)
+        {
+            Write("Sample.slnx", "<Solution>\n  <Project Path=\"src/Hello/Hello.csproj\" />\n  <Project Path=\"src/Site/Site.csproj\" />\n</Solution>\n");
+            Write("src/Site/Site.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+            Restore.Run(Path.Combine(Folder, "src", "Site"));
+        }
         // Started, it listens only once the test lets it, to tell opening once it listens from opening once it started.
         string listen = Path.Combine(Folder, "listen");
         Write("src/Site/Program.cs", $"Console.WriteLine(\"Warming up\");\nwhile (!File.Exists(@\"{listen}\"))\n{{\n    Thread.Sleep(20);\n}}\n"
@@ -2114,7 +2353,6 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         Write("src/Site/Properties/launchSettings.json", "{\n  \"profiles\": {\n"
             + $"    \"Browse\": {{ \"commandName\": \"Project\", \"launchBrowser\": true, \"launchUrl\": \"orders\", \"applicationUrl\": \"http://127.0.0.1:{browse.Port}\" }},\n"
             + $"    \"Quiet\": {{ \"commandName\": \"Project\", \"applicationUrl\": \"http://127.0.0.1:{quiet.Port}\" }}\n  }}\n}}\n");
-        Restore.Run(Path.Combine(Folder, "src", "Site"));
         MainWindow window = Open();
         try
         {
@@ -2156,14 +2394,18 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     /// <summary>Under Run with Hot Reload, a web project whose profile launches the browser opens its launch URL once,
     /// through the window, once it listens; dotnet watch opens none of its own, which would run the program its
     /// DOTNET_WATCH_BROWSER_PATH names: a stand-in here, writing where it was sent.</summary>
-    private void Under_hot_reload_a_web_project_whose_profile_launches_the_browser_opens_it_once_through_the_window_and_never_through_dotnet_watch()
+    private void Under_hot_reload_a_web_project_whose_profile_launches_the_browser_opens_it_once_through_the_window_and_never_through_dotnet_watch(bool preRestored = false)
     {
         // The port held until the site, started, waits at its gate, outside its project where dotnet watch hears no change.
         using HeldPort held = new();
         int port = held.Port;
         string gate = HeldPort.GateIn(Folder);
-        Write("Sample.slnx", "<Solution>\n  <Project Path=\"src/Hello/Hello.csproj\" />\n  <Project Path=\"src/Site/Site.csproj\" />\n</Solution>\n");
-        Write("src/Site/Site.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+        if (!preRestored)
+        {
+            Write("Sample.slnx", "<Solution>\n  <Project Path=\"src/Hello/Hello.csproj\" />\n  <Project Path=\"src/Site/Site.csproj\" />\n</Solution>\n");
+            Write("src/Site/Site.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+            Restore.Run(Path.Combine(Folder, "src", "Site"));
+        }
         Write("src/Site/Program.cs", HeldPort.Gated("WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/orders\", () => \"Orders\");\napp.Run();\n"));
         string sent = Path.Combine(Folder, "dotnet-watch-browsed");
         string browser;
@@ -2187,7 +2429,6 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             },
         };
         Write("src/Site/Properties/launchSettings.json", new System.Text.Json.Nodes.JsonObject { ["profiles"] = profiles }.ToJsonString());
-        Restore.Run(Path.Combine(Folder, "src", "Site"));
         MainWindow window = Open();
         window.ApplySettings(window.Settings with { HotReload = true });
         try
@@ -2249,15 +2490,19 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         TestFolders.Delete(Folder);
         try
         {
-            // Read before Build is pressed: the watcher's notice of its root going is not always given.
             window.ReloadSolution();
             Assert.Empty(window.Configurations);
             Task<BuildOutcome> built = window.BuildAsync();
+            // Read as the build ends, by when a window on a slow machine may have left the folder, saying so in the build's place.
+            Ui.PumpUntil(() => built.IsCompleted, "the build to end");
+            (string said, string told) = (window.Status ?? string.Empty, window.BottomPanel.Build.Document.Snapshot.ToString());
+            Assert.False(window.IsBuilding);
+            // As the program's name is followed, whatever file dotnet is started by.
+            string why = LaunchWords.ProgramFolderGone("dotnet", Folder).English.Split("dotnet", 2)[1];
+            Assert.True(said.Contains(why, StringComparison.Ordinal) ? told.Contains(why, StringComparison.Ordinal) : said == WindowWords.RecentGone(RecentRow.Home(Folder)).English,
+                $"Neither the build nor the window said that the folder is gone: the status bar says \"{said}\", the Build window \"{told}\"");
             // Landing fails if the build left background work held.
             Assert.Equal(BuildStatus.NotStarted, Ui.Landed(built, "the build's outcome, told to its caller").Status);
-            Assert.False(window.IsBuilding);
-            Assert.Contains("is gone", window.Status, StringComparison.Ordinal);
-            Assert.Contains("is gone", window.BottomPanel.Build.Document.Snapshot.ToString(), StringComparison.Ordinal);
         }
         finally
         {
@@ -2271,6 +2516,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     [AvaloniaFact]
     public void Build_and_commit_are_refused_naming_a_file_whose_save_was_refused()
     {
+        folders.Expect(1);
         const string Refused = "Program.cs could not be saved: Program.cs is read-only";
         string program = Path.Combine(Folder, "src", "Hello", "Program.cs");
         TestGit.Init(Folder);
@@ -2475,7 +2721,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         return Output(window);
     }
 
-    private MainWindow Open() => Ui.OpenFolder(Folder);
+    private MainWindow Open(bool languageServer = false) => Ui.OpenFolder(Folder, languageServer: languageServer);
 
     /// <summary>The solution with a second project, a library, which builds at the same time as the first.</summary>
     private void WriteTwoProjects()

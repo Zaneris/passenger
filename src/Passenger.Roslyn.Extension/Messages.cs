@@ -56,6 +56,7 @@ public static class Handlers
     public const string GeneratedTexts = "Passenger.Roslyn.Extension.GeneratedTexts";
     public const string GeneratedNamed = "Passenger.Roslyn.Extension.GeneratedNamed";
     public const string GeneratedListed = "Passenger.Roslyn.Extension.GeneratedListed";
+    public const string ComponentsCode = "Passenger.Roslyn.Extension.ComponentsCode";
     public const string PartialHalf = "Passenger.Roslyn.Extension.PartialHalf";
     public const string GeneratedParts = "Passenger.Roslyn.Extension.GeneratedParts";
     public const string GeneratedDocuments = "Passenger.Roslyn.Extension.GeneratedDocuments";
@@ -106,18 +107,19 @@ public static class Handlers
     public const string UnityNames = "Passenger.Roslyn.Extension.UnityNames";
     public const string UnityStored = "Passenger.Roslyn.Extension.UnityStored";
     public const string UnityMember = "Passenger.Roslyn.Extension.UnityMember";
+    public const string ImportableTypes = "Passenger.Roslyn.Extension.ImportableTypes";
 
     public static readonly IReadOnlyList<string> All =
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, MadePlaces, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
-        ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
+        ComponentClass, ComponentsCode, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, UnityNames,
-        UnityStored, UnityMember,
+        UnityStored, UnityMember, ImportableTypes,
     ];
 }
 
@@ -143,9 +145,28 @@ public static class ExtensionMethods
     /// a list of the types and extension members of namespaces not imported, or null where none comes.</summary>
     public const string LaterCompletion = "passenger/laterCompletion";
 
+    /// <summary>textDocument/codeAction for one part of a list asked in parts (<see cref="CodeActionParts"/>), each action
+    /// answered as the server's own handler answers it.</summary>
+    public const string CodeAction = "passenger/codeAction";
+
+    /// <summary>textDocument/codeAction for the part of a list that binds nothing (<see cref="CodeActionParts.Unbound"/>),
+    /// answered with whether the project's compilation stands (<see cref="CodeActionParts.Compiled"/>), and the part's
+    /// actions only where it does not (<see cref="CodeActionParts.Actions"/>).</summary>
+    public const string UnboundCodeAction = "passenger/unboundCodeAction";
+
+    /// <summary>codeAction/resolve for an action <see cref="CodeAction"/> listed, found again in the part it names.</summary>
+    public const string CodeActionResolve = "passenger/codeActionResolve";
+
+    /// <summary>codeAction/resolveFixAll for a fix-all <see cref="CodeAction"/> listed, found again in the part it names.</summary>
+    public const string CodeActionResolveFixAll = "passenger/codeActionResolveFixAll";
+
     /// <summary>textDocument/prepareCallHierarchy, its item made where the symbol is declared, so a use of it in another
     /// document has one, and at a record's positional parameter the property it declares.</summary>
     public const string CallHierarchy = "passenger/prepareCallHierarchy";
+
+    /// <summary>typeHierarchy/subtypes, found in every project compiling the type's file, as the server's own finds them in
+    /// the one project its item names.</summary>
+    public const string Subtypes = "passenger/typeHierarchy/subtypes";
 
     /// <summary>textDocument/hover, answered as the server answers it, with its code's parts (<see cref="CodeParts"/>); asked
     /// for the whole (<see cref="CodeParts.Whole"/>), with the documentation it leaves out (<see cref="WholeDocumentation"/>).</summary>
@@ -275,6 +296,50 @@ public static class CompletionParts
 
     /// <summary>The first part's member giving the id its later part is asked by; missing where none comes.</summary>
     public const string Later = "later";
+}
+
+/// <summary>A document's fixes and refactorings asked for in parts, each once the one before has come, so their list shows
+/// what comes quickly at once: first what the compiler's own errors offer (a missing using), which needs the compilation
+/// alone; next what answers from the code asked about, once the project's analyzers have started; last what must read
+/// whole types before it answers (the fixes of analyzers that begin at a symbol or read a file's whole semantic model),
+/// and the suppressions.</summary>
+public static class CodeActionParts
+{
+    /// <summary>The member of a request, and of an action to resolve, naming the part.</summary>
+    public const string Member = "passengerPart";
+
+    /// <summary>The member of a request, and of an action to resolve, saying how many actions the parts before listed: the
+    /// server lists a nested action's choices in place of it while the list holds three actions or fewer, so a part does
+    /// as the list would have, so far as it has come.</summary>
+    public const string Before = "passengerBefore";
+
+    /// <summary>The member of <see cref="ExtensionMethods.UnboundCodeAction"/>'s answer saying whether the project's
+    /// compilation stands, or has stood in the server, so the parts that need it answer soon.</summary>
+    public const string Compiled = "compiled";
+
+    /// <summary>The member of <see cref="ExtensionMethods.UnboundCodeAction"/>'s answer holding its actions.</summary>
+    public const string Actions = "actions";
+
+    /// <summary>The member of <see cref="ExtensionMethods.UnboundCodeAction"/>'s answer naming the document's project file.</summary>
+    public const string Project = "project";
+
+    /// <summary>The member of an <see cref="ExtensionMethods.UnboundCodeAction"/> request asking it as though the project
+    /// had yet to compile: a test's way to the list a load's end opens.</summary>
+    public const string Uncompiled = "passengerUncompiled";
+
+    /// <summary>The member of an <see cref="ExtensionMethods.UnboundCodeAction"/> request, and of its answer, naming the
+    /// refactoring providers found binding at some place, by their types' full names, which that part runs no more.</summary>
+    public const string Binding = "passengerBinding";
+
+    /// <summary>The refactorings that read the code as written and bind none of it, answered before the project has
+    /// compiled; each is listed again by a later part, which the list leaves out.</summary>
+    public const int Unbound = 0;
+
+    public const int First = 1;
+
+    public const int Next = 2;
+
+    public const int Last = 3;
 }
 
 /// <summary>The later part of a completion list asked for, by the id its first part gave.</summary>
@@ -697,6 +762,21 @@ public sealed record ComponentAsked([property: JsonPropertyName("path")] string 
 /// server takes the class; both null for a file of no project's.</summary>
 public sealed record ComponentFound([property: JsonPropertyName("symbol")] NamedSymbol? Symbol, [property: JsonPropertyName("name")] UriSpan? Name);
 
+/// <summary>Projects by their files, whose Razor components' code is asked for.</summary>
+public sealed record ComponentsCodeAsked([property: JsonPropertyName("projects")] IReadOnlyList<string> Projects);
+
+/// <summary>The projects asked for that the server has loaded, and the C# Razor's generator makes of each of their Razor
+/// components, in no order.</summary>
+public sealed record ComponentsCodeFound([property: JsonPropertyName("loaded")] IReadOnlyList<string> Loaded,
+    [property: JsonPropertyName("code")] IReadOnlyList<ComponentCode> Code);
+
+/// <summary>A document Razor's generator makes of a component: its project's file, the component's file, and its text, whose
+/// line directives map what the component's file writes as C# (its <c>@code</c>) to the file.</summary>
+public sealed record ComponentCode(
+    [property: JsonPropertyName("projectPath")] string ProjectPath,
+    [property: JsonPropertyName("file")] string File,
+    [property: JsonPropertyName("text")] string Text);
+
 /// <summary>The declarations of a document whose signposts are asked for, each by where its name stands, whether their
 /// usages and what inherits from them are counted, and whether the places their usages count are given too.</summary>
 public sealed record SignpostsAsked([property: JsonPropertyName("at")] IReadOnlyList<Place> At, [property: JsonPropertyName("usages")] bool Usages,
@@ -756,6 +836,26 @@ public sealed record ClonesExtraction(
 
 /// <summary>Where the caret is: what a describing message asks about.</summary>
 public sealed record Caret([property: JsonPropertyName("at")] Place At);
+
+/// <summary>The types a document's project can name asked for (<see cref="Handlers.ImportableTypes"/>).</summary>
+public sealed record ImportablesAsked;
+
+/// <summary>The types a document's project can name, by namespace, each by its metadata name (<c>List`1</c>): the
+/// namespaces every file of it imports, the names its global usings alias, whether any of them imports a type's members,
+/// and every name a type nested in another bears; and the project's file. Where the server gave them already this
+/// session as the project's declarations stand, the project's file alone comes.</summary>
+public sealed record Importables(
+    [property: JsonPropertyName("project")] string? Project,
+    [property: JsonPropertyName("imported")] IReadOnlyList<string>? Imported,
+    [property: JsonPropertyName("aliased")] IReadOnlyList<string>? Aliased,
+    [property: JsonPropertyName("statics")] bool Statics,
+    [property: JsonPropertyName("nested")] IReadOnlyList<string>? Nested,
+    [property: JsonPropertyName("namespaces")] IReadOnlyList<ImportableNamespace>? Namespaces);
+
+/// <summary>A namespace's types a project can name, by their metadata names; the global namespace's under the empty name.</summary>
+public sealed record ImportableNamespace(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("types")] IReadOnlyList<string> Types);
 
 /// <summary>A document's usings asked to be tidied (<see cref="Handlers.TidyUsings"/>).</summary>
 public sealed record UsingsAsked;
@@ -971,10 +1071,18 @@ public sealed record ConnectionRead(
     [property: JsonPropertyName("end")] Place End);
 
 /// <summary>The connection strings the projects asked for read, each where it is read, and when asked the configuration
-/// keys they read or bind; none of a project the server has not loaded.</summary>
+/// keys they read or bind and the JSON files their code adds to its configuration by name; none of a project the server
+/// has not loaded.</summary>
 public sealed record ConnectionReadsFound(
     [property: JsonPropertyName("reads")] IReadOnlyList<ConnectionRead> Reads,
-    [property: JsonPropertyName("keys")] IReadOnlyList<ConfigurationKey>? Keys = null);
+    [property: JsonPropertyName("keys")] IReadOnlyList<ConfigurationKey>? Keys = null,
+    [property: JsonPropertyName("files")] IReadOnlyList<ConfigurationFile>? Files = null);
+
+/// <summary>A JSON file a project's code adds to its configuration (AddJsonFile): the project's file, and the file's path
+/// as the code writes it, <c>*</c> standing for each part the code fills in as it runs (an interpolated environment's name).</summary>
+public sealed record ConfigurationFile(
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("path")] string Path);
 
 /// <summary>A C# or Razor file whose localized strings are asked for, by its path.</summary>
 public sealed record LocalizedReadsRequest([property: JsonPropertyName("path")] string Path);

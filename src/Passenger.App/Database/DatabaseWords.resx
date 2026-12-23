@@ -80,6 +80,42 @@
     <value>Rows {first, number, integer}–{last, number, integer} · more available</value>
     <comment>Over a table tab's rows: the page shown where the table has more rows after it, {first} and {last} its first and last rows' numbers.</comment>
   </data>
+  <data name="PageTotal" xml:space="preserve">
+    <value>of {pages, number, integer}</value>
+    <comment>Follows the editable page number in the SQL table toolbar after a count, as in 2 of 5.</comment>
+  </data>
+  <data name="CountRows" xml:space="preserve">
+    <value>Count rows</value>
+    <comment>The short label on the table tab for Count Matching Rows.</comment>
+  </data>
+  <data name="CountingRows" xml:space="preserve">
+    <value>Counting matching rows in {table}</value>
+    <comment>The stage while an SQL table tab asks for an exact count.</comment>
+  </data>
+  <data name="PageSize" xml:space="preserve">
+    <value>Rows per page</value>
+    <comment>The name of the table tab's page size selector.</comment>
+  </data>
+  <data name="PerPage" xml:space="preserve">
+    <value>{size, number, integer} per page</value>
+    <comment>A choice of how many rows to read at a time.</comment>
+  </data>
+  <data name="GoToPage" xml:space="preserve">
+    <value>Go to page</value>
+    <comment>The table tab's page number field. Enter goes to the requested page.</comment>
+  </data>
+  <data name="ClearFilter" xml:space="preserve">
+    <value>Clear</value>
+    <comment>The filter popup's link that clears the table tab's filter, as Clear Table Data Filter does: the popup that More opens where the bar has let the filter's fields go.</comment>
+  </data>
+  <data name="ApplyFilterAsked" xml:space="preserve">
+    <value>Apply Table Data Filter…</value>
+    <comment>More's item for Apply Table Data Filter where the table tab's bar has let the filter's fields go: it opens them in a popup to fill in first.</comment>
+  </data>
+  <data name="RowsPerPage" xml:space="preserve">
+    <value>Rows per Page</value>
+    <comment>More's submenu of the page sizes a table tab reads, in Title Case as a menu's items are.</comment>
+  </data>
   <data name="TablePage" xml:space="preserve">
     <value>{table} · rows {first, number, integer}–{last, number, integer}</value>
     <comment>The status bar as a table tab's page is read: the page read, {first} and {last} its first and last rows' numbers.</comment>
@@ -540,6 +576,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Signed in to Microsoft Entra ID as {account}</value>
     <comment>What Sign In came to for Microsoft Entra ID.</comment>
   </data>
+  <data name="DiagramTableTip" xml:space="preserve">
+    <value>{table}: {columns, plural, one {# column} other {# columns}}, {keys, plural, =0 {no foreign keys} one {# foreign key} other {# foreign keys}}; {referred, plural, =0 {no foreign key refers to it} one {# foreign key refers to it} other {# foreign keys refer to it}}</value>
+    <comment>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</comment>
+  </data>
   <data name="CopiedDiagram" xml:space="preserve">
     <value>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</value>
     <comment>The status bar once Copy Schema Diagram as Mermaid put the diagram shown on the clipboard, and how many tables it draws.</comment>
@@ -868,6 +908,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Triggers</value>
     <comment>A group of DB Deck's tree: a table's triggers.</comment>
   </data>
+  <data name="PartitionsGroup" xml:space="preserve">
+    <value>Partitions</value>
+    <comment>A group of DB Deck's tree: a partitioned table's partitions, each a table of its own holding the rows whose key falls within its bound.</comment>
+  </data>
   <data name="TablesGroup" xml:space="preserve">
     <value>Tables</value>
     <comment>A group of DB Deck's tree: a schema's tables.</comment>
@@ -911,6 +955,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="NoTriggers" xml:space="preserve">
     <value>No triggers</value>
     <comment>A note of DB Deck's tree where a group holds none: triggers.</comment>
+  </data>
+  <data name="NoPartitions" xml:space="preserve">
+    <value>No partitions</value>
+    <comment>A note of DB Deck's tree where a group holds none: a partitioned table's partitions.</comment>
   </data>
   <data name="NoTables" xml:space="preserve">
     <value>No tables</value>
@@ -1217,11 +1265,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>The connection dialog's label: the Entra ID tenant.</comment>
   </data>
   <data name="AwsSignInNote" xml:space="preserve">
-    <value>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</value>
+    <value>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</value>
     <comment>The connection dialog's note under the AWS sign-in.</comment>
   </data>
   <data name="EntraSignInNote" xml:space="preserve">
-    <value>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</value>
+    <value>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</value>
     <comment>The connection dialog's note under the Entra ID sign-in.</comment>
   </data>
   <data name="SshHostLabel" xml:space="preserve">
@@ -1377,7 +1425,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>The connection dialog's Azure server choice: the host given above.</comment>
   </data>
   <data name="EnvironmentProfile" xml:space="preserve">
-    <value>The environment's, else the default</value>
+    <value>Environment, else default</value>
     <comment>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</comment>
   </data>
   <data name="NamedAt" xml:space="preserve">
@@ -1461,8 +1509,8 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>The question whether a connection's cloud sign-in goes to a server that is none of the cloud's own: {asked} is the question's first sentence (Orders now points to a different server.), {cloud} is Azure or AWS.</comment>
   </data>
   <data name="SignsInTo" xml:space="preserve">
-    <value>{server} · {where}</value>
-    <comment>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</comment>
+    <value>{where} · {server}</value>
+    <comment>After a connection's name in DB Deck's tree: where it was found, then the server its cloud sign-in is sent to, last, so a row too narrow for it keeps the host's end.</comment>
   </data>
   <data name="SignInServerTitle" xml:space="preserve">
     <value>Send Your Sign-In to a Different Server?</value>
@@ -1535,6 +1583,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="IntoTableLabel" xml:space="preserve">
     <value>Into table</value>
     <comment>The export dialog's label: the table SQL inserts write into.</comment>
+  </data>
+  <data name="ExportReplaces" xml:space="preserve">
+    <value>Replaces the {file} there now</value>
+    <comment>Export Data's note under its file field while the file it names is there: the export writes over it. {file} is the file's name.</comment>
   </data>
   <data name="ExportButton" xml:space="preserve">
     <value>Export</value>

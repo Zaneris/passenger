@@ -1,11 +1,12 @@
 using Passenger.App.Workspace;
+using Passenger.Core;
 
 namespace Passenger.App.Vcs;
 
 /// <summary>A diff to show, whichever way Settings shows it (<see cref="Settings.AppSettings.OpenDiffsIn"/>): its title,
 /// what makes two the same (the versions and files compared), the file its right side is of, the open file whose text that
 /// side is (null where it is a copy, read-only), and its view, made afresh for each window or group that shows it.</summary>
-public sealed record DiffContent(string Title, string Key, string Path, OpenDocument? File, Func<DiffView> Make)
+public sealed record DiffContent(Words Title, string Key, string Path, OpenDocument? File, Func<DiffView> Make)
 {
     /// <summary>The diff asked for afresh, at the versions as they are then (the last commit's, the file's), shown where
     /// Settings opens diffs; null where its versions are fixed (a commit's), which <see cref="Make"/> shows again.</summary>

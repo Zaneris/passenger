@@ -60,6 +60,9 @@ public sealed class PublishDialog : IdeWindow
     private readonly TextBlock command = FormRows.Note();
     private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button publish = DialogFooter.Default(LaunchWords.PublishButton);
+
+    /// <summary>Whether the profile it opened on is still read, which nothing in it may answer meanwhile.</summary>
+    private bool opening = true;
     private readonly Button saveButton = new() { [ShownWords.ContentProperty] = LaunchWords.SaveButton };
 
     private IReadOnlyList<PublishProfileFile> profiles = [];
@@ -141,6 +144,8 @@ public sealed class PublishDialog : IdeWindow
         ShowTarget();
 
         Content = DialogFooter.Headed(LaunchWords.PublishTitle(name), command, fields, DialogFooter.OkCancel(publish, () => Close(null), problem, saveButton));
+        FirstKeys = publish;
+        ReadsAsItOpens = true;
 
         profileBox.SelectionChanged += (_, _) =>
         {
@@ -576,9 +581,11 @@ public sealed class PublishDialog : IdeWindow
                 return;
             }
             reading = false;
+            opening = false;
             Say(why);
             Enable();
             Changed();
+            ReadsAsItOpens = false;
         }
     }
 
@@ -667,7 +674,7 @@ public sealed class PublishDialog : IdeWindow
         }
         ToolButtons.Grey(targetBox, Chosen is null ? null : LaunchWords.ProfileTargetFixed);
         targetBox.IsEnabled &= idle;
-        ToolButtons.Grey(profileBox, saving ? LaunchWords.SavingAlready : null);
+        ToolButtons.Grey(profileBox, saving ? LaunchWords.SavingAlready : reading && opening ? LaunchWords.ReadingProfile : null);
         bool runtime = Runtime is not null;
         ToolButtons.Grey(singleFileBox, runtime ? null : LaunchWords.SingleFileNeedsRuntime);
         ToolButtons.Grey(readyToRunBox, runtime ? null : LaunchWords.ReadyToRunNeedsRuntime);

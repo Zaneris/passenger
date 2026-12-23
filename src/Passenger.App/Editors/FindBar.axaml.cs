@@ -384,9 +384,9 @@ public partial class FindBar : UserControl
         }, DispatcherPriority.Loaded);
     }
 
-    /// <summary>What the bar's query is seeded from: the selection when it is on one line, or the word under the caret;
-    /// null for neither.</summary>
-    private static TextRange? Seeding(CodeEditor editor)
+    /// <summary>What a search of text starts from in an editor, the bar's and Find in Files' alike: the selection when it is
+    /// on one line, as it is, or the word under the caret; null for neither.</summary>
+    internal static TextRange? Seeding(CodeEditor editor)
     {
         TextSnapshot text = editor.Document.Snapshot;
         Selection primary = editor.Selections.Primary;
@@ -788,7 +788,7 @@ public partial class FindBar : UserControl
         told = said;
         toldOf = shown.Document.Snapshot;
         ShownWords.Set(Count, TextBlock.TextProperty, said);
-        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said.Shown, urgency);
+        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said, urgency);
     }
 
     /// <summary>What Replace All came to while it stands, or null once the text it left is no longer the one shown.</summary>

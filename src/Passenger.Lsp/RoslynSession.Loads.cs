@@ -13,9 +13,6 @@ public sealed partial class RoslynSession
     /// <summary>The loads under way, under <see cref="goingGate"/>.</summary>
     private readonly List<GivenLoad> loads = [];
 
-    /// <summary>The words the server's log says a project loaded in, before its path and after it; null for a server without
-    /// Passenger's loader, which is given no builds.</summary>
-    private (string Before, string After)? loadedWords;
 
     /// <summary>The project whose next load's end is held for a test (<see cref="HoldLoadEnd"/>).</summary>
     private (string Project, Task Until, TaskCompletionSource Reached)? endHeld;
@@ -32,16 +29,8 @@ public sealed partial class RoslynSession
         public bool Reaches(string folder) => reads.Any(read => PathNames.Within(read, folder) || PathNames.Within(folder, read));
     }
 
-    /// <summary>Takes the server's words for a project loaded, from its answer that it has Passenger's loader.</summary>
-    private void Heard(LoaderReady loader)
-    {
-        const string Place = "{0}";
-        int at = loader.Loaded.IndexOf(Place, StringComparison.Ordinal);
-        lock (goingGate)
-        {
-            loadedWords = at < 0 ? null : (loader.Loaded[..at], loader.Loaded[(at + Place.Length)..].TrimEnd());
-        }
-    }
+    /// <summary>Takes the server's words for its loads, from its answer that it has Passenger's loader.</summary>
+    private void Heard(LoaderReady loader) => Server.LoaderWords = new LoaderWords(loader);
 
     /// <summary>A project's load begun from builds given it, before the server has them: one of it before has ended, as the
     /// server loads a project once at a time.</summary>
@@ -70,7 +59,7 @@ public sealed partial class RoslynSession
                 return;
             }
         }
-        string said = Unprefixed(logged);
+        string said = LoaderWords.Unprefixed(logged);
         List<GivenLoad> ended;
         lock (goingGate)
         {
@@ -123,9 +112,7 @@ public sealed partial class RoslynSession
     /// warning or error ("Error while loading P: …", the kind's name and its words the same in every language).</summary>
     private bool Ends(string said, string project)
     {
-        if (loadedWords is (string before, string after) && said.Length == before.Length + project.Length + after.Length
-            && said.StartsWith(before, StringComparison.Ordinal) && said.EndsWith(after, StringComparison.Ordinal)
-            && PathNames.Same(said.Substring(before.Length, project.Length), project))
+        if (Server.LoaderWords?.Loaded(said) is { } loaded && PathNames.Same(loaded, project))
         {
             return true;
         }
@@ -139,17 +126,6 @@ public sealed partial class RoslynSession
             }
         }
         return false;
-    }
-
-    /// <summary>A line of the server's log without the bracketed names its logger puts first ("[passenger/loadProjects]").</summary>
-    private static string Unprefixed(string logged)
-    {
-        ReadOnlySpan<char> said = logged.AsSpan().Trim();
-        while (said.StartsWith("[") && said.IndexOf(']') is int end and > 0)
-        {
-            said = said[(end + 1)..].TrimStart();
-        }
-        return said.ToString();
     }
 
     /// <summary>Holds the end of the next load of <paramref name="project"/> the server's log says ended until

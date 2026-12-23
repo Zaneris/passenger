@@ -23,10 +23,10 @@ public static partial class HelperMemory
     private static readonly List<Watched> Watching = [];
     private static Timer? timer;
 
-    /// <summary>The most a helper may hold: half the memory the machine gives Passenger (its physical memory, or a
-    /// container's limit), or what <see cref="BoundVariable"/> says. Roslyn's server holds about 2 GB in a solution of
-    /// 70 projects, so half of any machine Passenger runs on is far past what a helper needs, and one past it leaves the
-    /// rest of the machine less than the helper alone.</summary>
+    /// <summary>The most a helper may hold: all the memory the machine gives Passenger (its physical memory, or a
+    /// container's limit) but what the system and the IDE need beside it (<see cref="BoundOf"/>), or what
+    /// <see cref="BoundVariable"/> says. A helper's work, a large solution's included, may take what the machine can give,
+    /// so the bound ends only one that grows without end (a leak), before the machine runs out with it (#3356).</summary>
     public static long Bound
     {
         get
@@ -34,12 +34,18 @@ public static partial class HelperMemory
             long read = Interlocked.Read(ref bound);
             if (read == 0)
             {
-                read = EnvironmentValues.Count(BoundVariable) is int megabytes ? megabytes * 1024L * 1024 : GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2;
+                read = EnvironmentValues.Count(BoundVariable) is int megabytes ? megabytes * 1024L * 1024 : BoundOf(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
                 Interlocked.Exchange(ref bound, read);
             }
             return read;
         }
     }
+
+    /// <summary>What the system and the IDE keep beside a helper: an eighth of the machine, at least <see cref="KeptLeast"/>.</summary>
+    internal static long BoundOf(long machine) => machine - Math.Max(KeptLeast, machine / 8);
+
+    /// <summary>The least <see cref="BoundOf"/> keeps beside a helper, whatever the machine.</summary>
+    private const long KeptLeast = 1536L * 1024 * 1024;
 
     /// <summary><see cref="Bound"/> once read; 0 before.</summary>
     private static long bound;

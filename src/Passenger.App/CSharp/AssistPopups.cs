@@ -78,6 +78,9 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 
     public bool IsEmpty => parts.Children.Count == 0;
 
+    /// <summary>How many more lines its code shows, as last laid out, than it lays out (<see cref="ColouredCode.LinesBroken"/>).</summary>
+    public int CodeLinesBroken => parts.GetVisualDescendants().OfType<ColouredCode>().Where(code => code.IsEffectivelyVisible).Sum(code => code.LinesBroken);
+
     /// <summary>Plays a sound a preview offers; nothing without it.</summary>
     public Action<string>? Play { get; set; }
 
@@ -131,7 +134,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         TextBlock words => words.Text,
         ColouredCode code => code.Code,
         ScrollViewer { Content: Panel scrolled } => Said(scrolled.Children),
-        Border { Child: Panel { Children: [ColouredCode overload, ..] } } => overload.Code,
+        Border { Child: Panel { Children: [Border { Child: ColouredCode overload }, ..] } } => overload.Code,
         Panel panel when ReferenceEquals(panel, hoverContent) => Said(panel.Children),
         Panel panel when ReferenceEquals(panel, fixes) => string.Join(' ', panel.GetLogicalDescendants().OfType<Button>().Select(link => link.Content)),
         Panel row => string.Join(' ', row.Children.OfType<TextBlock>().Select(t => t.Text)),
@@ -264,7 +267,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         (SelectableWords words, WordsLink link) = ((SelectableWords, WordsLink))next;
         stepped = (words, link);
         words.Stepped = link;
-        words.BringIntoView(words.BoundsOf(link).Inflate(FocusRing.RingWidth));
+        words.BringIntoView(words.BoundsOf(link).Inflate(FocusRing.Reach));
         LinkStepped?.Invoke(this, words.TextOf(link));
         return true;
     }
@@ -389,7 +392,8 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
             // A list stepped through: each a row, the one chosen marked as a chosen row is.
             Into.Children.RemoveAt(Into.Children.Count - 1);
             Border row = new();
-            ChosenMark.Hold(row, shown);
+            row.Classes.Add(StyleClasses.Overload);
+            ChosenMark.Hold(row, new Border { Classes = { StyleClasses.CodeGround }, Child = shown });
             row.Classes.Set(StyleClasses.Chosen, isChosen);
             Into.Children.Add(row);
         }
@@ -410,7 +414,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         }
         if (overloads.Count > listed)
         {
-            AddText(AssistWords.MoreOverloads(overloads.Count - listed).Shown);
+            AddText(AssistWords.MoreOverloads(overloads.Count - listed));
         }
     }
 
@@ -418,22 +422,32 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     private static ColouredCode Signed(ColouredCode code)
     {
         code.Signature = true;
+        return AtCodeSize(code);
+    }
+
+    /// <summary>A card's code at the code's size in force, as the editor shows it (Shell.axaml's <c>atCodeSize</c>).</summary>
+    private static ColouredCode AtCodeSize(ColouredCode code)
+    {
+        code.Classes.Add(StyleClasses.AtCodeSize);
         return code;
     }
 
     /// <summary>Words at the caption's step, muted, or in a problem's colour where they say one (an error's, a warning's).</summary>
-    public void AddText(string text, MarkerKind? problem = null)
+    public void AddText(string text, MarkerKind? problem = null) => AddText(Words.Verbatim(text), problem);
+
+    /// <inheritdoc cref="AddText(string, MarkerKind?)"/>
+    public void AddText(Words text, MarkerKind? problem = null)
     {
         problems += problem is null ? 0 : 1;
         Into.Children.Add(new SelectableWords
         {
-            Text = text,
+            [ShownWords.TextProperty] = text,
             TextWrapping = TextWrapping.Wrap,
             Classes = { StyleClasses.Caption, problem switch { MarkerKind.Error => StyleClasses.Error, MarkerKind.Warning => StyleClasses.Warning, _ => StyleClasses.Muted } },
         });
     }
 
-    void IHoverCard.AddText(Words text) => AddText(text.Shown);
+    void IHoverCard.AddText(Words text) => AddText(text);
 
     void IHoverCard.AddCode(Words code, Languages.Language? language) => AddCode(code.Shown, language);
 
@@ -645,7 +659,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
                 int at = unused.FindIndex(p => Languages.CSharp.ServerCode.SameCode(Languages.CSharp.ServerCode.Of(p).Text, text));
                 if (at < 0 && rich && info == "text")
                 {
-                    Into.Children.Add(ColouredCode.Of(text, IsCSharpExample(text) ? Languages.Language.CSharp : null));
+                    Into.Children.Add(AtCodeSize(ColouredCode.Of(text, IsCSharpExample(text) ? Languages.Language.CSharp : null)));
                     continue;
                 }
                 AddServed(text, at < 0 ? null : unused[at], ColouredCode.LanguageOf(info));
@@ -684,8 +698,9 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 /// <summary>Parameter Info's card: a card as every other (<see cref="InfoCard"/>), whose signature stays whole while what
 /// lies under it (<see cref="Below"/>) gives way in height, scrolled, where the room under and over the line is short, so
 /// the card never stands over the line typed (<see cref="PopupPlacement"/>); a call's overloads, listed a row each
-/// (<see cref="Overloads"/>), giving way after it, scrolled with the one chosen kept in sight.</summary>
-internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse)
+/// (<see cref="Overloads"/>), giving way after it, scrolled with the one chosen kept in sight; beside the completion list,
+/// down to the signature chosen alone (<see cref="WithinHeightToHead"/>).</summary>
+internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse), IGivesWayToItsHead
 {
     /// <summary>The least of what lies under the signature the card shows as it gives way: a few lines of words.</summary>
     private const double LeastBelow = ListRow.Height * 2;
@@ -698,6 +713,10 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
     /// <summary>Whether the overload chosen is to be brought into sight as the card is next laid out.</summary>
     private bool sighting;
 
+    /// <summary>Where the overload chosen stood among the rows, and how tall it was, as it was last brought into sight; null
+    /// while the overloads are not held to a height.</summary>
+    private (double Top, double Height)? sighted;
+
     /// <summary>The parts added from here on are a call's overloads, a row each, until <see cref="AfterOverloads"/>.</summary>
     public void Overloads()
     {
@@ -705,10 +724,14 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
         {
             return;
         }
-        rows.Content = new StackPanel { Spacing = Gaps.Small };
+        // The rows abut, as a list's do: each one's inset is the room between their code.
+        StackPanel listed = new();
+        listed.SizeChanged += (_, _) => SightAgain();
+        rows.Content = listed;
         rows.Offset = default;
+        sighted = null;
         Parts.Children.Add(rows);
-        Into = (StackPanel)rows.Content;
+        Into = listed;
     }
 
     /// <summary>The parts added from here on follow the overloads, never scrolled with them (how many there are).</summary>
@@ -730,14 +753,49 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
 
     private protected override ScrollViewer? Scrolling => scroller.Parent is null ? null : scroller;
 
+    /// <summary>The parts under the signature left out as the card gave way to it (<see cref="WithinHeightToHead"/>).</summary>
+    private readonly List<Control> leftOut = [];
+
     /// <summary>Held to a room lower than it would be, what lies under the signature scrolled, down to
     /// <see cref="LeastBelow"/>, then a call's overloads, down to the one chosen, kept in sight; as tall as it is of itself
     /// in a taller one.</summary>
     public override void WithinHeight(double room)
     {
+        foreach (Control part in leftOut)
+        {
+            part.IsVisible = true;
+        }
+        leftOut.Clear();
+        Hold(room);
+    }
+
+    /// <summary>Held to a room lower than <see cref="WithinHeight"/> holds it in: what lies under the signature, then how many
+    /// overloads there are, left out from the last as far as it takes, down to the signature chosen alone.</summary>
+    public void WithinHeightToHead(double room)
+    {
+        WithinHeight(room);
+        Control? head = rows.Parent is not null ? rows : Parts.Children.FirstOrDefault();
+        for (int i = Parts.Children.Count - 1; i >= 0 && Parts.Children[i] != head && double.IsFinite(room); i--)
+        {
+            Measure(Size.Infinity);
+            if (DesiredSize.Height <= room)
+            {
+                return;
+            }
+            Control part = Parts.Children[i];
+            part.IsVisible = false;
+            leftOut.Add(part);
+            Hold(room);
+        }
+    }
+
+    /// <summary>What lies under the signature, then a call's overloads, held to a room as <see cref="WithinHeight"/> says.</summary>
+    private void Hold(double room)
+    {
         scroller.MaxHeight = double.PositiveInfinity;
         rows.MaxHeight = double.PositiveInfinity;
         sighting = false;
+        sighted = null;
         if (!double.IsFinite(room))
         {
             return;
@@ -768,16 +826,33 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
             sighting = false;
             double most = Math.Max(0, rows.Extent.Height - rows.Viewport.Height);
             rows.Offset = new Vector(0, Math.Clamp(at.Y - ((rows.Viewport.Height - chosen.Bounds.Height) / 2), 0, most));
+            sighted = (at.Y, chosen.Bounds.Height);
         }
         return arranged;
+    }
+
+    /// <summary>The overload chosen brought into sight again as the card is next laid out, where the rows moved it or changed
+    /// its height since it was: held, they wrap again once their scroll bar shows and takes its width. The person's own
+    /// scroll moves neither, so it stands.</summary>
+    private void SightAgain()
+    {
+        if (sighted is { } was && Chosen is { } chosen && chosen.TranslatePoint(default, (Visual)rows.Content!) is { } at
+            && (Math.Abs(at.Y - was.Top) > 0.5 || Math.Abs(chosen.Bounds.Height - was.Height) > 0.5))
+        {
+            sighting = true;
+            InvalidateArrange();
+        }
     }
 }
 
 /// <summary>One completion row: the badge for its kind (a coloured letter, its colour the theme's resource of that key,
-/// found as it is shown), its label and the detail the server gives (a type, a namespace). Made where the list is
-/// filtered, off the UI thread.</summary>
-internal sealed record CompletionRow(Lsp.CompletionItem Item, string Letter, string BadgeKey, string Detail)
+/// found as it is shown), its label and the detail the server gives (<paramref name="Served"/>: a type, a namespace) or the
+/// item's own words. Made where the list is filtered, off the UI thread.</summary>
+internal sealed record CompletionRow(Lsp.CompletionItem Item, string Letter, string BadgeKey, string Served)
 {
+    /// <summary>The detail as it reads now, an own item's words in the language in force.</summary>
+    public string Detail => Item.Said?.Shown ?? Served;
+
     public string Label => Item.Label + (Item.LabelDetails?.Detail ?? string.Empty);
 }
 
@@ -819,9 +894,6 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
 
     /// <summary>The fewest rows the list shows as it gives way in height.</summary>
     private const int Least = 3;
-
-    /// <summary>How far a turn of the wheel by one notch scrolls, as a scroll viewer scrolls.</summary>
-    private const double WheelStep = 50;
 
     private readonly CompletionSlot[] slots = [.. Enumerable.Range(0, Places).Select(_ => new CompletionSlot())];
     private readonly ScrollBar bar;
@@ -930,6 +1002,9 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
 
     /// <summary>How many rows the list shows at once, as it is held.</summary>
     public int RowsShown => shown;
+
+    /// <summary>How tall a row is as laid out, its name at the code's size in force; a list's row's least before any is.</summary>
+    private double RowHeight => List.ContainerFromIndex(0) is { Bounds.Height: > 0 } row ? row.Bounds.Height : ListRow.Height;
 
     /// <summary>Held to a room lower than its rows and what lies round them, it shows the rows that room has, down to
     /// <see cref="Least"/>, the one chosen among them; every place in a taller one.</summary>
@@ -1108,7 +1183,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
         {
             return;
         }
-        turned -= e.Delta.Y * WheelStep / ListRow.Height;
+        turned -= WheelSteps.Rows(e, new Size(RowHeight, RowHeight), shown, across: false).Y;
         int step = (int)turned;
         turned -= step;
         if (step != 0)
@@ -1145,13 +1220,15 @@ internal sealed class CompletionRowView : Decorator
     public CompletionRowView(CompletionPopup popup)
     {
         this.popup = popup;
-        Height = ListRow.Height;
+        MinHeight = ListRow.Height;
+        // Its name at the code's size in force, the row as tall as that takes with a hair above and below.
         label = new TextBlock
         {
             FontFeatures = Fonts.NoLigatures,
-            Classes = { StyleClasses.Code },
+            Classes = { StyleClasses.Code, StyleClasses.AtCodeSize },
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, Gaps.Hair),
         };
         detail = ListRow.DetailText();
         detail.MaxWidth = 200;
@@ -1181,12 +1258,18 @@ internal sealed class CompletionRowView : Decorator
 }
 
 /// <summary>A titled list to choose from (fixes, definitions, usages, surround templates): Up and Down, Enter or a double
-/// click to choose, a choice's digit to choose it at once.</summary>
+/// click to choose, a choice's digit to choose it at once. Choices found after it opened join at its end
+/// (<see cref="Add"/>).</summary>
 public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
 {
     private readonly ListBox list;
 
-    private readonly IReadOnlyList<Choice> choices;
+    private readonly Avalonia.Collections.AvaloniaList<Choice> choices;
+
+    /// <summary>What the list says under its rows is still to come (<see cref="Coming"/>).</summary>
+    private readonly TextBlock comes = MutedText.CaptionWrapped(Words.Verbatim(string.Empty));
+
+    private Words? coming;
 
     /// <summary>What is offered, by its words in the language in force.</summary>
     public IReadOnlyList<string> Titles => [.. choices.Select(c => c.Text.Shown)];
@@ -1194,20 +1277,26 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// <summary>What each choice says beside its words.</summary>
     public IReadOnlyList<string> Details => [.. choices.Select(c => c.Detail.Shown)];
 
+    /// <summary>What it says under its rows, as shown; null while it says nothing there.</summary>
+    public string? Under => comes.IsVisible ? comes.Text : null;
+
     /// <summary>What the list is titled.</summary>
     public Words Title { get; }
+
+    /// <summary>The choices that stay at the list's end as more join it (<see cref="Add"/>): what joins stands before them.</summary>
+    public IReadOnlyCollection<Choice> Last { get; init; } = [];
 
     public ChoicePopup(Words title, IReadOnlyList<Choice> choices)
     {
         Title = title;
-        this.choices = choices;
+        this.choices = [.. choices];
         bool numbered = choices.Any(c => c.Mnemonic is not null);
         Padding = ListRow.PopupList;
         list = new ListBox
         {
             Classes = { StyleClasses.Tree },
             MaxHeight = 26 * 14,
-            ItemsSource = choices,
+            ItemsSource = this.choices,
             SelectedIndex = choices.Count > 0 ? 0 : -1,
         };
         // The popup is the list a screen reader meets, its rows straight under it.
@@ -1220,8 +1309,11 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
             {
                 new TextBlock { [ShownWords.TextProperty] = title, Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Hair) },
                 list,
+                comes,
             },
         };
+        comes.Margin = new Thickness(Gaps.Wide, Gaps.Hair);
+        comes.IsVisible = false;
         ListKeys.Act(list, new ListActs { Open = Choose, Keys = TakeDigit });
         list.SelectionChanged += (_, _) => Moved?.Invoke(this, list.SelectedItem as Choice);
         Dispatcher.UIThread.Post(() => ListKeys.Hold(list, chooseFirst: true), DispatcherPriority.Loaded);
@@ -1231,11 +1323,70 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
 
     public Words Called => Title;
 
+    /// <summary>What the list says under its rows is still to come while it is worked out; null once all has come.</summary>
+    public Words? Coming
+    {
+        get => coming;
+        set
+        {
+            coming = value;
+            MutedText.Say(comes, value ?? note);
+        }
+    }
+
+    private Words? note;
+
+    /// <summary>What the list went without (a project that may add to it did not load), said under its rows where nothing
+    /// is still to come.</summary>
+    public Words? Note
+    {
+        get => note;
+        init
+        {
+            note = value;
+            MutedText.Say(comes, coming ?? value);
+        }
+    }
+
     /// <summary>Held to a room narrower than the width it takes, its words then ending in an ellipsis.</summary>
     public void Within(double room) => MaxWidth = Math.Max(0, room);
 
+    /// <summary>More choices at the list's end, before its <see cref="Last"/>, the rows it shows left where they stand under the
+    /// pointer and the keys: it keeps its width, and grows no taller than <paramref name="high"/>, the room it has where it
+    /// stands, the rest scrolled to; the choice selected stays the one selected, but a last one the list opened on alone.</summary>
+    public void Add(IReadOnlyList<Choice> more, double high)
+    {
+        if (Bounds.Width > 0)
+        {
+            Width = Bounds.Width;
+            list.MaxHeight = Math.Min(list.MaxHeight, Math.Max(list.Bounds.Height, high - (Bounds.Height - list.Bounds.Height)));
+        }
+        int at = choices.Count;
+        while (at > 0 && Last.Contains(choices[at - 1]))
+        {
+            at--;
+        }
+        bool onLast = at == 0 && list.SelectedIndex == 0;
+        choices.InsertRange(at, more);
+        if (onLast && more.Count > 0)
+        {
+            list.SelectedIndex = 0;
+        }
+    }
+
+    /// <summary>Takes out the choices that stand for what is <paramref name="gone"/>, the choice selected kept where it stays.</summary>
+    public void Remove(IReadOnlyCollection<object> gone)
+    {
+        Choice? chosen = list.SelectedItem as Choice;
+        choices.RemoveAll([.. choices.Where(c => gone.Contains(c.Value))]);
+        list.SelectedIndex = chosen is not null && choices.IndexOf(chosen) is >= 0 and int at ? at : choices.Count > 0 ? 0 : -1;
+    }
+
     /// <summary>Where the choice selected stands among <see cref="Titles"/>; -1 with none.</summary>
     public int ChosenAt => list.SelectedIndex;
+
+    /// <summary>The choice selected; null with none.</summary>
+    public Choice? Chosen => list.SelectedItem as Choice;
 
     /// <summary>The choice made.</summary>
     public event EventHandler<Choice>? Done;

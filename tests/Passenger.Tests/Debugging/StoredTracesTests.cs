@@ -21,8 +21,10 @@ public class StoredTracesTests(ITestOutputHelper testOutputHelper)
     [Fact]
     public async Task An_exceptions_stack_trace_is_read_from_what_it_stores_as_its_getter_writes_it()
     {
-        await Flow.StepApartAsync<StoredTracesTests>("each exception's stack trace read from what it stores is what its StackTrace getter writes", () => new StoredTracesTests(testOutputHelper), t => t.Each_exceptions_stack_trace_read_from_what_it_stores_is_what_its_StackTrace_getter_writes());
-        await Flow.StepApartAsync<StoredTracesTests>("a stack trace through runtime async methods is what its getter writes", () => new StoredTracesTests(testOutputHelper), t => t.A_stack_trace_through_runtime_async_methods_is_what_its_getter_writes());
+        await Flow.ApartAllAsync(2, () => new StoredTracesTests(testOutputHelper),
+            ("each exception's stack trace read from what it stores is what its StackTrace getter writes", t => t.Each_exceptions_stack_trace_read_from_what_it_stores_is_what_its_StackTrace_getter_writes()),
+            ("a stack trace through runtime async methods is what its getter writes", t => t.A_stack_trace_through_runtime_async_methods_is_what_its_getter_writes()));
+        // Kept serial because it spawns busy-spinning threads across half the machine's cores.
         await Flow.StepApartAsync<StoredTracesTests>("on a busy machine with implicit evaluation off a stop still gives the stack trace with its lines", () => new StoredTracesTests(testOutputHelper), t => t.On_a_busy_machine_with_implicit_evaluation_off_a_stop_still_gives_the_stack_trace_with_its_lines());
     }
 

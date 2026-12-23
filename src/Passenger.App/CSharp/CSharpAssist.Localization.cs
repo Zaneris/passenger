@@ -146,7 +146,7 @@ internal sealed partial class CSharpAssist
         {
             Label = key,
             Kind = CompletionItemKind.Value,
-            Detail = (neutral?.GetValueOrDefault(key) ?? files.Select(f => f.Entries.GetValueOrDefault(key)).FirstOrDefault(e => e is { Translated: true }))?.Value ?? set.Name,
+            Said = Words.Verbatim((neutral?.GetValueOrDefault(key) ?? files.Select(f => f.Entries.GetValueOrDefault(key)).FirstOrDefault(e => e is { Translated: true }))?.Value ?? set.Name),
             InsertText = key.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal),
             SortText = " " + key,
             FilterText = key,

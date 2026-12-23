@@ -12,8 +12,8 @@ namespace Passenger.Tests;
 /// found (never started where none is): after a call's bracket the signature of what it calls, a script's function as
 /// written, a signal's emit, with the parameter the caret is at marked in it as every card marks it, moving on at each
 /// comma, to a rest parameter past the last, and gone at the closing bracket; and after a function put in by completion,
-/// its parentheses holding the caret. A Godot editor of its own each where one is found, so run alone.</summary>
-[Collection(Alone.Name)]
+/// its parentheses holding the caret. A Godot editor of its own each where one is found, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptParameterInfoTests
 {
     private const string Script = "extends Node\n\nsignal scored(points: int, by: String)\n\n\n"

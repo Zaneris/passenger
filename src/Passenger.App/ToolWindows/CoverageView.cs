@@ -1,11 +1,7 @@
 using System.Globalization;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Layout;
-using Avalonia.Media;
-using Avalonia.Styling;
 using Passenger.App.Testing;
+using Passenger.App.Tables;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -22,51 +18,46 @@ public sealed class CoverageView : DockPanel
     private const double LinesWidth = 52;
     private const double BranchesWidth = 68;
 
-    private readonly TreeList list;
     private readonly MeasuredTree<CoverageNode> tree;
     private readonly EmptyState placeholder;
     private readonly TextBox filter = SearchBox.Finding(ToolWindowWords.FilterCoverage);
     private readonly TextBlock summary = MutedText.Summary();
-    private readonly ColumnTitles titles;
-    private readonly Panel table;
+    private readonly Control table;
     private CoverageReport? report;
 
     public CoverageView()
     {
-        list = new TreeList { Classes = { StyleClasses.Tree } };
-        tree = new MeasuredTree<CoverageNode>(list, node => node.Children, node => node.Name, node => node.FullName,
-            (node, column) => column == 1 ? node.Counts.LineRate : node.Counts.BranchRate);
-        TypedText.Hear(filter, () =>
+        tree = new MeasuredTree<CoverageNode>(Columns, node => node.Children, new TreeLook<CoverageNode>
         {
-            tree.Filter(Filter);
-            Placed();
+            FullName = node => node.FullName,
+            Badge = node => KindBadges.Of(node.Kind),
+            Tip = node => node.Path is { } path
+                ? ToolWindowWords.CoveredAtTip(node.FullName, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{node.Line}"), node.Counts.LinesShown, node.Counts.BranchesShown)
+                : ToolWindowWords.CoveredTip(node.FullName, node.Counts.LinesShown, node.Counts.BranchesShown),
+            Open = row =>
+            {
+                GoToRequested?.Invoke(this, row.Node);
+                return row.Node.Path is not null;
+            },
+            Menu = node =>
+            [
+                ListMenus.Source(() => GoToRequested?.Invoke(this, node), node.Path is null ? Refusals.CoverageUnplaced : null),
+                ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.Name))),
+            ],
+            Named = ToolWindowTitles.Coverage,
         });
+        TypedText.Hear(filter, () => tree.Filter(filter.Text ?? string.Empty));
+        ListFilter.Over(filter, tree.List);
+        tree.Listed += (_, _) => Placed();
         Children.Add(ToolBars.Side(
             ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, ActionTitles.CoverAllTests, Request),
             ToolButtons.Of(AppActions.ExportCoverage, IconKeys.Export, ActionTitles.ExportCoverage, Request),
             ToolButtons.Of(AppActions.ClearCoverage, IconKeys.Clear, ActionTitles.ClearCoverage, Request)));
         Children.Add(ToolBars.Filter(filter));
         Children.Add(summary);
-        titles = ColumnTitles.OfNumbers((ToolWindowWords.NameColumn, 0), (ToolWindowWords.LinesColumn, LinesWidth), (ToolWindowWords.BranchesColumn, BranchesWidth)).Sorting(Sort);
-        ListFilter.Over(filter, list);
-        ReusedRows.Use(list, Row);
-        list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
-        {
-            Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
-        });
-        TreeKeys.Attach<MeasuredRow<CoverageNode>>(list, Toggle, row =>
-        {
-            GoToRequested?.Invoke(this, row.Node);
-            return row.Node.Path is not null;
-        });
-        ListMenus.Attach(list, () => list.SelectedItem is not MeasuredRow<CoverageNode> chosen ? [] :
-        [
-            ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node), chosen.Node.Path is null ? Refusals.CoverageUnplaced : null),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name))),
-        ]);
         placeholder = new EmptyState();
         placeholder.ActionRequested += (_, action) => Request(action);
-        table = new DockPanel { Children = { titles, list } };
+        table = tree.Table;
         Children.Add(new Panel { Children = { table, placeholder } });
         Show(null, []);
     }
@@ -107,8 +98,8 @@ public sealed class CoverageView : DockPanel
         Placed();
     }
 
-    /// <summary>Orders the rows by a column, as its title's click does, the least first (a number's the least covered): again
-    /// by the same one the other way.</summary>
+    /// <summary>Orders the rows by a column, as its title's click does, a number's the most covered first, a name's from A:
+    /// again by the same one the other way.</summary>
     public void Sort(int column) => tree.Sort(column);
 
     /// <summary>Opens or closes a row, as a click on its chevron does.</summary>
@@ -137,38 +128,14 @@ public sealed class CoverageView : DockPanel
         placeholder.Offer(report is null ? AppActions.CoverAllTests : null, ActionTitles.CoverAllTests);
     }
 
-    /// <summary>A row for whichever node the list hands its container: its chevron and name, cut short where the window is
-    /// narrow, its lines' share and its branches' share, how many of how many in its tip.</summary>
-    private Control Row()
-    {
-        RowExpander chevron = RowExpander.Of<MeasuredRow<CoverageNode>>(Toggle);
-        DockPanel.SetDock(chevron, Dock.Left);
-        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        SymbolBadge badge = SymbolBadge.Of();
-        DockPanel named = new() { Children = { chevron, badge.Badge, name } };
-        TextBlock[] numbers = [ColumnTitles.Number(), ColumnTitles.Number()];
-        Grid row = titles.Row([named, .. numbers]);
-        return row.Showing<MeasuredRow<CoverageNode>>(shown =>
-        {
-            CoverageNode node = shown.Node;
-            chevron.Expands = shown.Expands;
-            chevron.IsOpen = shown.IsExpanded;
-            name.Text = node.Name;
-            name.Classes.Set(StyleClasses.Strong, node.Kind == CoverageNodeKind.Project);
-            badge.Show(KindBadges.Of(node.Kind));
-            CoverageCounts counts = node.Counts;
-            ShownWords.Set(row, ToolTip.TipProperty, node.Path is { } path
-                ? ToolWindowWords.CoveredAtTip(node.FullName, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{node.Line}"), counts.LinesShown, counts.BranchesShown)
-                : ToolWindowWords.CoveredTip(node.FullName, counts.LinesShown, counts.BranchesShown));
-            named.Margin = ListRow.Indent(shown.Depth);
-            Put(numbers[0], CoverageCounts.Shown(counts.LineRate), counts.LinesRun == 0);
-            Put(numbers[1], CoverageCounts.Shown(counts.BranchRate), counts.Branches == 0);
-        });
-
-        static void Put(TextBlock cell, Words share, bool none)
-        {
-            ShownWords.Set(cell, TextBlock.TextProperty, share);
-            cell.Classes.Set(StyleClasses.Muted, none);
-        }
-    }
+    /// <summary>A node's cells: its name (a project's strong), its lines' share and its branches' share, each muted where
+    /// it has none to share, the least covered first by its title.</summary>
+    private static readonly TableColumn<CoverageNode>[] Columns =
+    [
+        new(ToolWindowWords.NameColumn, node => node.Name, Strong: node => node.Kind == CoverageNodeKind.Project),
+        new(ToolWindowWords.LinesColumn, node => CoverageCounts.Shown(node.Counts.LineRate).Shown, Number: true, Muted: node => node.Counts.LinesRun == 0,
+            Width: LinesWidth, Value: node => node.Counts.LineRate),
+        new(ToolWindowWords.BranchesColumn, node => CoverageCounts.Shown(node.Counts.BranchRate).Shown, Number: true, Muted: node => node.Counts.Branches == 0,
+            Width: BranchesWidth, Value: node => node.Counts.BranchRate),
+    ];
 }

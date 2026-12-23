@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Passenger.Core;
+using Passenger.Vcs;
 using Passenger.Host;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -32,6 +33,10 @@ public sealed record FolderChanges(IReadOnlySet<string> Paths, bool Structure, b
     /// place where nothing else changed: the open files are each looked at, as few as they are.</summary>
     public bool Overflowed { get; init; }
 
+    /// <summary>Whether the folder watched was itself gone as the changes were gathered, or had been, its watch ended with it:
+    /// every file in it went, and what else changed is not known (<see cref="WatchedTree.Returned"/>).</summary>
+    public bool Gone { get; init; }
+
     /// <summary>Whether a project's launch profiles (its <c>launchSettings.json</c>, a file-based program's <c>.run.json</c>)
     /// or the solution's (<c>.slnLaunch</c>, its <c>.user</c>) were among the files: the run configurations are made of them,
     /// and nothing the solution or the Explorer shows is.</summary>
@@ -40,7 +45,7 @@ public sealed record FolderChanges(IReadOnlySet<string> Paths, bool Structure, b
 
 /// <summary>Watches a folder for what other programs change in it (a terminal's <c>git pull</c>, an agent's edits,
 /// <c>dotnet new</c>), handing the changes over on the UI thread. Build output, dependencies and Git's folder are passed
-/// over, except Git's folder come or gone, its HEAD, index and refs (<see cref="Vcs.GitWatcher.Moves"/>), a linked
+/// over, except Git's folder come or gone, what says its state moved (<see cref="GitState.Moves"/>), a linked
 /// worktree's there (<see cref="Vcs.GitWatcher.WorktreeMoves"/>) and a restore's
 /// assets; where each folder is watched on its own (Linux), they are never watched at all but for Git's and each obj
 /// itself, and a folder made later is watched as it appears, what was written in it before then taken as made with it. A
@@ -164,7 +169,7 @@ public sealed class FolderWatcher : WatchedTree
     }
 
     /// <summary>Whether a folder is watched where each is watched on its own: the open folder and the kept folders under
-    /// it, of Git's store only its top, the folders of its refs, whose files say a commit or checkout happened, and the
+    /// it, of Git's store only its top, the folders its state is kept in (<see cref="GitState.Keeps"/>), and the
     /// folders of its linked worktrees, which say what each has checked out, and of
     /// build output only the folders a restore writes its assets in (<see cref="HoldsRestores"/>).</summary>
     protected override bool Kept(string path)
@@ -175,7 +180,7 @@ public sealed class FolderWatcher : WatchedTree
             return path == folder;
         }
         ReadOnlySpan<char> first = First(parts, out ReadOnlySpan<char> rest);
-        return first.SequenceEqual(".git") ? First(parts, out _).Length == parts.Length || Vcs.GitWatcher.HoldsRefs(First(rest, out _)) || Vcs.GitWatcher.HoldsWorktrees(rest)
+        return first.SequenceEqual(".git") ? First(parts, out _).Length == parts.Length || GitState.Keeps(First(rest, out _)) || Vcs.GitWatcher.HoldsWorktrees(rest)
             : !IgnoredFolders.AnyIn(folder, parts) || HoldsRestores(parts);
     }
 
@@ -284,7 +289,7 @@ public sealed class FolderWatcher : WatchedTree
         if (inGit)
         {
             // Git's folder itself come or gone is a repository made or removed (git init, a clone, its .git moved away).
-            bool moved = rest.IsEmpty ? created : Vcs.GitWatcher.Moves(First(rest, out _)) || Vcs.GitWatcher.WorktreeMoves(rest);
+            bool moved = rest.IsEmpty ? created : GitState.Moves(First(rest, out _)) || Vcs.GitWatcher.WorktreeMoves(rest);
             return moved ? new Notice(Takes: true, Counts: false, Canonical: null) : default;
         }
         if (IsRestore(parts))
@@ -365,21 +370,23 @@ public sealed class FolderWatcher : WatchedTree
             ComeOrGone = new HashSet<string>(comeOrGone, StringComparer.Ordinal),
             Lost = lost,
             Overflowed = overflowed,
+            Gone = TakeTopWent() | !Directory.Exists(folder),
             LaunchProfiles = launchProfiles,
         };
         paths.Clear();
         restored.Clear();
         comeOrGone.Clear();
         projects = launchProfiles = git = false;
-        return changes.Paths.Count > 0 || changes.Restored.Count > 0 || changes.Git || changes.Overflowed ? changes : null;
+        return changes.Paths.Count > 0 || changes.Restored.Count > 0 || changes.Git || changes.Overflowed || changes.Gone ? changes : null;
     }
 
-    /// <summary>On the UI thread, unless the watcher was disposed meanwhile.</summary>
+    /// <summary>On the UI thread below input, as a load's writes into every project's obj make a stream of them, unless the
+    /// watcher was disposed meanwhile.</summary>
     protected override void Hand(FolderChanges changes) => UiThread.Post(() =>
     {
         if (!IsDisposed)
         {
             Changed?.Invoke(this, changes);
         }
-    });
+    }, Avalonia.Threading.DispatcherPriority.Background);
 }

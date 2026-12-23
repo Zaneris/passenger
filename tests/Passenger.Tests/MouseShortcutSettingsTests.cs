@@ -27,8 +27,7 @@ public sealed class MouseShortcutSettingsTests : IDisposable
 
     public void Dispose()
     {
-        // The keymap in force is the process's: the next test starts on the platform's own.
-        AppActions.Choose(KeymapPreset.VisualStudio, new Dictionary<string, string[]>());
+        ProcessSettings.PutKeymapBack();
         TestFolders.Delete(folder);
         TestFolders.Delete(settings);
     }
@@ -137,7 +136,7 @@ public sealed class MouseShortcutSettingsTests : IDisposable
     /// <summary>Add Mouse Shortcut from an action's Edit Shortcuts: its dialog, shown.</summary>
     private static MouseShortcutDialog AddMouseShortcut(SettingsDialog settings, string action)
     {
-        Ui.ChooseFromMenu(settings.KeymapRow(action), "Add Mouse Shortcut");
+        Ui.ChooseFromRowMenu(settings.KeymapList, settings.KeymapRow(action), "Add Mouse Shortcut");
         Ui.WaitFor(() => settings.OwnedWindows.OfType<MouseShortcutDialog>().Any(w => w.IsVisible), "the Mouse Shortcut dialog");
         return DialogButtonsTests.Check(settings.OwnedWindows.OfType<MouseShortcutDialog>().Single(w => w.IsVisible));
     }

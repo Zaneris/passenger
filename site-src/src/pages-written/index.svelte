@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
-    export const modified = "2026-12-16";
+    export const modified = "2026-12-23";
     export const nav = {
         label: "Sections",
         links: [
@@ -25,9 +25,9 @@
         "url": null,
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "softwareVersion": "0.5.7",
+        "softwareVersion": "0.5.9",
         "downloadUrl": "https://github.com/Zaneris/passenger/releases",
-        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.7",
+        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.9",
         "offers": {
             "@type": "Offer",
             "price": "0",
@@ -81,8 +81,8 @@
 <main id="main">
     <div class="hero">
         <div class="wrap">
-            <a class="news" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.4"><span class="tag">New in 0.5.4</span>
-                <span class="what">Memory in check while your AI agent works for hours, the Profiler's Async page, and class diagrams</span><span class="short">What's
+            <a class="news" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.9"><span class="tag">New in 0.5.9</span>
+                <span class="what">Cubicle redesigned with a menu bar and full toolbar, MAUI previews that follow your edits, and a swatch before every color</span><span class="short">What's
                 new</span><span class="arrow" aria-hidden="true">→</span></a>
             <h1><span class="lead">Debugger, profiler and Hot&nbsp;Reload, built&nbsp;in.</span> The free IDE for C# and .NET.</h1>
             <p class="lede">Step back through a debug session to what led to the bug, see which code a stop won't run,
@@ -237,8 +237,8 @@
                 </Card>
                 <Card title="Previewed before it runs">
                     <p>A MAUI 11 page, view or shell previews beside its XAML on Windows, macOS and Linux, as a phone,
-                        tablet or desktop, light or dark, and a click on an element finds its tag. Avalonia previews at a
-                        phone's or a tablet's size too.</p>
+                        tablet or desktop, light or dark, and draws again as you edit a view it includes. A click on an
+                        element finds its tag. Avalonia previews at a phone's or a tablet's size too.</p>
                 </Card>
                 <Card title="The running app, from its XAML">
                     <p>A running MAUI or Avalonia app's controls in the Live Visual Tree, each with its properties, and
@@ -258,7 +258,7 @@
             <p class="kicker">.NET 11</p>
             <h2>Built on .NET 11, ready for your .NET 11 code</h2>
             <p class="intro">Passenger runs on its own copy of .NET 11, carried inside it, and reads what .NET 11 and C# 15
-                bring to your code in the editor, the debugger and the profiler. Your projects can target .NET 8 or later.</p>
+                bring to your code in the editor, the debugger and the profiler. Your projects can target .NET <Version of="dotnet.least" /> or later.</p>
             <div class="grid">
                 <Card title="Runtime async, stepped as written">
                     <p>Code compiled with .NET 11's runtime async debugs as you wrote it: Step Over an <code>await</code>
@@ -285,8 +285,9 @@
                         apart, and project files complete <code>net11.0</code> and C# 15's <code>LangVersion</code>.</p>
                 </Card>
                 <Card title="The SDK it needs, named">
-                    <p>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes
-                        it up as soon as you install it, in Passenger, its terminal and what it starts.</p>
+                    <p>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs. Once it's
+                        installed, by you or by your repository's own build where <code>global.json</code> looks for it,
+                        Passenger, its terminal and what it starts take it up, with no restart.</p>
                 </Card>
             </div>
         </div>
@@ -407,7 +408,8 @@
             <h2>Ask your AI agent, and it uses the whole IDE</h2>
             <p class="intro">Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and
                 it debugs, tests and tries your app as you would, instead of guessing from the text. It asks you before it
-                changes anything in your window.</p>
+                changes anything in your window, and you can allow a tool once, until you close the window, or always in
+                that folder.</p>
 
             <Asks few />
             <div class="actions">
@@ -563,7 +565,8 @@
                         refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration,
                         Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems
                         lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A
-                        regex, JSON or SQL in a string is colored as its own language.</p>
+                        regex, JSON or SQL in a string is colored as its own language, and a click on the swatch before a
+                        color in C#, XAML or CSS picks another.</p>
                 </div>
                 <Shot name="editor" alt="Passenger's C# editor: completion open after a dot, inlay hints, and the change bars of uncommitted lines" />
             </div>
@@ -571,8 +574,9 @@
             <div class="feature flip" id="git">
                 <div class="text">
                     <h3>Git</h3>
-                    <p>The Commit window with its changes, where ticking changes in a file's diff commits only those, the log
-                        with its branch graph and branches, side-by-side diffs with the changed words marked, blame, change
+                    <p>The Commit window with its changes, where ticking changes in a file's diff commits only those and
+                        what you untick stays held back until you tick it again, the log with its branch graph and
+                        branches, side-by-side diffs with the changed words marked, blame, change
                         bars in the gutter that roll a change back, the history of a file, a folder or a selection, stashes,
                         push, pull and fetch with the commits to pull and push in the status bar, conflicts resolved in a
                         three-way merge, and commits signed with SSH, GPG or X.509. An interactive rebase shows the history
@@ -660,8 +664,9 @@
                         <code>*</code>, <code>.</code>, macros, and ex commands from <code>:s</code> and <code>:g</code> to
                         <code>:normal</code>. <code>=</code> lays code out as Reformat Code does, <code>:action</code> runs
                         any action of the IDE, and a <code>vimrc</code> beside the settings keeps your mappings and leader.
-                        Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both
-                        want goes to the one you choose.</p>
+                        Completion, refactorings, multiple carets and relative line numbers work with it, each Ctrl key Vim
+                        and your keymap both want goes to the one you choose, and where Vim's and Neovim's defaults differ
+                        it takes Neovim's.</p>
                 </Card>
                 <Card title="Build, run and publish">
                     <p>A Solution view as MSBuild evaluates it, shared projects and source generators' files included,
@@ -672,7 +677,8 @@
                 </Card>
                 <Card title="Unit tests" id="tests">
                     <p>xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform: found from the code before
-                        any build, run marks in the gutter, any test debugged, and results kept across restarts. Coverage
+                        any build, bUnit's tests in <code>.razor</code> files among them, run marks in the gutter, any test
+                        debugged, and results kept across restarts. Coverage
                         marks the lines and branches a run reached, continuous testing reruns what your edit reaches as you
                         save, sessions keep sets of tests, and Create Fake writes a test double. A failed Avalonia headless
                         test (xUnit v3) carries a picture of each window as it was.</p>
@@ -704,12 +710,13 @@
                 </Card>
                 <Card title="Windows and layout">
                     <p>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side
-                        or in windows of their own, diffs beside your files, a layout for ultrawide screens, and the whole
-                        interface scaled larger.</p>
+                        or in windows of their own, a menu bar and a toolbar in a row of its own if you want them, diffs
+                        beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</p>
                 </Card>
-                <Card title="New projects">
+                <Card title="New projects and files">
                     <p>New Solution and New Project offer every template <code>dotnet&nbsp;new</code> has, with their
-                        options, the mobile ones with the workload they need, and a Godot 4 game of Passenger's own.</p>
+                        options, the mobile ones with the workload they need, and a Godot 4 game of Passenger's own. New
+                        Item groups what a project can take by kind, and says what it will make before it does.</p>
                 </Card>
                 <Card title="Updates">
                     <p>Each new release downloads in the background and installs as Passenger closes, then shows what's
@@ -729,9 +736,9 @@
             <p class="kicker">Make it yours</p>
             <h2>Themes with character</h2>
             <p class="intro">A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors
-                for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, calm
-                and dense for long days, and Settings offers eleven more from Passenger's themes repository, each with a
-                character of its own.</p>
+                for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, with
+                a menu bar, a full toolbar and each panel a box of its own in a cool blue frame, and Settings offers eleven
+                more from Passenger's themes repository, each with a character of its own.</p>
             <Shot name="themes" width={1920} height={1092} still="themes-still" kind="cycle" alt="Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only" />
             <div class="grid">
                 <Card title="Pictures, fonts and layouts">
@@ -824,7 +831,7 @@
                 </details>
                 <details>
                     <summary>Is it ready for daily work?</summary>
-                    <p>Passenger is young (0.5.7), and its own development runs through it every day: the coding agents
+                    <p>Passenger is young (0.5.9), and its own development runs through it every day: the coding agents
                         that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real
                         keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass
                         on all three. Each release's notes say what it does and its known limits, so you can judge for
@@ -932,7 +939,7 @@
                 <p>Passenger needs:</p>
                 <ul>
                     <li><strong>A .NET SDK for the projects you open,
-                        .NET 8 or later.</strong> It builds and runs them with it; without one, it names the one that is
+                        .NET <Version of="dotnet.least" /> or later.</strong> It builds and runs them with it; without one, it names the one that is
                         missing. Its own language server, project host and debugger run on
                         the .NET it carries, whatever the machine has.</li>
                     <li><strong>Git</strong>, for version control.</li>

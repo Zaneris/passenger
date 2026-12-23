@@ -613,6 +613,32 @@ public static partial class DotnetProcesses
         return [.. found.DistinctBy(f => f.Process.Id).OrderBy(f => f.Depth).Select(f => f.Process)];
     }
 
+    /// <summary>What a process started, and what that started in turn, in its own process group on macOS and Linux: what a
+    /// terminal's Ctrl+C would reach with it. None on Windows.</summary>
+    internal static IReadOnlyList<int> UnderInGroup(int process)
+    {
+        List<int> found = [];
+        if (OperatingSystem.IsWindows() || GroupOf(process) is not (> 0 and int group))
+        {
+            return found;
+        }
+        List<(int Id, int? Parent)> each = [.. InGroup(group).Select(id => (id, ParentOf(id)))];
+        HashSet<int> under = [process];
+        for (bool more = true; more;)
+        {
+            more = false;
+            foreach ((int id, int? parent) in each)
+            {
+                if (parent is int by && under.Contains(by) && under.Add(id))
+                {
+                    found.Add(id);
+                    more = true;
+                }
+            }
+        }
+        return found;
+    }
+
     /// <summary>The processes a process started that still run, any program's, by id (a console wrapper's program). Read off
     /// the UI thread: each process's parent is a call into the system.</summary>
     public static IReadOnlyList<int> StartedBy(int parent)

@@ -58,33 +58,182 @@ public sealed class NewSolutionTests : IDisposable
         TestFolders.Delete(place);
     }
 
-    /// <summary>The gate's New Solution from the Welcome screen and from a window with a solution open wherever it
-    /// opens, as one flow; Avalonia's templates installed stay a test of their own, as the install is the
-    /// run's.</summary>
+    /// <summary>The gate's New Solution from the Welcome screen and from a window asking where to open; Avalonia's
+    /// templates installed stay a test of their own, as the install is the run's.</summary>
     [Gate]
     [AvaloniaFact]
-    public void The_gates_new_solutions_hold_as_one_flow()
+    public void The_gates_new_solutions_from_welcome_and_ask_hold_as_one_flow()
     {
         Flow.StepApart<NewSolutionTests>("New Solution from the Welcome screen makes a console app with the option chosen opens it built and runs it", t => t.New_Solution_from_the_Welcome_screen_makes_a_console_app_with_the_option_chosen_opens_it_built_and_runs_it());
         Flow.StepApart<NewSolutionTests>("New Solution from a window with a solution open builds the new one in the window it opens in (OpenProjectIn.Ask)", t => t.New_Solution_from_a_window_with_a_solution_open_builds_the_new_one_in_the_window_it_opens_in(OpenProjectIn.Ask));
+    }
+
+    /// <summary>The gate's New Solution from a window with a solution open, opening in the current or a new window.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_new_solutions_in_current_and_new_window_hold_as_one_flow()
+    {
         Flow.StepApart<NewSolutionTests>("New Solution from a window with a solution open builds the new one in the window it opens in (OpenProjectIn.CurrentWindow)", t => t.New_Solution_from_a_window_with_a_solution_open_builds_the_new_one_in_the_window_it_opens_in(OpenProjectIn.CurrentWindow));
         Flow.StepApart<NewSolutionTests>("New Solution from a window with a solution open builds the new one in the window it opens in (OpenProjectIn.NewWindow)", t => t.New_Solution_from_a_window_with_a_solution_open_builds_the_new_one_in_the_window_it_opens_in(OpenProjectIn.NewWindow));
     }
 
     /// <summary>New Solution reads the templates of the SDK the folder builds with, marks a WPF app where it cannot
     /// run, and stopped takes back what it made keeping another program's file, and New Project adds only its lines to
-    /// a solution and its versions to central package management, as one flow, each step the check one test made in an
-    /// instance of its own.</summary>
+    /// a solution and its versions to central package management, as one flow.</summary>
     [AvaloniaFact]
     public void New_Solution_and_New_Project_make_what_was_chosen_or_take_it_back_whole()
     {
-        Flow.StepApart<NewSolutionTests>("New Solution reads the templates of the SDK the directory chosen builds with", t => t.New_Solution_reads_the_templates_of_the_SDK_the_directory_chosen_builds_with());
-        Flow.StepApart<NewSolutionTests>("a WPF app from New Solution is marked where it cannot run and opens built", t => t.A_WPF_app_from_New_Solution_is_marked_where_it_cannot_run_and_opens_built());
-        Flow.StepApart<NewSolutionTests>("New Solution stopped takes away what it made and leaves a file another program wrote into its folder meanwhile", t => t.New_Solution_stopped_takes_away_what_it_made_and_leaves_a_file_another_program_wrote_into_its_folder_meanwhile());
-        Flow.StepApart<NewSolutionTests>("Add New Project puts a class library in the solution folder and the solution file gains only its lines (\"sln\")", t => t.Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines("sln"));
-        Flow.StepApart<NewSolutionTests>("Add New Project puts a class library in the solution folder and the solution file gains only its lines (\"slnx\")", t => t.Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines("slnx"));
-        Flow.StepApart<NewSolutionTests>("New Project where packages are managed centrally puts its versions in Directory Packages props so it restores and builds", t => t.New_Project_where_packages_are_managed_centrally_puts_its_versions_in_Directory_Packages_props_so_it_restores_and_builds());
-        Flow.StepApart<NewSolutionTests>("a Unity project with no Unity editor says the version it needs and makes nothing", t => t.A_Unity_project_with_no_Unity_editor_says_the_version_it_needs_and_makes_nothing());
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        NewSolutionTests slnStep = new();
+        NewSolutionTests slnxStep = new();
+        string slnSolution = slnStep.WriteShopFiles("sln");
+        string slnxSolution = slnxStep.WriteShopFiles("slnx");
+        Task shopRestores = Waiting.Apart(() => Task.WhenAll(Restore.RunAsync(slnSolution), Restore.RunAsync(slnxSolution)), cancel);
+        try
+        {
+            using (IDisposable theme = TestsTheme())
+            {
+                NewSolutionTests readStep = new();
+                NewSolutionTests stoppedStep = new();
+                NewSolutionTests wpfStep = new();
+                MainWindow welcomeWindow = wpfStep.Started();
+                try
+                {
+                    Flow.Step("New Solution reads the templates of the SDK the directory chosen builds with",
+                        () => readStep.New_Solution_reads_the_templates_of_the_SDK_the_directory_chosen_builds_with(welcomeWindow));
+                    Flow.Step("New Solution stopped takes away what it made and leaves a file another program wrote into its folder meanwhile",
+                        () => stoppedStep.New_Solution_stopped_takes_away_what_it_made_and_leaves_a_file_another_program_wrote_into_its_folder_meanwhile(welcomeWindow));
+                    Flow.Step("a WPF app from New Solution is marked where it cannot run and opens built",
+                        () => wpfStep.A_WPF_app_from_New_Solution_is_marked_where_it_cannot_run_and_opens_built(welcomeWindow));
+                }
+                finally
+                {
+                    welcomeWindow.Close();
+                    readStep.Dispose();
+                    stoppedStep.Dispose();
+                    wpfStep.Dispose();
+                }
+            }
+
+            Ui.AwaitPumped(shopRestores, "restoring the Shop solutions for New Project", Restore.Limit + TestFolders.Spare);
+            slnStep.Write("Docs/readme.md", "# Docs\n");
+            slnxStep.Write("Docs/readme.md", "# Docs\n");
+            MainWindow shopWindow = slnStep.Open();
+            try
+            {
+                Flow.Step("Add New Project puts a class library in the solution folder and the solution file gains only its lines (\"sln\")",
+                    () => slnStep.Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines("sln", slnSolution, shopWindow));
+                Ui.SwitchFolder(shopWindow, slnxStep.place, "the slnx Shop solution to open");
+                Flow.Step("Add New Project puts a class library in the solution folder and the solution file gains only its lines (\"slnx\")",
+                    () => slnxStep.Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines("slnx", slnxSolution, shopWindow));
+            }
+            finally
+            {
+                shopWindow.Close();
+            }
+
+            Flow.StepApart<NewSolutionTests>("New Project where packages are managed centrally puts its versions in Directory Packages props so it restores and builds",
+                t => t.New_Project_where_packages_are_managed_centrally_puts_its_versions_in_Directory_Packages_props_so_it_restores_and_builds());
+            Flow.StepApart<NewSolutionTests>("a Unity project with no Unity editor says the version it needs and makes nothing", t => t.A_Unity_project_with_no_Unity_editor_says_the_version_it_needs_and_makes_nothing());
+            Flow.StepApart<NewSolutionTests>("New Solution lists a template dotnet new refuses here greyed saying why offers one lacking its workload as before and lists none made only on another system",
+                t => t.New_Solution_lists_a_template_dotnet_new_refuses_here_greyed_saying_why_offers_one_lacking_its_workload_as_before_and_lists_none_made_only_on_another_system());
+        }
+        finally
+        {
+            if (!shopRestores.IsCompleted)
+            {
+                Ui.AwaitPumped(ObserveAsync(shopRestores), "pending Shop restores to finish", Restore.Limit + TestFolders.Spare);
+            }
+            slnStep.Dispose();
+            slnxStep.Dispose();
+        }
+    }
+
+    /// <summary>Templates of the test's own, read with none of the SDK's: one asking for a .NET SDK nobody has is listed
+    /// greyed, its row's tip and Create's saying why, the footer too; one asking for a workload not installed is offered
+    /// as before, Create and all, its workload New Project's to offer or dotnet new's to name; one made only on another
+    /// system is not listed, as before.</summary>
+    private void New_Solution_lists_a_template_dotnet_new_refuses_here_greyed_saying_why_offers_one_lacking_its_workload_as_before_and_lists_none_made_only_on_another_system()
+    {
+        string templates = PathNames.Canonical(TestFolders.Create("constrained-templates-"));
+        string elsewhere = OperatingSystem.IsWindows() ? "Linux" : "Windows";
+        string[] made = [Constrained(templates, "Pinned", "sdk-version", "[1.0.100]"), Constrained(templates, "Unworked", "workload", "passenger-probe-missing"),
+            Constrained(templates, "Elsewhere", "os", elsewhere)];
+        string? hive = ProjectTemplates.Hive;
+        ProjectTemplates.Hive = Directory.CreateDirectory(Path.Combine(templates, "hive")).FullName;
+        ProjectTemplates.SdkTemplates = false;
+        ProjectTemplates.Forget();
+        try
+        {
+            ChildResult installed = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ProjectTemplates.NewCommand(["install", .. made], templates),
+                limit: TimeSpan.FromMinutes(2))), "dotnet new install of the test's templates", TimeSpan.FromMinutes(3));
+            Assert.True(installed.Succeeded, $"dotnet new install of the test's templates failed:\n{installed.Output}{installed.Error}");
+            string sdk = Ui.AwaitPumped(Waiting.Apart(() => Dotnet.SdkAsync(place)), "the .NET SDK the dialog reads with");
+            MainWindow window = Started();
+            Ui.Click(window.Welcome.NewSolutionButton);
+            NewProjectDialog dialog = Templates(window);
+            Assert.DoesNotContain(dialog.Templates, t => t.ShortName == "elsewhereprobe");
+
+            Words refusal = TemplateWords.MadeWithSdks(Plural.Either(Words.Names(["[1.0.100]"])), sdk);
+            (bool greyed, string tip) = Chosen(dialog, "pinnedprobe");
+            Assert.True(greyed && tip == refusal.Shown, $"New Solution lists the template asking for SDK 1.0.100 {(greyed ? "greyed" : "offered")}, its tip '{tip}', not greyed saying '{refusal.Shown}'");
+            Assert.True(!dialog.CreateButton.IsEnabled && ToolButtons.WhyGreyed(dialog.CreateButton)?.Shown == refusal.Shown && dialog.Problem == refusal.Shown,
+                $"The template asking for SDK 1.0.100 chosen leaves Create {(dialog.CreateButton.IsEnabled ? "offered" : "greyed")}, saying '{dialog.Problem}', not greyed saying '{refusal.Shown}'");
+
+            (greyed, _) = Chosen(dialog, "unworkedprobe");
+            Assert.True(!greyed && dialog.CreateButton.IsEnabled && dialog.Problem is null,
+                $"New Solution lists the template asking for a workload not installed {(greyed ? "greyed" : "offered")}, Create {(dialog.CreateButton.IsEnabled ? "offered" : "greyed")} saying '{dialog.Problem}', where it offered it as before");
+            dialog.Cancel();
+            window.Close();
+        }
+        finally
+        {
+            ProjectTemplates.Hive = hive;
+            ProjectTemplates.SdkTemplates = true;
+            ProjectTemplates.Forget();
+            TestFolders.Delete(templates);
+        }
+    }
+
+    /// <summary>A project template of the test's own in <paramref name="under"/>, a family of its own, its short name its
+    /// name in lower case and probe, with one constraint of a type and its arguments; its folder.</summary>
+    private static string Constrained(string under, string name, string type, string args)
+    {
+        string template = Directory.CreateDirectory(Path.Combine(under, name, ".template.config")).Parent!.FullName;
+        File.WriteAllText(Path.Combine(template, ".template.config", "template.json"), $$"""
+            {
+              "$schema": "http://json.schemastore.org/template",
+              "author": "Passenger's tests",
+              "classifications": [ "Probe" ],
+              "identity": "Passenger.Tests.{{name}}.CSharp",
+              "name": "{{name}} Probe",
+              "shortName": "{{name.ToLowerInvariant()}}probe",
+              "sourceName": "{{name}}",
+              "tags": { "language": "C#", "type": "project" },
+              "constraints": { "here": { "type": "{{type}}", "args": "{{args}}" } }
+            }
+            """);
+        File.WriteAllText(Path.Combine(template, $"{name}.csproj"), TestProjects.Library());
+        return template;
+    }
+
+    /// <summary>A template chosen by its family's row, then the Type chooser where the family holds others; whether its row
+    /// is greyed, and its tip.</summary>
+    private static (bool Greyed, string Tip) Chosen(NewProjectDialog dialog, string shortName)
+    {
+        ProjectTemplate chosen = dialog.Templates.FirstOrDefault(t => t.ShortName == shortName)
+            ?? throw new Xunit.Sdk.XunitException($"New Solution lists no {shortName}: [{string.Join(", ", dialog.Templates.Select(t => t.ShortName))}]");
+        Control row = dialog.FamilyRow(chosen.Family) ?? throw new Xunit.Sdk.XunitException($"New Solution shows no row of {chosen.Family}");
+        Ui.Click(row);
+        if (dialog.Chosen != chosen)
+        {
+            dialog.TypeChooser.SelectedItem = chosen;
+            Ui.Settle();
+        }
+        Assert.Equal(chosen.Name, dialog.Chosen?.Name);
+        Border item = row.GetVisualDescendants().OfType<Border>().First(b => ToolTip.GetTip(b) is not null);
+        TextBlock name = item.GetVisualDescendants().OfType<TextBlock>().First();
+        return (name.Classes.Contains(StyleClasses.Muted), Ui.WordsOf(item, ToolTip.TipProperty));
     }
 
     /// <summary>A Unity project from New Solution where no Unity editor makes one (Settings names an editor that is not there)
@@ -112,23 +261,28 @@ public sealed class NewSolutionTests : IDisposable
     /// <summary>New Solution reads the templates of the SDK the directory chosen builds with, as dotnet new runs there: a
     /// directory, not made yet, under a global.json naming an SDK no one installed says the templates could not be read,
     /// and the directory chosen back where the SDK is found takes that back, its templates listed again.</summary>
-    private void New_Solution_reads_the_templates_of_the_SDK_the_directory_chosen_builds_with()
+    private void New_Solution_reads_the_templates_of_the_SDK_the_directory_chosen_builds_with(MainWindow window)
     {
         Write("Pinned/global.json", "{ \"sdk\": { \"version\": \"1.0.100\", \"rollForward\": \"disable\" } }\n");
-        MainWindow window = Started();
         Ui.Click(window.Welcome.NewSolutionButton);
         NewProjectDialog dialog = Templates(window);
-        int listed = dialog.Templates.Count;
+        try
+        {
+            int listed = dialog.Templates.Count;
 
-        dialog.Folder = Path.Combine(place, "Pinned", "Apps");
-        Ui.WaitFor(() => dialog.Problem is not null, "the templates read for the directory whose global.json pins SDK 1.0.100", TimeSpan.FromMinutes(1));
-        Assert.StartsWith("The templates could not be read: ", dialog.Problem, StringComparison.Ordinal);
+            dialog.Folder = Path.Combine(place, "Pinned", "Apps");
+            Ui.WaitFor(() => dialog.Problem is not null, "the templates read for the directory whose global.json pins SDK 1.0.100", TimeSpan.FromMinutes(1));
+            Assert.StartsWith("The templates could not be read: ", dialog.Problem, StringComparison.Ordinal);
 
-        dialog.Folder = place;
-        Ui.WaitFor(() => dialog.Problem is null, () => $"the templates read again for {place}, where the dialog still says: {dialog.Problem}", TimeSpan.FromMinutes(1));
-        Assert.Equal(listed, dialog.Templates.Count);
-        dialog.Close();
-        window.Close();
+            dialog.Folder = place;
+            Ui.WaitFor(() => dialog.Problem is null, () => $"the templates read again for {place}, where the dialog still says: {dialog.Problem}", TimeSpan.FromMinutes(1));
+            Assert.Equal(listed, dialog.Templates.Count);
+        }
+        finally
+        {
+            dialog.Close();
+            Ui.Settle();
+        }
     }
 
     /// <summary>New Solution from the Welcome screen lists what dotnet new list reports, refuses a name already taken or a
@@ -185,7 +339,7 @@ public sealed class NewSolutionTests : IDisposable
         Assert.Contains("static void Main", File.ReadAllText(Path.Combine(folder, "Greeter", "Program.cs")), StringComparison.Ordinal);
         Assert.Equal(["Greeter"], window.WorkspaceModel!.Projects.Select(p => p.Name));
         Assert.Equal(solution, window.RecentSolutions[0].Path);
-        Assert.Equal("Greeter", window.RecentSolutions[0].Name);
+        Assert.Equal("Greeter", window.RecentSolutions[0].Title.Shown);
 
         Ui.WaitFor(() => !window.IsBuilding, "the new solution's build", TimeSpan.FromMinutes(3));
         Assert.True(File.Exists(Path.Combine(folder, "Greeter", "bin", "Debug", framework, "Greeter.dll")), $"The new solution was not built: {Ui.Said(window)}");
@@ -226,11 +380,9 @@ public sealed class NewSolutionTests : IDisposable
     /// Create that it builds here but runs only on Windows; made, restored and built here (with EnableWindowsTargeting off
     /// Windows, written into none of its files), its solution opens with the app built. Passenger's own WinUI App, made on
     /// Windows alone, is listed there alone.</summary>
-    private void A_WPF_app_from_New_Solution_is_marked_where_it_cannot_run_and_opens_built()
+    private void A_WPF_app_from_New_Solution_is_marked_where_it_cannot_run_and_opens_built(MainWindow window)
     {
-        using IDisposable theme = TestsTheme();
         WpfApp.UseFeed(place);
-        MainWindow window = Started();
         Ui.Click(window.Welcome.NewSolutionButton);
         NewProjectDialog dialog = Templates(window);
         Assert.True(dialog.Templates.Any(t => t.OwnProject && t.ShortNames.Contains("winui")) == OperatingSystem.IsWindows(),
@@ -253,15 +405,12 @@ public sealed class NewSolutionTests : IDisposable
         string project = File.ReadAllText(Path.Combine(folder, "Gallery", "Gallery.csproj"));
         Assert.DoesNotContain("EnableWindowsTargeting", project, StringComparison.Ordinal);
         Assert.Empty(Directory.EnumerateFiles(folder, "Directory.Build.*", SearchOption.AllDirectories));
-        window.Close();
     }
 
     /// <summary>New Solution stopped after dotnet new made its project takes away what Create wrote, the solution file and
     /// the project, and leaves a file another program wrote into its folder meanwhile, with the folder.</summary>
-    private void New_Solution_stopped_takes_away_what_it_made_and_leaves_a_file_another_program_wrote_into_its_folder_meanwhile()
+    private void New_Solution_stopped_takes_away_what_it_made_and_leaves_a_file_another_program_wrote_into_its_folder_meanwhile(MainWindow window)
     {
-        using IDisposable theme = TestsTheme();
-        MainWindow window = Started();
         Ui.Click(window.Welcome.NewSolutionButton);
         NewProjectDialog dialog = Templates(window);
         dialog.Folder = place;
@@ -281,7 +430,6 @@ public sealed class NewSolutionTests : IDisposable
         Assert.False(dialog.IsVisible, "Cancel left the dialog open");
         Assert.Equal(["notes.txt"], Directory.EnumerateFileSystemEntries(shop).Select(Path.GetFileName));
         Assert.Equal("another program's\n", File.ReadAllText(Path.Combine(shop, "notes.txt")));
-        window.Close();
     }
 
     /// <summary>New Solution from a window with a solution open builds the new solution in the window it opens in, once its
@@ -411,13 +559,10 @@ public sealed class NewSolutionTests : IDisposable
         window.Close();
     }
 
-    private void Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines(string format)
+    private void Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines(string format, string solution, MainWindow window)
     {
-        string solution = WriteShop(format);
-        Write("Docs/readme.md", "# Docs\n");
         byte[] before = File.ReadAllBytes(solution);
         string[] folders = [.. Directory.EnumerateFileSystemEntries(place).Order(StringComparer.Ordinal)];
-        MainWindow window = Open();
         object? server = window.CSharpService;
 
         Ui.Run(window, AppActions.NewProject);
@@ -480,7 +625,6 @@ public sealed class NewSolutionTests : IDisposable
         Assert.Contains("Shop.Data", window.WorkspaceModel!.Projects.Select(p => p.Name));
         Assert.False(ReferenceEquals(server, window.CSharpService), "The language server was not started again with the new project");
         Assert.Equal(solution, window.CSharpService?.Session?.Solution);
-        window.Close();
     }
 
     /// <summary>New Project of an xUnit project in a solution whose packages are managed centrally: its references name no
@@ -489,6 +633,7 @@ public sealed class NewSolutionTests : IDisposable
     /// the project and the versions back.</summary>
     private void New_Project_where_packages_are_managed_centrally_puts_its_versions_in_Directory_Packages_props_so_it_restores_and_builds()
     {
+        TestProjects.NeedsOwnFeedPacks();
         // The versions xUnit's template writes, each a stand-in on the feed; xunit's carries the Fact its test compiles with.
         string probe = Path.Combine(TestFolders.Create("xunit-probe-"), "Probe");
         ChildResult probed = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ProjectTemplates.NewCommand(
@@ -564,12 +709,17 @@ public sealed class NewSolutionTests : IDisposable
     private static void TemplatesListedAsDotnetNewLists(NewProjectDialog dialog)
     {
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        string[] types = ["project", "solution"];
+        ChildResult[] results = Ui.Await(Waiting.Apart(() => Task.WhenAll(types.Select(type =>
+            ChildProcesses.RunAsync(ProjectTemplates.NewCommand(["list", "--type", type, "--columns-all"], home), limit: TimeSpan.FromMinutes(3), cancel: cancel))), cancel),
+            "dotnet new list --type project and solution", TimeSpan.FromMinutes(3) + TestFolders.Spare);
         List<Listed> expected = [];
         string said = string.Empty;
-        foreach (string type in (string[])["project", "solution"])
+        for (int i = 0; i < types.Length; i++)
         {
-            ChildResult listed = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ProjectTemplates.NewCommand(["list", "--type", type, "--columns-all"], home), limit: TimeSpan.FromMinutes(3))),
-                $"dotnet new list --type {type}", TimeSpan.FromMinutes(3) + TestFolders.Spare);
+            string type = types[i];
+            ChildResult listed = results[i];
             // 103: none of the type is installed.
             Assert.True(listed.Succeeded || (type == "solution" && listed.ExitCode == 103), $"dotnet new list failed:\n{listed.Output}{listed.Error}");
             expected.AddRange(listed.Succeeded ? Table(listed.Output) : []);
@@ -697,8 +847,17 @@ public sealed class NewSolutionTests : IDisposable
 
     private MainWindow Open() => Ui.OpenFolder(place);
 
-    /// <summary>Shop: Shop.Web at the solution's top, and Shop.Core in the solution folder src, each in its folder on disk.</summary>
+    /// <summary>Shop: Shop.Web at the solution's top, and Shop.Core in the solution folder src, each in its folder on disk,
+    /// restored.</summary>
     private string WriteShop(string format)
+    {
+        string solution = WriteShopFiles(format);
+        Restore.Run(solution);
+        return solution;
+    }
+
+    /// <summary>Writes Shop.Web, src/Shop.Core and the Shop solution file without restoring.</summary>
+    private string WriteShopFiles(string format)
     {
         Write("Shop.Web/Shop.Web.csproj", Executable);
         Write("Shop.Web/Program.cs", "System.Console.WriteLine(\"Shop\");\n");
@@ -706,9 +865,11 @@ public sealed class NewSolutionTests : IDisposable
         Write("src/Shop.Core/Order.cs", "namespace Shop.Core;\n\npublic class Order\n{\n}\n");
         string solution = Path.Combine(place, $"Shop.{format}");
         File.WriteAllBytes(solution, new UTF8Encoding(false).GetBytes(format == "slnx" ? Slnx : Sln));
-        Restore.Run(solution);
         return PathNames.Canonical(solution);
     }
+
+    /// <summary>Awaits <paramref name="task"/> suppressing its exception so cleanup waits for background restores.</summary>
+    private static async Task ObserveAsync(Task task) => await task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
     /// <summary>The lines a solution file gained, each with its line ending: what is left once they are taken out must be the
     /// file as it was, byte for byte, its byte order mark and line endings included.</summary>

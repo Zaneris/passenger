@@ -28,6 +28,8 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         List<SignpostCount> counts = [];
         foreach (Place at in message.At)
         {
+            // Each count reads every project that may use the symbol: none is begun while a person's question is answered.
+            await AskedFirst.AnsweredAsync(cancellationToken).ConfigureAwait(false);
             ISymbol? symbol = model is null || root is null || at.Line >= text.Lines.Count ? null
                 : DeclaredAt(model, root, WrittenPlaces.Offset(text, at), cancellationToken);
             if (symbol is null)
@@ -67,20 +69,23 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
     }
 
     /// <summary>The places that use a symbol as the server's Find Usages finds them, by its search from a symbol: its own uses,
-    /// those using it unnamed among them (a target-typed <c>new()</c>, a foreach's GetEnumerator), a type's constructors'
-    /// calls, and the uses of what it reaches one way through its hierarchy (an interface or virtual member's implementations
-    /// and overrides, the member an implementation or override stands for); no declaration, none a <c>#line hidden</c> hides,
-    /// each once, in the order found.</summary>
+    /// those using it unnamed (a target-typed <c>new()</c>, a foreach's GetEnumerator), a type's constructors' calls, and the uses
+    /// of what it reaches one way through its hierarchy (implementations and overrides, the member one stands for); no
+    /// declaration, none a <c>#line hidden</c> hides but where its generator's mapping places it (a Razor component's tag,
+    /// written as its OpenComponent), each once, such a one by that place, in the order found.</summary>
     private static async Task<IReadOnlyList<(Document Document, TextSpan Span)>> UsesAsync(ISymbol symbol, Solution solution, CancellationToken cancel)
     {
         HashSet<(DocumentId, TextSpan)> seen = [];
+        HashSet<UriSpan> mapped = [];
         List<(Document, TextSpan)> places = [];
         foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(symbol, solution, FindReferencesSearchOptions.GetFeatureOptionsForStartingSymbol(symbol), cancel).ConfigureAwait(false))
         {
             foreach (ReferenceLocation place in referenced.Locations)
             {
                 TextSpan span = place.Location.SourceSpan;
-                if (place.Location.SourceTree is { } tree && !tree.IsHiddenPosition(span.Start, cancel) && seen.Add((place.Document.Id, span)))
+                if (place.Location.SourceTree is { } tree && seen.Add((place.Document.Id, span)) && (!tree.IsHiddenPosition(span.Start, cancel)
+                    || place.Document is SourceGeneratedDocument generated && await WrittenPlaces.MappedAsync(generated, span, cancel).ConfigureAwait(false) is { } written
+                    && mapped.Add(written)))
                 {
                     places.Add((place.Document, span));
                 }
@@ -89,13 +94,16 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         return places;
     }
 
-    /// <summary>The places a count counted as the server names them: their documents' URIs and their ends.</summary>
+    /// <summary>The places a signpost counted, a use in generated code taken back to where it was written as the server takes a
+    /// reference's, so the list is Find Usages' own: one written of no line stays in the generated code.</summary>
     private static async Task<IReadOnlyList<UriSpan>> PlacesAsync(IReadOnlyList<(Document Document, TextSpan Span)> uses, CancellationToken cancel)
     {
         List<UriSpan> named = new(uses.Count);
         foreach ((Document document, TextSpan span) in uses)
         {
-            named.Add(await PartialHalf.SpanAsync(document, span, cancel).ConfigureAwait(false));
+            UriSpan? written = document is SourceGeneratedDocument generated
+                ? await WrittenPlaces.MappedAsync(generated, span, cancel).ConfigureAwait(false) : null;
+            named.Add(written ?? await PartialHalf.SpanAsync(document, span, cancel).ConfigureAwait(false));
         }
         return named;
     }

@@ -6,9 +6,10 @@ namespace Passenger.App;
 
 /// <summary>View, Active Editor: Soft-Wrap and Show Whitespaces for the file the editor shows (Soft-Wrap, with the keys
 /// in a diff or a merge, for that view's panes), and Increase, Decrease
-/// and Reset Font Size, which Ctrl+wheel (Cmd+wheel on macOS) also does while Settings allows it. A file opens
-/// soft-wrapped when Settings' masks match its name and with whitespace shown when Settings shows it; the font size is
-/// Settings' own, so a zoom reaches every editor and is kept as Settings keeps it.</summary>
+/// and Reset Font Size, which Ctrl+wheel (Cmd+wheel on macOS) also does while Settings allows it, as it sizes rendered
+/// Markdown's words over What's New and a Markdown preview. A file opens soft-wrapped when Settings' masks match its name
+/// and with whitespace shown when Settings shows it; each size is Settings' own, so a zoom reaches every editor or page
+/// and is kept as Settings keeps it.</summary>
 public partial class MainWindow
 {
     private void AddActiveEditor()
@@ -52,15 +53,20 @@ public partial class MainWindow
             ("View/Active Editor", 2, 1));
         // Back to the size the theme gives, or Passenger's own: set by nobody.
         Add(A.ResetFontSize, ActionTitles.ResetFontSize, ActionGroups.Editor, _ => ApplySettings(settings with { EditorFontSize = null }), Refusals.NeedsTab, ("View/Active Editor", 2, 2));
+        Editors.MarkdownZoomRequested += (_, points) => Zoomed(settings.MarkdownSize() + points, settings.MarkdownSize(), next => settings with { MarkdownFontSize = next });
     }
 
-    /// <summary>The editors' font at a size, within what Settings allows, kept as Settings keeps it.</summary>
-    private void Zoom(double size)
+    /// <summary>The editors' font at a size (<see cref="Zoomed"/>).</summary>
+    private void Zoom(double size) => Zoomed(size, settings.CodeSize(), next => settings with { EditorFontSize = next });
+
+    /// <summary>A size Settings keeps, the code's or rendered Markdown's, at another, within what Settings allows, kept as
+    /// Settings keeps it.</summary>
+    private void Zoomed(double size, double now, Func<double, AppSettings> with)
     {
         double next = Math.Clamp(Math.Round(size), AppSettings.MinFontSize, AppSettings.MaxFontSize);
-        if (next != settings.CodeSize())
+        if (next != now)
         {
-            ApplySettings(settings with { EditorFontSize = next });
+            ApplySettings(with(next));
         }
     }
 

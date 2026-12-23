@@ -63,6 +63,7 @@ internal static class ReportedElsewhere
     {
         public override async Task<ImmutableArray<DiagnosticData>> GetDiagnosticsAsync(RequestContext context, CancellationToken cancellationToken)
         {
+            await AskedFirst.AnsweredAsync(cancellationToken).ConfigureAwait(false);
             ImmutableArray<DiagnosticAnalyzer> analyzers = await AnalyzersAsync(Document.Project, cancellationToken).ConfigureAwait(false);
             if (analyzers.IsEmpty)
             {

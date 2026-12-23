@@ -9,8 +9,8 @@ namespace Passenger.Tests;
 /// <summary>An agent's tools on a Godot shader answer as its editor does: diagnostics gives Godot's front end's error at its
 /// line, as the agent's edit left the shader and once it mended it; definition goes to an include's function; symbol_info
 /// says what a built-in is; usages lists a uniform's uses; outline its declarations; a shader read only in part says so. It
-/// needs no Godot; one found is probed for its shading language once. Run alone: that probe starts a Godot of its own.</summary>
-[Collection(Alone.Name)]
+/// needs no Godot; one found is probed for its shading language once. Run in ProcessAlone: that probe starts a Godot of its own.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class McpGodotShaderTests : McpRig
 {
     /// <summary>An agent's reading of Godot's files with no Godot started as one flow, each step one test's check in an

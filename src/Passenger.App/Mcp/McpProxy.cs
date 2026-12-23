@@ -19,12 +19,13 @@ namespace Passenger.App.Mcp;
 /// <summary><c>--mcp-attach [PID] [FOLDER]</c>: the agent's server for its whole session, standing in for a person's
 /// window. It answers initialize and tools/list itself, from the build's own tools (<see cref="McpHost.ToolMethods"/>),
 /// and joins a window only when a tool is called: the innermost whose folder holds FOLDER (else the agent's working
-/// folder), never one on an unrelated folder; with a PID, that process's windows alone, the newest when none holds it.
-/// With no window to join it has the running Passenger open the folder (<see cref="AppSocket"/>), else starts Passenger
-/// on it, and waits for that folder's window, which lets the agent in or asks the person first. A window that closes, or
-/// that opens another folder than the one it was joined on (but by the agent's own open), is joined again, or another
-/// started, at the next call. Resources and prompts are none, here as in the window. On macOS and Linux an update of the
-/// app it runs from has it take its own process's place from the updated app (<see cref="Follow"/>), its agent none the wiser.</summary>
+/// folder), else the nearest on a folder inside it, never one on an unrelated folder or another checkout
+/// (<see cref="Apart"/>); with a PID, that process's windows alone, the newest when none holds it. An open goes to the
+/// window already on what it names. With no window to join it has the running Passenger open the folder
+/// (<see cref="AppSocket"/>), else starts Passenger on it, and waits for that folder's window, which lets the agent in or
+/// asks the person first. A window that closes, or that opens another folder than the one the agent works in (but by its
+/// own open, which it follows), is joined again, or another started, at the next call. Resources and prompts are none, as
+/// in the window. An update of the app it runs from has it take its own process's place on macOS and Linux (<see cref="Follow"/>).</summary>
 public sealed partial class McpProxy
 {
     /// <summary><c>headless</c> has a call with no window start this build headless, as its own child, in the state
@@ -32,14 +33,31 @@ public sealed partial class McpProxy
     [IdentifierHome]
     public const string StartVariable = "PASSENGER_START";
 
-    /// <summary>What the proxy tells a Passenger it starts for an agent (<c>agent</c>), which takes it out of its own
-    /// environment as it starts, so nothing it runs inherits it.</summary>
+    /// <summary>What the proxy tells a Passenger it starts for an agent (<c>agent</c>, a person's window on its folder;
+    /// <see cref="StartedForWorktree"/>), which takes it out of its own environment as it starts, so nothing it runs inherits it.</summary>
     [IdentifierHome]
     public const string StartedForVariable = "PASSENGER_STARTED_FOR";
 
     /// <summary>Whether an agent's --mcp-attach started this Passenger, to open a folder for it: its window shows the person
     /// no What's New, which waits for a start of their own.</summary>
     public static bool StartedForAgent { get; private set; }
+
+    /// <summary>What <see cref="StartedForVariable"/> says to a Passenger with no window that answers about another worktree
+    /// beside a person (<see cref="WorktreePassengers"/>), whose settings it opens on, read alone.</summary>
+    internal const string StartedForWorktree = "worktree";
+
+    /// <summary>Whether this Passenger is one (<see cref="StartedForWorktree"/>).</summary>
+    public static bool BesidePerson { get; private set; }
+
+    /// <summary>The variable by which an agent's Passenger or relay gives one it starts to answer about another worktree
+    /// (<see cref="WorktreePassengers"/>) that worktree's top, a full path: it trusts that folder alone, and opens no solution
+    /// outside it (<see cref="WorktreeRouter.WhyNotOpened"/>). Taken out of its environment as it starts.</summary>
+    [IdentifierHome]
+    public const string WorktreeVariable = "PASSENGER_WORKTREE";
+
+    /// <summary>The worktree this Passenger was started to answer about (<see cref="WorktreeVariable"/>), its canonical top;
+    /// null for any other.</summary>
+    public static string? Worktree { get; private set; }
 
     /// <summary>Whether <see cref="StartVariable"/> says headless: the test run's, whose launches show no window.</summary>
     public static bool StartsHeadless => Environment.GetEnvironmentVariable(StartVariable) == "headless";
@@ -52,23 +70,38 @@ public sealed partial class McpProxy
     /// <summary>The session this relay goes on with, handed over by the one whose process it took (<see cref="SessionVariable"/>).</summary>
     private static RelaySession? followed;
 
+    /// <summary><c>on</c> has the relay's look at a window's connection meet a read under way, as a test makes the race:
+    /// the window's next line held unread as it looks, then taken by the reader before it asks what is left to read.</summary>
+    [IdentifierHome]
+    public const string MeetReadVariable = "PASSENGER_RELAY_MEET_READ";
+
+    /// <summary>Whether <see cref="MeetReadVariable"/> says on.</summary>
+    private static bool meetsRead;
+
+    /// <summary>The system's request to end the process (SIGTERM), taken as the relay's own for as long as the process lives,
+    /// never let go as <see cref="Run"/> returns, so one that comes as it ends changes nothing of how it ends.</summary>
+    private static PosixSignalRegistration? endSignal;
+
     /// <summary>How long joining may take, including old connection cleanup, opening a window and initialization.</summary>
     private static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(2);
 
-    /// <summary>How long a call's failure waits for its connection's end to be told, as the thread pool may run it late on a
-    /// busy machine; only a failure that is no such end waits it out.</summary>
-    private static readonly TimeSpan EndingLimit = TimeSpan.FromSeconds(5);
-
     private readonly int? processId;
-    private readonly string here;
-    private readonly SemaphoreSlim joining = new(1, 1);
-    private McpClient? joined;
 
-    /// <summary>The calls on the window that the agent asked progress of, by the token the window tells it under.</summary>
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<ProgressToken, AgentCall> told = new();
+    /// <summary>The folder the agent works in, which a join looks for a window on: the one it was set up in, until its own
+    /// open takes it to another (a folder or solution it opened, or the window already on what it opened).</summary>
+    private string working;
+    private readonly SemaphoreSlim joining = new(1, 1);
+    private PassengerPeer? joined;
+
+    /// <summary>What answers the calls the joined window sends on to other worktrees (<see cref="Elsewhere"/>), which stand on
+    /// the person having let the agent in there, and end as that connection does.</summary>
+    private WorktreePassengers? joinedWorktrees;
 
     /// <summary>The socket <see cref="joined"/> talks over.</summary>
     private Socket? joinedSocket;
+
+    /// <summary>The joined window's reads as a test's look meets them (<see cref="MeetReadVariable"/>), else null.</summary>
+    private MetReads? joinedReads;
 
     /// <summary>The joined window's socket file, beside which it writes its folder.</summary>
     private string? joinedPath;
@@ -90,11 +123,11 @@ public sealed partial class McpProxy
     private McpProxy(int? processId, string here)
     {
         this.processId = processId;
-        this.here = here;
+        working = here;
     }
 
     /// <summary>Fails a start whose <see cref="StartVariable"/> or <see cref="StartedForVariable"/> is not one this build
-    /// knows, as a malformed flag does; the second is read into <see cref="StartedForAgent"/>, and <see cref="SessionVariable"/>
+    /// knows, as a malformed flag does; the second is read into <see cref="StartedForAgent"/> or <see cref="BesidePerson"/>, and <see cref="SessionVariable"/>
     /// into the session followed, each taken out: what the environment gives now, so read with neither given, the process
     /// was started for no agent and follows no relay's session.</summary>
     public static void CheckVariable()
@@ -104,15 +137,34 @@ public sealed partial class McpProxy
             throw new FormatException($"{StartVariable} takes headless (the test run's), not '{how}'");
         }
         StartedForAgent = false;
+        BesidePerson = false;
+        Worktree = null;
         followed = null;
+        meetsRead = Environment.GetEnvironmentVariable(MeetReadVariable) switch
+        {
+            null or "" => false,
+            "on" => true,
+            string other => throw new FormatException($"{MeetReadVariable} takes on (a test's), not '{other}'"),
+        };
         if (Environment.GetEnvironmentVariable(StartedForVariable) is { Length: > 0 } started)
         {
-            if (started != "agent")
+            if (started is not ("agent" or StartedForWorktree))
             {
-                throw new FormatException($"{StartedForVariable} takes agent (a Passenger an agent's --mcp-attach started), not '{started}'");
+                throw new FormatException($"{StartedForVariable} takes agent (a Passenger an agent's --mcp-attach started) or {StartedForWorktree} (one it started to answer about another worktree), not '{started}'");
             }
-            StartedForAgent = true;
+            StartedForAgent = started == "agent";
+            BesidePerson = started == StartedForWorktree;
             OwnEnvironment.Set(StartedForVariable, null);
+        }
+        if (Environment.GetEnvironmentVariable(WorktreeVariable) is { Length: > 0 } worktree)
+        {
+            Worktree = Path.IsPathFullyQualified(worktree) && Directory.Exists(worktree) ? PathNames.Canonical(worktree)
+                : throw new FormatException($"{WorktreeVariable} takes a worktree's full path, not '{worktree}'");
+            OwnEnvironment.Set(WorktreeVariable, null);
+        }
+        else if (BesidePerson)
+        {
+            throw new FormatException($"{StartedForVariable} takes {StartedForWorktree} only with {WorktreeVariable}, the one it is started for");
         }
         if (Environment.GetEnvironmentVariable(SessionVariable) is { Length: > 0 } session)
         {
@@ -173,17 +225,24 @@ public sealed partial class McpProxy
         // The server waits out calls still going as the agent goes, so its going, or SIGTERM, is watched for here.
         TaskCompletionSource terminated = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource following = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using PosixSignalRegistration? signal = McpHost.EndOnSignal(() => terminated.TrySetResult(), kept: () =>
+        endSignal ??= SystemEnd.Take(() => terminated.TrySetResult(), kept: () =>
         {
-            // Told to follow an update of the app (FollowOrder): the process goes on, as the relay from the updated app.
-            if (OperatingSystem.IsWindows() || FollowOrder() is null)
+            // Following an update already, it ends as the host does: the follow has no end of its own to wait for.
+            if (following.Task.IsCompleted)
             {
                 return false;
             }
-            following.TrySetResult();
+            // Told to follow an update of the app (FollowOrder): the process goes on, as the relay from the updated app.
+            if (!OperatingSystem.IsWindows() && FollowOrder() is not null)
+            {
+                following.TrySetResult();
+                return true;
+            }
+            // Ends as its input's end does, bounded at each step: the host's limit would cut the headless Passenger's end short.
+            terminated.TrySetResult();
             return true;
         });
-        string? said = Announce(proxy.here);
+        string? said = Announce(proxy.working);
         try
         {
             // Main's thread, which serves nothing itself, waits here until the agent goes.
@@ -392,6 +451,8 @@ public sealed partial class McpProxy
     /// error alone. Comes back only where it could not, having told the agent why.</summary>
     private void Follow(McpServer server, RelayTransport agent)
     {
+        // First, as they run from the app being replaced and the update waits for this relay to let go of it.
+        Task others = joinedWorktrees?.EndAsync() ?? Task.CompletedTask;
         RelaySession session = agent.Freeze(server.NegotiatedProtocolVersion, ToolsListed(),
             tool => $"The connection to the Passenger window ended before it answered {tool}, as Passenger updated; call it again.");
         string why;
@@ -404,11 +465,13 @@ public sealed partial class McpProxy
             string installing = (FollowOrder() ?? self).ToString(CultureInfo.InvariantCulture);
             string app = Environment.ProcessPath ?? throw new IOException("Passenger cannot tell where it is installed");
             EndHeadless();
+            // Main's thread waits on nothing else here.
+            Synchronously.Run(() => others);
             IdeErrors.Write($"Agents: this relay follows Passenger's update: it lets go of the app until the update is in place, then starts again from {app}"
                 + $" with its agent's session ({Plural.Of(session.Carried.Count, "call")} carried over)");
             IdeErrors.Flush();
             why = Become(["/bin/sh", "-c", WaitingShell, "passenger-relay", installing, HeldFile(sockets, self), FollowFile(sockets, self), file,
-                app, "--mcp-attach", .. processId is int attached ? [attached.ToString(CultureInfo.InvariantCulture)] : (string[])[], here]);
+                app, "--mcp-attach", .. processId is int attached ? [attached.ToString(CultureInfo.InvariantCulture)] : (string[])[], working]);
             File.Delete(file);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -483,7 +546,7 @@ public sealed partial class McpProxy
     private async Task<CallToolResult> CallAsync(RequestContext<CallToolRequestParams> request, CancellationToken cancel)
     {
         string tool = request.Params?.Name ?? "a tool";
-        await using AgentCall call = AgentCall.Begin(request.Server, null, request.Params?.ProgressToken, tool, $"Joining the Passenger window on {here}",
+        await using AgentCall call = AgentCall.Begin(request.Server, null, request.Params?.ProgressToken, tool, $"Joining the Passenger window on {working}",
             AgentConnection.NameOf(request.Server.ClientInfo), "attach", Traced());
         try
         {
@@ -505,23 +568,18 @@ public sealed partial class McpProxy
 
     private async Task<CallToolResult> ForwardAsync(RequestContext<CallToolRequestParams> request, string tool, AgentCall call, CancellationToken cancel)
     {
-        McpClient window;
+        PassengerPeer window;
+        WorktreePassengers worktrees;
+        bool taken;
         try
         {
-            window = await JoinAsync(request.Server.ClientInfo, request.Server.NegotiatedProtocolVersion, call, cancel);
+            (window, worktrees, taken) = await JoinAsync(request.Server.ClientInfo, request.Server.NegotiatedProtocolVersion, call,
+                tool == McpTools.Open ? OpenAsked.Of(request.Params) : null, cancel);
         }
         catch (NotJoined why)
         {
             call.Logged($"no window: {why.Message}");
-            return Refused(why.Message);
-        }
-        string name = $"agent-{Guid.NewGuid():N}";
-        RequestId id = new(name);
-        // The window tells its progress under a token of the proxy's, which this call's agent hears as its own.
-        ProgressToken? asked = call.Token is null ? null : new ProgressToken(name);
-        if (asked is { } token)
-        {
-            told[token] = call;
+            return ConnectedTool.Refused(why.Message);
         }
         if (transport?.Forwarding(request.JsonRpcRequest.Id) == false)
         {
@@ -529,69 +587,102 @@ public sealed partial class McpProxy
             await Task.Delay(Timeout.Infinite, cancel);
         }
         call.Logged("forwarded to the window");
-        AgentCall.Say($"Waiting for the Passenger window on {here} to answer");
+        AgentCall.Say($"Waiting for the Passenger window on {working} to answer");
+        // What another worktree's answer stands on, before the window is asked for leave to go there.
+        int leave = worktrees.Stands;
         bool opens = tool == McpTools.Open;
+        bool opened = false;
         if (opens)
         {
             Interlocked.Increment(ref opening);
         }
         try
         {
-            Task<CallToolResult> answer = window.SendRequestAsync<CallToolRequestParams, CallToolResult>(RequestMethods.ToolsCall, Forwarded(request.Params!, asked), requestId: id).AsTask();
-            return await answer.WaitAsync(cancel);
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-        {
-            // The agent gave up: the window is told, as the protocol has it, and stops waiting on the call.
-            try
-            {
-                await window.SendNotificationAsync(NotificationMethods.CancelledNotification, new CancelledNotificationParams { RequestId = id });
-            }
-            catch (Exception error) when (error is IOException or McpException or ObjectDisposedException or InvalidOperationException)
-            {
-                // The window went too.
-            }
-            throw;
-        }
-        // The window's own error answers (a protocol error) are passed on as they came.
-        catch (Exception error) when (error is not McpProtocolException && !cancel.IsCancellationRequested)
-        {
-            if (!await EndedAsync(window, cancel))
-            {
-                throw;
-            }
-            return Refused($"The connection to the Passenger window ended before it answered {tool}; a later call joins one again.");
+            CallToolResult? answered = await window.CallAsync(request.Params!, call, cancel);
+            opened = answered is { IsError: not true };
+            return answered is null ? ConnectedTool.Refused($"The connection to the Passenger window ended before it answered {tool}; a later call joins one again.")
+                : Elsewhere.Of(answered) is { } there ? await ThereAsync(there, leave, answered, worktrees, request, call, cancel)
+                : answered;
         }
         finally
         {
-            if (asked is { } forwarded)
-            {
-                told.TryRemove(forwarded, out _);
-            }
             if (opens)
             {
-                await FollowAsync(window);
+                await FollowAsync(window, taken, opened);
                 Interlocked.Decrement(ref opening);
             }
         }
     }
 
-    /// <summary>The agent's own open answered: the window it joined is on the folder that open left it on, the agent's to
-    /// work in from now.</summary>
-    private async Task FollowAsync(McpClient window)
+    /// <summary>A call the window the agent is let in at sent on to another worktree of its repository: to the person's window
+    /// there on a folder that holds the place it names, or lies in it, by that window's rules; else to a Passenger with no
+    /// window; else, where none may take it, <paramref name="refused"/>, the window's own words.</summary>
+    private async Task<CallToolResult> ThereAsync(Elsewhere there, int leave, CallToolResult refused, WorktreePassengers worktrees, RequestContext<CallToolRequestParams> request, AgentCall call,
+        CancellationToken cancel)
     {
+        string? window = Listed().Where(each => (joinedPath is not { } here || !PathNames.Same(each.Path, here)) && each.Folder is { } folder
+                && (PathNames.Within(there.Place, folder) || PathNames.Within(folder, there.Place)) && WorkspaceTrust.WorkTreeOf(folder) is { } tree && PathNames.Same(tree, there.Worktree))
+            .OrderByDescending(each => each.Folder!.Length).Select(each => each.Path).FirstOrDefault();
+        return window is not null && await worktrees.CallAsync(there, window, request.Params!, request.Server, call, cancel) is { } answered ? answered
+            : there.Opens is null ? new CallToolResult { IsError = true, Content = refused.Content }
+            : await worktrees.CallAsync(there, leave, request.Params!, request.Server, call, cancel);
+    }
+
+    /// <summary>What answers for other worktrees ends as the window the agent was let in at lets it go, however it did.</summary>
+    private static async Task EndWithAsync(PassengerPeer window, WorktreePassengers worktrees)
+    {
+        await window.Completion.Ended();
+        await worktrees.EndAsync();
+    }
+
+    /// <summary>The agent's own open answered: the window it joined is on the folder that open left it on, the agent's to
+    /// work in from now where the open moved it there or went to that window (<paramref name="taken"/>); a window it went to
+    /// that did not take its open is let go, so its next call goes back to the window on the folder it works in.</summary>
+    private async Task FollowAsync(PassengerPeer window, bool taken, bool opened)
+    {
+        PassengerPeer? left = null;
         await joining.WaitAsync();
         try
         {
             if (joined == window && joinedPath is { } path)
             {
-                joinedOn = McpHost.WindowFolder(path);
+                if (taken && !opened)
+                {
+                    left = LetGo();
+                }
+                else
+                {
+                    string? before = joinedOn;
+                    joinedOn = McpHost.WindowFolder(path);
+                    if (opened && joinedOn is { } now && (taken || before is null || !PathNames.Same(now, before)))
+                    {
+                        working = now;
+                    }
+                }
             }
         }
         finally
         {
             joining.Release();
         }
+        if (left is not null)
+        {
+            await left.DisposeAsync();
+        }
+    }
+
+    /// <summary>The joined window let go of: its connection's socket closed, the client handed back to end.</summary>
+    private PassengerPeer? LetGo()
+    {
+        PassengerPeer? left = joined;
+        joinedSocket?.Dispose();
+        joined = null;
+        joinedWorktrees = null;
+        joinedSocket = null;
+        joinedReads = null;
+        joinedPath = null;
+        joinedOn = null;
+        return left;
     }
 
     /// <summary>Whether the joined window has another folder open than the one the agent was let in on there, which the
@@ -599,79 +690,6 @@ public sealed partial class McpProxy
     /// unasked there, and the agent goes on with its own folder.</summary>
     private bool Moved() =>
         Volatile.Read(ref opening) == 0 && joinedPath is { } path && !string.Equals(McpHost.WindowFolder(path), joinedOn, StringComparison.Ordinal);
-
-    /// <summary>The agent's call as the window is sent it: the same, but for its progress token, the proxy's own or none.</summary>
-    private static CallToolRequestParams Forwarded(CallToolRequestParams call, ProgressToken? token)
-    {
-        JsonObject sent = JsonSerializer.SerializeToNode(call, McpJsonUtilities.DefaultOptions)!.AsObject();
-        JsonObject meta = sent["_meta"] as JsonObject ?? [];
-        meta.Remove("progressToken");
-        if (token is { } given)
-        {
-            meta["progressToken"] = JsonSerializer.SerializeToNode(given, McpJsonUtilities.DefaultOptions);
-        }
-        if (meta.Count == 0)
-        {
-            sent.Remove("_meta");
-        }
-        else
-        {
-            sent["_meta"] = meta;
-        }
-        return sent.Deserialize<CallToolRequestParams>(McpJsonUtilities.DefaultOptions)!;
-    }
-
-    /// <summary>The window's progress on a call the agent asked progress of, passed on to the agent.</summary>
-    private void Heard(JsonRpcNotification notification)
-    {
-        if (notification.Params?.Deserialize<ProgressNotificationParams>(McpJsonUtilities.DefaultOptions) is { } progress
-            && told.TryGetValue(progress.ProgressToken, out AgentCall? call))
-        {
-            call.Heard(progress.Progress.Message);
-        }
-    }
-
-    /// <summary>The connection to a window, its progress heard as each message is read, in the order the window wrote
-    /// them, so a call's last word reaches the call before the answer written after it.</summary>
-    private sealed class InOrder(IClientTransport inner, Action<JsonRpcNotification> heard) : IClientTransport
-    {
-        public string Name => inner.Name;
-
-        public async Task<ITransport> ConnectAsync(CancellationToken cancellationToken = default) =>
-            new Connected(await inner.ConnectAsync(cancellationToken).ConfigureAwait(false), heard);
-
-        private sealed class Connected(ITransport transport, Action<JsonRpcNotification> heard) : ITransport
-        {
-            public string? SessionId => transport.SessionId;
-
-            public ChannelReader<JsonRpcMessage> MessageReader { get; } = new Reader(transport.MessageReader, heard);
-
-            public Task SendMessageAsync(JsonRpcMessage message, CancellationToken cancellationToken = default) =>
-                transport.SendMessageAsync(message, cancellationToken);
-
-            public ValueTask DisposeAsync() => transport.DisposeAsync();
-        }
-
-        private sealed class Reader(ChannelReader<JsonRpcMessage> messages, Action<JsonRpcNotification> heard) : ChannelReader<JsonRpcMessage>
-        {
-            public override Task Completion => messages.Completion;
-
-            public override bool TryRead([MaybeNullWhen(false)] out JsonRpcMessage item)
-            {
-                if (!messages.TryRead(out item))
-                {
-                    return false;
-                }
-                if (item is JsonRpcNotification { Method: NotificationMethods.ProgressNotification } progress)
-                {
-                    heard(progress);
-                }
-                return true;
-            }
-
-            public override ValueTask<bool> WaitToReadAsync(CancellationToken cancellationToken = default) => messages.WaitToReadAsync(cancellationToken);
-        }
-    }
 
     /// <summary>Whether Settings' protocol traces are on in the state this proxy shares with the person's windows, read as
     /// each call begins, since the proxy keeps no settings of its own.</summary>
@@ -690,10 +708,9 @@ public sealed partial class McpProxy
     }
 
     /// <summary>The window the agent works in: the one joined, while it stays, else one over the folder, which a running
-    /// Passenger is asked to open or a new one started on, waited for. Joined in the protocol version the agent agreed
-    /// with this server, so what the window answers, passed on as it is, has nothing of a later version in it.
-    /// The whole join has <see cref="StartLimit"/>.</summary>
-    private async Task<McpClient> JoinAsync(Implementation? agent, string? protocol, AgentCall call, CancellationToken cancel)
+    /// Passenger is asked to open or a new one started on, waited for; for an open of what another window is on already
+    /// (<see cref="Taking"/>), that window, and whether the join went there for it alone. The whole join has <see cref="StartLimit"/>.</summary>
+    private async Task<(PassengerPeer Window, WorktreePassengers Worktrees, bool Taken)> JoinAsync(Implementation? agent, string? protocol, AgentCall call, OpenAsked? open, CancellationToken cancel)
     {
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(StartLimit);
@@ -704,51 +721,53 @@ public sealed partial class McpProxy
             await joining.WaitAsync(joiningCancel);
             acquired = true;
             joiningCancel.ThrowIfCancellationRequested();
-            if (joined is { Completion.IsCompleted: false } live && !Closed(joinedSocket) && !Moved())
+            // What another window is on already opens there, never in the joined one a second time.
+            string? taking = open is null ? null : Taking(open);
+            if (taking is null && joined is { Completion.IsCompleted: false } live && !Moved() && !await GoneAsync(live, joiningCancel))
             {
-                return live;
+                return (live, joinedWorktrees!, false);
             }
-            McpClient? old = joined;
-            Socket? oldSocket = joinedSocket;
-            joined = null;
-            joinedSocket = null;
-            joinedPath = null;
-            joinedOn = null;
-            oldSocket?.Dispose();
-            if (old is not null)
+            if (LetGo() is { } old)
             {
-                await Quietly(old).WaitAsync(joiningCancel);
+                await old.DisposeAsync().AsTask().WaitAsync(joiningCancel);
             }
-            (NetworkStream stream, string socket) = await ConnectAsync(joiningCancel) ?? await StartAsync(call, joiningCancel);
+            List<string> windows = Windows();
+            (NetworkStream stream, string socket) = await ConnectAsync(taking is null ? windows : [taking, .. windows], joiningCancel)
+                ?? await StartAsync(call, joiningCancel);
+            MetReads? reads = meetsRead ? new MetReads(stream) : null;
             try
             {
-                joined = await McpClient.CreateAsync(new InOrder(PeerTransport.Of(new StreamClientTransport(stream, stream)), Heard), new McpClientOptions
+                joined = await PassengerPeer.ConnectAsync(new StreamClientTransport(stream, reads ?? (Stream)stream), agent, protocol, joiningCancel);
+                WorktreePassengers worktrees = joinedWorktrees = new WorktreePassengers(beside: true);
+                joined.Notified += method =>
                 {
-                    // The agent's own name, which the window shows the person when it asks.
-                    ClientInfo = agent ?? new Implementation { Name = "An agent", Version = "0" },
-                    ProtocolVersion = protocol,
-                    // This build's own server always answers the latest version's probe, so it is waited for, never given up on.
-                    DiscoverProbeTimeout = Timeout.InfiniteTimeSpan,
-                }, cancellationToken: joiningCancel);
+                    if (method == Elsewhere.TrustTakenBack)
+                    {
+                        IdeErrors.Observe(worktrees.EndRunningAsync("its repository is trusted no longer"));
+                    }
+                };
+                IdeErrors.Observe(EndWithAsync(joined, worktrees));
                 joinedSocket = stream.Socket;
+                joinedReads = reads;
                 joinedPath = socket;
                 joinedOn = McpHost.WindowFolder(socket);
             }
             catch (Exception error) when (error is IOException or McpException or InvalidOperationException)
             {
                 await stream.DisposeAsync();
-                throw new NotJoined($"The connection to the Passenger window on {here} ended as the agent joined it; a later call tries again.");
+                throw new NotJoined($"The connection to the Passenger window on {working} ended as the agent joined it; a later call tries again.");
             }
             catch
             {
                 await stream.DisposeAsync();
                 throw;
             }
-            return joined;
+            // Taken for the open where the window is another than the folder the agent works in would have it join.
+            return (joined, joinedWorktrees, taking is not null && PathNames.Same(socket, taking) && !(windows.FirstOrDefault() is { } usual && PathNames.Same(usual, taking)));
         }
         catch (OperationCanceledException) when (joiningCancel.IsCancellationRequested && !cancel.IsCancellationRequested)
         {
-            throw new NotJoined($"Joining the Passenger window on {here} timed out after {Durations.Said(StartLimit)}; a later call tries again.");
+            throw new NotJoined($"Joining the Passenger window on {working} timed out after {Durations.Said(StartLimit)}; a later call tries again.");
         }
         finally
         {
@@ -759,40 +778,120 @@ public sealed partial class McpProxy
         }
     }
 
-    /// <summary>Whether a call's failure is its connection to the window ending: the session fails the calls still waiting as
-    /// its reader stops, and says it is complete only a moment after, on another of the pool's threads.</summary>
-    private static async Task<bool> EndedAsync(McpClient window, CancellationToken cancel)
+    /// <summary>Whether the joined window's connection has ended though its client has yet to say so: its socket readable
+    /// with nothing to read at two looks, and its client then saying so (<see cref="PassengerPeer.EndedAsync"/>). A look alone is a
+    /// hint, as the client's reader may take what made the socket readable between its two questions; an end stays so at
+    /// the next look, where what a reader took leaves the socket unreadable.</summary>
+    private async Task<bool> GoneAsync(PassengerPeer window, CancellationToken cancel)
     {
-        try
+        if (joinedSocket is not { } socket)
         {
-            await window.Completion.WaitAsync(EndingLimit, cancel);
             return true;
         }
-        catch (TimeoutException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>Whether the window's end of a connection looks closed, readable with nothing to read; only a hint, since
-    /// the session's own reader may have taken what was there.</summary>
-    private static bool Closed(Socket? socket)
-    {
         try
         {
-            return socket is null || (socket.Poll(0, SelectMode.SelectRead) && socket.Available == 0);
+            // A test's look meets a read only where one comes: the window tells a waiting call's progress.
+            bool readable = joinedReads is { } reads && window.Telling ? await reads.MeetAsync(socket, cancel) : socket.Poll(0, SelectMode.SelectRead);
+            if (!readable || socket.Available > 0 || !socket.Poll(0, SelectMode.SelectRead) || socket.Available > 0)
+            {
+                return false;
+            }
         }
         catch (Exception error) when (error is SocketException or ObjectDisposedException)
         {
             return true;
         }
+        return await window.EndedAsync(cancel);
     }
 
-    /// <summary>A connection to the window to join, with its socket's file, or null when none connects. Each endpoint has five seconds.</summary>
-    private async Task<(NetworkStream Stream, string Socket)?> ConnectAsync(CancellationToken cancel)
+    /// <summary>What the window writes, read as a test's look meets a read under way (<see cref="MeetReadVariable"/>): a
+    /// read waits while they are held, so the window's next line stays unread on the socket.</summary>
+    private sealed class MetReads(NetworkStream inner) : Stream
     {
-        McpHost.RemoveStale();
-        foreach (string path in Windows())
+        /// <summary>How long a look waits for the window's next line, or for the reader to take it.</summary>
+        private static readonly TimeSpan MeetLimit = TimeSpan.FromSeconds(30);
+
+        private readonly Lock gate = new();
+        private TaskCompletionSource? held;
+
+        /// <summary>The look met: the reads held until the window's next line waits unread, the socket looked at, then the
+        /// reader let take the line before the look's caller asks what is left; whether the socket was readable.</summary>
+        public async Task<bool> MeetAsync(Socket socket, CancellationToken cancel)
+        {
+            lock (gate)
+            {
+                held ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+            await Until(() => socket.Available > 0, cancel);
+            bool readable = socket.Poll(0, SelectMode.SelectRead);
+            TaskCompletionSource? letGo;
+            lock (gate)
+            {
+                (letGo, held) = (held, null);
+            }
+            letGo?.TrySetResult();
+            await Until(() => socket.Available == 0, cancel);
+            return readable;
+        }
+
+        private static async Task Until(Func<bool> met, CancellationToken cancel)
+        {
+            Deadline limit = Deadline.In(MeetLimit);
+            while (!met() && !limit.Passed)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(10), cancel);
+            }
+        }
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            Task? waiting;
+            lock (gate)
+            {
+                waiting = held?.Task;
+            }
+            if (waiting is not null)
+            {
+                await waiting.WaitAsync(cancellationToken);
+            }
+            return await inner.ReadAsync(buffer, cancellationToken);
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
+
+    /// <summary>A connection to the first of <paramref name="windows"/> that connects, with its socket's file, or null when
+    /// none does. Each endpoint has five seconds.</summary>
+    internal static async Task<(NetworkStream Stream, string Socket)?> ConnectAsync(IEnumerable<string> windows, CancellationToken cancel)
+    {
+        foreach (string path in windows)
         {
             Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
             try
@@ -815,81 +914,151 @@ public sealed partial class McpProxy
         return null;
     }
 
-    /// <summary>The windows' sockets an agent here may join, the best first: those whose folder holds the agent's, the
-    /// innermost first, then the newest; with a process named, any of its windows, the newest after those.</summary>
-    private IEnumerable<string> Windows()
+    /// <summary>The windows' sockets the agent may join, the best first: those whose folder holds the one it works in, the
+    /// innermost first; then those on a folder inside it (a solution the person opened below the agent's repository), the
+    /// nearest first, unless it is no project's (<see cref="NoProject"/>); each then the newest; with a process named, any
+    /// of its windows, the newest after those.</summary>
+    private List<string> Windows()
     {
-        if (McpHost.FoundSocketFolder() is not { } sockets)
+        string place = working;
+        bool inside = !NoProject(place);
+        string? tree = WorkspaceTrust.WorkTreeOf(place);
+        return [.. Listed()
+            .Select(window => (window.Path, Rank: Apart(window.Folder, tree) ? (2, 0)
+                : McpHost.Holding(window.Folder, place) is int holding and >= 0 ? (0, -holding)
+                : inside && window.Folder is { } below && PathNames.IsUnder(below, place) ? (1, below.Length) : (2, 0)))
+            .Where(window => processId is not null || window.Rank.Item1 < 2)
+            .OrderBy(window => window.Rank)
+            .Select(window => window.Path)];
+    }
+
+    /// <summary>The windows' sockets, each with the folder its window is on, the newest first: the named process's alone
+    /// where there is one, those of IDEs no longer running taken away first.</summary>
+    private List<(string Path, string? Folder)> Listed()
+    {
+        McpHost.RemoveStale();
+        return McpHost.FoundSocketFolder() is not { } sockets ? []
+            : [.. Directory.EnumerateFiles(sockets, "*.sock")
+                .Where(path => processId is not int pid || McpHost.ProcessOf(path) == pid)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .Select(path => (path, McpHost.WindowFolder(path)))];
+    }
+
+    /// <summary>Whether a window's folder is of another checkout than <paramref name="tree"/>, a place's Git work tree, as
+    /// <see cref="MainWindow.IsOn"/> tells a window on a worktree: each in a work tree, but not the same one (a worktree,
+    /// submodule or clone inside its repository's folder is a checkout of its own).</summary>
+    private static bool Apart(string? folder, string? tree) =>
+        tree is not null && folder is not null && WorkspaceTrust.WorkTreeOf(folder) is { } own && !PathNames.Same(own, tree);
+
+    /// <summary>Whether a folder is no project's to open: a disk's root or the home folder, where an agent started in no
+    /// folder of the person's works (Claude Desktop's is the disk's root).</summary>
+    private static bool NoProject(string folder) =>
+        PathNames.Same(folder, Path.GetPathRoot(folder) ?? folder) || PathNames.Same(folder, PathNames.Canonical(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+
+    /// <summary>The socket of a window other than the joined one that is on what an agent's open names already, which the
+    /// open goes to: the one on the folder it opens as the workspace (a solution's or project's own), else the innermost
+    /// whose folder holds the file it opens, where the joined window's does not. Null where the joined window takes the
+    /// open, or no window is on what it names.</summary>
+    private string? Taking(OpenAsked open)
+    {
+        string given = Path.IsPathRooted(open.Path) ? open.Path : Path.Combine(joinedOn ?? working, open.Path);
+        if (!FoundPaths.Askable(given))
         {
-            return [];
+            return null;
         }
-        return Directory.EnumerateFiles(sockets, "*.sock")
-            .Where(path => processId is not int pid || McpHost.ProcessOf(path) == pid)
-            .Select(path => (Path: path, Holding: McpHost.Holding(McpHost.WindowFolder(path), here)))
-            .Where(socket => processId is not null || socket.Holding >= 0)
-            .OrderByDescending(socket => socket.Holding)
-            .ThenByDescending(socket => File.GetLastWriteTimeUtc(socket.Path))
-            .Select(socket => socket.Path)
-            .ToList();
+        string full = PathNames.Canonical(given);
+        bool folder = Directory.Exists(full);
+        bool workspace = folder || (!open.Line && File.Exists(full) && Passenger.Workspace.WorkspaceModel.Opens(full));
+        if (!workspace && !File.Exists(full))
+        {
+            return null;
+        }
+        string place = workspace && !folder ? Path.GetDirectoryName(full)! : full;
+        string? tree = WorkspaceTrust.WorkTreeOf(workspace ? place : Path.GetDirectoryName(place)!);
+        if (joinedOn is { } on && !Apart(on, tree) && (workspace ? PathNames.Same(on, place) : PathNames.Within(place, on)))
+        {
+            return null;
+        }
+        return Listed()
+            .Where(window => (joinedPath is not { } joinedAt || !PathNames.Same(window.Path, joinedAt)) && !Apart(window.Folder, tree)
+                && window.Folder is { } held && (workspace ? PathNames.Same(held, place) : PathNames.Within(place, held)))
+            .OrderByDescending(window => window.Folder!.Length)
+            .Select(window => window.Path)
+            .FirstOrDefault();
+    }
+
+    /// <summary>What an agent's open names, as the relay reads it to choose the window that takes it: its path, and whether
+    /// a line goes with it, with which a solution or project opens as a file.</summary>
+    private sealed record OpenAsked(string Path, bool Line)
+    {
+        public static OpenAsked? Of(CallToolRequestParams? call) =>
+            call?.Arguments is { } given && given.TryGetValue("path", out JsonElement path) && path.ValueKind == JsonValueKind.String && path.GetString() is { Length: > 0 } named
+                ? new OpenAsked(named, given.TryGetValue("line", out JsonElement line) && line.ValueKind != JsonValueKind.Null)
+                : null;
     }
 
     /// <summary>Has a Passenger open the folder, the running one's or one started on it, and joins its window once it
     /// listens.</summary>
     private async Task<(NetworkStream Stream, string Socket)> StartAsync(AgentCall call, CancellationToken cancel)
     {
+        string place = working;
         if (processId is int pid)
         {
-            throw new NotJoined(string.Create(CultureInfo.InvariantCulture, $"Passenger {pid} has no window an agent can join. Open {here} in it, or attach without a process id to have Passenger open it."));
+            throw new NotJoined(string.Create(CultureInfo.InvariantCulture, $"Passenger {pid} has no window an agent can join. Open {place} in it, or attach without a process id to have Passenger open it."));
         }
-        if (!Directory.Exists(here))
+        if (!Directory.Exists(place))
         {
-            throw new NotJoined($"{here} is no folder for Passenger to open.");
+            throw new NotJoined($"{place} is no folder for Passenger to open.");
         }
-        // An agent started in no folder of the person's (Claude Desktop's is the disk's root) has no project to open.
-        if (PathNames.Same(here, Path.GetPathRoot(here) ?? here) || PathNames.Same(here, PathNames.Canonical(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))))
+        if (NoProject(place))
         {
-            throw new NotJoined($"The agent works in {here}, which is no project folder for Passenger to open. Give --mcp-attach the folder to work in "
+            throw new NotJoined($"The agent works in {place}, which is no project folder for Passenger to open. Give --mcp-attach the folder to work in "
                 + "(--mcp-attach FOLDER), or start the agent in it.");
         }
         if (FollowOrder() is not null)
         {
-            call.Waits($"Waiting for Passenger to restart into its update, to join its window on {here}");
+            call.Waits($"Waiting for Passenger to restart into its update, to join its window on {place}");
             while (FollowOrder() is not null)
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(250), cancel);
             }
-            if (await ConnectAsync(cancel) is { } restarted)
+            if (await ConnectAsync(Windows(), cancel) is { } restarted)
             {
                 call.Waited("its window listens");
                 return restarted;
             }
         }
-        if (await AppSocket.AskAsync(here, cancel) is null)
+        AppSocket.Answer? answered = await AppSocket.AskAsync(place, cancel);
+        if (answered?.Held is { } held)
+        {
+            throw new NotJoined(held);
+        }
+        if (answered is null)
         {
             // The window Passenger would open needs a display, which an agent's environment may lack: it would end at once, unseen.
             if (!StartsHeadless && XDisplay.Lack() is { } lack)
             {
-                throw new NotJoined($"Passenger was not started on {here}: {lack.Said.English}. A Passenger already running opens the folder when a call asks; "
+                throw new NotJoined($"Passenger was not started on {place}: {lack.Said.English}. A Passenger already running opens the folder when a call asks; "
                     + "where the agent's client gives its servers no DISPLAY, name the session's in this server's environment. An agent's own Passenger, "
                     + "which needs no display, is --mcp FOLDER.");
             }
-            call.Waits($"Starting Passenger on {here} and waiting for its window (at most {Durations.Said(StartLimit)})");
-            await LaunchAsync(cancel);
+            call.Waits($"Starting Passenger on {place} and waiting for its window (at most {Durations.Said(StartLimit)})");
+            await LaunchAsync(place, cancel);
         }
         else
         {
-            call.Waits($"Waiting for the running Passenger to open {here} (at most {Durations.Said(StartLimit)})");
+            call.Waits($"Waiting for the running Passenger to open {place} (at most {Durations.Said(StartLimit)})");
         }
         while (true)
         {
-            if (await ConnectAsync(cancel) is { } stream)
+            if (await ConnectAsync(Windows(), cancel) is { } stream)
             {
                 call.Waited("its window listens");
                 return stream;
             }
             if (headless is { } ended && !DotnetProcesses.Runs(ended))
             {
-                throw new NotJoined($"The Passenger started on {here} ended with {ExitCodes.Said(ended.ExitCode)} before its window opened.");
+                throw new NotJoined($"The Passenger started on {place} ended with {ExitCodes.Said(ended.ExitCode)} before its window opened.");
             }
             await Task.Delay(TimeSpan.FromMilliseconds(250), cancel);
         }
@@ -898,12 +1067,12 @@ public sealed partial class McpProxy
     /// <summary>Starts Passenger on the folder: the installed app this is, through LaunchServices on macOS, else apart
     /// from this process, which it outlives; under <see cref="StartVariable"/>, this build headless, as a child. Each
     /// is told it was started for an agent (<see cref="StartedForVariable"/>).</summary>
-    private async Task LaunchAsync(CancellationToken cancel)
+    private async Task LaunchAsync(string place, CancellationToken cancel)
     {
         string self = Environment.ProcessPath ?? throw new NotJoined("Passenger cannot tell where it is installed, to start it.");
         if (StartsHeadless)
         {
-            ProcessStartInfo start = ChildProcesses.Command(self, ["--headless", here], here);
+            ProcessStartInfo start = ChildProcesses.Command(self, ["--headless", place], place);
             start.Environment[StartedForVariable] = "agent";
             // Its input kept, so its end ends it with this process; its output and error are never the agent's.
             start.RedirectStandardInput = true;
@@ -917,7 +1086,7 @@ public sealed partial class McpProxy
         if (OperatingSystem.IsMacOS() && MacBundles.Of(self) is { } app)
         {
             // The variable reaches only a Passenger LaunchServices starts; one running already opens the folder as it is.
-            ChildResult opened = await ChildProcesses.RunAsync(ChildProcesses.Command("/usr/bin/open", ["--env", $"{StartedForVariable}=agent", "-a", app, here]),
+            ChildResult opened = await ChildProcesses.RunAsync(ChildProcesses.Command("/usr/bin/open", ["--env", $"{StartedForVariable}=agent", "-a", app, place]),
                 limit: TimeSpan.FromSeconds(30), cancel: cancel);
             if (!opened.Succeeded)
             {
@@ -927,7 +1096,7 @@ public sealed partial class McpProxy
         }
         try
         {
-            ProcessStartInfo apart = ChildProcesses.Command(self, [here], here);
+            ProcessStartInfo apart = ChildProcesses.Command(self, [place], place);
             apart.Environment[StartedForVariable] = "agent";
             ChildProcesses.StartApart(apart);
         }
@@ -937,15 +1106,16 @@ public sealed partial class McpProxy
         }
     }
 
-    /// <summary>The agent went: the window it joined sees it go.</summary>
+    /// <summary>The agent went: the window it joined sees it go, and what answered for other worktrees ends with it.</summary>
     private void Leave()
     {
+        Task others = joinedWorktrees?.EndAsync() ?? Task.CompletedTask;
         if (joined is { } window)
         {
             try
             {
                 // On Main's thread as the process ends, which has nothing to go on to while the window hears it.
-                Synchronously.Run(() => Quietly(window).WaitAsync(TimeSpan.FromSeconds(5)));
+                Synchronously.Run(() => window.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
             }
             catch (TimeoutException)
             {
@@ -953,32 +1123,30 @@ public sealed partial class McpProxy
             }
         }
         EndHeadless();
+        // On Main's thread as the process ends, as above.
+        Synchronously.Run(() => others);
     }
 
-    /// <summary>The headless window ends with its input, cleanly, before the watchdog would kill it with its socket left;
-    /// one still running past <see cref="McpHost.EndLimit"/> is ended.</summary>
+    /// <summary>The headless window ends with its input, cleanly; one still running past <see cref="SystemEnd.Limit"/> (held
+    /// up opening its folder on a loaded machine) is ended, and its socket, which it had no time to take away, taken away
+    /// for it once it has gone.</summary>
     private void EndHeadless()
     {
         if (headless is { } child && DotnetProcesses.Runs(child))
         {
             // On Main's thread as the process ends, which has nothing to go on to meanwhile.
-            Synchronously.Run(() => ChildProcesses.EndThroughInputAsync(child, McpHost.EndLimit));
+            Synchronously.Run(() => EndAsync(child));
+        }
+
+        static async Task EndAsync(Process child)
+        {
+            if (!await ChildProcesses.EndThroughInputAsync(child, SystemEnd.Limit))
+            {
+                await child.WaitForExitAsync().EndedWithin(SystemEnd.Limit);
+                McpHost.RemoveStale();
+            }
         }
     }
-
-    private static async Task Quietly(McpClient window)
-    {
-        try
-        {
-            await window.DisposeAsync();
-        }
-        catch (Exception error) when (error is IOException or McpException or ObjectDisposedException or OperationCanceledException)
-        {
-            // Gone already.
-        }
-    }
-
-    private static CallToolResult Refused(string why) => new() { IsError = true, Content = [new TextContentBlock { Text = why }] };
 
     /// <summary>The tools the relay lists, which tell the agent their list changed when the relay before this one listed others.</summary>
     private sealed class ToolList : McpServerPrimitiveCollection<McpServerTool>

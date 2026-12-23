@@ -30,6 +30,7 @@ public sealed class TitleBarTests : IDisposable
     {
         Flow.StepApart<TitleBarTests>("the toolbar is the title bar whose empty space moves the window and a double click on it maximizes it", t => t.The_toolbar_is_the_title_bar_whose_empty_space_moves_the_window_and_a_double_click_on_it_maximizes_it());
         Flow.StepApart<TitleBarTests>("the main menus titles on the bar keep their clicks and the space beside them still moves the window", t => t.The_main_menus_titles_on_the_bar_keep_their_clicks_and_the_space_beside_them_still_moves_the_window());
+        Flow.StepApart<TitleBarTests>("the toolbars own row under the bar moves the window where it is empty and never by what stands in it", t => t.The_toolbars_own_row_under_the_bar_moves_the_window_where_it_is_empty_and_never_by_what_stands_in_it());
     }
 
     private void The_toolbar_is_the_title_bar_whose_empty_space_moves_the_window_and_a_double_click_on_it_maximizes_it()
@@ -46,6 +47,7 @@ public sealed class TitleBarTests : IDisposable
         Assert.Equal(OperatingSystem.IsWindows() ? WindowDecorationsElementRole.TitleBar : null, ChromeAt(window, empty));
         Click(window, empty);
         Assert.True(window.MovesStarted == 1, "A press on the bar's empty space did not move the window");
+        AsksForTheWindowMenu(window, empty, "the title bar's empty space");
 
         // What is on the bar keeps its clicks: Windows hands them to it.
         foreach (Button button in Bar(window).GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && !b.Classes.Contains(StyleClasses.WindowButton)))
@@ -82,7 +84,7 @@ public sealed class TitleBarTests : IDisposable
             // Wide enough for several titles beside Windows' own window buttons.
             MainWindow window = Open(width: 1600);
             Assert.SkipUnless(window.TitleBarMerged, $"This desktop keeps the system's title bar: {TitleBars.NotOnThisDesktop}");
-            window.ApplySettings(window.Settings with { MainMenuBar = true });
+            window.ApplySettings(window.Settings with { MainMenuLook = MainMenuLook.MenuBar });
             Ui.Settle();
             Button[] titles = [.. Find<Control>(window, "MainMenuPlace").GetVisualChildren().OfType<Button>().Where(b => b.Tag is string && b.IsHitTestVisible)];
             Assert.True(titles.Length > 3, $"The bar shows {titles.Length} of the main menu's titles at 1600 wide");
@@ -93,6 +95,63 @@ public sealed class TitleBarTests : IDisposable
             }
             Assert.Equal(OperatingSystem.IsWindows() ? WindowDecorationsElementRole.TitleBar : null, ChromeAt(window, EmptySpace(window)));
             window.Close();
+        }
+        finally
+        {
+            MainWindow.SystemMenuBar = OperatingSystem.IsMacOS();
+        }
+    }
+
+    private void The_toolbars_own_row_under_the_bar_moves_the_window_where_it_is_empty_and_never_by_what_stands_in_it()
+    {
+        // The menus on the title bar, as on Windows and Linux, so the row stands under it.
+        MainWindow.SystemMenuBar = false;
+        try
+        {
+            MainWindow window = Open(width: 1600);
+            Assert.SkipUnless(window.TitleBarMerged, $"This desktop keeps the system's title bar: {TitleBars.NotOnThisDesktop}");
+            window.ApplySettings(window.Settings with { Toolbar = ToolbarPlace.Row });
+            Ui.Settle();
+            Border row = Find<Border>(window, "ToolRow");
+            Rect whole = Placed(window, row);
+            (string? Name, Rect At, bool Greyed)[] shown = [.. row.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Opacity > 0).Select(b => (b.Name, Placed(window, b), !b.IsEffectivelyEnabled)).OrderBy(b => b.Item2.Left)];
+            Assert.True(shown.Length > 10 && shown.Any(b => b.Greyed), $"The row shows {string.Join(", ", shown.Select(b => b.Name))}, {shown.Count(b => b.Greyed)} of them greyed");
+
+            // A greyed button is as much a button as one that takes the press, and what is between two is no empty room.
+            List<string> moving = [];
+            foreach ((string? name, Rect at, bool greyed) in shown)
+            {
+                Press(name, at.Center, pressed: greyed);
+            }
+            foreach (((string? before, Rect left, _), (string? after, Rect right, _)) in shown.Zip(shown.Skip(1)))
+            {
+                Press($"the gap between {before} and {after}", new Point((left.Right + right.Left) / 2, left.Center.Y), pressed: true);
+            }
+            Assert.True(moving.Count == 0, $"The window is taken hold of by {string.Join(", ", moving)}");
+
+            Point empty = new((shown[^1].At.Right + whole.Right) / 2, whole.Center.Y);
+            Assert.Equal(OperatingSystem.IsWindows() ? WindowDecorationsElementRole.TitleBar : null, ChromeAt(window, empty));
+            Click(window, empty);
+            Assert.True(window.MovesStarted == 1, "A press on the toolbar's row where it is empty did not move the window, as one on the title bar over it does");
+            AsksForTheWindowMenu(window, empty, "the toolbar's row where it is empty");
+            WindowState? doubled = TitleBars.DoubleClicked(WindowState.Normal);
+            DoubleClick(window, empty);
+            Assert.Equal(doubled ?? WindowState.Normal, window.WindowState);
+            window.WindowState = WindowState.Normal;
+            window.Close();
+
+            void Press(string? what, Point at, bool pressed)
+            {
+                int moves = window.MovesStarted;
+                if (pressed)
+                {
+                    Click(window, at);
+                }
+                if (window.MovesStarted != moves || ChromeAt(window, at) != WindowDecorationsElementRole.User)
+                {
+                    moving.Add($"{what} at {at}, which is {ChromeAt(window, at)?.ToString() ?? "nothing"} to Windows and started {window.MovesStarted - moves} moves");
+                }
+            }
         }
         finally
         {
@@ -217,6 +276,8 @@ public sealed class TitleBarTests : IDisposable
         return window;
     }
 
+    private static Rect Placed(MainWindow window, Control control) => new(control.TranslatePoint(default, window) ?? default, control.Bounds.Size);
+
     private static Border Bar(MainWindow window) => Find<Border>(window, "Toolbar");
 
     private static T Find<T>(MainWindow window, string name) where T : Control =>
@@ -254,6 +315,24 @@ public sealed class TitleBarTests : IDisposable
         window.MouseDown(at, MouseButton.Right);
         window.MouseUp(at, MouseButton.Right);
         Ui.Settle();
+    }
+
+    /// <summary>Whether a right click there comes to the system's window menu, which no test sees: on Linux asked of the
+    /// window manager, on Windows opened by the button's release over the caption, which comes there only where the press
+    /// was taken and holds the pointer no longer. macOS's title bars have none.</summary>
+    private static void AsksForTheWindowMenu(MainWindow window, Point at, string where)
+    {
+        int asked = window.WindowMenusAsked;
+        bool taken = false;
+        bool held = false;
+        EventHandler<PointerPressedEventArgs> watch = (_, e) => (taken, held) = (e.Handled, e.Pointer.Captured is not null);
+        window.AddHandler(InputElement.PointerPressedEvent, watch, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+        RightClick(window, at);
+        window.RemoveHandler(InputElement.PointerPressedEvent, watch);
+        bool asks = !OperatingSystem.IsMacOS();
+        Assert.True(taken == asks && window.WindowMenusAsked == asked + (asks ? 1 : 0),
+            $"A right click on {where} was {(taken ? "" : "not ")}taken and asked for the window's menu {window.WindowMenusAsked - asked} times, where the system's title bar {(asks ? "opens it" : "has none")}");
+        Assert.False(OperatingSystem.IsWindows() && held, $"A right press on {where} held the pointer, so Windows gives its release to the window's inside and opens no window menu");
     }
 
     private static void DoubleClick(MainWindow window, Point at)

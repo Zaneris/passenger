@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/fr/accessibility"/>
     <meta property="og:title" content="Passenger avec un lecteur d’écran : l’accessibilité dans un IDE C# gratuit"/>
     <meta property="og:description" content="Ce que Passenger, un IDE C# et .NET gratuit, vous offre avec VoiceOver, le Narrateur, NVDA, JAWS ou Orca, au clavier et avec un contraste lisible : système par système."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/fr/social-7a31eda6.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/fr/social-532e1077.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger avec un lecteur d’écran : l’accessibilité dans un IDE C# gratuit"/>
     <meta name="twitter:description" content="Ce que Passenger, un IDE C# et .NET gratuit, vous offre avec VoiceOver, le Narrateur, NVDA, JAWS ou Orca, au clavier et avec un contraste lisible : système par système."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/fr/social-7a31eda6.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/fr/social-532e1077.png"/>
     <meta name="twitter:image:alt" content="Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage à rebours. L’IDE gratuit pour C# et .NET. »"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>Annoncé pendant que vous travaillez</h2>
-            <p class="intro">Ce qui change à l’écran pendant que vous travaillez est transmis à votre lecteur d’écran, pendant que les touches restent là où vous êtes.</p>
+            <p class="intro">Ce qui change à l’écran pendant que vous travaillez est transmis à votre lecteur d’écran, dans la langue où vous lisez Passenger, pendant que les touches restent là où vous êtes.</p>
             <dl class="facts">
                 <div>
                     <dt>Ce que Passenger vous dit</dt>
@@ -177,7 +177,15 @@
                 </div>
                 <div>
                     <dt>Cartes et correctifs</dt>
-                    <dd>Une carte qu’ouvre une touche, Documentation rapide ou Évaluer rapidement l’expression, est lue dès qu’elle s’affiche, et la liste des correctifs et refactorisations parle pendant que vous la parcourez.</dd>
+                    <dd>Une carte qu’ouvre une touche, Documentation rapide ou Évaluer rapidement l’expression, est lue dès qu’elle s’affiche. La liste des correctifs et refactorisations est annoncée une fois à l’ouverture, puis seulement son nouveau nombre quand d’autres arrivent, et parle pendant que vous la parcourez.</dd>
+                </div>
+                <div>
+                    <dt>Recherches et listes</dt>
+                    <dd>Une recherche dit ce qu’elle a trouvé dès que vous marquez une pause, puis chaque choix des flèches. Une ligne dit si sa case est cochée, et une ligne grisée pourquoi elle ne peut pas être choisie.</dd>
+                </div>
+                <div>
+                    <dt>Graphiques et graphes</dt>
+                    <dd>Un graphique dit sa dernière valeur, la plus petite et la plus grande, et les flèches vont de nœud en nœud dans une carte des dépendances, un diagramme ou un schéma, chaque nœud annoncé comme son info-bulle le décrit.</dd>
                 </div>
                 <div>
                     <dt>Arborescences</dt>
@@ -205,6 +213,10 @@
                 <div>
                     <dt>Chaque action par son nom</dt>
                     <dd>Rechercher une action exécute n’importe quelle action de l’IDE par son nom, et Rechercher partout, Atteindre le fichier et Atteindre le symbole trouvent le reste.</dd>
+                </div>
+                <div>
+                    <dt>Un focus visible</dt>
+                    <dd>Une boîte de dialogue ou une fenêtre contextuelle qui prend le clavier s’ouvre sur un contrôle qui le montre, et les listes déroulantes portent le même anneau que les boutons. Gauche et Droite parcourent les boutons d’une boîte de dialogue, et une question qu’un Entrée involontaire ne doit pas approuver s’ouvre sur Annuler.</dd>
                 </div>
                 <div>
                     <dt>Listes</dt>
@@ -239,7 +251,7 @@
                 </div>
                 <div>
                     <dt>Plus grand</dt>
-                    <dd>L’échelle d’affichage de Paramètres | Apparence agrandit toute l’interface en plus de la mise à l’échelle de votre système, et la taille et la police du code sont à votre choix.</dd>
+                    <dd>L’échelle d’affichage de Paramètres | Apparence agrandit toute l’interface en plus de la mise à l’échelle de votre système, et la taille et la police du code sont à votre choix ; la complétion, les cartes et les infos sur les paramètres montrent aussi le code à cette taille.</dd>
                 </div>
                 <div>
                     <dt>Stable</dt>
@@ -250,7 +262,7 @@
 
         <section id="limits">
             <h2>Pas encore là</h2>
-            <p class="intro">Ce qu’un utilisateur de lecteur d’écran rencontre encore dans la 0.5.7. Si autre chose vous gêne, <a href="https://github.com/Zaneris/passenger/issues">ouvrez une issue</a> en nommant votre système et votre lecteur d’écran.</p>
+            <p class="intro">Ce qu’un utilisateur de lecteur d’écran rencontre encore dans la 0.5.9. Si autre chose vous gêne, <a href="https://github.com/Zaneris/passenger/issues">ouvrez une issue</a> en nommant votre système et votre lecteur d’écran.</p>
             <ul class="limits">
                 <li><strong>Sous Linux</strong>, la lecture par caractère et par mot, le suivi de la sélection et l’annonce certaine de ce que Passenger vous dit.</li>
             </ul>

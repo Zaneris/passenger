@@ -351,7 +351,7 @@ public sealed partial class BuildRunController
                 }
             }
             if (run is ContainerRun containers
-                && await ReplacesOthersAsync($"{service.Name} of {containers.Name}", containers.Plan with { Touched = [service.Name] }, containers.Engine, work) is { } kept)
+                && await ReplacesOthersAsync(ProgramNames.Of(service.Name, containers.Name), containers.Plan with { Touched = [service.Name] }, containers.Engine, work) is { } kept)
             {
                 return kept;
             }

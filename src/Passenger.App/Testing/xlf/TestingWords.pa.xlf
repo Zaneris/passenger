@@ -237,6 +237,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ: ਕੋਈ ਵੀ xUnit, NUnit ਜਾਂ MSTest ਨੂੰ ਸੰਦਰਭਿਤ ਨਹੀਂ ਕਰਦਾ</target>
         <note>The Unit Tests window over a folder with no test project.</note>
       </trans-unit>
+      <trans-unit id="ListedOnceRun">
+        <source>The tests of {names} are listed once they run: their framework finds them by convention, and their code names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">{names} ਦੇ ਟੈਸਟ ਚੱਲਣ ਤੋਂ ਬਾਅਦ ਸੂਚੀਬੱਧ ਹੁੰਦੇ ਹਨ: ਉਨ੍ਹਾਂ ਦਾ ਫ੍ਰੇਮਵਰਕ ਉਨ੍ਹਾਂ ਨੂੰ ਰੀਤ ਨਾਲ ਲੱਭਦਾ ਹੈ, ਅਤੇ ਉਨ੍ਹਾਂ ਦਾ ਕੋਡ ਕਿਸੇ ਦਾ ਨਾਂ ਨਹੀਂ ਲੈਂਦਾ</target>
+        <note>The Unit Tests window over test projects whose framework finds tests by convention (Fixie's), {names} those projects' names joined, and an agent's tests_list then; Run All Tests is offered beside it.</note>
+      </trans-unit>
       <trans-unit id="NoTestsYet">
         <source>No tests in the test projects yet</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਪ੍ਰੋਜੈਕਟਾਂ ਵਿੱਚ ਅਜੇ ਕੋਈ ਟੈਸਟ ਨਹੀਂ</target>

@@ -143,7 +143,7 @@ public sealed partial class SettingsDialog
             ThemeSource[] sources = [ThemeSource.Repository, .. Working.ThemeSources.Select(s => ThemeSource.Of(s, out _)).OfType<ThemeSource>()];
             int taken = await ThemeListing.RefreshAsync(sources);
             Words[] refused = [.. sources.Select(ThemeListing.Read).OfType<SourceRead>().Where(r => r.Refused is not null)
-                .Select(r => SettingsWords.SourceUnread(r.Source.Shown, r.Refused!))];
+                .Select(r => ThemePicker.Unread(r.Source, r.Refused!))];
             SayOfSources(refused.Length > 0 ? refused.Aggregate(SettingsWords.LineThenLine) : taken == 0 ? SettingsWords.EveryThemeKept : SettingsWords.ThemesTakenAnew(taken),
                 problem: refused.Length > 0);
         }

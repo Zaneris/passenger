@@ -23,6 +23,9 @@ internal sealed class FloatWindow : IdeWindow
     /// keeps it open, what it shows having had something it could not finish (a file it could not save).</summary>
     public Func<bool>? MayClose { get; init; }
 
+    /// <summary>A tool window in a window of its own keeps the keys where the person leaves them.</summary>
+    public override bool GivesKeysAsItOpens => false;
+
     /// <summary>One that last stood at <paramref name="kept"/> (screen pixels for its place, its own units for its
     /// size), or that is new and opens <paramref name="size"/> large over <paramref name="ide"/>.</summary>
     public FloatWindow(Visual ide, PixelRect? kept, Size size) : base(asks: false)

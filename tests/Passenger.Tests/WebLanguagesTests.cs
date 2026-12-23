@@ -326,9 +326,8 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         MainWindow window = app.Open("wwwroot/css/site.css", languageServer: false);
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
-        Ui.WaitFor(() => document.ColourMarks.Count == 2, "a swatch beside each line that writes a colour");
-        Assert.Equal([1, 6], document.ColourMarks.Select(m => m.Line));
-        Assert.Equal(Avalonia.Media.Color.FromRgb(0x1b, 0x6e, 0xc2), document.ColourMarks[0].Colour);
+        Ui.WaitFor(() => document.Swatches.Count == 2, "a swatch before each colour the stylesheet writes");
+        Assert.Equal(["#FF1B6EC2", "#FFFFFFFF"], document.Swatches.Select(s => s.Label));
 
         Ui.PlaceAfter(editor, "background-color: #ffffff;");
         Ui.Press(window, "ENTER");
@@ -378,6 +377,23 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.Run(window, AppActions.Reformat);
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains(".card {\n    margin: 0;\n    padding: 4px;\n}", StringComparison.Ordinal),
             "the rule laid out by CSS's formatter, in the file's own indent");
+
+        // A line of three colours, each in its own form: each its own swatch, each picked written in its own form, a name as hex.
+        Ui.PlaceAfter(editor, "padding: 4px;");
+        editor.ApplyEdits([new TextEdit(editor.Selections.Primary.Caret, 0, "\n    background: linear-gradient(#ff6b6b, rgb(72, 219, 251), seagreen);")]);
+        Avalonia.Point[] swatches = [Ui.Swatch(editor, "#ff6b6b"), Ui.Swatch(editor, "rgb(72"), Ui.Swatch(editor, "seagreen")];
+        Assert.True(swatches[0].X < swatches[1].X && swatches[1].X < swatches[2].X && swatches.All(s => s.Y == swatches[0].Y),
+            $"The line's swatches stand at {string.Join(", ", swatches)}, not one before each colour along the line");
+        foreach ((string colour, string was) in (IEnumerable<(string, string)>)[("rgb(72", "#48DBFB"), ("seagreen", "#2E8B57")])
+        {
+            Ui.Click(editor, Ui.Swatch(editor, colour));
+            Assert.Equal(was, window.PickingColour);
+            window.KeyTextInput("#AA0000");
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+        }
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("linear-gradient(#ff6b6b, rgb(170, 0, 0), #aa0000);", StringComparison.Ordinal),
+            () => $"each colour written in its own form, the name as hex: {editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line)}");
         window.Close();
     }
 
@@ -813,14 +829,14 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
             window.OpenFile(Path.Combine(PathNames.Canonical(folder), "cart.ts"));
             OpenDocument cart = window.EditorArea.Active!;
             CodeEditor editor = window.EditorArea.CodeEditor;
-            Ui.WaitFor(() => window.LanguageShown == "TypeScript 7.0.2",
+            Ui.WaitFor(() => window.LanguageShown == $"TypeScript {TypeScript7Version}",
                 () => $"the status bar to name the project's TypeScript 7 as what checks cart.ts ({window.LanguageShown})");
             Ui.WaitFor(() => cart.Markers.Any(m => m.Kind == MarkerKind.Error),
                 () => $"TypeScript 7's own language server to mark the number given to a string ({window.LanguageShown})");
             Marker error = Assert.Single(cart.Markers, m => m.Kind == MarkerKind.Error);
             Assert.Equal("label", cart.Text.Snapshot.GetText(error.Range.Start, error.Range.Length));
             Assert.StartsWith("TS2322: Type 'number' is not assignable to type 'string'", error.Message, StringComparison.Ordinal);
-            Assert.Equal("TypeScript 7.0.2's language server offers no refactorings", window.Actions.WhyNot(AppActions.ExtractMethod, window.Actions.Context())?.Shown);
+            Assert.Equal($"TypeScript {TypeScript7Version}'s language server offers no refactorings", window.Actions.WhyNot(AppActions.ExtractMethod, window.Actions.Context())?.Shown);
 
             Ui.PlaceAfter(editor, "console.log(label);");
             Ui.Press(window, "ENTER");
@@ -888,7 +904,7 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
     {
         SkipWithoutNode(typescript: true);
         string folder = TypeScript7Project("typescript7-programless-", withProgram: false);
-        File.WriteAllText(Path.Combine(folder, "package.json"), "{\n  \"name\": \"programless\",\n  \"private\": true,\n  \"devDependencies\": {\n    \"typescript\": \"7.0.2\"\n  }\n}\n");
+        File.WriteAllText(Path.Combine(folder, "package.json"), $"{{\n  \"name\": \"programless\",\n  \"private\": true,\n  \"devDependencies\": {{\n    \"typescript\": \"{TypeScript7Version}\"\n  }}\n}}\n");
         File.WriteAllText(Path.Combine(folder, "main.ts"), "const label: string = 1;\nconsole.log(label);\n");
         string program = Path.GetFileName(Assert.Single(Directory.GetDirectories(Path.Combine(TestPackages, "@typescript"))));
         MainWindow window = Ui.OpenFolder(folder, autosaves: false);
@@ -896,7 +912,7 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         {
             window.OpenFile(Path.Combine(PathNames.Canonical(folder), "main.ts"));
             OpenDocument main = window.EditorArea.Active!;
-            string said = $"The project's TypeScript 7.0.2 cannot run here: its program for this system, @typescript/{program}, is not installed, so Passenger's own TypeScript checks this file.";
+            string said = $"The project's TypeScript {TypeScript7Version} cannot run here: its program for this system, @typescript/{program}, is not installed, so Passenger's own TypeScript checks this file.";
             Ui.WaitFor(() => window.EditorArea.ActiveGroup.BannerText == said,
                 () => $"the banner to say why Passenger's TypeScript checks main.ts, not \"{window.EditorArea.ActiveGroup.BannerText}\" ({window.LanguageShown})");
             Assert.Equal("Run 'npm install'", window.EditorArea.ActiveGroup.BannerLink);
@@ -905,7 +921,7 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
 
             CopyFolder(Path.Combine(TestPackages, "@typescript"), Path.Combine(folder, "node_modules", "@typescript"));
             File.WriteAllText(Path.Combine(folder, "package-lock.json"), "{\n  \"name\": \"programless\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {}\n}\n");
-            Ui.WaitFor(() => window.LanguageShown == "TypeScript 7.0.2" && window.EditorArea.ActiveGroup.BannerText is null,
+            Ui.WaitFor(() => window.LanguageShown == $"TypeScript {TypeScript7Version}" && window.EditorArea.ActiveGroup.BannerText is null,
                 () => $"the project's TypeScript 7 to check main.ts once its program is installed ({window.LanguageShown}; the banner said \"{window.EditorArea.ActiveGroup.BannerText}\")");
             Ui.WaitFor(() => main.Markers.Any(m => m.Kind == MarkerKind.Error), "TypeScript 7 to mark the number given to a string");
         }
@@ -930,7 +946,7 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         try
         {
             window.OpenFile(Path.Combine(folder, "main.ts"));
-            string said = "The project's TypeScript 7.0.2 cannot read a Yarn Plug'n'Play project's packages, so Passenger's own TypeScript checks this file.";
+            string said = $"The project's TypeScript {TypeScript7Version} cannot read a Yarn Plug'n'Play project's packages, so Passenger's own TypeScript checks this file.";
             Ui.WaitFor(() => window.EditorArea.ActiveGroup.BannerText == said,
                 () => $"the banner to say why Passenger's TypeScript checks main.ts, not \"{window.EditorArea.ActiveGroup.BannerText}\" ({window.LanguageShown})");
             Assert.Null(window.EditorArea.ActiveGroup.BannerLink);
@@ -944,6 +960,17 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
 
     /// <summary>The tests' own node packages, TypeScript 7 among them (as typescript7) with its program for this system.</summary>
     private static string TestPackages => Path.Combine(AppContext.BaseDirectory, "node-packages", "node_modules");
+
+    /// <summary>The version of the tests' TypeScript 7, as its own package.json names it.</summary>
+    private static string TypeScript7Version
+    {
+        get
+        {
+            using System.Text.Json.JsonDocument package = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(TestPackages, "typescript7", "package.json")));
+            return JsonMembers.Value(package.RootElement, "version")?.GetString()
+                ?? throw new InvalidOperationException("The tests' TypeScript 7 names no version in its package.json");
+        }
+    }
 
     /// <summary>A folder holding a project on the tests' TypeScript 7, installed as npm lays it out, with its program for this
     /// system or without it, and a tsconfig.json of strict checks.</summary>

@@ -257,6 +257,30 @@
     <value>Remove Snapshot</value>
     <comment>The menu item that removes a memory snapshot from the Memory tab's list.</comment>
   </data>
+  <data name="FilterTypes" xml:space="preserve">
+    <value>Filter types</value>
+    <comment>The name of the Memory tab's filter over a snapshot's or a comparison's types.</comment>
+  </data>
+  <data name="FilterObjects" xml:space="preserve">
+    <value>Filter objects</value>
+    <comment>The name of the Memory tab's filter over an object set's objects.</comment>
+  </data>
+  <data name="FilterKeyPaths" xml:space="preserve">
+    <value>Filter key retention paths</value>
+    <comment>The name of the Memory tab's filter over an object set's Key Retention Paths.</comment>
+  </data>
+  <data name="NoTypeFits" xml:space="preserve">
+    <value>No type fits the filter</value>
+    <comment>The Memory tab's words where its filter hides every type of a snapshot or a comparison.</comment>
+  </data>
+  <data name="NoObjectFits" xml:space="preserve">
+    <value>No object fits the filter</value>
+    <comment>The Memory tab's words where its filter hides every object of an object set.</comment>
+  </data>
+  <data name="NoKeyPathFits" xml:space="preserve">
+    <value>No key retention path fits the filter</value>
+    <comment>The Memory tab's words where its filter hides every Key Retention Path of an object set.</comment>
+  </data>
   <data name="TypeColumn" xml:space="preserve">
     <value>Type</value>
     <comment>The Memory tab's column of types.</comment>
@@ -308,6 +332,10 @@
   <data name="PathColumn" xml:space="preserve">
     <value>Path</value>
     <comment>The Memory tab's column of the paths that keep objects alive.</comment>
+  </data>
+  <data name="AddressColumn" xml:space="preserve">
+    <value>Address</value>
+    <comment>The Memory tab's column of each object's address in the heap, written in hexadecimal (0x7f3a…).</comment>
   </data>
   <data name="KeyPathColumn" xml:space="preserve">
     <value>Key retention path</value>
@@ -465,26 +493,6 @@
     <value>{count} of generation {generation}</value>
     <comment>How many garbage collections were of one generation, in the GC tab's summary.</comment>
   </data>
-  <data name="CollectionNumbered" xml:space="preserve">
-    <value>Collection {number}, generation {generation}</value>
-    <comment>A garbage collection's row in the GC tab: its number in the run and its generation.</comment>
-  </data>
-  <data name="CollectionAt" xml:space="preserve">
-    <value>at {ms} ms</value>
-    <comment>When a garbage collection ran, in the GC tab's row.</comment>
-  </data>
-  <data name="CollectionPaused" xml:space="preserve">
-    <value>paused {ms} ms</value>
-    <comment>How long a garbage collection paused the program, in the GC tab's row.</comment>
-  </data>
-  <data name="SpotOwn" xml:space="preserve">
-    <value>{share}  {ms} ms</value>
-    <comment>A hot spot's own time: its share of the run and its milliseconds, padded to line up.</comment>
-  </data>
-  <data name="SpotTotal" xml:space="preserve">
-    <value>{ms} ms in all</value>
-    <comment>A hot spot's time with what it calls, padded to line up.</comment>
-  </data>
   <data name="EventPipeTraces" xml:space="preserve">
     <value>EventPipe traces</value>
     <comment>The kind of file Open Snapshot's panel offers (.nettrace).</comment>
@@ -553,6 +561,10 @@
     <value>{count, plural, one {{count, number} control} other {{count, number} controls}}</value>
     <comment>The tip of a control type's row on the Avalonia Frames page: how many of its controls the frames laid out.</comment>
   </data>
+  <data name="FrameTip" xml:space="preserve">
+    <value>Frame {number}: {time}</value>
+    <comment>The tip at the pointer on a Frames page's chart of frames (an Avalonia app's or a Godot game's): the frame's number in the run, counted from 1, and how long it took.</comment>
+  </data>
   <data name="Milliseconds" xml:space="preserve">
     <value>{ms} ms</value>
     <comment>A time in a Frames page's column, in milliseconds.</comment>
@@ -605,21 +617,29 @@
     <value>objects let go</value>
     <comment>Beside a memory snapshot's name in its list: it has let go of the objects it read, keeping what it counted.</comment>
   </data>
-  <data name="CallTime" xml:space="preserve">
-    <value>{share}  {ms} ms</value>
-    <comment>A call tree row's numbers, in the code font: its share of the run (12.5%) and its time in milliseconds, each padded with spaces to line up; keep the two spaces between them.</comment>
-  </data>
-  <data name="CallKilobytes" xml:space="preserve">
-    <value>{share}  {kilobytes} KB</value>
-    <comment>A back trace's row on the Allocations page, in the code font: its share of the type's allocations (12.5%) and how many kilobytes it allocated, each padded with spaces to line up; keep the two spaces between them.</comment>
-  </data>
-  <data name="AllocatedShare" xml:space="preserve">
-    <value>{share}  {size}</value>
-    <comment>An allocated type's row on the Allocations page, in the code font: its share of all allocations (12.5%) and its size (1.5 MB), each padded with spaces to line up; keep the two spaces between them.</comment>
-  </data>
   <data name="CollectionsRow" xml:space="preserve">
     <value>GC</value>
     <comment>The profiler timeline's row of garbage collections, named short beside the threads' rows (GC is short for garbage collection).</comment>
+  </data>
+  <data name="TimelineSaid" xml:space="preserve">
+    <value>Timeline of {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} threads}} and {collections, plural, one {{collections, number} garbage collection} other {{collections, number} garbage collections}}</value>
+    <comment>What a screen reader hears the Profiler's timeline called: how long the run is (a while, 2.4 s), how many threads it shows and how many garbage collections ran.</comment>
+  </data>
+  <data name="TimelineWhole" xml:space="preserve">
+    <value>The whole run</value>
+    <comment>What a screen reader hears the Profiler's timeline stand at while no stretch of the run is chosen.</comment>
+  </data>
+  <data name="TimelineChosen" xml:space="preserve">
+    <value>{from} to {to} chosen</value>
+    <comment>What a screen reader hears the Profiler's timeline stand at: the stretch chosen, each end a while from the run's start (1.2 s).</comment>
+  </data>
+  <data name="TimelineAt" xml:space="preserve">
+    <value>{lane} at {time}</value>
+    <comment>The Profiler timeline's tip: the row under the pointer (a thread's name, or GC for the garbage collections) and the moment there, a while from the run's start (1.2 s).</comment>
+  </data>
+  <data name="TimelineCollection" xml:space="preserve">
+    <value>Garbage collection {collection, number} of generation {generation, number}: the program paused {pause}</value>
+    <comment>The Profiler timeline's tip over a garbage collection: its number in the run, its generation (0, 1 or 2) and how long it paused the program (a while, 12 ms).</comment>
   </data>
   <data name="MoreBy" xml:space="preserve">
     <value>+{amount}</value>
@@ -672,6 +692,42 @@
   <data name="AwaitingColumn" xml:space="preserve">
     <value>Awaiting</value>
     <comment>The Profiler's Async page: the column of the time an operation's runs spent awaiting rather than running.</comment>
+  </data>
+  <data name="MethodColumn" xml:space="preserve">
+    <value>Method</value>
+    <comment>The Profiler's Hot Spots page: the column naming each method.</comment>
+  </data>
+  <data name="ShareColumn" xml:space="preserve">
+    <value>Share</value>
+    <comment>A Profiler table's column of each row's share of the whole, a percentage: of the run's time spent in a method itself on the Hot Spots page, of all the run allocated on the Allocations page.</comment>
+  </data>
+  <data name="SizeColumn" xml:space="preserve">
+    <value>Size</value>
+    <comment>A Profiler table's column of sizes in bytes: what the run allocated of a type, on the Allocations page; a kept snapshot's file, on the Snapshots page.</comment>
+  </data>
+  <data name="CollectionColumn" xml:space="preserve">
+    <value>Collection</value>
+    <comment>The Profiler's GC page: the column numbering each garbage collection in the run.</comment>
+  </data>
+  <data name="GenerationColumn" xml:space="preserve">
+    <value>Generation</value>
+    <comment>The Profiler's GC page: the column of each garbage collection's generation (0, 1 or 2).</comment>
+  </data>
+  <data name="WhenColumn" xml:space="preserve">
+    <value>When</value>
+    <comment>A Profiler table's column of when each row happened: a garbage collection's time into the run on the GC page, a kept snapshot's date and time on the Snapshots page.</comment>
+  </data>
+  <data name="PauseColumn" xml:space="preserve">
+    <value>Pause</value>
+    <comment>The Profiler's GC page: the column of how long each garbage collection paused the program.</comment>
+  </data>
+  <data name="ReasonColumn" xml:space="preserve">
+    <value>Reason</value>
+    <comment>The Profiler's GC page: the column of why each garbage collection ran, in the runtime's own words.</comment>
+  </data>
+  <data name="ProgramColumn" xml:space="preserve">
+    <value>Program</value>
+    <comment>The Profiler's Snapshots page: the column naming the program each kept snapshot is of.</comment>
   </data>
   <data name="AsyncSummary" xml:space="preserve">
     <value>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</value>

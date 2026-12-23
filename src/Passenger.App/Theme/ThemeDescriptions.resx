@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Cubicle" xml:space="preserve">
-    <value>Calm and dense for long working days: square corners, tight margins and a clear blue accent on cool grays, the explorer docked right and the build's output and the problems below.</value>
+    <value>Calm and dense for long working days: square corners and tight margins, each panel a box of its own in a cool blue frame, the explorer docked right and the problems below.</value>
     <comment>Cubicle, a theme Passenger carries, described: its words before the first colon show under its picture on the first start, as Passenger's own reads "Roomy and rounded, in deep blues"; a sentence, keep its colon. Written into Theme/BuiltIn/Cubicle.json's descriptions by just words.</comment>
   </data>
   <data name="HighContrast" xml:space="preserve">

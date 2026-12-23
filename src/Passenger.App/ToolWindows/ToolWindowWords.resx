@@ -784,9 +784,13 @@
     <value>Overview of the run: {calls, plural, one {# call} other {# calls}}, {passed, plural, one {# breakpoint passed} other {# breakpoints passed}}, {errors, plural, one {# exception} other {# exceptions}}</value>
     <comment>As a screen reader names the strip over the Debug window's Timeline: how many calls it shows, breakpoints passed and exceptions thrown or caught along the run.</comment>
   </data>
-  <data name="TrendSaid" xml:space="preserve">
-    <value>{column} across the calls, from {least} to {greatest}</value>
-    <comment>As a screen reader names the Debug window's Timeline's plot of a column ({column}) across a method's calls, with its least and greatest values.</comment>
+  <data name="TrendOf" xml:space="preserve">
+    <value>{column} across the calls</value>
+    <comment>As a screen reader names the Debug window's Timeline's plot of a column ({column}, an argument's name or the result) across a method's calls; its latest, least and most values follow it as the plot's value.</comment>
+  </data>
+  <data name="TrendStretch" xml:space="preserve">
+    <value>{least} to {most}, {count, plural, one {# call} other {# calls}}</value>
+    <comment>The tip at the pointer on the Debug window's Timeline plot over a stretch of the run holding several calls: the least and most of the plotted column's values in it, and how many calls.</comment>
   </data>
   <data name="NothingPlotted" xml:space="preserve">
     <value>{column} across the calls: no value of it reads as a number</value>
@@ -1272,14 +1276,6 @@
     <value>{count, plural, one {Nothing of it is staged} other {Nothing of them is staged}}</value>
     <comment>Why Unstage is greyed: git's index holds nothing of the files chosen.</comment>
   </data>
-  <data name="StagedGroup" xml:space="preserve">
-    <value>Staged</value>
-    <comment>The Commit window's group of the files git's index holds changes of.</comment>
-  </data>
-  <data name="UnstagedGroup" xml:space="preserve">
-    <value>Unstaged</value>
-    <comment>The Commit window's group of the files with changes git's index does not hold.</comment>
-  </data>
   <data name="ChangesGroup" xml:space="preserve">
     <value>Changes</value>
     <comment>The Commit window's group of the changed files, while git's index holds nothing staged.</comment>
@@ -1287,6 +1283,18 @@
   <data name="UnversionedGroup" xml:space="preserve">
     <value>Unversioned Files</value>
     <comment>The Commit window's group of the files Git does not track yet.</comment>
+  </data>
+  <data name="HeldBackGroup" xml:space="preserve">
+    <value>Held Back</value>
+    <comment>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</comment>
+  </data>
+  <data name="HeldBackTip" xml:space="preserve">
+    <value>Left out of every commit until ticked again</value>
+    <comment>The tip of the Commit window's Held Back group: the files under it stay out of every commit, the person's and an agent's, until their boxes are ticked again.</comment>
+  </data>
+  <data name="ChangesHeldBack" xml:space="preserve">
+    <value>{held, number} of {all, plural, one {# change} other {# changes}} held back</value>
+    <comment>The tip of a box in the Commit window's Held Back group showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</comment>
   </data>
   <data name="ConflictsGroup" xml:space="preserve">
     <value>Merge Conflicts</value>
@@ -1702,6 +1710,10 @@ Hold {key} to select multiple filters</value>
     <value>{count, number, integer} transitive</value>
     <comment>Part of the NuGet window's status over the installed packages, after a comma: how many are transitive.</comment>
   </data>
+  <data name="NotReferencedCount" xml:space="preserve">
+    <value>{count, number, integer} not referenced</value>
+    <comment>Part of the NuGet window's status over the installed packages, after a comma: how many have a central version no project references.</comment>
+  </data>
   <data name="VulnerableCount" xml:space="preserve">
     <value>{count, number, integer} vulnerable</value>
     <comment>Part of the NuGet window's status over the installed packages, after a comma: how many have a known vulnerability.</comment>
@@ -1798,6 +1810,10 @@ Hold {key} to select multiple filters</value>
     <value>Install references {version} directly</value>
     <comment>The tip of a project's versions where it gets the package only through others: what Install does.</comment>
   </data>
+  <data name="MovesCentral" xml:space="preserve">
+    <value>Moves {package} to {version} in {file}, for every project that gets it</value>
+    <comment>The tip of a project's Update or Downgrade where it gets the package only through others, at the central version {file} (Directory.Packages.props) gives: what the button does.</comment>
+  </data>
   <data name="VulnerabilityAt" xml:space="preserve">
     <value>Known security vulnerability in {version}: {severity} severity ({address})</value>
     <comment>The tip of a project's warning: the vulnerable version it references, the gravest advisory's severity and address.</comment>
@@ -1817,6 +1833,10 @@ Hold {key} to select multiple filters</value>
   <data name="FixPackage" xml:space="preserve">
     <value>Fix</value>
     <comment>A project's button referencing a version of the package that fixes the vulnerable one others bring in.</comment>
+  </data>
+  <data name="FixDependency" xml:space="preserve">
+    <value>Fix {dependency}</value>
+    <comment>A project's Fix when the package brings in more than one vulnerable dependency: which one this button references.</comment>
   </data>
   <data name="InstallPackage" xml:space="preserve">
     <value>Install</value>
@@ -1858,6 +1878,14 @@ Hold {key} to select multiple filters</value>
     <value>transitive</value>
     <comment>A tag after a package or project: it gets the package only through others.</comment>
   </data>
+  <data name="NotReferencedTag" xml:space="preserve">
+    <value>not referenced</value>
+    <comment>A tag after a package: Directory.Packages.props gives it a version, but no project references it.</comment>
+  </data>
+  <data name="NotReferencedTip" xml:space="preserve">
+    <value>No project references it; its version stands in {file}</value>
+    <comment>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</comment>
+  </data>
   <data name="DeprecatedTag" xml:space="preserve">
     <value>deprecated</value>
     <comment>A tag after a package or project: a version it has is deprecated.</comment>
@@ -1878,6 +1906,14 @@ Hold {key} to select multiple filters</value>
     <value>Known security vulnerability: {severity} severity ({address})</value>
     <comment>The tip of a package's warning: the gravest advisory's severity and address.</comment>
   </data>
+  <data name="BringsVulnerableFixed" xml:space="preserve">
+    <value>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</value>
+    <comment>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</comment>
+  </data>
+  <data name="BringsVulnerable" xml:space="preserve">
+    <value>Brings in {dependency} {version}, which has a known vulnerability</value>
+    <comment>The tip and the warning of a referenced package where no version that fixes the package it brings in is named: its versions unread, or none offered.</comment>
+  </data>
   <data name="FixReferences" xml:space="preserve">
     <value>References {version}, in place of the vulnerable {versions} brought in by {by}</value>
     <comment>The tip of a project's Fix: the version it references, in place of what, brought in by what.</comment>
@@ -1893,6 +1929,26 @@ Hold {key} to select multiple filters</value>
   <data name="FixReferencesCentralFor" xml:space="preserve">
     <value>References its central version, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
     <comment>The tip of a project's Fix under central package management, for some frameworks: the version referenced, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixBrought" xml:space="preserve">
+    <value>References {dependency} {version}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in: the dependency and version it references, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixBroughtFor" xml:space="preserve">
+    <value>References {dependency} {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in, for some frameworks: the dependency and version referenced, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixBroughtCentral" xml:space="preserve">
+    <value>References the central version of {dependency}, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management: the dependency and version referenced, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixBroughtCentralFor" xml:space="preserve">
+    <value>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</comment>
+  </data>
+  <data name="FixMovesCentral" xml:space="preserve">
+    <value>Moves {dependency} to {version} in {file}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in, where that one's central version in {file} (Directory.Packages.props) moves it.</comment>
   </data>
   <data name="FixLine" xml:space="preserve">
     <value>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</value>
@@ -2050,6 +2106,10 @@ Hold {key} to select multiple filters</value>
     <value>{version}, brought in by {by}</value>
     <comment>A line of a project's versions tip: a version others bring in, and what brings it.</comment>
   </data>
+  <data name="VersionPinnedIn" xml:space="preserve">
+    <value>{version}, pinned in {file}</value>
+    <comment>A line of a project's versions tip: the central version it takes of a package it gets only through others, and the file that gives it (Directory.Packages.props).</comment>
+  </data>
   <data name="FiltersLeaveNoUpdate" xml:space="preserve">
     <value>The filters leave no update</value>
     <comment>Why the NuGet window's Update All is greyed: the filters leave none of the updates.</comment>
@@ -2142,6 +2202,10 @@ Hold {key} to select multiple filters</value>
     <value>{count, plural, one {{projects} has it or a newer version} other {{projects} have it or a newer version}}</value>
     <comment>Part of Update in All Projects' tip, after a semicolon: the projects it leaves as they are.</comment>
   </data>
+  <data name="KeptStable" xml:space="preserve">
+    <value>{count, plural, one {{projects} stays} other {{projects} stay}} on stable versions while {prerelease} is off</value>
+    <comment>Part of Update in All Projects' tip, after a semicolon, and why it can't run: the projects a prerelease moves only with the check box Prerelease ({prerelease}) on.</comment>
+  </data>
   <data name="ConfigUnread" xml:space="preserve">
     <value>NuGet could not read the configuration: {why}</value>
     <comment>The Sources tab's words where NuGet could not read the nuget.config files, and why, as NuGet says it.</comment>
@@ -2177,6 +2241,14 @@ Hold {key} to select multiple filters</value>
   <data name="AddFeed" xml:space="preserve">
     <value>Add Feed</value>
     <comment>The tip of the Sources tab's button adding a feed to the nuget.config chosen.</comment>
+  </data>
+  <data name="FeedNameColumn" xml:space="preserve">
+    <value>Name</value>
+    <comment>The title of the column of NuGet feeds' names, in the NuGet window's Sources tab: a nuget.config file's feeds and the summary of those a restore uses.</comment>
+  </data>
+  <data name="FeedSourceColumn" xml:space="preserve">
+    <value>Source</value>
+    <comment>The title of the column of NuGet feeds' sources (a URL or a folder), in the NuGet window's Sources tab: a nuget.config file's feeds and the summary of those a restore uses.</comment>
   </data>
   <data name="FeedsTitle" xml:space="preserve">
     <value>Feeds</value>

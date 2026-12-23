@@ -339,7 +339,7 @@ public sealed class Navigator
         {
             return;
         }
-        GoToFilePopup popup = new(session.Index, session.RecentFiles.Skip(Editors.Active is null ? 0 : 1).ToList(), HeldBeside(session));
+        GoToFilePopup popup = new(session.Index, session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1).ToList(), HeldBeside(session));
         parts.Popups.Show(popup, hit =>
         {
             if (hit is not null && popup.At is { } at)
@@ -407,7 +407,7 @@ public sealed class Navigator
     public void GoToMatch(SearchMatch match)
     {
         NavigateTo(match.Path, new TextPosition(match.Line, match.Column));
-        if (Editors.Active?.Path == match.Path)
+        if (Editors.Active?.FilePath == match.Path)
         {
             int at = Editors.CodeEditor.Document.Snapshot.GetOffset(new TextPosition(match.Line, match.Column));
             Editors.CodeEditor.Select(new TextRange(at, match.Length));
@@ -434,8 +434,9 @@ public sealed class Navigator
         NavigateTo(path, ServerPlaces.PositionOf(Editors, path, place.Range.Start));
     }
 
-    /// <summary>What a search starts from: the editor's selection, if it is one word.</summary>
-    public string? SelectedWord()
+    /// <summary>What Go to Symbol and Go to Everything start from: the editor's selection where it is one word, as a name
+    /// is; null for any other, which names no symbol or file.</summary>
+    private string? SelectedWord()
     {
         if (Editors.Active is null)
         {
@@ -511,7 +512,7 @@ public sealed class Navigator
         string root = session.Index.Root ?? session.Folder ?? string.Empty;
         if (query.Trim().Length == 0)
         {
-            return [.. session.RecentFiles.Skip(Editors.Active is null ? 0 : 1).Select(path => FileRow(PathNames.Shown(path, root)))];
+            return [.. session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1).Select(path => FileRow(PathNames.Shown(path, root)))];
         }
         (string named, TextPosition? at) = GoToFilePopup.PlaceIn(query);
         IReadOnlyList<(SymbolRow Row, GoToRank? Rank, GoToPlace Place)> symbols = [];

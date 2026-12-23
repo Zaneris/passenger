@@ -122,7 +122,7 @@ public static unsafe partial class WindowsJumpList
             }
             if (shown.Count > 0)
             {
-                if ((done = Links(exe, RecentShortcut.ToldApart(shown, RecentRow.Home), out category)) < 0)
+                if ((done = Links(exe, [.. shown.Select(each => each.Shortcut)], out category)) < 0)
                 {
                     return Failed("the recent ones' links were not made", done);
                 }

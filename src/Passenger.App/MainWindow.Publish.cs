@@ -390,5 +390,5 @@ public partial class MainWindow
 
     /// <summary>Asks as <see cref="Confirm"/> does, over the dialog that asks.</summary>
     private Task<bool> AskOverAsync(Window owner, Words title, Words text, Words yes) =>
-        confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes).ShowDialog<bool>(owner);
+        confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes) { Lasting = false }.ShowDialog<bool>(owner);
 }

@@ -45,7 +45,7 @@ public sealed partial class MigrationsController
             ? restore.Providers.FirstOrDefault(p => !EfProviders.InSet(p.Id) && !EfRestore.InRange(p.Range, version))
             : null;
         // Update All moves the rest of the set itself, and an install adds the one asked alone.
-        bool moves = within is null && FolderPackages.References(project).Any(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        bool moves = within is null && (FolderPackages.References(project).Any(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) || await owning.Packages.IsPinnedAsync(project, id));
         if (left is null && !moves)
         {
             return EfUpdate.Asked;
@@ -132,6 +132,8 @@ public sealed partial class MigrationsController
     /// where the feeds have that version (every one where they cannot say).</summary>
     private static async Task<EfSet> SetAsync(ProjectSession owning, ProjectModel project, string id, string version, IPackageFeed? feed, CancellationToken cancel)
     {
+        // The feed's answer is part of the change it leads to, so a screenshot waits for both.
+        using IDisposable held = BackgroundWork.Scope();
         List<string> own = [];
         foreach (string other in FolderPackages.References(project).Select(r => r.Id).Where(EfProviders.InSet).Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -152,6 +154,13 @@ public sealed partial class MigrationsController
                 {
                     alongside.Add(other);
                 }
+            }
+            if (CentralPackages.Pins(project))
+            {
+                // A pinned one moves by its central version though no project references it.
+                alongside.AddRange(CentralPackages.PlacesOf(project).Where(p => EfProviders.InSet(p.Key) && !p.Key.Equals(id, StringComparison.OrdinalIgnoreCase)
+                    && !own.Concat(alongside).Contains(p.Key, StringComparer.OrdinalIgnoreCase) && p.Value.At is { Version: not null, Range: not { Floating: true } }
+                    && InstalledVersion.Move(version, [p.Value.At]) != PackageMove.None).Select(p => p.Key).ToList());
             }
         }
         List<string> lacking = [];
@@ -187,7 +196,7 @@ public sealed partial class MigrationsController
             : with.Count == 0 ? MigrationsWords.MoveDone(name) : MigrationsWords.MovedWith(name, Plural.Listed(Words.Names(with)));
         // The NuGet window's own words of what it kept as it was, then what the move left behind.
         foreach (Words more in new[] { outcome.Done ? null : outcome.Left, outcome.Done ? behind : null,
-            outcome.Done ? Lacking(set.Lacking, version) : null }.OfType<Words>())
+            outcome.Done ? Lacking(set.Lacking, version) : null, outcome.Unrestored }.OfType<Words>())
         {
             said = Clauses.Then(said, more);
         }

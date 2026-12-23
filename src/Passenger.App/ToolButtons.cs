@@ -75,6 +75,20 @@ public static class ToolButtons
         return button;
     }
 
+    /// <summary>Gives an icon button a word after its icon, where a bar has the room to say it (the toolbar row's Run, its
+    /// search's words), or, with null, its icon alone again; its tip and its name as they were.</summary>
+    public static void Word(Button button, Words? word)
+    {
+        Control? icon = button.Content is WordedIcon held ? held.Icon : button.Content as Control;
+        if (button.Content is WordedIcon before)
+        {
+            before.Icon = null;
+        }
+        button.Content = null;
+        button.Content = word is null || icon is null ? icon : new WordedIcon(icon, word);
+        button.Classes.Set(StyleClasses.Worded, word is not null);
+    }
+
     /// <summary>A button that asks for one of the window's actions its view's way (<paramref name="request"/>, given the
     /// action): named by the action, its tip naming the action's keys as the keymap in force has them
     /// (<see cref="ActionTips"/>), and marked so the window shows the action's work on it (<see cref="ActionButtons.ShowMarked"/>).</summary>
@@ -207,6 +221,34 @@ public static class ToolButtons
         glyph.Classes.Add(StyleClasses.Small);
         return glyph;
     }
+}
+
+/// <summary>An icon button's icon with a word after it, which ends in an ellipsis where the button is narrower
+/// (<see cref="ToolButtons.Word"/>).</summary>
+public sealed class WordedIcon : DockPanel
+{
+    private readonly Decorator holder = new() { [DockProperty] = Dock.Left, VerticalAlignment = VerticalAlignment.Center };
+
+    public WordedIcon(Control icon, Words word)
+    {
+        holder.Child = icon;
+        Children.Add(holder);
+        Children.Add(new TextBlock
+        {
+            [ShownWords.TextProperty] = word, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+    }
+
+    /// <summary>The icon, or the ring round it while its action works (<see cref="ActionButtons.Ring"/>).</summary>
+    public Control? Icon
+    {
+        get => holder.Child;
+        set => holder.Child = value;
+    }
+
+    /// <summary>Styled as the panel it is.</summary>
+    protected override Type StyleKeyOverride => typeof(DockPanel);
 }
 
 /// <summary>Words of less weight beside what a row or a page says (a count, a hint, where something is): the muted

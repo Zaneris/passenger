@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/es/debugging"/>
     <meta property="og:title" content="Passenger: depuración con paso atrás para .NET, gratis"/>
     <meta property="og:description" content="Retroceda en una sesión de depuración de .NET, vea qué código no ejecutará una detención y capture instantáneas sin detenerse, en un IDE de C# gratuito y de código abierto."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/es/social-7a8279be.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/es/social-62d8daeb.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger: depuración con paso atrás para .NET, gratis"/>
     <meta name="twitter:description" content="Retroceda en una sesión de depuración de .NET, vea qué código no ejecutará una detención y capture instantáneas sin detenerse, en un IDE de C# gratuito y de código abierto."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-7a8279be.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-62d8daeb.png"/>
     <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -323,7 +323,7 @@
         <section id="limits">
             <h2>Conviene saber</h2>
             <ul class="limits">
-                <li><strong>.NET moderno.</strong> Passenger depura programas sobre el runtime CoreCLR de .NET, .NET 8 o posterior, y Blazor WebAssembly. .NET Framework y Mono no son cosa de Passenger.</li>
+                <li><strong>.NET moderno.</strong> Passenger depura programas sobre el runtime CoreCLR de .NET, .NET <data value="dotnet.least">8</data> o posterior, y Blazor WebAssembly. .NET Framework y Mono no son cosa de Passenger.</li>
                 <li><strong>La grabación</strong> conserva las llamadas de su propio código, tal como lo cuenta Solo mi código, no cada llamada que el framework hace internamente, en un programa que Passenger inicia en esta máquina. Uno al que se asoció mientras se ejecutaba, ejecutado con Recarga activa o en un contenedor, en un dispositivo, en un simulador o como aplicación Mac Catalyst, un worker de Azure Functions, o uno que carga su propio generador de perfiles de .NET no graba nada, y la Escala de tiempo dice por qué, como también lo dice donde el grabador no se cargó.</li>
                 <li><strong>El código que viene</strong> se lee desde el inicio de una instrucción en el método detenido, y no va más allá de la primera llamada cuyo resultado no puede leer.</li>
                 <li><strong>El depurador de 32 bits</strong> se descarga una vez, unos 33&nbsp;MB, la primera vez que depura un programa de 32 bits, comprobado frente a las sumas de comprobación de la versión.</li>

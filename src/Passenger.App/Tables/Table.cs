@@ -25,7 +25,7 @@ public abstract class Table
     public virtual string Header(int column) => Letters(column);
 
     /// <summary>The number shown beside a row, counting from 1.</summary>
-    public virtual int RowNumber(int row) => row + 1;
+    public virtual long RowNumber(int row) => row + 1L;
 
     /// <summary>What is shown beside a row: its number.</summary>
     public virtual string RowLabel(int row) => RowNumber(row).ToString(CultureInfo.InvariantCulture);
@@ -74,6 +74,23 @@ public abstract class Table
 
     /// <summary>The column its rows are sorted by and which way; null in the file's own order.</summary>
     public virtual (int Column, bool Descending)? Sort => null;
+
+    /// <summary>Whether a cell's words are drawn muted, as a list's row draws what says least.</summary>
+    public virtual bool IsMuted(int row, int column) => false;
+
+    /// <summary>Whether a cell's words are drawn strong, as a list's row draws what sums the others or a method's own name.</summary>
+    public virtual bool IsStrong(int row, int column) => false;
+
+    /// <summary>How many of a cell's first characters are drawn muted and plain whatever the rest is, as a list's row draws
+    /// a method's type and namespace before its own name.</summary>
+    public virtual int MutedBefore(int row, int column) => 0;
+
+    /// <summary>What a row's tip says, its words whole; null for none.</summary>
+    public virtual Words? RowTip(int row) => null;
+
+    /// <summary>What a row stands for, the same in the table it is shown again in, so the row chosen stays chosen as the table
+    /// is listed again; null where its rows are known by their places alone.</summary>
+    public virtual object? StandsFor(int row) => null;
 
     /// <summary>A spreadsheet's name of a column: A to Z, then AA.</summary>
     public static string Letters(int column)

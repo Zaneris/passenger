@@ -33,6 +33,9 @@ public sealed class FailOnIdeErrorsAttribute : BeforeAfterTestAttribute
 
     private static bool IsWindowTest(MethodInfo method) => TestsLeaveNothingBehindAttribute.IsWindowTest(method);
 
+    /// <summary>The first frames of each exception in the details, the innermost first: who asked for what failed is among the
+    /// outer ones.</summary>
     private static string FirstFrames(string details) =>
-        string.Join('\n', details.Split('\n').Where(l => l.TrimStart().StartsWith("at ", StringComparison.Ordinal)).Take(6));
+        string.Join('\n', details.Split("--- End of inner exception stack trace ---").SelectMany(e =>
+            e.Split('\n').Where(l => l.TrimStart().StartsWith("at ", StringComparison.Ordinal)).Take(6)));
 }

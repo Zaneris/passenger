@@ -15,7 +15,10 @@
          the editor the page. -->
 
     <!-- Shapes: a control's corners, a toolbar's and a stripe's buttons', a popup's; a badge's and a chip's; the editor tabs'
-         (pills on their strip here); a popup's top edge (its crown here). -->
+         (pills on their strip here), the open one's chosen mark along its foot, or along its top where the top is given its
+         breadth, and the sides of it a line of the panels' edge stands along (none here); a popup's top edge (its crown
+         here); and the room between the panels, the frame showing in it: a tool window's place, an editor group (a line's
+         breadth here). -->
     <CornerRadius x:Key="Passenger.ControlRadius">6</CornerRadius>
     <CornerRadius x:Key="Passenger.ToolRadius">8</CornerRadius>
     <CornerRadius x:Key="Passenger.PopupRadius">10</CornerRadius>
@@ -27,7 +30,12 @@
     <Thickness x:Key="Passenger.TabPadding">10,0,6,0</Thickness>
     <CornerRadius x:Key="Passenger.TabRadius">7</CornerRadius>
     <BoxShadows x:Key="Passenger.TabShadow">0 1 2 0 #1F000000</BoxShadows>
+    <Thickness x:Key="Passenger.TabMark">0,0,0,3</Thickness>
+    <Thickness x:Key="Passenger.TabEdge">0</Thickness>
     <Thickness x:Key="Passenger.PopupEdge">1,3,1,1</Thickness>
+    <x:Double x:Key="Passenger.PanelGap">0</x:Double>
+    <!-- How much shows of the folders before the file in the status bar's path. -->
+    <x:Double x:Key="Passenger.StatusBarFaint">0.55</x:Double>
     <!-- Margins: between the editor's gutter and its text; a tool window's header's height and its title's margin; the
          padding round a dialog's footer. -->
     <x:Double x:Key="Passenger.EditorTextPadding">6</x:Double>
@@ -35,18 +43,20 @@
     <Thickness x:Key="Passenger.ToolTitleMargin">14,0,0,0</Thickness>
     <Thickness x:Key="Passenger.DialogFooterPadding">16,10</Thickness>
 
-    <!-- What each colour is read on, said once on Dark's and holding Light's too: read:Text the grounds its words read on
-         at WCAG AA's 4.5:1, read:Mark those an icon, ring or caret reads on at 3:1, read:Edge those a control's edge stands
-         between at 3:1 in Passenger's own themes (a ground laid over another named Ground/Under, else over Panel),
-         read:Apart those a ground of its own (a tag's) stands on, two steps of CIELAB's L* apart, and read:None why it
-         needs none. UiRulesTests holds every theme to them and tools/themes.py writes its themes to them, so a colour added
-         here says what it is read on. -->
+    <!-- What each colour is read on, said once on Dark's for Light's too: read:Text its words' grounds at WCAG AA's 4.5:1,
+         read:Mark an icon's, ring's or caret's at 3:1, read:Edge the grounds a control's edge stands between at 3:1 (one
+         laid over another named Ground/Under, else Panel), read:Apart those a tag's own ground stands on, two steps of
+         CIELAB's L* apart, read:None why it needs none. UiRulesTests holds every theme to them and tools/themes.py writes
+         to them, so a colour added here says what it is read on. -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
             <!-- The window's grounds: the frame round the edges (the stripes, the editor tabs' strip, the status bar, a
                  dialog's footer), deepest; a tool window's and a dialog's page a step lighter; the editor's below. -->
             <SolidColorBrush x:Key="Passenger.Frame" Color="#080B11" />
             <SolidColorBrush x:Key="Passenger.Panel" Color="#171C28" />
+            <!-- A tool window's header, its page's own ground here, and that of the one with the keys. -->
+            <SolidColorBrush x:Key="Passenger.ToolHeader" Color="#00000000" />
+            <SolidColorBrush x:Key="Passenger.ToolHeaderActive" Color="#24A6C2FF" />
             <SolidColorBrush x:Key="Passenger.Field" Color="#0F131C" />
             <SolidColorBrush x:Key="Passenger.FieldBorder" Color="#656E81" read:Edge="Field Panel Popup" />
             <!-- A list or table in a dialog's page, and a plain button's ground (its edge is a field's), under the pointer and
@@ -77,14 +87,16 @@
             <SolidColorBrush x:Key="Passenger.Separator" Color="#262E3E" read:None="a line between groups their words tell apart" />
             <SolidColorBrush x:Key="Passenger.StripeSeparator" Color="#38425A" read:None="a line between areas their grounds tell apart" />
             <SolidColorBrush x:Key="Passenger.WindowEdge" Color="#2F384B" read:None="the window's own edge on Linux, beside the desktop" />
+            <!-- The line round each panel, a tool window's and an editor group's, where a theme stands them apart (none here). -->
+            <SolidColorBrush x:Key="Passenger.PanelEdge" Color="#00000000" read:None="a line round an area its ground and the frame beside it tell apart" />
 
             <!-- Words and icons: text, quieter text, what cannot be used now (and a disabled control's edge), icons,
                  links, words on the accent, a kind badge's letter on its colour, an error's and a warning's words. -->
-            <SolidColorBrush x:Key="Passenger.Text" Color="#E4E9F2" read:Text="Panel Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Banner.Past Button ButtonHover ButtonPressed Welcome.Tile TextSelection" />
-            <SolidColorBrush x:Key="Passenger.TextMuted" Color="#9AA5BA" read:Text="Panel Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Banner.Past Button Welcome.Tile" />
+            <SolidColorBrush x:Key="Passenger.Text" Color="#E4E9F2" read:Text="Panel ToolHeader ToolHeaderActive Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Banner.Past Button ButtonHover ButtonPressed Welcome.Tile TextSelection" />
+            <SolidColorBrush x:Key="Passenger.TextMuted" Color="#9AA5BA" read:Text="Panel ToolHeader ToolHeaderActive Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Banner.Past Button Welcome.Tile" />
             <SolidColorBrush x:Key="Passenger.TextDisabled" Color="#576178" read:None="what cannot be used now, which WCAG exempts" />
             <SolidColorBrush x:Key="Passenger.DisabledBorder" Color="#262E3E" read:None="what cannot be used now, which WCAG exempts" />
-            <SolidColorBrush x:Key="Passenger.Icon" Color="#B9C3D7" read:Mark="Panel Frame Popup Editor.Background Banner.Past RowSelected Hover Selected" />
+            <SolidColorBrush x:Key="Passenger.Icon" Color="#B9C3D7" read:Mark="Panel ToolHeader ToolHeaderActive Frame Popup Editor.Background Banner.Past RowSelected Hover Selected" />
             <SolidColorBrush x:Key="Passenger.Link" Color="#80A8FF" read:Text="Panel Frame Popup Editor.Background Banner.Past RowSelected Hover" />
             <SolidColorBrush x:Key="Passenger.LinkHover" Color="#A6C2FF" read:Text="Panel RowSelected Hover" />
             <SolidColorBrush x:Key="Passenger.AccentText" Color="#FFFFFF" read:Text="Accent AccentHover AccentPressed Welcome.Badge" />
@@ -101,11 +113,11 @@
             <SolidColorBrush x:Key="Passenger.Hover" Color="#14A6C2FF" />
             <SolidColorBrush x:Key="Passenger.Selected" Color="#24A6C2FF" />
             <SolidColorBrush x:Key="Passenger.RowSelected" Color="#1B3366" />
-            <SolidColorBrush x:Key="Passenger.ChosenMark" Color="#5B8DFF" read:Mark="Panel Frame Popup List Hover RowSelected Selected Selected/Frame Selected/Popup Tab.Active Stripe.Selected Editor.Background" />
+            <SolidColorBrush x:Key="Passenger.ChosenMark" Color="#5B8DFF" read:Mark="Panel ToolHeaderActive Frame Popup List Hover RowSelected Selected Selected/Frame Selected/Popup Tab.Active Stripe.Selected Editor.Background" />
             <SolidColorBrush x:Key="Passenger.Accent" Color="#2F6BF2" read:Mark="Panel" />
             <SolidColorBrush x:Key="Passenger.AccentHover" Color="#2A5FD9" />
             <SolidColorBrush x:Key="Passenger.AccentPressed" Color="#1D51CA" />
-            <SolidColorBrush x:Key="Passenger.Focus" Color="#FFB547" read:Mark="Panel Frame Popup Editor.Background Field" />
+            <SolidColorBrush x:Key="Passenger.Focus" Color="#FFB547" read:Mark="Panel ToolHeader ToolHeaderActive Frame Popup Editor.Background Field" />
             <SolidColorBrush x:Key="Passenger.CheckBorder" Color="#6B7690" read:Edge="Panel Popup List" />
             <SolidColorBrush x:Key="Passenger.ScrollThumb" Color="#59808080" read:None="a scrollbar's, faint until the pointer is over it, the wheel and keys scrolling too" />
             <SolidColorBrush x:Key="Passenger.ScrollThumbHover" Color="#8C808080" read:None="a scrollbar's, under the pointer" />
@@ -141,6 +153,27 @@
             <SolidColorBrush x:Key="Passenger.WindowButton.CloseHover" Color="#E81123" read:None="the window buttons' hover and press, as the system draws them" />
             <SolidColorBrush x:Key="Passenger.WindowButton.ClosePressed" Color="#F1707A" read:None="the window buttons' hover and press, as the system draws them" />
             <SolidColorBrush x:Key="Passenger.WindowButton.CloseGlyph" Color="#FFFFFF" read:None="the window buttons' hover and press, as the system draws them" />
+
+            <!-- The status bar, the frame and what stands on it unless a theme gives the bar a ground of its own: that ground,
+                 and the one it takes while a debugged program is paused; its words, those under the pointer and its icons;
+                 what the pointer is over; a link's, an error's, a warning's, a clean file's and an unchecked one's; the ring of
+                 work under way and that round what has the keys; and an agent's question waiting. -->
+            <SolidColorBrush x:Key="Passenger.StatusBar" Color="#080B11" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Paused" Color="#080B11" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Text" Color="#9AA5BA" read:Text="StatusBar StatusBar.Paused StatusBar.Hover/StatusBar StatusBar.Hover/StatusBar.Paused" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.TextHover" Color="#E4E9F2" read:Text="StatusBar StatusBar.Paused StatusBar.Hover/StatusBar StatusBar.Hover/StatusBar.Paused" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Icon" Color="#9AA5BA" read:Mark="StatusBar StatusBar.Paused" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Hover" Color="#14A6C2FF" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Link" Color="#80A8FF" read:Text="StatusBar StatusBar.Paused" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Error" Color="#FF7A87" read:Text="StatusBar StatusBar.Paused" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Warning" Color="#F2B84B" read:Text="StatusBar StatusBar.Paused" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Passed" Color="#34D399" read:Mark="StatusBar StatusBar.Paused" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.NotRun" Color="#75809A" read:Mark="StatusBar StatusBar.Paused" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Working" Color="#2F6BF2" read:None="a ring turning while work is under way, its words beside it" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Focus" Color="#FFB547" read:Mark="StatusBar StatusBar.Paused" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Asking" Color="#2F6BF2" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.AskingHover" Color="#2A5FD9" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.AskingText" Color="#FFFFFF" read:Text="StatusBar.Asking StatusBar.AskingHover" />
 
             <!-- The open tool window's stripe button, the open editor tab, an unsaved file's dot. -->
             <SolidColorBrush x:Key="Passenger.Stripe.Selected" Color="#1F3A75" />
@@ -355,6 +388,8 @@
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="Passenger.Frame" Color="#E2E7F0" />
             <SolidColorBrush x:Key="Passenger.Panel" Color="#F2F5FA" />
+            <SolidColorBrush x:Key="Passenger.ToolHeader" Color="#00000000" />
+            <SolidColorBrush x:Key="Passenger.ToolHeaderActive" Color="#211F3A70" />
             <SolidColorBrush x:Key="Passenger.Field" Color="#FFFFFF" />
             <SolidColorBrush x:Key="Passenger.FieldBorder" Color="#858E9E" />
             <SolidColorBrush x:Key="Passenger.List" Color="#FFFFFF" />
@@ -376,6 +411,7 @@
             <SolidColorBrush x:Key="Passenger.Separator" Color="#DFE4EE" />
             <SolidColorBrush x:Key="Passenger.StripeSeparator" Color="#B9C3D4" />
             <SolidColorBrush x:Key="Passenger.WindowEdge" Color="#C3CCDC" />
+            <SolidColorBrush x:Key="Passenger.PanelEdge" Color="#00000000" />
 
             <SolidColorBrush x:Key="Passenger.Text" Color="#141B2B" />
             <SolidColorBrush x:Key="Passenger.TextMuted" Color="#556074" />
@@ -428,6 +464,24 @@
             <SolidColorBrush x:Key="Passenger.WindowButton.CloseHover" Color="#E81123" />
             <SolidColorBrush x:Key="Passenger.WindowButton.ClosePressed" Color="#F1707A" />
             <SolidColorBrush x:Key="Passenger.WindowButton.CloseGlyph" Color="#FFFFFF" />
+
+            <!-- The status bar. -->
+            <SolidColorBrush x:Key="Passenger.StatusBar" Color="#E2E7F0" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Paused" Color="#E2E7F0" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Text" Color="#556074" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.TextHover" Color="#141B2B" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Icon" Color="#556074" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Hover" Color="#121F3A70" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Link" Color="#1F55D6" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Error" Color="#C21F38" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Warning" Color="#8F5000" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Passed" Color="#0E8A5A" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.NotRun" Color="#788398" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Working" Color="#2F6BF2" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Focus" Color="#B86A00" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.Asking" Color="#2F6BF2" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.AskingHover" Color="#2459D6" />
+            <SolidColorBrush x:Key="Passenger.StatusBar.AskingText" Color="#FFFFFF" />
 
             <SolidColorBrush x:Key="Passenger.Stripe.Selected" Color="#D3E0FF" />
             <SolidColorBrush x:Key="Passenger.Stripe.SelectedIcon" Color="#1F55D6" />

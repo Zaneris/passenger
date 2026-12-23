@@ -57,9 +57,15 @@ public static class Declared
     /// <summary>Why the display scale goes no lower than the type ramp's least, which its note and its refusal both say.</summary>
     private static Words BelowLeastScale => SettingsWords.DisplayScaleLeast(Numbers.Percent(LeastDisplayScale * 100, 0));
 
-    public static readonly ToggleSetting MainMenuBar = new(s => s.MainMenuBar, (s, v) => s with { MainMenuBar = v },
-        new(D.LayoutPage, SettingsWords.MainMenuBarLabel, SettingsWords.MainMenuBarWords,
-            SettingsWords.MainMenuBarNote));
+    public static readonly ThemedChoiceSetting<MainMenuLook> MainMenuLook = new(s => s.MainMenuLook, s => s.MainMenuAs(), (s, v) => s with { MainMenuLook = v },
+        [(Passenger.App.MainMenuLook.Button, SettingsWords.MainMenuLookButtonChoice), (Passenger.App.MainMenuLook.MenuBar, SettingsWords.MainMenuLookMenuBarChoice)],
+        new(D.LayoutPage, SettingsWords.MainMenuLookLabel, SettingsWords.MainMenuLookWords,
+            SettingsWords.MainMenuLookNote));
+
+    public static readonly ThemedChoiceSetting<ToolbarPlace> Toolbar = new(s => s.Toolbar, s => s.ToolbarAt(), (s, v) => s with { Toolbar = v },
+        [(ToolbarPlace.TitleBar, SettingsWords.ToolbarTitleBarChoice), (ToolbarPlace.Row, SettingsWords.ToolbarRowChoice)],
+        new(D.LayoutPage, SettingsWords.ToolbarLabel, SettingsWords.ToolbarWords,
+            OperatingSystem.IsMacOS() ? SettingsWords.ToolbarNoteInTitleBar : SettingsWords.ToolbarNote));
 
     public static readonly ThemedChoiceSetting<EditorTabsPlace> EditorTabs = new(s => s.EditorTabs, s => s.TabsPlace(), (s, v) => s with { EditorTabs = v },
         [(EditorTabsPlace.Top, SettingsWords.EditorTabsTopChoice), (EditorTabsPlace.Left, SettingsWords.EditorTabsLeftChoice), (EditorTabsPlace.Right, SettingsWords.EditorTabsRightChoice)],
@@ -191,9 +197,18 @@ public static class Declared
 
     public static readonly ToggleSetting Ligatures = new(s => s.Ligatures, (s, v) => s with { Ligatures = v }, new(D.EditorPage, SettingsWords.LigaturesLabel, SettingsWords.LigaturesWords));
 
+    public static readonly NumberSetting WheelLines = new(s => s.WheelLines ?? SystemWheel.System.Lines, (s, v) => s with { WheelLines = (int)v },
+        1, SystemWheel.Most, 1, new(D.EditorPage, SettingsWords.WheelLinesLabel, SettingsWords.WheelLinesWords, SettingsWords.WheelLinesNote),
+        given: s => s.WheelLines is not null, same: (SettingsWords.FromTheSystem, s => s with { WheelLines = null }));
+
     public static readonly ToggleSetting WheelZoom = new(s => s.WheelZoom, (s, v) => s with { WheelZoom = v },
         new(D.EditorPage, SettingsWords.WheelZoomLabel(KeyWords.Held(Editor.Keystroke.Command, SettingsWords.MouseWheel)),
             SettingsWords.WheelZoomWords));
+
+    public static readonly NumberSetting MarkdownFontSize = new(s => s.MarkdownSize(), (s, v) => s with { MarkdownFontSize = v },
+        AppSettings.MinFontSize, AppSettings.MaxFontSize, 1, new(D.EditorPage, SettingsWords.MarkdownFontSizeLabel, SettingsWords.MarkdownFontSizeWords,
+            SettingsWords.MarkdownFontSizeNote(ActionTitles.WhatsNew, KeyWords.Held(Editor.Keystroke.Command, SettingsWords.MouseWheel))),
+        given: s => s.MarkdownFontSize is not null);
 
     public static readonly ChoiceSetting<MiddleClick> MiddleClick = new(s => s.MiddleClick, (s, v) => s with { MiddleClick = v },
         [(Passenger.App.Settings.MiddleClick.Gesture, SettingsWords.MiddleClickGestureChoice), (Passenger.App.Settings.MiddleClick.Autoscroll, SettingsWords.MiddleClickAutoscrollChoice)],
@@ -203,8 +218,11 @@ public static class Declared
         new(D.EditorPage, SettingsWords.CaretWidthLabel, SettingsWords.CaretWidthWords,
             SettingsWords.CaretWidthNote), SettingsWords.UnitPixels);
 
-    public static readonly ToggleSetting ShowLineNumbers = new(s => s.ShowLineNumbers, (s, v) => s with { ShowLineNumbers = v },
-        new(D.EditorPage, SettingsWords.ShowLineNumbersLabel, SettingsWords.ShowLineNumbersWords));
+    public static readonly ChoiceSetting<Editor.LineNumbering> LineNumbers = new(s => s.LineNumbers, (s, v) => s with { LineNumbers = v },
+        [(Editor.LineNumbering.Off, SettingsWords.LineNumbersOff), (Editor.LineNumbering.On, SettingsWords.LineNumbersOn),
+            (Editor.LineNumbering.Relative, SettingsWords.LineNumbersRelative)],
+        new(D.EditorPage, SettingsWords.LineNumbersLabel, SettingsWords.LineNumbersWords,
+            SettingsWords.LineNumbersNote(number: Words.Code(":set number"), relativenumber: Words.Code(":set relativenumber"))));
 
     public static readonly ToggleSetting ShowNavigationBar = new(s => s.ShowNavigationBar, (s, v) => s with { ShowNavigationBar = v },
         new(D.EditorPage, SettingsWords.ShowNavigationBarLabel, SettingsWords.ShowNavigationBarWords,
@@ -212,6 +230,21 @@ public static class Declared
 
     public static readonly ToggleSetting ShowWhitespaces = new(s => s.ShowWhitespaces, (s, v) => s with { ShowWhitespaces = v },
         new(D.EditorPage, SettingsWords.ShowWhitespacesLabel, SettingsWords.ShowWhitespacesWords));
+
+    public static readonly ChoiceSetting<Editor.GuideStyle> IndentGuides = new(s => s.IndentGuides, (s, v) => s with { IndentGuides = v },
+        [(Editor.GuideStyle.Off, SettingsWords.GuidesOff), (Editor.GuideStyle.Plain, SettingsWords.GuidesPlain),
+            (Editor.GuideStyle.Levels, SettingsWords.GuidesLevels)],
+        new(D.EditorPage, SettingsWords.IndentGuidesLabel, SettingsWords.IndentGuidesWords));
+
+    public static readonly ToggleSetting ShowRuler = new(s => s.ShowRuler, (s, v) => s with { ShowRuler = v },
+        new(D.EditorPage, SettingsWords.ShowRulerLabel, SettingsWords.ShowRulerWords));
+
+    public static readonly NumberSetting RulerColumn = new(s => s.RulerColumn, (s, v) => s with { RulerColumn = (int)v }, 0, 1000, 1,
+        new(D.EditorPage, SettingsWords.RulerColumnLabel, SettingsWords.RulerColumnWords, SettingsWords.RulerColumnNote)
+        {
+            When = new(s => s.ShowRuler, SettingsWords.ShowRulerOff),
+            Over = new(["max_line_length"]),
+        }, SettingsWords.UnitColumns);
 
     public static readonly ToggleSetting RainbowBraces = new(s => s.RainbowBraces, (s, v) => s with { RainbowBraces = v },
         new(D.EditorPage, SettingsWords.RainbowBracesLabel, SettingsWords.RainbowBracesWords));

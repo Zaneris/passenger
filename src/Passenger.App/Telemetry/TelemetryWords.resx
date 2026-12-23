@@ -164,6 +164,14 @@
     <value>{name} keeps its own {variables}, as its environment sets</value>
     <comment>A run's note: the program keeps its own OpenTelemetry variables.</comment>
   </data>
+  <data name="KeepsConfigured" xml:space="preserve">
+    <value>{name} keeps its own {settings}, as its configuration sets</value>
+    <comment>A run's note: the program keeps its own OpenTelemetry settings, which its configuration files give ({settings}: SettingIn's, listed).</comment>
+  </data>
+  <data name="SettingIn" xml:space="preserve">
+    <value>{setting} in {file}</value>
+    <comment>An OpenTelemetry setting named with the configuration file that gives it, in a list of a run's note: OTEL_EXPORTER_OTLP_ENDPOINT in appsettings.Development.json, or in user secrets.</comment>
+  </data>
   <data name="DashboardComposeUnwritten" xml:space="preserve">
     <value>its dashboard's compose file could not be written: {problem}</value>
     <comment>Why a run's logs and traces are not collected: the dashboard's compose file could not be written, {problem} the system's words; a clause after the run's name.</comment>
@@ -200,6 +208,14 @@
     <value>{amount}/s</value>
     <comment>A rate in the Stats tab: {amount} how many a second, in the instrument's unit; s the symbol for a second.</comment>
   </data>
+  <data name="SinceReading" xml:space="preserve">
+    <value>{direction, select, up {up {amount}} down {down {amount}} other {unchanged}} since Passenger began reading</value>
+    <comment>A count's value in the Stats tab where only its change is known (requests under way, connections open): {direction} is up or down, {amount} by how many, in the instrument's unit; unchanged where it stands as it did.</comment>
+  </data>
+  <data name="SinceReadingTip" xml:space="preserve">
+    <value>The program's runtime counts it from when Passenger began reading, and doesn't say how many there were then.</value>
+    <comment>The tip of a count's change in the Stats tab (up 2 since Passenger began reading), saying why it is no total.</comment>
+  </data>
   <data name="InUnit" xml:space="preserve">
     <value>{amount} {unit}</value>
     <comment>A metric's value in the Stats tab in its instrument's unit: {amount} the number, {unit} the unit as OpenTelemetry names it (a UCUM symbol such as ms, % or Cel), as written.</comment>
@@ -211,5 +227,85 @@
   <data name="MetricInUnitTip" xml:space="preserve">
     <value>{meter}: {instrument} ({unit})</value>
     <comment>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</comment>
+  </data>
+  <data name="LogTitle" xml:space="preserve">
+    <value>Log</value>
+    <comment>The heading over a chosen log's own fields (its time, severity, resource, message) in the Telemetry tab's details.</comment>
+  </data>
+  <data name="SpanTitle" xml:space="preserve">
+    <value>Span</value>
+    <comment>The heading over a chosen span's own fields (its name, service, status, times) in the Telemetry tab's details; a span is one operation of a trace, as OpenTelemetry names it.</comment>
+  </data>
+  <data name="AttributesTitle" xml:space="preserve">
+    <value>Attributes</value>
+    <comment>The heading over the attributes (OpenTelemetry's name-and-value pairs) a program wrote with a chosen log or span, in the Telemetry tab's details.</comment>
+  </data>
+  <data name="EventsTitle" xml:space="preserve">
+    <value>Events</value>
+    <comment>The heading over a chosen span's events (OpenTelemetry's named moments within a span, an exception's among them) in the Telemetry tab's details.</comment>
+  </data>
+  <data name="LinksTitle" xml:space="preserve">
+    <value>Links</value>
+    <comment>The heading over a chosen span's links (OpenTelemetry's references to spans of other traces) in the Telemetry tab's details.</comment>
+  </data>
+  <data name="ExceptionTitle" xml:space="preserve">
+    <value>Exception</value>
+    <comment>The heading over the exception a chosen log or span carries, its stack trace under it, in the Telemetry tab's details.</comment>
+  </data>
+  <data name="TimeField" xml:space="preserve">
+    <value>Time</value>
+    <comment>The name of a log's row in the Telemetry tab's details giving when the program wrote it.</comment>
+  </data>
+  <data name="SeverityField" xml:space="preserve">
+    <value>Severity</value>
+    <comment>The name of a log's row in the Telemetry tab's details giving its severity as the program wrote it (Information, Warning, Error).</comment>
+  </data>
+  <data name="ResourceField" xml:space="preserve">
+    <value>Resource</value>
+    <comment>The name of a row in the Telemetry tab's details giving the resource (the program's instance, as the dashboard names it) that wrote a log or span.</comment>
+  </data>
+  <data name="ServiceField" xml:space="preserve">
+    <value>Service</value>
+    <comment>The name of a row in the Telemetry tab's details giving the service that wrote a log or span, by its name alone.</comment>
+  </data>
+  <data name="MessageField" xml:space="preserve">
+    <value>Message</value>
+    <comment>The name of a log's row in the Telemetry tab's details giving its message.</comment>
+  </data>
+  <data name="TraceField" xml:space="preserve">
+    <value>Trace</value>
+    <comment>The name of a row in the Telemetry tab's details giving the id of the trace a log or span belongs to.</comment>
+  </data>
+  <data name="SpanField" xml:space="preserve">
+    <value>Span</value>
+    <comment>The name of a row in the Telemetry tab's details giving the id of a span: the one a log was written in, a span's own, or one a span links to.</comment>
+  </data>
+  <data name="ParentSpanField" xml:space="preserve">
+    <value>Parent span</value>
+    <comment>The name of a span's row in the Telemetry tab's details giving the id of the span it was made within.</comment>
+  </data>
+  <data name="NameField" xml:space="preserve">
+    <value>Name</value>
+    <comment>The name of a span's row in the Telemetry tab's details giving the span's name as the program named it.</comment>
+  </data>
+  <data name="StatusField" xml:space="preserve">
+    <value>Status</value>
+    <comment>The name of a span's row in the Telemetry tab's details giving its status as OpenTelemetry names it (Ok, Error, Unset).</comment>
+  </data>
+  <data name="DurationField" xml:space="preserve">
+    <value>Duration</value>
+    <comment>The name of a span's row in the Telemetry tab's details giving how long it took.</comment>
+  </data>
+  <data name="StartedField" xml:space="preserve">
+    <value>Started</value>
+    <comment>The name of a span's row in the Telemetry tab's details giving when it began.</comment>
+  </data>
+  <data name="EndedField" xml:space="preserve">
+    <value>Ended</value>
+    <comment>The name of a span's row in the Telemetry tab's details giving when it ended.</comment>
+  </data>
+  <data name="CodeField" xml:space="preserve">
+    <value>Code</value>
+    <comment>The name of a row in the Telemetry tab's details giving the file and line of the program's code that wrote a log or span, a link to that place where the file is found.</comment>
   </data>
 </root>

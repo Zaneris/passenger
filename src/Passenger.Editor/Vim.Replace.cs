@@ -92,6 +92,10 @@ public sealed partial class Vim
         {
             return LeaveReplace(text, selections, view);
         }
+        if (key == VimKeys.CtrlO)
+        {
+            return OneCommand(text, selections, view);
+        }
         if (replaced.Count != selections.Count)
         {
             replaced = [.. selections.Items.Select(_ => new List<string>())];
@@ -235,7 +239,7 @@ public sealed partial class Vim
 
     /// <summary>Escape in replace mode: a count types what was typed over again, the carets step back onto the text, and
     /// what was typed is kept for . to type over again.</summary>
-    private VimResult LeaveReplace(TextSnapshot text, SelectionSet selections, IVimView view)
+    private VimResult LeaveReplace(TextSnapshot text, SelectionSet selections, IVimView view, bool stepBack = true)
     {
         Mode = VimMode.Normal;
         ReplaceSession? session = replacing;
@@ -277,7 +281,7 @@ public sealed partial class Vim
             LandAt('[', ended.Began.Line, ended.Began.Column);
             LandAt(']', text, selections.Items.Min(c => c.Caret));
         }
-        SelectionSet back = selections.With(c => Selection.At(Settled(text, Math.Max(VimMotions.StepBack(text, c.Caret), VimMotions.LineOf(text, c.Caret).Start), breakEnds)));
+        SelectionSet back = selections.With(c => Selection.At(Settled(text, stepBack ? Math.Max(VimMotions.StepBack(text, c.Caret), VimMotions.LineOf(text, c.Caret).Start) : c.Caret, breakEnds)));
         if (plans.Count == 0)
         {
             return new VimResult(true, back);

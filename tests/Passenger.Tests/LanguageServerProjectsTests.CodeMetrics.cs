@@ -23,7 +23,7 @@ public sealed partial class LanguageServerProjectsTests
         window.Width = 1580;
         window.Height = 900;
         Choose(window, "Lib (net11.0)");
-        string program = Path.Combine(folder, "App", "Program.cs");
+        string program = Path.Combine(Folder, "App", "Program.cs");
         window.OpenFile(program);
         WaitForAbsent(window, program);
         ExplorerNode root = Assert.IsType<ExplorerNode>(window.ExplorerView.Tree.Root);
@@ -61,11 +61,14 @@ public sealed partial class LanguageServerProjectsTests
         Assert.True(summary[3] < app[3] + lib[3], "Both projects reference System.Uri in the same framework");
         Assert.Equal((int)Math.Round((2 * app[0] + 3 * lib[0]) / 5.0), summary[0]);
 
-        Button depth = Assert.IsType<Button>(titles.Titles[3].Parent);
-        Ui.Click(depth);
-        Assert.Equal(["Solution summary", "Lib", "App"], MetricRows(view).Select(RowName));
+        // A number's title sorts the most first, again the least.
+        Button depth = titles.Titles[3].GetVisualAncestors().OfType<Button>().First();
         Ui.Click(depth);
         Assert.Equal(["Solution summary", "App", "Lib"], MetricRows(view).Select(RowName));
+        Assert.True(depth.GetVisualDescendants().OfType<RowIcon>().Single().IsVisible
+            && titles.GetVisualDescendants().OfType<RowIcon>().Count(arrow => arrow.IsVisible) == 1, "The depth's title sorting the rows shows no arrow, or another title still does");
+        Ui.Click(depth);
+        Assert.Equal(["Solution summary", "Lib", "App"], MetricRows(view).Select(RowName));
 
         foreach ((string name, int depth) expanded in new[] { ("App", 0), ("App", 1), ("Reporter", 2) })
         {
@@ -90,13 +93,37 @@ public sealed partial class LanguageServerProjectsTests
             $"Code Metrics of App alone listed [{string.Join(", ", scoped.Select(RowName))}], where its project stands open over its namespaces");
         Assert.Equal(app, MetricValues(view, "App", 0));
 
-        window.SetUnloaded(Path.Combine(folder, "Lib", "Lib.csproj"), true);
+        window.SetUnloaded(Path.Combine(Folder, "Lib", "Lib.csproj"), true);
         Ui.ChooseFromRowMenu(window, root, "Tools", "Calculate Code Metrics");
         Ui.WaitFor(() => view.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Every project measured but Lib"),
             "the solution report to name its unloaded project");
         Assert.Equal(["Solution summary", "App"], MetricRows(view).Select(RowName).Take(2));
         Assert.True(MetricRow(view, "App", 0).DataContext is ITreeRow { IsExpanded: true }, "The solution's lone project measured is listed closed, where Coverage lists one open");
         Assert.Equal(app[6..], MetricValues(view, "Solution summary", 0)[6..]);
+
+        // At a side, where the names take more than half the place, the table scrolls as one and every column comes whole into view.
+        ToolAnchor home = metrics.Anchor;
+        dock.Move(metrics, ToolAnchor.RightTop);
+        Ui.Settle();
+        ScrollViewer across = titles.FindAncestorOfType<ScrollViewer>()!;
+        Grid summed = MetricRow(view, "Solution summary", 0);
+        HashSet<int> whole = [];
+        Point over = Ui.Centre(across, window);
+        for (int turn = 0; turn < 120; turn++)
+        {
+            whole.UnionWith(summed.Children.Where(cell => Grid.GetColumn(cell) > 0 && cell.Clip is null && cell.TranslatePoint(default, across) is { } at
+                && at.X >= -0.5 && at.X + cell.Bounds.Width <= across.Viewport.Width + 0.5).Select(Grid.GetColumn));
+            if (across.Offset.X >= across.Extent.Width - across.Viewport.Width - 0.5)
+            {
+                break;
+            }
+            window.MouseWheel(over, new Vector(-1, 0));
+            Ui.Settle();
+        }
+        Assert.True(whole.Count == titles.Titles.Count - 1,
+            $"Code Metrics at a side {across.Viewport.Width:0.#} wide, scrolled from its start to its end, showed only columns {string.Join(", ", whole.Order())} whole of the {titles.Titles.Count - 1} after its names");
+        dock.Move(metrics, home);
+        Ui.Settle();
     }
 
     /// <summary>Calculate Code Metrics, begun by the empty window's link, stopped by the toolbar's Stop as it waits on the server.</summary>
@@ -148,6 +175,10 @@ public sealed partial class LanguageServerProjectsTests
         Ui.Click(Ui.Row(list, member));
         Ui.ChooseFromMenu(list, "Copy Name");
         Assert.Equal("Format(bool)", Ui.Clipboard(window));
+        // Copy writes the row's cells, its name and each metric, between tabs.
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Copy));
+        string[] copied = (Ui.Clipboard(window) ?? string.Empty).Split('\t');
+        Assert.True(copied.Length == 11 && copied[0] == "Format(bool)", $"Copy on the Format(bool) row wrote \"{Ui.Clipboard(window)}\", where it writes its name and its ten metrics between tabs");
         Ui.Click(ToolPaneButton(view, AppActions.CollapseAll));
         Assert.Equal(["Solution summary", "App"], MetricRows(view).Select(RowName));
         Assert.DoesNotContain(list.Items.OfType<ITreeRow>(), row => row.IsExpanded);
@@ -202,11 +233,11 @@ public sealed partial class LanguageServerProjectsTests
         Assert.Equal(11, titles.Titles.Count);
         Assert.All(titles.Titles.Skip(1), title =>
         {
-            Button heading = Assert.IsType<Button>(title.Parent);
+            Button heading = title.GetVisualAncestors().OfType<Button>().First();
             Assert.True(ToolTip.GetTip(title) is null && ToolTip.GetTip(heading) is string { Length: > 0 } && ToolTip.GetPlacement(heading) == PlacementMode.Top,
                 $"{title.Text} has a tip '{ToolTip.GetTip(title)}' and its button '{ToolTip.GetTip(heading)}' placed {ToolTip.GetPlacement(heading)}, where the button alone says above it what its column holds");
         });
-        Button maintainability = Assert.IsType<Button>(titles.Titles[1].Parent);
+        Button maintainability = titles.Titles[1].GetVisualAncestors().OfType<Button>().First();
         Ui.Hover(maintainability);
         ToolTip? open = null;
         Ui.WaitFor(() => (open = window.GetVisualDescendants().OfType<ToolTip>().FirstOrDefault(shown => shown.IsEffectivelyVisible && shown.Bounds.Height > 0)) is not null,
@@ -222,12 +253,12 @@ public sealed partial class LanguageServerProjectsTests
     }
 
     private static Grid ListedRow(Control container) =>
-        container.GetVisualDescendants().OfType<Grid>().First(grid => grid.DataContext is ITreeRow && grid.Children is [DockPanel, ..] && grid.Children.Count == 11);
+        container.GetVisualDescendants().OfType<Grid>().First(grid => grid.DataContext is ITreeRow && grid.Children is [ShrinkingRow, ..] && grid.Children.Count == 11);
 
     private static IEnumerable<Grid> MetricRows(Control view) => view.GetVisualDescendants().OfType<Grid>()
-        .Where(grid => grid.IsEffectivelyVisible && grid.DataContext is ITreeRow && grid.Children is [DockPanel, ..] && grid.Children.Count == 11);
+        .Where(grid => grid.IsEffectivelyVisible && grid.DataContext is ITreeRow && grid.Children is [ShrinkingRow, ..] && grid.Children.Count == 11);
 
-    private static string RowName(Grid row) => ((DockPanel)row.Children[0]).Children.OfType<TextBlock>().Single().Text!;
+    private static string RowName(Grid row) => string.Concat(((ShrinkingRow)row.Children[0]).Children.OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text));
     private static Grid MetricRow(Control view, string name, int depth) =>
         Assert.Single(MetricRows(view), row => RowName(row) == name && ((ITreeRow)row.DataContext!).Depth == depth);
     private static int[] MetricValues(Control view, string name, int depth) =>

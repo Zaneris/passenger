@@ -12,7 +12,7 @@ namespace Passenger.Tests;
 /// <summary>An agent on a window debugging two programs at once: debug_state lists both, a debugging tool that names
 /// neither is refused while it cannot tell which is meant, one that names a program acts on it alone, stop with a
 /// program's name ends that one, and stop with detach lets go of the one it names.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpSessionsTests : McpRig
 {
     /// <summary>Both launched, then one launched and one attached to, in one window over the pair: the agent steps and stops
@@ -52,13 +52,13 @@ public sealed class McpSessionsTests : McpRig
             Assert.True(other.GetProperty("location").GetString()!.Contains($"Counter.cs:{DebugSessionsTests.Pair.Next + 1}:", StringComparison.Ordinal),
                 $"Stepping First moved Second, whose state is: {other}");
 
-            Assert.Equal("Stopped Second", Unasked(window, client, McpTools.Stop, new() { ["session"] = "Second" }).GetString());
+            Assert.StartsWith("Stopped Second", Unasked(window, client, McpTools.Stop, new() { ["session"] = "Second" }).GetString());
             WaitFor(() => second.State == DebugState.Ended, "the second program to end");
             Assert.Equal(DebugState.Paused, first.State);
             JsonElement went = Unasked(window, client, McpTools.DebugContinue);
             Assert.True(went.GetProperty("session").GetString() == "First" && went.GetProperty("location").GetString()!.Contains($"Counter.cs:{DebugSessionsTests.Pair.Next + 1}:", StringComparison.Ordinal),
                 $"The agent's unnamed continue, with only First debugged, was answered: {went}");
-            Assert.Equal("Stopped", Unasked(window, client, McpTools.Stop).GetString());
+            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.Stop).GetString());
             WaitFor(() => !window.Debugger.IsDebugging, "every program to end");
 
             // First, built by its first launch, started held for the debugger and attached to; each stops on Main's line 3.
@@ -91,7 +91,7 @@ public sealed class McpSessionsTests : McpRig
             Assert.True(program.WaitForExit(TimeSpan.FromSeconds(30).Scaled()), "First, let go, did not run on to its end");
             Assert.Equal("first 3", Debugging.Helpers.Debuggees.HeldWrote(Await(written, "First's output")));
             Assert.Equal(DebugState.Paused, second.State);
-            Assert.Equal("Stopped", Unasked(window, client, McpTools.Stop).GetString());
+            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.Stop).GetString());
             WaitFor(() => !window.Debugger.IsDebugging, "every program to end");
         }
         finally

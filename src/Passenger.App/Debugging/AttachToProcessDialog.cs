@@ -4,7 +4,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -128,16 +127,19 @@ public sealed class AttachToProcessDialog : IdeWindow
         GreyAttach();
         attach.Click += (_, _) => Attach();
         Content = DialogFooter.Page(new DockPanel { [DialogFooter.InsetProperty] = true, Children = { top, table } }, DialogFooter.OkCancel(attach, () => Close(null)));
-        Opened += (_, _) => Dispatcher.UIThread.Post(() =>
-        {
-            Search.Focus();
-            Search.CaretIndex = Search.Text?.Length ?? 0;
-        }, DispatcherPriority.Loaded);
+        FirstKeys = Search;
         Listed = RefreshAsync();
     }
 
     /// <summary>The search box, which narrows the rows as it is typed.</summary>
     public TextBox Search { get; }
+
+    /// <summary>The search it opens with goes on from its end, as typed.</summary>
+    protected override void KeysTaken(Control taken)
+    {
+        Search.CaretIndex = Search.Text?.Length ?? 0;
+        Search.ClearSelection();
+    }
 
     /// <summary>The choice of where the programs listed run, beside the search.</summary>
     public ToolWindows.FilterMenu Places { get; }

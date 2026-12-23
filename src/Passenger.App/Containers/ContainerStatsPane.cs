@@ -2,11 +2,13 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Layout;
-using Avalonia.Media;
+using Passenger.App.Charts;
+using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Containers;
 
@@ -34,8 +36,8 @@ public sealed record ContainerStatsSample(string Name, double Cpu, double Memory
 }
 
 /// <summary>A container's or a project's CPU, memory, network and disk over time, from <c>docker stats --format json</c>,
-/// streamed only while the tab is shown: a row a container with its latest numbers, the project's sum first, and the CPU
-/// and memory of the last minutes drawn under them. A stream that ends while shown says why in their place, from what the
+/// streamed only while the tab is shown: a table of a row a container with its latest numbers under their titles, the
+/// project's sum first, and the CPU and memory of the last minutes drawn under them. A stream that ends while shown says why in their place, from what the
 /// CLI said on its standard error, which is read as it comes so a CLI that says much never stalls the numbers.</summary>
 public sealed class ContainerStatsPane : DockPanel
 {
@@ -46,10 +48,34 @@ public sealed class ContainerStatsPane : DockPanel
     /// <summary>How many readings the lines keep: about two minutes of the engine's one a second or so.</summary>
     private const int Kept = 120;
 
+    /// <summary>The columns' widths: a container's name and its memory, network and disk in the engine's words share what
+    /// its CPU's and processes' numbers leave, each of those as wide as its title or the widest number the stream has read,
+    /// a thousand percent on a machine of many processors (the grid's fitted columns).</summary>
+    private const string Columns = "2*,0,2*,2*,2*,0";
+
+    /// <summary>A line's cells: its name, CPU, memory, network, disk and processes, the numbers at their columns' right.</summary>
+    private static readonly TableColumn<StatsLine>[] Cells =
+    [
+        new(ContainerWords.StatsContainer, line => line.Name),
+        new(ContainerWords.StatsCpu, line => line.Cpu, Number: true),
+        new(ContainerWords.StatsMemory, line => line.Memory),
+        new(ContainerWords.StatsNetwork, line => line.Network),
+        new(ContainerWords.StatsDisk, line => line.Disk),
+        new(ContainerWords.StatsProcesses, line => line.Processes, Number: true),
+    ];
+
+    /// <summary>What the sum's line stands for, beside the containers' names.</summary>
+    private static readonly object SumKey = new();
+
     private readonly Func<ContainerEngine> engine;
-    private readonly StackPanel table = new() { Margin = new Thickness(Gaps.Normal, Gaps.Small) };
-    private readonly Sparkline cpu = new(Kept, fromZero: true, fromRight: false, TokenKeys.Link);
-    private readonly Sparkline memory = new(Kept, fromZero: true, fromRight: false, TokenKeys.Test_Passed);
+    /// <summary>The titles over the lines, the engine's words a cell's tight room apart, as they are long and the pane narrow;
+    /// the grid holds a list's room at the table's ends and between CPU's numbers and Memory's words.</summary>
+    private readonly ColumnTitles titles = ColumnTitles.Of(Columns, [.. Cells.Select(c => c.Title)], ColumnTitles.OverList, Gaps.Tight, numbersAt: at => Cells[at].Number)
+        .Fitting(_ => { });
+    private readonly CellGrid table;
+    private readonly Panel tablePlace;
+    private readonly Sparkline cpu;
+    private readonly Sparkline memory;
     private readonly EmptyState waiting = new(ContainerWords.WaitingForReading);
     private readonly Dictionary<string, ContainerStatsSample> latest = new(StringComparer.Ordinal);
     private Process? streaming;
@@ -61,20 +87,39 @@ public sealed class ContainerStatsPane : DockPanel
     private readonly HashSet<string> sinceLast = new(StringComparer.Ordinal);
     private string? key;
 
-    /// <summary>Each container's line of the table by its name, and the sum's: kept from one reading to the next, which
-    /// changes their words alone (docker stats writes a line a container a second).</summary>
-    private readonly Dictionary<string, (Grid Line, TextBlock[] Cells)> lines = new(StringComparer.Ordinal);
-    private (Grid Line, TextBlock[] Cells)? sum;
+    /// <summary>A line of the table: a container's latest reading, or the sum of every container's (<see cref="StatsLine.Sum"/>).</summary>
+    private sealed record StatsLine(string Name, string Cpu, string Memory, string Network, string Disk, string Processes, bool Sum = false);
 
     public ContainerStatsPane(Func<ContainerEngine> engine)
     {
         this.engine = engine;
-        Grid charts = new() { ColumnDefinitions = new ColumnDefinitions("*,*"), Height = 72, Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Normal), [DockProperty] = Dock.Bottom };
-        charts.Children.Add(Chart("CPU %", cpu, 0));
-        charts.Children.Add(Chart("Memory %", memory, 1));
+        table = CellGrid.Under(titles);
+        // The two lines side by side share their axis's column, so one moment stands at one place in each frame.
+        AxisColumn axis = new();
+        cpu = new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Unit = Share, AxisUnit = Bound, Column = axis };
+        memory = new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Test_Passed) { Unit = Share, AxisUnit = Bound, Column = axis };
+        ShownWords.Set(table, AutomationProperties.NameProperty, ContainerWords.StatsTable);
+        // The charts' titles a row of their own, so the frames start level, its edges those of the table's words above.
+        double side = ColumnTitles.RowWordsInset;
+        Grid charts = new() { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,*"), Height = 72,
+            Margin = new Thickness(side, 0, side, Gaps.Normal), [DockProperty] = Dock.Bottom };
+        Chart(charts, ContainerWords.CpuChart, cpu, 0);
+        Chart(charts, ContainerWords.MemoryChart, memory, 1);
         Children.Add(charts);
-        Children.Add(new Panel { Children = { new ScrollViewer { Content = table }, waiting } });
+        tablePlace = new DockPanel { Children = { titles, table }, IsVisible = false };
+        Children.Add(new Panel { Children = { tablePlace, waiting } });
+        // Its lines' words and numbers, which a stopped container's no reading would write again.
+        ShownWords.Follow(this, () =>
+        {
+            if (latest.Count > 0)
+            {
+                Lay();
+            }
+        });
     }
+
+    /// <summary>The grid the lines are drawn in.</summary>
+    public CellGrid Table => table;
 
     /// <summary>The latest reading of each container shown.</summary>
     public IReadOnlyList<ContainerStatsSample> Latest => [.. latest.Values];
@@ -237,9 +282,8 @@ public sealed class ContainerStatsPane : DockPanel
 
     private void ClearTable()
     {
-        table.Children.Clear();
-        lines.Clear();
-        sum = null;
+        table.Table = null;
+        tablePlace.IsVisible = false;
     }
 
     /// <summary>Stops the stream, the readings let go.</summary>
@@ -267,7 +311,6 @@ public sealed class ContainerStatsPane : DockPanel
         {
             return;
         }
-        bool came = false;
         foreach (ContainerStatsSample sample in read)
         {
             // A name read again begins the next reading; the lines take the sum of the one before.
@@ -278,85 +321,52 @@ public sealed class ContainerStatsPane : DockPanel
                 sinceLast.Clear();
                 sinceLast.Add(sample.Name);
             }
-            came |= !latest.ContainsKey(sample.Name);
             latest[sample.Name] = sample;
         }
         waiting.IsVisible = false;
-        // The table is laid out again only as a container comes; a reading changes its line's words and the sum's.
-        if (table.Children.Count == 0 || came)
-        {
-            Lay();
-        }
-        if (sum is { } all)
-        {
-            Say(all.Cells, "All", Percent(latest.Values.Sum(s => s.Cpu)), Percent(latest.Values.Sum(s => s.MemoryPercent)), string.Empty, string.Empty,
-                latest.Values.Sum(s => int.TryParse(s.Processes, CultureInfo.InvariantCulture, out int n) ? n : 0).ToString(CultureInfo.InvariantCulture));
-        }
-        foreach (ContainerStatsSample sample in read)
-        {
-            Say(lines[sample.Name].Cells, sample.Name, Percent(sample.Cpu), $"{sample.Memory} ({Percent(sample.MemoryPercent)})", sample.Network, sample.Disk, sample.Processes);
-        }
+        tablePlace.IsVisible = true;
+        Lay();
     }
 
-    /// <summary>The table's heading, the sum's line when there are several containers, then each container's in name order,
-    /// a line kept for each container it had.</summary>
+    /// <summary>The table's lines: the sum's when there are several containers, then each container's in name order, the
+    /// chosen one kept chosen as the readings come.</summary>
     private void Lay()
     {
-        table.Children.Clear();
-        (Grid heading, TextBlock[] titles) = Line(heading: true);
-        Say(titles, "Container", "CPU", "Memory", "Network I/O", "Disk I/O", "PIDs");
-        table.Children.Add(heading);
-        sum = latest.Count > 1 ? sum ?? Line(heading: true) : null;
-        if (sum is { } all)
+        List<StatsLine> shown = [];
+        if (latest.Count > 1)
         {
-            table.Children.Add(all.Line);
+            shown.Add(new StatsLine(ContainerWords.StatsAll.Shown, Percent(latest.Values.Sum(s => s.Cpu)), Percent(latest.Values.Sum(s => s.MemoryPercent)), string.Empty,
+                string.Empty, Numbers.Words(latest.Values.Sum(s => int.TryParse(s.Processes, CultureInfo.InvariantCulture, out int n) ? n : 0)).Shown, Sum: true));
         }
         foreach (string name in latest.Keys.Order(StringComparer.Ordinal))
         {
-            if (!lines.TryGetValue(name, out (Grid Line, TextBlock[] Cells) line))
-            {
-                lines[name] = line = Line(heading: false);
-            }
-            table.Children.Add(line.Line);
+            ContainerStatsSample sample = latest[name];
+            shown.Add(new StatsLine(name, Percent(sample.Cpu), ContainerWords.MemoryAndShare(Words.Verbatim(sample.Memory), Numbers.Percent(sample.MemoryPercent, 2)).Shown,
+                sample.Network, sample.Disk, sample.Processes));
         }
+        table.Table = new ListedTable<StatsLine>(Cells, shown, key: line => line.Sum ? SumKey : line.Name, strong: line => line.Sum);
     }
 
-    private static string Percent(double value) => value.ToString("0.00", CultureInfo.InvariantCulture) + "%";
+    private static string Percent(double value) => Share(value).Shown;
 
-    /// <summary>A line's words, each cell changed only where its words did.</summary>
-    private static void Say(TextBlock[] cells, params string[] words)
-    {
-        for (int i = 0; i < cells.Length; i++)
-        {
-            if (cells[i].Text != words[i])
-            {
-                cells[i].Text = words[i];
-            }
-        }
-    }
+    /// <summary>A share of the processors or the memory, as the table and the charts' tips say it.</summary>
+    private static Words Share(double value) => Numbers.Percent(value, 2);
 
-    private static (Grid Line, TextBlock[] Cells) Line(bool heading)
-    {
-        Grid line = new() { ColumnDefinitions = new ColumnDefinitions("2*,*,2*,2*,2*,*"), Height = ListRow.Height };
-        TextBlock[] cells = new TextBlock[6];
-        for (int i = 0; i < cells.Length; i++)
-        {
-            TextBlock cell = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, [Grid.ColumnProperty] = i, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
-            if (heading)
-            {
-                cell.Classes.Add(StyleClasses.Strong);
-            }
-            cells[i] = cell;
-            line.Children.Add(cell);
-        }
-        return (line, cells);
-    }
+    /// <summary>A share as the charts' axis writes a bound, plainly.</summary>
+    private static Words Bound(double value) => Numbers.PercentAtMost(value, 2);
 
-    private static Control Chart(string title, Sparkline line, int column)
+    /// <summary>A chart in its column of <paramref name="charts"/>: its title over its framed line.</summary>
+    private static void Chart(Grid charts, Words title, Sparkline line, int column)
     {
-        TextBlock name = new() { Classes = { StyleClasses.Caption }, Text = title, [DockProperty] = Dock.Top };
-        name.Classes.Add(StyleClasses.Muted);
-        Border frame = new() { Classes = { StyleClasses.Framed }, Child = line };
-        return new DockPanel { [Grid.ColumnProperty] = column, Margin = new Thickness(column == 0 ? 0 : Gaps.Tight, 0, column == 0 ? Gaps.Tight : 0, 0), Children = { name, frame } };
+        Thickness side = new(column == 0 ? 0 : Gaps.Tight, 0, column == 0 ? Gaps.Tight : 0, 0);
+        TextBlock name = MutedText.Caption(title);
+        name.Margin = side;
+        ShownWords.Set(line, AutomationProperties.NameProperty, title);
+        Border frame = new() { Classes = { StyleClasses.Framed }, Child = line, Margin = side };
+        Grid.SetColumn(name, column);
+        Grid.SetColumn(frame, column);
+        Grid.SetRow(frame, 1);
+        charts.Children.Add(name);
+        charts.Children.Add(frame);
     }
 }

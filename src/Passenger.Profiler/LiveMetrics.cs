@@ -2,13 +2,20 @@ using System.Diagnostics.Tracing;
 using System.Globalization;
 using Microsoft.Diagnostics.NETCore.Client;
 using Microsoft.Diagnostics.Tracing;
+using Passenger.Core;
 
 namespace Passenger.Profiler;
 
 /// <summary>An instrument's value over its last interval, as the runtime's metrics told it (one series of its tags): a
-/// counter's rate a second, a gauge's or an up-down counter's value, a histogram's median and 95th percentile, each in the
-/// instrument's unit, with how many it measured (<paramref name="Count"/>; none measured, no median).</summary>
-public sealed record MetricReading(string Meter, string Instrument, string Unit, MetricKind Kind, string Tags, double Value, double? Upper, double? Count = null);
+/// counter's rate a second, a gauge's or an up-down counter's value (or its change alone, <see cref="MetricKind.Change"/>), a
+/// histogram's median and 95th percentile, each in the instrument's unit, with how many it measured (<paramref name="Count"/>;
+/// none measured, no median).</summary>
+public sealed record MetricReading(string Meter, string Instrument, string Unit, MetricKind Kind, string Tags, double Value, double? Upper, double? Count = null)
+{
+    /// <summary>The meter and the instrument as a person reads them, where Passenger names them in words of its own (a Godot
+    /// game's monitors); null for a program's, read as it names them.</summary>
+    public (Words Meter, Words Instrument)? Named { get; init; }
+}
 
 /// <summary>What an instrument measures, as its readings say it.</summary>
 public enum MetricKind
@@ -18,6 +25,10 @@ public enum MetricKind
 
     /// <summary>A gauge or an up-down counter: its value.</summary>
     Gauge,
+
+    /// <summary>An up-down counter the program made before the session: how far it went up or down since the session began,
+    /// as its runtime counts it from there and tells nothing of what it stood at.</summary>
+    Change,
 
     /// <summary>A histogram: its median, its 95th percentile beside.</summary>
     Histogram,
@@ -38,6 +49,10 @@ public sealed class LiveMetrics : IAsyncDisposable
     /// <summary>The meters every service has as .NET and ASP.NET Core ship them.</summary>
     public static readonly IReadOnlyList<string> Shipped =
         ["Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Server.Kestrel", "Microsoft.AspNetCore.Routing", "System.Net.Http", "System.Runtime"];
+
+    /// <summary>Asked beside other meters, every meter the program has and makes, which a runtime from .NET 9 on takes; one
+    /// before reads only those named, the rest told of (<see cref="MetricsHeard.Published"/>).</summary>
+    public const string Every = "*";
 
     private readonly LiveSession session;
 
@@ -83,44 +98,96 @@ public sealed class LiveMetrics : IAsyncDisposable
         new(await LiveSession.InContainerAsync(processId, place, ContainerToolsWords.Metrics, ProfilerWords.ReadingMetrics,
             source => Hear(source, ContainerSession, Shipped, heard), cancel));
 
-    /// <summary>A stream's events heard, each interval's readings told together.</summary>
+    /// <summary>A stream's events heard, each interval's readings told together, then the meters published by its end that the
+    /// session reads nothing of.</summary>
     private static void Hear(EventPipeEventSource source, string session, IReadOnlyCollection<string> meters, MetricsHeard heard)
     {
         HashSet<string> asked = new(meters, StringComparer.Ordinal);
         List<MetricReading> interval = [];
+        HashSet<string> unread = new(StringComparer.Ordinal);
         HashSet<string> told = new(StringComparer.Ordinal);
+        UpDownCounters counters = new();
         source.Dynamic.All += data =>
         {
             if (data.ProviderName != Provider)
             {
                 return;
             }
-            if (Read(data, session) is { } reading)
+            if (Read(data, session, counters) is { } reading)
             {
                 interval.Add(reading);
-            }
-            // CollectionStop, a stop of its task as the trace names it.
-            else if (data.EventName is "Collection/Stop" or "CollectionStop" && Ours(data, session) && interval.Count > 0)
-            {
-                heard.Collected([.. interval]);
-                interval.Clear();
-            }
-            else if (data.EventName == "InstrumentPublished" && Ours(data, session) && data.PayloadByName("meterName") is string meter
-                && !asked.Contains(meter) && told.Add(meter))
-            {
-                heard.Published(meter);
             }
             else if (Refusal(data, session) is { } why)
             {
                 heard.Refused(why);
             }
+            else if (Ours(data, session))
+            {
+                Told(data);
+            }
         };
+
+        void Told(TraceEvent data)
+        {
+            switch (data.EventName)
+            {
+                case "InitialInstrumentEnumerationComplete":
+                    counters.Listening = true;
+                    break;
+                case "InstrumentPublished" when data.PayloadByName("meterName") is string meter && !asked.Contains(meter):
+                    unread.Add(meter);
+                    break;
+                // Said of an instrument just published, where the session reads its meter.
+                case "BeginInstrumentReporting" when data.PayloadByName("meterName") is string meter:
+                    unread.Remove(meter);
+                    counters.Began(data);
+                    break;
+                // CollectionStop, a stop of its task as the trace names it.
+                case "Collection/Stop" or "CollectionStop":
+                    if (interval.Count > 0)
+                    {
+                        heard.Collected([.. interval]);
+                        interval.Clear();
+                    }
+                    foreach (string meter in unread.Where(told.Add))
+                    {
+                        heard.Published(meter);
+                    }
+                    unread.Clear();
+                    break;
+            }
+        }
+    }
+
+    /// <summary>A session's up-down counters, told apart by whether the value its runtime tells is the count itself: one the
+    /// program observes, or made once the session listened, which counted all of it; any other's is counted from there.</summary>
+    private sealed class UpDownCounters
+    {
+        private readonly HashSet<(object?, object?, object?)> whole = [];
+
+        /// <summary>Whether the session has gone through the instruments there as it began.</summary>
+        public bool Listening { get; set; }
+
+        /// <summary>An instrument the session begins to read.</summary>
+        public void Began(TraceEvent data)
+        {
+            if (Listening || data.PayloadByName("instrumentType") is string type && type.StartsWith("Observable", StringComparison.Ordinal))
+            {
+                whole.Add(Named(data));
+            }
+        }
+
+        public MetricKind KindOf(TraceEvent data) => whole.Contains(Named(data)) ? MetricKind.Gauge : MetricKind.Change;
+
+        /// <summary>An instrument by its meter, its name and the number a runtime from .NET 9 on gives it.</summary>
+        private static (object?, object?, object?) Named(TraceEvent data) =>
+            (data.PayloadByName("meterName"), data.PayloadByName("instrumentName"), data.PayloadByName("instrumentId"));
     }
 
     private static bool Ours(TraceEvent data, string session) => data.PayloadByName("sessionId") as string == session;
 
     /// <summary>One of MetricsEventSource's readings of this session; null for another event, or one with no value.</summary>
-    internal static MetricReading? Read(TraceEvent data, string session)
+    private static MetricReading? Read(TraceEvent data, string session, UpDownCounters counters)
     {
         if (!Ours(data, session) || data.PayloadByName("meterName") is not string meter || data.PayloadByName("instrumentName") is not string instrument)
         {
@@ -132,7 +199,7 @@ public sealed class LiveMetrics : IAsyncDisposable
         {
             "CounterRateValuePublished" when Number(data.PayloadByName("rate")) is double rate => new MetricReading(meter, instrument, unit, MetricKind.Rate, tags, rate, null),
             // An up-down counter's level is its value (.NET 8 on); a runtime before told its change alone.
-            "UpDownCounterRateValuePublished" when Number(data.PayloadByName("value")) is double level => new MetricReading(meter, instrument, unit, MetricKind.Gauge, tags, level, null),
+            "UpDownCounterRateValuePublished" when Number(data.PayloadByName("value")) is double level => new MetricReading(meter, instrument, unit, counters.KindOf(data), tags, level, null),
             "UpDownCounterRateValuePublished" when Number(data.PayloadByName("rate")) is double rate => new MetricReading(meter, instrument, unit, MetricKind.Rate, tags, rate, null),
             "GaugeValuePublished" when Number(data.PayloadByName("lastValue")) is double last => new MetricReading(meter, instrument, unit, MetricKind.Gauge, tags, last, null),
             "HistogramValuePublished" when data.PayloadByName("quantiles") is string quantiles && Quantile(quantiles, "0.5") is double median

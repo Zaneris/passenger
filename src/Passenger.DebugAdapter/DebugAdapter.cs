@@ -330,10 +330,15 @@ public sealed class DebugAdapter
             return Leave(() => debugger.DisconnectAsync(arguments.TerminateDebuggee ?? false,
                 arguments.LetGoWithin is int within and > 0 ? TimeSpan.FromMilliseconds(within) : null));
         }, then: RequestShutdown);
-        connection.Handle<TerminateArguments>(DapCommands.Terminate, _ =>
+        connection.Handle<TerminateArguments, TerminateResponse>(DapCommands.Terminate, async arguments =>
         {
-            debugger.Ending();
-            return Leave(debugger.TerminateAsync);
+            bool asked = false;
+            await Leave(() =>
+            {
+                asked = debugger.AskToEnd(arguments.AskedByClient == true);
+                return Task.CompletedTask;
+            });
+            return new TerminateResponse(asked);
         });
         connection.Handle<ThreadArguments, ExceptionInfoResponse>(DapCommands.ExceptionInfo, ExceptionInfo);
         // Not under the engine's lock: a program waiting for input may be running, and the write is all.
@@ -400,6 +405,7 @@ public sealed class DebugAdapter
         debugger.OnOutput += (output, isStdError) => connection.SendEvent(DapEvents.Output, new OutputEvent(output, isStdError ? DapOutputCategories.Stderr : DapOutputCategories.Stdout));
         debugger.OnConsole += message => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console));
         debugger.OnLogged += (message, breakpoint) => connection.SendEvent(DapEvents.Output, new OutputEvent(message, DapOutputCategories.Console) { LoggedBy = breakpoint });
+        debugger.OnProgramLogged += line => connection.SendEvent(DapEvents.Output, new OutputEvent(line, DapOutputCategories.ProgramLog));
         debugger.SendRunInTerminalRequest += RunInTerminal;
     }
 

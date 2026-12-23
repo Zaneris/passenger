@@ -40,6 +40,7 @@ public sealed class FirstStartTests : IDisposable
         Flow.StepApart<FirstStartTests>("a window nobody sees or that keeps no settings never asks", t => t.A_window_nobody_sees_or_that_keeps_no_settings_never_asks());
         Flow.StepApart<FirstStartTests>("at the windows smallest size every question fits its width and scrolls to its end (3.0)", t => t.At_the_windows_smallest_size_every_question_fits_its_width_and_scrolls_to_its_end(3.0));
         Flow.StepApart<FirstStartTests>("the cards grow with the window whole in it and dark or light takes the themes size", t => t.The_cards_grow_with_the_window_whole_in_it_and_dark_or_light_takes_the_themes_size());
+        Flow.StepApart<FirstStartTests>("in every language each keymaps shortcuts show whole", t => t.In_every_language_each_keymaps_shortcuts_show_whole());
         Flow.StepApart<FirstStartTests>("in German each theme is described in German, a carried ones by its files German", t => t.In_German_each_theme_is_described_in_German_a_carried_ones_by_its_files_German());
     }
 
@@ -221,6 +222,51 @@ public sealed class FirstStartTests : IDisposable
         }
     }
 
+    /// <summary>In English and every language Passenger carries, the keymaps' question shows every word of its cards whole,
+    /// a shortcut's last key too, all cards alike wide and its heading where the theme's stood: in the smallest window, and in one
+    /// of the size many screens open it at, where the cards stand side by side.</summary>
+    private void In_every_language_each_keymaps_shortcuts_show_whole()
+    {
+        MainWindow window = new() { Width = 1300, Height = 730, StateFolder = state, StartsLanguageServer = false, Unseen = false };
+        window.Show();
+        Ui.Settle();
+        try
+        {
+            foreach (string tag in LanguageSetting.Values.OfType<string>().Where(tag => LanguageSetting.WhyNot(tag) is null))
+            {
+                Passenger.Core.UiLanguage.Put(LanguageSetting.InForce(tag));
+                foreach (Size size in (Size[])[new(MainWindow.SmallestWidth, MainWindow.SmallestHeight), new(1300, 730)])
+                {
+                    window.Width = size.Width;
+                    window.Height = size.Height;
+                    FirstStartView page = window.ShowFirstStart();
+                    Ui.Settle();
+                    Point heading = Heading(window, page);
+                    page.ChooseLook(page.Looks[0]);
+                    page.ChooseVariant(ThemeChoice.Dark);
+                    Ui.Settle();
+                    string question = $"The question of the keymap in {tag} in a window of {size}";
+                    Assert.True(Heading(window, page) == heading, $"{question} moved the heading from {heading} to {Heading(window, page)}");
+                    Assert.True(page.Tiles.Max(t => t.Bounds.Width) - page.Tiles.Min(t => t.Bounds.Width) < 1,
+                        $"{question} has cards {string.Join(", ", page.Tiles.Select(t => t.Bounds.Width))} wide, where all are alike");
+                    if (size.Width > MainWindow.SmallestWidth)
+                    {
+                        Assert.True(page.Tiles.All(t => Math.Abs(t.Bounds.Y - page.Tiles[0].Bounds.Y) < 0.5),
+                            $"{question} breaks its cards into rows, where they fit side by side, so it scrolls sooner than it need");
+                    }
+                    Fits(page, question);
+                    page.End();
+                }
+            }
+        }
+        finally
+        {
+            Passenger.Core.UiLanguage.Put(LanguageSetting.InForce(null));
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
     /// <summary>What an earlier Passenger left behind, any one of its files: its settings, layout, recent solutions or
     /// record of updates.</summary>
     private void An_update_from_a_version_whose_state_is_there_asks_nothing(string file)
@@ -345,7 +391,7 @@ public sealed class FirstStartTests : IDisposable
     private static void Fits(FirstStartView page, string question)
     {
         ScrollViewer scroller = page.GetVisualDescendants().OfType<ScrollViewer>().First();
-        Button keep = page.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Keep the Defaults");
+        Button keep = page.KeepDefaults;
         Assert.True(scroller.Extent.Width <= scroller.Viewport.Width + 0.5, $"{question} is {scroller.Extent.Width} wide, past the {scroller.Viewport.Width} it is given");
         foreach (Control shown in ((Control[])[.. page.Tiles, page.SystemChoice, page.VimChoice, page.Back, keep]).Where(c => c.IsEffectivelyVisible))
         {

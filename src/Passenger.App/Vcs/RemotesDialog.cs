@@ -2,8 +2,6 @@ using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Vcs;
@@ -72,8 +70,9 @@ public sealed class RemotesDialog : IdeWindow
         Opened += (_, _) =>
         {
             IdeErrors.Observe(ReadAsync());
-            Dispatcher.UIThread.Post(() => ListKeys.Hold(list), DispatcherPriority.Loaded);
         };
+        FirstKeys = list;
+        ReadsAsItOpens = true;
         UpdateButtons();
     }
 
@@ -102,20 +101,30 @@ public sealed class RemotesDialog : IdeWindow
     public async Task ReadAsync()
     {
         int at = ++reads;
-        IReadOnlyList<RemoteInfo> remotes = await read();
-        if (at != reads)
+        try
         {
-            return;
+            IReadOnlyList<RemoteInfo> remotes = await read();
+            if (at != reads)
+            {
+                return;
+            }
+            string? chosen = Chosen?.Name;
+            rows.Clear();
+            foreach (RemoteInfo remote in remotes)
+            {
+                rows.Add(remote);
+            }
+            Chosen = rows.FirstOrDefault(r => r.Name == chosen) ?? rows.FirstOrDefault();
+            empty.IsVisible = rows.Count == 0;
+            UpdateButtons();
         }
-        string? chosen = Chosen?.Name;
-        rows.Clear();
-        foreach (RemoteInfo remote in remotes)
+        finally
         {
-            rows.Add(remote);
+            if (at == reads)
+            {
+                ReadsAsItOpens = false;
+            }
         }
-        Chosen = rows.FirstOrDefault(r => r.Name == chosen) ?? rows.FirstOrDefault();
-        empty.IsVisible = rows.Count == 0;
-        UpdateButtons();
     }
 
     private async Task EditChosenAsync()
@@ -145,7 +154,7 @@ public sealed class RemotesDialog : IdeWindow
     private static Control Row()
     {
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), [DockPanel.DockProperty] = Dock.Left };
-        TextBlock url = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock url = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, 0), TextTrimming = PathTrimming.LastNames };
         DockPanel line = new() { Height = ListRow.Height, Children = { name, url } };
         return line.Showing<RemoteInfo>(remote =>
         {

@@ -100,7 +100,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
                     SqlCompletions.Kind.Schema => CompletionItemKind.Module,
                     _ => CompletionItemKind.Keyword,
                 },
-                Detail = candidate.Detail.Shown,
+                Said = candidate.Detail,
                 SortText = string.Create(CultureInfo.InvariantCulture, $"{(int)candidate.Kind}{items.Count:D6}"),
             };
             offered[item] = candidate;

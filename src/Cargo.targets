@@ -3,9 +3,9 @@
        else ~/.cargo, else %USERPROFILE%\.cargo, else the first on the PATH (FindCargo); a release build, locked to the
        crate's lock file and offline (no crate beyond Rust's own), warnings as errors, on Windows the C runtime in the
        library, on Apple's systems the local symbols dropped by the linker, into artifacts/obj/<crate's folder>/.
-       A RustCrate item is a crate's folder, its metadata its Triple (Rust's target: the system and processor), File (the
-       library or program the build makes), and where a target needs more, RustFlags, Environment (NAME=value;...) and
-       Sources (files made for it that it is built from).
+       A RustCrate item is a crate's folder, ending in a slash, its metadata its Triple (Rust's target: the system and
+       processor), File (the library or program the build makes), and where a target needs more, RustFlags, Environment
+       (NAME=value;...) and Sources (files made for it that it is built from).
        BuildRustCrates builds each, its Built the file made, after PlanRustCrates; a project with no cargo builds none,
        saying so itself. -->
   <PropertyGroup>
@@ -21,7 +21,7 @@
   <Target Name="PlanRustCrates" DependsOnTargets="FindCargo">
     <ItemGroup>
       <RustCrate>
-        <Builds>$(RustBuilds)$([System.IO.Path]::GetFileName($([System.IO.Path]::TrimEndingDirectorySeparator('%(RustCrate.FullPath)'))))</Builds>
+        <Builds>$(RustBuilds)$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(RustCrate.FullPath)'))))</Builds>
       </RustCrate>
       <RustCrate>
         <Built>%(RustCrate.Builds)/%(RustCrate.Triple)/release/%(RustCrate.File)</Built>
@@ -48,10 +48,13 @@
       <_CargoProgram Condition="'$(OS)' == 'Windows_NT'">cargo.exe</_CargoProgram>
       <_CargoProgram Condition="'$(OS)' != 'Windows_NT'">cargo</_CargoProgram>
       <_PathSeparator>$([System.IO.Path]::PathSeparator)</_PathSeparator>
+      <!-- Told by its form, as Visual Studio's MSBuild runs on the .NET Framework, whose Path has no IsPathFullyQualified. -->
+      <_FullPath Condition="'$(OS)' == 'Windows_NT'">^([A-Za-z]:[\\/]|[\\/][\\/?])[^"&lt;&gt;|]*$</_FullPath>
+      <_FullPath Condition="'$(OS)' != 'Windows_NT'">^/</_FullPath>
     </PropertyGroup>
     <ItemGroup>
       <_CargoFolder Include="$(PATH.Split('$(_PathSeparator)'))" />
-      <_CargoFolder Remove="@(_CargoFolder)" Condition="!$([System.IO.Path]::IsPathFullyQualified('%(Identity)'))" />
+      <_CargoFolder Remove="@(_CargoFolder)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '$(_FullPath)'))" />
       <_CargoOnPath Include="@(_CargoFolder->Combine('$(_CargoProgram)')->Exists())" />
     </ItemGroup>
     <PropertyGroup>

@@ -89,6 +89,7 @@ public sealed class TerminalTests
     public void A_program_run_in_the_terminal_reads_what_is_typed_shows_all_it_wrote_and_ends_with_what_it_started()
     {
         Flow.StepApart<TerminalTests>("a program run in the terminal reads a key and a line typed there and draws in colour where it puts the cursor", t => t.A_program_run_in_the_terminal_reads_a_key_and_a_line_typed_there_and_draws_in_colour_where_it_puts_the_cursor());
+        Flow.StepApart<TerminalTests>("a program run in the terminal with Hot Reload reads what is typed there and takes an edit applied meanwhile", t => t.A_program_run_in_the_terminal_with_Hot_Reload_reads_what_is_typed_there_and_takes_an_edit_applied_meanwhile());
         Flow.StepApart<TerminalTests>("a program needing a terminal in the Run window is offered one and reads a key there", t => t.A_program_needing_a_terminal_in_the_Run_window_is_offered_one_and_reads_a_key_there());
         Flow.StepApart<TerminalTests>("stop ends a program running in the terminal and what it started", t => t.Stop_ends_a_program_running_in_the_terminal_and_what_it_started());
         Flow.StepApart<TerminalTests>("a variable a run in the terminal takes away never reaches its program", t => t.A_variable_a_run_in_the_terminal_takes_away_never_reaches_its_program());
@@ -417,13 +418,16 @@ public sealed class TerminalTests
             (MainWindow window, TerminalSession shell) = Open(folder);
             RunCase(window, "keys");
             WaitForLine(shell, "keys?", "the program to wait for its keys");
-            foreach (string key in (string[])["UP", "control RIGHT", "DELETE", "shift TAB", "ENTER"])
+            // Shift+F10 is a program's on macOS alone: elsewhere it opens the terminal's menu.
+            string[] own = OperatingSystem.IsMacOS() ? ["shift F10"] : [];
+            string read = own.Length > 0 ? "^[[A^[[1;5C^[[3~^[[Z^[[21;2~" : "^[[A^[[1;5C^[[3~^[[Z";
+            foreach (string key in (string[])["UP", "control RIGHT", "DELETE", "shift TAB", .. own, "ENTER"])
             {
                 Ui.Press(window, key);
             }
-            WaitForLine(shell, "^[[A^[[1;5C^[[3~^[[Z", "the keys as the program read them");
+            WaitForLine(shell, read, "the keys as the program read them");
             Ui.Press(window, "control C");
-            WaitForPromptBelow(window, shell, "^[[A^[[1;5C^[[3~^[[Z");
+            WaitForPromptBelow(window, shell, read);
 
             RunCase(window, "keys", "application");
             WaitForScreen(window, shell, s => s.ApplicationCursorKeys && s.Lines.Count(l => l.Text() == "keys?") == 2, "the program to wait in the application cursor mode");
@@ -740,6 +744,22 @@ public sealed class TerminalTests
                 Ui.Press(window, keys.Notation());
                 Assert.True(window.DockHost.IsShown(shown), $"{keys.Display().Shown}, pressed in the terminal, went to the shell rather than opening the {shown} window");
             }
+
+            // Shift+F10 opens the terminal's own menu, as it opens every place's, on macOS only as the person's own shortcut.
+            window.ShowToolWindow(ToolWindowIds.Terminal);
+            window.TerminalPanel.FocusView();
+            Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the terminal");
+            if (OperatingSystem.IsMacOS())
+            {
+                Ui.Run(window, AppActions.ShowContextMenu);
+                Assert.True(window.TerminalPanel.View is { IsFocused: true, ContextMenu.IsOpen: false }, "Shift+F10, which no Mac program opens a menu by, was kept from the shell");
+                window.ApplySettings(window.Settings.WithOwnShortcuts(new() { [AppActions.ShowContextMenu] = ["shift F10"] }));
+                Ui.Settle();
+            }
+            Ui.Run(window, AppActions.ShowContextMenu);
+            Assert.True(window.TerminalPanel.View.ContextMenu is { IsOpen: true, IsKeyboardFocusWithin: true }, "Show Context Menu's keys, pressed in the terminal, opened no menu of the terminal's with the keys in it");
+            Ui.Press(window, "ESCAPE");
+            Assert.True(window.TerminalPanel.View is { IsFocused: true, ContextMenu.IsOpen: false }, "Escape in the terminal's menu did not close it and give the terminal its keys back");
 
             // Next Tab and Previous Tab step the shells' tabs round, the keys staying with the shell shown.
             window.ShowToolWindow(ToolWindowIds.Terminal);
@@ -1353,13 +1373,15 @@ public sealed class TerminalTests
             RunCase(window, "wait", "go", "1001", "1100");
             Ui.WaitFor(() => shell.Screen.Lines[shell.Screen.CursorRow].Text().Length == 0, "the loop to start waiting");
 
+            // A notch scrolls back the lines the system says a notch moves.
+            using IDisposable four = SystemWheel.StandIn(() => new WheelAsked(4, 3));
             Point middle = view.TranslatePoint(new Point(view.Bounds.Width / 2, view.Bounds.Height / 2), window)!.Value;
             for (int notch = 0; notch < 7; notch++)
             {
                 window.MouseWheel(middle, new Vector(0, 1));
             }
             Ui.Settle();
-            Assert.True(view.ScrolledBack == 21, $"seven notches of the wheel scrolled {view.ScrolledBack} lines back, not 21");
+            Assert.True(view.ScrolledBack == 28, $"seven notches of the wheel scrolled {view.ScrolledBack} lines back, not the 28 the system's four lines a notch move");
             string top = shell.Screen.LineAt(view.TopLine).Text();
 
             File.WriteAllText(Path.Combine(folder, "go"), string.Empty);
@@ -1563,6 +1585,52 @@ public sealed class TerminalTests
         });
     }
 
+    /// <summary>A program run in the terminal with Hot Reload on reads the key and the line typed into its tab, as nothing
+    /// there reads the keys before it (dotnet watch would, for its own), and takes its edits through the debugger attached
+    /// quietly: an edit saved and applied while it waits for its line is the code that answers that line.</summary>
+    private void A_program_run_in_the_terminal_with_Hot_Reload_reads_what_is_typed_there_and_takes_an_edit_applied_meanwhile()
+    {
+        InFolder("terminal-reload-", folder =>
+        {
+            string project = PathNames.Canonical(Debugging.Helpers.Debuggees.CopyTo("TerminalConsoleApp", folder));
+            File.WriteAllText(Path.Combine(folder, "Program.cs"), "Console.Write(\"key? \");\nConsoleKeyInfo key = Console.ReadKey(intercept: true);\n"
+                + "Console.WriteLine($\"key {key.KeyChar}\");\nConsole.Write(\"line? \");\nstring? line = Console.ReadLine();\nConsole.WriteLine(Said.Line(line));\nreturn 3;\n\n"
+                + "static class Said\n{\n    public static string Line(string? line) => $\"line {line}\";\n}\n");
+            Restore.Run(folder);
+            MainWindow window = Ui.OpenFolder(folder);
+            window.SetConfigurations([new RunConfiguration { Name = "Keys", Project = project, Console = ConsoleKind.Terminal }], "Keys");
+            window.ApplySettings(window.Settings with { HotReload = true });
+            List<Passenger.App.Debugging.HotReloadOutcome> applied = [];
+            window.Debugger.Applied += (_, outcome) => applied.Add(outcome);
+            Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(3));
+            TerminalRun run = Assert.IsType<TerminalRun>(window.RunInTerminal);
+            TerminalSession program = run.Session;
+            Assert.True(window.Debugger.Running.Count == 1 && !window.Builds.WatchesHotReload,
+                $"The program in the terminal was not attached to quietly for Hot Reload, the debugger running {window.Debugger.Running.Count} so, dotnet watch {(window.Builds.WatchesHotReload ? "" : "not ")}watching: {window.Status}");
+            WaitForScreen(window, program, s => s.Lines.Any(l => l.Text() == "key?"), "the program to ask for a key");
+            Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the program");
+            window.KeyTextInput("q");
+            WaitForLine(program, line => line is "key? key q" or "key? qkey q", "the key as the program read it");
+
+            Assert.Null(window.OpenFile(Path.Combine(folder, "Program.cs")));
+            Typing.Replace(window, "$\"line {line}\"", "$\"line read {line}\"");
+            Assert.True(window.EditorArea.SaveAll(), "The edited file was not saved");
+            Assert.Null(window.Actions.Run(AppActions.ApplyHotReloadChanges)?.Shown);
+            Ui.WaitFor(() => applied.Count > 0 && window.Actions.Work.Of(AppActions.ApplyHotReloadChanges) is null, () => $"the edit to be applied: {window.Status}", TimeSpan.FromMinutes(2));
+            Assert.True(applied is [{ Result: Passenger.App.Debugging.HotReloadResult.Applied }], $"The edit was not applied once: {string.Join("; ", applied.Select(a => a.Said))}");
+
+            window.ShowToolWindow(ToolWindowIds.Terminal);
+            window.TerminalPanel.FocusView();
+            Ui.WaitFor(() => window.TerminalPanel.View.IsFocused && window.TerminalPanel.ActiveTab?.Run == run, "the keys to go back to the program's tab");
+            window.KeyTextInput("hello");
+            Ui.Press(window, "ENTER");
+            WaitForLine(program, "line read hello", "the line as the edited code answered it");
+            Assert.Equal(3, Ui.Await(run.Ended, "the program's end"));
+            Assert.DoesNotContain("dotnet watch", Screen(program), StringComparison.Ordinal);
+            window.Close();
+        });
+    }
+
     /// <summary>A program needing a terminal that is run in the Run window has the Run window say so, read from the exception
     /// .NET writes there (Console.ReadKey refusing the window's pipe, on Windows Console.Clear before it), with Run in the
     /// Terminal, which has its configuration use the terminal, kept with the folder, and runs it again in a tab of the
@@ -1638,9 +1706,10 @@ public sealed class TerminalTests
             Ui.WaitFor(() => run.Ended.IsCompleted, "the program's end");
             Assert.True(Processes.Gone(run.ProcessId), $"Stop left the program running: {Processes.Describe(run.ProcessId)}");
             Assert.True(Processes.Gone(child), $"Stop left the program's child running: {Processes.Describe(child)}");
-            // SIGKILL's, as a shell gives it, on macOS and Linux; Windows' is what TerminateProcess was given.
-            WaitForLine(run.Session, l => OperatingSystem.IsWindows() ? l.StartsWith("Process finished with exit code ", StringComparison.Ordinal) : l == "Process finished with exit code 137 (SIGKILL).",
-                "its tab saying it was ended");
+            Assert.Equal(StopWay.Asked, run.Stopped);
+            // SIGINT's, as a shell gives it, on macOS and Linux; Windows' is Ctrl+C's own.
+            int code = OperatingSystem.IsWindows() ? unchecked((int)0xC000013A) : 128 + 2;
+            WaitForLine(run.Session, l => l == LaunchWords.ProcessFinished(ExitCodes.Words(code)).Shown, "its tab saying how it ended");
             Assert.False(window.IsRunning || window.FindControl<Button>("StopButton")!.IsEnabled, "The window says the stopped program still runs");
             window.Close();
         });

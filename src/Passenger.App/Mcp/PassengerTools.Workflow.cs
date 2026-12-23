@@ -28,10 +28,10 @@ public sealed partial class PassengerTools
         "a folder of untracked files as one entry with how many it holds (files); at most 200, more saying the rest. " +
         "While a merge, rebase, unstash or cherry-pick is stopped for conflicts, conflicts says what is under way, which " +
         "branches yours and theirs are (in a rebase yours is the branch being rebased) and whether each side modified or " +
-        "deleted each file in conflict; vcs_resolve resolves them. underWay names a merge, rebase, cherry-pick or revert still " +
+        "deleted each file in conflict. underWay names a merge, rebase, cherry-pick or revert still " +
         "in progress, its conflicts resolved or not, or a rebase stopped at an edit, break or exec, where vcs_commit commits " +
-        "and amends. staged says how much of a change git's index holds: part or whole. With path, a folder's changes alone, or a file's since the last commit as a unified diff: the editor's " +
-        "text when it is open (unsaved changes included), else the file on disk, then what the index holds of it apart.")]
+        "and amends. staged and held say how much of a change git's index holds (what vcs_commit takes of it) and the Commit window holds back (left out): part or whole. With path, a folder's changes alone, or a file's since the last commit as a unified diff: the editor's " +
+        "text when it is open (unsaved changes included), else the file on disk, then what the index holds apart.")]
     public Task<object> VcsStatus(string? path = null, CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
     {
         VcsController vcs = Session.Vcs;
@@ -69,6 +69,15 @@ public sealed partial class PassengerTools
             [.. vcs.Conflicts.Select(c => new VcsConflict(Relative(c.Path), sides.YoursHas(c) ? "modified" : "deleted", sides.TheirsHas(c) ? "modified" : "deleted"))]);
         (IReadOnlyList<ListedChange> listed, string? more) = AgentAnswers.Listed(AgentAnswers.Gathered(changes, untracked, scope), AgentAnswers.MostFiles,
             "change", "vcs_status with a folder's path lists its own");
+        await Session.HeldBack.ReadAgainAsync();
+        Dictionary<FileChange, string> held = [];
+        foreach (ListedChange c in listed.Where(c => c.Files is null))
+        {
+            if (await HeldNowAsync(vcs, c.Change) is { } now)
+            {
+                held[c.Change] = now is { Diff: { } diff, Hunks: { } part } && part.Count < diff.Hunks.Count ? "part" : "whole";
+            }
+        }
         return new VcsStatus(vcs.Branch, [.. listed.Select(Listed)], conflicts, vcs.Merge.UnderWay?.English)
         {
             More = more,
@@ -82,8 +91,14 @@ public sealed partial class PassengerTools
             : new VcsChange(Relative(c.Change.Path), c.Change.Kind.ToString().ToLowerInvariant(), c.Change.From is { } from ? Relative(from) : null, c.Change.Uncommittable?.English)
             {
                 Staged = c.Change.HoldsStaged ? c.Change.Staged.ToString().ToLowerInvariant() : null,
+                Held = held.GetValueOrDefault(c.Change),
             };
     }
+
+    /// <summary>What the Commit window holds back of a change, which a commit naming no file leaves out.</summary>
+    private Task<HeldNow?> HeldNowAsync(VcsController vcs, FileChange change) =>
+        vcs.Repository is not { } repository || Session.HeldBack.Of(repository, change) is null
+            ? Task.FromResult<HeldNow?>(null) : Session.HeldBack.NowAsync(vcs, change, vcs.Merge.CommitsWhole);
 
     [McpServerTool(Name = McpTools.VcsResolve, Title = "Resolve a conflict", Destructive = true), Description(
         "Resolves a file in conflict (vcs_status lists them) as the Conflicts dialog does: take yours or theirs, that side's " +
@@ -139,7 +154,15 @@ public sealed partial class PassengerTools
         // What git's index holds of it, where it holds a change the person or a tool staged.
         string? staged = change is { HoldsStaged: true } && await Session.Vcs.IndexTextAsync(full) is { } index
             ? await BackgroundWork.Run(() => LineDiff.Unified(head, index, name, from, carriageReturns: !breaksAlike), cancel) : null;
-        return Joined(mode, encoding, separators, diff.Length == 0 ? null : diff, staged is { Length: > 0 } ? $"Staged, git's index against the last commit:\n{staged}" : null);
+        await Session.HeldBack.ReadAgainAsync();
+        string? held = (change is null ? null : await HeldNowAsync(Session.Vcs, change)) switch
+        {
+            null => null,
+            { Diff: { } whole, Hunks: { } part } when part.Count < whole.Hunks.Count =>
+                $"Held back in the Commit window, left out of a commit naming no file: {Plural.Listed([.. part.Select(PartialCommit.Placed)])}",
+            _ => "Held back whole in the Commit window, left out of a commit naming no file",
+        };
+        return Joined(held, mode, encoding, separators, diff.Length == 0 ? null : diff, staged is { Length: > 0 } ? $"Staged, git's index against the last commit:\n{staged}" : null);
 
         string Named(string path) => Session.Folder is { } folder && PathNames.Relative(path, folder) is { } below ? below : path;
 
@@ -147,12 +170,12 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.VcsCommit, Title = "Commit", Destructive = true), Description(
-        "Commits the paths given (a folder's, every change under it, new files too), else what git's index holds where it holds staged changes, else every changed file but the unversioned (saved first), with message; amend changes the " +
+        "Commits the paths given (a folder's, every change under it, new files too), else all changes but the unversioned and those held back (saved first), each staged file as the index holds it, with message; amend changes the " +
         "last commit (with paths [], its message alone), push pushes after; signed and signed off as the Commit window does. lines maps a modified file to its lines to commit (\"3,12-14\", as vcs_status given " +
         "its path numbers its diff now), each changed line they name (a deletion beside one whole), the rest left uncommitted; with lines and no paths, only its files. " +
-        "stage true stages the paths and lines given into git's index instead (false unstages them), each one Undo in the window. With movesFirst, where git would no " +
-        "longer see a moved file as moved once committed with its edits, the moves go first in a commit of their own with that message. " +
-        "Returns the commit (the moves' before it, where made) and how the push went; a push the remote refuses is an error with git's reason, the commit made all the same.")]
+        "stage true stages the paths and lines given instead (false unstages them), each one Undo in the window. With movesFirst, where git would no " +
+        "longer see a moved file as moved once committed with its edits, the moves go first in their own commit with that message. " +
+        "Returns the commit (the moves' before it, where made) and how the push went; a refused push is an error with git's reason, the commit made all the same.")]
     public Task<string> VcsCommit(string? message = null, IReadOnlyList<string>? paths = null, Dictionary<string, string>? lines = null, bool amend = false, bool push = false,
         string? movesFirst = null, bool? stage = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -214,24 +237,41 @@ public sealed partial class PassengerTools
         {
             return await StagedForAgentAsync(vcs, [.. chosen.Where(c => !parts.ContainsKey(c))], parts, staging);
         }
-        // With nothing named, what the index holds goes in where it holds staged changes, as the Commit window commits.
-        if (paths is null && lines is not { Count: > 0 } && vcs.HoldsStaged)
+        // With nothing named, what the Commit window holds back stays out as its commit leaves it out, whole in a merge's commit.
+        if (paths is null && lines is not { Count: > 0 })
         {
-            chosen = [.. vcs.Changes.Where(c => c.Staged != StagedState.None && c.Kind is not (ChangeKind.Unversioned or ChangeKind.Conflicted))];
-            passed = [];
+            await Session.HeldBack.ReadAgainAsync();
+            foreach (FileChange change in chosen.ToArray())
+            {
+                if (await HeldNowAsync(vcs, change) is not { } held)
+                {
+                    continue;
+                }
+                if (held is not { Diff: { } diff, Hunks: { } kept } || kept.Count == diff.Hunks.Count)
+                {
+                    chosen.Remove(change);
+                    left.Add($"{Relative(change.Path)} (held back in the Commit window)");
+                }
+                else
+                {
+                    partial[change.Path] = new PartialCommit(diff, [.. diff.Hunks.Where(h => !kept.Contains(h))], change.From);
+                    left.Add($"{Plural.Of(kept.Count, "change")} of {Relative(change.Path)} (held back in the Commit window)");
+                }
+            }
         }
+        // A file staged in part goes in as the index holds it, as the Commit window commits it, the rest left.
+        left.AddRange(chosen.Where(c => c.Staged == StagedState.Part && vcs.GoesInAsStaged(c, partial)).Select(c => $"{Relative(c.Path)}'s changes not staged"));
         // The moves go first only where git would lose one, as the Commit window offers it.
         string? first = movesFirst is not null && !amend && (await vcs.LostMovesAsync(chosen, partial)).Count > 0 ? movesFirst : null;
         AgentCall.Say($"Committing {Plural.Of(chosen.Count, "file")}{(first is null ? string.Empty : ", their moves first")}{(push ? " and pushing" : string.Empty)}");
-        bool index = paths is null && lines is not { Count: > 0 } && vcs.HoldsStaged;
         CommitResult result = await vcs.CommitAsync(chosen, message ?? string.Empty, amend, push, ask: false, signing: new CommitSigning(SignOff: vcs.SignOff),
-            partial: index ? null : partial, movesFirst: index ? null : first, staged: index);
+            partial: partial, movesFirst: first);
         if (!result.Commit.Succeeded)
         {
             // A rebase stopped for conflicts goes on by its own action, which an agent runs by its id.
             throw new InvalidOperationException(vcs.Merge is { Operation: MergeOperation.Rebase, Stop: null }
                 ? $"{result.Commit.Message} (ide_action {AppActions.ContinueRebase} and {AppActions.AbortRebase})"
-                : chosen.Count == 0 && passed.Count > 0 && result.Commit.Message == Refusals.NoFilesChosenToCommit.English ? $"{result.Commit.Message}: {Plural.Listed(left)}"
+                : chosen.Count == 0 && left.Count > 0 && result.Commit.Message == Refusals.NoFilesChosenToCommit.English ? $"{result.Commit.Message}: {Plural.Listed(left)}"
                 : result.Commit.Message);
         }
         string made = result.Made is { } head ? $"{head.Short} {head.Subject}" : result.Commit.Message;
@@ -284,20 +324,12 @@ public sealed partial class PassengerTools
     private async Task<PartialCommit?> ChosenChangesAsync(VcsController vcs, FileChange change, string ranges)
     {
         string name = Relative(change.Path);
-        if (change.Kind is not (ChangeKind.Modified or ChangeKind.Renamed) || change.Mode is not null || change.Submodule != SubmoduleChange.None
-            || await vcs.BinaryChangeAsync(change.Path) is not null)
+        if (!change.ChangesApart || await vcs.BinaryChangeAsync(change.Path) is not null)
         {
             throw new ArgumentException($"{name} is {change.Kind.ToString().ToLowerInvariant()}{(change.Mode is null ? string.Empty : ", its mode changed")}: "
                 + "only a modified text file's changes go in apart; commit it whole with paths");
         }
-        OpenDocument? open = Editors.Find(change.Path) is { HoldsText: true } held ? held : null;
-        FileDiff? diff = open is null ? null : await vcs.DiffAsync(open);
-        if (diff is null)
-        {
-            string head = await vcs.HeadTextAsync(change.Path) ?? string.Empty;
-            TextSnapshot text = open?.Text.Snapshot ?? new TextDocument(Passenger.App.Editors.EditorArea.ReadText(change.Path) ?? string.Empty).Snapshot;
-            diff = await BackgroundWork.Run(() => FileDiff.Compare(head, text));
-        }
+        FileDiff diff = await vcs.WorkingDiffAsync(change.Path);
         (IReadOnlyList<DiffHunk> hunks, string? why) = PartialCommit.Touched(diff, ranges);
         return why is not null ? throw new ArgumentException($"{name}: {why} (vcs_status {name} shows them)")
             : hunks.SequenceEqual(diff.Hunks) ? null : new PartialCommit(diff, hunks, change.From);
@@ -305,7 +337,7 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.VcsLog, Title = "The history", ReadOnly = true), Description(
         "The newest commits (count of them, at most 500) of every branch, with their branches and tags and a signed one's signature (good, unverified, bad or " +
-        "expired, by whom and with which key). With a path, Show History's: the commits from HEAD " +
+        "expired, by whom and with which key). With a path, the commits from HEAD " +
         "that changed that file (followed through renames) or folder, each with what it did there; with startLine and endLine " +
         "too, those that changed those lines. before, a commit an answer listed, reads on: the commits after it, in the same order.")]
     public Task<ModelContextProtocol.Protocol.CallToolResult> VcsLog(int count = 20, string? path = null, int? startLine = null, int? endLine = null,
@@ -391,7 +423,7 @@ public sealed partial class PassengerTools
     private const int MostCommitFiles = 20;
 
     [McpServerTool(Name = McpTools.VcsCheckout, Title = "Check out a branch", Destructive = true), Description(
-        "Checks out a branch (with create, a new one from the head), as the branch menu does; open files take what is on disk after. " +
+        "Checks out a branch (with create, a new one from the head); open files take what is on disk after. " +
         "changes: bring (uncommitted changes go along, as git carries them) or stash (put away first, new files too; vcs_stash pops them).")]
     public Task<string> VcsCheckout(string branch, bool create = false, string changes = "bring", CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -592,14 +624,13 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.NugetInstall, Title = "Install or remove a package", Destructive = true), Description(
-        "Adds a package to project at a version (else the newest on the folder's enabled feeds their minimum publish age lets be chosen), or " +
-        "moves it to that version, as the NuGet window does, restoring from the folder's nuget.config feeds; with remove, takes " +
-        "it out. Answers the version installed, the " +
-        "files it changed (the project, its packages.lock.json, and Directory.Packages.props under central package management), " +
+        "Adds a package to project at a version (else the newest the feeds' minimum publish age lets be chosen, a prerelease only " +
+        "where project has one), or moves it to that version, from the folder's enabled nuget.config feeds, and restores; with remove, takes " +
+        "it out. Answers the version installed, the files it changed (each packages.lock.json and Directory.Packages.props among them), " +
         "and as nuget_search says them whether that version is vulnerable, with the version that fixes it, or deprecated. " +
         "Moving one of EF Core's packages moves the project's others with it (with); another maker's provider it leaves behind " +
-        "stays as it is, said with the version that fits. With framework, a reference in that framework alone, as fixing a " +
-        "vulnerable version it gets through other packages does, the others' references as they were. In a Unity project, the " +
+        "stays as it is, said with the version that fits. With framework, a reference in that framework alone, as fixes a " +
+        "vulnerable version it gets through other packages; the others' references stay. In a Unity project, the " +
         "package's line of Packages/manifest.json (a version, file: path or Git address), which Unity resolves; project is ignored.")]
     public Task<PackageChange> NuGetInstall(string project, string id, string? version = null, bool remove = false,
         [Description("A framework the project builds for, or several separated by ;")] string? framework = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -617,28 +648,27 @@ public sealed partial class PassengerTools
         if (remove)
         {
             AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);
-            return new PackageChange(id, null, chosen.Name, Changed(await Session.Packages.RemoveAsync(chosen, id)));
+            PackageOutcome removed = await Session.Packages.RemoveAsync(chosen, id);
+            return new PackageChange(id, null, chosen.Name, Changed(removed)) { Said = SaidOf(removed, chosen, id) };
         }
         AgentCall.Say($"Finding {id} on the folder's feeds");
         IPackageFeed feeds = await Session.Packages.FeedAsync(null);
-        FeedVersions? found = version is not null ? null : (await feeds.VersionsEachAsync(id, prerelease: false, cancel)).Answered();
-        IReadOnlyList<string>? offered = found?.Chosen;
-        string at = version ?? offered?.FirstOrDefault()
-            ?? (found?.Versions.FirstOrDefault() is { } young
-                ? throw new ArgumentException($"{id} {young} {found.TooNew[young].English}, and so is every version of it: name the version to take it")
-                : throw new ArgumentException($"{feeds.Name} has no package {id}"));
+        FeedVersions? found = version is not null ? null : (await feeds.VersionsEachAsync(id, prerelease: true, cancel)).Answered();
+        string at = version ?? Newest(id, found!, await Session.Packages.HadAsync(chosen, id), feeds.Name);
         AgentCall.Say(null);
         AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);
         if (frameworks.Length > 0)
         {
-            return await WarnedAsync(new PackageChange(id, at, chosen.Name, Changed(await Session.Packages.InstallAsync(chosen, id, at, frameworks: frameworks))), feeds, offered, cancel);
+            PackageOutcome fixing = await Session.Packages.InstallAsync(chosen, id, at, frameworks: frameworks);
+            return await WarnedAsync(new PackageChange(id, at, chosen.Name, Changed(fixing)) { Said = SaidOf(fixing, chosen, id) }, feeds, found, cancel);
         }
         EfUpdate weighed = await window.Migrations.UpdateAsync(chosen, id, at, null, cancel);
-        PackageChange done = weighed.AsAsked
-            ? new PackageChange(id, at, chosen.Name, Changed(await Session.Packages.InstallAsync(chosen, id, at))) { Said = weighed.Said?.English }
+        PackageOutcome? put = weighed.AsAsked ? await Session.Packages.InstallAsync(chosen, id, at) : null;
+        PackageChange done = put is not null
+            ? new PackageChange(id, at, chosen.Name, Changed(put)) { Said = SaidOf(put, chosen, id, weighed.Said?.English) }
             : weighed.Outcome is { } made ? new PackageChange(id, at, chosen.Name, Changed(made)) { With = weighed.With.Count > 0 ? weighed.With : null, Said = weighed.Said?.English }
             : throw new RefusedException(weighed.Said ?? Refusals.SolutionClosed);
-        return await WarnedAsync(done, feeds, offered, cancel);
+        return await WarnedAsync(done, feeds, found, cancel);
     });
 
     /// <summary>nuget_search in a Unity project: what the registries its manifest names find, or the one named.</summary>
@@ -685,9 +715,32 @@ public sealed partial class PassengerTools
         return new PackageChange(id, given, Path.GetFileName(unity.Project), Changed(await Session.Packages.UnitySetAsync(unity, id, given)));
     }
 
+    /// <summary>The version of a package nuget_install takes where none is named, as the project is offered them for what it
+    /// has of it; refused, saying why, where every one is a prerelease or too new to be chosen, or there is none.</summary>
+    private static string Newest(string id, FeedVersions found, IReadOnlyList<InstalledVersion> had, string feed)
+    {
+        if (found.Offered(prereleases: false).For(had).FirstOrDefault() is { } offered)
+        {
+            return offered;
+        }
+        throw new ArgumentException(new OfferedVersions(found.Versions, Prereleases: false).For(had).FirstOrDefault() is { } young
+            ? $"{id} {young} {found.TooNew[young].English}, and so is every version of it: name the version to take it"
+            : found.Versions.FirstOrDefault() is { } newest ? $"Every version of {id} is a prerelease, the newest {newest}: name the version to take it"
+            : $"{feed} has no package {id}");
+    }
+
+    /// <summary>What a package change says beyond its files, after <paramref name="said"/>: that it moved the package by its
+    /// central version alone, and the projects it reached that do not restore with it; null for nothing.</summary>
+    private static string? SaidOf(PackageOutcome outcome, ProjectModel project, string id, string? said = null)
+    {
+        string? central = outcome is { Done: true, Central: { } file }
+            ? $"{project.Name} gets {id} only through others, pinned to its version in {file.English}: that version moved, for every project that gets it, and no reference was added" : null;
+        return string.Join("; ", ((string?[])[said, central, outcome.Unrestored?.English]).OfType<string>()) is { Length: > 0 } beside ? beside : null;
+    }
+
     /// <summary>A package put in, with what nuget_search says of its version: its gravest known advisory and the least
     /// version above it that none affects, why its owner deprecated it, and the feeds that could not say.</summary>
-    private async Task<PackageChange> WarnedAsync(PackageChange done, IPackageFeed feeds, IReadOnlyList<string>? offered, CancellationToken cancel)
+    private async Task<PackageChange> WarnedAsync(PackageChange done, IPackageFeed feeds, FeedVersions? found, CancellationToken cancel)
     {
         FolderPackages packages = Session.Packages;
         (string Id, string Version)[] put = [(done.Package, done.Version!)];
@@ -700,7 +753,8 @@ public sealed partial class PassengerTools
             string fixedIn;
             try
             {
-                fixedIn = known.FixedVersion(done.Package, done.Version!, offered ?? await feeds.VersionsAsync(done.Package, prerelease: false, cancel)) is { } fix
+                found ??= await feeds.VersionsEachAsync(done.Package, prerelease: true, cancel);
+                fixedIn = known.FixedVersion(done.Package, done.Version!, found.Answered().Offered(prereleases: false)) is { } fix
                     ? $"fixed in {fix}" : "no version without a known vulnerability is offered";
             }
             catch (Exception failed) when (FeedSet.IsFeedFailure(failed))
@@ -765,8 +819,8 @@ public sealed partial class PassengerTools
         "until stop). Returns its length, the hot spots by own time (the folder's with source, path:line), the busiest " +
         "thread's hot path, the async operations and what each awaited, and for an Avalonia app its frames: the UI thread's " +
         "median and longest, measure, arrange, render and compositor totals, the layout table by control type with the " +
-        "heaviest controls and their XAML lines, and the longest frame's breakdown (or 0 and why). With attach, Attach " +
-        "Profiler instead, from now, left running: the debugged program, else Run's, or container's .NET program.")]
+        "heaviest controls and their XAML lines, and the longest frame's breakdown (or 0 and why). With attach, records from now instead, left running: " +
+        "the debugged program, else Run's, or container's .NET program.")]
     public Task<ProfileInfo> Profile(
         string? configuration = null,
         string? arguments = null,
@@ -929,7 +983,7 @@ public sealed partial class PassengerTools
         }
 
         AsyncOperationInfo AsyncOperation(Passenger.Profiler.AsyncNode node, int depth) => new(
-            Profiling.AsyncRow.NameOf(node).English,
+            Profiling.AsyncView.NameOf(node).English,
             node.Count, Math.Round(node.LongestMs, 1), Math.Round(node.TotalMs, 1), Math.Round(node.AwaitingMs, 1))
         {
             RunningMs = node.Kind == Passenger.Profiler.AwaitedKind.Operation ? Math.Round(node.RunningMs, 1) : null,
@@ -1010,21 +1064,18 @@ public sealed partial class PassengerTools
             [.. joined.CSharp.Take(top).Select(m => new ProfileFrame(m.NameSaid, (int)Math.Round(m.Total * joined.SampleMs), (int)Math.Round(m.Self * joined.SampleMs)))])
         {
             Drawn = game.Draws ? null : "The game ran headless, so Godot drew nothing: no render stages",
-            Slowest = SlowestOf(snapshot, game, frames.MaxBy(f => f.FrameMs)!),
+            Slowest = SlowestOf(snapshot, frames.MaxBy(f => f.FrameMs)!),
         };
     }
 
     /// <summary>A game's slowest frame as the Frames page's link opens it: its number and time, and the function that spent
     /// the most time in itself in it, GDScript's or C#'s, as the call tree of the frame alone chooses it.</summary>
-    private static SlowFrameInfo SlowestOf(Passenger.Profiler.Snapshot snapshot, Passenger.Profiler.GameProfile game, Passenger.Profiler.GameFrame frame)
+    private static SlowFrameInfo SlowestOf(Passenger.Profiler.Snapshot snapshot, Passenger.Profiler.GameFrame frame)
     {
         Passenger.Profiler.Snapshot within = snapshot.Within(frame.StartMs, frame.EndMs);
-        double period = within.SampleMs > 0 ? within.SampleMs : 1;
-        IReadOnlyList<Passenger.Profiler.CallNode> roots = [.. within.Threads,
-            .. game.CallRoots(within.GameFrames, within.Samples > 0 ? within.Joined(within.GameFrames).FrameMs : [], period)];
-        Passenger.Profiler.CallNode? costliest = Profiling.ProfilerView.Costliest(roots);
+        Passenger.Profiler.CallNode? costliest = Profiling.ProfilerView.Costliest(within.Calls().Tops);
         return new SlowFrameInfo(frame.Number, Math.Round(frame.FrameMs, 2), costliest?.NameSaid, costliest is null ? null : costliest.Script is not null ? "GDScript" : "C#",
-            costliest is null ? 0 : Math.Round(costliest.Self * period, 2), costliest?.Script is { } function ? string.Create(CultureInfo.InvariantCulture, $"{function.File}:{function.Line}") : null);
+            costliest is null ? 0 : Math.Round(within.Milliseconds(costliest.Self), 2), costliest?.Script is { } function ? string.Create(CultureInfo.InvariantCulture, $"{function.File}:{function.Line}") : null);
     }
 
     /// <summary>An Avalonia app's frames as the profile tool says them, the heaviest controls first; for an app the
@@ -1291,6 +1342,10 @@ public sealed record VcsChange(string Path, string Kind, string? From, string? U
 
     /// <summary>How much of the change git's index holds, part or whole; null for none (or its move alone).</summary>
     public string? Staged { get; init; }
+
+    /// <summary>How much of the change the Commit window holds back, part or whole, which a commit naming no file leaves
+    /// out; null for none.</summary>
+    public string? Held { get; init; }
 }
 
 /// <summary>A commit as vcs_log lists it; with a path, what it did there.</summary>

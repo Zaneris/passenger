@@ -13,7 +13,7 @@ public interface IDatabaseTab : IDisposable
     /// <summary>The connection it reads, by id.</summary>
     Guid Connection { get; }
 
-    string Title { get; }
+    Words Title { get; }
 
     /// <summary>What it is, for what refuses a file's text to say.</summary>
     Words ShownAs { get; }

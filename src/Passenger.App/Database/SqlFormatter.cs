@@ -137,7 +137,7 @@ public static class SqlFormatter
         return pieces.Count - 1;
     }
 
-    private static bool IsGo(List<Piece> pieces, int at, DatabaseKind kind) => kind == DatabaseKind.SqlServer && pieces[at].Is("GO") && pieces[at].BreaksBefore > 0
+    private static bool IsGo(List<Piece> pieces, int at, DatabaseKind kind) => kind.Engine.TransactSql && pieces[at].Is("GO") && pieces[at].BreaksBefore > 0
         && (at + 1 >= pieces.Count || pieces[at + 1].BreaksBefore > 0);
 
     private static bool Routine(List<Piece> pieces, int first) => pieces[first].Is("CREATE") || pieces[first].Is("ALTER")
@@ -149,7 +149,7 @@ public static class SqlFormatter
     private static bool Kept(List<Piece> pieces, int first, int last, DatabaseKind kind) =>
         pieces[first].Kind == Kind.Comment || IsGo(pieces, first, kind) || Routine(pieces, first)
         || pieces[first].Upper is "BEGIN" or "IF" or "WHILE" or "DECLARE" or "DO" or "DELIMITER"
-        || pieces.Skip(first).Take(last - first + 1).Any(p => p.Kind == Kind.Quoted && p.Text.StartsWith('$') || p.Is("BEGIN") && kind == DatabaseKind.SqlServer);
+        || pieces.Skip(first).Take(last - first + 1).Any(p => p.Kind == Kind.Quoted && p.Text.StartsWith('$') || p.Is("BEGIN") && kind.Engine.TransactSql);
 
     /// <summary>A statement laid out.</summary>
     private static void Lay(List<Piece> pieces, int first, int last, StringBuilder text, SqlFormatOptions how)
@@ -423,11 +423,11 @@ public static class SqlFormatter
                 kindOf = c is '-' or '#' or '/' ? Kind.Comment : Kind.Quoted;
                 i = past;
             }
-            else if (SqlNames.Starts(c) || c is '@' or '#' && kind == DatabaseKind.SqlServer)
+            else if (SqlNames.Starts(c) || c is '@' or '#' && kind.Engine.TransactSql)
             {
                 i++;
                 // SQL Server's names alone go on through @ and #: PostgreSQL's @ is an operator's, MySQL's # a comment's.
-                while (i < sql.Length && (SqlNames.Continues(sql[i]) || sql[i] is '@' or '#' && kind == DatabaseKind.SqlServer))
+                while (i < sql.Length && (SqlNames.Continues(sql[i]) || sql[i] is '@' or '#' && kind.Engine.TransactSql))
                 {
                     i++;
                 }
@@ -476,7 +476,7 @@ public static class SqlFormatter
     /// <see cref="EndsInSign"/>), every other database's the longest it knows, else one character.</summary>
     private static int Operator(string sql, int at, DatabaseKind kind)
     {
-        if ((DatabaseKinds.SpeaksPostgres(kind) || kind == DatabaseKind.DuckDb) && PostgresOperator.Contains(sql[at], StringComparison.Ordinal))
+        if (kind.Engine.PostgresOperators && PostgresOperator.Contains(sql[at], StringComparison.Ordinal))
         {
             int end = at;
             while (end < sql.Length && PostgresOperator.Contains(sql[end], StringComparison.Ordinal)

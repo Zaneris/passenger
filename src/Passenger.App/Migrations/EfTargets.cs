@@ -74,12 +74,18 @@ public static class EfTargets
     public static string ContextName(string listed) => listed[(listed.LastIndexOf('.') + 1)..];
 
     /// <summary>Whether a project references EF Core, or a provider of it, itself.</summary>
-    public static bool UsesEf(ProjectModel project) =>
-        project.Packages.Any(p => p.Name.Contains("EntityFrameworkCore", StringComparison.OrdinalIgnoreCase));
+    public static bool UsesEf(ProjectModel project) => Ef.Of(project);
+
+    /// <summary><see cref="UsesEf"/>, read once for each model: the folder's holds and Migrations ask it of every project as
+    /// evaluations land.</summary>
+    private static readonly ProjectFact<bool> Ef = new(project => project.Packages.Any(p => p.Name.Contains("EntityFrameworkCore", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Whether EF Core reaches a project through its evaluation: it, or a project among <paramref name="all"/> it
     /// references, directly or through others, references EF Core.</summary>
-    public static bool ReachesEf(ProjectModel project, IReadOnlyList<ProjectModel> all) => project.WithReferenced(all).Any(UsesEf);
+    public static bool ReachesEf(ProjectModel project, IReadOnlyList<ProjectModel> all) => Reaching.Of(project, all);
+
+    /// <summary><see cref="ReachesEf"/>, kept while the project and those it reaches stand: every project is asked as evaluations land.</summary>
+    private static readonly ReachFact<bool> Reaching = new((_, reached) => reached.Any(UsesEf));
 
     /// <summary>Whether a project references another among <paramref name="all"/>, directly or through others.</summary>
     public static bool References(ProjectModel from, ProjectModel to, IReadOnlyList<ProjectModel> all) => Referencing(to, all).Contains(from.Path);

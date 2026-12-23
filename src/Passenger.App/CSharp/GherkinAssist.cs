@@ -107,13 +107,13 @@ internal sealed partial class GherkinAssist : LanguageAssist
         else if (trimmed.StartsWith('#') && (analysis.Reading.Feature is not { } read || read.Line > line))
         {
             start = lineStart + indent;
-            items.AddRange(GherkinDialects.Languages.Select(l => (Item($"{LanguageLine}{l}", CompletionItemKind.Constant, AssistWords.GherkinLanguageDetail.Shown, l),
+            items.AddRange(GherkinDialects.Languages.Select(l => (Item($"{LanguageLine}{l}", CompletionItemKind.Constant, AssistWords.GherkinLanguageDetail, l),
                 AssistWords.GherkinKeywordsIn(CultureNames.Words(l)), (StepSample?)null, $"{LanguageLine}{l}")));
         }
         else if (trimmed.StartsWith('@'))
         {
             start = lineStart + before.LastIndexOf('@');
-            items.AddRange((await TagsAsync(bdd, analysis)).Select(t => (Item(t, CompletionItemKind.Constant, AssistWords.GherkinTagDetail.Shown, t), AssistWords.GherkinTag, (StepSample?)null, t)));
+            items.AddRange((await TagsAsync(bdd, analysis)).Select(t => (Item(t, CompletionItemKind.Constant, AssistWords.GherkinTagDetail, t), AssistWords.GherkinTag, (StepSample?)null, t)));
         }
         else if (trimmed.All(c => char.IsLetter(c) || c == ' '))
         {
@@ -139,10 +139,11 @@ internal sealed partial class GherkinAssist : LanguageAssist
         return true;
     }
 
+    [VerbatimWords("a feature file's own comment naming its language, as Gherkin reads it")]
     private const string LanguageLine = "# language: ";
 
-    private static CompletionItem Item(string label, CompletionItemKind kind, string detail, string sort) =>
-        new() { Label = label, Kind = kind, Detail = detail, FilterText = label, SortText = sort };
+    private static CompletionItem Item(string label, CompletionItemKind kind, Words said, string sort) =>
+        new() { Label = label, Kind = kind, Said = said, FilterText = label, SortText = sort };
 
     /// <summary>The steps the project's definitions bind for a step of a kind, each written from its definition.</summary>
     private static IEnumerable<(CompletionItem, Words, StepSample?, string)> StepItems(FeatureAnalysis analysis, StepKind kind)
@@ -153,7 +154,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
             StepSample sample = StepLibrary.SampleOf(binding);
             if (written.Add(sample.Text))
             {
-                yield return (Item(sample.Text, CompletionItemKind.Method, binding.Shown, sample.Text), Words.Verbatim($"{binding.Shown}\n{binding.Expression}"), sample, sample.Text);
+                yield return (Item(sample.Text, CompletionItemKind.Method, Words.Code(binding.Shown), sample.Text), Words.Verbatim($"{binding.Shown}\n{binding.Expression}"), sample, sample.Text);
             }
         }
     }
@@ -183,7 +184,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
             if (seen.Add(keyword))
             {
                 string insert = header ? keyword + ": " : keyword.StartsWith('"') || keyword.StartsWith('`') ? keyword : keyword + " ";
-                yield return (Item(keyword, CompletionItemKind.Keyword, (header ? AssistWords.GherkinHeaderDetail : AssistWords.GherkinStepDetail).Shown, string.Create(CultureInfo.InvariantCulture, $"{rank}{keyword}")), said, null, insert);
+                yield return (Item(keyword, CompletionItemKind.Keyword, header ? AssistWords.GherkinHeaderDetail : AssistWords.GherkinStepDetail, string.Create(CultureInfo.InvariantCulture, $"{rank}{keyword}")), said, null, insert);
             }
         }
     }

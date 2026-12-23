@@ -932,6 +932,11 @@
         <target state="translated" state-qualifier="leveraged-mt">El lenguaje como el que GitHub colorea y cuenta el archivo, por el nombre que le da Linguist.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-language).</note>
       </trans-unit>
+      <trans-unit id="LinguistsAttribute">
+        <source>GitHub''s Linguist</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linguist de GitHub</target>
+        <note>Beside an attribute of a .gitattributes in its completion list: who reads it, GitHub's program Linguist, which tells a repository's languages.</note>
+      </trans-unit>
       <trans-unit id="EolTakes">
         <source>eol takes lf or crlf, not {value}</source>
         <target state="translated" state-qualifier="leveraged-mt">eol toma lf o crlf, no {value}</target>

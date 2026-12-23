@@ -99,7 +99,7 @@ public partial class MainWindow
     {
         string name = Path.GetFileNameWithoutExtension(project);
         string other = Path.GetFileNameWithoutExtension(shared);
-        if (!await ConfirmAsync(WindowWords.RemoveSharedProjectTitle, WindowWords.RemoveSharedProjectAsked(name, other), Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
+        if (!await ConfirmAsync(WindowWords.RemoveSharedProjectTitle, WindowWords.RemoveSharedProjectAsked(name, other), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
         {
             return false;
         }

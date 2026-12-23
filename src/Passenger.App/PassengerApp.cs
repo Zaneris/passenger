@@ -88,12 +88,20 @@ public static class PassengerApp
 
     /// <summary>The process runs on the headless platform, as <c>--mcp</c>, <c>--headless</c> and a screenshot choose it
     /// before their window is made, and nothing it starts has a display to reach (<see cref="NoDisplay"/>). Nobody is here
-    /// to ask whether a folder is trusted: whoever started it chose the folder, so every one is (<see cref="WorkspaceTrust"/>).</summary>
+    /// to ask whether a folder is trusted: whoever started it chose the folder, so every one is (<see cref="WorkspaceTrust"/>),
+    /// but in one that answers about a worktree (<see cref="Mcp.McpProxy.Worktree"/>), which trusts that alone.</summary>
     internal static void RunsHeadless()
     {
         headless = true;
         NoDisplay.Take();
-        WorkspaceTrust.TrustEverything();
+        if (Mcp.McpProxy.Worktree is { } alone)
+        {
+            WorkspaceTrust.TrustOnly(alone);
+        }
+        else
+        {
+            WorkspaceTrust.TrustEverything();
+        }
     }
 
     /// <summary>A window came in front, or one closed: Discord follows the front one.</summary>
@@ -111,10 +119,11 @@ public static class PassengerApp
 
     /// <summary>Opens a folder, solution (.sln, .slnx), solution filter (.slnf) or C# project (.csproj), a path checked
     /// already (<see cref="MainWindow.Open"/> says why one cannot be), in the window it is opened from or one of its own; a
-    /// window with nothing open takes it either way. One another window has open (its folder) is brought forward there
-    /// instead, taking the solution named. The window it opened in; <paramref name="then"/> is told that window once the
-    /// session has begun there, never when not opened; a launch's worktree (<paramref name="worktreeOf"/>) begins trusted as its repository is.</summary>
-    public static MainWindow OpenProject(string path, OpenTarget target, MainWindow from, Action<MainWindow>? then = null, (string Worktree, string Repository)? worktreeOf = null)
+    /// window with nothing open takes it either way. One another window has open goes there instead, taking the solution
+    /// named, brought forward but for an agent's open (<paramref name="forward"/> false), whose own window comes without
+    /// the keys. <paramref name="then"/> is told the window once the session has begun there; a launch's worktree (<paramref name="worktreeOf"/>) begins trusted as its repository is.</summary>
+    public static MainWindow OpenProject(string path, OpenTarget target, MainWindow from, Action<MainWindow>? then = null, (string Worktree, string Repository)? worktreeOf = null,
+        bool forward = true)
     {
         UiThread.Check();
         string full = PathNames.Canonical(path);
@@ -130,16 +139,19 @@ public static class PassengerApp
             {
                 then?.Invoke(already);
             }
-            BringForward(already);
+            if (forward)
+            {
+                BringForward(already);
+            }
             return already;
         }
-        MainWindow into = target == OpenTarget.NewWindow && from.FolderHeld is { } open && !PathNames.Same(open, folder) ? NewWindow(from) : from;
+        MainWindow into = target == OpenTarget.NewWindow && from.FolderHeld is { } open && !PathNames.Same(open, folder) ? NewWindow(from, forward) : from;
         if (worktreeOf is { } launched)
         {
             into.OpensWorktree(launched.Worktree, launched.Repository);
         }
         IdeErrors.Observe(into.OpenFolder(full, opened: then is null ? null : () => then(into)));
-        if (into != from)
+        if (into != from && forward)
         {
             BringForward(into);
         }
@@ -148,8 +160,8 @@ public static class PassengerApp
 
     /// <summary>A window made as another is: its state folder, its layout and settings kept or not, its agents, its
     /// Discord, its updates' feed, clock and release notes, whether it starts the language server and whether anyone
-    /// sees it, beside it at its size; shown with nothing open.</summary>
-    public static MainWindow NewWindow(MainWindow like)
+    /// sees it, beside it at its size; shown with nothing open, taking the keys unless <paramref name="activated"/> is false.</summary>
+    public static MainWindow NewWindow(MainWindow like, bool activated = true)
     {
         UiThread.Check();
         MainWindow window = new()
@@ -171,6 +183,7 @@ public static class PassengerApp
             Height = like.ClientSize.Height > 0 ? like.ClientSize.Height : like.Height,
             WindowStartupLocation = WindowStartupLocation.Manual,
             Position = like.Position + new PixelPoint(Cascade, Cascade),
+            ShowActivated = activated,
         };
         window.StartBeside();
         // Cascaded from the one it is opened from, yet never past the edge of that one's screen.
@@ -222,7 +235,7 @@ public static class PassengerApp
     /// saving its files, the last opened first, and each one's solution is reopened by the next start. A window that
     /// cannot close (a file it could not save) keeps itself and those not yet closed open; false then, and
     /// <paramref name="givenUp"/> is told. One that asks the person first holds the quit until they answer, when it
-    /// carries on or is given up (<see cref="Answered"/>).</summary>
+    /// carries on or is given up (<see cref="Answered"/>); none asks where the system ends Passenger (<see cref="SystemEnd.Asked"/>).</summary>
     public static bool Quit(Action? givenUp = null)
     {
         UiThread.Check();
@@ -390,20 +403,29 @@ public static class PassengerApp
     /// <summary>The window watching for updates, or null before one does.</summary>
     internal static MainWindow? UpdatesWatcher => updates;
 
-    /// <summary>Once every window has closed: waits, for at most each one's limit, for what they started to end
-    /// (<see cref="MainWindow.Ended"/>), then installs an update made ready, and last writes the state's changes still
-    /// waiting, of the store's documents and any other (<see cref="State.StateStore.LandWaiting"/>). It needs no UI thread.</summary>
+    /// <summary>Once every window has closed: writes the state's changes still waiting, of the store's documents and any other
+    /// (<see cref="State.StateStore.LandWaiting"/>), as the system may give no longer; waits, for at most each one's limit, for
+    /// what they started to end (<see cref="MainWindow.Ended"/>), then installs an update made ready, but where the system
+    /// ends Passenger, which would cut it short, and last writes what changed meanwhile. It needs no UI thread.</summary>
     public static void End()
     {
-        updates?.HoldRelaysForUpdate();
+        State.StateStore.LandWaiting();
+        if (!SystemEnd.Asked)
+        {
+            updates?.HoldRelaysForUpdate();
+        }
         Task[] ending;
         lock (Ending)
         {
             ending = [.. Ending];
         }
         // Main's last act before the process ends, with no loop left to await on; a save still landing is never cut short.
-        Synchronously.Run(() => Task.WhenAll([.. ending, FileText.AllLanded()]));
-        updates?.InstallUpdate();
+        Task ended = Task.WhenAll([.. ending, FileText.AllLanded()]);
+        Synchronously.Run(() => SystemEnd.Asked ? SystemEnd.EndedInTime(ended) : ended);
+        if (!SystemEnd.Asked)
+        {
+            updates?.InstallUpdate();
+        }
         State.StateStore.LandWaiting();
     }
 

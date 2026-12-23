@@ -110,7 +110,7 @@ internal static class DatabaseDiscovery
         {
             (IReadOnlyList<(string Path, DatabaseKind Kind)> databases, bool files) = await BackgroundWork.Run(() => DatabaseFiles.In(open, listed, known), cancel);
             found.AddRange(databases.Select(d => DatabaseFiles.Source(open, d.Path, d.Kind)));
-            if (files && !found.Any(s => s.Kind == DatabaseKind.DuckDb))
+            if (files && !found.Any(s => s.Engine.ReadsFolderFiles))
             {
                 found.Add(new DatabaseSource(DuckDbFiles.Schema, DatabaseKind.DuckDb, open) { ConnectionString = "Data Source=:memory:", FoundWhere = DatabaseWords.FoundInFolderFiles });
             }
@@ -131,8 +131,8 @@ internal static class DatabaseDiscovery
 
     /// <summary>Whether two connections open one database of one server: of one kind, at one host and port, the same database.</summary>
     private static bool Reaches(DatabaseSource one, DatabaseSource other) =>
-        one.Kind == other.Kind && (one.ConnectionString == other.ConnectionString || !DatabaseKinds.IsFile(one.Kind)
-            && DatabaseKinds.Endpoint(one.Kind, one.ConnectionString) is var at && DatabaseKinds.Endpoint(other.Kind, other.ConnectionString) is var there
+        one.Kind == other.Kind && (one.ConnectionString == other.ConnectionString || !one.Engine.IsFile
+            && one.Engine.Endpoint(one.ConnectionString) is var at && other.Engine.Endpoint(other.ConnectionString) is var there
             && DatabaseKinds.SameHost(at.Host, there.Host) && at.Port == there.Port && one.Database.Equals(other.Database, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The connection strings a project reads running in an environment, by name: its appsettings.json's, then the
@@ -177,107 +177,33 @@ internal static class DatabaseDiscovery
         }
     }
 
-    /// <summary>Whether a PostgreSQL connection string reaches Redshift: Npgsql told so, or a Redshift endpoint its host.</summary>
-    private static bool Redshift(string value) =>
-        DatabaseKinds.Value(value, "Server Compatibility Mode", "ServerCompatibilityMode") is { } mode && mode.Equals("Redshift", StringComparison.OrdinalIgnoreCase)
-        || DatabaseKinds.Value(value, "Host", "Server") is { } host && DatabaseKinds.IsRedshiftHost(host);
-
-    /// <summary>A Redis connection string as Passenger keeps one: a redis:// or rediss:// URI's parts, or StackExchange.Redis's
-    /// configuration (host:port,password=…) whole where the project reads Redis; its password marked. Null for another.</summary>
-    private static string? Redis(string value, IEnumerable<string> packages)
-    {
-        string written = value.Trim();
-        if ((written.StartsWith("redis://", StringComparison.OrdinalIgnoreCase) || written.StartsWith("rediss://", StringComparison.OrdinalIgnoreCase))
-            && Uri.TryCreate(written, UriKind.Absolute, out Uri? address))
-        {
-            string[] user = address.UserInfo.Split(':', 2);
-            // A URI's user part alone is its password, as redis://secret@host writes it.
-            string? password = user.Length == 2 ? Uri.UnescapeDataString(user[1]) : user[0].Length > 0 ? Uri.UnescapeDataString(user[0]) : null;
-            string kept = DatabaseKinds.With(DatabaseKinds.With(string.Empty, "Host", address.Host), "Port",
-                (address.Port > 0 ? address.Port : DatabaseKinds.Port(DatabaseKind.Redis)).ToString(System.Globalization.CultureInfo.InvariantCulture));
-            kept = user.Length == 2 && user[0].Length > 0 ? DatabaseKinds.With(kept, "Username", Uri.UnescapeDataString(user[0])) : kept;
-            kept = password is not null ? DatabaseKinds.With(kept, "Password", password) : kept;
-            kept = address.Scheme.Equals("rediss", StringComparison.OrdinalIgnoreCase) ? DatabaseKinds.With(kept, "Ssl", "true") : kept;
-            return address.AbsolutePath.Trim('/') is { Length: > 0 } number ? DatabaseKinds.With(kept, "Database", RedisNames.Database(RedisNames.Number(number))) : kept;
-        }
-        if (value.Contains(';') || value.Contains("://", StringComparison.Ordinal) || !packages.Any(p => p.Contains("Redis", StringComparison.OrdinalIgnoreCase)))
-        {
-            return null;
-        }
-        try
-        {
-            StackExchange.Redis.ConfigurationOptions options = StackExchange.Redis.ConfigurationOptions.Parse(written);
-            if (options.EndPoints.Count == 0)
-            {
-                return null;
-            }
-            string kept = DatabaseKinds.With(string.Empty, "Configuration", written);
-            return options.DefaultDatabase is { } database ? DatabaseKinds.With(kept, "Database", RedisNames.Database(database)) : kept;
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
-    }
-
     /// <summary>A connection string as a connection of its kind, its secrets marked (<see cref="DatabaseKinds.MarkFound"/>), a SQLite file's path made whole from
     /// <paramref name="folder"/>; null for one that names no database Passenger opens.</summary>
     internal static DatabaseSource? Source(string name, Words found, string value, string folder, IEnumerable<string> packages)
     {
         DatabaseKinds.MarkFound(value);
-        // MongoDB's connection string is a URI; Cosmos DB's names its account's endpoint.
-        if (value.Trim() is var uri && (uri.StartsWith("mongodb://", StringComparison.OrdinalIgnoreCase) || uri.StartsWith("mongodb+srv://", StringComparison.OrdinalIgnoreCase)))
+        string[] references = [.. packages];
+        if (DatabaseEngines.All.Select(e => (Engine: e, Recognized: e.Recognized(value, references))).Where(e => e.Recognized is not null)
+            .OrderBy(e => e.Recognized!.Value.Rank).FirstOrDefault() is { Engine: { } recognizer, Recognized: { } given })
         {
-            return new DatabaseSource(name, DatabaseKind.MongoDb, folder) { ConnectionString = DatabaseKinds.With(string.Empty, "Uri", uri), FoundWhere = found };
-        }
-        if (Redis(value, packages) is { } redis)
-        {
-            return new DatabaseSource(name, DatabaseKind.Redis, folder) { ConnectionString = redis, FoundWhere = found };
-        }
-        // DynamoDB's own endpoint (DynamoDB Local's) where the project reads DynamoDB.
-        if (value.Contains("ServiceURL=", StringComparison.OrdinalIgnoreCase) && packages.Any(p => p.Contains("DynamoDB", StringComparison.OrdinalIgnoreCase)))
-        {
-            return new DatabaseSource(name, DatabaseKind.DynamoDb, folder) { ConnectionString = value, FoundWhere = found };
-        }
-        if (value.Contains("AccountEndpoint=", StringComparison.OrdinalIgnoreCase))
-        {
-            return new DatabaseSource(name, DatabaseKind.CosmosDb, folder) { ConnectionString = value, FoundWhere = found };
+            return new DatabaseSource(name, recognizer.Kind, folder) { ConnectionString = given.Connection, FoundWhere = found };
         }
         if (string.IsNullOrWhiteSpace(value) || !value.Contains('=') || value.Contains("://", StringComparison.Ordinal))
         {
             return null;
         }
-        DbConnectionStringBuilder parsed = new() { ConnectionString = value };
-        string[] references = [.. packages];
-        bool sqlServer = parsed.ContainsKey("Initial Catalog") || parsed.ContainsKey("Integrated Security") || parsed.ContainsKey("Trusted_Connection")
-            || references.Any(p => p.Contains("SqlClient", StringComparison.OrdinalIgnoreCase) || p.Contains("SqlServer", StringComparison.OrdinalIgnoreCase));
-        bool clickHouse = references.Any(p => p.Contains("ClickHouse", StringComparison.OrdinalIgnoreCase));
-        // Netezza's string names its port (5480) where no package names its driver, which PostgreSQL's could too.
-        bool netezza = references.Any(p => p.Contains("Netezza", StringComparison.OrdinalIgnoreCase))
-            || int.TryParse(DatabaseKinds.Value(value, "Port"), out int netezzaPort) && netezzaPort == 5480;
-        string? file = DatabaseKinds.Value(value, "Data Source", "DataSource");
-        bool duck = references.Any(p => p.Contains("DuckDB", StringComparison.OrdinalIgnoreCase)) || file is not null && PathNames.HasExtension(file, [".duckdb", ".ddb"]);
-        DatabaseKind? kind = parsed.ContainsKey("Contact Points") || parsed.ContainsKey("ContactPoints") ? DatabaseKind.Cassandra
-            : parsed.ContainsKey("account") ? DatabaseKind.Snowflake
-            : parsed.ContainsKey("Host") ? clickHouse ? DatabaseKind.ClickHouse : netezza ? DatabaseKind.Netezza : Redshift(value) ? DatabaseKind.Redshift : DatabaseKind.Postgres
-            : parsed.ContainsKey("Server") ? parsed.ContainsKey("Port") || references.Any(p => p.Contains("MySql", StringComparison.OrdinalIgnoreCase)) ? DatabaseKind.MySql : DatabaseKind.SqlServer
-            : parsed.ContainsKey("Data Source") || parsed.ContainsKey("DataSource") || parsed.ContainsKey("Filename")
-                ? sqlServer ? DatabaseKind.SqlServer : duck ? DatabaseKind.DuckDb : DatabaseKind.Sqlite
-            : null;
-        if (kind == DatabaseKind.Sqlite)
+        DatabaseKind? xpo = null;
+        if (DatabaseKinds.Xpo(value) is { } named)
         {
-            Microsoft.Data.Sqlite.SqliteConnectionStringBuilder sqlite = new(value);
-            if (sqlite.DataSource == ":memory:" || sqlite.Mode == Microsoft.Data.Sqlite.SqliteOpenMode.Memory)
+            if (named.Kind is null)
             {
                 return null;
             }
-            sqlite.DataSource = PathNames.Canonical(Path.GetFullPath(sqlite.DataSource, folder));
-            value = sqlite.ConnectionString;
+            (xpo, value) = named;
         }
-        else if (kind == DatabaseKind.DuckDb && file is { Length: > 0 } && file != ":memory:")
-        {
-            value = DatabaseKinds.With(value, "Data Source", PathNames.Canonical(Path.GetFullPath(file, folder)));
-        }
-        return kind is { } provider ? new DatabaseSource(name, provider, folder) { ConnectionString = value, FoundWhere = found } : null;
+        FoundConnection read = new(value, new DbConnectionStringBuilder { ConnectionString = value }, references);
+        DatabaseEngine? engine = xpo is { } kind ? kind.Engine
+            : DatabaseEngines.All.Select(e => (Engine: e, Rank: e.Claims(read))).Where(e => e.Rank is not null).OrderBy(e => e.Rank).Select(e => e.Engine).FirstOrDefault();
+        return engine?.Found(read, folder) is { } kept ? new DatabaseSource(name, engine.Kind, folder) { ConnectionString = kept, FoundWhere = found } : null;
     }
 }

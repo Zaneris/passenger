@@ -11,7 +11,7 @@ namespace Passenger.App;
 /// <summary>Changes made outside the IDE, seen at once: the Explorer, Go to File, Git and the open files follow what
 /// another program does in the folder, a solution changed on disk is read again and a project evaluated again, an open
 /// file with unsaved edits that changed on disk asks which to keep (File Cache Conflict), and a project's folder deleted
-/// while the project host builds it ends that host.</summary>
+/// while the project host builds it ends that host. The folder itself gone is <see cref="FolderGoes"/>'s.</summary>
 public partial class MainWindow
 {
     /// <summary>How long an open file found gone has to come back before it is taken for deleted: Git's checkout and
@@ -127,7 +127,7 @@ public partial class MainWindow
     {
         session.Secrets.LookAgain();
         session.StaleAnalyzers.LookAgain();
-        return Task.WhenAll(session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
+        return Task.WhenAll(SeekFolderAsync(), session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
             session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask, conventions.LookAgainAsync());
     }
 
@@ -139,7 +139,7 @@ public partial class MainWindow
 
     private void OnFolderChanged(FolderChanges changes)
     {
-        if (session.Folder is not { } folder)
+        if (session.Folder is not { } folder || FolderGoes(changes))
         {
             return;
         }
@@ -162,8 +162,16 @@ public partial class MainWindow
         bool readAgain = changes.Lost || programsMade || written.Any(p => FolderWatcher.IsReadFor(p) && !WorkspaceModel.IsProjectFile(p));
         if (readAgain)
         {
-            // Lost changes may have been a project's or the solution's: read again, which shows the whole Explorer anew.
-            session.CameOrWent(cameOrWent, readAgain: true);
+            // Lost changes may have been a project's or the solution's: read again where the solution was written, else shown anew.
+            if (written.Any(p => PathNames.HasExtension(p, [Passenger.Workspace.SharedProjects.Extension, Passenger.Host.EvaluatedItem.SharedItemsExtension])))
+            {
+                // A shared project's items are read as text with the folder's read.
+                session.CameOrWent(cameOrWent, readAgain: true);
+            }
+            else
+            {
+                session.ReadAgainHeard(cameOrWent, changes.Lost);
+            }
         }
         else if (changes.Structure)
         {
@@ -177,15 +185,19 @@ public partial class MainWindow
             // A restore writes what a project imports; a project's file or a program's directives make its project; a global.json may name an SDK there is.
             session.Evaluate();
         }
+        if (session.Models.SdkPlaceChanged(changes.Paths) || (changes.Lost && session.Models.MissingSdk is not null))
+        {
+            SdkComing();
+        }
         // A Docker Compose project is never evaluated: what it holds and how it runs are read from its text as written.
-        IReadOnlyList<ProjectModel> composed = readAgain ? [] : ComposeProjectsWritten(changes.Paths);
+        IReadOnlyList<ProjectModel> composed = ComposeProjectsWritten(changes.Paths);
         if (composed.Count > 0)
         {
             Explorer.UpdateProjects(session.Workspace!, composed);
         }
-        if ((changes.LaunchProfiles || composed.Count > 0) && !readAgain)
+        if (changes.LaunchProfiles || composed.Count > 0 || changes.ComeOrGone.Any(p => Containers.ComposeFiles.IsCompose(p) || Containers.ContainerConfigurations.MayBeDockerfile(p)))
         {
-            // Only the run configurations are made of launch profiles and compose projects, so the solution stays as it is.
+            // Only the run configurations are made of launch profiles, compose files, Dockerfiles and compose projects, so the solution stays as it is.
             session.Configurations.Configure(Projects);
         }
         // A Godot project's page shows its export presets and plugins as their files say.
@@ -217,7 +229,7 @@ public partial class MainWindow
             IdeErrors.Observe(OfferGodotTemplatesAsync());
         }
         // A settings file, a launch profile or a compose file written: the reads of keys nothing gave are looked at again.
-        if (changes.Lost || changes.LaunchProfiles || changes.Paths.Any(p => AppSettingsFiles.Is(p) || Containers.ComposeFiles.IsCompose(p)))
+        if (changes.Lost || changes.LaunchProfiles || changes.Paths.Any(p => AppSettingsFiles.Is(p, session.SettingsLoaded) || Containers.ComposeFiles.IsCompose(p)))
         {
             session.CSharp?.ConfigurationChanged();
         }
@@ -225,6 +237,11 @@ public partial class MainWindow
         if (changes.Paths.Any(p => Languages.Language.ForPath(p) == Languages.Language.CSharp))
         {
             dependencyMap?.CodeMoved();
+        }
+        // C# files no editor holds written on disk: the signposts count again once the server has taken them in.
+        if (changes.Lost || changes.Paths.Any(p => Languages.Language.ForPath(p) == Languages.Language.CSharp && Editors.Find(p) is null))
+        {
+            signposts?.Written();
         }
         // XAML written on disk: what it binds is counted again among the signposts' usages.
         if (changes.Lost || changes.Paths.Any(Passenger.App.Xaml.XamlService.IsXaml))
@@ -258,6 +275,7 @@ public partial class MainWindow
         session.UnityAssets.FilesChanged(changes.Paths);
         session.MSBuild.FilesChanged(changes.Paths, changes.Structure);
         session.MSBuild.Restored(changes.Restored);
+        session.EfProjects.Restored(changes.Restored, changes.Lost);
         session.Web?.FilesChanged(changes.Paths);
         session.Stylesheets.FilesChanged([.. changes.Paths, .. changes.ComeOrGone, .. changes.Restored], every: changes.Lost || changes.Overflowed);
         EndpointFilesChanged(changes);
@@ -265,14 +283,14 @@ public partial class MainWindow
         FollowOpenFiles(changes.Paths, every: changes.Lost || changes.Overflowed);
         if (changes.Paths.Count > 0 || changes.Git)
         {
-            IdeErrors.Observe(session.Vcs.FolderChangedAsync(changes.Git || changes.Lost, changes.Paths));
+            IdeErrors.Observe(session.Vcs.FolderChangedAsync(changes.Git || changes.Lost, changes.Paths, changes.Lost));
         }
         // Another repository the folder holds hears what changed under its top, its own Git's folder among it.
         foreach (VcsController other in session.Others)
         {
             if (other.Repository is { } its && (changes.Lost || changes.Paths.Any(p => PathNames.Within(p, its.Root))))
             {
-                IdeErrors.Observe(other.FolderChangedAsync(changes.Lost || changes.Paths.Any(p => PathNames.Within(p, its.GitDir)), changes.Paths));
+                IdeErrors.Observe(other.FolderChangedAsync(changes.Lost || changes.Paths.Any(p => PathNames.Within(p, its.GitDir)), changes.Paths, changes.Lost));
             }
         }
     }
@@ -455,7 +473,7 @@ public partial class MainWindow
                 {
                     FollowDisk(document);
                 }
-                else if (!document.IsModified)
+                else if (!document.IsModified && !WentWithSave(document))
                 {
                     Editors.CloseDeleted(document);
                 }

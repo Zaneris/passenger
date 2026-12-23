@@ -221,7 +221,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         return items;
 
         static (CompletionItem, IReadOnlyList<Words>) Glob(string glob, Words what, int rank, int count) =>
-            (new CompletionItem { Label = glob, Kind = CompletionItemKind.File, Detail = AssistWords.FileCount(count).Shown, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank:D5}") },
+            (new CompletionItem { Label = glob, Kind = CompletionItemKind.File, Said = AssistWords.FileCount(count), SortText = string.Create(CultureInfo.InvariantCulture, $"{rank:D5}") },
                 [AssistWords.GlobHereNow(Words.Verbatim($"[{glob}]"), what, count)]);
     }
 
@@ -232,27 +232,27 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         foreach (KnownKey key in known.Keys.Where(k => preamble == (k.Name == "root")))
         {
             int rank = key.From switch { "EditorConfig" => 0, "Passenger" => 1, _ => 2 };
-            items.Add((Key(key.Name, key.Detail.Shown, rank), known.Said(key.Name) ?? []));
+            items.Add((Key(key.Name, key.Detail, rank), known.Said(key.Name) ?? []));
         }
         if (preamble)
         {
             return items;
         }
-        items.Add((Key(EditorConfigKnown.AnalyzerDiagnostic + "severity", AssistWords.EveryAnalyzersDiagnostics.Shown, 3), known.Said(EditorConfigKnown.AnalyzerDiagnostic + "severity") ?? []));
+        items.Add((Key(EditorConfigKnown.AnalyzerDiagnostic + "severity", AssistWords.EveryAnalyzersDiagnostics, 3), known.Said(EditorConfigKnown.AnalyzerDiagnostic + "severity") ?? []));
         foreach (string category in known.Categories)
         {
             string name = $"{EditorConfigKnown.AnalyzerDiagnostic}{EditorConfigKnown.Category}{category}{EditorConfigKnown.SeveritySuffix}";
-            items.Add((Key(name, AssistWords.CategoryDiagnostics(Words.Verbatim(category)).Shown, 3), known.Said(name) ?? []));
+            items.Add((Key(name, AssistWords.CategoryDiagnostics(Words.Verbatim(category)), 3), known.Said(name) ?? []));
         }
         foreach (EditorConfigDiagnostic diagnostic in known.Diagnostics)
         {
             string name = $"{EditorConfigKnown.Diagnostic}{diagnostic.Id}{EditorConfigKnown.SeveritySuffix}";
-            items.Add((Key(name, diagnostic.Title, 4), known.Said(name) ?? []));
+            items.Add((Key(name, Words.Verbatim(diagnostic.Title), 4), known.Said(name) ?? []));
         }
         return items;
 
-        static CompletionItem Key(string name, string detail, int rank) =>
-            new() { Label = name, Kind = CompletionItemKind.Property, Detail = detail, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank}{name}") };
+        static CompletionItem Key(string name, Words detail, int rank) =>
+            new() { Label = name, Kind = CompletionItemKind.Property, Said = detail, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank}{name}") };
     }
 
     /// <summary>The values a key takes where it is typed: its own, a severity after a code style value's colon, or a
@@ -282,7 +282,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         {
             Label = v,
             Kind = CompletionItemKind.EnumMember,
-            Detail = string.Equals(v, fallback, StringComparison.OrdinalIgnoreCase) ? AssistWords.DefaultValue.Shown : null,
+            Said = string.Equals(v, fallback, StringComparison.OrdinalIgnoreCase) ? AssistWords.DefaultValue : null,
             SortText = string.Create(CultureInfo.InvariantCulture, $"{i:D3}"),
         }), (IReadOnlyList<Words>)[]))];
     }

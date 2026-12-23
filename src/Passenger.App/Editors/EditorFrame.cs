@@ -22,6 +22,9 @@ internal sealed class EditorFrame
         if (empty is not null)
         {
             Surface.Children.Add(empty);
+            Border edge = Panels.Edge();
+            edge.Bind(Visual.IsVisibleProperty, empty.GetObservable(Visual.IsVisibleProperty));
+            Surface.Children.Add(edge);
         }
         Surface.Children.Add(Assist);
         Surface.Children.Add(Drop);
@@ -59,17 +62,24 @@ internal sealed class EditorFrame
     {
         foreach (EditorGroup group in Root.Groups)
         {
-            (group.Parent as Panel)?.Children.Remove(group);
+            Take(group);
         }
         splits.Content = Build(Root);
+    }
+
+    /// <summary>Takes a group, and the line round it, out of where it was last drawn.</summary>
+    private static void Take(EditorGroup group)
+    {
+        (group.Parent as Panel)?.Children.Remove(group);
+        (group.Edge.Parent as Panel)?.Children.Remove(group.Edge);
     }
 
     private static Control Build(Node node)
     {
         if (node is Leaf leaf)
         {
-            (leaf.Group.Parent as Panel)?.Children.Remove(leaf.Group);
-            return new Panel { Children = { leaf.Group } };
+            Take(leaf.Group);
+            return new Panel { Classes = { StyleClasses.EditorPlace }, Children = { leaf.Group, leaf.Group.Edge } };
         }
         SplitNode split = (SplitNode)node;
         bool across = split.Orientation == Orientation.Horizontal;
@@ -91,7 +101,18 @@ internal sealed class EditorFrame
             grid.RowDefinitions[0].Height = new GridLength(ratio, GridUnitType.Star);
             grid.RowDefinitions[2].Height = new GridLength(1 - ratio, GridUnitType.Star);
         }
-        HairlineDivider divider = new(across ? GridResizeDirection.Columns : GridResizeDirection.Rows);
+        Panels.Hold(grid, between =>
+        {
+            if (across)
+            {
+                grid.ColumnDefinitions[1].Width = new GridLength(between);
+            }
+            else
+            {
+                grid.RowDefinitions[1].Height = new GridLength(between);
+            }
+        });
+        HairlineDivider divider = new(across ? GridResizeDirection.Columns : GridResizeDirection.Rows) { BetweenPanels = true };
         if (across)
         {
             Grid.SetColumn(second, 2);

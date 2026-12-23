@@ -19,15 +19,24 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
 
     /// <summary>What each project's evaluation was given, as a key (<see cref="ProjectModels.GivenOf"/>), by its path: an
     /// evaluation stands only for a project given the same, as its solution and configuration give it now.</summary>
-    public Dictionary<string, string> Given { get; init; } = [];
+    public IReadOnlyDictionary<string, string> Given { get; init; } = new Dictionary<string, string>();
 
     /// <summary>Each project's evaluation, complete, by its path.</summary>
-    public Dictionary<string, EvaluatedProject> Projects { get; init; } = [];
+    public IReadOnlyDictionary<string, EvaluatedProject> Projects { get; init; } = new Dictionary<string, EvaluatedProject>();
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetWindowsTargeted, ForgetFeatures];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned, ForgetWindowsTargeted];
+
+    /// <summary>The evaluations of projects under central package management, kept before they carried its versions and
+    /// whether it pins what comes only through others, by which the NuGet window moves a central version.</summary>
+    private static void ForgetUnpinned(JsonObject document) => Forget(document, kept =>
+        kept["properties"] is JsonObject properties && properties.ContainsKey(CarriedProperties.ManagePackageVersionsCentrally));
+
+    /// <summary>Every evaluation, kept before they carried a project's capabilities and whether its restore succeeded, by
+    /// which New Item tells a template dotnet new refuses in it.</summary>
+    private static void ForgetIncapable(JsonObject document) => document.Remove("projects");
 
     /// <summary>Every evaluation, kept before they carried the feature files a project's Reqnroll or SpecFlow generator
     /// takes, by which a feature's steps bind in the projects that compile it.</summary>
@@ -137,7 +146,7 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     /// <summary>An entry left out that has no path, or is not complete (a multi-targeted project's outer evaluation alone).</summary>
     public ProjectModelCache Clamped() => this with
     {
-        Projects = (Projects ?? []).Where(p => p.Value is { Path.Length: > 0, Complete: true }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
-        Given = new(Given ?? [], StringComparer.Ordinal),
+        Projects = (Projects ?? new Dictionary<string, EvaluatedProject>()).Where(p => p.Value is { Path.Length: > 0, Complete: true }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
+        Given = new Dictionary<string, string>(Given ?? new Dictionary<string, string>(), StringComparer.Ordinal),
     };
 }

@@ -52,7 +52,7 @@ public partial class MainWindow
         {
             Words text = files.Count == 1 ? WindowWords.MakeWritableAsked(files[0].Name)
                 : WindowWords.MakeWritableManyAsked(files.Select(f => Words.Verbatim(f.Name)).Aggregate(Clauses.Below));
-            if (!await ConfirmAsync(WindowWords.ClearReadOnlyTitle, text, WindowWords.MakeWritable, null))
+            if (!await ConfirmAsync(WindowWords.ClearReadOnlyTitle, text, WindowWords.MakeWritable, null, lasting: false))
             {
                 status.Text = (files.Count == 1 ? WindowWords.ReadOnlyNotSaved(files[0].Name) : WindowWords.ReadOnlyFilesNotSaved);
                 return false;

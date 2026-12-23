@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Passenger.App.Docking;
@@ -125,7 +126,7 @@ public sealed class StatusBar
         {
             ShownWords.Set(text, TextBlock.TextProperty, said);
         }
-        Heard(said?.Shown, urgency);
+        Heard(said, urgency);
     }
 
     /// <summary>Whether what it says is an error, a warning or neither, as its icon shows it.</summary>
@@ -139,11 +140,11 @@ public sealed class StatusBar
     public void Say(Words said, ProblemSeverity? severity, StatusPlace? more = null, Urgency urgency = Urgency.Polite)
     {
         Show(said, severity, more);
-        Heard(said.Shown, severity == ProblemSeverity.Error ? Urgency.Assertive : urgency);
+        Heard(said, severity == ProblemSeverity.Error ? Urgency.Assertive : urgency);
     }
 
     /// <summary>What is said heard, the status bar's words marked as read so.</summary>
-    private void Heard(string? said, Urgency urgency)
+    private void Heard(Words? said, Urgency urgency)
     {
         Announcer.Live(text, urgency);
         announcer.Tell(said, urgency);
@@ -163,7 +164,7 @@ public sealed class StatusBar
         }
         bool error = kind == ProblemSeverity.Error;
         icon.Bind(PathIcon.DataProperty, icon.GetResourceObservable(error ? IconKeys.Error : IconKeys.Problems));
-        icon.Bind(PathIcon.ForegroundProperty, icon.GetResourceObservable(error ? TokenKeys.Error : TokenKeys.Warning));
+        icon.Bind(PathIcon.ForegroundProperty, icon.GetResourceObservable(error ? TokenKeys.StatusBar_Error : TokenKeys.StatusBar_Warning));
         icon.Tag = kind;
         icon.IsVisible = true;
     }
@@ -201,6 +202,9 @@ public sealed class StatusBar
         StatusPlace? place = Place;
         message.Classes.Set(StyleClasses.Place, place is not null);
         string? said = text.Text;
+        // A button to a screen reader only while a press on it goes somewhere, named by the words, which are met either way.
+        AutomationProperties.SetAccessibilityView(message, place is null ? AccessibilityView.Raw : AccessibilityView.Default);
+        AutomationProperties.SetName(message, said);
         message[ShownWords.TipProperty] = string.IsNullOrEmpty(said) ? null : place is null ? Words.Verbatim(said) : WindowWords.ClickTo(Words.Verbatim(said), place.Name);
     }
 
@@ -215,7 +219,7 @@ public sealed class StatusBar
         {
             Show(change.Work.Stage, null, null);
             Announcer.Live(text, Urgency.Polite);
-            announcer.TellStage(change.Work.Stage.Shown);
+            announcer.TellStage(change.Work.Stage);
         }
         else if (standing is { } stood && ReferenceEquals(stood.Said, change.Work.Stage))
         {
@@ -284,7 +288,8 @@ public sealed class StatusBar
             && ProjectContext.FrameworkOf(chosen) is { } only ? only : chosen;
         framework.IsVisible = true;
         frameworkText.Text = shown;
-        framework[ShownWords.TipProperty] = WindowWords.AnalysedAs(textual.Name, chosen);
+        // Named as the action it runs, with its keys while the keymap gives it any, what it is analysed as under them.
+        ActionTips.Set(framework, AppActions.TargetFramework, ActionTitles.TargetFramework, WindowWords.AnalysedAs(textual.Name, chosen));
         framework[ShownWords.NameProperty] = WindowWords.TargetFrameworkNamed(shown);
     }
 
@@ -306,9 +311,11 @@ public sealed class StatusBar
             shownCaret = default;
             return;
         }
-        TextPosition at = editor.CaretPosition;
-        int carets = editor.Selections.Count;
-        int selected = carets > 1 ? 0 : editor.Selections.Primary.Length;
+        // Vim's visual mode shows its cursor's place and all it selects, a block's rows as one.
+        TextPosition? cursor = editor.VimCursorPosition;
+        TextPosition at = cursor ?? editor.CaretPosition;
+        int carets = cursor is null ? editor.Selections.Count : 1;
+        int selected = cursor is not null ? editor.Selections.Items.Sum(s => s.Length) : carets > 1 ? 0 : editor.Selections.Primary.Length;
         if (shownCaret == (at, carets, selected) && caret.Text is { Length: > 0 })
         {
             return;

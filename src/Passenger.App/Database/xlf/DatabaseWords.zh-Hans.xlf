@@ -87,6 +87,51 @@
         <target state="translated" state-qualifier="leveraged-mt">第 {first, number, integer}–{last, number, integer} 行 · 还有更多</target>
         <note>Over a table tab's rows: the page shown where the table has more rows after it, {first} and {last} its first and last rows' numbers.</note>
       </trans-unit>
+      <trans-unit id="PageTotal">
+        <source>of {pages, number, integer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">共 {pages, number, integer} 页</target>
+        <note>Follows the editable page number in the SQL table toolbar after a count, as in 2 of 5.</note>
+      </trans-unit>
+      <trans-unit id="CountRows">
+        <source>Count rows</source>
+        <target state="translated" state-qualifier="leveraged-mt">统计行数</target>
+        <note>The short label on the table tab for Count Matching Rows.</note>
+      </trans-unit>
+      <trans-unit id="CountingRows">
+        <source>Counting matching rows in {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在统计 {table} 中匹配的行数</target>
+        <note>The stage while an SQL table tab asks for an exact count.</note>
+      </trans-unit>
+      <trans-unit id="PageSize">
+        <source>Rows per page</source>
+        <target state="translated" state-qualifier="leveraged-mt">每页行数</target>
+        <note>The name of the table tab's page size selector.</note>
+      </trans-unit>
+      <trans-unit id="PerPage">
+        <source>{size, number, integer} per page</source>
+        <target state="translated" state-qualifier="leveraged-mt">每页 {size, number, integer} 行</target>
+        <note>A choice of how many rows to read at a time.</note>
+      </trans-unit>
+      <trans-unit id="GoToPage">
+        <source>Go to page</source>
+        <target state="translated" state-qualifier="leveraged-mt">转到页</target>
+        <note>The table tab's page number field. Enter goes to the requested page.</note>
+      </trans-unit>
+      <trans-unit id="ClearFilter">
+        <source>Clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">清除</target>
+        <note>The filter popup's link that clears the table tab's filter, as Clear Table Data Filter does: the popup that More opens where the bar has let the filter's fields go.</note>
+      </trans-unit>
+      <trans-unit id="ApplyFilterAsked">
+        <source>Apply Table Data Filter…</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用表数据筛选器…</target>
+        <note>More's item for Apply Table Data Filter where the table tab's bar has let the filter's fields go: it opens them in a popup to fill in first.</note>
+      </trans-unit>
+      <trans-unit id="RowsPerPage">
+        <source>Rows per Page</source>
+        <target state="translated" state-qualifier="leveraged-mt">每页行数</target>
+        <note>More's submenu of the page sizes a table tab reads, in Title Case as a menu's items are.</note>
+      </trans-unit>
       <trans-unit id="TablePage">
         <source>{table} · rows {first, number, integer}–{last, number, integer}</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} · 第 {first, number, integer}–{last, number, integer} 行</target>
@@ -665,6 +710,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">已以 {account} 身份登录 Microsoft Entra ID</target>
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
+      <trans-unit id="DiagramTableTip">
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, {keys, plural, =0 {no foreign keys} one {# foreign key} other {# foreign keys}}; {referred, plural, =0 {no foreign key refers to it} one {# foreign key refers to it} other {# foreign keys refer to it}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}：{columns, plural, other {# 列}}，{keys, plural, =0 {无外键} other {# 个外键}}；{referred, plural, =0 {没有外键引用它} other {# 个外键引用它}}</target>
+        <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
+      </trans-unit>
       <trans-unit id="CopiedDiagram">
         <source>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">已将 {count, plural, other {# 个表}}的关系图复制为 Mermaid 实体关系图</target>
@@ -1078,6 +1128,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">触发器</target>
         <note>A group of DB Deck's tree: a table's triggers.</note>
       </trans-unit>
+      <trans-unit id="PartitionsGroup">
+        <source>Partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">分区</target>
+        <note>A group of DB Deck's tree: a partitioned table's partitions, each a table of its own holding the rows whose key falls within its bound.</note>
+      </trans-unit>
       <trans-unit id="TablesGroup">
         <source>Tables</source>
         <target state="translated" state-qualifier="leveraged-mt">表</target>
@@ -1132,6 +1187,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>No triggers</source>
         <target state="translated" state-qualifier="leveraged-mt">没有触发器</target>
         <note>A note of DB Deck's tree where a group holds none: triggers.</note>
+      </trans-unit>
+      <trans-unit id="NoPartitions">
+        <source>No partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有分区</target>
+        <note>A note of DB Deck's tree where a group holds none: a partitioned table's partitions.</note>
       </trans-unit>
       <trans-unit id="NoTables">
         <source>No tables</source>
@@ -1514,13 +1574,13 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's label: the Entra ID tenant.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNote">
-        <source>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</source>
-        <target state="translated" state-qualifier="leveraged-mt">每个连接都会根据配置文件的凭据生成 IAM 令牌，并为每个连接读取机密中的用户和密码；Passenger 都不会保存。通过 IAM Identity Center 登录的配置文件，可使用连接菜单上的“登录…”登录。</target>
+        <source>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</source>
+        <target state="translated" state-qualifier="leveraged-mt">每个连接都会获取新令牌或重新读取机密；Passenger 都不会保存。要登录 IAM Identity Center，请使用连接菜单上的“登录…”。</target>
         <note>The connection dialog's note under the AWS sign-in.</note>
       </trans-unit>
       <trans-unit id="EntraSignInNote">
-        <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">每个连接都会向 Microsoft Entra ID 请求该账户的令牌；如果上面未提供用户，则使用账户名称。“登录”会在浏览器中的 Entra 页面上登录账户；登录信息保存在系统的凭据存储中，绝不会保存在文件中。列出的服务器是你的订阅所包含的服务器。</target>
+        <source>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</source>
+        <target state="translated" state-qualifier="leveraged-mt">每个连接都会向 Microsoft Entra ID 请求新令牌。“登录”会在浏览器中打开 Entra 页面，并将登录信息保存在系统的凭据存储中。</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">
@@ -1714,8 +1774,8 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's Azure server choice: the host given above.</note>
       </trans-unit>
       <trans-unit id="EnvironmentProfile">
-        <source>The environment's, else the default</source>
-        <target state="translated" state-qualifier="leveraged-mt">环境的配置，否则使用默认值</target>
+        <source>Environment, else default</source>
+        <target state="translated" state-qualifier="leveraged-mt">环境，否则默认</target>
         <note>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</note>
       </trans-unit>
       <trans-unit id="NamedAt">
@@ -1819,9 +1879,9 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The question whether a connection's cloud sign-in goes to a server that is none of the cloud's own: {asked} is the question's first sentence (Orders now points to a different server.), {cloud} is Azure or AWS.</note>
       </trans-unit>
       <trans-unit id="SignsInTo">
-        <source>{server} · {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{server} · {where}</target>
-        <note>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</note>
+        <source>{where} · {server}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} · {server}</target>
+        <note>After a connection's name in DB Deck's tree: where it was found, then the server its cloud sign-in is sent to, last, so a row too narrow for it keeps the host's end.</note>
       </trans-unit>
       <trans-unit id="SignInServerTitle">
         <source>Send Your Sign-In to a Different Server?</source>
@@ -1912,6 +1972,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>Into table</source>
         <target state="translated" state-qualifier="leveraged-mt">目标表</target>
         <note>The export dialog's label: the table SQL inserts write into.</note>
+      </trans-unit>
+      <trans-unit id="ExportReplaces">
+        <source>Replaces the {file} there now</source>
+        <target state="translated" state-qualifier="leveraged-mt">将替换该位置现有的文件 {file}</target>
+        <note>Export Data's note under its file field while the file it names is there: the export writes over it. {file} is the file's name.</note>
       </trans-unit>
       <trans-unit id="ExportButton">
         <source>Export</source>

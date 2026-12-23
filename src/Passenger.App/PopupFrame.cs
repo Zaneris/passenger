@@ -109,8 +109,8 @@ public static class PopupFrame
         Content = content,
         HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
         Classes = { StyleClasses.ClearOfBar },
-        Padding = new Thickness(FocusRing.RingWidth),
-        Margin = new Thickness(-FocusRing.RingWidth),
+        Padding = new Thickness(FocusRing.Reach),
+        Margin = new Thickness(-FocusRing.Reach),
     };
 
     /// <summary>A popup as it shows, in the frame: itself where it is a frame or holds one as its content, else in a frame

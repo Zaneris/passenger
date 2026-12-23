@@ -158,7 +158,11 @@ public sealed partial class FolderPackages
         {
             return new PackageOutcome(false, [], []) { Name = named, Refused = why, Manifest = manifest };
         }
-        return await ChangeAsync(stage, named, [manifest], null, within, () => Task.FromResult(true), null, () => WriteManifestAsync(project, manifest, lines), null, manifest);
+        return await ChangeAsync(stage, named, null, [manifest], within, _ => Task.FromResult(true), own: () =>
+        {
+            Line?.Invoke(this, UnityPackagesWords.PassengerWrites(Plural.Listed(Words.Names(lines.Select(l => l.Name))), Words.Verbatim(PathNames.Shown(manifest, project))));
+            return ManifestWritesAsync(project, manifest, lines);
+        }, manifest: manifest);
     }
 
     /// <summary>One package's line of a listed project's manifest set to <paramref name="given"/> (a version, a path, an
@@ -174,46 +178,31 @@ public sealed partial class FolderPackages
             at is null ? UnityPackagesWords.RemoveNamed(package) : has ? UnityPackagesWords.MoveNamed(package, at) : UnityPackagesWords.AddNamed(package, at));
     }
 
-    /// <summary>The manifest's lines of packages written, off the window's thread, its save waited for: null once written
-    /// (or already as asked), else why not. The log says what Passenger wrote.</summary>
-    private async Task<Words?> WriteManifestAsync(string project, string manifest, IReadOnlyList<(string Name, string? Given)> lines)
+    /// <summary>The manifest's text with each line set, for the change to write as it writes any of its own; why not where the
+    /// manifest or a line does not read. Off the window's thread.</summary>
+    private static Task<CentralWrites> ManifestWritesAsync(string project, string manifest, IReadOnlyList<(string Name, string? Given)> lines) => BackgroundWork.Run(() =>
     {
-        Line?.Invoke(this, UnityPackagesWords.PassengerWrites(Plural.Listed(Words.Names(lines.Select(l => l.Name))), Words.Verbatim(PathNames.Shown(manifest, project))));
-        Words? refused = await BackgroundWork.Run(() =>
+        try
         {
-            try
+            if (!File.Exists(manifest) || FileText.Load(manifest) is not { } had)
             {
-                if (!File.Exists(manifest) || FileText.Load(manifest) is not { } had)
-                {
-                    return UnityPackagesWords.NoManifest(Words.Verbatim(PathNames.Shown(manifest, project)));
-                }
-                string text = had.Text;
-                foreach ((string name, string? given) in lines)
-                {
-                    (string? set, Words? problem) = UnityManifest.With(text, name, given);
-                    if (set is null)
-                    {
-                        return UnityPackagesWords.ManifestUnwritten(problem ?? Words.Verbatim(string.Empty));
-                    }
-                    text = set;
-                }
-                if (text != had.Text)
-                {
-                    FileText.SaveOver(manifest, had, text);
-                }
-                return null;
+                return CentralWrites.Refusing(UnityPackagesWords.NoManifest(Words.Verbatim(PathNames.Shown(manifest, project))));
             }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            string text = had.Text;
+            foreach ((string name, string? given) in lines)
             {
-                return UnityPackagesWords.ManifestUnwritten(SystemFailures.Of(error));
+                (string? set, Words? problem) = UnityManifest.With(text, name, given);
+                if (set is null)
+                {
+                    return CentralWrites.Refusing(UnityPackagesWords.ManifestUnwritten(problem ?? Words.Verbatim(string.Empty)));
+                }
+                text = set;
             }
-        });
-        if (refused is not null)
-        {
-            return refused;
+            return text == had.Text ? CentralWrites.None : CentralWrites.None with { Texts = new Dictionary<string, (FileText Had, string Text)> { [manifest] = (had, text) } };
         }
-        return await EditorArea.LandedAsync([manifest], null) is [(string path, Exception unlanded), ..]
-            ? PackagesWords.CouldNotWrite(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(unlanded))
-            : null;
-    }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return CentralWrites.Refusing(UnityPackagesWords.ManifestUnwritten(SystemFailures.Of(error)));
+        }
+    });
 }

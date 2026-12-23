@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -175,6 +176,21 @@ public static class ListKeys
         }
     }, RoutingStrategies.Tunnel);
 
+    /// <summary>What a screen reader hears of a list's choice while its field keeps the keys: the row's words and which it is
+    /// of those <paramref name="choosable"/> (no heading among them), as completion's choice is said; a tree's row by its
+    /// own words, which say its place. Null with none chosen or shown.</summary>
+    public static Words? ChosenSaid(ListBox list, Func<int, bool>? choosable = null)
+    {
+        if (list.SelectedIndex < 0 || list.ContainerFromIndex(list.SelectedIndex) is not { } row)
+        {
+            return null;
+        }
+        list.UpdateLayout();
+        Words words = Words.Verbatim(ControlAutomationPeer.CreatePeerForElement(row).GetName());
+        int Counted(int before) => choosable is null ? before : Enumerable.Range(0, before).Count(choosable);
+        return words.IsEmpty || list is TreeList ? words : CSharp.PopupPlacement.Chosen(words, null, Counted(list.SelectedIndex), Counted(list.ItemCount));
+    }
+
     /// <summary>Moves the list's choice for a key pressed in its field, with no modifier held; true when the key was the
     /// list's, which the caller marks handled.</summary>
     public static bool Move(ListBox list, KeyEventArgs e, Func<int, bool>? choosable = null)
@@ -201,6 +217,11 @@ public static class ListKeys
         if (list.SelectedIndex >= 0)
         {
             list.ScrollIntoView(list.SelectedIndex);
+            // A list with the keys is heard by the row that takes them.
+            if (!list.IsKeyboardFocusWithin)
+            {
+                Announcer.Of(TopLevel.GetTopLevel(list))?.Tell(ChosenSaid(list, choosable), Urgency.Assertive, list);
+            }
         }
         return true;
 

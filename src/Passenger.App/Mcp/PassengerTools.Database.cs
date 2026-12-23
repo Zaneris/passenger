@@ -35,7 +35,7 @@ public sealed partial class PassengerTools
         string[] names = [.. DatabaseController.NamesApart(sources).Select(n => n.English)];
         if (connection is null)
         {
-            return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), DatabaseKinds.Title(s.Kind).English, Masked(s.Database),
+            return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), s.Engine.Title.English, Masked(s.Database),
                 s.Found ?? "made by hand", s.Mark == DatabaseMark.None ? null : s.Mark.ToString()))]);
         }
         int chosen = Array.IndexOf(names, connection) is >= 0 and int exact ? exact : Array.FindIndex(names, n => n.Equals(connection, StringComparison.OrdinalIgnoreCase));
@@ -51,7 +51,7 @@ public sealed partial class PassengerTools
             throw new RefusedException(written);
         }
         // A database file as its engine opens it, a relative path from Passenger's own working folder.
-        if (DatabaseKinds.IsFile(named.Kind) && DatabaseKinds.FileOf(named.Kind, named.ConnectionString) is { Length: > 0 } and not ":memory:" and var file
+        if (named.Engine.IsFile && named.Engine.FileOf(named.ConnectionString) is { Length: > 0 } and not ":memory:" and var file
             && Path.GetFullPath(file) is var full && !(FoundPaths.Askable(full, Session.Folder is { } open ? [open] : []) && Reaches(PathNames.Canonical(full), changes: false)))
         {
             throw new RefusedException(Refusals.OutOfReach(full, Session.Folder, changes: false));
@@ -68,8 +68,9 @@ public sealed partial class PassengerTools
             : HeldHolds(await BackgroundWork.Unheld(() => HoldsAsync(reading, cancel), cancel));
     });
 
-    /// <summary>A connection's databases, and each schema of the one it opens with its tables, views and routines, and the
-    /// folder's files DuckDB reads, each by the full path a query names it by.</summary>
+    /// <summary>A connection's databases, and each schema of the one it opens with its tables (which of them are partitioned,
+    /// a partition standing under its table as DB Deck's tree has it), views and routines, and the folder's files DuckDB
+    /// reads, each by the full path a query names it by.</summary>
     private static async Task<DatabaseHolds> HoldsAsync(DatabaseSource source, CancellationToken cancel)
     {
         IReadOnlyList<string> databases = await Reading(() => DatabaseClient.DatabasesAsync(source, cancel), source);
@@ -78,8 +79,14 @@ public sealed partial class PassengerTools
             [.. s.Objects.Where(o => o.Kind == DatabaseObjectKind.Table).Select(o => o.Name)],
             [.. s.Objects.Where(o => o.Kind == DatabaseObjectKind.View).Select(o => o.Name)],
             [.. s.Objects.Where(o => o.Kind == DatabaseObjectKind.Routine).Select(o => o.Detail.Length > 0 ? $"{o.Name} ({o.Detail})" : o.Name)],
-            s.Objects.Where(o => o.Kind == DatabaseObjectKind.File).Select(o => DuckDbFiles.PathOf(source.Folder, o.Name)).ToArray() is { Length: > 0 } files ? files : null))]);
+            s.Objects.Where(o => o.Kind == DatabaseObjectKind.File).Select(o => DuckDbFiles.PathOf(source.Folder, o.Name)).ToArray() is { Length: > 0 } files ? files : null)
+        {
+            Partitioned = Some([.. s.Objects.Where(o => o.Partitions is not null).Select(o => o.Name)]),
+        })]);
     }
+
+    /// <summary>A list an answer leaves out where it holds nothing.</summary>
+    private static IReadOnlyList<string>? Some(IReadOnlyList<string> list) => list.Count > 0 ? list : null;
 
     /// <summary>A connection's overview held within <see cref="AgentAnswers.MostCharacters"/>: whole where it fits; else the
     /// server's databases and the schemas share the room (<see cref="AgentAnswers.Shares"/>), the first databases and schemas
@@ -142,7 +149,10 @@ public sealed partial class PassengerTools
         IReadOnlyList<string> views = Within(schema.Views, "view");
         IReadOnlyList<string> routines = Within(schema.Routines, "routine");
         IReadOnlyList<string>? files = schema.Files is null ? null : Within(schema.Files, "file");
-        return (new DatabaseSchemaInfo(schema.Schema, tables, views, routines, files is { Count: 0 } ? null : files),
+        return (new DatabaseSchemaInfo(schema.Schema, tables, views, routines, files is { Count: 0 } ? null : files)
+            {
+                Partitioned = Some([.. (schema.Partitioned ?? []).Intersect(tables)]),
+            },
             said.Count == 0 ? null : $"{Plural.Listed(said)}{(schema.Schema.Length > 0 ? $" of {schema.Schema}" : string.Empty)} left out");
 
         IReadOnlyList<string> Within(IReadOnlyList<string>? names, string noun)
@@ -159,18 +169,24 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>A table's or view's columns, keys, indexes and triggers, or a routine, found by its name with or without its
-    /// schema, a folder's file DuckDB reads by its path too; a view's, routine's and trigger's definition as Show DDL reads
-    /// it, where its database speaks SQL.</summary>
+    /// schema, a partition too, a folder's file DuckDB reads by its path too; a view's, routine's and trigger's definition as
+    /// Show DDL reads it, where its database speaks SQL; a partitioned table's partitions with their bounds, and a partition's table.</summary>
     private static async Task<object> DescribeAsync(DatabaseSource source, string table, Func<string, string> mask, CancellationToken cancel)
     {
         IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)> schemas = await Reading(() => DatabaseClient.ObjectsAsync(source, cancel), source);
-        DatabaseObject[] objects = [.. schemas.SelectMany(s => s.Objects).Where(o => o.Kind is DatabaseObjectKind.Table or DatabaseObjectKind.View or DatabaseObjectKind.Routine or DatabaseObjectKind.File)];
+        List<(DatabaseObject Object, DatabaseObject? Of)> listed = [];
+        foreach (DatabaseObject named in schemas.SelectMany(s => s.Objects))
+        {
+            Add(named, null);
+        }
+        DatabaseObject[] objects = [.. listed.Select(l => l.Object)
+            .Where(o => o.Kind is DatabaseObjectKind.Table or DatabaseObjectKind.View or DatabaseObjectKind.Routine or DatabaseObjectKind.File)];
         DatabaseObject found = objects.FirstOrDefault(o => o.Schema.Length > 0 && $"{o.Schema}.{o.Name}" == table) ?? objects.FirstOrDefault(o => o.Name == table)
             ?? objects.FirstOrDefault(o => o.Kind == DatabaseObjectKind.File && PathNames.Same(DuckDbFiles.PathOf(source.Folder, o.Name), table))
             ?? objects.FirstOrDefault(o => $"{o.Schema}.{o.Name}".Equals(table, StringComparison.OrdinalIgnoreCase) || o.Name.Equals(table, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException($"{source.Database} has no table, view or routine {table}");
-        string name = found.Schema.Length > 0 ? $"{found.Schema}.{found.Name}" : found.Name;
-        bool defined = DatabaseKinds.SpeaksSql(source.Kind);
+        string name = Named(found);
+        bool defined = source.Engine.SpeaksSql;
         async Task<string?> Definition(DatabaseObjectRef of) => defined ? mask(await Reading(() => DatabaseDdl.ReadAsync(source, of, cancel), source)) : null;
         if (found.Kind == DatabaseObjectKind.Routine)
         {
@@ -186,7 +202,23 @@ public sealed partial class PassengerTools
         return new DatabaseTableInfo(name, found.Kind switch { DatabaseObjectKind.View => "view", DatabaseObjectKind.File => "file", _ => "table" },
             [.. schema.Columns.Select(c => new DatabaseColumnInfo(c.Name, c.Type, c.Nullable ? null : false, c.Primary ? true : null, c.Generated ? true : null))],
             schema.Keys, [.. schema.Indexes.Select(i => i.Said)], triggers,
-            found.Kind == DatabaseObjectKind.View ? await Definition(new DatabaseObjectRef(DatabaseObjectKind.View, found.Schema, found.Name)) : null);
+            found.Kind == DatabaseObjectKind.View ? await Definition(new DatabaseObjectRef(DatabaseObjectKind.View, found.Schema, found.Name)) : null)
+        {
+            Partitions = found.Partitions?.Select(p => $"{Named(p)} · {p.Detail}").ToArray(),
+            PartitionOf = listed.First(l => ReferenceEquals(l.Object, found)).Of is { } of ? Named(of) : null,
+        };
+
+        // An object, and each partition under it with its table.
+        void Add(DatabaseObject named, DatabaseObject? of)
+        {
+            listed.Add((named, of));
+            foreach (DatabaseObject partition in named.Partitions ?? [])
+            {
+                Add(partition, named);
+            }
+        }
+
+        static string Named(DatabaseObject named) => named.Schema.Length > 0 ? $"{named.Schema}.{named.Name}" : named.Name;
     }
 
     /// <summary>A query's results, each statement's rows to <paramref name="most"/> within what an answer holds, a value in a
@@ -205,12 +237,12 @@ public sealed partial class PassengerTools
         }
         foreach (string run in runs)
         {
-            if (source.Kind == DatabaseKind.MongoDb)
+            if (source.Engine.RunsShell)
             {
                 // What the shell cannot read is said as it says it, not as a change of data.
                 await Reading(() => Task.FromResult(DocumentShell.Parse(run)), source);
             }
-            if (DatabaseKinds.QueriesAsSql(source.Kind) && !SqlText.ReadSurely(run, source.Kind, HeldReads.Usual(source.Kind)))
+            if (source.Engine.QueriesAsSql && !SqlText.ReadSurely(run, source.Kind, HeldReads.Usual(source.Kind)))
             {
                 throw new InvalidOperationException($"\"{mask(AgentAnswers.Line(run.ReplaceLineEndings(" "), 1))}\" {HeldReads.WriteSurely}");
             }
@@ -289,11 +321,22 @@ public sealed record DatabaseHolds(string Database, IReadOnlyList<string> Databa
 
 /// <summary>A schema's tables, views and routines by name, and the folder's files DuckDB reads by their full paths (null for
 /// none); a schema named alone, its objects left out, has none of them.</summary>
-public sealed record DatabaseSchemaInfo(string Schema, IReadOnlyList<string>? Tables, IReadOnlyList<string>? Views, IReadOnlyList<string>? Routines, IReadOnlyList<string>? Files);
+public sealed record DatabaseSchemaInfo(string Schema, IReadOnlyList<string>? Tables, IReadOnlyList<string>? Views, IReadOnlyList<string>? Routines, IReadOnlyList<string>? Files)
+{
+    /// <summary>Those of its tables that are partitioned, whose partitions a table's own read lists; null for none.</summary>
+    public IReadOnlyList<string>? Partitioned { get; init; }
+}
 
 /// <summary>A table, view or routine: its name, kind, columns, keys, indexes and triggers, and a view's or routine's definition.</summary>
 public sealed record DatabaseTableInfo(string Name, string Kind, IReadOnlyList<DatabaseColumnInfo> Columns, IReadOnlyList<string> Keys, IReadOnlyList<string> Indexes,
-    IReadOnlyList<DatabaseTriggerInfo> Triggers, string? Definition);
+    IReadOnlyList<DatabaseTriggerInfo> Triggers, string? Definition)
+{
+    /// <summary>A partitioned table's partitions, each by its full name and bound; null for a table that is not partitioned.</summary>
+    public IReadOnlyList<string>? Partitions { get; init; }
+
+    /// <summary>A partition's table by its full name; null for any other.</summary>
+    public string? PartitionOf { get; init; }
+}
 
 /// <summary>A trigger: its name, when it fires, and its definition.</summary>
 public sealed record DatabaseTriggerInfo(string Name, string When, string? Definition);

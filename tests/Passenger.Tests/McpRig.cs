@@ -53,6 +53,43 @@ public abstract class McpRig : IDisposable
     /// <summary>Takes the test's own Sum project (<see cref="Folder"/>) for a test with no window, off the UI thread.</summary>
     protected async Task<string> TakeFolderAsync() => sum ??= await Folders.TakeAsync("mcp-", WriteSum);
 
+    /// <summary>Captures the initial Program.cs and Helper.cs of the restored Sum project.</summary>
+    protected (string Program, string Helper) SnapshotSum() =>
+        (File.ReadAllText(Path.Combine(Folder, "Program.cs")), File.ReadAllText(Path.Combine(Folder, "Helper.cs")));
+
+    /// <summary>Resets top-level source files in <see cref="Folder"/> back to Sum defaults and writes <paramref name="files"/>.</summary>
+    protected void ResetSum(string program, string helper, params (string Name, string Text)[] files)
+    {
+        HashSet<string> kept = new(StringComparer.OrdinalIgnoreCase) { "Program.cs", "Helper.cs" };
+        foreach ((string name, _) in files)
+        {
+            kept.Add(name);
+        }
+        foreach (string existing in Directory.GetFiles(Folder, "*.cs"))
+        {
+            if (!kept.Contains(Path.GetFileName(existing)))
+            {
+                File.Delete(existing);
+            }
+        }
+        WriteIfChanged("Program.cs", program);
+        WriteIfChanged("Helper.cs", helper);
+        foreach ((string name, string text) in files)
+        {
+            WriteIfChanged(name, text);
+        }
+    }
+
+    /// <summary>Writes a file in <see cref="Folder"/> only when its text differs from disk.</summary>
+    private void WriteIfChanged(string name, string text)
+    {
+        string path = Path.Combine(Folder, name);
+        if (!File.Exists(path) || File.ReadAllText(path) != text)
+        {
+            Write(name, text);
+        }
+    }
+
     private RestoredFolders Folders => folders ?? throw new InvalidOperationException($"{GetType().Name} takes no Sum project: its fixture is not RestoredFolders");
 
     private static string WriteSum(string project)
@@ -113,17 +150,35 @@ public abstract class McpRig : IDisposable
 
     public virtual void Dispose()
     {
+        List<Process> spawned;
         lock (passengers)
         {
-            foreach (Process passenger in passengers)
+            spawned = [.. passengers];
+        }
+        foreach (Process passenger in spawned)
+        {
+            EndInput(passenger);
+        }
+        TimeSpan waitLimit = MainWindow.EndLimit + TimeSpan.FromSeconds(5).Scaled();
+        if (spawned.Count > 1)
+        {
+            ApartScheduler.ForEach("mcp dispose", spawned, 0, CancellationToken.None, passenger =>
             {
-                EndInput(passenger);
-                if (!passenger.WaitForExit(MainWindow.EndLimit + TimeSpan.FromSeconds(5).Scaled()))
+                if (!passenger.WaitForExit(waitLimit))
                 {
                     ChildProcesses.Kill(passenger);
                 }
                 passenger.Dispose();
+            });
+        }
+        else if (spawned.Count == 1)
+        {
+            Process passenger = spawned[0];
+            if (!passenger.WaitForExit(waitLimit))
+            {
+                ChildProcesses.Kill(passenger);
             }
+            passenger.Dispose();
         }
         if (sum is not null)
         {
@@ -256,6 +311,20 @@ public abstract class McpRig : IDisposable
         }
     }
 
+    /// <summary>What a server tells its agent as it connects, held to what an agent reads of it: whole within the characters
+    /// Claude Code keeps, and naming the tools that mean something only beside a person (<see cref="McpTools.AttachedOnly"/>)
+    /// where <paramref name="attached"/> alone.</summary>
+    protected static string Told(McpClient client, bool attached)
+    {
+        const int Kept = 4096;
+        string told = client.ServerInstructions ?? string.Empty;
+        Assert.True(told.Length is > 0 and <= Kept, $"The instructions of an agent {(attached ? "beside a person" : "with a Passenger of its own")} are {told.Length} characters, "
+            + $"of which Claude Code keeps {Kept}, so its agent never reads: {(told.Length > Kept ? told[Kept..] : "any, as there are none")}");
+        Assert.True(McpTools.AttachedOnly.All(tool => told.Contains(tool, StringComparison.Ordinal) == attached),
+            $"The instructions of an agent {(attached ? "beside a person leave out" : "with a Passenger of its own name")} a tool only a person's window has: {told}");
+        return told;
+    }
+
     /// <summary>A window over a folder whose person has let agents in; with no C# language server for a test whose agent
     /// asks nothing of C# code.</summary>
     protected static MainWindow AgentsWindow(string at, bool languageServer = true)
@@ -324,18 +393,19 @@ public abstract class McpRig : IDisposable
     protected static IEnumerable<Avalonia.Controls.Window> Questions(MainWindow window) =>
         window.OwnedWindows.Where(w => w is AgentToolDialog or ConfirmDialog);
 
-    /// <summary>An agent's call the window first asks the person about, its question naming the tool and what it would do;
-    /// allowed for the session, the call's answer.</summary>
-    protected JsonElement Asked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, string what, Dictionary<string, object?>? arguments = null)
+    /// <summary>An agent's call the window first asks the person about, its question saying what the tool would do; allowed
+    /// until the window closes, the call's answer.</summary>
+    protected JsonElement Asked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null)
     {
         Task<JsonElement> calling = Waiting.Apart(() => Call(client, tool, arguments));
         Avalonia.Controls.Window asked = Question(window, $"the question for the agent's {tool}");
-        string[] said = Texts(asked);
-        Assert.True(said.Contains($"Allow {tool}?") && said.Any(t => t.Contains($"wants to {what} (its {tool} tool)", StringComparison.Ordinal)),
-            $"The question for the agent's {tool} said: {string.Join(" | ", said)}");
-        Press(asked, McpWords.AllowForSession.English);
+        Assert.True(asked.Title == WantsTo(tool), $"The question for the agent's {tool} said: {string.Join(" | ", Texts(asked))}");
+        Press(asked, McpWords.AllowUntilClose.English);
         return Await(calling, $"the agent's {tool}");
     }
+
+    /// <summary>The title of the question whether the rig's agent may use a tool: what the tool would do.</summary>
+    protected static string WantsTo([IdentifierOf(typeof(McpTools))] string tool) => McpWords.WantsTo(Words.Verbatim(Agent.Title!), ToolsInWords.Does(tool)!).English;
 
     /// <summary>An agent's call answered without a question to the person.</summary>
     protected JsonElement Unasked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null) =>
@@ -353,15 +423,17 @@ public abstract class McpRig : IDisposable
         return Await(calling, $"the agent's {tool}");
     }
 
+    /// <summary>The words a dialog shows, as read: a value broken between its parts (a file's name at its dot) whole.</summary>
     protected static string[] Texts(Avalonia.Controls.Window dialog) =>
-        [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(dialog).OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text ?? string.Empty)];
+        [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(dialog).OfType<Avalonia.Controls.TextBlock>()
+            .Select(t => (t.Text ?? string.Empty).Replace(TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal))];
 
     protected static void Press(Avalonia.Controls.Window dialog, string button)
     {
         Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(dialog).OfType<Avalonia.Controls.Button>().First(b => (string?)b.Content == button));
     }
 
-    /// <summary>A tool's answer, read as the JSON it is (a list's, before the words saying what it left out); a tool's
+    /// <summary>A tool's answer, read as the JSON it is, before the words saying what it left out or is not of; a tool's
     /// error fails the test with its words and what Passenger said meanwhile.</summary>
     protected async Task<JsonElement> Call(McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null)
     {
@@ -371,16 +443,16 @@ public abstract class McpRig : IDisposable
         {
             Assert.Fail($"{tool} failed: {text}{Said()}");
         }
-        if (result.Content is [TextContentBlock { Text: ['[', ..] list }, TextContentBlock, ..])
+        if (result.Content is [TextContentBlock { Text: ['[' or '{', ..] json }, TextContentBlock, ..])
         {
-            text = list;
+            text = json;
         }
         if (text.StartsWith('[') || text.StartsWith('{'))
         {
             try
             {
-                using JsonDocument json = JsonDocument.Parse(text);
-                return json.RootElement.Clone();
+                using JsonDocument read = JsonDocument.Parse(text);
+                return read.RootElement.Clone();
             }
             catch (JsonException)
             {
@@ -634,6 +706,25 @@ public abstract class McpRig : IDisposable
         return made;
     }
 
+    /// <summary>The Passengers a process has started, as the system lists them now: those it started, at any depth, that are
+    /// its own program.</summary>
+    protected static int[] Started(Process proxy)
+    {
+        string name = proxy.ProcessName;
+        return [.. Processes.Descendants(proxy.Id).Where(id =>
+        {
+            try
+            {
+                using Process child = Process.GetProcessById(id);
+                return child.ProcessName == name;
+            }
+            catch (Exception gone) when (gone is ArgumentException or InvalidOperationException)
+            {
+                return false;
+            }
+        })];
+    }
+
     /// <summary>The window's question whether an agent may work there, once asked, held to the dialogs' rules.</summary>
     protected AgentAdmissionDialog Admission(MainWindow window, string what)
     {
@@ -652,7 +743,7 @@ public abstract class McpRig : IDisposable
     protected async Task Until(Func<bool> condition, string what)
     {
         TimeSpan limit = TimeSpan.FromMinutes(2);
-        if (!await Waiting.UntilAsync(condition, limit, Cancel, TimeSpan.FromMilliseconds(100)))
+        if (!await Waiting.UntilAsync(condition, limit, Cancel, TimeSpan.FromMilliseconds(20)))
         {
             throw new TimeoutException($"Waited {limit.Scaled().TotalSeconds} s for {what}.{Said()}");
         }
@@ -662,7 +753,7 @@ public abstract class McpRig : IDisposable
     protected async Task Until(Func<Task<bool>> condition, string what)
     {
         TimeSpan limit = TimeSpan.FromMinutes(2);
-        if (!await Waiting.UntilAsync(condition, limit, Cancel, TimeSpan.FromMilliseconds(100)))
+        if (!await Waiting.UntilAsync(condition, limit, Cancel, TimeSpan.FromMilliseconds(20)))
         {
             throw new TimeoutException($"Waited {limit.Scaled().TotalSeconds} s for {what}.{Said()}");
         }

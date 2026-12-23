@@ -19,9 +19,9 @@
     <FantomasVersion>8.1.3</FantomasVersion>
     <!-- Avalonia's dotnet new templates at the Avalonia version below, downloaded for the tests' local feed so no test
          reaches nuget.org for them. -->
-    <AvaloniaTemplatesVersion>12.2.1</AvaloniaTemplatesVersion>
+    <AvaloniaTemplatesVersion>12.2.2</AvaloniaTemplatesVersion>
     <!-- Avalonia 11's last release, for the previewer's test of an app still on it (tests/AvaloniaGraphs). -->
-    <AvaloniaOlderVersion>11.3.23</AvaloniaOlderVersion>
+    <AvaloniaOlderVersion>11.3.24</AvaloniaOlderVersion>
     <!-- The first Avalonia 12, which Passenger's hooks into an Avalonia app are compiled against (src/AvaloniaHooks.props),
          so they call nothing an app on any Avalonia 12 lacks. -->
     <AvaloniaOldestVersion>12.0.0</AvaloniaOldestVersion>
@@ -33,7 +33,7 @@
          next one's, as Avalonia changed what the headless platform implements or calls at 12.1.0 (a window's frame theme),
          12.1.2 (a popup's hit testing), 12.1.3 (the mouse device it resets) and 12.2.0 (a top level's paint, the XAML
          compiler's runtime helpers). A move of Passenger's Avalonia adds the version it leaves and any where that changed. -->
-    <AvaloniaCarriedVersions>$(AvaloniaOldestVersion);12.1.0;12.1.2;12.1.6;12.2.0</AvaloniaCarriedVersions>
+    <AvaloniaCarriedVersions>$(AvaloniaOldestVersion);12.1.0;12.1.2;12.1.6;12.2.0;12.2.1</AvaloniaCarriedVersions>
     <!-- Coverlet, which measures a test run's coverage, downloaded rather than referenced and carried under coverage/ (its
          VSTest data collector and its console, Passenger.App.csproj), so its version is a property: the newest. -->
     <CoverletVersion>10.1.1</CoverletVersion>
@@ -49,11 +49,12 @@
          tests' local feed: its templates write an AppHost of the package alone, adding its services by path, and the SDK,
          obsolete from 17, is the one the tests' AppHosts written with it name. Every C# AppHost of it takes its dashboard
          and orchestrator from the CLI's bundle. -->
-    <AspireTemplatesVersion>17.0.1</AspireTemplatesVersion>
+    <AspireTemplatesVersion>17.0.2</AspireTemplatesVersion>
     <!-- And Aspire 13's AppHost SDK and AppHost package, kept while people use 13 far more than 17 (#2345): one test runs
          an AppHost of that SDK, adding a service with AddProject, whose dashboard and orchestrator come from its packages
          (Passenger.Tests.csproj downloads them where PassengerAspireRuntime is true), not the CLI's bundle. Dropped once
-         Aspire 17 overtakes 13 in use. -->
+         Aspire 17 overtakes 13 in use. Both are tools/supported-versions.json's aspire.tested, written here too as just
+         versions reads and moves a pin where it stands and MSBuild reads no JSON: ToolsRulesTests holds them equal. -->
     <Aspire13Version>13.6.5</Aspire13Version>
     <!-- The Azure Functions app (.NET isolated worker) the Aspire tests write: its MSBuild SDK, downloaded for the tests'
          local feed, and its worker and HTTP triggers, whose graph tests/AspireGraphs restores. -->
@@ -101,11 +102,11 @@
          TestFramesTests make resolve where the tests' own graph takes a newer one (Azure.Core's): downloaded for the tests'
          package cache, so their restore reaches no feed. -->
     <XunitAsyncInterfacesVersion>6.0.0</XunitAsyncInterfacesVersion>
-    <!-- The test frameworks the tests' own test projects take beside VSTest's SDK below, with what each needs that no other
-         restore brings, for the tests' package cache (tests/UnitTestGraphs): xunit v2 and its VSTest adapter; MSTest on
-         VSTest; NUnit and its adapter on VSTest and on the Testing Platform alone, and NUnit 4.4.0 with adapter 5.2.0 on
-         VSTest (the 5.x adapter's last line); MSTest's runner and xunit v3 on the Testing Platform's second line; and xunit
-         v3's newest line (XunitAppVersion) as its template writes a project today, on the platform and on VSTest. -->
+    <!-- The frameworks the tests' own projects take beside VSTest's SDK below, with what each needs no other restore brings,
+         for the tests' package cache (tests/UnitTestGraphs): xunit v2 and its VSTest adapter; MSTest on VSTest; NUnit and its
+         adapter on VSTest and the Testing Platform alone, NUnit 4.4.0 with adapter 5.2.0 (the 5.x line's last) on VSTest;
+         MSTest's runner and xunit v3 on the platform's second line; xunit v3's newest (XunitAppVersion) as its template writes
+         one today, on both; Fixie (tests by convention), its VSTest adapter and the least Mono.Cecil it names. -->
     <XunitTwoVersion>2.9.3</XunitTwoVersion>
     <XunitTwoAbstractionsVersion>2.0.3</XunitTwoAbstractionsVersion>
     <XunitTwoAnalyzersVersion>1.18.0</XunitTwoAnalyzersVersion>
@@ -144,6 +145,8 @@
     <NetFrameworkUnsafeVersion>6.0.0</NetFrameworkUnsafeVersion>
     <NetFrameworkTaskExtensionsVersion>4.5.4</NetFrameworkTaskExtensionsVersion>
     <NetFrameworkValueTupleVersion>4.5.0</NetFrameworkValueTupleVersion>
+    <FixieVersion>4.2.0</FixieVersion>
+    <FixieMonoCecilVersion>0.11.5</FixieMonoCecilVersion>
     <!-- Reqnroll on xunit v3 for the BDD tests' Reqnroll projects (tests/UnitTestGraphs/Reqnroll), with what it depends on
          that the tests' own xunit v3, VSTest adapter and test SDK do not bring, at the versions its restore resolves. -->
     <ReqnrollVersion>3.3.4</ReqnrollVersion>
@@ -161,18 +164,18 @@
     <ProjectEvaluationSerilogVersion>4.0.0</ProjectEvaluationSerilogVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Avalonia" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <!-- An HTML file's preview beside its text, the system's own web view (MIT since it left Accelerate, at 11.4.0). -->
     <PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.2" />
-    <PackageVersion Include="Avalonia.HarfBuzz" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.HarfBuzz" Version="12.2.2" />
     <!-- XAML Hot Reload's compiler, carried by the inspector into an app that has none: at Avalonia's version, as it reaches
          into Avalonia's own insides. -->
-    <PackageVersion Include="Avalonia.Markup.Xaml.Loader" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Headless" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Skia" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Markup.Xaml.Loader" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <!-- Skia and HarfBuzz under Avalonia's renderer, Svg.Skia and the MAUI previewer, at their newest stable line rather
          than the older ones Avalonia.Skia and Avalonia.Controls.Maui name as their least, each with the Linux native
          library of its own version (macOS's and Windows' come with the managed package). -->
@@ -186,25 +189,25 @@
     <PackageVersion Include="Microsoft.Maui.Controls.Core" Version="$(MauiVersion)" />
     <PackageVersion Include="Microsoft.Maui.Controls.Xaml" Version="$(MauiVersion)" />
     <PackageVersion Include="Microsoft.Maui.Graphics.Skia" Version="$(MauiVersion)" />
-    <PackageVersion Include="Google.Protobuf" Version="3.37.0" />
+    <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
     <!-- The debugger's, at its expression compiler's version (below), and what Passenger's analyzers are compiled against
          (src/Passenger.Analyzers), so never past the compiler of global.json's SDK, nor of Roslyn's server at
          RoslynServerVersion, which load them. The app's own reading of C# is the server's (RoslynServer.targets). -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0" />
     <!-- The NuGet window's package sources, read by NuGet's own code, so they match the CLI's. -->
     <PackageVersion Include="NuGet.Configuration" Version="8.0.1" />
     <PackageVersion Include="StreamJsonRpc" Version="2.26.154" />
     <!-- The app's JoinableTaskFactory (Synchronously.cs), which StreamJsonRpc takes too. -->
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Only" Version="18.13.4" />
-    <PackageVersion Include="Porta.Pty" Version="2.2.5" />
+    <PackageVersion Include="Porta.Pty" Version="2.2.6" />
     <!-- A Godot game's Ogg Vorbis and MP3 sounds decoded to WAV for the system's player; NVorbis's 0.10 line, as 1.0 is
          still a pre-release. -->
     <PackageVersion Include="NVorbis" Version="0.10.5" />
-    <PackageVersion Include="NLayer" Version="3.0.1" />
+    <PackageVersion Include="NLayer" Version="3.1.1" />
     <!-- An SVG file's picture. -->
-    <PackageVersion Include="Svg.Skia" Version="5.2.5" />
+    <PackageVersion Include="Svg.Skia" Version="6.0.0" />
     <!-- TextMate grammars' tokenizer, with GregsEx's managed regular expressions: colour for every
          language but C#. -->
     <PackageVersion Include="Tint" Version="0.3.0" />
@@ -248,10 +251,10 @@
     <PackageVersion Include="MP.Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler" Version="5.12.0" />
     <PackageVersion Include="ZLinq" Version="1.6.1" />
   </ItemGroup>
-  <!-- Tests. xunit v3 stays on 3.2, the line Avalonia.Headless.XUnit is built against: its newest, 12.2.1, fails every
-       [AvaloniaFact] at discovery on 4 (MissingMethodException, a method of 3's extensibility that 4 removed), until
-       AvaloniaUI/Avalonia.Headless.Integrations#3 brings a build for 4; the unit tests stay with them, so the repository's
-       own tests are of one line. -->
+  <!-- Tests. xunit v3 stays on 3.2, the line Avalonia.Headless.XUnit is built against: its newest, 12.2.2, asks for 3.2.2
+       and below 4, as it calls a method of 3's extensibility that 4 removed (MissingMethodException at the discovery of
+       every [AvaloniaFact]), until AvaloniaUI/Avalonia.Headless.Integrations#3 brings a build for 4; the unit tests stay
+       with them, so the repository's own tests are of one line. -->
   <ItemGroup>
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireTemplatesVersion)" />
     <PackageVersion Include="Aspire.Hosting.Azure.Functions" Version="$(AspireTemplatesVersion)" />
@@ -294,23 +297,23 @@
     <PackageVersion Include="DuckDB.NET.Data.Full" Version="1.5.6.1" />
     <PackageVersion Include="ClickHouse.Driver" Version="1.7.0" />
     <PackageVersion Include="Snowflake.Data" Version="6.6.0" />
-    <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageVersion Include="MongoDB.Driver" Version="3.14.2" />
     <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.65.0" />
-    <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
-    <PackageVersion Include="Microsoft.Identity.Client" Version="4.93.0" />
+    <PackageVersion Include="StackExchange.Redis" Version="3.6.0" />
+    <PackageVersion Include="Microsoft.Identity.Client" Version="4.94.0" />
     <!-- AWS's SDK, each package at its newest stable release. -->
-    <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.0.8" />
-    <PackageVersion Include="AWSSDK.RDS" Version="4.1.3.4" />
-    <PackageVersion Include="AWSSDK.Redshift" Version="4.1.1.5" />
-    <PackageVersion Include="AWSSDK.RedshiftServerless" Version="4.1.2.4" />
-    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1.7" />
-    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.3.4" />
-    <PackageVersion Include="AWSSDK.SSO" Version="4.1.0.8" />
-    <PackageVersion Include="AWSSDK.SSOOIDC" Version="4.1.0.8" />
+    <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.RDS" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.Redshift" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.RedshiftServerless" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.SSO" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.SSOOIDC" Version="4.1.100.1" />
     <PackageVersion Include="CassandraCSharpDriver" Version="3.23.0" />
     <!-- IBM Netezza Performance Server's pure managed .NET driver (no ODBC or native client): the newest stable, as
          JustyBase carries it. -->
-    <PackageVersion Include="JustyBase.NetezzaDriver" Version="1.15.0" />
+    <PackageVersion Include="JustyBase.NetezzaDriver" Version="2.0.0" />
     <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.10" />
     <!-- A database connection's SSH tunnel through a bastion. -->
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
@@ -318,9 +321,9 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(NpgsqlEfVersion)" />
     <PackageVersion Include="ReactiveUI" Version="$(ReactiveUiVersion)" />
     <PackageVersion Include="ReactiveUI.SourceGenerators" Version="$(ReactiveUiGeneratorsVersion)" />
-    <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.2" />
     <!-- The theme Avalonia's templates give an app they make, restored for the tests' package cache (tests/AvaloniaGraphs). -->
-    <PackageVersion Include="Avalonia.Themes.Fluent2" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Themes.Fluent2" Version="12.2.2" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <!-- The analyzers' (src/Passenger.Analyzers): the last release, MIT where netstandard2.0's 1.1.0 is not. -->
     <PackageVersion Include="Microsoft.NETCore.Platforms" Version="7.0.4" />

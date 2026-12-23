@@ -30,7 +30,24 @@ public static class TestApp
     public static NativeMenu? ApplicationMenuAtSetup { get; private set; }
 
     public static AppBuilder BuildAvaloniaApp() => Passenger.App.HeadlessPlatform.UseHeadlessPlatform(AppBuilder.Configure<Passenger.App.App>())
-        .AfterSetup(built => ApplicationMenuAtSetup = NativeMenu.GetMenu(built.Instance!));
+        .AfterSetup(built =>
+        {
+            ApplicationMenuAtSetup = NativeMenu.GetMenu(built.Instance!);
+            TakeWindowsMenuKeys(built.Instance!);
+        });
+
+    /// <summary>Gives the platform, on every system, the keys Avalonia opens and closes a control's menu by on Windows as they
+    /// are let go: Shift+F10 beside the menu key, where the headless platform and Linux's have the menu key alone. So a key
+    /// pressed in a test is let go as a person's is on Windows, which has the most of them.</summary>
+    private static void TakeWindowsMenuKeys(Application app)
+    {
+        KeyGesture shiftF10 = new(Key.F10, KeyModifiers.Shift);
+        List<KeyGesture> keys = app.PlatformSettings!.HotkeyConfiguration.OpenContextMenu;
+        if (!keys.Contains(shiftF10))
+        {
+            keys.Add(shiftF10);
+        }
+    }
 }
 
 /// <summary>What the whole run shares, set before anything reads it and never changed: a folder of the run's own in the
@@ -59,6 +76,17 @@ public sealed class TestRun : IAsyncDisposable
     /// never stay in <see cref="PersonsTemporary"/>. Named short (<see cref="RunTemporary"/>); the person's own where no
     /// folder is short enough, and on Windows, whose pipes go with their process.</summary>
     public static string Temporary { get; } = OperatingSystem.IsWindows() ? PersonsTemporary : RunTemporary.Own() ?? PersonsTemporary;
+
+    /// <summary>MSBuild's switch for the C# compiler server, off for the run's builds on macOS: a server locks its name in
+    /// TMPDIR and listens in /tmp, so one started under the run's own <see cref="Temporary"/> takes over the socket of every
+    /// other build's on the machine, whose compilations wait 5 s for it once it has ended, and a server of theirs that
+    /// answers nothing holds the run's builds for good (#3420).</summary>
+    [IdentifierHome]
+    public const string SharedCompilationVariable = "UseSharedCompilation";
+
+    /// <summary>Whether the run is a CI runner's (GitHub's): the one kind of machine whose settings a test may change, and
+    /// one set up with what the tests need of .NET, so a lack of it fails there where a person's machine skips.</summary>
+    public static bool OnRunner => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
 
     /// <summary>Why the daemon of Biome's <paramref name="version"/> cannot listen in the run's Biome home, or null where it
     /// can: on macOS its socket lies under that home's Library/Caches, whose path may pass the 103 bytes a socket's path
@@ -118,6 +146,14 @@ public sealed class TestRun : IAsyncDisposable
     [IdentifierHome]
 
     public const string TimeScaleVariable = "PASSENGER_TEST_TIME_SCALE";
+
+    /// <summary>A folder the run's test processes share for what each would otherwise make again (a feed, a template hive,
+    /// a build of a test's program), named by <c>tools/test-run.py</c> in <see cref="SharedCacheVariable"/>; null where none
+    /// is named, each process then making its own.</summary>
+    public static string? SharedCache => Environment.GetEnvironmentVariable(SharedCacheVariable) is { Length: > 0 } shared ? shared : null;
+
+    [IdentifierHome]
+    public const string SharedCacheVariable = "PASSENGER_TEST_RESTORE_CACHE";
 
     private static readonly Lazy<(double Scale, string? Problem)> ReadTimeScale = new(() =>
     {
@@ -190,6 +226,10 @@ public sealed class TestRun : IAsyncDisposable
                 }
             }
             Environment.SetEnvironmentVariable("TMPDIR", Temporary);
+            if (OperatingSystem.IsMacOS())
+            {
+                Environment.SetEnvironmentVariable(SharedCompilationVariable, "false");
+            }
         }
         // Nor the person's Godot user folders: every Godot a window starts keeps its settings, logs and user:// in the run's.
         PersonsGodot.Begin();
@@ -318,6 +358,11 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.Text.TextSearch.ApartVariable, "1000");
         // The pauses every settle after a key waits out, still longer than keys a test types together take.
         Environment.SetEnvironmentVariable(Passenger.App.Editors.TypingPauses.Variable, "100");
+        // A headless test host with no TERM would otherwise run a login shell on every Passenger process it starts.
+        if (Environment.GetEnvironmentVariable("TERM") is null)
+        {
+            Environment.SetEnvironmentVariable("TERM", "dumb");
+        }
         // The IDE's own waits on what it started (an Aspire service's start, a restart's wait for it) as long as the run's.
         Environment.SetEnvironmentVariable(Passenger.Core.Waits.ScaleVariable, TimeScale.ToString(System.Globalization.CultureInfo.InvariantCulture));
         // A run stopped before its end (Ctrl+C) leaves nothing either, but what is held, which the next run's start removes.
@@ -511,12 +556,8 @@ public sealed class TestRun : IAsyncDisposable
     /// names the language servers' folders whether or not it was ever made.</summary>
     private static string[] StatesUnder(string root)
     {
-        if (!Directory.Exists(root))
-        {
-            return [];
-        }
         EnumerationOptions deep = new() { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
-        string[] folders = [root, .. Directory.EnumerateDirectories(root, "*", deep)];
+        string[] folders = [root, .. TestFolders.WhileThere(() => Directory.EnumerateDirectories(root, "*", deep))];
         return [.. folders, .. folders.Select(folder => Path.Combine(folder, "cache"))];
     }
 }
@@ -655,15 +696,15 @@ public static partial class Nice
 }
 
 /// <summary>A test leaves nothing behind for the next, however it ends. A window test starts with no background work held,
-/// its dispatcher the one work from other threads goes to: each test has a dispatcher of its own, and work a test left
-/// running (one that failed before its window settled, or closed it mid-parse) ends on that dispatcher, which never runs
-/// again, and held for ever would fail every window test after it on <see cref="Ui.Settle"/>'s limit. And after a window
-/// test, every window it left open is closed (one that failed before its own close) and what its windows started (a
-/// language server, a build, a debugger, a program) is waited out, those it closed itself too, then the folders the test
-/// made as it ran are removed, the windows that used them gone first. Any test fails where the person's Godot user folders
-/// were written as it ran (<see cref="PersonsGodot"/>), or left a game running of a Godot editor it ended (<see cref="TestGodotEditors"/>)
-/// or a container of the run's running (<see cref="Docker.LeftBy"/>), each ended, or a gone program's runtime files
-/// (<see cref="LeftRuntimeFiles"/>), each removed.</summary>
+/// its dispatcher the one work from other threads goes to: each test has its own, and work a test left running (one that
+/// failed before its window settled, or closed it mid-parse) ends on that dispatcher, which never runs again, and held for
+/// ever would fail every window test after it on <see cref="Ui.Settle"/>'s limit. After a window test, every window it left
+/// open is closed and what its windows started (a language server, a build, a debugger, a program) is waited out, those it
+/// closed itself too, then the folders it made as it ran are removed, and the process's settings are the run's again (<see
+/// cref="ProcessSettings"/>). Any test fails where the person's Godot user folders were written as it ran (<see
+/// cref="PersonsGodot"/>), or left a game running of a Godot editor it ended (<see cref="TestGodotEditors"/>), a container of
+/// the run's running (<see cref="Docker.LeftBy"/>) or a gone program's runtime files (<see cref="LeftRuntimeFiles"/>), each
+/// ended or removed.</summary>
 [AttributeUsage(AttributeTargets.Assembly)]
 public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
 {
@@ -677,48 +718,61 @@ public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
             Passenger.Core.InFlight.Forget();
             OpenWindows.Following = SameOnEverySystemAttribute.Marks(methodUnderTest);
             OpenWindows.Watch();
+            ProcessSettings.Begin();
         }
         TestFolders.Begin(test.UniqueID);
         Docker.Begin(test);
+        TestGodotEditors.BeginTest(test.UniqueID);
     }
 
     public override void After(MethodInfo methodUnderTest, IXunitTest test)
     {
-        // Read before the windows close, said once they have.
-        string? unlike = IsWindowTest(methodUnderTest) ? SameOnEverySystemAttribute.Unlike(methodUnderTest, OpenWindows.RanUnlike) : null;
-        IReadOnlyList<string> containers;
         try
         {
-            if (IsWindowTest(methodUnderTest) && !OpenWindows.CloseAll())
+            // Read before the windows close, said once they have.
+            string? unlike = IsWindowTest(methodUnderTest) ? SameOnEverySystemAttribute.Unlike(methodUnderTest, OpenWindows.RanUnlike) : null;
+            IReadOnlyList<string> containers;
+            try
             {
-                TestContext.Current.SendDiagnosticMessage($"{test.TestDisplayName} left {BackgroundWork.Pending} pieces of background work held after its windows closed");
+                if (IsWindowTest(methodUnderTest) && !OpenWindows.CloseAll())
+                {
+                    TestContext.Current.SendDiagnosticMessage($"{test.TestDisplayName} left {BackgroundWork.Pending} pieces of background work held after its windows closed");
+                }
+            }
+            finally
+            {
+                TestFolders.End(test.UniqueID);
+                // Removed whatever else the test failed on: one left running slows every test after it.
+                containers = Docker.LeftBy(test);
+            }
+            if (containers.Count > 0)
+            {
+                throw new InvalidOperationException($"{test.TestDisplayName} left the run's containers running, removed now: {string.Join("; ", containers)}");
+            }
+            if (unlike is not null)
+            {
+                throw new InvalidOperationException(unlike);
+            }
+            if (PersonsGodot.Written($"as {test.TestDisplayName} ran") is { } written)
+            {
+                throw new InvalidOperationException(written);
+            }
+            if (TestGodotEditors.LeftGames(test.UniqueID) is [_, ..] leftGames)
+            {
+                throw new InvalidOperationException($"{test.TestDisplayName} left games of a Godot editor it ended running, ended now: {string.Join("; ", leftGames)}");
+            }
+            if (LeftRuntimeFiles.LeftBy(test.TestDisplayName) is { } runtimeFiles)
+            {
+                throw new InvalidOperationException(runtimeFiles);
             }
         }
         finally
         {
-            TestFolders.End(test.UniqueID);
-            // Removed whatever else the test failed on: one left running slows every test after it.
-            containers = Docker.LeftBy(test);
-        }
-        if (containers.Count > 0)
-        {
-            throw new InvalidOperationException($"{test.TestDisplayName} left the run's containers running, removed now: {string.Join("; ", containers)}");
-        }
-        if (unlike is not null)
-        {
-            throw new InvalidOperationException(unlike);
-        }
-        if (PersonsGodot.Written($"as {test.TestDisplayName} ran") is { } written)
-        {
-            throw new InvalidOperationException(written);
-        }
-        if (TestGodotEditors.LeftGames() is [_, ..] left)
-        {
-            throw new InvalidOperationException($"{test.TestDisplayName} left games of a Godot editor it ended running, ended now: {string.Join("; ", left)}");
-        }
-        if (LeftRuntimeFiles.LeftBy(test.TestDisplayName) is { } runtimeFiles)
-        {
-            throw new InvalidOperationException(runtimeFiles);
+            TestGodotEditors.EndTest(test.UniqueID);
+            if (IsWindowTest(methodUnderTest))
+            {
+                ProcessSettings.PutBack();
+            }
         }
     }
 
@@ -807,6 +861,7 @@ public static class OpenWindows
                 Open.Remove(window);
                 if (window is Passenger.App.MainWindow closed)
                 {
+                    ProcessSettings.WindowClosed(closed.Settings);
                     KeepEnd(closed);
                 }
             });
@@ -871,7 +926,8 @@ public static class OpenWindows
         {
             return true;
         }
-        Ui.Pumped(() => ending.All(e => e.IsCompleted) && BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit + Landing.Scaled(), scaled: false);
+        Task? endingAll = ending.Count == 1 ? ending[0] : ending.Count > 1 ? Task.WhenAll(ending) : null;
+        Ui.Pumped(() => ending.All(e => e.IsCompleted) && BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit + Landing.Scaled(), scaled: false, wakeOn: endingAll);
         return BackgroundWork.Pending == 0;
     }
 }
@@ -880,14 +936,14 @@ public static class OpenWindows
 /// macOS keymap (so a test reads the same on every platform), typed text, and clicks.</summary>
 public sealed class EditorRig
 {
-    public EditorRig(string text)
+    public EditorRig(string text, double width = 900, double height = 700)
     {
         // The one document a test makes: the editor's, which the test then drives as a person does.
 #pragma warning disable RS0030
         Document = new TextDocument(text);
 #pragma warning restore RS0030
         Editor = new CodeEditor { Keymap = DefaultKeymaps.VisualStudioMac(), Document = Document };
-        Window = new Window { Width = 900, Height = 700, Content = Editor };
+        Window = new Window { Width = width, Height = height, Content = Editor };
         Window.Show();
         Editor.Focus();
         Ui.Settle();
@@ -932,7 +988,7 @@ public sealed class EditorRig
     {
         foreach (char c in text)
         {
-            Window.KeyTextInput(c.ToString());
+            Ui.RawTextInput(Window, c.ToString());
         }
         Ui.Settle();
     }
@@ -942,6 +998,34 @@ public sealed class EditorRig
 
     /// <summary>Adds a caret where an alt+shift click on that offset would, there being none there, as the primary.</summary>
     public void AddCaret(int offset) => Editor.Selections = Editor.Selections.Add(Selection.At(offset));
+}
+
+/// <summary>A reusable headless window hosting a brand-new <see cref="CodeEditor"/> and <see cref="TextDocument"/> for
+/// each fresh-editor comparison without creating and closing a new window every check.</summary>
+public sealed class FreshEditor : IDisposable
+{
+    public FreshEditor(double width = 900, double height = 700)
+    {
+        Editor = new CodeEditor { Keymap = DefaultKeymaps.VisualStudioMac() };
+        Window = new Window { Width = width, Height = height, Content = Editor, ShowActivated = false };
+        Window.Show();
+    }
+
+    public Window Window { get; }
+    public CodeEditor Editor { get; private set; }
+
+    /// <summary>Replaces the window's content with a fresh editor and document holding <paramref name="text"/>.</summary>
+    public CodeEditor Load(string text, bool softWrap = false)
+    {
+#pragma warning disable RS0030
+        TextDocument document = new(text);
+#pragma warning restore RS0030
+        Editor = new CodeEditor { Keymap = DefaultKeymaps.VisualStudioMac(), Document = document, SoftWrap = softWrap };
+        Window.Content = Editor;
+        return Editor;
+    }
+
+    public void Dispose() => Window.Close();
 }
 
 /// <summary>The folders the .NET SDK keeps a file-based program's own records in (its build's and run's, the compiler's
@@ -971,7 +1055,7 @@ public static class RunFiles
         }
         // Links passed over: one to a folder above (a test of a walk going round the tree) has the walk go round for good.
         EnumerationOptions under = new() { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint };
-        foreach (string program in Directory.EnumerateFiles(folder, "*.cs", under))
+        foreach (string program in TestFolders.WhileThere(() => Directory.EnumerateFiles(folder, "*.cs", under)))
         {
             string name = $"{Path.GetFileNameWithoutExtension(program)}-{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(program.ToUpperInvariant())))}";
             if (made.Contains(name))
@@ -1176,6 +1260,22 @@ public static class TestFolders
         }
     }
 
+    /// <summary>What a walk of a folder reads while it is there, none of a folder that is not: test processes starting at one
+    /// moment each take an ended run's folder, so one goes under another's walk of it.</summary>
+    internal static List<string> WhileThere(Func<IEnumerable<string>> walk)
+    {
+        List<string> read = [];
+        try
+        {
+            read.AddRange(walk());
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // Gone: what was read of it stands.
+        }
+        return read;
+    }
+
     /// <summary>A folder removed, waiting up to 30 s for what holds it to let go; one still held is named on Windows with
     /// the programs that may hold it.</summary>
     public static void Delete(string path) => Delete(path, waiting: true);
@@ -1185,7 +1285,10 @@ public static class TestFolders
     public static void Delete(string path, bool waiting)
     {
         // A settings folder's log lines still queued would make its logs folder again once it was gone.
-        Passenger.App.IdeErrors.Flush();
+        if (PathNames.SameFile(path, TestRun.Root) || PathNames.IsUnder(Passenger.App.IdeErrors.LogFolder, path) || Directory.Exists(Path.Combine(path, "logs")))
+        {
+            Passenger.App.IdeErrors.Flush();
+        }
         RunFiles.Forget(path);
         bool deleted = Waiting.Until(() =>
         {
@@ -1199,7 +1302,20 @@ public static class TestFolders
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                Writable(path);
+                if (Writable(path))
+                {
+                    try
+                    {
+                        if (Directory.Exists(path))
+                        {
+                            Directory.Delete(path, recursive: true);
+                        }
+                        return true;
+                    }
+                    catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+                    {
+                    }
+                }
                 return false;
             }
         }, waiting ? TimeSpan.FromSeconds(30) : TimeSpan.Zero, every: TimeSpan.FromMilliseconds(100));
@@ -1283,8 +1399,9 @@ public static class TestFolders
         }
     }
 
-    private static void Writable(string path)
+    private static bool Writable(string path)
     {
+        bool cleared = false;
         try
         {
             foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
@@ -1293,12 +1410,14 @@ public static class TestFolders
                 if (attributes.HasFlag(FileAttributes.ReadOnly))
                 {
                     File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+                    cleared = true;
                 }
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
         }
+        return cleared;
     }
 }
 
@@ -1329,11 +1448,11 @@ public static class Ui
     {
         RawInputModifiers modifiers = Raw(stroke.Modifiers);
         bool shown = window.IsVisible;
-        window.KeyPress(stroke.Key, modifiers, PhysicalKey.None, null);
+        RawKeyPress(window, stroke.Key, modifiers, PhysicalKey.None, null);
         // A press that closed its window (a dialog's Enter, done at once) leaves the release nowhere to go.
         if (!shown || window.IsVisible)
         {
-            window.KeyRelease(stroke.Key, modifiers, PhysicalKey.None, null);
+            RawKeyRelease(window, stroke.Key, modifiers, PhysicalKey.None, null);
         }
     }
 
@@ -1348,13 +1467,13 @@ public static class Ui
         bool taken = false;
         EventHandler<KeyEventArgs> watch = (_, e) => taken = e.Handled;
         window.AddHandler(InputElement.KeyDownEvent, watch, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
-        window.KeyPress(stroke.Key, modifiers, PhysicalKey.None, text);
+        RawKeyPress(window, stroke.Key, modifiers, PhysicalKey.None, text);
         window.RemoveHandler(InputElement.KeyDownEvent, watch);
         if (!taken)
         {
-            window.KeyTextInput(text);
+            RawTextInput(window, text);
         }
-        window.KeyRelease(stroke.Key, modifiers, PhysicalKey.None, text);
+        RawKeyRelease(window, stroke.Key, modifiers, PhysicalKey.None, text);
         if (settle)
         {
             Settle();
@@ -1382,10 +1501,128 @@ public static class Ui
         target.RaiseEvent(press);
         if (!press.Handled)
         {
-            window.KeyTextInput(text);
+            RawTextInput(window, text);
         }
-        window.KeyRelease(stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, text);
+        RawKeyRelease(window, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, text);
         Settle();
+    }
+
+    internal static void RawKeyPress(TopLevel top, Key key, RawInputModifiers modifiers, PhysicalKey physicalKey, string? keySymbol)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.KeyPress is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, key, modifiers, physicalKey, keySymbol);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.KeyPress(key, modifiers, physicalKey, keySymbol);
+    }
+
+    internal static void RawKeyRelease(TopLevel top, Key key, RawInputModifiers modifiers, PhysicalKey physicalKey, string? keySymbol)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.KeyRelease is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, key, modifiers, physicalKey, keySymbol);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.KeyRelease(key, modifiers, physicalKey, keySymbol);
+    }
+
+    internal static void RawTextInput(TopLevel top, string text)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.TextInput is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, text);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.KeyTextInput(text);
+    }
+
+    internal static void RawMouseDown(TopLevel top, Point point, MouseButton button, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.MouseDown is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, point, button, modifiers);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.MouseDown(point, button, modifiers);
+    }
+
+    internal static void RawMouseMove(TopLevel top, Point point, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.MouseMove is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, point, modifiers);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.MouseMove(point, modifiers);
+    }
+
+    internal static void RawMouseUp(TopLevel top, Point point, MouseButton button, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.MouseUp is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, point, button, modifiers);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.MouseUp(point, button, modifiers);
+    }
+
+    /// <summary>Cached delegates to Avalonia's internal headless window input methods so input helpers run jobs without
+    /// forcing two Skia renders per raw event before the caller settles.</summary>
+    private static class RawHeadless
+    {
+        private static readonly Type? InterfaceType = typeof(AvaloniaHeadlessPlatform).Assembly.GetType("Avalonia.Headless.IHeadlessWindow");
+
+        public static readonly Action<object, Key, RawInputModifiers, PhysicalKey, string?>? KeyPress =
+            Compile<Action<object, Key, RawInputModifiers, PhysicalKey, string?>>("KeyPress",
+                typeof(Key), typeof(RawInputModifiers), typeof(PhysicalKey), typeof(string));
+
+        public static readonly Action<object, Key, RawInputModifiers, PhysicalKey, string?>? KeyRelease =
+            Compile<Action<object, Key, RawInputModifiers, PhysicalKey, string?>>("KeyRelease",
+                typeof(Key), typeof(RawInputModifiers), typeof(PhysicalKey), typeof(string));
+
+        public static readonly Action<object, string>? TextInput =
+            Compile<Action<object, string>>("TextInput", typeof(string));
+
+        public static readonly Action<object, Point, MouseButton, RawInputModifiers>? MouseDown =
+            Compile<Action<object, Point, MouseButton, RawInputModifiers>>("MouseDown",
+                typeof(Point), typeof(MouseButton), typeof(RawInputModifiers));
+
+        public static readonly Action<object, Point, RawInputModifiers>? MouseMove =
+            Compile<Action<object, Point, RawInputModifiers>>("MouseMove",
+                typeof(Point), typeof(RawInputModifiers));
+
+        public static readonly Action<object, Point, MouseButton, RawInputModifiers>? MouseUp =
+            Compile<Action<object, Point, MouseButton, RawInputModifiers>>("MouseUp",
+                typeof(Point), typeof(MouseButton), typeof(RawInputModifiers));
+
+        public static object? TryImpl(TopLevel top) =>
+            top.PlatformImpl is { } impl && InterfaceType?.IsInstanceOfType(impl) == true ? impl : null;
+
+        private static TDelegate? Compile<TDelegate>(string name, params Type[] parameterTypes) where TDelegate : Delegate
+        {
+            if (InterfaceType?.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, parameterTypes) is not { } method)
+            {
+                return null;
+            }
+            System.Linq.Expressions.ParameterExpression target = System.Linq.Expressions.Expression.Parameter(typeof(object), "target");
+            System.Linq.Expressions.ParameterExpression[] parameters = [.. parameterTypes.Select((t, i) => System.Linq.Expressions.Expression.Parameter(t, $"p{i}"))];
+            System.Linq.Expressions.MethodCallExpression call = System.Linq.Expressions.Expression.Call(
+                System.Linq.Expressions.Expression.Convert(target, InterfaceType), method, parameters);
+            return System.Linq.Expressions.Expression.Lambda<TDelegate>(call, [target, .. parameters]).Compile();
+        }
     }
 
     /// <summary>Long enough for the language server to start and load a small project, on a developer's machine.</summary>
@@ -1428,7 +1665,7 @@ public static class Ui
         TimeSpan limit = SettleLimit.Scaled();
         if (!Settled(Deadline.In(limit)))
         {
-            throw new TimeoutException($"The IDE was not quiet within {limit.TotalSeconds} s. Still busy:\n{Busy()}{ServerConversations()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
+            throw new TimeoutException($"The IDE was not quiet within {limit.TotalSeconds} s. Still busy:\n{Busy()}{ServerConversations()}{BuildsUnderWay()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
         }
     }
 
@@ -1442,6 +1679,8 @@ public static class Ui
     /// the object in a method of its own, not inlined.</summary>
     public static void Collected<T>(WeakReference<T> weak, string what, TimeSpan? limit = null) where T : class => WaitFor(() =>
     {
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+        Dispatcher.UIThread.RunJobs();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
@@ -1469,19 +1708,51 @@ public static class Ui
         return least;
     }
 
-    private static bool Settled(Deadline limit, Func<bool>? also = null) => Waiting.Until(() =>
+    private static bool Settled(Deadline limit, Func<bool>? also = null)
     {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
-        PromoteTimers(Dispatcher.UIThread);
-        Dispatcher.UIThread.RunJobs();
-        if (BackgroundWork.Pending != 0 || Passenger.Core.InFlight.Count != 0)
+        bool quietTicked = false;
+        bool initialChecked = false;
+        long lastBusyTick = 0;
+        return Waiting.Until(() =>
         {
-            return false;
-        }
-        Draw();
-        return BackgroundWork.Pending == 0 && Passenger.Core.InFlight.Count == 0 && !Hearing() && (also is null || also());
-    }, limit.Left, every: TimeSpan.FromMilliseconds(2), scaled: false);
+            Dispatcher.UIThread.RunJobs();
+            PromoteTimers(Dispatcher.UIThread);
+            Dispatcher.UIThread.RunJobs();
+            if (BackgroundWork.Pending != 0 || Passenger.Core.InFlight.Count != 0)
+            {
+                quietTicked = false;
+                long now = Stopwatch.GetTimestamp();
+                if ((!initialChecked && !Drawn()) || (lastBusyTick != 0 && Stopwatch.GetElapsedTime(lastBusyTick, now) >= TimeSpan.FromMilliseconds(500)))
+                {
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                    PromoteTimers(Dispatcher.UIThread);
+                    Dispatcher.UIThread.RunJobs();
+                    lastBusyTick = now;
+                }
+                else if (lastBusyTick == 0)
+                {
+                    lastBusyTick = now;
+                }
+                initialChecked = true;
+                return false;
+            }
+            initialChecked = true;
+            if (!quietTicked)
+            {
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                PromoteTimers(Dispatcher.UIThread);
+                Dispatcher.UIThread.RunJobs();
+                quietTicked = true;
+                if (BackgroundWork.Pending != 0 || Passenger.Core.InFlight.Count != 0)
+                {
+                    quietTicked = false;
+                    return false;
+                }
+            }
+            Draw();
+            return BackgroundWork.Pending == 0 && Passenger.Core.InFlight.Count == 0 && !Hearing() && (also is null || also());
+        }, limit.Left, every: TimeSpan.FromMilliseconds(2), scaled: false);
+    }
 
     /// <summary>Runs what the window has queued (its layout among it) and draws until what that laid out is drawn
     /// (<see cref="Drawn"/>): at most three frames, since an animation always has a next one, and three always do.</summary>
@@ -1541,6 +1812,40 @@ public static class Ui
         return asked.Length == 0 ? string.Empty : $"\nThe project hosts had not answered:\n{asked}";
     }
 
+    /// <summary>Where each open window's build stands as a wait gives up: the end of its Build window's output, and its dotnet
+    /// command's tree and the compiler servers every build shares, each process with its state, and where the managed
+    /// threads of the first few stood, which say where a build that never ended stopped (#3420). Read on the window's
+    /// thread.</summary>
+    internal static string BuildsUnderWay()
+    {
+        const int read = 6;
+        List<string> said = [];
+        List<int> running = [];
+        foreach (Passenger.App.MainWindow window in Passenger.App.PassengerApp.Windows.Where(w => w.IsBuilding || w.Builder.IsRunning))
+        {
+            string[] output = window.BottomPanel.Build.Document.Snapshot.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            said.Add($"  {window.Folder}'s build, its Build window ending:");
+            said.AddRange(output.TakeLast(15).Select(line => $"    {Cut(line)}"));
+            if (window.Builder.ProcessId is { } build)
+            {
+                int[] tree = [build, .. Processes.Descendants(build)];
+                running.AddRange(tree);
+                said.Add("  its processes:");
+                said.AddRange(Processes.States(tree).Select(line => $"    {Cut(line)}"));
+            }
+        }
+        if (said.Count == 0)
+        {
+            return string.Empty;
+        }
+        IReadOnlyList<int> servers = Processes.CompilerServers();
+        said.Add("  the compiler servers:");
+        said.AddRange(Processes.States(servers).Select(line => $"    {Cut(line)}"));
+        return $"\nThe builds under way:\n{string.Join('\n', said)}{string.Concat(running.Concat(servers).Distinct().Take(read).Select(id => ManagedStacks.Describe(Cut(Processes.Describe(id)), id)))}";
+
+        static string Cut(string line) => line.Length <= 300 ? line : $"{line[..300]}…";
+    }
+
     /// <summary>The programs still running under the tests' process, with their command lines, which say where work waiting
     /// on a program stopped: a git, a helper it started, or a stand-in's server.</summary>
     private static string ProgramsRunning()
@@ -1588,20 +1893,28 @@ public static class Ui
 
     /// <summary><see cref="WaitFor(Func{bool}, string, TimeSpan?)"/> whose words are made as it gives up, so what it says
     /// of the window (its status, a model's state) is what stood then, not how the wait began.</summary>
-    public static void WaitFor(Func<bool> condition, Func<string> what, TimeSpan? limit = null)
+    public static void WaitFor(Func<bool> condition, Func<string> what, TimeSpan? limit = null) =>
+        WaitFor(condition, what, limit, wakeOn: null);
+
+    private static void WaitFor(Func<bool> condition, Func<string> what, TimeSpan? limit, Task? wakeOn)
     {
         TimeSpan within = (limit ?? SettleLimit).Scaled();
         Deadline until = Deadline.In(within);
+        using WakeSignal? signal = wakeOn is { IsCompleted: false } ? new WakeSignal(wakeOn) : null;
         while (!condition())
         {
             if (until.Passed)
             {
-                throw new TimeoutException($"Waited {within.TotalSeconds} s{Limits.SpentSaid()} for {what()}{HostsAsked()}{Limits.WhereTheTimeWent()}");
+                throw new TimeoutException($"Waited {within.TotalSeconds} s{Limits.SpentSaid()} for {what()}{HostsAsked()}{BuildsUnderWay()}{Limits.WhereTheTimeWent()}");
             }
-            Frame();
+            Frame(signal);
+            if (wakeOn is not null && !wakeOn.IsCompleted)
+            {
+                continue;
+            }
             if (!Settled(Deadline.Later(Deadline.In(SettleLimit.Scaled()), until)))
             {
-                throw new TimeoutException($"The IDE was not quiet while waiting {within.TotalSeconds} s for {what()}. Still busy:\n{Busy()}{ServerConversations()}{HostsAsked()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
+                throw new TimeoutException($"The IDE was not quiet while waiting {within.TotalSeconds} s for {what()}. Still busy:\n{Busy()}{ServerConversations()}{HostsAsked()}{BuildsUnderWay()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
             }
         }
         // What it waited for may have landed with none of the window's jobs run since (a read that ended at once).
@@ -1613,14 +1926,14 @@ public static class Ui
     /// read only once it has ended, so the thread is never held on it.</summary>
     public static T Await<T>(Task<T> task, string what, TimeSpan? limit = null)
     {
-        WaitFor(() => task.IsCompleted, what, limit);
+        WaitFor(() => task.IsCompleted, () => what, limit, wakeOn: task);
         return task.IsCompleted ? task.GetAwaiter().GetResult() : throw NotEnded(what);
     }
 
     /// <inheritdoc cref="Await{T}(Task{T}, string, TimeSpan?)"/>
     public static void Await(Task task, string what, TimeSpan? limit = null)
     {
-        WaitFor(() => task.IsCompleted, what, limit);
+        WaitFor(() => task.IsCompleted, () => what, limit, wakeOn: task);
         if (!task.IsCompleted)
         {
             throw NotEnded(what);
@@ -1632,14 +1945,14 @@ public static class Ui
     /// start, a git made slow), the loop run as <see cref="PumpUntil"/> runs it, never waiting for that work to land.</summary>
     public static T AwaitPumped<T>(Task<T> task, string what, TimeSpan? limit = null)
     {
-        PumpUntil(() => task.IsCompleted, what, limit);
+        PumpUntil(() => task.IsCompleted, what, limit, wakeOn: task);
         return task.IsCompleted ? task.GetAwaiter().GetResult() : throw NotEnded(what);
     }
 
     /// <inheritdoc cref="AwaitPumped{T}(Task{T}, string, TimeSpan?)"/>
     public static void AwaitPumped(Task task, string what, TimeSpan? limit = null)
     {
-        PumpUntil(() => task.IsCompleted, what, limit);
+        PumpUntil(() => task.IsCompleted, what, limit, wakeOn: task);
         if (!task.IsCompleted)
         {
             throw NotEnded(what);
@@ -1711,6 +2024,21 @@ public static class Ui
         close.Invoke(window, [WindowCloseReason.ApplicationShutdown, false, false]);
     }
 
+    /// <summary>Has the system end Passenger, as its signal does once it reaches the window's thread (<see
+    /// cref="Passenger.App.SystemEnd"/>), but for the process, which is every test's.</summary>
+    public static void EndedBySystem()
+    {
+        try
+        {
+            Passenger.App.SystemEnd.CloseWindows();
+            Settle();
+        }
+        finally
+        {
+            Passenger.App.SystemEnd.Forget();
+        }
+    }
+
     /// <summary>Whether what a closed window started ended within its limit and a moment more, as the IDE's process waits for
     /// it before it goes (<see cref="Passenger.App.MainWindow.EndLimit"/>), the loop running meanwhile; its fault thrown.</summary>
     public static bool Ended(Passenger.App.MainWindow window)
@@ -1719,7 +2047,7 @@ public static class Ui
         {
             return false;
         }
-        Pumped(() => ended.IsCompleted, Passenger.App.MainWindow.EndLimit + TimeSpan.FromSeconds(5), scaled: false);
+        Pumped(() => ended.IsCompleted, Passenger.App.MainWindow.EndLimit + TimeSpan.FromSeconds(5), scaled: false, wakeOn: ended);
         if (!ended.IsCompleted)
         {
             return false;
@@ -1756,7 +2084,7 @@ public static class Ui
     /// window last said of it, where it stood.</summary>
     private static T Started<T>(Passenger.App.MainWindow window, Task<T> launch, string what, TimeSpan? limit)
     {
-        WaitFor(() => launch.IsCompleted, () => $"{what}, the window last saying \"{window.Status}\"", limit);
+        WaitFor(() => launch.IsCompleted, () => $"{what}, the window last saying \"{window.Status}\"", limit, wakeOn: launch);
         return launch.IsCompleted ? launch.GetAwaiter().GetResult() : throw NotEnded(what);
     }
 
@@ -1814,37 +2142,145 @@ public static class Ui
 
     /// <summary>Waits for something to become true while background work is still under way (a git made slow, an answer
     /// held back), running the dispatcher's loop but never waiting for that work to land as <see cref="WaitFor"/> does.</summary>
-    public static void PumpUntil(Func<bool> condition, string what, TimeSpan? limit = null)
+    public static void PumpUntil(Func<bool> condition, string what, TimeSpan? limit = null) =>
+        PumpUntil(condition, what, limit, wakeOn: null);
+
+    private static void PumpUntil(Func<bool> condition, string what, TimeSpan? limit, Task? wakeOn)
     {
         TimeSpan within = (limit ?? TimeSpan.FromSeconds(90)).Scaled();
-        if (!Pumped(condition, within, scaled: false))
+        if (!Pumped(condition, within, scaled: false, wakeOn: wakeOn))
         {
-            throw new TimeoutException($"Waited {within.TotalSeconds} s for {what}");
+            throw new TimeoutException($"Waited {within.TotalSeconds} s for {what}{BuildsUnderWay()}");
         }
     }
 
     /// <summary>Whether something became true within the limit (scaled unless said), the dispatcher's loop running as
     /// <see cref="PumpUntil"/> runs it, for a caller that goes on either way.</summary>
-    public static bool Pumped(Func<bool> condition, TimeSpan limit, bool scaled = true)
+    public static bool Pumped(Func<bool> condition, TimeSpan limit, bool scaled = true, Task? wakeOn = null)
     {
         Deadline until = Deadline.In(scaled ? limit.Scaled() : limit);
+        using WakeSignal? signal = wakeOn is { IsCompleted: false } ? new WakeSignal(wakeOn) : null;
         while (!condition())
         {
             if (until.Passed)
             {
                 return false;
             }
-            Frame();
+            Frame(signal);
         }
         return true;
     }
 
-    /// <summary>One frame of the dispatcher's loop, its timers firing, as a wait runs it between looks.</summary>
-    private static void Frame()
+    private static long lastPumpTick;
+
+    /// <summary>One frame of the dispatcher's loop, its timers firing, waking early when <paramref name="signal"/> ends.</summary>
+    private static void Frame(WakeSignal? signal = null)
     {
-#pragma warning disable RS0030 // The one frame between looks at a condition.
-        Passenger.App.Screenshot.Pump(TimeSpan.FromMilliseconds(20));
-#pragma warning restore RS0030
+        if (signal is not null && signal.TryPump(TimeSpan.FromMilliseconds(20)))
+        {
+            return;
+        }
+        PumpFrame(TimeSpan.FromMilliseconds(20));
+    }
+
+    /// <summary>Pumps Avalonia's dispatcher for <paramref name="span"/> without forcing full Skia renders while background work is busy.</summary>
+    private static void PumpFrame(TimeSpan span)
+    {
+        DispatcherFrame frame = new();
+        DispatcherTimer timer = new(span, DispatcherPriority.Send, (_, _) => frame.Continue = false);
+        timer.Start();
+        try
+        {
+            Dispatcher.UIThread.PushFrame(frame);
+        }
+        finally
+        {
+            timer.Stop();
+        }
+        Dispatcher.UIThread.RunJobs();
+        if (Drawn())
+        {
+            return;
+        }
+        bool busy = BackgroundWork.Pending != 0 || Passenger.Core.InFlight.Count != 0;
+        long now = Stopwatch.GetTimestamp();
+        if (!busy || lastPumpTick == 0 || Stopwatch.GetElapsedTime(lastPumpTick, now) >= TimeSpan.FromMilliseconds(250))
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            Dispatcher.UIThread.RunJobs();
+            lastPumpTick = now;
+        }
+    }
+
+    /// <summary>Registers one continuation per wait so a completing task wakes the active dispatcher frame without leaking callbacks.</summary>
+    private sealed class WakeSignal : IDisposable
+    {
+        private readonly Dispatcher dispatcher = Dispatcher.UIThread;
+        private readonly Lock gate = new();
+        private readonly Task task;
+        private DispatcherFrame? active;
+        private bool disposed;
+
+        public WakeSignal(Task task)
+        {
+            this.task = task;
+            task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(OnCompleted);
+        }
+
+        public bool TryPump(TimeSpan span)
+        {
+            if (task.IsCompleted)
+            {
+                return false;
+            }
+            DispatcherFrame frame = new();
+            DispatcherTimer timer = new(span, DispatcherPriority.Send, (_, _) => frame.Continue = false);
+            timer.Start();
+            lock (gate)
+            {
+                if (disposed || task.IsCompleted)
+                {
+                    timer.Stop();
+                    return false;
+                }
+                active = frame;
+            }
+            try
+            {
+                Dispatcher.UIThread.PushFrame(frame);
+            }
+            finally
+            {
+                lock (gate)
+                {
+                    active = null;
+                }
+                timer.Stop();
+            }
+            Dispatcher.UIThread.RunJobs();
+            return true;
+        }
+
+        private void OnCompleted()
+        {
+            lock (gate)
+            {
+                if (disposed || active is not { } frame)
+                {
+                    return;
+                }
+                dispatcher.Post(() => frame.Continue = false, DispatcherPriority.Send);
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (gate)
+            {
+                disposed = true;
+                active = null;
+            }
+        }
     }
 
     /// <summary>Time that must pass for what a test checks, the window running all along as on a desktop: a debounce it
@@ -1896,17 +2332,49 @@ public static class Ui
     public static void Click(Control control, Point? at = null, RawInputModifiers modifiers = RawInputModifiers.None, bool settle = true) =>
         Click(control, at, MouseButton.Left, modifiers, settle);
 
+    /// <summary>Opens a tab as a person does: a click on it where it stands in its row, else on the row's Hidden Tabs and its
+    /// item there, as a tab with no room has gone behind them.</summary>
+    public static void OpenTab(Avalonia.Controls.Primitives.ToggleButton tab)
+    {
+        if (!Passenger.App.ShrinkingRow.HasGone(tab))
+        {
+            Click(tab);
+            return;
+        }
+        Control hidden = (tab.GetVisualParent() as Passenger.App.ShrinkingRow)?.Lister ?? throw new Xunit.Sdk.XunitException($"{Named(tab)} went whole from a row with no Hidden Tabs");
+        Click(hidden);
+        ContextMenu menu = TopLevel.GetTopLevel(tab)!.GetVisualDescendants().OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen)
+            ?? throw new Xunit.Sdk.XunitException($"Hidden Tabs opened no menu to choose {Named(tab)} from");
+        Choose(menu, tab.Content as string ?? throw new Xunit.Sdk.XunitException($"{Named(tab)} has no words for Hidden Tabs to list"));
+    }
+
     /// <summary>A click as <see cref="Click(Control, Point?, RawInputModifiers, bool)"/> makes one, its button held down while
     /// <paramref name="meanwhile"/> runs (work landing between a person's press and release), then let go where it went down.</summary>
     public static void ClickAcross(Control control, Action meanwhile)
     {
         (TopLevel top, Point point) = Aim(control, null);
         (top, point) = Apart(control, null, top, point);
-        top.MouseDown(point, MouseButton.Left);
+        RawMouseDown(top, point, MouseButton.Left);
         meanwhile();
-        top.MouseUp(point, MouseButton.Left);
+        RawMouseUp(top, point, MouseButton.Left);
         Clicked(top, point);
         Settle();
+    }
+
+    /// <summary>The middle of the swatch an editor draws before the colour <paramref name="written"/> writes, at its
+    /// <paramref name="nth"/> place in the text from the first, waited for until it is drawn.</summary>
+    public static Point Swatch(CodeEditor editor, string written, int nth = 0)
+    {
+        string text = editor.Document.Snapshot.ToString();
+        int offset = -1;
+        for (int i = 0; i <= nth; i++)
+        {
+            offset = text.IndexOf(written, offset + 1, StringComparison.Ordinal);
+        }
+        Assert.True(offset >= 0, $"The editor's text holds {written} fewer than {nth + 1} times");
+        WaitFor(() => editor.SwatchBox(offset) is not null, () => $"the swatch before {written}, at {offset}; the swatches stand at "
+            + string.Join(", ", editor.InlayHints.Where(h => h.Kind == InlayHintKind.Swatch).Select(h => h.Offset)));
+        return editor.SwatchBox(offset)!.Value.Center;
     }
 
     /// <summary>The pointer brought to rest over a control (its centre, or a point in it) as a person's mouse brings it, with
@@ -1915,7 +2383,7 @@ public static class Ui
     public static void Hover(Control control, Point? at = null, RawInputModifiers modifiers = RawInputModifiers.None)
     {
         (TopLevel top, Point point) = Aim(control, at);
-        top.MouseMove(point, modifiers);
+        RawMouseMove(top, point, modifiers);
         Settle();
     }
 
@@ -1932,7 +2400,7 @@ public static class Ui
             editor.ScrollTo(new Vector(editor.ScrollOffset.X, editor.ScrollOffset.Y + at - (editor.Bounds.Height / 3)));
         }
         (TopLevel top, Point point) = Aim(editor, editor.PointOf(offset) + new Point(1, editor.LineHeight / 2));
-        top.MouseMove(point, RawInputModifiers.None);
+        RawMouseMove(top, point, RawInputModifiers.None);
         return point;
     }
 
@@ -1952,7 +2420,8 @@ public static class Ui
             TextBlock => TextBlock.TextProperty,
             _ => throw new Xunit.Sdk.XunitException($"A {control.GetType().Name} has no words of its own: name the property to read"),
         };
-        object? shown = control.GetValue(of);
+        // A break between a name's parts draws nothing.
+        object? shown = control.GetValue(of) is string drawn ? drawn.Replace(Passenger.App.TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal) : control.GetValue(of);
         return ShownWords.Of(control, of) is { } words && Equals(shown, words.Shown) ? words.English
             : shown as string ?? throw new Xunit.Sdk.XunitException($"A {control.GetType().Name}'s {of.Name} shows no words but {shown?.GetType().Name ?? "nothing"}");
     }
@@ -2021,13 +2490,13 @@ public static class Ui
         {
             if (afterClick)
             {
-                top.MouseDown(point, MouseButton.Left);
-                top.MouseUp(point, MouseButton.Left);
+                RawMouseDown(top, point, MouseButton.Left);
+                RawMouseUp(top, point, MouseButton.Left);
             }
             for (int i = 0; i < times; i++)
             {
-                top.MouseDown(point, side);
-                top.MouseUp(point, side);
+                RawMouseDown(top, point, side);
+                RawMouseUp(top, point, side);
             }
         }
         finally
@@ -2049,8 +2518,8 @@ public static class Ui
         (top, point) = Apart(control, at, top, point);
         for (int i = 0; i < 2; i++)
         {
-            top.MouseDown(point, MouseButton.Left);
-            top.MouseUp(point, MouseButton.Left);
+            RawMouseDown(top, point, MouseButton.Left);
+            RawMouseUp(top, point, MouseButton.Left);
         }
         Clicked(top, point);
         Settle();
@@ -2077,7 +2546,15 @@ public static class Ui
         Dragged(window, from, to, MouseButton.Left, RawInputModifiers.None, drawn: true);
     }
 
-    private static void Dragged(TopLevel window, Point from, Point to, MouseButton button, RawInputModifiers modifiers, bool drawn = false)
+    /// <summary>A drag with the left button as <see cref="Drag(TopLevel, Point, Point)"/> makes one, <paramref name="held"/>
+    /// run once the hand holds what it carries over the place, before it lets go there.</summary>
+    public static void DragHeld(TopLevel window, Point from, Point to, Action held)
+    {
+        Apart(window, from);
+        Dragged(window, from, to, MouseButton.Left, RawInputModifiers.None, over: held);
+    }
+
+    private static void Dragged(TopLevel window, Point from, Point to, MouseButton button, RawInputModifiers modifiers, bool drawn = false, Action? over = null)
     {
         RawInputModifiers held = modifiers | button switch
         {
@@ -2086,6 +2563,7 @@ public static class Ui
             MouseButton.Right => RawInputModifiers.RightMouseButton,
             _ => throw new ArgumentOutOfRangeException(nameof(button), button, "a drag is made with the left, middle or right button"),
         };
+        Draw();
         string? doubled = Pressed(window, from, button, modifiers) is > 1 and int count ? Doubled(window, from, count, "A drag's press") : null;
         for (int step = 1; step <= 10; step++)
         {
@@ -2093,13 +2571,18 @@ public static class Ui
             {
                 Draw();
             }
-            window.MouseMove(from + ((to - from) * (step / 10.0)), held);
+            RawMouseMove(window, from + ((to - from) * (step / 10.0)), held);
         }
         if (drawn)
         {
             Draw();
         }
-        window.MouseUp(to, button, modifiers);
+        if (over is not null)
+        {
+            Settle();
+            over();
+        }
+        RawMouseUp(window, to, button, modifiers);
         Clicked(window, from);
         if (doubled is not null)
         {
@@ -2117,7 +2600,7 @@ public static class Ui
         }
         (top, point) = Apart(control, at, top, point);
         string? doubled = Pressed(top, point, button, modifiers) is > 1 and int count ? Doubled(top, point, count, "A click") : null;
-        top.MouseUp(point, button, modifiers);
+        RawMouseUp(top, point, button, modifiers);
         Clicked(top, point);
         if (doubled is not null)
         {
@@ -2137,7 +2620,7 @@ public static class Ui
         top.AddHandler(InputElement.PointerPressedEvent, pressed, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         try
         {
-            top.MouseDown(point, button, modifiers);
+            RawMouseDown(top, point, button, modifiers);
         }
         finally
         {
@@ -2237,6 +2720,12 @@ public static class Ui
             ?? throw new Xunit.Sdk.XunitException($"{name} is not laid out in its window");
         Assert.True(new Rect(top.ClientSize).Contains(point), $"{name} is outside its window ({point} in {top.ClientSize}), so a click cannot reach it");
         IInputElement? found = top.InputHitTest(point);
+        if (found is null)
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            Draw();
+            found = top.InputHitTest(point);
+        }
         if (found?.GetType().Name == "LightDismissOverlayLayer")
         {
             // An open menu's layer takes the click to close it, then passes it on to what is under it.
@@ -2295,6 +2784,25 @@ public static class Ui
         return window;
     }
 
+    /// <summary>Puts back a window's default confirm, file-picker and conflict handlers after a step replaced them.</summary>
+    public static void ResetPrompts(Passenger.App.MainWindow window)
+    {
+        window.Confirm = null!;
+        window.PickFiles = null!;
+        window.AskConflict = null!;
+    }
+
+    /// <summary>Opens <paramref name="folder"/> (or a solution or project file in it) in an already-shown window and waits
+    /// until its opening work has landed.</summary>
+    public static void SwitchFolder(Passenger.App.MainWindow window, string folder, string what = "the next folder to open")
+    {
+        string named = PathNames.Canonical(folder);
+        string expected = File.Exists(named) && Passenger.Workspace.WorkspaceModel.Opens(named) ? Path.GetDirectoryName(named)! : named;
+        Await(window.OpenFolder(folder), what);
+        WaitFor(() => window.Folder is { } open && PathNames.SameFile(open, expected), what);
+        Settle();
+    }
+
     /// <summary>A person's window keeping its state in <paramref name="settings"/>, as each window on a folder keeps it there,
     /// shown on a folder once its opening work has landed, without the C# language server.</summary>
     public static Passenger.App.MainWindow Keeping(string folder, string settings)
@@ -2347,7 +2855,7 @@ public static class Ui
     {
         Click(console.Editor, settle: false);
         TopLevel top = TopLevel.GetTopLevel(console)!;
-        top.KeyTextInput(line);
+        RawTextInput(top, line);
         Press(top, "ENTER");
     }
 
@@ -2386,7 +2894,7 @@ public static class Ui
         Settle();
         Point within = editor.PointOf(offset) + new Vector(2, editor.LineHeight / 2);
         TopLevel top = TopLevel.GetTopLevel(editor)!;
-        top.MouseMove(editor.TranslatePoint(within, top)!.Value);
+        RawMouseMove(top, editor.TranslatePoint(within, top)!.Value);
         Settle();
         Assert.True(editor.HoveredLink is { } hovered && Equals(hovered.Target, link.Target), $"The pointer rests on the line's place but nothing is underlined:\n{line}");
         Click(editor, within);
@@ -2468,6 +2976,19 @@ public static class Ui
             $"A right-click on {row.Name} left [{string.Join(", ", window.ExplorerView.SelectedNodes.Select(n => n.Name))}] chosen, so its menu is another row's");
         Choose(window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException($"A right-click on {row.Name} opened no menu"), path);
     }
+
+    /// <summary>Right-clicks a row of a list and chooses an item of the list's menu, which is its chosen row's, as
+    /// <see cref="Choose"/> does.</summary>
+    public static void ChooseFromRowMenu(ListBox list, Control row, params string[] path)
+    {
+        RightClick(row);
+        Assert.True(list.ContextMenu is { IsOpen: true }, $"A right-click on a row of {Named(list)} opened no menu");
+        Choose(list.ContextMenu, path);
+    }
+
+    /// <summary>What Problems' File tab is called now: the file it lists the problems of, and how many.</summary>
+    public static string? ProblemsFileTab(Passenger.App.MainWindow window) =>
+        ((Passenger.App.ToolWindows.ToolTabs.Strip<Passenger.App.ToolWindows.ProblemsTab>)window.ProblemsWindow.Tabs)[Passenger.App.ToolWindows.ProblemsTab.File].Content as string;
 
     /// <summary>Clicks a row of the Explorer, as a person chooses one before pressing a key or dragging it, failing unless
     /// that row alone is then chosen.</summary>
@@ -2828,9 +3349,31 @@ public static class OpenDiffs
     /// <summary>Fails unless the strips between a diff's or a merge's panes have their buttons where the first
     /// <paramref name="changes"/> changes' lines stand now: each button placed beside a change, and each change whose icon
     /// is whole in its strip with its button, so a strip left as it was <paramref name="when"/> the rows moved is caught;
-    /// and unless <paramref name="inSight"/>, a change whose lines stand in sight, has its icon whole in some strip.</summary>
+    /// unless each icon stands whole inside its band as drawn wherever some height would hold it so; and unless
+    /// <paramref name="inSight"/>, a change whose lines stand in sight, has its icon whole in some strip.</summary>
     public static void Banded(Control view, int changes, string when, int inSight = -1)
     {
+        foreach (Passenger.App.Vcs.DiffStrip strip in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Passenger.App.Vcs.DiffStrip>())
+        {
+            for (int i = 0; i < changes; i++)
+            {
+                foreach (bool ignore in new[] { false, true })
+                {
+                    if (strip.Icon(i, ignore) is not { } icon || strip.BandOf(i) is not { } band)
+                    {
+                        continue;
+                    }
+                    Avalonia.Media.Geometry shape = Passenger.App.Vcs.DiffStrip.Shape(band, strip.Bounds.Width);
+                    bool Whole(Rect at, double inset) => at.Deflate(inset) is var inside
+                        && new[] { inside.TopLeft, inside.TopRight, inside.BottomLeft, inside.BottomRight }.All(shape.FillContains);
+                    double from = Math.Min(band.LeftTop, band.RightTop);
+                    double to = Math.Max(band.LeftBottom, band.RightBottom);
+                    bool held = Enumerable.Range(0, (int)Math.Max(0, (to - from) * 2)).Any(k => Whole(new Rect(icon.X, from + (k / 2.0), icon.Width, icon.Height), -1.5));
+                    Assert.True(!held || Whole(icon, 0.5),
+                        $"{when}, change {i + 1}'s {(ignore ? "second" : "first")} icon stands at {icon} where its band curves through it, though the band holds it whole lower or higher, so the band cuts its button");
+                }
+            }
+        }
         Passenger.App.Vcs.DiffStrip[] strips = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Passenger.App.Vcs.DiffStrip>()];
         Assert.True(inSight < 0 || strips.Any(s => s.Icon(inSight, false) is { } icon && icon.Top >= 0 && icon.Bottom <= s.Bounds.Height),
             $"{when}, change {inSight + 1} stands in sight with no icon in any strip, so the strips passed over a change in view");
@@ -2854,15 +3397,19 @@ public static class OpenDiffs
     };
 
     /// <summary>Fails unless the diff shows a file one side's version has none of (<paramref name="noFile"/>: the left for a
-    /// new file, the right for one deleted): that side shows no line, only a pane saying so, and every line of the other is
-    /// marked added (or deleted), so the person reads at a glance what became of the file.</summary>
+    /// new file, the right for one deleted): that side shows nothing and takes no room, the other stands alone across the
+    /// diff's whole width under a title tagged new (or deleted), and every line of it is marked added (or deleted), so the
+    /// person reads at a glance what became of the file.</summary>
     public static void ShowsNoFile(Passenger.App.Vcs.DiffView view, Passenger.Vcs.MergeSide noFile)
     {
         bool made = noFile == Passenger.Vcs.MergeSide.Left;
         (CodeEditor none, CodeEditor whole, string which) = made ? (view.Left, view.Right, "new") : (view.Right, view.Left, "deleted");
-        string[] said = [.. view.GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Where(e => e.IsEffectivelyVisible).Select(e => e.Text ?? string.Empty)];
-        Assert.True(!none.IsEffectivelyVisible && said.SequenceEqual([made ? "New file" : "Deleted file"]),
-            $"The {which} file's diff shows the side with no file {(none.IsEffectivelyVisible ? $"as {none.Document.Snapshot.LineCount} line(s) of text" : "hidden")}, saying [{string.Join("; ", said)}], so nothing tells the file is {which}");
+        string[] tags = [Passenger.App.Vcs.VcsWords.NewFile.Shown, Passenger.App.Vcs.VcsWords.DeletedFile.Shown];
+        string[] said = [.. view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && tags.Contains(t.Text)).Select(t => t.Text ?? string.Empty)];
+        Assert.True(!none.IsEffectivelyVisible && said.SequenceEqual([made ? tags[0] : tags[1]]),
+            $"The {which} file's diff shows the side with no file {(none.IsEffectivelyVisible ? $"as {none.Document.Snapshot.LineCount} line(s) of text" : "hidden")}, tagged [{string.Join("; ", said)}], so nothing tells the file is {which}");
+        Assert.True(whole.Bounds.Width >= view.Bounds.Width - 1 && !view.GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Any(e => e.IsEffectivelyVisible),
+            $"The {which} file's diff gives its one side {whole.Bounds.Width:0} of its {view.Bounds.Width:0} wide, the rest to a side with no file");
         TextSnapshot text = whole.Document.Snapshot;
         int lines = text.LineCount - (text.Length > 0 && text.GetLine(text.LineCount - 1).Length == 0 ? 1 : 0);
         ChangeMark every = new(0, lines, made ? ChangeMarkKind.Added : ChangeMarkKind.Deleted);
@@ -2887,6 +3434,34 @@ public static class TestProjects
 {
     /// <summary>The framework every project a test writes targets, the newest SDK's runtime that the tests' machines have.</summary>
     public const string Framework = "net10.0";
+
+    /// <summary>Why a project of <see cref="Framework"/> can't restore in a test folder whose nuget.config names a feed and a
+    /// package folder of its own, else null: the reference packs and the apphost this SDK takes for it come from the
+    /// installation's packs, where that .NET's SDK of their version puts them, or else from a feed, and that folder's
+    /// feed holds none of them, so its restore fails NU1101.</summary>
+    public static string? OwnFeedWhyNot => ownFeedWhyNot.Value;
+
+    /// <summary>Skips the test, saying why, where <see cref="OwnFeedWhyNot"/> says such a folder can't restore: called
+    /// first in each test or step whose folder restores from its own feed alone. A CI runner fails saying the same, as
+    /// it did at the restore: it is set up with that SDK, and a skip there would pass for these tests having run.</summary>
+    public static void NeedsOwnFeedPacks()
+    {
+        Assert.True(OwnFeedWhyNot is null || !TestRun.OnRunner,
+            $"{OwnFeedWhyNot}. A CI runner is set up with that SDK beside its own (.github/actions/dotnet), so this fails here where a person's machine skips");
+        Assert.SkipWhen(OwnFeedWhyNot is not null, OwnFeedWhyNot ?? string.Empty);
+    }
+
+    private static readonly Lazy<string?> ownFeedWhyNot = new(() =>
+    {
+        Assert.True(AvaloniaApp.Metadata("TestProjectsFramework") == Framework,
+            $"The test project's TestProjectsFramework is {AvaloniaApp.Metadata("TestProjectsFramework")}, where TestProjects.Framework is {Framework}: move both");
+        string packs = Path.Combine(Dotnet.Root(), "packs");
+        string[] missing = [.. AvaloniaApp.Metadata("TestProjectsPacks").Replace("**RID**", AvaloniaApp.Metadata("TestProjectsRid"), StringComparison.Ordinal)
+            .Split(';', StringSplitOptions.RemoveEmptyEntries).Where(pack => !Directory.Exists(Path.Combine(packs, pack))).Select(pack => pack.Replace('/', ' '))];
+        return missing.Length == 0 ? null
+            : $"This machine's .NET has no {Plural.Listed(missing)} in {packs}, which a restore for {Framework} takes and a test folder restoring from "
+            + $"its own feed alone can't download: the .NET {FrameworkNames.Major(Framework)} SDK whose runtime is of that version installs them";
+    });
 
     /// <summary>A class library, with the properties given ("&lt;Nullable&gt;enable&lt;/Nullable&gt;") after its framework.</summary>
     public static string Library(params string[] properties) => Project("Microsoft.NET.Sdk", exe: false, properties);
@@ -3024,6 +3599,9 @@ public static class TestPackages
 
     /// <summary>Fantomas, the dotnet tool an F# folder's tool manifest names (tests/FSharpGraphs).</summary>
     public static string Fantomas { get; } = AvaloniaApp.Metadata("FantomasVersion");
+
+    /// <summary>Fixie and its VSTest adapter, which find a test project's tests by convention.</summary>
+    public static string Fixie { get; } = AvaloniaApp.Metadata("FixieVersion");
 }
 
 public static class ExplorerRows
@@ -3264,10 +3842,30 @@ public sealed class RestoredFolders : IDisposable
     /// <summary>The most made and restored at once.</summary>
     private const int Batch = 4;
 
-    private readonly Queue<string> ready = new();
+    private readonly SemaphoreSlim gate = new(1, 1);
 
-    /// <summary>The tests that have taken a folder, by id.</summary>
-    private readonly HashSet<string> takers = new(StringComparer.Ordinal);
+    /// <summary>Folders restored ahead and not yet handed out, keyed by their name prefix.</summary>
+    private readonly Dictionary<string, Queue<string>> ready = new(StringComparer.Ordinal);
+
+    /// <summary>The tests that have taken a folder of each name prefix, by id.</summary>
+    private readonly Dictionary<string, HashSet<string>> takers = new(StringComparer.Ordinal);
+
+    /// <summary>Remaining folders a multi-step flow told the fixture it will take, so batches stay parallel.</summary>
+    private int expected;
+
+    /// <summary>Tells the fixture how many folders the current flow expects to take so they restore in parallel batches.</summary>
+    public void Expect(int count)
+    {
+        gate.Wait();
+        try
+        {
+            expected = Math.Max(expected, count);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
 
     /// <summary><see cref="TakeAsync"/> from the UI thread (a window test's constructor or body), waited for with the
     /// window's loop running (<see cref="Ui.AwaitPumped{T}"/>), never for its work to land.</summary>
@@ -3281,43 +3879,75 @@ public sealed class RestoredFolders : IDisposable
     /// three tests restores three.</summary>
     public async Task<string> TakeAsync(string name, Func<string, string> write)
     {
-        int left = StillToTake();
-        if (TestContext.Current.Test?.UniqueID is { } test)
+        await gate.WaitAsync();
+        try
         {
-            takers.Add(test);
+            if (!takers.TryGetValue(name, out HashSet<string>? kindTakers))
+            {
+                kindTakers = new HashSet<string>(StringComparer.Ordinal);
+                takers[name] = kindTakers;
+            }
+            if (!ready.TryGetValue(name, out Queue<string>? queue))
+            {
+                queue = new Queue<string>();
+                ready[name] = queue;
+            }
+            string? test = TestContext.Current.Test?.UniqueID;
+            bool repeated = test is not null && kindTakers.Contains(test);
+            int left = StillToTake(repeated, kindTakers);
+            if (test is not null)
+            {
+                kindTakers.Add(test);
+            }
+            if (expected > 0)
+            {
+                expected--;
+            }
+            if (queue.Count == 0)
+            {
+                List<string> made = [];
+                try
+                {
+                    List<string> targets = [];
+                    for (int i = 0; i < Math.Min(Batch, left); i++)
+                    {
+                        string folder = TestFolders.Unowned(name);
+                        made.Add(folder);
+                        targets.Add(write(folder));
+                    }
+                    await Waiting.Apart(() => Task.WhenAll(targets.Select(Restore.RunAsync)));
+                }
+                catch
+                {
+                    foreach (string folder in made)
+                    {
+                        TestFolders.Delete(folder);
+                    }
+                    throw;
+                }
+                made.ForEach(queue.Enqueue);
+            }
+            return queue.Dequeue();
         }
-        if (ready.Count == 0)
+        finally
         {
-            List<string> made = [];
-            try
-            {
-                List<string> targets = [];
-                for (int i = 0; i < Math.Min(Batch, left); i++)
-                {
-                    string folder = TestFolders.Unowned(name);
-                    made.Add(folder);
-                    targets.Add(write(folder));
-                }
-                await Waiting.Apart(() => Task.WhenAll(targets.Select(Restore.RunAsync)));
-            }
-            catch
-            {
-                foreach (string folder in made)
-                {
-                    TestFolders.Delete(folder);
-                }
-                throw;
-            }
-            made.ForEach(ready.Enqueue);
+            gate.Release();
         }
-        return ready.Dequeue();
     }
 
-    /// <summary>How many of the class's tests have yet to take a folder, this one among them: its tests (a theory's inline
-    /// rows each, its other data a batch's worth) less those that took one. At least one; an overcount restores a folder
-    /// no test takes, an undercount (a test taking two) only restores again later.</summary>
-    private int StillToTake()
+    /// <summary>How many folders of a kind the class has yet to take, this one among them: the count promised by
+    /// <see cref="Expect"/>, a full batch when the same test takes the same kind again, or the class's tests (each inline
+    /// row one, other data a batch) less those that already took that kind. At least one.</summary>
+    private int StillToTake(bool repeated, HashSet<string> kindTakers)
     {
+        if (expected > 0)
+        {
+            return expected;
+        }
+        if (repeated)
+        {
+            return Batch;
+        }
         if (TestContext.Current.TestClass is not Xunit.v3.IXunitTestClass { Class: { } type })
         {
             return Batch;
@@ -3326,14 +3956,26 @@ public sealed class RestoredFolders : IDisposable
             .Where(method => method.GetCustomAttributes().Any(attribute => attribute is Xunit.v3.IFactAttribute))
             .Sum(method => method.GetCustomAttributes().OfType<Xunit.v3.IDataAttribute>().Sum(data => data is InlineDataAttribute ? 1 : Batch) is var rows and > 0 ? rows : 1);
         string? test = TestContext.Current.Test?.UniqueID;
-        return Math.Max(1, tests - takers.Count(taker => taker != test));
+        return Math.Max(1, tests - kindTakers.Count(taker => taker != test));
     }
 
     public void Dispose()
     {
-        while (ready.TryDequeue(out string? folder))
+        gate.Wait();
+        try
         {
-            TestFolders.Delete(folder);
+            foreach (Queue<string> queue in ready.Values)
+            {
+                while (queue.TryDequeue(out string? folder))
+                {
+                    TestFolders.Delete(folder);
+                }
+            }
+        }
+        finally
+        {
+            gate.Release();
+            gate.Dispose();
         }
     }
 }
@@ -3451,8 +4093,8 @@ public static class TestGit
     public static async Task InitAsync(string folder)
     {
         await RunAsync(folder, "init", "-q", "-b", "main");
-        await AuthorAsync(folder);
-        await RunAsync(folder, "config", "core.autocrlf", "false");
+        // Write author and autocrlf into the fresh repo's config directly rather than spawning three git processes.
+        File.AppendAllText(Path.Combine(folder, ".git", "config"), "[user]\n\temail = tests@passenger.invalid\n\tname = Passenger Tests\n[core]\n\tautocrlf = false\n");
         await RunAsync(folder, "add", "-A");
         await RunAsync(folder, "commit", "-q", "-m", "First");
     }
@@ -3465,6 +4107,12 @@ public static class TestGit
     /// whose commits git refuses without one.</summary>
     public static async Task AuthorAsync(string folder)
     {
+        string config = Path.Combine(folder, ".git", "config");
+        if (File.Exists(config))
+        {
+            File.AppendAllText(config, "[user]\n\temail = tests@passenger.invalid\n\tname = Passenger Tests\n");
+            return;
+        }
         await RunAsync(folder, "config", Passenger.Vcs.GitConfigKeys.UserEmail, "tests@passenger.invalid");
         await RunAsync(folder, "config", "user.name", "Passenger Tests");
     }
@@ -3820,6 +4468,35 @@ public static partial class Processes
                 return false;
             }
         }
+    }
+
+    /// <summary>Each of these processes as ps lists it, its state (R running, S sleeping, T stopped, Z ended unreaped), how
+    /// long it has run and the processor time it took among the rest, for a failure to say where work stood; on Windows,
+    /// which has no ps, each as <see cref="Describe(int)"/> names it.</summary>
+    public static IEnumerable<string> States(IReadOnlyList<int> ids)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return ids.Select(Describe);
+        }
+        Dictionary<int, string> listed = ById(Ps("-A", "-o", "pid=,ppid=,pgid=,stat=,etime=,time=,command="));
+        return ids.Select(id => listed.GetValueOrDefault(id) ?? $"{id} (gone)");
+    }
+
+    /// <summary>The C# compiler servers running now (VBCSCompiler), which every build of the machine's user and SDK shares.</summary>
+    public static IReadOnlyList<int> CompilerServers()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            System.Diagnostics.Process[] servers = System.Diagnostics.Process.GetProcessesByName("VBCSCompiler");
+            int[] ids = [.. servers.Select(server => server.Id)];
+            foreach (System.Diagnostics.Process server in servers)
+            {
+                server.Dispose();
+            }
+            return ids;
+        }
+        return [.. ById(Ps("-A", "-o", "pid=,command=")).Where(each => each.Value.Contains("VBCSCompiler", StringComparison.Ordinal)).Select(each => each.Key)];
     }
 
     /// <summary>A process as a failure names it: its id and its command line (its name where the system gives none), as
@@ -4375,6 +5052,33 @@ public readonly struct OwnProcess
     private const int BsdStatusOffset = 4;
     private const int BsdStartOffset = 120;
 
+    /// <summary>The names of a process's threads on macOS, as proc_pidinfo lists them (PROC_PIDLISTTHREADS, then each's
+    /// PROC_PIDTHREADINFO), read without holding the process still as sample does; none elsewhere.</summary>
+    public static unsafe string[] ThreadNames(int id)
+    {
+        const int ListThreads = 6;
+        const int ThreadInfo = 5;
+        const int InfoSize = 112;
+        const int NameOffset = 48;
+        const int Most = 512;
+        if (!OperatingSystem.IsMacOS())
+        {
+            return [];
+        }
+        ulong* threads = stackalloc ulong[Most];
+        byte* info = stackalloc byte[InfoSize];
+        int count = ProcPidInfo(id, ListThreads, 0, (byte*)threads, Most * sizeof(ulong)) / sizeof(ulong);
+        List<string> names = [];
+        for (int i = 0; i < count; i++)
+        {
+            if (ProcPidInfo(id, ThreadInfo, threads[i], info, InfoSize) == InfoSize)
+            {
+                names.Add(System.Runtime.InteropServices.Marshal.PtrToStringUTF8((nint)(info + NameOffset)) ?? string.Empty);
+            }
+        }
+        return [.. names];
+    }
+
     /// <summary>The BSD side's status of a process that has ended and waits for its parent (SZOMB).</summary>
     private const uint ZombieStatus = 5;
 
@@ -4492,17 +5196,23 @@ public static partial class NativeStacks
     private static partial System.Text.RegularExpressions.Regex FrameLine();
 }
 
-/// <summary>Where a .NET process's managed threads stand, read through ClrMD with the process held still a moment: each
-/// thread's top frames, those with none of its own left out. On CI, where no one can attach a debugger to a program that
-/// stopped answering, this tells a thread blocked (and where) from one idle while a task waits. Empty on macOS, where
-/// only a debugger the system entitles may read another process.</summary>
+/// <summary>Where a .NET process's managed threads stand: each thread's top frames, those with none of its own left out.
+/// On CI, where no one can attach a debugger to a program that stopped answering, this tells a thread blocked (and where)
+/// from one idle while a task waits. Read through ClrMD with the process held still a moment, but on macOS, where only a
+/// debugger the system entitles may read another process, as its own runtime samples them for one.</summary>
 public static class ManagedStacks
 {
+    /// <summary>The longest a program's runtime on macOS is given to sample its threads: one past it is stopped, or stuck.</summary>
+    private static readonly TimeSpan Sampling = TimeSpan.FromSeconds(15);
+
     public static string Describe(string what, int processId, int frames = 24)
     {
         if (OperatingSystem.IsMacOS())
         {
-            return string.Empty;
+            Task<string> sampled = Waiting.Apart(() => SampledAsync(what, processId, frames));
+            Passenger.App.IdeErrors.Observe(sampled);
+            return Waiting.Until(() => sampled.IsCompleted, Sampling) && sampled.IsCompletedSuccessfully ? sampled.GetAwaiter().GetResult()
+                : $"\n{what}: its runtime did not sample its threads within {Durations.Said(Sampling.Scaled())}";
         }
         try
         {
@@ -4530,6 +5240,42 @@ public static class ManagedStacks
             or UnauthorizedAccessException or ArgumentException or IndexOutOfRangeException or System.ComponentModel.Win32Exception or NotSupportedException)
         {
             return $"\n{what}: its threads could not be read ({failed.GetType().Name}: {failed.Message})";
+        }
+    }
+
+    /// <summary>The stack each thread of a program stood at most while its runtime sampled them, those running nothing but
+    /// the runtime's own (a thread pool's worker, a timer) left out.</summary>
+    private static async Task<string> SampledAsync(string what, int processId, int frames)
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(TestRun.Root, $"stacks-{Guid.NewGuid():N}")).FullName;
+        try
+        {
+            using CancellationTokenSource answering = new(Sampling.Scaled());
+            await using Passenger.Profiler.ProfilingSession session = await Passenger.Profiler.ProfilingSession.AttachAsync(processId, "stacks", folder, answering.Token);
+            await Waiting.ForAsync(TimeSpan.FromMilliseconds(200), "the program's runtime samples its threads meanwhile", answering.Token);
+            Passenger.Profiler.Snapshot taken = await session.StopAsync();
+            List<string> threads = [];
+            foreach (Passenger.Profiler.CallNode thread in taken.Threads)
+            {
+                List<string> stack = [];
+                for (Passenger.Profiler.CallNode? at = thread.Ordered.FirstOrDefault(); at is not null; at = at.Ordered.FirstOrDefault())
+                {
+                    stack.Add(at.NameSaid);
+                }
+                if (stack.Any(f => !f.StartsWith("System.", StringComparison.Ordinal)))
+                {
+                    threads.Add($"  {thread.Name}\n{string.Join('\n', Enumerable.Reverse(stack).Take(frames).Select(f => $"    {f}"))}");
+                }
+            }
+            return threads.Count == 0 ? $"\n{what}: no thread ran anything but the runtime's own" : $"\n{what}:\n{string.Join('\n', threads)}";
+        }
+        catch (Exception failed) when (failed is Passenger.Profiler.ProfilingException or OperationCanceledException or TimeoutException or IOException or InvalidDataException)
+        {
+            return $"\n{what}: its threads could not be sampled ({failed.GetType().Name}: {failed.Message})";
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
         }
     }
 

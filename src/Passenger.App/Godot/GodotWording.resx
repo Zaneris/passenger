@@ -1684,6 +1684,34 @@
     <value>{fps, number, integer} FPS · {process} ms process · {memory} · {objects, number, integer} objects · {nodes, number, integer} nodes</value>
     <comment>A running Godot game's monitors in a line, in the Live Visual Tree: frames a second, a frame's process time in milliseconds, its static memory, how many objects and nodes.</comment>
   </data>
+  <data name="MonitorFrames" xml:space="preserve">
+    <value>Frames a second</value>
+    <comment>A Godot game's monitor, over its line in the running game's charts: how many frames it drew in a second.</comment>
+  </data>
+  <data name="MonitorFrameTime" xml:space="preserve">
+    <value>Frame time</value>
+    <comment>A Godot game's monitor, over its line in the running game's charts: how long a frame took to process.</comment>
+  </data>
+  <data name="MonitorPhysicsTime" xml:space="preserve">
+    <value>Physics time</value>
+    <comment>A Godot game's monitor, over its line in the running game's charts: how long a physics frame took.</comment>
+  </data>
+  <data name="MonitorMemory" xml:space="preserve">
+    <value>Static memory</value>
+    <comment>A Godot game's monitor, over its line in the running game's charts: the memory Godot itself holds.</comment>
+  </data>
+  <data name="MonitorObjects" xml:space="preserve">
+    <value>Objects</value>
+    <comment>A Godot game's monitor, over its line in the running game's charts: how many objects Godot holds.</comment>
+  </data>
+  <data name="MonitorNodes" xml:space="preserve">
+    <value>Nodes</value>
+    <comment>A Godot game's monitor, over its line in the running game's charts: how many nodes its scene tree holds.</comment>
+  </data>
+  <data name="MonitorsCustom" xml:space="preserve">
+    <value>Custom</value>
+    <comment>The heading over a Godot game's own monitors that name no category, in the running game's charts.</comment>
+  </data>
   <data name="TreeUnread" xml:space="preserve">
     <value>{game} sent a scene tree Passenger could not read</value>
     <comment>Why a running Godot game's tree could not be shown: Passenger could not read it.</comment>

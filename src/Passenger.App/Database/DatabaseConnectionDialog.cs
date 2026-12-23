@@ -3,11 +3,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using JustyBase.NetezzaDriver;
-using Microsoft.Data.SqlClient;
-using Microsoft.Data.Sqlite;
-using MySqlConnector;
-using Npgsql;
 using Passenger.App.Containers;
 using Passenger.App.Settings;
 using Passenger.Core;
@@ -145,8 +140,9 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         Grid clusterRow = Row(signInFold.Rows, DatabaseWords.ClusterLabel, awsCluster);
         TextBlock signInNote = MutedText.Wrapped(DatabaseWords.AwsSignInNote);
         signInFold.Rows.Children.Add(signInNote);
-        Grid[] entraRows = [Row(signInFold.Rows, DatabaseWords.AccountLabel, new NarrowingField(entraAccount, entraSignIn)), Row(signInFold.Rows, DatabaseWords.ServerLabel, entraServer),
-            Row(signInFold.Rows, DatabaseWords.TenantLabel, entraTenant)];
+        Grid accountRow = Row(signInFold.Rows, DatabaseWords.AccountLabel, new NarrowingField(entraAccount, entraSignIn));
+        Grid serverRow = Row(signInFold.Rows, DatabaseWords.ServerLabel, entraServer);
+        Grid[] entraRows = [accountRow, serverRow, Row(signInFold.Rows, DatabaseWords.TenantLabel, entraTenant)];
         TextBlock entraNote = MutedText.Wrapped(DatabaseWords.EntraSignInNote);
         signInFold.Rows.Children.Add(entraNote);
         signInFold.Rows.Children.Add(entraSaid);
@@ -167,7 +163,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             if (entraServer.SelectedItem is AzureServer chosen)
             {
                 host.Text = chosen.Host;
-                port.Value = DatabaseKinds.Port(chosen.Kind);
+                port.Value = chosen.Kind.Engine.Port;
                 entraTenant.Text = chosen.Tenant;
             }
         };
@@ -239,28 +235,16 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                 }
                 string written = Build(kind);
                 MarkConnection(written);
-                if (kind == DatabaseKind.Sqlite)
+                if (kind.Engine.IsFile)
                 {
-                    SqliteConnectionStringBuilder sqlite = new(written);
-                    if (string.IsNullOrWhiteSpace(sqlite.DataSource) || sqlite.DataSource == ":memory:" || sqlite.Mode == SqliteOpenMode.Memory)
-                    {
-                        throw new RefusedException(DatabaseWords.ChooseSqliteFile);
-                    }
-                    sqlite.DataSource = PathNames.Canonical(Path.GetFullPath(sqlite.DataSource, folder));
-                    written = sqlite.ConnectionString;
-                }
-                else if (kind == DatabaseKind.DuckDb)
-                {
-                    // None named is a database in memory, which reads the folder's files alone.
-                    string file = DatabaseKinds.FileOf(kind, written);
-                    written = DatabaseKinds.With(written, "Data Source", file.Length == 0 ? ":memory:" : PathNames.Canonical(Path.GetFullPath(file, folder)));
+                    written = kind.Engine.FileMadeWhole(written, folder);
                 }
                 else if (sslChosen)
                 {
                     written = DatabaseSsl.With(kind, written, chosen, keyPassword);
                 }
                 string title = name.Text?.Trim() is { Length: > 0 } named ? named
-                    : TitleOf(kind, written);
+                    : kind.Engine.TitleOf(written);
                 return initial is null ? new DatabaseSource(title, kind, folder) { ConnectionString = written, Mark = marked, SignIn = cloud }
                     : initial with { Name = title, Kind = kind, ConnectionString = written, Mark = marked, SignIn = cloud };
             }
@@ -282,7 +266,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             {
                 return;
             }
-            if (tunnel.IsChecked != true || !Tunnels(made.Kind))
+            if (tunnel.IsChecked != true || !made.Engine.Tunnels)
             {
                 await EndAsync(made with { Tunnel = null }, testOnly);
                 return;
@@ -319,7 +303,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                         Progress(null);
                         string place = asked.Port == 22 ? asked.Host : string.Create(CultureInfo.InvariantCulture, $"{asked.Host}:{asked.Port}");
                         Words question = (asked.Changed ? (Func<Words, Words, Words, Words>)DatabaseWords.HostKeyChanged : DatabaseWords.HostKeyNew)(place, asked.Kind, asked.Fingerprint);
-                        ConfirmDialog trust = new(DatabaseWords.TrustHostKey, question, DatabaseWords.Trust) { EnterAgrees = false, PersonsAlone = Refusals.SshHostKeyByThePerson };
+                        ConfirmDialog trust = new(DatabaseWords.TrustHostKey, question, DatabaseWords.Trust) { Lasting = true, EnterAgrees = false, PersonsAlone = Refusals.SshHostKeyByThePerson };
                         if (!await trust.ShowDialog<bool>(this))
                         {
                             return;
@@ -490,66 +474,14 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             name.Text = initial.Name;
             mark.SelectedIndex = (int)initial.Mark;
             ShownWords.Set(password, TextBox.PlaceholderTextProperty, initial.SecretKept ? DatabaseWords.Unchanged : null);
-            switch (initial.Kind)
-            {
-                case DatabaseKind.Sqlite:
-                    database.Text = new SqliteConnectionStringBuilder(initial.ConnectionString).DataSource;
-                    break;
-                case DatabaseKind.DuckDb:
-                    database.Text = DatabaseKinds.FileOf(initial.Kind, initial.ConnectionString);
-                    break;
-                case DatabaseKind.ClickHouse:
-                    (host.Text, port.Value, database.Text, user.Text, password.Text) = Endpointed(initial.Kind, initial.ConnectionString);
-                    break;
-                case DatabaseKind.Snowflake:
-                    host.Text = DatabaseKinds.Value(initial.ConnectionString, "account"); database.Text = DatabaseKinds.Value(initial.ConnectionString, "db");
-                    user.Text = DatabaseKinds.Value(initial.ConnectionString, "user"); password.Text = DatabaseKinds.Value(initial.ConnectionString, "password");
-                    break;
-                case DatabaseKind.Postgres or DatabaseKind.Redshift:
-                    NpgsqlConnectionStringBuilder pg = new(initial.ConnectionString);
-                    host.Text = pg.Host; port.Value = pg.Port; database.Text = pg.Database; user.Text = pg.Username; password.Text = pg.Password;
-                    break;
-                case DatabaseKind.Netezza:
-                    NzConnectionStringBuilder nz = new(initial.ConnectionString);
-                    host.Text = nz.Host; port.Value = nz.Port; database.Text = nz.Database; user.Text = nz.UserName; password.Text = nz.Password;
-                    break;
-                case DatabaseKind.SqlServer:
-                    SqlConnectionStringBuilder sql = new(initial.ConnectionString);
-                    string[] address = sql.DataSource.Split(',', 2);
-                    host.Text = address[0];
-                    port.Value = address.Length == 2 && int.TryParse(address[1], out int number) ? number : 1433;
-                    database.Text = sql.InitialCatalog; user.Text = sql.UserID; password.Text = sql.Password; integrated.IsChecked = sql.IntegratedSecurity;
-                    break;
-                case DatabaseKind.MySql:
-                    MySqlConnectionStringBuilder mysql = new(initial.ConnectionString);
-                    host.Text = mysql.Server; port.Value = mysql.Port; database.Text = mysql.Database; user.Text = mysql.UserID; password.Text = mysql.Password;
-                    break;
-                case DatabaseKind.MongoDb when DatabaseKinds.Value(initial.ConnectionString, "Uri") is { } uri:
-                    connection.Text = uri; database.Text = DatabaseKinds.Value(initial.ConnectionString, "Database");
-                    break;
-                case DatabaseKind.MongoDb:
-                    (host.Text, port.Value, database.Text, user.Text, password.Text) = Endpointed(initial.Kind, initial.ConnectionString);
-                    break;
-                case DatabaseKind.CosmosDb:
-                    host.Text = DatabaseKinds.Value(initial.ConnectionString, "AccountEndpoint"); database.Text = DatabaseKinds.Value(initial.ConnectionString, "Database");
-                    password.Text = DatabaseKinds.Value(initial.ConnectionString, "AccountKey");
-                    break;
-                case DatabaseKind.DynamoDb:
-                    host.Text = DatabaseKinds.Value(initial.ConnectionString, "ServiceURL", "Endpoint"); database.Text = DatabaseKinds.Value(initial.ConnectionString, "Region");
-                    user.Text = DatabaseKinds.Value(initial.ConnectionString, "AccessKey", "Profile"); password.Text = DatabaseKinds.Value(initial.ConnectionString, "SecretKey");
-                    break;
-                case DatabaseKind.Cassandra:
-                    (host.Text, port.Value, database.Text, user.Text, password.Text) = Endpointed(initial.Kind, initial.ConnectionString);
-                    host.Text = DatabaseKinds.Value(initial.ConnectionString, "Contact Points", "ContactPoints") ?? host.Text;
-                    database.Text = DatabaseKinds.Value(initial.ConnectionString, "Default Keyspace", "Keyspace");
-                    break;
-                case DatabaseKind.Redis when DatabaseKinds.Value(initial.ConnectionString, "Configuration") is { } configuration:
-                    connection.Text = configuration; database.Text = DatabaseKinds.Value(initial.ConnectionString, "Database");
-                    break;
-                case DatabaseKind.Redis:
-                    (host.Text, port.Value, database.Text, user.Text, password.Text) = Endpointed(initial.Kind, initial.ConnectionString);
-                    break;
-            }
+            ConnectionFields kept = initial.Engine.FieldsOf(initial.ConnectionString);
+            host.Text = kept.Host ?? host.Text;
+            port.Value = kept.Port ?? port.Value;
+            database.Text = kept.Database ?? database.Text;
+            user.Text = kept.User ?? user.Text;
+            password.Text = kept.Password ?? password.Text;
+            connection.Text = kept.Connection ?? connection.Text;
+            integrated.IsChecked = kept.Integrated ?? integrated.IsChecked;
             if (foundOnly)
             {
                 own.ForEach(row => row.IsVisible = false);
@@ -587,11 +519,10 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             try
             {
                 string at = host.Text?.Trim() ?? string.Empty;
-                int number = port.Value is { } typed ? decimal.ToInt32(decimal.Truncate(typed)) : DatabaseKinds.Port(kind);
+                int number = port.Value is { } typed ? decimal.ToInt32(decimal.Truncate(typed)) : kind.Engine.Port;
                 string given = foundOnly ? DatabaseKinds.LaidOver(kind, initial!.ConnectionString, initial.Over)
                     : !string.IsNullOrWhiteSpace(connection.Text) ? connection.Text
-                    : kind == DatabaseKind.SqlServer ? DatabaseKinds.With(string.Empty, "Data Source", SqlAddress(at, number))
-                    : DatabaseKinds.With(DatabaseKinds.With(string.Empty, kind == DatabaseKind.MySql ? "Server" : "Host", at), "Port", number.ToString(CultureInfo.InvariantCulture));
+                    : kind.Engine.AtHost(at, number, Was(kind));
                 return new DatabaseSource(string.Empty, kind, folder)
                 {
                     ConnectionString = OwnSsl() is SslChoice.Driver ? given : DatabaseSsl.With(kind, given, new SslSettings(OwnSsl(), Located(certificate))),
@@ -625,20 +556,21 @@ public sealed class DatabaseConnectionDialog : IdeWindow
                 row.IsVisible = aws;
             }
             secretRow.IsVisible = signIn.SelectedIndex == (int)CloudSignInKind.AwsSecret + 1;
-            clusterRow.IsVisible = signIn.SelectedIndex == (int)CloudSignInKind.AwsIam + 1 && kind == DatabaseKind.Redshift;
+            clusterRow.IsVisible = signIn.SelectedIndex == (int)CloudSignInKind.AwsIam + 1 && kind.Engine.IamByCluster;
             signInNote.IsVisible = aws;
             foreach (Grid row in entraRows)
             {
-                row.IsVisible = entra;
+                // A connection a file names goes to the file's server, which no choice here changes.
+                row.IsVisible = entra && (row != serverRow || !foundOnly);
             }
             entraNote.IsVisible = entra;
             entraSaid.IsVisible = entra && entraSaid.Text is { Length: > 0 };
             entraCode.IsVisible = entraSaid.IsVisible && entraCode.Text is not null;
-            bool remote = !DatabaseKinds.IsFile(kind);
+            bool remote = !kind.Engine.IsFile;
             // Redshift's IAM sign-in, as a secret, gives the user it signs in as.
-            userRow.IsVisible = remote && !foundOnly && !secretRow.IsVisible && !clusterRow.IsVisible && kind != DatabaseKind.CosmosDb;
+            userRow.IsVisible = remote && !foundOnly && !secretRow.IsVisible && !clusterRow.IsVisible && kind.Engine.AsksUser;
             ShownWords.Set(user, TextBox.PlaceholderTextProperty, entra ? DatabaseWords.AccountsName : null);
-            ShownWords.Set(entraTenant, TextBox.PlaceholderTextProperty, kind == DatabaseKind.SqlServer ? DatabaseWords.ServersOwnTenant : DatabaseWords.AccountsOwnTenant);
+            ShownWords.Set(entraTenant, TextBox.PlaceholderTextProperty, kind.Engine.EntraIsAzureSql ? DatabaseWords.ServersOwnTenant : DatabaseWords.AccountsOwnTenant);
             passwordRow.IsVisible = remote && !foundOnly && signIn.SelectedIndex <= 0;
             HoldSsl();
             if (entra && !accountsListed)
@@ -736,9 +668,9 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         {
             DatabaseKind kind = (DatabaseKind)provider.SelectedIndex;
             object[] listed = [serverAbove, .. servers.Where(s => s.Kind == kind)];
-            if (serversListed)
+            if (serversListed && !foundOnly)
             {
-                SayEntra(DatabaseWords.ServersFound(count: listed.Length - 1, kind: DatabaseKinds.Title(kind)));
+                SayEntra(DatabaseWords.ServersFound(count: listed.Length - 1, kind: kind.Engine.Title));
             }
             if (entraServer.ItemsSource is object[] shown && shown.SequenceEqual(listed))
             {
@@ -793,7 +725,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             return new CloudSignIn(chosen, awsProfile.SelectedIndex > 0 ? awsProfile.SelectedItem as string ?? string.Empty : string.Empty, awsRegion.Text?.Trim() ?? string.Empty)
             {
                 Secret = chosen == CloudSignInKind.AwsSecret ? awsSecret.Text!.Trim() : string.Empty,
-                Cluster = chosen == CloudSignInKind.AwsIam && kind == DatabaseKind.Redshift ? awsCluster.Text?.Trim() ?? string.Empty : string.Empty,
+                Cluster = chosen == CloudSignInKind.AwsIam && kind.Engine.IamByCluster ? awsCluster.Text?.Trim() ?? string.Empty : string.Empty,
             };
         }
 
@@ -810,64 +742,41 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         void ShowProvider()
         {
             DatabaseKind kind = (DatabaseKind)provider.SelectedIndex;
-            bool remote = !DatabaseKinds.IsFile(kind);
+            bool remote = !kind.Engine.IsFile;
             sslFold.Opener.IsVisible = DatabaseSsl.Offered(kind);
-            tunnelFold.Opener.IsVisible = Tunnels(kind);
+            tunnelFold.Opener.IsVisible = kind.Engine.Tunnels;
             bool clouds = Enum.GetValues<CloudSignInKind>().Any(sign => CloudSignIns.Signs(sign, kind));
             signInFold.Opener.IsVisible = clouds;
             signInFold.IsOpen &= clouds;
             signIn.SelectedIndex = clouds ? signIn.SelectedIndex : 0;
             sslFold.IsOpen &= DatabaseSsl.Offered(kind);
-            tunnelFold.IsOpen &= Tunnels(kind);
-            ShownWords.Set(certificateLabel, TextBlock.TextProperty, kind == DatabaseKind.SqlServer ? DatabaseWords.ServerCertificateLabel : DatabaseWords.CertificateAuthorityLabel);
+            tunnelFold.IsOpen &= kind.Engine.Tunnels;
+            ShownWords.Set(certificateLabel, TextBlock.TextProperty, kind.Engine.PinsServerCertificate ? DatabaseWords.ServerCertificateLabel : DatabaseWords.CertificateAuthorityLabel);
             ShowSsl();
             ShowTunnel();
-            // Reached by an account, not a host: Cosmos DB's endpoint and key, Snowflake's name, DynamoDB's region and profile.
-            bool account = kind is DatabaseKind.Snowflake or DatabaseKind.CosmosDb or DatabaseKind.DynamoDb;
+            bool account = kind.Engine.ReachedByAccount;
             foreach (Grid row in (Grid[])[hostRow, portRow, userRow, passwordRow])
             {
-                row.IsVisible = remote && !foundOnly && (row != portRow || !account) && (row != userRow || kind != DatabaseKind.CosmosDb);
+                row.IsVisible = remote && !foundOnly && (row != portRow || !account) && (row != userRow || kind.Engine.AsksUser);
             }
-            ShownWords.Set(hostLabel, TextBlock.TextProperty, kind switch
-            {
-                DatabaseKind.Snowflake => DatabaseWords.AccountLabel,
-                DatabaseKind.CosmosDb or DatabaseKind.DynamoDb => DatabaseWords.EndpointLabel,
-                _ => DatabaseWords.HostLabel,
-            });
-            ShownWords.Set(passwordLabel, TextBlock.TextProperty, kind switch
-            {
-                DatabaseKind.CosmosDb => DatabaseWords.KeyLabel,
-                DatabaseKind.DynamoDb => DatabaseWords.SecretKeyLabel,
-                _ => DatabaseWords.PasswordLabel,
-            });
-            ShownWords.Set(userLabel, TextBlock.TextProperty, kind == DatabaseKind.DynamoDb ? DatabaseWords.ProfileOrAccessKeyLabel : DatabaseWords.UserLabel);
+            ShownWords.Set(hostLabel, TextBlock.TextProperty, kind.Engine.HostLabel);
+            ShownWords.Set(passwordLabel, TextBlock.TextProperty, kind.Engine.PasswordLabel);
+            ShownWords.Set(userLabel, TextBlock.TextProperty, kind.Engine.UserLabel);
             // A server's usual host is this machine, an account never.
             host.Text = account && host.Text == Localhost ? string.Empty
                 : !account && string.IsNullOrEmpty(host.Text) && initial is null ? Localhost : host.Text;
-            ShownWords.Set(host, TextBox.PlaceholderTextProperty, kind switch
-            {
-                DatabaseKind.Snowflake => DatabaseWords.SnowflakePlaceholder,
-                DatabaseKind.CosmosDb => Words.Verbatim("https://myaccount.documents.azure.com:443/"),
-                DatabaseKind.DynamoDb => DatabaseWords.DynamoPlaceholder,
-                _ => null,
-            });
-            ShownWords.Set(databaseLabel, TextBlock.TextProperty, kind switch
-            {
-                DatabaseKind.DynamoDb => DatabaseWords.RegionLabel,
-                DatabaseKind.Cassandra => DatabaseWords.KeyspaceLabel,
-                _ => remote ? DatabaseWords.DatabaseLabel : DatabaseWords.DatabaseFileLabel,
-            });
-            ShownWords.Set(database, TextBox.PlaceholderTextProperty, kind == DatabaseKind.Redis ? Words.Verbatim("0") : kind == DatabaseKind.DynamoDb ? Words.Verbatim("us-east-1")
-                : remote ? DatabaseWords.DatabasePlaceholder : kind == DatabaseKind.DuckDb ? DatabaseWords.DuckDbFilePlaceholder : DatabaseWords.SqliteFilePlaceholder);
-            port.Value = DatabaseKinds.Port(kind);
-            integratedRow.IsVisible = provider.SelectedIndex == (int)DatabaseKind.SqlServer && !foundOnly;
+            ShownWords.Set(host, TextBox.PlaceholderTextProperty, kind.Engine.HostPlaceholder);
+            ShownWords.Set(databaseLabel, TextBlock.TextProperty, kind.Engine.DatabaseLabel);
+            ShownWords.Set(database, TextBox.PlaceholderTextProperty, kind.Engine.DatabasePlaceholder);
+            port.Value = kind.Engine.Port;
+            integratedRow.IsVisible = kind.Engine.TakesIntegratedSecurity && !foundOnly;
             ShowAuthentication();
             ShowSignIn();
         }
 
         void ShowAuthentication()
         {
-            bool credentials = provider.SelectedIndex != (int)DatabaseKind.SqlServer || integrated.IsChecked != true;
+            bool credentials = !((DatabaseKind)provider.SelectedIndex).Engine.TakesIntegratedSecurity || integrated.IsChecked != true;
             user.IsEnabled = credentials;
             password.IsEnabled = credentials;
         }
@@ -911,113 +820,26 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         }
     }
 
-    private static string TitleOf(DatabaseKind kind, string written) => kind switch
-    {
-        DatabaseKind.Sqlite => Path.GetFileName(new SqliteConnectionStringBuilder(written).DataSource),
-        DatabaseKind.Netezza => DatabaseWords.NamedAt(new NzConnectionStringBuilder(written).Database ?? string.Empty, new NzConnectionStringBuilder(written).Host ?? string.Empty).Shown,
-        DatabaseKind.Postgres or DatabaseKind.Redshift => DatabaseWords.NamedAt(new NpgsqlConnectionStringBuilder(written).Database ?? string.Empty, new NpgsqlConnectionStringBuilder(written).Host ?? string.Empty).Shown,
-        DatabaseKind.SqlServer => DatabaseWords.NamedAt(new SqlConnectionStringBuilder(written).InitialCatalog ?? string.Empty, new SqlConnectionStringBuilder(written).DataSource ?? string.Empty).Shown,
-        DatabaseKind.MySql => DatabaseWords.NamedAt(new MySqlConnectionStringBuilder(written).Database ?? string.Empty, new MySqlConnectionStringBuilder(written).Server ?? string.Empty).Shown,
-        DatabaseKind.DuckDb => DatabaseKinds.FileOf(kind, written) is { Length: > 0 } file ? Path.GetFileName(file) : DatabaseWords.DuckDbInMemory.Shown,
-        DatabaseKind.ClickHouse => DatabaseWords.NamedAt(DatabaseKinds.Value(written, "Database") ?? Words.Verbatim("default"), DatabaseKinds.Endpoint(kind, written).Host).Shown,
-        DatabaseKind.DynamoDb => DatabaseWords.DynamoAt(DatabaseKinds.Value(written, "ServiceURL") is not null ? DatabaseKinds.Endpoint(kind, written).Host
-            : DatabaseKinds.Value(written, "Region") ?? Words.Verbatim("us-east-1")).Shown,
-        DatabaseKind.MongoDb or DatabaseKind.CosmosDb or DatabaseKind.Redis or DatabaseKind.Cassandra =>
-            DatabaseWords.NamedAt(new DatabaseSource(string.Empty, kind, string.Empty) { ConnectionString = written }.Database, DatabaseKinds.Endpoint(kind, written).Host).Shown,
-        _ => DatabaseWords.NamedAt(DatabaseKinds.Value(written, "db") ?? string.Empty, DatabaseKinds.Value(written, "account") ?? string.Empty).Shown,
-    };
-
-    /// <summary>A store reached at an endpoint, as its connection string names it with the keys most drivers share: its host
-    /// and port, Database, Username (or User) and Password.</summary>
-    private static (string Host, int Port, string? Database, string? User, string? Password) Endpointed(DatabaseKind kind, string connection)
-    {
-        (string host, int port) = DatabaseKinds.Endpoint(kind, connection);
-        return (host, port, DatabaseKinds.Value(connection, "Database"), DatabaseKinds.Value(connection, "Username", "User"), DatabaseKinds.Value(connection, "Password"));
-    }
-
-    /// <summary>Whether the kind's connection may go through an SSH tunnel: a server reached at a host and port, but
-    /// Snowflake's, whose service is reached by its account's name alone.</summary>
-    private static bool Tunnels(DatabaseKind kind) => !DatabaseKinds.IsFile(kind) && kind != DatabaseKind.Snowflake && DatabaseKinds.SpeaksSql(kind);
-
     private string Build(DatabaseKind kind)
     {
         if (!string.IsNullOrWhiteSpace(connection.Text))
         {
-            // MongoDB's URI and StackExchange.Redis's configuration (host:port,password=…) are kept whole under keys of their own.
-            return kind == DatabaseKind.MongoDb && connection.Text.TrimStart().StartsWith("mongodb", StringComparison.OrdinalIgnoreCase)
-                ? Written(string.Empty, ("Uri", connection.Text.Trim()), ("Database", database.Text?.Trim() ?? string.Empty))
-                : kind == DatabaseKind.Redis && !connection.Text.Contains("Configuration=", StringComparison.OrdinalIgnoreCase)
-                    ? Written(string.Empty, ("Configuration", connection.Text.Trim()), ("Database", RedisNames.Database(RedisNames.Number(database.Text?.Trim() ?? string.Empty))))
-                : DatabaseKinds.Builder(kind, connection.Text).ConnectionString;
+            return kind.Engine.FromConnectionText(connection.Text, database.Text);
         }
-        if (kind == DatabaseKind.Snowflake && string.IsNullOrWhiteSpace(host.Text))
+        if (kind.Engine.WhyNotWritten(host.Text, database.Text) is { } why)
         {
-            throw new RefusedException(DatabaseWords.EnterAccount);
-        }
-        if (kind == DatabaseKind.CosmosDb && !Uri.TryCreate(host.Text?.Trim(), UriKind.Absolute, out _))
-        {
-            throw new RefusedException(DatabaseWords.EnterEndpoint);
-        }
-        if (!DatabaseKinds.SpeaksSql(kind) && kind != DatabaseKind.DynamoDb && string.IsNullOrWhiteSpace(host.Text))
-        {
-            throw new RefusedException(DatabaseWords.EnterHost);
-        }
-        if (!DatabaseKinds.IsFile(kind) && kind != DatabaseKind.Snowflake && DatabaseKinds.SpeaksSql(kind)
-            && (string.IsNullOrWhiteSpace(host.Text) || string.IsNullOrWhiteSpace(database.Text)))
-        {
-            throw new RefusedException(DatabaseWords.EnterHostAndDatabase);
+            throw new RefusedException(why);
         }
         if (port.Value is not { } value || value != decimal.Truncate(value) || value is < 1 or > 65535)
         {
             throw new RefusedException(DatabaseWords.EnterPort);
         }
-        int number = decimal.ToInt32(value);
-        string baseline = initial?.Kind == kind ? initial.ConnectionString : string.Empty;
-        return kind switch
-        {
-            DatabaseKind.Sqlite => new SqliteConnectionStringBuilder(baseline) { DataSource = database.Text ?? string.Empty }.ConnectionString,
-            DatabaseKind.Netezza => new NzConnectionStringBuilder(baseline) { Host = host.Text!.Trim(), Port = number, Database = database.Text!.Trim(), UserName = user.Text ?? string.Empty, Password = password.Text ?? string.Empty }.ConnectionString,
-            DatabaseKind.Postgres or DatabaseKind.Redshift => new NpgsqlConnectionStringBuilder(baseline) { Host = host.Text!.Trim(), Port = number, Database = database.Text!.Trim(), Username = user.Text ?? string.Empty, Password = password.Text ?? string.Empty }.ConnectionString,
-            DatabaseKind.SqlServer => new SqlConnectionStringBuilder(baseline)
-            {
-                DataSource = SqlAddress(host.Text!.Trim(), number), InitialCatalog = database.Text!.Trim(), IntegratedSecurity = integrated.IsChecked == true,
-                UserID = integrated.IsChecked == true ? string.Empty : user.Text ?? string.Empty, Password = integrated.IsChecked == true ? string.Empty : password.Text ?? string.Empty,
-            }.ConnectionString,
-            DatabaseKind.MySql => new MySqlConnectionStringBuilder(baseline) { Server = host.Text!.Trim(), Port = (uint)number, Database = database.Text!.Trim(), UserID = user.Text ?? string.Empty, Password = password.Text ?? string.Empty }.ConnectionString,
-            DatabaseKind.DuckDb => DatabaseKinds.With(baseline, "Data Source", database.Text?.Trim() ?? string.Empty),
-            DatabaseKind.ClickHouse => Written(baseline, ("Host", host.Text!.Trim()), ("Port", number.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                ("Database", database.Text!.Trim()), ("Username", user.Text ?? string.Empty), ("Password", password.Text ?? string.Empty)),
-            DatabaseKind.MongoDb => Written(baseline, ("Host", host.Text!.Trim()), ("Port", number.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                ("Database", database.Text?.Trim() ?? string.Empty), ("Username", user.Text ?? string.Empty), ("Password", password.Text ?? string.Empty)),
-            DatabaseKind.CosmosDb => Written(baseline, ("AccountEndpoint", host.Text!.Trim()), ("AccountKey", password.Text ?? string.Empty),
-                ("Database", database.Text?.Trim() ?? string.Empty)),
-            // A user with no secret is an AWS profile's name, with one an access key's.
-            DatabaseKind.DynamoDb => Written(baseline, ("ServiceURL", host.Text?.Trim() ?? string.Empty),
-                ("Region", database.Text?.Trim() is { Length: > 0 } region ? region : "us-east-1"),
-                (string.IsNullOrEmpty(password.Text) ? "Profile" : "AccessKey", user.Text?.Trim() ?? string.Empty),
-                (string.IsNullOrEmpty(password.Text) ? "AccessKey" : "Profile", string.Empty), ("SecretKey", password.Text ?? string.Empty)),
-            // Cassandra's contact points are its nodes' hosts, any of which tells the driver of the rest.
-            DatabaseKind.Cassandra => Written(baseline, ("Contact Points", host.Text!.Trim()), ("Port", number.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                ("Default Keyspace", database.Text?.Trim() ?? string.Empty), ("Username", user.Text ?? string.Empty), ("Password", password.Text ?? string.Empty)),
-            DatabaseKind.Redis => Written(baseline, ("Host", host.Text!.Trim()), ("Port", number.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                ("Database", RedisNames.Database(RedisNames.Number(database.Text?.Trim() ?? string.Empty))), ("Username", user.Text ?? string.Empty),
-                ("Password", password.Text ?? string.Empty)),
-            _ => Written(baseline, ("account", host.Text!.Trim()), ("db", database.Text?.Trim() ?? string.Empty), ("user", user.Text ?? string.Empty), ("password", password.Text ?? string.Empty)),
-        };
-
-        static string Written(string connection, params (string Key, string Value)[] values) =>
-            values.Aggregate(connection, (written, value) => DatabaseKinds.With(written, value.Key, value.Value));
+        return kind.Engine.Written(Was(kind) ?? string.Empty, new ConnectionFields(host.Text, decimal.ToInt32(value), database.Text, user.Text, password.Text, null, integrated.IsChecked == true),
+            Was(kind));
     }
 
-    private string SqlAddress(string written, int number)
-    {
-        if (initial?.Kind == DatabaseKind.SqlServer)
-        {
-            string original = new SqlConnectionStringBuilder(initial.ConnectionString).DataSource;
-            if (!original.Contains(',', StringComparison.Ordinal) && original == written && number == 1433) { return original; }
-        }
-        return string.Create(CultureInfo.InvariantCulture, $"{written},{number}");
-    }
+    /// <summary>The connection string the dialog was opened on, where it is of <paramref name="kind"/>.</summary>
+    private string? Was(DatabaseKind kind) => initial?.Kind == kind ? initial.ConnectionString : null;
 
     private static void MarkConnection(string text) => DatabaseKinds.MarkFound(text);
 }

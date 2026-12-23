@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file}, editor</target>
         <note>What a screen reader is told as Next Region enters the editors; {file} is the file shown.</note>
       </trans-unit>
+      <trans-unit id="TitleBarRegion">
+        <source>Title bar</source>
+        <target state="translated" state-qualifier="leveraged-mt">Barra de título</target>
+        <note>What a screen reader is told as Next Region enters the title bar, where the toolbar stands in a row of its own under it.</note>
+      </trans-unit>
       <trans-unit id="ToolbarRegion">
         <source>Toolbar</source>
         <target state="translated" state-qualifier="leveraged-mt">Barra de ferramentas</target>
@@ -323,7 +328,17 @@ Clique para {place}</target>
       <trans-unit id="OneTargetFramework">
         <source>{file} is compiled for one target framework only</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} é compilado para uma única estrutura de destino</target>
-        <note>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as.</note>
+        <note>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as; on a project's row in the Explorer, {file} is the project's file.</note>
+      </trans-unit>
+      <trans-unit id="OneFrameworkRuns">
+        <source>{file} has one target framework Passenger runs: the others are .NET Framework's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} tem uma única estrutura de destino que o Passenger executa: as outras são do .NET Framework</target>
+        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, but all but one are .NET Framework's, which Passenger never runs, so there is no other to choose.</note>
+      </trans-unit>
+      <trans-unit id="NoFrameworkRuns">
+        <source>{file} has no target framework Passenger runs: they are all .NET Framework's</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} não tem nenhuma estrutura de destino que o Passenger execute: todas são do .NET Framework</target>
+        <note>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, all of them .NET Framework's, which Passenger never runs, so there is none to choose.</note>
       </trans-unit>
       <trans-unit id="Restore">
         <source>Restore</source>
@@ -728,6 +743,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">Copiar e Fechar</target>
         <note>About's button that copies its facts for a bug report and closes it.</note>
       </trans-unit>
+      <trans-unit id="SearchField">
+        <source>Search</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pesquisar</target>
+        <note>The title bar's search field's words, a click on it opening Search Everywhere, which its tip names with its keys. A verb, as in every other search field.</note>
+      </trans-unit>
       <trans-unit id="BuildConfigurationTip">
         <source>Build configuration: {configuration}</source>
         <target state="translated" state-qualifier="leveraged-mt">Configuração de build: {configuration}</target>
@@ -887,6 +907,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <source>Open Solutions</source>
         <target state="translated" state-qualifier="leveraged-mt">Soluções Abertas</target>
         <note>The heading, in the dock's or taskbar's menu, of the solution windows open.</note>
+      </trans-unit>
+      <trans-unit id="ChooseColour">
+        <source>Choose Color…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escolher cor…</target>
+        <note>Show Fixes and Refactorings' row where the caret stands on a color a file writes: it opens the color picker for that color.</note>
       </trans-unit>
       <trans-unit id="BrushColourFixed">
         <source>A brush's own color cannot be changed here</source>
@@ -1407,6 +1432,26 @@ Torná-los graváveis?</target>
         <target state="translated" state-qualifier="leveraged-mt">Movido para a Lixeira: {names}</target>
         <note>The status bar once files and folders went to the Trash.</note>
       </trans-unit>
+      <trans-unit id="CarryingToTrash">
+        <source>Moving {name} to the Trash: copying it to another disk…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Movendo {name} para a Lixeira: copiando para outro disco…</target>
+        <note>The status bar while a delete, or its Redo, copies a folder to the Trash of another disk, where its own disk keeps none; Stop leaves it where it was.</note>
+      </trans-unit>
+      <trans-unit id="CarryingFromTrash">
+        <source>Putting {name} back from the Trash: copying it from another disk…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Colocando {name} de volta da Lixeira: copiando de outro disco…</target>
+        <note>The status bar while Undo of a delete copies a folder back from the Trash of another disk; Stop leaves it in the Trash.</note>
+      </trans-unit>
+      <trans-unit id="StoppedToTrash">
+        <source>Stopped moving {name} to the Trash: it stays where it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">A movimentação de {name} para a Lixeira foi interrompida: ele continua onde estava</target>
+        <note>The status bar once Stop ended the copy of a folder to another disk's Trash (CarryingToTrash), the folder left whole.</note>
+      </trans-unit>
+      <trans-unit id="StoppedFromTrash">
+        <source>Stopped putting {name} back: it stays in the Trash</source>
+        <target state="translated" state-qualifier="leveraged-mt">A restauração de {name} foi interrompida: ele continua na Lixeira</target>
+        <note>Why Undo of a delete did not bring a folder back: Stop ended its copy from another disk's Trash (CarryingFromTrash).</note>
+      </trans-unit>
       <trans-unit id="NotDeleted">
         <source>{names} could not be deleted: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível excluir {names}: {why}</target>
@@ -1576,6 +1621,16 @@ Torná-los graváveis?</target>
         <source>{name} cannot be renamed</source>
         <target state="translated" state-qualifier="leveraged-mt">Não é possível renomear {name}</target>
         <note>Why Rename is greyed on an Explorer row nothing renames.</note>
+      </trans-unit>
+      <trans-unit id="ProjectItemsInMenu">
+        <source>Project Items</source>
+        <target state="translated" state-qualifier="leveraged-mt">Itens de Projeto</target>
+        <note>The greyed last item of Add | New on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</note>
+      </trans-unit>
+      <trans-unit id="ProjectItemsFromRow">
+        <source>A class, a form or a window goes into a project: choose the project's row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uma classe, um formulário ou uma janela vai em um projeto: escolha a linha do projeto</target>
+        <note>Why Project Items is greyed on the solution's row: Add | New on a project's row (or a folder in it) offers what that project takes.</note>
       </trans-unit>
       <trans-unit id="NothingNewGoesIn">
         <source>Nothing new goes in {name}</source>
@@ -2456,6 +2511,16 @@ A codificação “{encoding}” não aceita alguns caracteres do texto, o prime
         <target state="translated" state-qualifier="leveraged-mt">{path} não existe mais: foi movido ou excluído, ou a unidade dele não está conectada</target>
         <note>The status bar and the Welcome screen as a recent folder, solution or project chosen is no longer there.</note>
       </trans-unit>
+      <trans-unit id="RecentMissing">
+        <source>{name} (missing)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (ausente)</target>
+        <note>A recent solution's line in a menu where its file or folder is no longer there: its name, with the folder that tells it from another of its name where there is one (RecentApart), marked as the Welcome screen's rows are (Missing).</note>
+      </trans-unit>
+      <trans-unit id="RecentApart">
+        <source>{name} – {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} – {where}</target>
+        <note>A recent solution in a list of them (the Welcome screen, a menu, the Windows taskbar's list, the macOS Dock's) where another has its name: its name, then the last names of the folder it is in, as many as tell the two apart (Shop – orders/src).</note>
+      </trans-unit>
       <trans-unit id="NotReopened">
         <source>{name} was not reopened: {path} no longer exists</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} não foi reaberto: {path} não existe mais</target>
@@ -2681,6 +2746,31 @@ A codificação “{encoding}” não aceita alguns caracteres do texto, o prime
         <target state="translated" state-qualifier="leveraged-mt">Análise de toda a solução: {count, plural, one {# erro} many {# de erros} other {# erros}}. Clique para listá-los em Problemas; o menu dela a desativa</target>
         <note>The tip of the status bar's solution-wide analysis button once it found {count} errors.</note>
       </trans-unit>
+      <trans-unit id="ProblemsLookingAgain">
+        <source>Looking at the files on disk again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Examinando novamente os arquivos no disco</target>
+        <note>Refresh Problems' first stage, said in the status bar and its button's tip: the folder's files are looked at again for changes the IDE may not have heard.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsLoadingAgain">
+        <source>Loading {count, plural, one {# changed project} other {# changed projects}} again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Carregando novamente {count, plural, one {# projeto alterado} many {# de projetos alterados} other {# projetos alterados}}</target>
+        <note>Refresh Problems' second stage: {count} projects whose packages or references changed are loaded again by the C# language server.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsAnalysingAnew">
+        <source>Analyzing the solution anew</source>
+        <target state="translated" state-qualifier="leveraged-mt">Analisando a solução de novo</target>
+        <note>Refresh Problems' last stage: every file of the solution is analyzed again for its errors and warnings.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsRefreshed">
+        <source>Problems refreshed: {count, plural, =0 {no errors} one {# error} other {# errors}} in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Problemas atualizados: {count, plural, =0 {nenhum erro} one {# erro} many {# de erros} other {# erros}} na solução</target>
+        <note>What Refresh Problems tells once done, {count} being the solution's errors it lists then.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsRefreshedUnanalysed">
+        <source>Problems refreshed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Problemas atualizados</target>
+        <note>What Refresh Problems tells once done with solution-wide analysis off, which lists no solution's errors to count.</note>
+      </trans-unit>
       <trans-unit id="OptionMatchCase">
         <source>Match case</source>
         <target state="translated" state-qualifier="leveraged-mt">Diferenciar maiúsculas de minúsculas</target>
@@ -2740,6 +2830,31 @@ A codificação “{encoding}” não aceita alguns caracteres do texto, o prime
         <source>{name} is in no {folder} folder, and a player build leaves out only {folder} folders: the Unity editor's code it uses would break the build</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} não está em nenhuma pasta {folder}, e um build do player deixa de fora apenas as pastas {folder}: o código do editor do Unity que ele usa quebraria o build</target>
         <note>The status bar once a Unity Editor or EditorWindow script was made where the person named a place outside an Editor folder; {folder} is Unity's folder name Editor, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeGone">
+        <source>The worktree {name} is gone: {path} no longer exists</source>
+        <target state="translated" state-qualifier="leveraged-mt">A worktree {name} não está mais lá: {path} não existe mais</target>
+        <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
+      </trans-unit>
+      <trans-unit id="KeptUnsaved">
+        <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} não existe mais. Um arquivo ainda aberto aqui tem alterações não salvas: salve-o em outro lugar para mantê-las.} other {{path} não existe mais. # arquivos ainda abertos aqui têm alterações não salvas: salve-os em outro lugar para mantê-las.}}</target>
+        <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
+      </trans-unit>
+      <trans-unit id="SaveElsewhere">
+        <source>Save Elsewhere…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Salvar em Outro Lugar…</target>
+        <note>A link of the banner over files whose folder was removed from disk: asks where to save the file in front, then writes it there. Also, less the "…", the title of the system's panel that asks and the name Undo gives the change.</note>
+      </trans-unit>
+      <trans-unit id="PartOfSolutionAbove">
+        <source>This folder is part of {solution}, in a folder above. Usage counts, Find Usages and builds here see only this folder.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta pasta faz parte de {solution}, em uma pasta acima. Aqui, as contagens de usos, Localizar Usos e as compilações veem somente esta pasta.</target>
+        <note>A banner over the window's middle where the folder open is part of a solution in a folder above it, which names its projects; {solution} is the solution's file name (Shop.slnx). Only what the folder holds is read, so counts and builds miss the solution's other projects.</note>
+      </trans-unit>
+      <trans-unit id="OpenSolutionAbove">
+        <source>Open Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abrir a Solução</target>
+        <note>A link of the banner naming the solution in a folder above the open folder: opens that solution in the window, the files open now kept in its tabs.</note>
       </trans-unit>
     </body>
   </file>

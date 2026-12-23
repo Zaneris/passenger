@@ -19,9 +19,10 @@ namespace Passenger.Tests;
 /// only the service whose build changed, and Stop leaving nothing; images mode's paths linked back to the workspace; a
 /// Docker Compose project's configurations; a Dockerfile project, an SDK container project and a Docker launch profile.
 /// Each skips, saying why, where no Linux engine runs; what the IDE makes carries the run's state label, removed at its
-/// end, and the images it builds go with it. The Compose solution each test runs (<see cref="Shop(string)"/>) is restored
-/// before the test takes it, a few at a time (<see cref="Restored"/>).</summary>
-public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<RestoredFolders>, IDisposable
+/// end, and the images it builds go with it. The Compose solution compatible tests share (<see cref="Ready.Shop"/>) is
+/// restored and built once, its files outside bin and obj written back between steps, while tests that need an unbuilt
+/// or multi-targeted solution take their own from <see cref="Ready.Folders"/>.</summary>
+public sealed class ContainerRunsTests(ContainerRunsTests.Ready ready) : IClassFixture<ContainerRunsTests.Ready>, IDisposable
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
 
@@ -30,75 +31,109 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
 
     public void Dispose() => taken.ForEach(TestFolders.Delete);
 
-    /// <summary>Compose runs as one flow, every step needing a Linux container engine, each in an instance of its own:
-    /// .NET services run from Passenger's build and rerun only where changed, leaving nothing at Stop, release and
-    /// fast-mode runs, a configuration building only what it starts in one build saying each service's errors or saying
-    /// it starts none, the Compose page and run icons, Compose's own watch, and a run's log followed again.</summary>
+    /// <summary>Fast-mode Compose runs sharing one pre-built Shop and window: gutter run icons, builds and plans while
+    /// a run is up, Rerun restarting only what changed, and a configuration starting no service.</summary>
     [AvaloniaFact]
-    public void A_compose_run_builds_what_it_starts_once_reruns_only_what_changed_and_says_each_services_errors()
+    public void A_compose_run_runs_its_dotnet_services_from_Passengers_build_with_run_icons_and_reruns_only_what_changed()
     {
-        Flow.StepApart("a compose solution runs its dotnet services from Passengers build reruns only what changed and Stop leaves nothing", () => new ContainerRunsTests(folders), t => t.A_compose_solution_runs_its_dotnet_services_from_Passengers_build_reruns_only_what_changed_and_Stop_leaves_nothing());
-        Flow.StepApart("a compose run under release runs its dotnet services from passengers release build", () => new ContainerRunsTests(folders), t => t.A_compose_run_under_release_runs_its_dotnet_services_from_passengers_release_build());
-        Flow.StepApart("with a fast mode run up builds and a configurations plan each finish", () => new ContainerRunsTests(folders), t => t.With_a_fast_mode_run_up_builds_and_a_configurations_plan_each_finish());
-        Flow.StepApart("a compose service of a multi targeted project runs in fast mode from its first frameworks build", () => new ContainerRunsTests(folders), t => t.A_compose_service_of_a_multi_targeted_project_runs_in_fast_mode_from_its_first_frameworks_build());
-        Flow.StepApart("a compose configuration builds only the services it starts and what they depend on", () => new ContainerRunsTests(folders), t => t.A_compose_configuration_builds_only_the_services_it_starts_and_what_they_depend_on());
-        Flow.StepApart("a compose run builds its services in one build says each ones errors and Rerun builds nothing unchanged", () => new ContainerRunsTests(folders), t => t.A_compose_run_builds_its_services_in_one_build_says_each_ones_errors_and_Rerun_builds_nothing_unchanged());
-        Flow.StepApart("a configuration that starts no service says so and starts nothing", () => new ContainerRunsTests(folders), t => t.A_configuration_that_starts_no_service_says_so_and_starts_nothing());
-        Flow.StepApart("the Compose page lists the services Compose reads and keeps a services project and what Run does with each", () => new ContainerRunsTests(folders), t => t.The_Compose_page_lists_the_services_Compose_reads_and_keeps_a_services_project_and_what_Run_does_with_each());
-        Flow.StepApart("a compose files services and a Dockerfiles final FROM have run icons whose menu runs that service", () => new ContainerRunsTests(folders), t => t.A_compose_files_services_and_a_Dockerfiles_final_FROM_have_run_icons_whose_menu_runs_that_service());
-        Flow.StepApart("a service that is not dotnet and declares a watch has Composes own watch while the run lasts", () => new ContainerRunsTests(folders), t => t.A_service_that_is_not_dotnet_and_declares_a_watch_has_Composes_own_watch_while_the_run_lasts());
-        Flow.StepApart("a runs log that ends while its services run is followed again quietly and Stop still takes them down", () => new ContainerRunsTests(folders), t => t.A_runs_log_that_ends_while_its_services_run_is_followed_again_quietly_and_Stop_still_takes_them_down());
+        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
+        (string folder, string project) = ready.Shop.Take();
+        MainWindow window = Open(folder);
+        try
+        {
+            Flow.Step("a compose files services and a Dockerfiles final FROM have run icons whose menu runs that service", () => A_compose_files_services_and_a_Dockerfiles_final_FROM_have_run_icons_whose_menu_runs_that_service(window, folder, project));
+            Flow.Step("with a fast mode run up builds and a configurations plan each finish", () => With_a_fast_mode_run_up_builds_and_a_configurations_plan_each_finish(window, folder, project));
+            Flow.Step("a compose solution runs its dotnet services from Passengers build reruns only what changed and Stop leaves nothing", () => A_compose_solution_runs_its_dotnet_services_from_Passengers_build_reruns_only_what_changed_and_Stop_leaves_nothing(window, folder, project));
+            Flow.Step("a configuration that starts no service says so and starts nothing", () => A_configuration_that_starts_no_service_says_so_and_starts_nothing(window, project));
+        }
+        finally
+        {
+            Docker.Stopped(window, project, "Stop to take every container down");
+            window.Close();
+        }
     }
 
-    /// <summary>A project run in a container as one flow, every step needing a Linux container engine, each in an
-    /// instance of its own: a container path in images mode linking to the workspace file, a local program's paths and
-    /// wildcard addresses linking on this machine after a container run, a service's address linking where its
-    /// container publishes it, a Dockerfile project, an SDK container project and a Docker launch profile each running
-    /// in a container, and an SDK container project as deployed running the SDK's image.</summary>
+    /// <summary>Compose configuration editing, Release builds and multi-targeted services running in fast mode.</summary>
     [AvaloniaFact]
-    public void A_project_runs_in_a_container_as_it_is_built_or_deployed_its_output_linking_to_the_files_and_addresses_it_names()
+    public void A_compose_run_under_release_or_multiple_frameworks_builds_the_chosen_target_and_lists_its_services()
     {
-        Flow.StepApart("in images mode a container path in the runs output links to the workspace file", () => new ContainerRunsTests(folders), t => t.In_images_mode_a_container_path_in_the_runs_output_links_to_the_workspace_file());
-        Flow.StepApart("after a container run a local programs paths and wildcard addresses link on this machine", () => new ContainerRunsTests(folders), t => t.After_a_container_run_a_local_programs_paths_and_wildcard_addresses_link_on_this_machine());
-        Flow.StepApart("a services own address in the runs output links where its container publishes it", () => new ContainerRunsTests(folders), t => t.A_services_own_address_in_the_runs_output_links_where_its_container_publishes_it());
-        Flow.StepApart("a Dockerfile project an SDK container project and a Docker launch profile each run their project in a container", () => new ContainerRunsTests(folders), t => t.A_Dockerfile_project_an_SDK_container_project_and_a_Docker_launch_profile_each_run_their_project_in_a_container());
-        Flow.StepApart("an SDK container project as deployed runs the image the SDK makes", () => new ContainerRunsTests(folders), t => t.An_SDK_container_project_as_deployed_runs_the_image_the_SDK_makes());
+        StepApart("the Compose page lists the services Compose reads and keeps a services project and what Run does with each", t => t.The_Compose_page_lists_the_services_Compose_reads_and_keeps_a_services_project_and_what_Run_does_with_each());
+        ready.Folders.Expect(2);
+        StepApart("a compose run under release runs its dotnet services from passengers release build", t => t.A_compose_run_under_release_runs_its_dotnet_services_from_passengers_release_build());
+        StepApart("a compose service of a multi targeted project runs in fast mode from its first frameworks build", t => t.A_compose_service_of_a_multi_targeted_project_runs_in_fast_mode_from_its_first_frameworks_build());
     }
 
-    /// <summary>A compose run's secrets and the person's containers as one flow, every step needing a Linux container
-    /// engine, each in an instance of its own: the development certificate and only a service's own user secrets
-    /// mounted, containers Passenger did not make replaced only once the person says so, DockerComposeProjectName kept,
-    /// and Detach, Leave Running and another window's containers left or replaced as the person says.</summary>
+    /// <summary>Selective service builds, combined multi-service build errors, non-.NET Compose watch and re-following
+    /// a run's log after it ends.</summary>
     [AvaloniaFact]
-    public void A_compose_run_mounts_only_its_services_own_secrets_and_leaves_or_replaces_the_persons_containers_only_as_they_say()
+    public void A_compose_run_builds_only_what_it_starts_together_watches_non_dotnet_services_and_follows_its_log_again()
     {
-        Flow.StepApart("a service that serves HTTPS has the development certificate and the projects user secrets mounted", () => new ContainerRunsTests(folders), t => t.A_service_that_serves_HTTPS_has_the_development_certificate_and_the_projects_user_secrets_mounted());
-        Flow.StepApart("a services user secrets reach it in its container from Passengers build and as deployed and only its own are mounted its backing service kept", () => new ContainerRunsTests(folders), t => t.A_services_user_secrets_reach_it_in_its_container_from_Passengers_build_and_as_deployed_and_only_its_own_are_mounted_its_backing_service_kept());
-        Flow.StepApart("containers of the project Passenger did not make are replaced only once the person says so and an orphan outlives the run", () => new ContainerRunsTests(folders), t => t.Containers_of_the_project_Passenger_did_not_make_are_replaced_only_once_the_person_says_so_and_an_orphan_outlives_the_run());
-        Flow.StepApart("a Docker Compose projects DockerComposeProjectName names the Compose project its run brings up and Stop takes down", () => new ContainerRunsTests(folders), t => t.A_Docker_Compose_projects_DockerComposeProjectName_names_the_Compose_project_its_run_brings_up_and_Stop_takes_down());
-        Flow.StepApart("detach leaves a Docker Compose projects containers running until the window closes", () => new ContainerRunsTests(folders), t => t.Detach_leaves_a_Docker_Compose_projects_containers_running_until_the_window_closes());
-        Flow.StepApart("leave Running leaves the person only the closing windows containers of a Compose project another folder runs too", () => new ContainerRunsTests(folders), t => t.Leave_Running_leaves_the_person_only_the_closing_windows_containers_of_a_Compose_project_another_folder_runs_too());
-        Flow.StepApart("a run asks before replacing another windows container of a Compose project of the same name", () => new ContainerRunsTests(folders), t => t.A_run_asks_before_replacing_another_windows_container_of_a_Compose_project_of_the_same_name());
+        ready.Folders.Expect(2);
+        StepApart("a compose configuration builds only the services it starts and what they depend on", t => t.A_compose_configuration_builds_only_the_services_it_starts_and_what_they_depend_on());
+        StepApart("a compose run builds its services in one build says each ones errors and Rerun builds nothing unchanged", t => t.A_compose_run_builds_its_services_in_one_build_says_each_ones_errors_and_Rerun_builds_nothing_unchanged());
+        StepApart("a service that is not dotnet and declares a watch has Composes own watch while the run lasts", t => t.A_service_that_is_not_dotnet_and_declares_a_watch_has_Composes_own_watch_while_the_run_lasts());
+        StepApart("a runs log that ends while its services run is followed again quietly and Stop still takes them down", t => t.A_runs_log_that_ends_while_its_services_run_is_followed_again_quietly_and_Stop_still_takes_them_down());
+    }
+
+    /// <summary>Container run output links: container paths in images mode linking to the workspace, local runs after a
+    /// container run linking on this machine, and a service's address linking where it is published.</summary>
+    [AvaloniaFact]
+    public void A_container_runs_output_links_container_paths_and_published_addresses_and_local_runs_after_it_link_here()
+    {
+        StepApart("in images mode a container path in the runs output links to the workspace file", t => t.In_images_mode_a_container_path_in_the_runs_output_links_to_the_workspace_file());
+        StepApart("after a container run a local programs paths and wildcard addresses link on this machine", t => t.After_a_container_run_a_local_programs_paths_and_wildcard_addresses_link_on_this_machine());
+        StepApart("a services own address in the runs output links where its container publishes it", t => t.A_services_own_address_in_the_runs_output_links_where_its_container_publishes_it());
+    }
+
+    /// <summary>Dockerfile projects, SDK container projects and Docker launch profiles running in containers from
+    /// Passenger's build or as deployed.</summary>
+    [AvaloniaFact]
+    public void A_Dockerfile_project_an_SDK_container_project_and_a_Docker_launch_profile_run_in_containers_from_build_or_as_deployed()
+    {
+        StepApart("a Dockerfile project an SDK container project and a Docker launch profile each run their project in a container", t => t.A_Dockerfile_project_an_SDK_container_project_and_a_Docker_launch_profile_each_run_their_project_in_a_container());
+        StepApart("an SDK container project as deployed runs the image the SDK makes", t => t.An_SDK_container_project_as_deployed_runs_the_image_the_SDK_makes());
+    }
+
+    /// <summary>Ownership of containers across Compose runs: person's containers replaced only when confirmed,
+    /// DockerComposeProjectName kept, Detach, Leave Running and another window's containers protected.</summary>
+    [AvaloniaFact]
+    public void A_compose_run_keeps_its_dcproj_name_and_leaves_or_replaces_other_containers_only_as_the_person_says()
+    {
+        StepApart("containers of the project Passenger did not make are replaced only once the person says so and an orphan outlives the run", t => t.Containers_of_the_project_Passenger_did_not_make_are_replaced_only_once_the_person_says_so_and_an_orphan_outlives_the_run());
+        StepApart("a Docker Compose projects DockerComposeProjectName names the Compose project its run brings up and Stop takes down", t => t.A_Docker_Compose_projects_DockerComposeProjectName_names_the_Compose_project_its_run_brings_up_and_Stop_takes_down());
+        StepApart("detach leaves a Docker Compose projects containers running until the window closes", t => t.Detach_leaves_a_Docker_Compose_projects_containers_running_until_the_window_closes());
+        StepApart("leave Running leaves the person only the closing windows containers of a Compose project another folder runs too", t => t.Leave_Running_leaves_the_person_only_the_closing_windows_containers_of_a_Compose_project_another_folder_runs_too());
+        StepApart("a run asks before replacing another windows container of a Compose project of the same name", t => t.A_run_asks_before_replacing_another_windows_container_of_a_Compose_project_of_the_same_name());
+    }
+
+    /// <summary>HTTPS development certificates and per-service user secrets mounted into Compose containers from
+    /// Passenger's build and as deployed.</summary>
+    [AvaloniaFact]
+    public void A_compose_service_serving_HTTPS_mounts_its_development_certificate_and_only_its_own_user_secrets()
+    {
+        ready.Folders.Expect(2);
+        StepApart("a service that serves HTTPS has the development certificate and the projects user secrets mounted", t => t.A_service_that_serves_HTTPS_has_the_development_certificate_and_the_projects_user_secrets_mounted());
+        StepApart("a services user secrets reach it in its container from Passengers build and as deployed and only its own are mounted its backing service kept", t => t.A_services_user_secrets_reach_it_in_its_container_from_Passengers_build_and_as_deployed_and_only_its_own_are_mounted_its_backing_service_kept());
     }
 
     /// <summary>Compose runs over a docker standing in front of the engine as one flow, every step needing a Linux
-    /// container engine and off Windows (the stand-ins are shell scripts), each in an instance of its own: a service
-    /// whose restart failed restarted by the next Rerun, Stop during a restart's up leaving no container though the
-    /// engine finishes one after Compose ended, and a run serving HTTPS with no trusted certificate asking to create
-    /// and trust it or run over HTTP.</summary>
+    /// container engine and off Windows (the stand-ins are shell scripts), each in an instance of its own: Stop during
+    /// a restart's up leaving no container though the engine finishes one after Compose ended, a service whose restart
+    /// failed restarted by the next Rerun, and a run serving HTTPS with no trusted certificate asking to create and
+    /// trust it or run over HTTP.</summary>
     [AvaloniaFact]
     public void A_compose_restart_or_certificate_question_over_a_docker_in_front_of_the_engine_leaves_no_container_behind()
     {
-        Flow.StepApart("a service whose restart failed is restarted by the next Rerun", () => new ContainerRunsTests(folders), t => t.A_service_whose_restart_failed_is_restarted_by_the_next_Rerun());
-        Flow.StepApart("stop during a restarts up leaves no container even one the engine finishes after Compose ended", () => new ContainerRunsTests(folders), t => t.Stop_during_a_restarts_up_leaves_no_container_even_one_the_engine_finishes_after_Compose_ended());
-        Flow.StepApart("a run that serves HTTPS with no trusted certificate asks to create and trust it or run over HTTP and says an export that fails", () => new ContainerRunsTests(folders), t => t.A_run_that_serves_HTTPS_with_no_trusted_certificate_asks_to_create_and_trust_it_or_run_over_HTTP_and_says_an_export_that_fails());
+        StepApart("stop during a restarts up leaves no container even one the engine finishes after Compose ended", t => t.Stop_during_a_restarts_up_leaves_no_container_even_one_the_engine_finishes_after_Compose_ended());
+        StepApart("a service whose restart failed is restarted by the next Rerun", t => t.A_service_whose_restart_failed_is_restarted_by_the_next_Rerun());
+        StepApart("a run that serves HTTPS with no trusted certificate asks to create and trust it or run over HTTP and says an export that fails", t => t.A_run_that_serves_HTTPS_with_no_trusted_certificate_asks_to_create_and_trust_it_or_run_over_HTTP_and_says_an_export_that_fails());
     }
 
-    private void A_compose_solution_runs_its_dotnet_services_from_Passengers_build_reruns_only_what_changed_and_Stop_leaves_nothing()
+    private void StepApart(string name, Action<ContainerRunsTests> step) =>
+        Flow.StepApart(name, () => new ContainerRunsTests(ready), step);
+
+    private static void A_compose_solution_runs_its_dotnet_services_from_Passengers_build_reruns_only_what_changed_and_Stop_leaves_nothing(MainWindow window, string folder, string project)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        (string folder, string project) = Restored("run");
-        MainWindow window = Open(folder);
         const string Name = "Compose: compose.yaml";
         Assert.Contains(Name, window.Configurations.Select(c => c.Name));
         RunConfiguration configuration = window.Configurations.First(c => c.Name == Name);
@@ -159,7 +194,6 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         Assert.Equal(string.Empty, Docker.Run("network", "ls", "-q", "--filter", $"label=com.docker.compose.project={project}"));
         Ui.WaitFor(() => !window.IsRunning, "the log to stop being followed");
         Assert.Equal($"{Name} stopped: its containers were taken down", window.Status);
-        window.Close();
     }
 
     /// <summary>Release chosen, a Compose solution's .NET services run from Passenger's Release build, mounted in their
@@ -197,7 +231,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The docker over the real one is a shell script");
-        (string folder, string project) = Restored("refail");
+        (string folder, string project) = ready.Shop.Take();
         string engine = TestFolders.Create("ctr-refail-engine-");
         MainWindow window = Open(folder, engine: new ContainerEngine(cli: OverEngine(engine)));
         const string Name = "Compose: compose.yaml";
@@ -233,7 +267,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The docker over the real one is a shell script");
-        (string folder, string project) = Restored("restop");
+        (string folder, string project) = ready.Shop.Take("restop");
         string engine = TestFolders.Create("ctr-restop-engine-");
         MainWindow window = Open(folder, engine: new ContainerEngine(cli: OverEngine(engine)));
         RunConfiguration later = window.Configurations.First(c => c.Kind == RunKind.Compose).Copied() with
@@ -262,11 +296,8 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         }
     }
 
-    private void With_a_fast_mode_run_up_builds_and_a_configurations_plan_each_finish()
+    private static void With_a_fast_mode_run_up_builds_and_a_configurations_plan_each_finish(MainWindow window, string folder, string project)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        (string folder, string project) = Restored("builds");
-        MainWindow window = Open(folder);
         RunConfiguration compose = window.Configurations.First(c => c.Kind == RunKind.Compose);
         Assert.True(window.SelectConfiguration(compose.Name));
         try
@@ -288,7 +319,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         {
             Docker.Stopped(window, project, "Stop to take every container down");
         }
-        window.Close();
+        Ui.WaitFor(() => !window.IsRunning, "the log to stop being followed");
     }
 
     /// <summary>A compose service whose project targets two frameworks runs in fast mode from its first framework's build,
@@ -581,7 +612,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     private void A_Dockerfile_project_an_SDK_container_project_and_a_Docker_launch_profile_each_run_their_project_in_a_container()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        (string folder, _) = Restored("single");
+        (string folder, _) = ready.Shop.Take();
         File.Delete(Path.Combine(folder, "compose.yaml"));
         // No httpPort: a port found free here is bound only after the build, so the engine chooses.
         TestFolders.Write(folder, "Api/Properties/launchSettings.json", """
@@ -668,7 +699,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     private void The_Compose_page_lists_the_services_Compose_reads_and_keeps_a_services_project_and_what_Run_does_with_each()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        (string folder, _) = Restored("table");
+        (string folder, _) = ready.Shop.Take();
         // A service built from a Dockerfile that names no project: its project is the person's to choose.
         TestFolders.Write(folder, "Worker/Dockerfile", $"FROM {Docker.Image}\nCMD [\"sleep\", \"600\"]\n");
         File.AppendAllText(Path.Combine(folder, "compose.yaml"), "  worker:\n    build: { context: ., dockerfile: Worker/Dockerfile }\n");
@@ -703,11 +734,8 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     }
 
     /// <summary>The compose file's <c>services:</c> has a run icon too, whose menu runs its configuration whole.</summary>
-    private void A_compose_files_services_and_a_Dockerfiles_final_FROM_have_run_icons_whose_menu_runs_that_service()
+    private static void A_compose_files_services_and_a_Dockerfiles_final_FROM_have_run_icons_whose_menu_runs_that_service(MainWindow window, string folder, string project)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        (string folder, string project) = Restored("marks");
-        MainWindow window = Open(folder);
         window.OpenFile(Path.Combine(folder, "compose.yaml"));
         Ui.Settle();
         Passenger.App.Workspace.OpenDocument compose = window.EditorArea.Active!;
@@ -746,8 +774,8 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         finally
         {
             Docker.Stopped(window, project, "Stop to take cache down");
-            window.Close();
         }
+        Ui.WaitFor(() => !window.IsRunning, "the log to stop being followed");
     }
 
     private void A_service_that_is_not_dotnet_and_declares_a_watch_has_Composes_own_watch_while_the_run_lasts()
@@ -965,7 +993,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in dev-certs is a shell script");
         string standIn = TestFolders.Create("devcerts-");
-        (string folder, string project) = Restored("certs");
+        (string folder, string project) = Restored("https");
         // Told to serve HTTPS, it serves HTTP on the same port whatever it is given: the stand-in's certificate is none.
         TestFolders.Write(folder, "Web/Program.cs", """
             foreach (string told in (string[])["ASPNETCORE_Kestrel__Certificates__Default__Path", "ASPNETCORE_Kestrel__Certificates__Default__KeyPath", "ASPNETCORE_HTTPS_PORTS"])
@@ -1160,7 +1188,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         }
         // As deployed: web published (no static web assets of this machine's to look for) into the runtime's image, run as its own user.
         ChildResult built = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["publish", Path.Combine(folder, "Web", "Web.csproj"), "-c", "Debug",
-            "-o", Path.Combine(folder, "deployed"), "-nologo", "-v:q"], folder), null, TimeSpan.FromMinutes(5).Scaled(), CancellationToken.None)), "web's publish", TimeSpan.FromMinutes(5) + TestFolders.Spare);
+            "-o", Path.Combine(folder, "deployed"), "--no-restore", "-nologo", "-v:q"], folder), null, TimeSpan.FromMinutes(5).Scaled(), CancellationToken.None)), "web's publish", TimeSpan.FromMinutes(5) + TestFolders.Spare);
         Assert.True(built.Succeeded, $"web did not build: {built.Output}{built.Error}");
         // Its files readable by any user whatever the mode the run made them with: in the image they are root's.
         TestFolders.Write(folder, "Web/Deployed.Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet}\nUSER $APP_UID\nWORKDIR /app\nCOPY --chmod=755 deployed .\nEXPOSE 8080\nENTRYPOINT [\"dotnet\", \"Web.dll\"]\n");
@@ -1221,7 +1249,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     private void Containers_of_the_project_Passenger_did_not_make_are_replaced_only_once_the_person_says_so_and_an_orphan_outlives_the_run()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        (string folder, string project) = Restored("theirs");
+        (string folder, string project) = ready.Shop.Take("theirs");
         // The person's own cache, from their own compose up (with the run's label, so the run's end removes it should this test not).
         TestFolders.Write(folder, "theirs.yaml", $"services:\n  cache:\n    labels: [\"{Docker.RunLabel}\"]\n");
         Docker.Run("compose", "-f", Path.Combine(folder, "compose.yaml"), "-f", Path.Combine(folder, "theirs.yaml"), "up", "-d", "cache");
@@ -1236,17 +1264,18 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         try
         {
             Task<Words?> running = window.RunAsync();
-            ReplaceContainersDialog asked = Question(window, running);
+            ConfirmDialog asked = Question(window, running);
             string listed = string.Join('\n', asked.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text));
             Assert.Contains($"{project}-cache-1", listed, StringComparison.Ordinal);
             Assert.DoesNotContain(own, listed, StringComparison.Ordinal);
-            Press(asked.CancelButton);
-            Assert.Equal($"Cache was not run: {project}-cache-1 of {project}, which Passenger did not make for this folder, were left as they are", Ui.Await(running, "Run to end once Cancel was answered", TimeSpan.FromMinutes(1))?.English);
+            // What it replaces no Undo brings back, so Enter answers Cancel (#3262).
+            Ui.Press(asked, "ENTER");
+            Assert.Equal($"Cache was not run: {project}-cache-1 of {project}, which Passenger did not make for this folder, were left as they are", Ui.Await(running, "Run to end once Enter answered", TimeSpan.FromMinutes(1))?.English);
             Assert.Equal(theirs, Container(project, "cache"));
             Assert.Equal("running", Docker.State(theirs));
 
             running = window.RunAsync();
-            Press(Question(window, running).ReplaceButton);
+            Ui.ClickButton(Question(window, running), ContainerWords.ReplaceThem.Shown);
             string? refused = Ui.Await(running, "cache to come up in place of the person's", TimeSpan.FromMinutes(5))?.English;
             Assert.True(refused is null, $"{refused}{Ui.BuildErrors(window)}\n{Run(window)}");
             string ours = Container(project, "cache");
@@ -1267,7 +1296,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
             window.Close();
         }
 
-        static ReplaceContainersDialog Question(MainWindow window, Task<Words?> running)
+        static ConfirmDialog Question(MainWindow window, Task<Words?> running)
         {
             Ui.PumpUntil(() => window.ReplaceQuestion is not null || running.IsCompleted, "the run to ask about the containers it would replace", TimeSpan.FromMinutes(2));
             Assert.True(window.ReplaceQuestion is not null, $"The run asked nothing of the person's own container: {(running.IsCompleted ? running.Result : null)}");
@@ -1277,11 +1306,8 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
 
     /// <summary>A configuration whose every service is marked Don't start runs nothing, saying why, where up given no service
     /// would have started them all.</summary>
-    private void A_configuration_that_starts_no_service_says_so_and_starts_nothing()
+    private static void A_configuration_that_starts_no_service_says_so_and_starts_nothing(MainWindow window, string project)
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        (string folder, string project) = Restored("nothing");
-        MainWindow window = Open(folder);
         RunConfiguration none = window.Configurations.First(c => c.Kind == RunKind.Compose).Copied() with
         {
             Name = "None",
@@ -1298,7 +1324,6 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         finally
         {
             window.Perform(AppActions.Stop);
-            window.Close();
         }
     }
 
@@ -1308,7 +1333,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     private void A_Docker_Compose_projects_DockerComposeProjectName_names_the_Compose_project_its_run_brings_up_and_Stop_takes_down()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        (string folder, string files) = Restored("dcfile");
+        (string folder, string files) = ready.Shop.Take("dcfile");
         string project = ProjectNamed("dcproj");
         TestFolders.Write(folder, "docker-compose.dcproj", $"""
             <Project ToolsVersion="15.0" Sdk="Microsoft.Docker.Sdk">
@@ -1346,7 +1371,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     private void Detach_leaves_a_Docker_Compose_projects_containers_running_until_the_window_closes()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        (string folder, string project) = Restored("dcdetach");
+        (string folder, string project) = ready.Shop.Take();
         TestFolders.Write(folder, "docker-compose.dcproj", """
             <Project ToolsVersion="15.0" Sdk="Microsoft.Docker.Sdk">
               <PropertyGroup>
@@ -1435,7 +1460,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
             Ui.PumpUntil(() => taking.ReplaceQuestion is not null || started.IsCompleted, "the run to ask about the other window's container", TimeSpan.FromMinutes(2));
             Assert.True(taking.ReplaceQuestion is not null,
                 $"The run took {project}-cache-1 from the other window's run asking nothing: {(started.IsCompleted ? started.Result : null)}");
-            Press(DialogButtonsTests.Check(taking.ReplaceQuestion!).CancelButton);
+            Ui.ClickButton(DialogButtonsTests.Check(taking.ReplaceQuestion!), "Cancel");
             Assert.Equal($"Compose: compose.yaml was not run: {project}-cache-1 of {project}, which Passenger did not make for this folder, were left as they are",
                 Ui.Await(started, "Run to end once Cancel was answered", TimeSpan.FromMinutes(1))?.English);
             Assert.Equal(theirs, Container(project, "cache"));
@@ -1492,7 +1517,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     /// project named for the test; the test's end removes it.</summary>
     private (string Folder, string Project) Restored(string name)
     {
-        string folder = folders.Take("ctr-shop-", made =>
+        string folder = ready.Folders.Take("ctr-shop-", made =>
         {
             WriteShop(made, ProjectNamed("shop"));
             return Path.Combine(made, "Shop.slnx");
@@ -1501,6 +1526,103 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         string project = ProjectNamed(name);
         TestFolders.Write(folder, "compose.yaml", Compose(project));
         return (PathNames.Canonical(folder), project);
+    }
+
+    /// <summary>The class's shared pre-restored Shop folder and isolated RestoredFolders batch fixture.</summary>
+    public sealed class Ready : IAsyncLifetime
+    {
+        public RestoredFolders Folders { get; } = new();
+
+        public ShopFolder Shop { get; } = new("ctr-shop-", ProjectNamed("shop"), WriteShop);
+
+        public async ValueTask InitializeAsync()
+        {
+            if (await Docker.WhyNotAsync() is null)
+            {
+                await Shop.InitializeAsync();
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Folders.Dispose();
+            await Shop.DisposeAsync();
+        }
+    }
+
+    /// <summary>One pre-restored Shop folder whose bin and obj stay warm across steps: files outside bin and obj are
+    /// written back and added files removed between takes so UpToDate skips unchanged builds.</summary>
+    public sealed class ShopFolder(string prefix, string defaultProject, Action<string, string> write) : IAsyncLifetime
+    {
+        private readonly Dictionary<string, byte[]> written = new(PathNames.Comparer);
+        private readonly HashSet<string> folders = new(PathNames.Comparer);
+        private string? folder;
+
+        public async ValueTask InitializeAsync()
+        {
+            string made = PathNames.Canonical(TestFolders.Unowned(prefix));
+            await TestFolders.PrepareAsync(async () =>
+            {
+                write(made, defaultProject);
+                await Restore.RunAsync(Path.Combine(made, "Shop.slnx"));
+                folders.UnionWith(Directory.EnumerateDirectories(made, "*", SearchOption.AllDirectories).Where(path => Own(made, path)));
+                foreach (string file in Directory.EnumerateFiles(made, "*", SearchOption.AllDirectories).Where(path => Own(made, path)))
+                {
+                    written[file] = File.ReadAllBytes(file);
+                }
+            }, made);
+            folder = made;
+        }
+
+        public (string Folder, string Project) Take(string? name = null)
+        {
+            string root = folder ?? throw new InvalidOperationException("The Shop fixture was not initialized");
+            string project = name is null ? defaultProject : ProjectNamed(name);
+            WriteBack(root, project);
+            return (root, project);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            if (folder is not null)
+            {
+                TestFolders.Delete(folder);
+            }
+            return ValueTask.CompletedTask;
+        }
+
+        private void WriteBack(string root, string project)
+        {
+            foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Where(path => Own(root, path) && !written.ContainsKey(path)).ToList())
+            {
+                File.Delete(file);
+            }
+            foreach (string dir in Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories).Where(path => Own(root, path) && !folders.Contains(path)).OrderByDescending(d => d.Length).ToList())
+            {
+                TestFolders.Delete(dir);
+            }
+            DateTime built = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                .Where(path => Made(root, path)).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty(DateTime.MinValue).Max();
+            byte[] compose = System.Text.Encoding.UTF8.GetBytes(Compose(project));
+            foreach ((string file, byte[] bytes) in written)
+            {
+                bool isCompose = Path.GetFileName(file).Equals("compose.yaml", StringComparison.Ordinal);
+                byte[] expected = isCompose ? compose : bytes;
+                if (!File.Exists(file) || !File.ReadAllBytes(file).AsSpan().SequenceEqual(expected))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                    File.WriteAllBytes(file, expected);
+                    if (!isCompose && File.GetLastWriteTimeUtc(file) <= built)
+                    {
+                        File.SetLastWriteTimeUtc(file, built + TimeSpan.FromSeconds(1));
+                    }
+                }
+            }
+        }
+
+        private static bool Own(string root, string path) => !Made(root, path);
+
+        private static bool Made(string root, string path) => PathNames.Route(path, root).Split('/').Any(part => part is "bin" or "obj");
     }
 
     /// <summary>A docker of the test's own over the real one, passing on every command but two, each once a file beside it asks:
@@ -1553,7 +1675,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     /// <summary>A test's Compose project's name: the test run's and the test's own, so whatever it leaves is told apart.</summary>
     internal static string ProjectNamed(string name) => $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}{name}";
 
-    private static void WriteShop(string folder, string project)
+    internal static void WriteShop(string folder, string project)
     {
         TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Web/Web.csproj\" />\n  <Project Path=\"Api/Api.csproj\" />\n</Solution>\n");
         foreach (string app in (string[])["Web", "Api"])
@@ -1579,11 +1701,12 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
 
                 """);
         }
+        TestFolders.Write(folder, ".dockerignore", "compose.yaml\n*.yaml\n*.yml\n**/obj\n**/bin\n.passenger\n.git\n");
         TestFolders.Write(folder, "compose.yaml", Compose(project));
     }
 
     /// <summary>The solution's compose.yaml, its Compose project of this name.</summary>
-    private static string Compose(string project) => $$"""
+    internal static string Compose(string project) => $$"""
         name: {{project}}
         services:
           web:
@@ -1596,7 +1719,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
           cache:
             image: {{Docker.Image}}
             command: ["sh", "-c", "mkdir -p /www && echo cache > /www/index.html && exec httpd -f -p 6379 -h /www"]
-            healthcheck: { test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:6379/"], interval: 1s, retries: 30 }
+            healthcheck: { test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:6379/"], interval: 200ms, retries: 150 }
 
         """;
 
@@ -1719,7 +1842,7 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
 
 /// <summary>What a Compose run's output costs on its way into the Run console, counted off the window's thread: the class
 /// runs alone, as whatever a class beside the window tests allocates meanwhile would count as the console's.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ContainerRunsBytesTests
 {
     /// <summary>A Compose run's output costs the same small amount for each line however many come: 10,000 lines of its image's

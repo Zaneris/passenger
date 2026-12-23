@@ -145,7 +145,7 @@ public partial class MainWindow
         {
             return Refused(refusal);
         }
-        bool agreed = await ConfirmAsync(edit.Asked, edit.Question, edit.Yes, null);
+        bool agreed = await ConfirmAsync(edit.Asked, edit.Question, edit.Yes, null, lasting: false);
         // The keys go back to the page the link was on, which the write's reading draws again.
         if (Editors.ActiveGroup.GodotPage is { } shown)
         {
@@ -181,7 +181,7 @@ public partial class MainWindow
         string doing = enable ? "true" : "false";
         bool agreed = await ConfirmAsync(GodotWording.PluginAsked(doing),
             GodotWording.PluginQuestion(doing, plugin.Name, plugin.Res, PathNames.Shown(file, Folder)),
-            GodotWording.PluginYes(doing), null);
+            GodotWording.PluginYes(doing), null, lasting: false);
         // The keys go back to the page the box was on, which the write's reading draws again without it.
         if (Editors.ActiveGroup.GodotPage is { } shown)
         {

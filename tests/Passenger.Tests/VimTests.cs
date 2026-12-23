@@ -9,10 +9,11 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>Vim mode against Vim itself: seeded random texts and keys, each run through the Vim tools/vim.sh builds (its
-/// settings shiftwidth=4 tabstop=4 expandtab autoindent nojoinspaces) and through Passenger's Vim mode as an editor
-/// drives it, their texts, cursors, registers and visual stretches compared. A difference is shrunk to the smallest case
-/// that still differs and named with its seed, so it replays; the differences Passenger keeps are listed (<see
-/// cref="Kept"/>), each with why. Where that Vim is missing, the test skips saying how to build it.</summary>
+/// settings shiftwidth=4 tabstop=4 expandtab autoindent nojoinspaces, with Neovim's defaults nrformats=bin,hex and
+/// nostartofline where the two differ) and through Passenger's Vim mode as an editor drives it, their texts, cursors,
+/// registers and visual stretches compared. A difference is shrunk to the smallest case that still differs and named
+/// with its seed, so it replays; the differences Passenger keeps are listed (<see cref="Kept"/>), each with why. Where
+/// that Vim is missing, the test skips saying how to build it.</summary>
 [Collection(Beside.Name)]
 public sealed partial class VimTests
 {
@@ -458,6 +459,168 @@ public sealed partial class VimTests
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":2,3y 2<CR>"),
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d# 2 p<CR>"),
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d 0<CR>"),
+        // CTRL-A and CTRL-X: a number after the cursor, its sign, leading zeros kept, hexadecimal and binary kept wide and their case, a count, and . again.
+        Pressing(["x 41 y", "a-1 b"], 1, 1, "<C-a>j0<C-a>"),
+        Pressing(["x -5 y", "007 0"], 1, 3, "10<C-a>j08<C-x>w<C-x>"),
+        Pressing(["0x1F 0xff", "0x0ff 0b10"], 1, 1, "<C-a>w<C-a>j0<C-x>w3<C-x>"),
+        Pressing(["5-3 1.5", "x y"], 1, 3, "<C-a>w2<C-x>.j<C-a>"),
+        // Visual CTRL-A over lines, g CTRL-A counting up on each line it changes, and a minus sign left out where the stretch leaves it out.
+        Pressing(["1.", "1.", "b", "1."], 1, 1, "Vjjjg<C-a>"),
+        Pressing(["1.", "1.", "1."], 1, 1, "Vj3<C-a>jjv<C-x>"),
+        Pressing(["x -5 y"], 1, 4, "v<C-a>"),
+        // Insert mode's CTRL-W and CTRL-U, stopping once where the insert began, joining lines at a line's start, and CTRL-R putting a register.
+        Pressing(["one two", "three"], 1, 7, "A th<C-w><C-w>X<Esc>"),
+        Pressing(["one two", "three"], 1, 7, "A<C-w><C-w>X<Esc>jI<C-w>Y<Esc>"),
+        Pressing(["one.two  ", "    four five"], 1, 9, "A<C-w>Z<Esc>j$a x<C-u>Y<C-u>W<Esc>"),
+        Pressing(["one two", "three"], 1, 1, "yiwjA <C-r>\"!<C-c>"),
+        // Neovim's 'nostartofline': G, gg, a count's %, a line's address, :m and :t keep the column j and k aim at, a linewise d, <, > and = land at it, undo goes back to where the change began.
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "Gk"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "$Gk"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "jgg"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "50%j"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "ddj"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "Gddk"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "j>>j"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "j==j"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "jVj>j"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "Vjdj"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "jdjk"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "ddu"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "j>>u"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "$ddu"),
+        Pressing(["bb", "aaaaaaaaaa", "cccccccccc", "dddddddddd"], 2, 8, ":1t.<CR>j"),
+        Pressing(["bb", "aaaaaaaaaa", "cccccccccc", "dddddddddd"], 2, 8, ":1m.<CR>j"),
+        Pressing(["bb", "aaaaaaaaaa", "cccccccccc", "dddddddddd"], 2, 8, ":1<CR>j"),
+        Pressing(["bb", "aaaaaaaaaa", "cccccccccc", "dddddddddd"], 2, 8, ":1t.<CR>u"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, "ygg"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, "y2G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, ">gg"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, "=gg"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, "d2G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 1, 9, "v$G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 1, 9, "v3G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 1, 9, "<C-v>G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 1, 9, "Vjx"),
+        Pressing(["\tab", "abcdefgh", "xy"], 1, 2, "dd"),
+        Pressing(["abcdefgh", "\tab"], 1, 6, "G"),
+        Pressing(["he", "  Zeeee", "x"], 2, 6, "<$"),
+        Pressing(["he", "    Zeeee", "x"], 2, 6, ">w"),
+        Pressing(["he", "    Zeeee", "x"], 2, 9, ">b"),
+        Pressing(["he", "    Zeeee", "x"], 2, 6, ">$"),
+        Pressing(["  xyz"], 1, 4, ">V$"),
+        Pressing(["  xyz"], 1, 4, ">v$"),
+        Pressing(["he", "    Zeeee", "x"], 2, 6, "=w"),
+        Pressing(["o", ""], 1, 1, "jm'k>}``"),
+        Pressing([" b", ""], 1, 2, "<C-a>j.k"),
+        Pressing(["  ", "\"["], 1, 2, "4<<C-v>_"),
+        Pressing(["    abcd", "    efgh"], 1, 6, "><C-v>_"),
+        Pressing(["", "  -"], 1, 1, "dis"),
+        Pressing(["1", "1-"], 1, 1, "A!<Esc>.dis"),
+        Pressing(["007 [ "], 1, 6, ":><CR>Y"),
+        Pressing(["42ifa1"], 1, 6, ":><CR>gg"),
+        Pressing(["  abcd", "x"], 2, 1, "$V\"ap"),
+        Pressing(["", "", " }"], 1, 1, "A!<Esc>.2gg<C-a>j"),
+        Pressing(["rfooon", "ed;Zed"], 1, 6, ":><CR><C-x>j."),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 3, "d/ni<CR>"),
+        // 0 CTRL-D and ^ CTRL-D take away the line's indent with the 0 or ^ just typed, ^ giving it back to the next line, as . does again.
+        Pressing(["    one", "x"], 1, 1, "A 0<C-d>z<Esc>"),
+        Pressing(["    one", "x"], 1, 1, "A0<C-d>z<Esc>"),
+        Pressing(["    one", "x"], 1, 1, "o0<C-d>z<Esc>"),
+        Pressing(["    one", "x"], 1, 1, "o^<C-d>z<CR>w<Esc>"),
+        Pressing(["    one", "x"], 1, 1, "o0<C-d>z<CR>w<Esc>"),
+        Pressing(["    one", "x"], 1, 1, "o^<C-d>z<CR>w<CR>v<Esc>"),
+        Pressing(["    one", "x"], 1, 1, "o^<C-d>z<Esc>j."),
+        Pressing(["    one", "x"], 1, 1, "o^<C-d>z<CR>w<Esc>u"),
+        Pressing(["    one", "x"], 1, 1, "I0<C-d><Esc>"),
+        Pressing(["    one", "x"], 1, 3, "i0<C-d><Esc>"),
+        Pressing(["    one", "x"], 1, 1, "o0<C-d><Esc>"),
+        Pressing(["    one", "x"], 1, 1, "o^<C-d><CR><Esc>"),
+        Pressing(["    one", "x"], 1, 1, "A<CR>^<C-d>x<CR>y<Esc>"),
+        Pressing(["    one", "x"], 1, 1, "A<CR>a^<C-d>x<Esc>"),
+        Pressing(["    one", "x"], 1, 1, "3o0<C-d>z<Esc>"),
+        Pressing(["    one", "x"], 1, 1, "o0<C-d>z<Esc>j."),
+        Pressing(["        x0"], 1, 1, "A<C-d>z<Esc>"),
+        Pressing(["        x"], 1, 1, "A0<Left><Right><C-d>z<Esc>"),
+        Pressing(["        x"], 1, 1, "A00<C-d>z<Esc>"),
+        Pressing(["        x"], 1, 1, "A^<C-d><C-d>z<Esc>"),
+        Pressing(["        x"], 1, 1, "A^<C-d>z<Esc>ow<Esc>"),
+        Pressing(["        x", "y"], 1, 1, "A^<C-d>z<Esc>j."),
+        Pressing(["        x", "  y"], 1, 1, "A0<C-d>z<Esc>j."),
+        Pressing(["    one", "  two"], 1, 1, "i0<C-d>x<Esc>j0."),
+        Pressing([" "], 1, 1, "i0<C-d><Esc>"),
+        Pressing(["  a b"], 1, 4, "i^<C-d>x<CR>y<Esc>"),
+        // Backspace past where the insert began, as the editor's takes it, made again by ., the insert's count dropped.
+        Pressing(["ab cd", "ef gh"], 1, 5, "a<BS><BS>X<Esc>j$."),
+        Pressing(["ab cd", "ef gh"], 1, 5, "aY<BS><BS><BS>X<Esc>j$."),
+        Pressing(["one two", "three four"], 1, 5, "3a<BS>X<Esc>"),
+        Pressing(["one two", "three four"], 1, 5, "3aab<BS><BS>X<Esc>"),
+        Pressing(["ab cd", "ef gh"], 1, 5, "a<BS>X<Esc>u"),
+        Pressing(["ab", "cd", "ef"], 2, 1, "i<BS>X<Esc>j0."),
+        Pressing(["ab", "cd", "ef"], 2, 1, "iX<BS><BS>Y<Esc>j0."),
+        Pressing(["ab cd", "ef gh"], 1, 5, "a<BS>X<CR>Y<Esc>j$."),
+        Pressing(["ab cd", "ef gh"], 1, 5, "a<BS>X<Esc>j$3."),
+        // CTRL-W and CTRL-U past where the insert began made again by ., and one reaching that start typing the insert once whatever its count.
+        Pressing(["one two", "three four"], 1, 7, "A<C-w>X<Esc>j$."),
+        Pressing(["    one two", "    three four"], 1, 11, "A<C-u>Y<Esc>j."),
+        Pressing(["one two", "three four"], 1, 7, "A<C-w>X<C-w><C-w>Y<Esc>j$."),
+        Pressing(["one two", "three four"], 1, 7, "A<C-w><CR>Z<Esc>j$.u"),
+        Pressing(["one two", "three four"], 1, 5, "3a<C-w>X<Esc>j."),
+        Pressing(["one two ", "three four"], 1, 8, "3Aab<C-w>X<Esc>j$."),
+        Pressing(["one two", "three four"], 1, 7, "3a ab<C-u>X<Esc>3a ab<C-w>Y<Esc>"),
+        // CTRL-R CTRL-O and CTRL-P put a register's lines above the caret's line, the caret at its start, CTRL-P fitting their indent to it, as . and a count put them again.
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA <C-r><C-o>0Z<Esc>"),
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA <C-r><C-p>0Z<Esc>"),
+        Pressing(["    one", "a", "  b"], 2, 1, "yjggA <C-r><C-p>0Z<Esc>"),
+        Pressing(["one", "  a", "b"], 2, 1, "yjggA <C-r><C-p>0Z<Esc>"),
+        Pressing(["one", "  a", "      b"], 2, 1, "yjggA <C-r><C-p>0Z<Esc>"),
+        Pressing(["    one", "a", "", "b"], 2, 1, "y2jggA <C-r><C-p>0Z<Esc>"),
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA <C-r><C-o>0Z<Esc>u"),
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA <C-r><C-o>0Z<Esc>j."),
+        Pressing(["    one", "x", "y"], 2, 1, "yjgg3A <C-r><C-o>0Z<Esc>"),
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA <C-r><C-o>0<C-r><C-o>0Z<Esc>"),
+        Pressing(["    one", "x", "y"], 2, 1, "yjggo<C-r><C-o>0Z<Esc>"),
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA a<CR>b<C-r><C-o>0Z<Esc>j."),
+        Pressing(["    one", "x y"], 2, 1, "wywggA <C-r><C-o>0Z<Esc>"),
+        Pressing(["    one", "x", "y", "  z"], 4, 1, "\"byyggA <C-r>bZ<Esc>"),
+        Pressing(["    one", "x", "y", "  z"], 2, 1, "\"byyggA <C-r>b<Esc>j."),
+        // CTRL-R typing in the unnamed register's lines, each line's indent made as Enter makes it, as . makes it again.
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA <C-r>\"<Esc>j."),
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA <C-r><C-r>\"Z<Esc>u"),
+        // Insert mode's CTRL-O: one command between two steps of undo, the count dropped, a caret past the line's end kept so, Escape cancelling, . typing what followed.
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>ddy<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>ddy<Esc>u"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>ddy<Esc>uuu"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>wy<Esc>j0."),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>w<Esc>j0."),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>dwy<Esc>j0."),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>2wy<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>ay<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>\"ayiwy<C-r>a<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 3, "Ax<C-o>ly<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 3, "Ax<C-o>hy<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 3, "Ax<C-o>jy<Esc>"),
+        Pressing(["abc"], 1, 1, "A<C-o>x<Esc>"),
+        Pressing(["abc"], 1, 1, "3ix<C-o>0y<Esc>"),
+        Pressing(["abc"], 1, 1, "Ax<C-o><Esc>y<Esc>"),
+        Pressing(["ab", "cd"], 1, 1, "ix<C-o>v<Esc>y<Esc>u"),
+        Pressing(["abc"], 1, 1, "Ax<C-o>:s/a/A/<CR>y<Esc>"),
+        // CTRL-O in replace mode, which it resumes, what follows kept for . as an insert, and before a macro, run whole first.
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>lzw<Esc>"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>lzw<Esc>j0."),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>lzw<Esc>u"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>lzw<Esc>uu"),
+        Pressing(["abcdef", "ghijkl"], 1, 5, "Rxy<C-o><Esc>zw<Esc>"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>jz<BS><BS><Esc>"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>j<Esc>j0."),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "3Rxy<C-o>lz<Esc>"),
+        Pressing(["ab"], 1, 1, "Rxy<C-o>lzw<Esc>"),
+        Pressing(["abcdef"], 1, 1, "qa0xqAX<C-o>@aY<Esc>"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "qa0xqAX<C-o>@aY<Esc>j."),
+        Pressing(["abcdefgh"], 1, 1, "qa0xllqAX<C-o>2@aY<Esc>"),
+        // Insert mode's CTRL-T and CTRL-D, the indent rounded to a shiftwidth and the caret kept on its text.
+        Pressing(["  one", "      two", "    three"], 1, 3, "i<C-t>x<Esc>jA<C-d>y<Esc>jA<C-d><C-d>z<Esc>"),
+        // The command line's Ctrl-W takes back the word before it by its kind, a word's characters or punctuation, not all back to a blank.
+        Pressing(["a/b c", "b c"], 1, 1, ":s/b c/b.c<C-w>d/<CR>"),
         // Forced motions: an inclusive end toggled at a line's end and on an empty line, an inner block over lines, a block to the lines' ends after $, and . moving again from its caret.
         Pressing(["one two six", "seven"], 1, 9, "dvw"),
         Pressing(["one two six", "seven"], 1, 1, "$dvl"),
@@ -559,6 +722,11 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "v$dgg`."),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "Vkdgg`["),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 1, 5, "Vj>j.gg`["),
+        // . after a visual delete or shift over lines leaves the caret at the column j and k aim at, $'s end too, a J with nothing to join between them moving neither; j and k aim afresh from there.
+        Pressing(["wo", "oo", "oo"], 3, 1, "V}jxJ."),
+        Pressing(["hi", "", "yz", "", "kl"], 1, 2, "vjD."),
+        .. new[] { "Vd.", "Vdj.", "Vjd$.", "Vj$dl.", "V>j.", "Vj>$.", "vjD.", "VU$.j", "V<$.k" }
+            .Select(keys => Pressing(["abcdef", "    ghijkl", "mnopqr", "st", "uvwxyz", "ab  cdef", "ghijkl"], 2, 7, keys)),
         Pressing(["ab", "", "  cd ef", "g"], 1, 1, "vjrxgg`]"),
         Pressing(["one two three", "  four five six"], 1, 5, "vlpgg`]"),
         // Blocks, forced or selected, and their puts: I's, A's and a change's . past the first line, a shift's at its start.
@@ -776,7 +944,7 @@ public sealed partial class VimTests
     /// <summary>A command that leaves visual mode on.</summary>
     private const string LeftVisual = "visual left on";
 
-    private static readonly string[] Words = ["one", "two", "foo", "bar", "x", "a1", "if", "end", "the", "b_c", "Zed"];
+    private static readonly string[] Words = ["one", "two", "foo", "bar", "x", "a1", "if", "end", "the", "b_c", "Zed", "-5", "007", "0x1f", "0b10", "42"];
 
     private static readonly string[] Marks = [".", ",", ";", "(", ")", "\"", "'", "{", "}", "[", "]", "-", "!", "=", "+"];
 
@@ -874,7 +1042,7 @@ public sealed partial class VimTests
         HashSet<string> uses = [];
         string count = Counted(random);
         string register = random.Next(8) == 0 ? "\"" + Pick(random, ["a", "b", "A"]) : string.Empty;
-        switch (random.Next(15))
+        switch (random.Next(16))
         {
             case 0:
             case 1:
@@ -935,8 +1103,10 @@ public sealed partial class VimTests
                 }
                 if (random.Next(4) > 0)
                 {
-                    string does = Pick(random, ["d", "y", "c", ">", "<", "~", "u", "U", "J", "x", "p", "r", "I", "A", "C", "S"]);
-                    keys.AddRange(Each(register + does));
+                    string does = Pick(random, ["d", "y", "c", ">", "<", "~", "u", "U", "J", "x", "p", "r", "I", "A", "C", "S", "^A", "^X", "g^A", "g^X"]);
+                    keys.AddRange(does.Contains('^', StringComparison.Ordinal)
+                        ? [.. Each(Counted(random) + does[..does.IndexOf('^', StringComparison.Ordinal)]), does.EndsWith('A') ? VimKeys.CtrlA : VimKeys.CtrlX]
+                        : Each(register + does));
                     if (does is "r")
                     {
                         keys.Add("-");
@@ -976,6 +1146,12 @@ public sealed partial class VimTests
                     keys.AddRange(Typing(random));
                 }
                 break;
+            case 13:
+                // CTRL-A and CTRL-X on the number at or after the cursor, now and then made again by .
+                keys.AddRange(Each(count));
+                keys.Add(Pick(random, [VimKeys.CtrlA, VimKeys.CtrlX]));
+                keys.AddRange(random.Next(3) == 0 ? Each(Pick(random, [".", "w.", "j."])) : []);
+                break;
             case 12:
                 string command = Pick(random, ["s/o/0/", "s/o/0/g", "%s/a/-/g", "d", ".,+1d", "m0", "t.", "j", ">", "2,3d", "1,$y", "$m-2", "g/o/d", "d 2", "y 3"]);
                 keys.AddRange(Each(":" + command));
@@ -1003,7 +1179,7 @@ public sealed partial class VimTests
         string script = Path.ChangeExtension(named, ".vim");
         await File.WriteAllTextAsync(named, JsonSerializer.Serialize(cases.Select(c => new { lines = c.Lines, line = c.Line, col = c.Column, keys = c.Typed, maps = c.Maps })));
         await File.WriteAllTextAsync(script, $$"""
-            set nocp sw=4 ts=4 et ai nojoinspaces nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
+            set nocp sw=4 ts=4 et ai nojoinspaces nrformats=bin,hex nosol nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
             let s:registers = split('{{Registers.Replace("'", "''", StringComparison.Ordinal)}}', '\zs')
             let s:results = []
             " The keys no register holds a character for, an arrow, Home, End and the Page keys, come in Vim's notation: pressed as those keys.
@@ -1073,7 +1249,7 @@ public sealed partial class VimTests
             keys = c.Typed,
         })));
         await File.WriteAllTextAsync(script, $$"""
-            set nocp sw=4 ts=4 et ai nojoinspaces nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
+            set nocp sw=4 ts=4 et ai nojoinspaces nrformats=bin,hex nosol nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
             set foldmethod=manual
             let s:registers = split('{{Registers.Replace("'", "''", StringComparison.Ordinal)}}', '\zs')
             let s:results = []
@@ -1337,6 +1513,11 @@ public sealed partial class VimTests
                 };
                 if (typed is not null)
                 {
+                    if (key == VimKeys.Backspace)
+                    {
+                        // The editor tells Vim mode what its Backspace took.
+                        view.Backspaced(typed.Edits);
+                    }
                     SelectionSet typedFrom = carets;
                     (text, carets) = (text.Apply(typed.Edits), typed.Selections);
                     view.Follow(typed.Edits, text, EditKind.Joined, typedFrom, carets);
@@ -1478,7 +1659,7 @@ public sealed partial class VimTests
         VimMode was = VimMode.Normal, VimMode now = VimMode.Normal)
     {
         bool typing = was is VimMode.Insert or VimMode.Replace;
-        bool entering = !typing && now is VimMode.Insert or VimMode.Replace;
+        bool entering = !typing && now is VimMode.Insert or VimMode.Replace && !result.ResumesInsert;
         bool oneStep = !entering && !typing && result.Edits is { Count: > 1 };
         long place = view.UndoPlace;
         if (entering || oneStep)
@@ -1521,14 +1702,16 @@ public sealed partial class VimTests
     }
 
     /// <summary>The lines = asked laid out by the host, which here stands in for the language's Reformat Code by laying each
-    /// line flush, as Vim's C-indenting lays out statements below a flush line; each caret on its line's first non-blank. A
-    /// layout that changes nothing is a step of undo of nothing, as the window takes one; the step told to Vim mode, as the
-    /// window tells it.</summary>
+    /// line flush, as Vim's C-indenting lays out statements below a flush line; each caret on its line at the column = kept
+    /// for it, as the window places it. A layout that changes nothing is a step of undo of nothing, as the window takes
+    /// one; the step told to Vim mode, as the window tells it.</summary>
     private static (TextSnapshot, SelectionSet) LaidOut(Vim vim, TextSnapshot text, SelectionSet carets, VimRequest layout, VimTextView view)
     {
         (TextSnapshot after, SelectionSet placed) = LaidOut(text, carets, layout.Lines, view);
         vim.LaidOut(layout, view.UndoStep);
-        return (after, placed);
+        List<Selection> kept = [.. placed.Items.Select((c, i) => i < layout.Columns.Count
+            ? Selection.At(Vim.AtColumn(after, after.GetLineFromOffset(c.Caret), layout.Columns[i], view.Indent.TabWidth, view.KeepsFinalLineBreak)) : c)];
+        return (after, SelectionSet.Create(kept, placed.PrimaryIndex));
     }
 
     private static (TextSnapshot, SelectionSet) LaidOut(TextSnapshot text, SelectionSet carets, IReadOnlyList<(int First, int Last)> lines, VimTextView view)

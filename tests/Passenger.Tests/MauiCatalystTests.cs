@@ -25,7 +25,7 @@ namespace Passenger.Tests;
 /// info and debugged, it stops at its XAML's breakpoints, in its click handler as an edit changed it, and where each XAML
 /// edit's code makes what they are on. Stop ends the app and takes out what was carried, its own instance alone where debugged
 /// and run at once; an agent's Passenger killed with its tree ends the app too. Skips, saying why, where it cannot run.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class MauiCatalystTests : McpRig
 {
@@ -418,7 +418,7 @@ public sealed class MauiCatalystTests : McpRig
     /// behind, though each opener is killed.</summary>
     private static void A_maui_apps_mac_catalyst_head_debugged_and_run_at_once_ends_each_instance_alone_with_its_own_start(string folder)
     {
-        MainWindow window = Ui.OpenFolder(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         window.ApplySettings(window.Settings with { HotReload = false });
         try
         {

@@ -18,6 +18,10 @@ public static partial class Numbers
     /// carried language as its culture writes a percentage ("12,5 %").</summary>
     public static Words Percent(double percent, int places) => Core.Words.Of(new SaidPercent(percent, places));
 
+    /// <summary>A share in hundredths as Words, rounded to at most <paramref name="places"/> places and written plainly, no
+    /// zero after its point: "12.5%", "0%", as a chart's axis writes a bound.</summary>
+    public static Words PercentAtMost(double percent, int places) => Percent(percent, Places(percent, places));
+
     /// <summary>A measure in a unit as a carried language writes it: its number in the asked culture, at most
     /// <paramref name="places"/> places, in the unit's pattern of the plural category the number takes; null in English and
     /// in a language whose patterns are not carried.</summary>

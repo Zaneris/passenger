@@ -1,6 +1,10 @@
 using System.Text.Json.Nodes;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
@@ -18,6 +22,7 @@ namespace Passenger.Tests;
 /// is carried in it, else in English. Each window keeps its state in the test's own folder, as the person's keeps theirs,
 /// and is a version whose notes the build carries (docs/release-notes/0.3.0.md, 0.5.1.md in every language), so each
 /// reads that real file, but where a test gives a folder of notes of its own.</summary>
+[AboutMacOS]
 public sealed class WhatsNewTests : IDisposable
 {
     private const string Version = "0.3.0";
@@ -47,6 +52,7 @@ public sealed class WhatsNewTests : IDisposable
         Flow.StepApart<WhatsNewTests>("a patch releases notes show its minor versions earlier notes beneath newest first and a minor releases its own alone", t => t.A_patch_releases_notes_show_its_minor_versions_earlier_notes_beneath_newest_first_and_a_minor_releases_its_own_alone());
         Flow.StepApart<WhatsNewTests>("after an update the notes and their minor versions earlier notes read in the language chosen", t => t.After_an_update_the_notes_and_their_minor_versions_earlier_notes_read_in_the_language_chosen());
         Flow.StepApart<WhatsNewTests>("from Help notes not carried in the language read in English and follow a language put in force", t => t.From_Help_notes_not_carried_in_the_language_read_in_English_and_follow_a_language_put_in_force());
+        Flow.StepApart<WhatsNewTests>("the wheels zoom sizes the notes and a Markdown previews words alike and the next start keeps the size", t => t.The_wheels_zoom_sizes_the_notes_and_a_Markdown_previews_words_alike_and_the_next_start_keeps_the_size());
     }
 
     private void After_an_update_the_notes_show_once_in_front_of_the_folder_the_window_opens_and_not_on_the_next_start()
@@ -254,6 +260,63 @@ public sealed class WhatsNewTests : IDisposable
         {
             UiLanguage.Put(LanguageSetting.InForce(null));
         }
+    }
+
+    /// <summary>A turn of the wheel with Ctrl (Cmd on macOS) over the notes scrolls them while Settings' wheel zoom is off;
+    /// on, it sizes their words, their headings in proportion, and nothing else of the window, a Markdown file's preview
+    /// drawing its words at that size too, which the next start keeps (#3379).</summary>
+    private void The_wheels_zoom_sizes_the_notes_and_a_Markdown_previews_words_alike_and_the_next_start_keeps_the_size()
+    {
+        File.WriteAllText(Path.Combine(folder, "Read.md"), "# Read\n\nWords to read.\n\n## Part\n\nMore words.\n");
+        MainWindow window = Started();
+        window.OpenFolder(folder);
+        Ui.Settle();
+        Assert.Null(window.ShowWhatsNew());
+        Ui.Settle();
+        ReleaseNotesView view = Rendered(window);
+        MarkdownText words = view.Blocks.First(b => b.Classes.Contains(StyleClasses.MdText));
+        MarkdownText heading = view.Blocks.First(b => b.Classes.Contains(StyleClasses.MdHeading2));
+        TextBlock title = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains(StyleClasses.NotesTitle));
+        (double Words, double Heading, double Title, double Code) before = (words.FontSize, heading.FontSize, title.FontSize, window.Settings.CodeSize());
+        Assert.True(before.Words == AppSettings.OwnMarkdownSize, $"The notes' words are drawn at {before.Words} pt, where no size was set, not at {AppSettings.OwnMarkdownSize}");
+        Point over = view.TranslatePoint(new Point(view.Bounds.Width / 2, view.Bounds.Height / 2), window)!.Value;
+        RawInputModifiers zoom = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+
+        window.MouseWheel(over, new Vector(0, -1), zoom);
+        Ui.Settle();
+        Assert.True(view.Offset.Y > 0 && words.FontSize == before.Words,
+            $"A zooming turn of the wheel down over the notes with wheel zoom off left them scrolled {view.Offset.Y} px at {words.FontSize} pt, where it scrolls them");
+
+        window.ApplySettings(window.Settings with { WheelZoom = true });
+        Ui.Settle();
+        for (int notch = 0; notch < 3; notch++)
+        {
+            window.MouseWheel(over, new Vector(0, 1), zoom);
+        }
+        window.MouseWheel(over, new Vector(0, -1), zoom);
+        Ui.Settle();
+        double size = before.Words + 2;
+        string Drawn() => $"words {words.FontSize} pt, a heading {heading.FontSize} pt, the title {title.FontSize} pt, the code's size {window.Settings.CodeSize()} pt, "
+            + $"Markdown's kept as {window.Settings.MarkdownFontSize}";
+        Assert.True(window.Settings.MarkdownFontSize == size && words.FontSize == size
+            && Math.Abs((heading.FontSize / words.FontSize) - (before.Heading / before.Words)) < 1e-9 && title.FontSize == before.Title && window.Settings.CodeSize() == before.Code,
+            $"Three zooming turns up and one down over the notes drew {Drawn()}, where the words grow to {size} pt, the heading in proportion, and nothing else");
+
+        window.OpenFile(Path.Combine(folder, "Read.md"));
+        Ui.Settle();
+        MarkdownPreview? preview = window.EditorArea.ActiveGroup.Markdown;
+        Assert.True(preview is { IsEffectivelyVisible: true }, "Read.md shows no preview beside its editor");
+        double previewed = preview!.GetLogicalDescendants().OfType<MarkdownText>().First(t => t.Classes.Contains(StyleClasses.MdText)).FontSize;
+        Assert.True(previewed == size, $"Read.md's preview draws its words at {previewed} pt, not the notes' {size}");
+        window.Close();
+        Ui.Settle();
+
+        window = Started();
+        Assert.Null(window.ShowWhatsNew());
+        Ui.Settle();
+        double kept = Rendered(window).Blocks.First(b => b.Classes.Contains(StyleClasses.MdText)).FontSize;
+        Assert.True(kept == size, $"The next start drew the notes' words at {kept} pt, not the {size} the wheel left them at");
+        window.Close();
     }
 
     /// <summary>A version's notes in the test's folder of notes (a language's beside them, by its tag), with the two sections

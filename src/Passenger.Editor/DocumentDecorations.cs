@@ -61,8 +61,15 @@ public sealed class DocumentDecorations
     /// <summary>How many of the markers are errors and how many warnings.</summary>
     public (int Errors, int Warnings) Problems => Markers.Problems;
 
-    /// <summary>The hints, in offset order.</summary>
+    /// <summary>The hints and the swatches as they are drawn, in offset order.</summary>
     public HintList InlayHints { get; private set; } = HintList.Empty;
+
+    /// <summary>The hints its language's reading gives (<see cref="SetInlayHints"/>), in offset order, the swatches apart.</summary>
+    public HintList Hints { get; private set; } = HintList.Empty;
+
+    /// <summary>The colours' swatches (<see cref="SetSwatches"/>), in offset order: hints of their own, which a reading that
+    /// sets the others leaves as they are.</summary>
+    public HintList Swatches { get; private set; } = HintList.Empty;
 
     /// <summary>The rows drawn above lines, in offset order.</summary>
     public RowAboveList RowsAbove { get; private set; } = RowAboveList.Empty;
@@ -152,15 +159,37 @@ public sealed class DocumentDecorations
         Changed?.Invoke(this, DecorationKind.Markers);
     }
 
-    /// <summary>Sets the hints for the text as it stands, taken as they are when in order (a <see cref="HintList"/> always is).</summary>
+    /// <summary>Sets the hints for the text as it stands, taken as they are when in order (a <see cref="HintList"/> always is),
+    /// the swatches kept as they are.</summary>
     public void SetInlayHints(IReadOnlyList<InlayHint> hints)
     {
         HintList list = HintList.Of(hints);
-        if (ReferenceEquals(list, InlayHints))
+        if (ReferenceEquals(list, Hints))
         {
             return;
         }
-        InlayHints = list;
+        Hints = list;
+        InlayHints = HintList.Merged(Hints, Swatches);
+        Changed?.Invoke(this, DecorationKind.InlayHints);
+    }
+
+    /// <summary>Sets the swatches for the text as it stands, the other hints kept as they are. Swatches drawn as those shown
+    /// already, carried through the edits since they were found, are taken without a word to the editors, which draw nothing
+    /// again for them: what each stands for is read from <see cref="Swatches"/>, never from the hints drawn.</summary>
+    public void SetSwatches(IReadOnlyList<InlayHint> swatches)
+    {
+        HintList list = HintList.Of(swatches);
+        if (ReferenceEquals(list, Swatches))
+        {
+            return;
+        }
+        bool alike = list.Count == Swatches.Count && HintList.Differing(Swatches, list) is null;
+        Swatches = list;
+        if (alike)
+        {
+            return;
+        }
+        InlayHints = HintList.Merged(Hints, Swatches);
         Changed?.Invoke(this, DecorationKind.InlayHints);
     }
 
@@ -263,6 +292,8 @@ public sealed class DocumentDecorations
         if (InlayHints.Count > 0)
         {
             InlayHints = InlayHints.Through(change.Edits);
+            Hints = Hints.Through(change.Edits);
+            Swatches = Swatches.Through(change.Edits);
         }
         if (FoldRegions.Count > 0)
         {

@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/zh-Hans/agents"/>
     <meta property="og:title" content="Passenger：为你的 AI 编码智能体提供完整的 C# IDE"/>
     <meta property="og:description" content="你的 AI 编码智能体可以通过 Passenger 免费调试、测试、探查并试用你的 C# 应用。连接 Claude Code、Codex、GitHub Copilot、Antigravity 或任何 MCP 智能体。"/>
-    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-98d12a86.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-661f2148.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger：为你的 AI 编码智能体提供完整的 C# IDE"/>
     <meta name="twitter:description" content="你的 AI 编码智能体可以通过 Passenger 免费调试、测试、探查并试用你的 C# 应用。连接 Claude Code、Codex、GitHub Copilot、Antigravity 或任何 MCP 智能体。"/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-98d12a86.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-661f2148.png"/>
     <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -87,6 +87,7 @@
                 <a href="/zh-Hans/">首页</a>
                 <a href="#examples">示例</a>
                 <a href="#setup">设置</a>
+                <a href="#asks">权限</a>
                 <a href="/zh-Hans/containers">容器</a>
             </div>
             <a href="/zh-Hans/agents" aria-current="page">AI 智能体</a>
@@ -144,6 +145,7 @@
     <li><p class="ask">报表页面为什么这么慢？</p><p>它探查一次运行并读取热点，每个热点都带有文件和行号，然后加快慢的路径并再次探查。</p></li>
     <li><p class="ask">昨天来了多少订单？</p><p>它通过数据库工作台读取你的数据库：表、表的列以及查询返回的行。只读，所以它无法更改任何一行。</p></li>
     <li><p class="ask">玩家跳跃后会穿过地板掉下去。为什么？</p><p>它运行你的 Godot 游戏，暂停它，一帧一帧地推进，并在每一帧读取玩家的节点及其值。</p></li>
+    <li><p class="ask">试三种让导入更快的方法，留下最好的那个。</p><p>它会为每种方法启动一个助手，各用自己的 Git 工作树，Passenger 则针对各自的代码副本作答：谁调用了什么，哪些已经无法编译。</p></li>
     <li><p class="ask">每次数据库重启，结账都会失败。为什么？</p><p>它启动你的 Aspire AppHost 或 Compose 服务，读取每个服务的日志和跟踪，并调试出错的服务。</p></li>
 </ul>
 
@@ -375,18 +377,53 @@ tool_timeout_sec = 1800</pre>
             <div class="pair">
                 <div>
                     <h3><code>--mcp-attach</code>：你的窗口</h3>
-                    <p>智能体会加入你在它工作的文件夹上打开的那个 Passenger 窗口。它设置的断点和中断会显示在你的编辑器中，它的运行显示在你的“运行”窗口中，状态栏会显示它正在做什么。甚至在 Passenger 启动之前就可以完成设置：智能体一开始就拥有工具，它的第一次调用会在 Passenger 中打开该文件夹，必要时启动 Passenger。它绝不会加入打开着其他文件夹的窗口，其工具只能访问你打开的文件夹，以及在你信任该文件夹后，其解决方案在旁边列出的项目。</p>
-                    <p>窗口在让智能体进入之前会先询问，通过你本人用户文件夹中的套接字进行：允许、不允许，或始终针对此文件夹（也可以打开“设置” | “AI 智能体” | “启用 MCP 服务器”）。无论哪种方式，在每次调用会修改内容、在暂停的程序中运行代码或在你的窗口中打开其他文件夹的工具之前，Passenger 都会先问你，并显示智能体传入的内容：“允许一次”只针对这次调用，“在此会话中允许”针对该工具此后的每次调用，直到智能体断开。打算进行多项修改的智能体可以一次性请求所有工具，“在此会话中允许”会让它在断开前无需再询问即可使用；“拒绝”则让每个工具继续询问。无人回答的问题会在两分钟后关闭，并告知智能体。</p>
+                    <p>智能体会在你于它的文件夹（或其中某个文件夹）上打开的 Passenger 窗口中工作，而不会另开一个窗口。它设置的断点和中断会显示在你的编辑器中，它的运行显示在你的“运行”窗口中，状态栏会显示它正在做什么。它绝不会把窗口提到前面，也不会抢走你的键盘输入；它打开的文件会放在你的选项卡之后的选项卡中。</p>
+                    <p>甚至在 Passenger 启动之前就可以完成设置：智能体一开始就拥有工具，它的第一次调用会在 Passenger 中打开该文件夹，必要时启动 Passenger。它绝不会加入打开着无关文件夹的窗口，其工具只能访问你打开的文件夹，以及在你信任该文件夹后，其解决方案在旁边列出的项目。</p>
+                    <h3>每个工作树一个智能体</h3>
+                    <p>多个智能体可以同时工作，各自使用自己的 Git 工作树。Passenger 会针对每个智能体自己工作树中的代码作答，即使是共用一个智能体连接的助手也不例外，而且不会为此打开窗口。与你并肩工作时，助手在那里只能读取，直到你在窗口中打开该工作树。</p>
                 </div>
                 <div>
                     <h3><code>--mcp 文件夹</code>：它自己的</h3>
                     <p>智能体会在某个文件夹或解决方案上启动一个没有窗口、属于它自己的 Passenger，用于独立完成的工作。它不会询问任何事情，适合你不在时让智能体自行工作。</p>
+                    <h3>它知道该用哪个工具</h3>
+                    <p>智能体一连接，Passenger 就会告诉它每个工具的用途：查找代码、在整个解决方案中修改代码、测试、调试和试用你的应用，以及你的窗口会问你什么。内容足够短，Claude Code 能完整读完，所以你什么都不用解释。</p>
                     <h3>耗时较长的调用</h3>
                     <p>耗时的调用（生成、测试运行、等待中断的调试会话）在智能体请求进度时，会每 10 秒告诉它正在做什么，这样遇到无声调用就会放弃的智能体也会继续等待。</p>
                     <h3>面向整个团队</h3>
                     <p>提交到你的存储库中的 <code>.mcp.json</code> 会让在那里使用 Claude Code 或 GitHub Copilot 工作的每个人都能使用 Passenger 的工具。</p>
                 </div>
             </div>
+        </section>
+
+        <section id="asks">
+            <h2>它能做什么，由你决定</h2>
+            <p class="intro">窗口在让智能体进入之前会先询问：允许、不允许，或始终针对此文件夹（打开“设置” | “AI 智能体” | “启用 MCP 服务器”则不询问就让智能体进入）。之后，在每次调用会修改内容、在暂停的程序中运行代码或在其中打开其他文件夹的工具之前，窗口都会询问，并用你的语言说明智能体想做什么、向工具传入了什么。</p>
+            <dl class="facts">
+                <div>
+                    <dt>允许一次</dt>
+                    <dd>这次调用会继续，下一次会再次询问。</dd>
+                </div>
+                <div>
+                    <dt>窗口关闭前允许</dt>
+                    <dd>在你关闭此窗口或在其中打开其他文件夹之前，任何智能体都可以在此窗口中使用该工具。</dd>
+                </div>
+                <div>
+                    <dt>始终允许</dt>
+                    <dd>从现在起，任何智能体都可以在此文件夹中使用该工具。“设置” | “AI 智能体”会列出你这样允许的工具，每一项都可以收回。</dd>
+                </div>
+                <div>
+                    <dt>一次允许所有工具</dt>
+                    <dd>打算进行多项修改的智能体可以一次性请求所有工具。此时“允许一次”在它断开之前一直有效，“拒绝”则让每个工具继续询问。</dd>
+                </div>
+                <div>
+                    <dt>如果无人回答</dt>
+                    <dd>问题会在两分钟后关闭，并告知智能体。</dd>
+                </div>
+                <div>
+                    <dt>只有你能回答</dt>
+                    <dd>无论点击什么、输入什么，智能体都不能替你回答，也不能替你信任文件夹。在你信任该文件夹之前，其中的代码一概不会运行。</dd>
+                </div>
+            </dl>
         </section>
     </div>
 </main>

@@ -63,8 +63,10 @@ public partial class MainWindow
         ShownWords.Set(RunTargetName, TextBlock.TextProperty, found?.Said ?? chosen?.Said ?? LaunchWords.ChooseDevice);
         string? tied = chosen is not null && session.Configurations.Chosen is { LaunchProfile.Length: 0 }
             ? DeviceTargets.ProfileFor(Run.LaunchProfile.Read(project), chosen.Platform)?.Name : null;
-        ShownWords.Set(RunTargetButton, ToolTip.TipProperty, gone ?? (chosen is null ? Refusals.NoRunTarget(project.Name)
-            : tied is null ? LaunchWords.RunsOnTarget(project.Name, chosen.Said) : LaunchWords.RunsOnTargetWith(project.Name, chosen.Said, tied)));
+        Words said = gone ?? (chosen is null ? Refusals.NoRunTarget(project.Name)
+            : tied is null ? LaunchWords.RunsOnTarget(project.Name, chosen.Said) : LaunchWords.RunsOnTargetWith(project.Name, chosen.Said, tied));
+        ShownWords.Set(RunTargetButton, ToolTip.TipProperty, said);
+        RunTargetButton[ShownWords.NameProperty] = said;
     }
 
     private void OnRunTargetClicked(object? sender, RoutedEventArgs e) => Request(A.ChooseRunTarget);
@@ -161,7 +163,7 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         menu.Items.Add(ToolWindows.ListMenus.Item(LaunchWords.LookAgain, () => IdeErrors.Observe(LookAgainAsync())));
         // Gone from a narrow toolbar, the widget leaves its menu to the run configuration's beside it.
-        Open(menu, ShrinkingRow.HasGone(RunTargetButton) ? RunConfigButton : RunTargetButton);
+        Open(menu, Standing(RunTargetButton, RunConfigButton));
 
         async Task LookAgainAsync()
         {

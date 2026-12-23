@@ -65,6 +65,7 @@ public sealed class TemplateVariablesDialog : IdeWindow
         Content = DialogFooter.Page(body, DialogFooter.Bar(DialogFooter.Of(DoneButton, null)));
         List();
         names.SelectedIndex = 0;
+        FirstKeys = names;
     }
 
     public TextBox ParameterBox { get; }
@@ -170,6 +171,7 @@ public sealed class ChooseMacroDialog : IdeWindow
         OkButton = DialogFooter.Default();
         OkButton.Click += (_, _) => Close(true);
         Content = DialogFooter.Page(new Border { Classes = { StyleClasses.Framed }, [DialogFooter.InsetProperty] = true, Child = list }, DialogFooter.OkCancel(OkButton, () => Close(false)));
+        FirstKeys = list;
     }
 
     public Button OkButton { get; }

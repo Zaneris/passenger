@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -74,6 +75,8 @@ public sealed class WindowArrangementTests : IDisposable
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a docked headers pin sends its place to the edge and the pin turned over the editors docks it while stripe icons keep Hide", t => t.Under_Cubicle_a_docked_headers_pin_sends_its_place_to_the_edge_and_the_pin_turned_over_the_editors_docks_it_while_stripe_icons_keep_Hide());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot fills its width keeps its tabs in place as one is chosen and Auto Hide names along the edge what it named", t => t.Under_Cubicle_a_places_foot_fills_its_width_keeps_its_tabs_in_place_as_one_is_chosen_and_Auto_Hide_names_along_the_edge_what_it_named());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a bottom place showing none is named at the other bottom places foot never in a row of the edge", t => t.Under_Cubicle_a_bottom_place_showing_none_is_named_at_the_other_bottom_places_foot_never_in_a_row_of_the_edge());
+        Flow.StepApart<WindowArrangementTests>("Under Cubicle a layout kept with Problems beside Build stands so and Restore Default Layout lays the bottom as one place", t => t.Under_Cubicle_a_layout_kept_with_Problems_beside_Build_stands_so_and_Restore_Default_Layout_lays_the_bottom_as_one_place());
+        Flow.StepApart<WindowArrangementTests>("a window dragged to a place is outlined where it lands with room between the panels or none", t => t.A_window_dragged_to_a_place_is_outlined_where_it_lands_with_room_between_the_panels_or_none());
     }
 
     private void Editor_tabs_set_down_a_side_stand_in_a_column_there_where_a_click_a_drag_and_the_next_tabs_keys_go_between_them()
@@ -330,25 +333,54 @@ public sealed class WindowArrangementTests : IDisposable
                 && window.Settings.FindResultsIn() == FindResults.FindWindow && ToolTabs(window).Length > 0,
                 $"Cubicle arranges the tabs {window.EditorArea.ActiveGroup.TabsPlace}, titled tabs {dock.TitledTabs}, closed windows leaving {dock.ClosesOffStripe}, "
                 + $"Find in Files' results {window.Settings.FindResultsIn()}, {ToolTabs(window).Length} tool tabs shown");
+            // The open tab, joined to the editor under it, has the one mark, along its top.
+            Border open = window.EditorArea.ActiveGroup.TabStrip.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains(StyleClasses.Tab) && b.Classes.Contains(StyleClasses.Active));
+            ChosenMark mark = open.GetVisualDescendants().OfType<ChosenMark>().Single();
+            Assert.True(mark is { IsEffectivelyVisible: true, Side: Dock.Top } && Enumerable.Range(0, open.BoxShadow.Count).All(i => !open.BoxShadow[i].IsInset),
+                $"Cubicle's open tab shows its chosen mark {(mark.IsEffectivelyVisible ? $"along its {mark.Side}" : "nowhere")} and {open.BoxShadow} inside it, where one line says which is open");
 
-            // Wide, the right side's lower tabs stand on the bottom area's line, else above it, never one tab over another.
+            // Each panel stands apart, the frame between it and the next, a line round it; under Passenger's own theme they meet.
+            Rect editors = Placed(window, window.EditorArea.ActiveGroup);
+            Rect side = Placed(window, BottomOf(window, ToolWindowIds.Explorer));
+            Rect under = Placed(window, BottomOf(window, ToolWindowIds.Problems));
+            double gap = window.TryFindResource(TokenKeys.PanelGap, window.ActualThemeVariant, out object? room) && room is double given ? given : 0;
+            Assert.True(gap > 0 && Math.Abs(side.Left - editors.Right - gap) < 0.5 && Math.Abs(under.Top - editors.Bottom - gap) < 0.5 && dock.Background is ISolidColorBrush shows && shows.Color == Token(window, TokenKeys.Frame),
+                $"Cubicle's panels, {gap} apart, stand with the editors at {editors}, the Explorer at {side} and Problems at {under}, on {dock.Background}");
+
+            // The frame shows between the panels alone, never through what a tab leaves clear.
+            IBrush? behind = (window.EditorArea.ActiveGroup.GetVisualParent() as Panel)?.Background;
+            Assert.True(behind is ISolidColorBrush own && own.Color == Token(window, TokenKeys.Editor_Background), $"Behind an editor group stands {behind}, so a diff's clear parts show the frame");
+
+            // What a panel holds starts one inset in from its edge, title, filter and tab alike, its first tab at the edge itself.
+            Rect title = Placed(window, Header(window, dock[ToolWindowIds.Explorer].Title.English)!);
+            Rect filter = Placed(window, window.ExplorerView.GetVisualDescendants().OfType<TextBox>().First());
+            Border foot = FootTabOf(window, ToolWindowIds.Explorer, ToolWindowIds.Explorer);
+            Border first = window.EditorArea.ActiveGroup.TabStrip.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Tab));
+            Assert.True(Math.Abs(title.Left - side.Left - Gaps.Normal) < 0.5 && Math.Abs(filter.Left - side.Left - Gaps.Normal) < 0.5 && Math.Abs(foot.Padding.Left - Gaps.Normal) < 0.5
+                && Math.Abs(Placed(window, foot).Left - side.Left) < 0.5 && Math.Abs(Placed(window, first).Left - editors.Left) < 0.5,
+                $"In the Explorer, from {side.Left}, the title starts at {title.Left}, the filter at {filter.Left} and the foot's first tab at {Placed(window, foot).Left}, its words {foot.Padding.Left} in; "
+                + $"the editors, from {editors.Left}, have their first tab at {Placed(window, first).Left}");
+
+            // Wide, the right side's lower tabs stand on the bottom's line, else above it, never one tab over another.
             dock.Show(ToolWindowIds.Structure);
             foreach ((double width, double height, bool wide) in ((double, double, bool)[])[(2560, 1080, true), (1200, 800, false)])
             {
                 (window.Width, window.Height) = (width, height);
                 Ui.Settle();
-                Rect build = Placed(window, ToolTab(window, ToolWindowIds.Build));
-                Rect problems = Placed(window, dock[ToolWindowIds.Problems].Content);
+                Rect problems = Placed(window, ToolTab(window, ToolWindowIds.Problems));
+                Rect view = Placed(window, dock[ToolWindowIds.Problems].Content);
                 Rect structure = Placed(window, ToolTab(window, ToolWindowIds.Structure));
                 Rect explorer = Placed(window, ToolTab(window, ToolWindowIds.Explorer));
                 bool lined = explorer.Bottom <= structure.Top
-                    && (wide ? Math.Abs(structure.Bottom - build.Bottom) < 1 && problems.Right <= structure.Left : structure.Bottom <= problems.Top);
+                    && (wide ? Math.Abs(structure.Bottom - problems.Bottom) < 1 && view.Right <= structure.Left : structure.Bottom <= view.Top);
                 // A tab with no room in its row stands clipped past its end, as its row's More lists it.
                 Border[] tabs = [.. ToolTabs(window).Where(t => Placed(window, t).Right <= Placed(window, (Visual)t.Parent!).Right + 0.5)];
                 string[] over = [.. tabs.SelectMany((a, i) => tabs.Skip(i + 1).Where(b => Placed(window, a).Deflate(0.5).Intersects(Placed(window, b).Deflate(0.5))).Select(b => $"{a.Tag} and {b.Tag}"))];
                 Assert.True(dock.IsWide == wide && lined && over.Length == 0,
-                    $"At {width} by {height}, {(dock.IsWide ? "wide" : "not wide")}, Cubicle's tabs stand: Build {build}, Problems' view {problems}, Structure {structure}, Explorer {explorer}; "
+                    $"At {width} by {height}, {(dock.IsWide ? "wide" : "not wide")}, Cubicle's tabs stand: Problems {problems}, its view {view}, Structure {structure}, Explorer {explorer}; "
                     + $"overlapping: {(over.Length == 0 ? "none" : string.Join("; ", over))}");
+                Assert.True(AcrossTheBottom(window, ToolWindowIds.Problems),
+                    $"At {width} by {height} Cubicle's Problems stands {view.Width:0.#} wide in a bottom {BottomOf(window, ToolWindowIds.Problems).Bounds.Width:0.#} wide, beside another place there");
             }
         }
         finally
@@ -506,6 +538,30 @@ public sealed class WindowArrangementTests : IDisposable
             Assert.True(dock.IsShown(ToolWindowIds.Explorer) && FootTab(window, ToolWindowIds.Explorer) is not null && Unnamed(window).Length == 0 && StripeButtons(window).Length == 0,
                 $"The Explorer opened again beside Bookmarks: shown {dock.IsShown(ToolWindowIds.Explorer)}, {string.Join(", ", Unnamed(window))} named by nothing, {StripeButtons(window).Length} stripe icons");
 
+            // Four windows at the foot, then four more opened and closed again in turn: with room for them all, none is hidden.
+            dock.Show(ToolWindowIds.Build);
+            string[] others = [.. dock.Windows.Where(w => w is { Anchor: ToolAnchor.BottomLeft, IsClosed: false, Unserved: null } && w.Id != ToolWindowIds.Build).Select(w => w.Id)];
+            string[] opened = [.. others.Skip(3)];
+            foreach (string id in opened)
+            {
+                dock.Close(id);
+            }
+            Ui.Settle();
+            AllAtFoot(4, "the others closed");
+            for (int i = 0; i < 4; i++)
+            {
+                dock.Show(opened[i]);
+                Ui.Settle();
+                AllAtFoot(5 + i, $"{opened[i]} opened");
+            }
+            dock.Close(opened[3]);
+            Ui.Settle();
+            AllAtFoot(7, $"{opened[3]} closed");
+            foreach (string id in opened)
+            {
+                dock.Show(id);
+            }
+
             // The bottom's many windows: each tab whole or behind the strip's last button, none cut.
             dock.Show(ToolWindowIds.Build);
             window.Width = MainWindow.SmallestWidth;
@@ -532,6 +588,16 @@ public sealed class WindowArrangementTests : IDisposable
         {
             window.ApplySettings(new AppSettings());
             window.Close();
+        }
+
+        void AllAtFoot(int count, string done)
+        {
+            string shown = window.DockHost.Windows.Single(w => w is { IsShown: true, Mode: ToolMode.Docked, Anchor: ToolAnchor.BottomLeft }).Id;
+            Border strip = FootStrip(window, shown);
+            Border[] tabs = [.. strip.GetVisualDescendants().OfType<Border>().Where(t => t.Classes.Contains(StyleClasses.Tab) && t.Tag is string id && window.DockHost[id].Anchor == ToolAnchor.BottomLeft)];
+            double wanted = tabs.Sum(t => t.DesiredSize.Width);
+            Assert.True(tabs.Length == count && wanted < strip.Bounds.Width, $"With {done}, the foot's {tabs.Length} tabs, {count} looked for, want {wanted} of its {strip.Bounds.Width}, so they show nothing of a foot with room to spare");
+            Assert.True(tabs.All(Whole), $"With {done}, the foot hides {string.Join(", ", tabs.Where(t => !Whole(t)).Select(t => t.Tag))}, its {count} tabs wanting {wanted} of its {strip.Bounds.Width}");
         }
     }
 
@@ -639,6 +705,9 @@ public sealed class WindowArrangementTests : IDisposable
             Ui.Click(EdgeTab(window, ToolWindowIds.Structure)!);
             Assert.True(dock.Peeked == dock[ToolWindowIds.Structure] && dock[ToolWindowIds.Structure].Content.IsKeyboardFocusWithin,
                 $"A click on Structure's edge tab opened {dock.Peeked?.Id} over the editors, its keys {(dock[ToolWindowIds.Structure].Content.IsKeyboardFocusWithin ? "in it" : "elsewhere")}");
+            Border? line = dock.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.ToolPeek))?.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.PanelEdge));
+            Assert.True(line is { IsEffectivelyVisible: true, BorderThickness: { Left: > 0, Top: > 0, Right: > 0, Bottom: > 0 } },
+                $"Over the editors Structure has the panels' line {(line is null ? "nowhere" : $"{line.BorderThickness} round it")}, where it is a panel as the others are");
             Ui.Click(EdgeTab(window, ToolWindowIds.Structure)!);
             Assert.True(dock.Peeked is null, $"A second click on Structure's edge tab left {dock.Peeked?.Id} over the editors");
             EdgeTab(window, ToolWindowIds.Bookmarks)!.Focus(NavigationMethod.Tab);
@@ -659,11 +728,11 @@ public sealed class WindowArrangementTests : IDisposable
             Assert.True(!dock.IsShown(ToolWindowIds.Explorer) && EdgeTab(window, ToolWindowIds.Commit) is not null,
                 $"Auto Hide from Commit's tab left the Explorer shown {dock.IsShown(ToolWindowIds.Explorer)}, Commit with no tab along the edge");
 
-            Ui.Click(Header(window, "Build")!.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader))
+            Ui.Click(Header(window, "Problems")!.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader))
                 .GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Options"));
             string[] header = Items(dock.OpenOptions);
             dock.OpenOptions?.Hide();
-            Assert.True(header.Contains("Auto Hide") && !header.Contains("Hide"), $"Build's header Options list [{string.Join(", ", header)}], not Auto Hide as its pin says");
+            Assert.True(header.Contains("Auto Hide") && !header.Contains("Hide"), $"Problems' header Options list [{string.Join(", ", header)}], not Auto Hide as its pin says");
         }
         finally
         {
@@ -707,11 +776,11 @@ public sealed class WindowArrangementTests : IDisposable
         }
     }
 
-    /// <summary>Cubicle names Explorer and Commit at its right top foot, Build, Run, Debug, Unit Tests, Terminal and Find at
-    /// its bottom left's, the open tab on its window's ground at the strip's top, the strip and a band under it the frame's,
-    /// its mark along its foot; the rest closed: one chosen from a right click beside the tabs, which lists the side's closed
-    /// windows, and one opened by its action join their foot, one closed by its × leaves it, and Restore Default Layout names
-    /// the theme's alone again.</summary>
+    /// <summary>Cubicle names Explorer and Commit at its right top foot, Problems, Build, Run, Debug, Unit Tests, Terminal and
+    /// Find at its one bottom place's, the open tab on its window's ground at the strip's top, the strip the
+    /// frame's, its mark along its foot; the rest closed: one chosen from a right click beside the tabs, which lists the
+    /// side's closed windows, and one opened by its action join their foot, one closed by its × leaves it, and Restore
+    /// Default Layout names the theme's alone again.</summary>
     private void Under_Cubicle_a_places_foot_lists_the_windows_open_there_each_joining_as_it_opens_and_leaving_on_its_close()
     {
         MainWindow window = Open();
@@ -721,9 +790,9 @@ public sealed class WindowArrangementTests : IDisposable
             Ui.Settle();
             DockHost dock = window.DockHost;
             string[] named = [ToolWindowIds.Explorer, ToolWindowIds.Commit];
-            string[] bottom = [ToolWindowIds.Build, ToolWindowIds.Run, ToolWindowIds.Debug, ToolWindowIds.Tests, ToolWindowIds.Terminal, ToolWindowIds.Find];
+            string[] bottom = [ToolWindowIds.Problems, ToolWindowIds.Build, ToolWindowIds.Run, ToolWindowIds.Debug, ToolWindowIds.Tests, ToolWindowIds.Terminal, ToolWindowIds.Find];
             Assert.True(Footed(window, ToolAnchor.RightTop).SequenceEqual(named) && Footed(window, ToolAnchor.BottomLeft).SequenceEqual(bottom),
-                $"Cubicle's right top foot names {string.Join(", ", Footed(window, ToolAnchor.RightTop))} and its bottom left foot {string.Join(", ", Footed(window, ToolAnchor.BottomLeft))}, "
+                $"Cubicle's right top foot names {string.Join(", ", Footed(window, ToolAnchor.RightTop))} and its bottom foot {string.Join(", ", Footed(window, ToolAnchor.BottomLeft))}, "
                 + $"where it names {string.Join(", ", named)} and {string.Join(", ", bottom)}");
 
             Border strip = FootStrip(window, ToolWindowIds.Explorer);
@@ -732,9 +801,9 @@ public sealed class WindowArrangementTests : IDisposable
             ChosenMark mark = open.GetVisualDescendants().OfType<ChosenMark>().Single();
             Assert.True(Ground(open) == Token(window, TokenKeys.Panel) && Ground(strip) == Token(window, TokenKeys.Frame) && Ground(band) == Token(window, TokenKeys.Frame)
                 && Ground(FootTabOf(window, ToolWindowIds.Explorer, ToolWindowIds.Commit)) != Token(window, TokenKeys.Panel)
-                && Math.Abs(Placed(window, open).Top - Placed(window, strip).Top) < 0.5 && band.IsEffectivelyVisible && Math.Abs(Placed(window, band).Top - Placed(window, strip).Bottom) < 0.5
+                && Math.Abs(Placed(window, open).Top - Placed(window, strip).Top) < 0.5 && !band.IsEffectivelyVisible
                 && mark is { IsEffectivelyVisible: true, Side: Dock.Bottom },
-                $"The Explorer's open tab at its foot stands on {Ground(open)} at {Placed(window, open)} in a strip on {Ground(strip)} at {Placed(window, strip)}, the band under it "
+                $"The Explorer's open tab at its foot stands on {Ground(open)} at {Placed(window, open)} in a strip on {Ground(strip)} at {Placed(window, strip)}, the band under it, whose room the panels' own takes, "
                 + $"{(band.IsEffectivelyVisible ? $"at {Placed(window, band)}" : "hidden")}, its mark {(mark.IsEffectivelyVisible ? mark.Side.ToString() : "hidden")}, "
                 + $"where the window's ground is {Token(window, TokenKeys.Panel)} and the frame's {Token(window, TokenKeys.Frame)}");
 
@@ -798,7 +867,7 @@ public sealed class WindowArrangementTests : IDisposable
         }
 
         static bool Marked(MainWindow window, string id) => window.DockHost[id].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane))
-            .Children.OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader)) is { } header && Ground(header) == Token(window, TokenKeys.Selected) && header.GetVisualDescendants().OfType<ChosenMark>().Any(m => m is { IsEffectivelyVisible: true, Side: Dock.Top });
+            .Children.OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader)) is { } header && Ground(header) == Token(window, TokenKeys.ToolHeaderActive) && header.GetVisualDescendants().OfType<ChosenMark>().Any(m => m is { IsEffectivelyVisible: true, Side: Dock.Top });
     }
 
     /// <summary>The windows the foot of a place showing one names, whole or listed by its Hidden Tool Windows, in their order.</summary>
@@ -846,9 +915,11 @@ public sealed class WindowArrangementTests : IDisposable
             Assert.True(whole.Length >= 2 && whole.Length < place.Length && Math.Abs(reached - Placed(window, more).X) < 1,
                 $"Cubicle's right place's foot shows {string.Join(", ", whole.Select(w => w.Id))} whole of {place.Length}, its cut tab {cut.Tag} reaching {reached} where Hidden Tool Windows begins at {Placed(window, more).X}");
 
+            string open = ToolWindowIds.Explorer;
             foreach ((string id, _) in whole)
             {
-                Ui.Click(FootTabOf(window, ToolWindowIds.Explorer, id));
+                Ui.Click(FootTabOf(window, open, id));
+                open = id;
                 (string Id, double X)[] now = WholeAtFoot(window, id);
                 Assert.True(dock.IsShown(id) && now.SequenceEqual(whole),
                     $"Choosing {id} at the foot showed it {dock.IsShown(id)}, the foot's whole tabs {string.Join(", ", now)} where they stood {string.Join(", ", whole)}");
@@ -890,9 +961,9 @@ public sealed class WindowArrangementTests : IDisposable
         }
     }
 
-    /// <summary>Cubicle's bottom right place, Problems', hidden while Build shows at the bottom left: Problems is named at the
-    /// end of Build's foot, the frame's foot standing no row of its own; its tab opens it over the editors above Build, the
-    /// tab still whole beneath it, and Dock puts it back in its place.</summary>
+    /// <summary>Under Cubicle, Problems moved by hand to the bottom right and hidden there while Build shows at the bottom
+    /// left: Problems is named at the end of Build's foot, the frame's foot standing no row of its own; its tab opens it over
+    /// the editors above Build, the tab still whole beneath it, and Dock puts it back in its place.</summary>
     private void Under_Cubicle_a_bottom_place_showing_none_is_named_at_the_other_bottom_places_foot_never_in_a_row_of_the_edge()
     {
         MainWindow window = Open();
@@ -901,6 +972,10 @@ public sealed class WindowArrangementTests : IDisposable
             window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
             Ui.Settle();
             DockHost dock = window.DockHost;
+            dock.Move(dock[ToolWindowIds.Problems], ToolAnchor.BottomRight);
+            dock.Show(ToolWindowIds.Build);
+            dock.Show(ToolWindowIds.Problems);
+            Ui.Settle();
             Rect frame = Placed(window, dock);
             Rect build = Placed(window, dock[ToolWindowIds.Build].Content);
             dock.Hide(ToolWindowIds.Problems);
@@ -908,7 +983,7 @@ public sealed class WindowArrangementTests : IDisposable
             Border? problems = FootStrip(window, ToolWindowIds.Build).GetVisualDescendants().OfType<Border>().FirstOrDefault(t => Equals(t.Tag, ToolWindowIds.Problems) && Seen(t) is not null);
             Rect strip = Placed(window, FootStrip(window, ToolWindowIds.Build));
             Assert.True(problems is not null && EdgeTab(window, ToolWindowIds.Problems) is null && Math.Abs(Placed(window, problems).Right - strip.Right) < 40
-                && Math.Abs(Placed(window, dock[ToolWindowIds.Build].Content).Bottom - build.Bottom) < 1 && Placed(window, FootStrip(window, ToolWindowIds.Build).FindAncestorOfType<DockPanel>()!).Bottom >= frame.Bottom - 1,
+                && Math.Abs(Placed(window, dock[ToolWindowIds.Build].Content).Bottom - build.Bottom) < 1 && Placed(window, FootStrip(window, ToolWindowIds.Build).FindAncestorOfType<DockPanel>()!).Bottom >= frame.Bottom - Panels.GetGap(dock) - 1,
                 $"Problems hidden is named {(problems is null ? "nowhere at Build's foot" : $"at {Placed(window, problems)} in Build's foot at {strip}")}, "
                 + $"along the frame's edge {EdgeTab(window, ToolWindowIds.Problems) is not null}, Build's view ending at {Placed(window, dock[ToolWindowIds.Build].Content).Bottom} where it ended at {build.Bottom}");
             Ui.Click(problems!);
@@ -929,6 +1004,177 @@ public sealed class WindowArrangementTests : IDisposable
             window.Close();
         }
     }
+
+    /// <summary>A layout kept as Cubicle's default once had it, Problems open at the bottom right beside Build, placed and
+    /// opened by no one's hand: the next start stands so, as a theme's default is never laid over a kept layout, and Restore
+    /// Default Layout lays Cubicle's bottom as one place, Problems open across its whole width, Build a tab at its foot
+    /// (#3280).</summary>
+    private void Under_Cubicle_a_layout_kept_with_Problems_beside_Build_stands_so_and_Restore_Default_Layout_lays_the_bottom_as_one_place()
+    {
+        string state = TestFolders.Create("arrangement-kept-");
+        try
+        {
+            MainWindow window = Keeping(state);
+            try
+            {
+                window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+                window.DockHost.Move(window.DockHost[ToolWindowIds.Problems], ToolAnchor.BottomRight);
+                window.DockHost.Show(ToolWindowIds.Problems);
+                window.DockHost.Show(ToolWindowIds.Build);
+                Ui.Settle();
+            }
+            finally
+            {
+                window.Close();
+                Ui.Settle();
+            }
+            string kept = Path.Combine(state, "layout.json");
+            JsonNode layout = JsonNode.Parse(File.ReadAllText(kept))!;
+            JsonObject problems = layout["windows"]![ToolWindowIds.Problems]!.AsObject();
+            (problems["placedByHand"], problems["openedByHand"]) = (false, false);
+            File.WriteAllText(kept, layout.ToJsonString());
+
+            MainWindow again = Keeping(state);
+            try
+            {
+                DockHost dock = again.DockHost;
+                Assert.True(dock[ToolWindowIds.Problems] is { Anchor: ToolAnchor.BottomRight, IsShown: true } && dock[ToolWindowIds.Build] is { Anchor: ToolAnchor.BottomLeft, IsShown: true },
+                    $"A layout kept with Problems open beside Build starts with Problems {(dock.IsShown(ToolWindowIds.Problems) ? "open" : "hidden")} in {dock[ToolWindowIds.Problems].Anchor} "
+                    + $"and Build {(dock.IsShown(ToolWindowIds.Build) ? "open" : "hidden")} in {dock[ToolWindowIds.Build].Anchor}: Cubicle's default was laid over the person's layout");
+                Assert.True(again.Perform(AppActions.RestoreDefaultLayout), "Restore Default Layout was refused");
+                Ui.Settle();
+                Assert.True(dock[ToolWindowIds.Problems] is { Anchor: ToolAnchor.BottomLeft, IsShown: true } && !dock.IsShown(ToolWindowIds.Build)
+                    && AcrossTheBottom(again, ToolWindowIds.Problems) && FootTabOf(again, ToolWindowIds.Problems, ToolWindowIds.Build) is { } tab && Seen(tab) is not null,
+                    $"Restore Default Layout left Problems {(dock.IsShown(ToolWindowIds.Problems) ? "open" : "hidden")} in {dock[ToolWindowIds.Problems].Anchor} and Build "
+                    + $"{(dock.IsShown(ToolWindowIds.Build) ? $"open {Placed(again, BottomOf(again, ToolWindowIds.Build)).Width:0.#} wide" : "hidden")}, where Cubicle's bottom is one place, "
+                    + "Problems open across it and Build a tab at its foot");
+            }
+            finally
+            {
+                again.ApplySettings(new AppSettings());
+                again.Close();
+            }
+        }
+        finally
+        {
+            Themes.Apply(Application.Current!, null, null);
+            TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>What stands as the Explorer is dragged: where from and to, the places showing a window of their own, those
+    /// naming one hidden (by an edge tab under titled tabs, else by its stripe icon), whether the one dragged leaves a
+    /// window beside it that opens among the editors, and whether the layout is the wide one.</summary>
+    private readonly record struct Landing(ToolAnchor From, ToolAnchor To, ToolAnchor[] Open, ToolAnchor[] Named, bool Leaves = false, bool Wide = false);
+
+    /// <summary>A window held over a place is outlined where it stands once let go there, the areas open or closed, whole or
+    /// split, the sides the frame's whole height or over the bottom, under titled tabs with room between the panels and under
+    /// stripe icons with none, the stripes and the edges' tabs standing before it lands, after, both or neither.</summary>
+    private void A_window_dragged_to_a_place_is_outlined_where_it_lands_with_room_between_the_panels_or_none()
+    {
+        ToolAnchor[] none = [];
+        List<Landing> landings =
+        [
+            new(ToolAnchor.RightTop, ToolAnchor.BottomLeft, [ToolAnchor.BottomLeft], none), new(ToolAnchor.RightTop, ToolAnchor.BottomRight, [ToolAnchor.BottomLeft, ToolAnchor.BottomRight], none),
+            new(ToolAnchor.RightTop, ToolAnchor.LeftTop, [ToolAnchor.BottomLeft], none), new(ToolAnchor.LeftTop, ToolAnchor.RightBottom, [ToolAnchor.RightTop, ToolAnchor.BottomLeft], none),
+            new(ToolAnchor.LeftTop, ToolAnchor.RightTop, [ToolAnchor.RightTop, ToolAnchor.RightBottom, ToolAnchor.BottomLeft], none),
+            // The strip of the place's other half stays, but the foot's, whose tabs the place opened names; it stands once that one closes.
+            new(ToolAnchor.RightTop, ToolAnchor.LeftTop, none, [ToolAnchor.LeftBottom]), new(ToolAnchor.LeftTop, ToolAnchor.BottomRight, none, [ToolAnchor.BottomLeft]),
+            new(ToolAnchor.BottomLeft, ToolAnchor.RightBottom, none, [ToolAnchor.BottomRight]),
+            new(ToolAnchor.RightTop, ToolAnchor.BottomLeft, none, [ToolAnchor.BottomLeft], Wide: true), new(ToolAnchor.LeftTop, ToolAnchor.BottomRight, none, none, Leaves: true, Wide: true),
+        ];
+        foreach (ToolAnchor to in Enum.GetValues<ToolAnchor>())
+        {
+            ToolAnchor from = to is ToolAnchor.RightTop or ToolAnchor.RightBottom or ToolAnchor.BottomRight ? ToolAnchor.LeftTop : ToolAnchor.RightTop;
+            // A strip that closes as its place opens, and one that opens as the place left closes.
+            landings.AddRange([new(from, to, none, [to]), new(from, to, none, none, Leaves: true)]);
+        }
+        MainWindow window = Open();
+        try
+        {
+            List<string> astray = [];
+            foreach (string? look in (string?[])["Cubicle", null])
+            {
+                window.ApplySettings(window.Settings with { Look = look is null ? null : SourcedTheme.BuiltIn(look) });
+                Ui.Settle();
+                Assert.True(Panels.GetGap(window.DockHost) > 0 == look is not null, $"{look ?? "Passenger's own theme"} gives {Panels.GetGap(window.DockHost)} between its panels");
+                foreach (Landing landing in landings)
+                {
+                    if (Outlined(window, landing) is { } wrong)
+                    {
+                        astray.Add($"under {look ?? "Passenger's own theme"}{(window.DockHost.IsWide ? " in the wide layout" : string.Empty)} with {Listed(landing.Open)} open "
+                            + $"and {Listed(landing.Named)} naming a hidden window, {wrong}");
+                    }
+                }
+            }
+            Assert.True(astray.Count == 0, $"A window dragged is outlined where it does not land:\n{string.Join('\n', astray)}");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+
+        static string Listed(ToolAnchor[] places) => places.Length == 0 ? "no other place" : string.Join(" and ", places);
+    }
+
+    /// <summary>What is wrong with the outline of the Explorer dragged from one place to another by its header; null where it
+    /// is the place it lands in.</summary>
+    private static string? Outlined(MainWindow window, Landing landing)
+    {
+        (ToolAnchor from, ToolAnchor to, ToolAnchor[] open, ToolAnchor[] named, bool leaves, bool wide) = landing;
+        DockHost dock = window.DockHost;
+        dock.Wide = wide ? WideLayout.Always : WideLayout.Never;
+        // Every other window is closed, at the far side from where the Explorer starts, so its stripe folds as it leaves.
+        ToolAnchor rest = from == ToolAnchor.LeftTop ? ToolAnchor.RightTop : ToolAnchor.LeftTop;
+        Dictionary<string, DockedWindow> placed = dock.Windows.Select((shut, order) => (shut.Id, order)).ToDictionary(shut => shut.Id, shut => new DockedWindow(rest, shut.order, false) { Closed = true });
+        foreach ((ToolAnchor place, string id) in open.Zip((string[])[ToolWindowIds.Problems, ToolWindowIds.Build, ToolWindowIds.Bookmarks]))
+        {
+            placed[id] = new DockedWindow(place, 0, true);
+        }
+        foreach (ToolAnchor place in named)
+        {
+            placed[ToolWindowIds.Structure] = new DockedWindow(place, 1, false);
+        }
+        if (leaves)
+        {
+            placed[ToolWindowIds.Structure] = new DockedWindow(from, 1, false) { Mode = ToolMode.Editor };
+        }
+        placed[ToolWindowIds.Explorer] = new DockedWindow(from, 0, true);
+        dock.Apply(dock.Capture() with { Windows = placed });
+        Ui.Settle();
+        Rect frame = Placed(window, dock);
+        Rect editors = Placed(window, window.EditorArea);
+        Rect across = wide ? editors : frame;
+        Point at = to switch
+        {
+            ToolAnchor.BottomLeft => new Point(across.X + across.Width * 0.3, frame.Y + frame.Height * 0.85),
+            ToolAnchor.BottomRight => new Point(across.X + across.Width * 0.7, frame.Y + frame.Height * 0.85),
+            ToolAnchor.LeftTop or ToolAnchor.LeftBottom => new Point(editors.X + 40, frame.Y + frame.Height * (to == ToolAnchor.LeftTop ? 0.2 : 0.6)),
+            _ => new Point((open.Contains(ToolAnchor.RightTop) ? editors.Right + frame.Right : 2 * editors.Right - 80) / 2, frame.Y + frame.Height * (to == ToolAnchor.RightTop ? 0.2 : 0.6)),
+        };
+        Rect outline = default;
+        Ui.DragHeld(window, Ui.Centre(Header(window, dock[ToolWindowIds.Explorer].Title.English)!, window), at, () =>
+        {
+            if (dock.GetVisualDescendants().OfType<DropOverlay>().SingleOrDefault(lit => lit.IsVisible) is { } lit)
+            {
+                outline = Placed(window, lit.Children.OfType<Border>().Single()).Inflate(2);
+            }
+        });
+        Rect landed = Placed(window, BottomOf(window, ToolWindowIds.Explorer));
+        bool fits = Math.Abs(outline.Left - landed.Left) <= 1 && Math.Abs(outline.Top - landed.Top) <= 1
+            && Math.Abs(outline.Right - landed.Right) <= 1 && Math.Abs(outline.Bottom - landed.Bottom) <= 1;
+        return fits && dock[ToolWindowIds.Explorer].Anchor == to ? null
+            : $"the Explorer dragged from {from}{(leaves ? ", which names a window of the editors' then," : string.Empty)} to {to} was outlined at {outline} and landed in {dock[ToolWindowIds.Explorer].Anchor} at {landed}";
+    }
+
+    /// <summary>The place a docked window shows in, a pane of its side's area.</summary>
+    private static DockPanel BottomOf(MainWindow window, string id) =>
+        window.DockHost[id].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane));
+
+    /// <summary>Whether a window docked at the bottom has the bottom's whole width, no other place standing beside it.</summary>
+    private static bool AcrossTheBottom(MainWindow window, string id) =>
+        BottomOf(window, id) is { } place && place.GetVisualParent() is Grid area && Math.Abs(place.Bounds.Width - area.Bounds.Width) < 1;
 
     /// <summary>The titled tabs strip at the foot of the place showing a window.</summary>
     private static Border FootStrip(MainWindow window, string shown) =>
@@ -1028,9 +1274,8 @@ public sealed class WindowArrangementTests : IDisposable
             string[] astray = [.. Astray(dock, cubicles, ToolWindowIds.Terminal)];
             Assert.True(astray.Length == 0 && dock[ToolWindowIds.Explorer] is { Anchor: ToolAnchor.RightTop, IsShown: true },
                 $"Cubicle chosen left {string.Join(", ", astray)} where Cubicle does not put them, the Explorer in {dock[ToolWindowIds.Explorer].Anchor}");
-            Assert.True(dock[ToolWindowIds.Terminal].Anchor == ToolAnchor.RightBottom && dock.IsShown(ToolWindowIds.Run) && !dock.IsShown(ToolWindowIds.Build) && dock.IsShown(ToolWindowIds.Problems),
-                $"Cubicle took the Terminal the person moved to {dock[ToolWindowIds.Terminal].Anchor}, or Run they opened shown {dock.IsShown(ToolWindowIds.Run)} lost its place to Build, "
-                + $"or Problems, unopened, did not open as Cubicle opens it ({dock.IsShown(ToolWindowIds.Problems)})");
+            Assert.True(dock[ToolWindowIds.Terminal].Anchor == ToolAnchor.RightBottom && dock.IsShown(ToolWindowIds.Run) && !dock.IsShown(ToolWindowIds.Problems),
+                $"Cubicle took the Terminal the person moved to {dock[ToolWindowIds.Terminal].Anchor}, or Run they opened shown {dock.IsShown(ToolWindowIds.Run)} lost its place to Problems, which Cubicle opens there");
             DockLayout kept = dock.Capture();
             Assert.True((kept.RightWidth, kept.BottomHeight) == (cubicles.RightWidth, cubicles.BottomHeight),
                 $"The areas nobody resized stand {kept.RightWidth} wide and {kept.BottomHeight} high, where Cubicle gives {cubicles.RightWidth} and {cubicles.BottomHeight}");
@@ -1048,9 +1293,10 @@ public sealed class WindowArrangementTests : IDisposable
         }
     }
 
-    /// <summary>The windows but those named that do not stand docked in the place a default layout gives them.</summary>
+    /// <summary>The windows serving the folder, but those named, that do not stand docked in the place a default layout gives
+    /// them.</summary>
     private static IEnumerable<string> Astray(DockHost dock, DockLayout layout, params string[] but) =>
-        dock.Windows.Where(w => !but.Contains(w.Id) && (w.Anchor, w.Mode) != (layout.Windows[w.Id].Anchor, layout.Windows[w.Id].Mode)).Select(w => $"{w.Id} in {w.Anchor}");
+        dock.Windows.Where(w => w.Unserved is null && !but.Contains(w.Id) && (w.Anchor, w.Mode) != (layout.Windows[w.Id].Anchor, layout.Windows[w.Id].Mode)).Select(w => $"{w.Id} in {w.Anchor}");
 
     /// <summary>The windows on the stripes (closed off them by none, serving the folder) with no stripe icon, shown or behind
     /// More.</summary>

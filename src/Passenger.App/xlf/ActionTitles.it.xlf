@@ -522,6 +522,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Apri console di query</target>
         <note>The title of the action app.database.console, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DatabaseNewConsole">
+        <source>New Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nuova console di query</target>
+        <note>The title of the action app.database.newConsole, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="DatabaseRun">
         <source>Run Statement</source>
         <target state="translated" state-qualifier="leveraged-mt">Esegui istruzione</target>
@@ -632,6 +637,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Rileggi i dati della tabella</target>
         <note>The title of the action app.database.tableReadAgain, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DatabaseTableFirstPage">
+        <source>First Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Prima pagina dei dati della tabella</target>
+        <note>Opens the first page with the current filter and order.</note>
+      </trans-unit>
       <trans-unit id="DatabaseTablePreviousPage">
         <source>Previous Page of Table Data</source>
         <target state="translated" state-qualifier="leveraged-mt">Pagina precedente dei dati della tabella</target>
@@ -641,6 +651,16 @@
         <source>Next Page of Table Data</source>
         <target state="translated" state-qualifier="leveraged-mt">Pagina successiva dei dati della tabella</target>
         <note>The title of the action app.database.tableNextPage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableLastPage">
+        <source>Last Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ultima pagina dei dati della tabella</target>
+        <note>Opens the last page once the person has counted the matching rows.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableCount">
+        <source>Count Matching Rows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conta righe corrispondenti</target>
+        <note>Asks the server for the exact number of rows matching the table tab's filter.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableStop">
         <source>Stop Reading Table Data</source>
@@ -666,6 +686,11 @@
         <source>Lay Out Schema Diagram Again</source>
         <target state="translated" state-qualifier="leveraged-mt">Ridisponi il diagramma dello schema</target>
         <note>The title of the action app.database.diagramLayOut, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DependencyMapMermaid">
+        <source>Copy Dependency Map as Mermaid</source>
+        <target state="translated" state-qualifier="leveraged-mt">Copia mappa delle dipendenze come Mermaid</target>
+        <note>The title of the action app.dependencyMap.mermaid, as the menus, Find Action and its tips show it: the Dependency Map or the class diagram it shows put on the clipboard as Mermaid's text.</note>
       </trans-unit>
       <trans-unit id="DependencyMapReadAgain">
         <source>Read Dependency Map Again</source>
@@ -1051,6 +1076,11 @@
         <source>Edit Project File</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifica file di progetto</target>
         <note>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="EditSolutionFile">
+        <source>Edit Solution File</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modifica file soluzione</target>
+        <note>The title of the action app.explorer.editSolutionFile, as the menus, Find Action and its tips show it: the open solution's .sln or .slnx opened in the editor.</note>
       </trans-unit>
       <trans-unit id="UnloadProject">
         <source>Unload Project</source>
@@ -1967,6 +1997,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Copia riferimento</target>
         <note>The title of the action app.copyReference, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="CopyPathWithLine">
+        <source>Copy Path with Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Copia percorso con riga</target>
+        <note>The title of the action app.copyPathWithLine, as the menus, Find Action and its tips show it: copies a file's path and the caret's line (src/App/Program.cs:14), or the lines selected (src/App/Program.cs:10-20).</note>
+      </trans-unit>
       <trans-unit id="SmartTypeCompletion">
         <source>Smart Type Completion</source>
         <target state="translated" state-qualifier="leveraged-mt">Completamento intelligente dei tipi</target>
@@ -2576,6 +2611,11 @@
         <source>Commit Message History</source>
         <target state="translated" state-qualifier="leveraged-mt">Cronologia messaggi di commit</target>
         <note>The title of the action app.vcs.commitMessageHistory, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RefreshProblems">
+        <source>Refresh Problems</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aggiorna Problemi</target>
+        <note>The title of the action app.problems.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NuGetRefresh">
         <source>Refresh NuGet</source>

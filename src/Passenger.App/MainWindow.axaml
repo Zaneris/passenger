@@ -26,15 +26,52 @@
         </ControlTheme>
     </Window.Resources>
     <Panel Name="Root" Background="{DynamicResource Passenger.Editor.Background}">
-    <!-- The title bar, the tool windows round the editors, and the status bar; the first start's question lies over the
-         last two (MainWindow.FirstStart.cs). -->
-    <Grid Name="Rows" RowDefinitions="Auto,*,Auto">
+    <!-- The title bar, the toolbar's row where it stands under it, the tool windows round the editors, and the status bar;
+         the first start's question lies over the last three (MainWindow.FirstStart.cs). -->
+    <Grid Name="Rows" RowDefinitions="Auto,Auto,*,Auto">
 
         <!-- The toolbar, which is the window's title bar too (MainWindow.TitleBar.cs): its empty space moves the window and
              a double click on it maximizes, while what is on it takes its own clicks (the role User, where Windows asks). -->
         <Border Name="Toolbar" Classes="titleBar" Grid.Row="0" Height="40" PointerPressed="OnToolbarPressed">
             <Panel>
             <app:ToolbarRow Name="ToolbarContent">
+                <!-- The start group first, so Tab goes along the bar as it reads. -->
+                <app:ShrinkingRow Name="ToolbarStart" DockPanel.Dock="Left" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="{x:Static app:Gaps.Hair}"
+                           WindowDecorationProperties.ElementRole="User">
+                    <!-- The main menu, where the system has no menu bar of its own: behind a button, or as a bar of its
+                         menus' titles (Settings' Main menu, or the theme), those the toolbar has no room for
+                         behind the button after them. The titles are added after the button as Settings asks for
+                         them. -->
+                    <app:MainMenuPlace Name="MainMenuPlace">
+                        <Button Name="MenuButton" Click="OnMenuClicked" />
+                    </app:MainMenuPlace>
+                    <!-- The project's and the branch's widgets, at their least, hold about eight letters of their names beside
+                         their badge or icon and chevron, so each stays readable and the run's widgets give way next. -->
+                    <Button Name="ProjectButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
+                        <DockPanel>
+                            <Border Name="ProjectBadge" Classes="initials small" DockPanel.Dock="Left" IsVisible="False">
+                                <TextBlock Name="ProjectBadgeText" Classes="badgeText" />
+                            </Border>
+                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
+                            <TextBlock Name="ProjectName" Classes="projectName" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center"
+                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Button>
+                    <Button Name="BranchButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" editor:ShownWords.Name="{x:Static vcs:VcsWords.VersionControl}"
+                            Click="OnBranchClicked">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Left" Classes="lead" Data="{DynamicResource Icon.Branch}" />
+                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
+                            <TextBlock Name="BranchName" editor:ShownWords.Text="{x:Static vcs:VcsWords.VersionControl}" VerticalAlignment="Center"
+                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Button>
+                    <!-- Back and Forward through the places left, greyed where there is none that way; where the bar has
+                         no room for them they go whole, still in the Navigate menu and on their keys. -->
+                    <Button Name="BackButton" app:ShrinkingRow.GoesWhole="True" />
+                    <Button Name="ForwardButton" app:ShrinkingRow.GoesWhole="True" />
+                </app:ShrinkingRow>
+
                 <!-- The window's buttons at the bar's right on Windows and Linux; macOS's own stand at its left. Their
                      roles make Windows treat them as its caption buttons (its snap layouts on the maximize one). -->
                 <StackPanel Name="WindowButtons" DockPanel.Dock="Right" Orientation="Horizontal" Classes="windowButtons" IsVisible="False">
@@ -69,7 +106,8 @@
                                        MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <Button Name="RunConfigButton" Classes="widget" app:ShrinkingRow.Least="52" editor:ShownWords.Tip="{x:Static run:LaunchWords.RunConfigurationTip}" Click="OnRunConfigClicked">
+                    <Button Name="RunConfigButton" Classes="widget" app:ShrinkingRow.Least="52" editor:ShownWords.Tip="{x:Static run:LaunchWords.RunConfigurationTip}" editor:ShownWords.Name="{x:Static run:LaunchWords.NoConfigurations}"
+                            Click="OnRunConfigClicked">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="RunConfigName" editor:ShownWords.Text="{x:Static run:LaunchWords.NoConfigurations}" VerticalAlignment="Center"
@@ -95,47 +133,20 @@
                     <Button Name="SearchButton" />
                     <Button Name="SettingsButton" />
                 </app:ShrinkingRow>
-
-                <app:ShrinkingRow Name="ToolbarStart" DockPanel.Dock="Left" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="{x:Static app:Gaps.Hair}"
-                           WindowDecorationProperties.ElementRole="User">
-                    <!-- The main menu, where the system has no menu bar of its own: behind a button, or as a bar of its
-                         menus' titles (Settings' Show main menu as a menu bar), those the toolbar has no room for
-                         behind the button after them. The titles are added after the button as Settings asks for
-                         them. -->
-                    <app:MainMenuPlace Name="MainMenuPlace">
-                        <Button Name="MenuButton" Click="OnMenuClicked" />
-                    </app:MainMenuPlace>
-                    <!-- The project's and the branch's widgets, at their least, hold about eight letters of their names beside
-                         their badge or icon and chevron, so each stays readable and the run's widgets give way next. -->
-                    <Button Name="ProjectButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
-                        <DockPanel>
-                            <Border Name="ProjectBadge" Classes="initials small" DockPanel.Dock="Left" IsVisible="False">
-                                <TextBlock Name="ProjectBadgeText" Classes="badgeText" />
-                            </Border>
-                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="ProjectName" Classes="projectName" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center"
-                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
-                    </Button>
-                    <Button Name="BranchButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" Click="OnBranchClicked">
-                        <DockPanel>
-                            <PathIcon DockPanel.Dock="Left" Classes="lead" Data="{DynamicResource Icon.Branch}" />
-                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="BranchName" editor:ShownWords.Text="{x:Static vcs:VcsWords.VersionControl}" VerticalAlignment="Center"
-                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
-                    </Button>
-                    <!-- Back and Forward through the places left, greyed where there is none that way; where the bar has
-                         no room for them they go whole, still in the Navigate menu and on their keys. -->
-                    <Button Name="BackButton" app:ShrinkingRow.GoesWhole="True" />
-                    <Button Name="ForwardButton" app:ShrinkingRow.GoesWhole="True" />
-                </app:ShrinkingRow>
             </app:ToolbarRow>
             <app:ThemeBackdrop Place="Frame" />
             </Panel>
         </Border>
 
-        <DockPanel Grid.Row="1">
+        <!-- The toolbar in a row of its own, starting at the left (MainWindow.Toolbar.cs), on the title bar's ground, whose
+             empty space moves the window as the title bar's does. -->
+        <Border Name="ToolRow" Classes="titleBar toolRow" Grid.Row="1" IsVisible="False" PointerPressed="OnToolbarPressed">
+            <Panel Name="ToolRowHost">
+                <app:ThemeBackdrop Place="Frame" />
+            </Panel>
+        </Border>
+
+        <DockPanel Grid.Row="2">
             <!-- The banners over the window's middle, their words wrapping to be read whole, a Hide kept for every window
                  where one may be hidden (MainWindow.Banners.cs). The open folder is not trusted, so none of its code runs,
                  with Trust Folder (MainWindow.Trust.cs). -->
@@ -144,6 +155,12 @@
             <app:Banner Name="DotnetBanner" Wraps="True" />
             <!-- What the folder's mobile projects need that the machine lacks, with how to get it (MainWindow.Mobile.cs). -->
             <app:Banner Name="MobileBanner" Wraps="True" />
+            <!-- The solution above the open folder that names its projects, with Open Solution (MainWindow.SolutionAbove.cs). -->
+            <app:Banner Name="SolutionBanner" Wraps="True" />
+            <!-- What a start could not reopen, until the person hides it (MainWindow.Welcome.cs). -->
+            <app:Banner Name="NotReopenedBanner" Wraps="True" />
+            <!-- The files left open with their changes as their folder went, with Save Elsewhere (MainWindow.FolderGone.cs). -->
+            <app:Banner Name="GoneBanner" Wraps="True" />
             <!-- Tool windows round the editor: stripes of their buttons down both edges. -->
             <docking:DockHost Name="Dock">
                 <docking:DockHost.Center>
@@ -153,13 +170,28 @@
         </DockPanel>
 
         <!-- The status bar: where the caret is and how the file is stored. -->
-        <Border Name="StatusBarFrame" Classes="statusBar" Grid.Row="2">
+        <Border Name="StatusBarFrame" Classes="statusBar" Grid.Row="3">
             <Panel>
             <!-- The line keeps a sentence's room before the widgets are laid (StatusLine.LeastWidth), so the branch's name
                  gives way to it, then goes whole, its menu still the toolbar's Git widget's; then a long context's, the
                  indent's and the caret's words (a choice's count after it) give way, ending in an ellipsis, then the line
                  itself, so no widget stands past the window's edge; the others keep their width. -->
             <app:ToolbarRow Classes="statusRow">
+                <!-- A gap before the widgets, as between them, so neither a deep file's path nor what the bar says runs on
+                     against them. -->
+                <app:StatusLine>
+                    <!-- Cut where its line ends, and where what the bar says begins. -->
+                    <Panel Name="BreadcrumbHost" VerticalAlignment="Center" ClipToBounds="True" />
+                    <!-- What the status bar says, with whether it is an error or a warning (a project's load) while it says it;
+                         a link to where it has more to see while it has a place (StatusBar.Say), its whole text on hover. -->
+                    <Button Name="StatusMessage" Classes="statusMessage">
+                        <DockPanel>
+                            <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                            <app:WorkingRing Name="StatusWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                            <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Button>
+                </app:StatusLine>
                 <app:ShrinkingRow Classes="statusWidgets" DockPanel.Dock="Right" Spacing="{x:Static app:Gaps.Group}" VerticalAlignment="Center">
                     <!-- Git, in a working tree: the branch checked out, a click opening the branches as the toolbar's Git
                          widget does; the commits the branch's upstream has that it lacks and those it has that the
@@ -168,25 +200,25 @@
                     <Button Name="GitBranchButton" Classes="statusItem" IsVisible="False" Click="OnGitBranchClicked"
                             app:ShrinkingRow.GoesWhole="True" app:ShrinkingRow.KeepsWidth="False" app:ShrinkingRow.Least="96">
                         <DockPanel HorizontalSpacing="{x:Static app:Gaps.Tight}">
-                            <PathIcon DockPanel.Dock="Left" Data="{DynamicResource Icon.Branch}" Foreground="{DynamicResource Passenger.TextMuted}" Width="12" Height="12" />
+                            <PathIcon DockPanel.Dock="Left" Data="{DynamicResource Icon.Branch}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="12" Height="12" />
                             <TextBlock Name="GitBranchText" Classes="status" MaxWidth="200" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                     <Button Name="GitSyncButton" Classes="statusItem" IsVisible="False" Click="OnGitSyncClicked">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Normal}">
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                                <PathIcon Data="{DynamicResource Icon.ArrowDown}" Foreground="{DynamicResource Passenger.TextMuted}" Width="11" Height="11" />
+                                <PathIcon Data="{DynamicResource Icon.ArrowDown}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="11" Height="11" />
                                 <TextBlock Name="GitIncomingText" Classes="status" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                                <PathIcon Data="{DynamicResource Icon.ArrowUp}" Foreground="{DynamicResource Passenger.TextMuted}" Width="11" Height="11" />
+                                <PathIcon Data="{DynamicResource Icon.ArrowUp}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="11" Height="11" />
                                 <TextBlock Name="GitOutgoingText" Classes="status" />
                             </StackPanel>
                         </StackPanel>
                     </Button>
                     <Button Name="GitChangesButton" Classes="statusItem" IsVisible="False" Click="OnGitChangesClicked">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                            <PathIcon Data="{DynamicResource Icon.Edit}" Foreground="{DynamicResource Passenger.TextMuted}" Width="12" Height="12" />
+                            <PathIcon Data="{DynamicResource Icon.Edit}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="12" Height="12" />
                             <TextBlock Name="GitChangesText" Classes="status" />
                         </StackPanel>
                     </Button>
@@ -195,9 +227,9 @@
                          download or the release page, once per version. -->
                     <Button Name="UpdateButton" Classes="statusItem" IsVisible="False" Click="OnUpdateClicked">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                            <PathIcon Name="UpdateIcon" Data="{DynamicResource Icon.ArrowDown}" Foreground="{DynamicResource Passenger.Link}" Width="12" Height="12" />
-                            <app:WorkingRing Name="UpdateWorking" Width="12" Height="12" IsVisible="False" VerticalAlignment="Center" />
-                            <TextBlock Name="UpdateText" Classes="status" Foreground="{DynamicResource Passenger.Link}" />
+                            <PathIcon Name="UpdateIcon" Data="{DynamicResource Icon.ArrowDown}" Foreground="{DynamicResource Passenger.StatusBar.Link}" Width="12" Height="12" />
+                            <app:WorkingRing Name="UpdateWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" Width="12" Height="12" IsVisible="False" VerticalAlignment="Center" />
+                            <TextBlock Name="UpdateText" Classes="status" Foreground="{DynamicResource Passenger.StatusBar.Link}" />
                         </StackPanel>
                     </Button>
                     <!-- Problems, one widget of two parts: the errors and warnings of the file shown (a tick with none), a
@@ -208,14 +240,14 @@
                     <StackPanel Name="ProblemsWidget" Orientation="Horizontal">
                         <Button Name="FileProblemsButton" Classes="statusItem" IsVisible="False" Click="OnFileProblemsClicked">
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Normal}">
-                                <PathIcon Name="FileCleanIcon" Data="{DynamicResource Icon.Check}" Foreground="{DynamicResource Passenger.Test.Passed}" Width="14" Height="14" />
-                                <PathIcon Name="FileUncheckedIcon" Data="{DynamicResource Icon.TestNotRun}" Foreground="{DynamicResource Passenger.Test.NotRun}" Width="14" Height="14" IsVisible="False" />
+                                <PathIcon Name="FileCleanIcon" Data="{DynamicResource Icon.Check}" Foreground="{DynamicResource Passenger.StatusBar.Passed}" Width="14" Height="14" />
+                                <PathIcon Name="FileUncheckedIcon" Data="{DynamicResource Icon.TestNotRun}" Foreground="{DynamicResource Passenger.StatusBar.NotRun}" Width="14" Height="14" IsVisible="False" />
                                 <StackPanel Name="FileErrors" Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                                    <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.Error}" Width="14" Height="14" />
+                                    <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.StatusBar.Error}" Width="14" Height="14" />
                                     <TextBlock Name="FileErrorsText" Classes="status" />
                                 </StackPanel>
                                 <StackPanel Name="FileWarnings" Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                                    <PathIcon Data="{DynamicResource Icon.Problems}" Foreground="{DynamicResource Passenger.Warning}" Width="14" Height="14" />
+                                    <PathIcon Data="{DynamicResource Icon.Problems}" Foreground="{DynamicResource Passenger.StatusBar.Warning}" Width="14" Height="14" />
                                     <TextBlock Name="FileWarningsText" Classes="status" />
                                 </StackPanel>
                             </StackPanel>
@@ -223,7 +255,7 @@
                         <Button Name="AnalysisButton" Classes="statusItem" Click="OnAnalysisClicked">
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
                                 <PathIcon Name="AnalysisIcon" Data="{DynamicResource Icon.Solution}" Width="14" Height="14" />
-                                <app:WorkingRing Name="AnalysisWorking" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                                <app:WorkingRing Name="AnalysisWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
                                 <TextBlock Name="AnalysisText" Classes="status" />
                             </StackPanel>
                         </Button>
@@ -231,8 +263,8 @@
                     <Button Name="ErrorsButton" Classes="statusItem" IsVisible="False" Click="OnErrorsClicked"
                             editor:ShownWords.Tip="{x:Static app:WindowWords.IdeErrorsTip}">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                            <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.Error}" Width="14" Height="14" />
-                            <TextBlock Name="ErrorsCount" Classes="status" Foreground="{DynamicResource Passenger.Error}" />
+                            <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.StatusBar.Error}" Width="14" Height="14" />
+                            <TextBlock Name="ErrorsCount" Classes="status" Foreground="{DynamicResource Passenger.StatusBar.Error}" />
                         </StackPanel>
                     </Button>
                     <!-- Agents on the window: how many, what one runs, or a question one waits on, which stands out (the
@@ -263,34 +295,23 @@
                         <TextBlock Name="IndentText" Classes="status" TextTrimming="CharacterEllipsis" />
                     </Button>
                     <!-- The context a file of several is analysed in (a multi-targeted project's framework), beside its
-                         language: a click offers the others. -->
+                         language: a click offers the others, which its chevron says, as a toolbar widget's does. Its least
+                         is the caret's and the indent's with its chevron's room, so net10.0 stays whole there. -->
                     <Button Name="TargetFrameworkButton" Classes="statusItem reaching" Focusable="False" IsVisible="False" Click="OnTargetFrameworkClicked"
-                            app:ShrinkingRow.KeepsWidth="False" app:ShrinkingRow.Least="64">
-                        <TextBlock Name="TargetFrameworkText" Classes="status" TextTrimming="CharacterEllipsis" />
+                            app:ShrinkingRow.KeepsWidth="False" app:ShrinkingRow.Least="78">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
+                            <TextBlock Name="TargetFrameworkText" Classes="status" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
                     </Button>
                     <TextBlock Name="LanguageText" Classes="status" />
                 </app:ShrinkingRow>
-                <!-- A gap before the widgets, as between them, so neither a deep file's path nor what the bar says runs on
-                     against them. -->
-                <app:StatusLine>
-                    <!-- Cut where its line ends, and where what the bar says begins. -->
-                    <Panel Name="BreadcrumbHost" VerticalAlignment="Center" ClipToBounds="True" />
-                    <!-- What the status bar says, with whether it is an error or a warning (a project's load) while it says it;
-                         a link to where it has more to see while it has a place (StatusBar.Say), its whole text on hover. -->
-                    <Button Name="StatusMessage" Classes="statusMessage">
-                        <DockPanel>
-                            <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:WorkingRing Name="StatusWorking" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
-                    </Button>
-                </app:StatusLine>
             </app:ToolbarRow>
             <app:ThemeBackdrop Place="Frame" />
             </Panel>
         </Border>
         <!-- A popup placed at a line that the editor's rows cannot hold whole, over the tool windows (PopupPlacement.Place). -->
-        <Canvas Name="LineOverflow" x:FieldModifier="internal" Grid.Row="1" />
+        <Canvas Name="LineOverflow" x:FieldModifier="internal" Grid.Row="2" />
     </Grid>
 
     <!-- Popups (Go to File, Go to Line) over everything; a click outside one dismisses it. -->

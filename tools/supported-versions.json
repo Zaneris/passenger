@@ -1,5 +1,9 @@
 {
   "$comment": "The versions of the programs Passenger supports and its tests run, written here alone (#3003): for each program the channel just versions follows it on, the versions tested and the least a feature takes. Passenger reads them as SupportedVersions' constants (Passenger.Analyzers' SupportedVersionsClass makes them in Passenger.Core), the tests through the same class, CI's workflows with python3, and the site's pages as they build (site-src's Version component); the README says them as text, which ToolsRulesTests holds to this file, as it fails on one written anywhere else. Why a version is held below a newer one is tools/versions.json's.",
+  "dotnet": {
+    "$comment": ".NET: the least a project Passenger opens may target, which the README says, the site's pages through the Version component, and Linux's install.sh where it finds no SDK (tools/package-linux.sh writes it in).",
+    "least": "8"
+  },
   "godot": {
     "$comment": "Godot 4's .NET build: the lines Passenger is tested on (GodotDifferentialTests compares its ports with each), and the release CI's report lane runs the Godot tests on, each system's download with the SHA-512 Godot publishes for it.",
     "channel": "stable",
@@ -24,6 +28,11 @@
     "$comment": ".NET MAUI: the first whose source generator sets a C# extension property, below which Passenger's XAML sets none (MauiDialect).",
     "least": "11.0.20"
   },
+  "aspire": {
+    "$comment": "Aspire: each line Passenger supports, as the least release of it Passenger takes, or the line's number alone where it takes every release (AspireVersions: the CLI it takes and the words naming them; the site's Containers page), and the release of each line the tests run, in the same order. Directory.Packages.props pins those as Aspire13Version and AspireTemplatesVersion, and New Project's Aspire templates (TemplatePacks) the newest, where just versions reads and moves them and MSBuild reads no JSON, so ToolsRulesTests holds them to these.",
+    "least": ["13.6.0", "17"],
+    "tested": ["13.6.5", "17.0.2"]
+  },
   "node": {
     "$comment": "Node.js, which the web language servers run on: the first of each line with module.registerHooks, which the YAML server's preload needs (JsonSchemas.YamlPreloadNode), and what the carried typescript-language-server's engines ask (src/Passenger.Lsp/WebServers/package-lock.json, which ToolsRulesTests holds this to).",
     "channel": "lts",
@@ -47,7 +56,7 @@
   "vim": {
     "$comment": "Vim: the tag VimTests compares Vim mode with, as tools/vim.sh builds it.",
     "channel": "tag",
-    "tested": "9.2.1523"
+    "tested": "9.2.1571"
   },
   "images": {
     "$comment": "The images the tests run, each as its registry names it: what the container tests run on, which CI pulls and keeps in its cache (ContainersTests.Images), and DB Deck's servers and the SSH bastion DatabaseServersTests runs, which no test pulls.",

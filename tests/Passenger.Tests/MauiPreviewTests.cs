@@ -35,9 +35,8 @@ public sealed class MauiPreviewTests
         app.Reset();
     }
 
-    internal void The_template_page_previews_from_its_build_outlines_the_carets_element_chooses_one_clicked_and_says_a_misspelt_property_over_its_frame()
+    internal void The_template_page_previews_from_its_build_outlines_the_carets_element_chooses_one_clicked_and_says_a_misspelt_property_over_its_frame(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         EditorGroup group = window.EditorArea.ActiveGroup;
@@ -79,16 +78,14 @@ public sealed class MauiPreviewTests
         Replace(editor, "Txt=\"Click me\"", "Text=\"Click me\"");
         Ui.WaitFor(() => preview.Error is null && preview.Status.English == "Live", () => $"the error gone once the page loads again ({preview.Status} {preview.Error})", Drawing);
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
-        window.Close();
     }
 
-    internal void OnPlatform_and_AppThemeBinding_draw_the_platform_and_theme_chosen_which_the_next_page_previews_with()
+    internal void OnPlatform_and_AppThemeBinding_draw_the_platform_and_theme_chosen_which_the_next_page_previews_with(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("PeoplePage.xaml"));
+        window.OpenFile(app.PathOf("PeoplePage.xaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
-        Ui.Run(window, AppActions.Build);
-        Ui.Settle();
         XamlPreview preview = Previewing(window, document);
         XamlPreviewPane pane = window.PreviewPaneOf(document)!;
         string ide = window.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? "Dark" : "Light";
@@ -127,17 +124,15 @@ public sealed class MauiPreviewTests
         nextPane.Screens.SelectedIndex = 2;
         Ui.WaitFor(() => Near(next, new Size(1280, 800)), () => $"the page on a desktop's screen, not {next.FrameSize} ({next.Status} {next.Error})", Drawing);
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(main) is null, "XAML Preview stayed on");
-        window.Close();
     }
 
     /// <summary>In the XAML workspace a MAUI page opens beside its preview, and the Properties window shows what the caret's
     /// element sets itself, as its XAML says it.</summary>
-    internal void In_the_xaml_workspace_a_maui_page_shows_what_the_carets_element_sets_itself_in_the_Properties_window()
+    internal void In_the_xaml_workspace_a_maui_page_shows_what_the_carets_element_sets_itself_in_the_Properties_window(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
-        OpenDocument document = window.EditorArea.Active!;
-        Ui.Run(window, AppActions.Build);
+        window.OpenFile(app.PathOf("MainPage.xaml"));
         Ui.Settle();
+        OpenDocument document = window.EditorArea.Active!;
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "<Butt");
         window.ApplySettings(window.Settings with { XamlWorkspace = true });
         Ui.WaitFor(() => window.XamlValuesShown is { Shown.Element: "Button #CounterBtn" },
@@ -153,17 +148,15 @@ public sealed class MauiPreviewTests
         {
             Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
         }
-        window.Close();
     }
 
     /// <summary>A colour edited in Colors.xaml and not saved is drawn in the page that takes it through App.xaml's merged
     /// dictionaries, which the build's compiled dictionary would otherwise give the previewer as it was built.</summary>
-    internal void An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml()
+    internal void An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
-        OpenDocument page = window.EditorArea.Active!;
-        Ui.Run(window, AppActions.Build);
+        window.OpenFile(app.PathOf("MainPage.xaml"));
         Ui.Settle();
+        OpenDocument page = window.EditorArea.Active!;
         string colours = app.PathOf("Resources/Styles/Colors.xaml");
         window.OpenFile(colours);
         Ui.Settle();
@@ -172,6 +165,8 @@ public sealed class MauiPreviewTests
         Ui.Settle();
         XamlPreview preview = Previewing(window, page);
         XamlPreviewPane pane = window.PreviewPaneOf(page)!;
+        pane.Screens.SelectedIndex = 0;
+        pane.Platforms.SelectedIndex = 0;
         pane.ThemeChooser.SelectedIndex = 0;
         Color orange = Color.Parse("#E2A33F");
         Color Button() => preview.ElementAround(page.Text.Snapshot.ToString().IndexOf("Text=\"Click me\"", StringComparison.Ordinal)) is { } button
@@ -179,8 +174,86 @@ public sealed class MauiPreviewTests
         Ui.WaitFor(() => Button() == orange, () => $"the button drawn in Colors.xaml's unsaved Primary, not {Button()} ({preview.Status} {preview.Error})", Drawing);
         Assert.DoesNotContain("#E2A33F", File.ReadAllText(colours), StringComparison.Ordinal);
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(page) is null, "XAML Preview stayed on");
-        window.Close();
     }
+
+    /// <summary>A view of the project's own a page includes (a ContentView of another file), which MAUI's runtime loader
+    /// makes from the last build's XAML, drawn in the page's preview as its editor holds it, unsaved, and drawn again as it
+    /// is edited beside the page (#3395); the height the page sets on it stands over the one its own text sets, and another
+    /// it includes, unedited, stays as built, the colour its constructor binds it to drawn.</summary>
+    internal void A_view_the_page_includes_is_drawn_as_its_editor_holds_it_unsaved_as_it_is_edited_beside_the_page_and_an_unedited_one_as_built(MainWindow window)
+    {
+        app.Write("Badge.xaml", BadgeView);
+        app.Write("Badge.xaml.cs", ClassCode("Badge", "ContentView"));
+        app.Write("Swatch.xaml", SwatchView);
+        app.Write("Swatch.xaml.cs", ClassCode("Swatch", "ContentView", "BindingContext = Microsoft.Maui.Graphics.Color.FromArgb(\"#1E8449\");"));
+        string path = app.Write("BadgePage.xaml", BadgePage);
+        app.Write("BadgePage.xaml.cs", ClassCode("BadgePage", "ContentPage"));
+        window.OpenFile(path);
+        Ui.Settle();
+        OpenDocument page = window.EditorArea.Active!;
+        Ui.Run(window, AppActions.Build);
+        Ui.Settle();
+        XamlPreview preview = Previewing(window, page);
+        XamlPreviewPane pane = window.PreviewPaneOf(page)!;
+        pane.Screens.SelectedIndex = 0;
+        pane.Platforms.SelectedIndex = 0;
+        pane.ThemeChooser.SelectedIndex = 0;
+        PreviewElement? Badge() => preview.ElementAround(page.Text.Snapshot.ToString().IndexOf("<local:Badge", StringComparison.Ordinal) + 1);
+        Color Drawn(string element) => preview.ElementAround(page.Text.Snapshot.ToString().IndexOf(element, StringComparison.Ordinal) + 1) is { } drawn
+            && pane.Frame.TranslatePoint(drawn.Box.Center, window) is { } inside ? Ui.Pixel(window, inside) : default;
+        Color built = Color.Parse("#C0392B");
+        Color bound = Color.Parse("#1E8449");
+        Ui.WaitFor(() => Drawn("<local:Badge") == built && Drawn("<local:Swatch") == bound,
+            () => $"the badge and the swatch drawn as built, not {Drawn("<local:Badge")} and {Drawn("<local:Swatch")} ({preview.Status} {preview.Error})", Drawing);
+
+        Assert.True(window.Perform(AppActions.SplitRight), "Split Right did not run");
+        window.OpenFile(app.PathOf("Badge.xaml"));
+        Ui.Settle();
+        Replace(window.EditorArea.CodeEditor, "Color=\"#C0392B\"", "Color=\"#2E86C1\"");
+        Color edited = Color.Parse("#2E86C1");
+        Ui.WaitFor(() => Drawn("<local:Badge") == edited, () => $"the page beside drawing the badge in its unsaved colour, not {Drawn("<local:Badge")} ({preview.Status} {preview.Error})", Drawing);
+        Assert.True(Drawn("<local:Swatch") == bound, $"The unedited swatch is drawn {Drawn("<local:Swatch")}, not as built in the colour its constructor binds it to");
+        // Near the page's 48, far from the view's own 20 and from the 40 a BoxView takes where neither is set.
+        Assert.True(Badge() is { Box.Height: > 44 and < 56 }, $"The badge is drawn {Badge()?.Box.Height} high, not at the 48 the page sets over the view's own 20");
+        Assert.DoesNotContain("#2E86C1", File.ReadAllText(app.PathOf("Badge.xaml")), StringComparison.Ordinal);
+    }
+
+    /// <summary>A view of the gallery's own: a colour filling a height of its own, which the page that includes it sets over.</summary>
+    private const string BadgeView = """
+        <ContentView x:Class="MauiApp1.Badge"
+                     HeightRequest="20">
+            <BoxView Color="#C0392B" />
+        </ContentView>
+
+        """;
+
+    /// <summary>A view of the gallery's own drawn in the colour its constructor binds it to.</summary>
+    private const string SwatchView = """
+        <ContentView x:Class="MauiApp1.Swatch"
+                     HeightRequest="32">
+            <BoxView Color="{Binding}" />
+        </ContentView>
+
+        """;
+
+    /// <summary>A page that includes <see cref="BadgeView"/> under a label, setting its height, and <see cref="SwatchView"/>.</summary>
+    private const string BadgePage = """
+        <ContentPage xmlns:local="clr-namespace:MauiApp1"
+                     x:Class="MauiApp1.BadgePage">
+            <VerticalStackLayout Padding="20" Spacing="10">
+                <Label Text="Above the badge" />
+                <local:Badge HeightRequest="48" />
+                <local:Swatch />
+            </VerticalStackLayout>
+        </ContentPage>
+
+        """;
+
+    /// <summary>The code-behind of a gallery class deriving from a MAUI type, its constructor running <paramref name="after"/>
+    /// after InitializeComponent.</summary>
+    private static string ClassCode(string name, string baseType, string? after = null) =>
+        $"namespace MauiApp1;\n\npublic partial class {name} : {baseType}\n{{\n    public {name}()\n    {{\n        InitializeComponent();\n"
+        + (after is null ? string.Empty : $"        {after}\n") + "    }\n}\n";
 
     /// <summary>A MAUI project of a platform alone, which this machine may lack the SDK to build for (Android's JDK), is built
     /// by Build for XAML Preview for no platform into a folder of Passenger's own, its own bin left as it was, and its page
@@ -323,8 +396,14 @@ public sealed class MauiPreviewTests
         app.Rewrite("MainPage.xaml.cs", MauiXamlTests.Gallery.ExtendedPageCode);
         app.Rewrite("MainPage.xaml", MauiXamlTests.Gallery.TaggedPage);
         MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
-        DrawnWideOnceTyped(window, "Tag=\"greeting\"");
-        window.Close();
+        try
+        {
+            DrawnWideOnceTyped(window, "Tag=\"greeting\"");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>The open page built and previewed: the Label setting <paramref name="set"/> drawn as wide as its text until
@@ -351,10 +430,16 @@ public sealed class MauiPreviewTests
     {
         (string folder, string page) = MauiXamlTests.TaggedApp("Click");
         MainWindow window = Ui.OpenFolder(folder);
-        window.OpenFile(page);
-        Ui.Settle();
-        DrawnWideOnceTyped(window, "Badge=\"new\"");
-        window.Close();
+        try
+        {
+            window.OpenFile(page);
+            Ui.Settle();
+            DrawnWideOnceTyped(window, "Badge=\"new\"");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>XAML Preview turned on beside a file, and its first frame waited for.</summary>

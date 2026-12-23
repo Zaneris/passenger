@@ -192,6 +192,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} 保留其环境所设置的 {variables}</target>
         <note>A run's note: the program keeps its own OpenTelemetry variables.</note>
       </trans-unit>
+      <trans-unit id="KeepsConfigured">
+        <source>{name} keeps its own {settings}, as its configuration sets</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 保留其配置所设置的 {settings}</target>
+        <note>A run's note: the program keeps its own OpenTelemetry settings, which its configuration files give ({settings}: SettingIn's, listed).</note>
+      </trans-unit>
+      <trans-unit id="SettingIn">
+        <source>{setting} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中的 {setting}</target>
+        <note>An OpenTelemetry setting named with the configuration file that gives it, in a list of a run's note: OTEL_EXPORTER_OTLP_ENDPOINT in appsettings.Development.json, or in user secrets.</note>
+      </trans-unit>
       <trans-unit id="DashboardComposeUnwritten">
         <source>its dashboard's compose file could not be written: {problem}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法写入其仪表板的 compose 文件：{problem}</target>
@@ -237,6 +247,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{amount}/秒</target>
         <note>A rate in the Stats tab: {amount} how many a second, in the instrument's unit; s the symbol for a second.</note>
       </trans-unit>
+      <trans-unit id="SinceReading">
+        <source>{direction, select, up {up {amount}} down {down {amount}} other {unchanged}} since Passenger began reading</source>
+        <target state="translated" state-qualifier="leveraged-mt">自 Passenger 开始读取以来{direction, select, up {增加 {amount}} down {减少 {amount}} other {没有变化}}</target>
+        <note>A count's value in the Stats tab where only its change is known (requests under way, connections open): {direction} is up or down, {amount} by how many, in the instrument's unit; unchanged where it stands as it did.</note>
+      </trans-unit>
+      <trans-unit id="SinceReadingTip">
+        <source>The program's runtime counts it from when Passenger began reading, and doesn't say how many there were then.</source>
+        <target state="translated" state-qualifier="leveraged-mt">程序的运行时从 Passenger 开始读取时起计数，不会说明当时有多少。</target>
+        <note>The tip of a count's change in the Stats tab (up 2 since Passenger began reading), saying why it is no total.</note>
+      </trans-unit>
       <trans-unit id="InUnit">
         <source>{amount} {unit}</source>
         <target state="translated" state-qualifier="leveraged-mt">{amount} {unit}</target>
@@ -251,6 +271,106 @@
         <source>{meter}: {instrument} ({unit})</source>
         <target state="translated" state-qualifier="leveraged-mt">{meter}：{instrument}（{unit}）</target>
         <note>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</note>
+      </trans-unit>
+      <trans-unit id="LogTitle">
+        <source>Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">日志</target>
+        <note>The heading over a chosen log's own fields (its time, severity, resource, message) in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="SpanTitle">
+        <source>Span</source>
+        <target state="translated" state-qualifier="leveraged-mt">跨度</target>
+        <note>The heading over a chosen span's own fields (its name, service, status, times) in the Telemetry tab's details; a span is one operation of a trace, as OpenTelemetry names it.</note>
+      </trans-unit>
+      <trans-unit id="AttributesTitle">
+        <source>Attributes</source>
+        <target state="translated" state-qualifier="leveraged-mt">属性</target>
+        <note>The heading over the attributes (OpenTelemetry's name-and-value pairs) a program wrote with a chosen log or span, in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="EventsTitle">
+        <source>Events</source>
+        <target state="translated" state-qualifier="leveraged-mt">事件</target>
+        <note>The heading over a chosen span's events (OpenTelemetry's named moments within a span, an exception's among them) in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="LinksTitle">
+        <source>Links</source>
+        <target state="translated" state-qualifier="leveraged-mt">链接</target>
+        <note>The heading over a chosen span's links (OpenTelemetry's references to spans of other traces) in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionTitle">
+        <source>Exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">异常</target>
+        <note>The heading over the exception a chosen log or span carries, its stack trace under it, in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="TimeField">
+        <source>Time</source>
+        <target state="translated" state-qualifier="leveraged-mt">时间</target>
+        <note>The name of a log's row in the Telemetry tab's details giving when the program wrote it.</note>
+      </trans-unit>
+      <trans-unit id="SeverityField">
+        <source>Severity</source>
+        <target state="translated" state-qualifier="leveraged-mt">严重性</target>
+        <note>The name of a log's row in the Telemetry tab's details giving its severity as the program wrote it (Information, Warning, Error).</note>
+      </trans-unit>
+      <trans-unit id="ResourceField">
+        <source>Resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">资源</target>
+        <note>The name of a row in the Telemetry tab's details giving the resource (the program's instance, as the dashboard names it) that wrote a log or span.</note>
+      </trans-unit>
+      <trans-unit id="ServiceField">
+        <source>Service</source>
+        <target state="translated" state-qualifier="leveraged-mt">服务</target>
+        <note>The name of a row in the Telemetry tab's details giving the service that wrote a log or span, by its name alone.</note>
+      </trans-unit>
+      <trans-unit id="MessageField">
+        <source>Message</source>
+        <target state="translated" state-qualifier="leveraged-mt">消息</target>
+        <note>The name of a log's row in the Telemetry tab's details giving its message.</note>
+      </trans-unit>
+      <trans-unit id="TraceField">
+        <source>Trace</source>
+        <target state="translated" state-qualifier="leveraged-mt">跟踪</target>
+        <note>The name of a row in the Telemetry tab's details giving the id of the trace a log or span belongs to.</note>
+      </trans-unit>
+      <trans-unit id="SpanField">
+        <source>Span</source>
+        <target state="translated" state-qualifier="leveraged-mt">跨度</target>
+        <note>The name of a row in the Telemetry tab's details giving the id of a span: the one a log was written in, a span's own, or one a span links to.</note>
+      </trans-unit>
+      <trans-unit id="ParentSpanField">
+        <source>Parent span</source>
+        <target state="translated" state-qualifier="leveraged-mt">父跨度</target>
+        <note>The name of a span's row in the Telemetry tab's details giving the id of the span it was made within.</note>
+      </trans-unit>
+      <trans-unit id="NameField">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">名称</target>
+        <note>The name of a span's row in the Telemetry tab's details giving the span's name as the program named it.</note>
+      </trans-unit>
+      <trans-unit id="StatusField">
+        <source>Status</source>
+        <target state="translated" state-qualifier="leveraged-mt">状态</target>
+        <note>The name of a span's row in the Telemetry tab's details giving its status as OpenTelemetry names it (Ok, Error, Unset).</note>
+      </trans-unit>
+      <trans-unit id="DurationField">
+        <source>Duration</source>
+        <target state="translated" state-qualifier="leveraged-mt">持续时间</target>
+        <note>The name of a span's row in the Telemetry tab's details giving how long it took.</note>
+      </trans-unit>
+      <trans-unit id="StartedField">
+        <source>Started</source>
+        <target state="translated" state-qualifier="leveraged-mt">开始时间</target>
+        <note>The name of a span's row in the Telemetry tab's details giving when it began.</note>
+      </trans-unit>
+      <trans-unit id="EndedField">
+        <source>Ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">结束时间</target>
+        <note>The name of a span's row in the Telemetry tab's details giving when it ended.</note>
+      </trans-unit>
+      <trans-unit id="CodeField">
+        <source>Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码</target>
+        <note>The name of a row in the Telemetry tab's details giving the file and line of the program's code that wrote a log or span, a link to that place where the file is found.</note>
       </trans-unit>
     </body>
   </file>

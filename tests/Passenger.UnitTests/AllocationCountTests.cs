@@ -1,3 +1,4 @@
+using System.Diagnostics.Tracing;
 using System.Reflection;
 using System.Runtime;
 using System.Runtime.Loader;
@@ -6,7 +7,7 @@ namespace Passenger.UnitTests;
 
 /// <summary>What the tests holding code to what it allocates read: a thread's own count of the bytes it allocated, which a
 /// collection must leave as it was for a thread that allocated nothing meanwhile, and which no class beside them may add to
-/// by unloading a load context.</summary>
+/// by unloading a load context or listening to an event source.</summary>
 public class AllocationCountTests
 {
     private static byte[]? taken;
@@ -26,27 +27,40 @@ public class AllocationCountTests
         Assert.NotNull(taken);
     }
 
-    /// <summary>A class that unloads a load context runs in the Alone collection, after the rest: as each context's loader
-    /// allocator goes, the runtime's cast cache is emptied, and a thread beside it whose cast misses builds it again as its
-    /// own allocation. Read from the built tests' code, a lambda's or a state machine's with the class it is written in.</summary>
+    /// <summary>A class that unloads a load context or makes an event listener runs in the Alone collection, after the rest:
+    /// as each context's loader allocator goes, the runtime's cast cache is emptied, and a thread beside it whose cast misses
+    /// builds it again as its own allocation; while a listener listens, each event a thread beside it writes to the source
+    /// (the shared pool's rents) is told to the listener on that thread, as its allocation. Read from the built tests' code, a
+    /// lambda's or a state machine's with the class it is written in.</summary>
     [Fact]
-    public void Every_class_unloading_a_load_context_runs_alone()
+    public void Every_class_unloading_a_load_context_or_listening_to_events_runs_alone()
     {
         MethodInfo unload = typeof(AssemblyLoadContext).GetMethod(nameof(AssemblyLoadContext.Unload))!;
         SortedSet<string> alone = new(StringComparer.Ordinal);
         SortedSet<string> beside = new(StringComparer.Ordinal);
-        foreach (Type type in typeof(AllocationCountTests).Assembly.GetTypes())
+        (int Unloads, int Listens) found = (0, 0);
+        foreach (Type type in typeof(AllocationCountTests).Assembly.GetTypes().Where(type => !typeof(EventListener).IsAssignableFrom(type)))
         {
             Type outermost = BuiltCalls.Outermost(type);
             bool runsAlone = outermost.GetCustomAttributes(inherit: true).OfType<Xunit.v3.ICollectionAttribute>().Any(collection => collection.Name == Alone.Name);
-            foreach (MethodBase method in BuiltCalls.Declared(type).Where(method => BuiltCalls.Of(method).Any(call => unload.Equals(call.Called))))
+            foreach (MethodBase method in BuiltCalls.Declared(type))
             {
-                (runsAlone ? alone : beside).Add($"{outermost.Name}, in {type.Name}.{method.Name}");
+                foreach ((MethodBase called, _) in BuiltCalls.Of(method))
+                {
+                    bool unloads = unload.Equals(called);
+                    bool listens = called is ConstructorInfo && typeof(EventListener).IsAssignableFrom(called.DeclaringType);
+                    if (unloads || listens)
+                    {
+                        found = (found.Unloads + (unloads ? 1 : 0), found.Listens + (listens ? 1 : 0));
+                        (runsAlone ? alone : beside).Add($"{outermost.Name}, in {type.Name}.{method.Name}, {(unloads ? "unloading a load context" : $"making a {called.DeclaringType!.Name}")}");
+                    }
+                }
             }
         }
-        Assert.True(alone.Count + beside.Count > 0, "No class was found unloading a load context, so the built tests' calls were not read");
-        Assert.True(beside.Count == 0, "A class unloading a load context runs beside the tests holding code to what their thread allocates: once collected, "
-            + "each context empties the runtime's cast cache, and a test's thread casting next builds it again, up to 98 KB counted as the test's own. "
+        Assert.True(found.Unloads > 0 && found.Listens > 0, "No class was found unloading a load context or making an event listener, so the built tests' calls were not read");
+        Assert.True(beside.Count == 0, "A class unloading a load context or listening to an event source runs beside the tests holding code to what their thread "
+            + "allocates: once collected, each context empties the runtime's cast cache, and a test's thread casting next builds it again, up to 98 KB counted "
+            + "as the test's own; while a listener listens, each event a test's thread writes to its source is told to it there, as the test's allocation. "
             + "Mark the class [Collection(Alone.Name)]:\n" + string.Join('\n', beside));
     }
 }

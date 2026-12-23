@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App;
@@ -37,6 +38,7 @@ public sealed class LiveText : TextBlock
 /// keys (a notification, an agent's question), a popup at the code (<see cref="CSharp.PopupPlacement.Tell"/>). Words told
 /// within a moment are gathered and heard once each, the most
 /// urgent way they were told, in the order told; a stage that changes only its numbers (a progress tick) is not heard.
+/// It takes Words, never a string, so words written in the code for a reader alone, which no window shows, fail the build.
 /// Each is heard through the window's one announcing region, a live region its words are put in, whose name change
 /// Avalonia's bridges turn into the system's own: UI Automation's LiveRegionChanged on Windows, AXLiveRegionChanged with an
 /// announcement on macOS; on Linux its AT-SPI bridge sends only the region's new name, as a property change. UI thread
@@ -46,6 +48,10 @@ public sealed class Announcer
     /// <summary>How long words told are gathered, so the status bar's words and the same words told as a work's end are
     /// heard once.</summary>
     private static readonly TimeSpan Gathering = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>How long what changes by itself stands before it is told (<see cref="TellOnceStood"/>): a change soon after
+    /// another is heard with it, and never over what the person is still hearing of it.</summary>
+    private static readonly TimeSpan Standing = TimeSpan.FromSeconds(1);
 
     private static readonly ConditionalWeakTable<TopLevel, Announcer> windows = [];
 
@@ -59,31 +65,57 @@ public sealed class Announcer
         VerticalAlignment = VerticalAlignment.Bottom,
     };
 
-    private readonly List<(string Words, Urgency Urgency, object? About)> told = [];
+    private readonly List<(Words Words, Urgency Urgency, object? About)> told = [];
     private readonly Debounce later;
+
+    /// <summary>What changed by itself and has yet to stand, each with what asks its words once it has.</summary>
+    private readonly List<(Func<Words?> Words, object About)> changed = [];
+    private readonly Debounce stood;
 
     /// <summary>The last stage heard with its numbers left out, which a tick of it is not heard against.</summary>
     private string? stageHeard;
 
-    /// <summary>Puts the window's announcing region at the end of <paramref name="root"/>, the window's top panel, where a
-    /// reader that reached the window has reached it.</summary>
+    /// <summary>Puts the window's announcing region in <paramref name="root"/>, the window's top panel, where a reader that
+    /// reached the window has reached it, taking no room there.</summary>
     public Announcer(TopLevel window, Panel root)
     {
         UiThread.Check();
         Live(region, Urgency.Polite);
         // What was told in one language is never heard in another: a change of language takes it away.
-        region.AttachedToVisualTree += (_, _) => Passenger.Core.UiLanguage.Changed += Forget;
-        region.DetachedFromVisualTree += (_, _) => Passenger.Core.UiLanguage.Changed -= Forget;
-        root.Children.Add(region);
+        ShownWords.Follow(region, Forget);
+        if (root is DockPanel)
+        {
+            // Along the foot of a dialog's page, whose last child takes the room left.
+            DockPanel.SetDock(region, Dock.Bottom);
+            region.Margin = new Avalonia.Thickness(0, -region.Height, 0, 0);
+            root.Children.Insert(0, region);
+        }
+        else
+        {
+            root.Children.Add(region);
+        }
         windows.AddOrUpdate(window, this);
         later = new Debounce(Gathering, () =>
         {
             Hear();
             return Task.CompletedTask;
         }, unheld: "what a screen reader is told draws nothing");
+        stood = new Debounce(Standing, () =>
+        {
+            (Func<Words?> Words, object About)[] now = [.. changed];
+            changed.Clear();
+            // What went from its window meanwhile (a popup answered) is told no more.
+            foreach ((Func<Words?> words, object about) in now.Where(each => each.About is not Avalonia.Visual shown || TopLevel.GetTopLevel(shown) is not null))
+            {
+                Tell(words(), Urgency.Polite, about);
+            }
+            return Task.CompletedTask;
+        }, unheld: "what a screen reader is told draws nothing");
     }
 
-    /// <summary>The announcer of a window or of the window that owns it, through its owners; null where none has one.</summary>
+    /// <summary>The announcer of a window or of the window that owns it, through its owners; null where none has one. A dialog
+    /// is given its own as it first tells something, since a reader passes over what a window behind the one with the keys
+    /// tells.</summary>
     public static Announcer? Of(TopLevel? window)
     {
         for (TopLevel? at = window; at is not null; at = (at as Window)?.Owner as TopLevel)
@@ -91,6 +123,10 @@ public sealed class Announcer
             if (windows.TryGetValue(at, out Announcer? announcer))
             {
                 return announcer;
+            }
+            if (at is IdeWindow { IsVisible: true, Content: DockPanel page })
+            {
+                return new Announcer(at, page);
             }
         }
         return null;
@@ -103,19 +139,26 @@ public sealed class Announcer
     /// <summary>The window's announcing region, as a screen reader meets it: its name the words heard last.</summary>
     public Control Region => region;
 
-    /// <summary>Whether words told are being gathered, not yet heard: the gathering draws nothing, so it holds no
-    /// screenshot or test, and what hears the region waits for it.</summary>
-    public bool IsGathering => later.IsWaiting;
+    /// <summary>Whether words told are being gathered, or wait for what they are of to stand, not yet heard: the wait draws
+    /// nothing, so it holds no screenshot or test, and what hears the region waits for it.</summary>
+    public bool IsGathering => later.IsWaiting || stood.IsWaiting;
+
+    /// <summary>Whether words told <paramref name="about"/> one thing are being gathered, not yet heard.</summary>
+    public bool Gathers(object about) => told.Any(t => ReferenceEquals(t.About, about));
 
     /// <summary>Tells the person <paramref name="words"/>, heard within a moment unless said already then. Words
     /// <paramref name="about"/> one thing that changes (a list's choice) stand in place of those told of it and not yet
     /// heard, so only how it stands is heard.</summary>
-    public void Tell(string? words, Urgency urgency, object? about = null)
+    public void Tell(Words? words, Urgency urgency, object? about = null)
     {
         UiThread.Check();
-        if (string.IsNullOrWhiteSpace(words))
+        if (words is null || string.IsNullOrWhiteSpace(words.Shown))
         {
             return;
+        }
+        if (about is not null && changed.RemoveAll(c => ReferenceEquals(c.About, about)) > 0 && changed.Count == 0)
+        {
+            stood.Stop();
         }
         for (int i = told.Count - 1; about is not null && i >= 0; i--)
         {
@@ -131,10 +174,21 @@ public sealed class Announcer
         }
     }
 
-    /// <summary>Tells a work's stage, unless it is the stage heard last with only its numbers changed.</summary>
-    public void TellStage(string stage)
+    /// <summary>Tells what changed by itself <paramref name="about"/> one thing (rows that joined an open list) once it has
+    /// stood a moment, by its <paramref name="words"/> then, null for nothing to tell any more; words told of it meanwhile
+    /// (the person moved in the list) stand in its place.</summary>
+    public void TellOnceStood(Func<Words?> words, object about)
     {
-        string shape = string.Concat(stage.Where(c => !char.IsAsciiDigit(c)));
+        UiThread.Check();
+        changed.RemoveAll(c => ReferenceEquals(c.About, about));
+        changed.Add((words, about));
+        stood.Restart();
+    }
+
+    /// <summary>Tells a work's stage, unless it is the stage heard last with only its numbers changed.</summary>
+    public void TellStage(Words stage)
+    {
+        string shape = string.Concat(stage.Shown.Where(c => !char.IsAsciiDigit(c)));
         if (stageHeard == shape)
         {
             return;
@@ -147,21 +201,24 @@ public sealed class Announcer
     public static void TellOpened(Window opened)
     {
         string? words = AutomationProperties.GetHelpText(opened);
-        Of(opened.Owner as TopLevel)?.Tell(string.IsNullOrWhiteSpace(words) ? opened.Title : $"{opened.Title}. {words}", Urgency.Polite);
+        Of(opened.Owner as TopLevel)?.Tell(string.IsNullOrWhiteSpace(words) ? opened.Title : Words.Joined(". ", opened.Title ?? string.Empty, words), Urgency.Polite);
     }
 
     /// <summary>Words heard, or told and still gathered, in the language before, which none reads any more.</summary>
-    private void Forget(object? sender, EventArgs e)
+    private void Forget()
     {
         told.Clear();
+        changed.Clear();
+        stood.Stop();
         region.Text = null;
     }
 
     private void Hear()
     {
         List<(string Words, Urgency Urgency)> heard = [];
-        foreach ((string words, Urgency urgency, _) in told)
+        foreach ((Words said, Urgency urgency, _) in told)
         {
+            string words = said.Shown;
             int same = heard.FindIndex(h => h.Words == words);
             if (same < 0)
             {

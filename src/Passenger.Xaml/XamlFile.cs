@@ -260,6 +260,23 @@ public sealed class XamlFile
     private string BindingMade(XmlElement binding) =>
         (binding.Prefix.Length > 0 ? binding.Prefix + ":" : string.Empty) + (CompilesBindingsAt(binding) ? "CompiledBinding" : "ReflectionBinding");
 
+    /// <summary>Whether the white space between an element's children is part of what it holds, as its type says: the
+    /// collection its content property, or the property it sets as a property element, holds is marked
+    /// <c>[WhitespaceSignificantCollection]</c>, itself or through a base (a TextBlock's inlines, or a control's derived from it),
+    /// so a line break put between two children that touch is a space a person sees.</summary>
+    public bool KeepsWhitespace(XmlElement element)
+    {
+        XamlProperty? holds = element.IsPropertyElement ? PropertyElement(element).Property
+            : TypeOf(element) is { } type ? Dialect.ContentProperty(Types, type) : null;
+        return holds is not null && Types.Resolve(holds.ValueType) is { } collection
+            && Types.SelfAndBases(collection).Any(t => t.Has("WhitespaceSignificantCollection"));
+    }
+
+    /// <summary>Where each element starts whose type keeps the white space between its children (<see cref="KeepsWhitespace"/>),
+    /// of those with more than one child element: what Reformat Code leaves touching (<see cref="XmlFormatter.Format"/>).</summary>
+    public IReadOnlySet<int> KeepingWhitespace() =>
+        Tree.Elements.Where(e => e.Children.Count > 1 && KeepsWhitespace(e)).Select(e => e.Start).ToHashSet();
+
     /// <summary>A property element's owner and the property it sets (<c>&lt;Grid.RowDefinitions&gt;</c>).</summary>
     public (ClrType? Owner, XamlProperty? Property) PropertyElement(XmlElement element)
     {

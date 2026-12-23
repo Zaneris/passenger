@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/de/accessibility"/>
     <meta property="og:title" content="Passenger mit Bildschirmsprachausgabe: Barrierefreiheit in einer kostenlosen C#-IDE"/>
     <meta property="og:description" content="Was Passenger, eine kostenlose IDE für C# und .NET, dir mit VoiceOver, der Windows-Sprachausgabe, NVDA, JAWS oder Orca bietet, per Tastatur und mit gut lesbarem Kontrast: System für System."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/de/social-bb3ae8af.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/de/social-707a3ba7.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger mit Bildschirmsprachausgabe: Barrierefreiheit in einer kostenlosen C#-IDE"/>
     <meta name="twitter:description" content="Was Passenger, eine kostenlose IDE für C# und .NET, dir mit VoiceOver, der Windows-Sprachausgabe, NVDA, JAWS oder Orca bietet, per Tastatur und mit gut lesbarem Kontrast: System für System."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-bb3ae8af.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-707a3ba7.png"/>
     <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>Hören, während du arbeitest</h2>
-            <p class="intro">Was sich beim Arbeiten auf dem Bildschirm ändert, wird deiner Bildschirmsprachausgabe mitgeteilt, während die Tasten bleiben, wo du bist.</p>
+            <p class="intro">Was sich beim Arbeiten auf dem Bildschirm ändert, wird deiner Bildschirmsprachausgabe in der Sprache mitgeteilt, in der du Passenger liest, während die Tasten bleiben, wo du bist.</p>
             <dl class="facts">
                 <div>
                     <dt>Was Passenger dir mitteilt</dt>
@@ -177,7 +177,15 @@
                 </div>
                 <div>
                     <dt>Karten und Korrekturen</dt>
-                    <dd>Eine Karte, die eine Taste öffnet, „Schnelldokumentation“ oder „Ausdruck schnell auswerten“, wird beim Erscheinen gelesen, und die Liste der Korrekturen und Refactorings spricht, während du dich durch sie bewegst.</dd>
+                    <dd>Eine Karte, die eine Taste öffnet, „Schnelldokumentation“ oder „Ausdruck schnell auswerten“, wird beim Erscheinen gelesen. Die Liste der Korrekturen und Refactorings wird beim Öffnen einmal angesagt, danach nur ihre neue Anzahl, wenn weitere dazukommen, und sie spricht, während du dich durch sie bewegst.</dd>
+                </div>
+                <div>
+                    <dt>Suchen und Listen</dt>
+                    <dd>Eine Suche sagt, was sie gefunden hat, sobald du innehältst, und danach jede Auswahl der Pfeiltasten. Eine Zeile sagt, ob ihr Kästchen angekreuzt ist, und eine ausgegraute, warum sie nicht wählbar ist.</dd>
+                </div>
+                <div>
+                    <dt>Diagramme und Graphen</dt>
+                    <dd>Ein Diagramm sagt seinen letzten, kleinsten und größten Wert, und in einer Abhängigkeitskarte, einem Klassendiagramm oder einem Schema gehen die Pfeiltasten von Knoten zu Knoten, jeder so angesagt, wie sein Tooltip ihn beschreibt.</dd>
                 </div>
                 <div>
                     <dt>Strukturen</dt>
@@ -205,6 +213,10 @@
                 <div>
                     <dt>Jede Aktion beim Namen</dt>
                     <dd>„Aktion suchen“ führt jede Aktion der IDE über ihren Namen aus, und „Überall suchen“, „Gehe zu Datei“ und „Gehe zu Symbol“ finden den Rest.</dd>
+                </div>
+                <div>
+                    <dt>Fokus, den du siehst</dt>
+                    <dd>Ein Dialog oder Popup, das die Tastatur übernimmt, öffnet sich auf einem Steuerelement, das das zeigt, und Dropdownlisten tragen denselben Ring wie Schaltflächen. Links und Rechts gehen die Schaltflächen eines Dialogs entlang, und eine Frage, der ein versehentliches Enter nicht zustimmen sollte, öffnet sich auf „Abbrechen“.</dd>
                 </div>
                 <div>
                     <dt>Listen</dt>
@@ -239,7 +251,7 @@
                 </div>
                 <div>
                     <dt>Größer</dt>
-                    <dd>Die Anzeigeskalierung unter Einstellungen | Darstellung zeichnet die ganze Oberfläche größer, zusätzlich zur Skalierung deines Systems, und Größe und Schriftart des Codes wählst du selbst.</dd>
+                    <dd>Die Anzeigeskalierung unter Einstellungen | Darstellung zeichnet die ganze Oberfläche größer, zusätzlich zur Skalierung deines Systems, und Größe und Schriftart des Codes wählst du selbst; auch Vervollständigung, Karten und Parameterinfo zeigen Code in dieser Größe.</dd>
                 </div>
                 <div>
                     <dt>Ruhig</dt>
@@ -250,7 +262,7 @@
 
         <section id="limits">
             <h2>Noch nicht da</h2>
-            <p class="intro">Worauf ein Nutzer einer Bildschirmsprachausgabe in 0.5.7 noch stößt. Wenn dir etwas anderes im Weg steht, <a href="https://github.com/Zaneris/passenger/issues">eröffne bitte ein Issue</a> und nenne dein System und deine Bildschirmsprachausgabe.</p>
+            <p class="intro">Worauf ein Nutzer einer Bildschirmsprachausgabe in 0.5.9 noch stößt. Wenn dir etwas anderes im Weg steht, <a href="https://github.com/Zaneris/passenger/issues">eröffne bitte ein Issue</a> und nenne dein System und deine Bildschirmsprachausgabe.</p>
             <ul class="limits">
                 <li><strong>Unter Linux</strong> zeichen- und wortweises Lesen, das Verfolgen der Auswahl und das sichere Hören dessen, was Passenger dir mitteilt.</li>
             </ul>

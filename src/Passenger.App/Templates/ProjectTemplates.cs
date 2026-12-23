@@ -22,7 +22,7 @@ public sealed record TemplateCatalog(string Sdk, IReadOnlyList<TemplateFamily> F
     private static string ShapeOf(string sdk, IReadOnlyList<TemplateFamily> families, IReadOnlyList<string> formats, string format, IReadOnlyList<ProjectTemplate> items)
     {
         static string Variant(TemplateVariant v) =>
-            $"{v.Identity}:{v.Language}:{string.Join(',', v.Frameworks)}:{v.DefaultFramework}:{v.OutputType}:{v.Description.English}:"
+            $"{v.Identity}:{v.Language}:{string.Join(',', v.Frameworks)}:{v.DefaultFramework}:{v.OutputType}:{v.Description.English}:{v.Refused?.English}:"
             + string.Join(',', v.Options.Select(o => string.Create(CultureInfo.InvariantCulture, $"{o.Name}={o.Default}/{o.Label}/{o.Kind}/{o.Choices.Count}/{o.EnabledWhen}/{o.Through}")));
         static string Type(string family, ProjectTemplate t) =>
             $"{family}|{t.TypeName}|{t.Name}|{t.Shown}|{string.Join(',', t.ShortNames)}|{t.IsSolution}|{t.Pack?.Id}|{t.DefaultName}|{string.Join(';', t.Variants.Select(Variant))}";
@@ -63,6 +63,10 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// <summary>Passenger's own item template it is, which the IDE makes itself; null for dotnet new's.</summary>
     public OwnTemplate? Own { get; init; }
 
+    /// <summary>For one of Passenger's own, dotnet new's template of the same item (its class of Passenger's Class), which New
+    /// Item lists in no row of its own but offers to make it under More options; null where dotnet new has none.</summary>
+    public ProjectTemplate? Twin { get; init; }
+
     /// <summary>Whether it is Passenger's own Godot 4 game, whose files the IDE writes itself (<see cref="OwnTemplates.GodotGame"/>).</summary>
     public bool GodotGame { get; init; }
 
@@ -85,6 +89,10 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
 
     /// <summary>Whether it is made on this system (<see cref="ProjectTemplates.MadeOn"/>), and so listed.</summary>
     public bool MadeHere => ProjectTemplates.MadeOn(Systems);
+
+    /// <summary>Why dotnet new refuses each of its templates here (<see cref="TemplateVariant.Refused"/>), the first's words,
+    /// which lists it greyed; null where it makes one.</summary>
+    public Words? Refused => Variants.All(v => v.Refused is not null) ? Variants[0].Refused : null;
 
     /// <summary>Off Windows, the Windows desktop UI its app is made with (WPF, Windows Forms, WinUI), which restores here but
     /// runs only on Windows; null on Windows and for any other template.</summary>
@@ -125,6 +133,13 @@ public sealed record TemplateVariant(string Identity, string? Language, int Prec
     /// <summary>The output type of the projects it makes, where their files say it alike (Exe, Library); null where an SDK
     /// of their own or a choice decides it, or it makes no project read here.</summary>
     public string? OutputType { get; init; }
+
+    /// <summary>Its constraints, which dotnet new reads before it makes it (<see cref="TemplateConstraints"/>).</summary>
+    public IReadOnlyList<TemplateConstraint> Constraints { get; init; } = [];
+
+    /// <summary>Why dotnet new refuses it on this machine (<see cref="TemplateConstraints.OfMachine"/>), which New Item and
+    /// New Project list greyed saying so; null where it makes it here.</summary>
+    public Words? Refused { get; init; }
 }
 
 public enum TemplateOptionKind
@@ -314,15 +329,18 @@ public static partial class ProjectTemplates
             ? [.. listed.EnumerateArray()]
             : throw new RefusedException(TemplateWords.CacheListsNone(cache));
         using HostFiles ide = new(language);
-        List<ProjectTemplate> templates = Groups(all.Where(t => Tag(t, "type") is "project" or "solution" && Usable(t)), ide);
-        List<ProjectTemplate> items = Groups(all.Where(t => Tag(t, "type") == "item" && Usable(t)), ide);
+        bool workloads = all.Any(t => TemplateConstraints.Of(t).Any(c => c.Type == TemplateConstraints.Workload));
+        TemplateMachine machine = new(sdk, workloads ? await TemplateConstraints.WorkloadsAsync(folder, sdk) : null);
+        List<ProjectTemplate> templates = Groups(all.Where(t => Tag(t, "type") is "project" or "solution" && TemplateConstraints.MadeOnThisSystem(TemplateConstraints.Of(t))), ide, machine, project: true);
+        List<ProjectTemplate> items = Groups(all.Where(t => Tag(t, "type") == "item"), ide, machine, project: false);
         (IReadOnlyList<string> formats, string format) = SolutionFormats(all);
         IEnumerable<ProjectTemplate> offered = TemplatePacks.Offered(templates, await Mobile.AndroidHosts.UnbuiltAsync(folder));
         return new TemplateCatalog(sdk, TemplateFamilies.Of([.. templates, .. offered]), formats, format, items);
     }
 
-    /// <summary>Templates as groups, each of its templates a variant, newest first.</summary>
-    private static List<ProjectTemplate> Groups(IEnumerable<JsonElement> all, HostFiles ide)
+    /// <summary>Templates as groups, each of its templates a variant, newest first, with its constraints and why the machine
+    /// refuses it (a project template's as <see cref="TemplateConstraints.OfMachine"/> reads one).</summary>
+    private static List<ProjectTemplate> Groups(IEnumerable<JsonElement> all, HostFiles ide, TemplateMachine machine, bool project)
     {
         List<ProjectTemplate> templates = [];
         foreach (IGrouping<string, JsonElement> group in all.GroupBy(t => JsonMembers.Scalar(t, "GroupIdentity", AnyCase) ?? JsonMembers.Scalar(t, "Identity", AnyCase)!))
@@ -332,7 +350,8 @@ public static partial class ProjectTemplates
             {
                 if (Variant(template, ide) is { } variant)
                 {
-                    variants.Add(variant);
+                    IReadOnlyList<TemplateConstraint> constraints = TemplateConstraints.Of(template);
+                    variants.Add(variant with { Constraints = constraints, Refused = TemplateConstraints.OfMachine(constraints, machine, project) });
                 }
             }
             if (variants.Count == 0)
@@ -370,28 +389,9 @@ public static partial class ProjectTemplates
         }
     }
 
-    /// <summary>Whether dotnet new makes a template's project here: a template that says which systems it runs on (its os
-    /// constraint) only on those (<see cref="MadeOn"/>). WPF and Windows Forms are made everywhere, marked off Windows
-    /// (<see cref="ProjectTemplate.WindowsOnly"/>).</summary>
-    private static bool Usable(JsonElement template)
-    {
-        foreach (JsonElement constraint in JsonMembers.Items(template, "Constraints"))
-        {
-            if (JsonMembers.Scalar(constraint, "Type", AnyCase) == "os" && JsonMembers.Scalar(constraint, "Args", AnyCase) is { } args)
-            {
-                using JsonDocument parsed = JsonDocument.Parse(args.TrimStart().StartsWith('[') || args.TrimStart().StartsWith('"') ? args : $"\"{args}\"", LenientJson.Document);
-                string[] systems = parsed.RootElement.ValueKind == JsonValueKind.Array ? [.. parsed.RootElement.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!)] : [parsed.RootElement.GetString() ?? string.Empty];
-                if (!MadeOn(systems))
-                {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
     /// <summary>Whether a template made only on <paramref name="systems"/>, as a template's os constraint names them
-    /// (Windows, Linux, OSX), is made on this one, so New Project lists it: dotnet new's and Passenger's own alike; any for none.</summary>
+    /// (Windows, Linux, OSX), is made on this one, so New Project lists it: Passenger's own and those of the packages it
+    /// offers (dotnet new's read whole, <see cref="TemplateConstraints"/>); any for none.</summary>
     public static bool MadeOn(IReadOnlyList<string>? systems) =>
         systems is null || systems.Any(s => OperatingSystem.IsOSPlatform(s.Equals("OSX", StringComparison.OrdinalIgnoreCase) ? "macOS" : s));
 

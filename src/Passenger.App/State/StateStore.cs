@@ -336,15 +336,14 @@ public sealed class StateStore
 }
 
 /// <summary>A folder's documents. Those the person arranged or chose, in its .passenger where the folder keeps them there
-/// (<see cref="Place"/>, <see cref="PassengerFolder"/>), else beside the rest: what its window had open, its breakpoints,
-/// bookmarks and run configurations, Find in Files' scope, the Unit Tests window's view, the first-time questions answered
-/// for the repository it is the top of, the Git log's favourite branches, the Commit window's state, whether its Godot games
-/// start muted, the OpenAPI documents its endpoints name, the publish profile each project last published with and DB Deck's
-/// connections and consoles. In the state folder always (<see cref="Folder"/>): what a program measured or made (its projects as MSBuild
-/// last evaluated and built them, its tests' last results and which tests run which lines), what is the person's consent
-/// (what its .http requests may take from the person's computer, the host keys trusted for DB Deck's tunnels, the servers its
-/// cloud sign-ins belong to) and what ran on its connections, with the values given its consoles' parameters. No layout: every
-/// folder opens on the person's one (<see cref="StateStore.Layout"/>); the layout.json an earlier Passenger kept is passed over.</summary>
+/// (<see cref="Place"/>, <see cref="PassengerFolder"/>), else beside the rest: its window's workspace, breakpoints, bookmarks
+/// and run configurations, Find in Files' scope, the Unit Tests window's view, its repository's first-time answers, favourite
+/// branches, the Commit window's state, its games' muting, its endpoints' OpenAPI documents, publish profiles and DB Deck's
+/// connections and consoles. In the state folder always (<see cref="Folder"/>): what a program measured or made (projects as
+/// MSBuild last evaluated and built them, tests found, their results and the lines they run), the person's consent (what its
+/// .http requests may take, the tools its agents are always allowed, DB Deck's trusted host keys and sign-ins' servers), and
+/// what ran on its connections, the consoles last used and their parameters' values. No layout: every folder opens on the
+/// person's one (<see cref="StateStore.Layout"/>); the layout.json an earlier Passenger kept is passed over.</summary>
 public sealed class ProjectState
 {
     /// <summary>The files of <see cref="ProjectModels"/>, <see cref="ProjectBuilds"/> and <see cref="Workspace"/>.</summary>
@@ -389,6 +388,7 @@ public sealed class ProjectState
         Find = arranged.Of<FindScopeState>(FindFile);
         UnitTests = arranged.Of<Testing.UnitTestsState>(UnitTestsFile);
         UnitTestResults = documents.Of<Testing.TestResultsState>("unitTestResults.json");
+        RunnerFound = documents.Of<Testing.RunnerFoundState>("runnerFound.json");
         TestReach = documents.Of<Testing.TestReachState>("testReach.json");
         FirstTimeAnswers = arranged.Of<Settings.FirstTimeAnswersState>(FirstTimeAnswersFile);
         GitBranches = arranged.Of<ToolWindows.GitBranchesState>(GitBranchesFile);
@@ -399,6 +399,7 @@ public sealed class ProjectState
         Database = arranged.Of<Passenger.App.Database.DatabaseState>(DatabaseFile);
         DatabaseApart = placed is null ? Database : documents.Of<Passenger.App.Database.DatabaseState>(DatabaseFile);
         Publish = arranged.Of<Run.PublishState>(PublishFile);
+        AgentTools = documents.Of<Mcp.AgentToolsAllowedState>("agentTools.json");
     }
 
     /// <summary>The folder's place in the state folder, <c>workspaces/&lt;name&gt;-&lt;hash&gt;</c>.</summary>
@@ -446,6 +447,12 @@ public sealed class ProjectState
             ? StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(kept.Documents, WorkspaceFile), new KeptPaths(kept.Top))
             : StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(FolderOf(root, folder), WorkspaceFile)))?.Build;
 
+    /// <summary>The file the store at <paramref name="root"/> keeps the folder's commits' state in (<see cref="Commit"/>), which
+    /// a window keeping none of the folder's state reads the person's holds from, with how it writes its paths: in the
+    /// folder's .passenger where a window on that store would read it there. On any thread, writing nothing.</summary>
+    public static (string File, KeptPaths? Paths) CommitOf(string root, string folder) => PassengerFolder.KeptIn(root, folder) is { } kept
+        ? (Path.Combine(kept.Documents, CommitFile), new KeptPaths(kept.Top)) : (Path.Combine(FolderOf(root, folder), CommitFile), null);
+
     /// <summary>The editors' splits, tabs and carets, the recent files and the projects unloaded.</summary>
     public StateDocument<WorkspaceState> Workspace { get; }
 
@@ -468,6 +475,9 @@ public sealed class ProjectState
 
     /// <summary>Each test's results as its last run left them, which the Unit Tests window shows until it runs again.</summary>
     public StateDocument<Testing.TestResultsState> UnitTestResults { get; }
+
+    /// <summary>The tests a runner found by convention in each built test assembly, with the build they came from.</summary>
+    public StateDocument<Testing.RunnerFoundState> RunnerFound { get; }
 
     /// <summary>Which tests run which lines, as continuous testing last mapped them.</summary>
     public StateDocument<Testing.TestReachState> TestReach { get; }
@@ -496,13 +506,16 @@ public sealed class ProjectState
     /// <summary>DB Deck's connections made by hand, its consoles, marks and diagrams.</summary>
     public StateDocument<Passenger.App.Database.DatabaseState> Database { get; }
 
-    /// <summary>What ran on the connections, the values given the consoles' parameters, the host keys trusted for their
-    /// tunnels and the servers their cloud sign-ins belong to: the person's trust and data, kept in the state folder apart from
+    /// <summary>What ran on the connections, the values given the consoles' parameters, the consoles last used, the host keys
+    /// trusted for their tunnels and the servers their cloud sign-ins belong to: the person's trust and data, kept in the state folder apart from
     /// <see cref="Database"/> where that is kept in the folder's .passenger, and the same document elsewhere.</summary>
     public StateDocument<Passenger.App.Database.DatabaseState> DatabaseApart { get; }
 
     /// <summary>The publish profile each project last published with, which Publish Again publishes it with.</summary>
     public StateDocument<Run.PublishState> Publish { get; }
+
+    /// <summary>The answers to agents' tool questions the person kept for the folder (Always for this folder).</summary>
+    public StateDocument<Mcp.AgentToolsAllowedState> AgentTools { get; }
 
     /// <summary>The folder's projects as MSBuild last evaluated them, which it opens on.</summary>
     public StateDocument<ProjectModelCache> ProjectModels { get; }
@@ -513,8 +526,9 @@ public sealed class ProjectState
     /// <summary>Reads, off the UI thread and at once, the documents a folder's open restores, so the restore takes them in
     /// with no read of its own. Done at once for those read already.</summary>
     public Task ReadAsync() => Task.WhenAll(Workspace.ValueAsync(), Breakpoints.ValueAsync(), Bookmarks.ValueAsync(),
-        RunConfigurations.ValueAsync(), (Task?)RunSecrets?.ValueAsync() ?? Task.CompletedTask, Find.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(),
-        Godot.ValueAsync(), Endpoints.ValueAsync(), EndpointDocuments.ValueAsync(), Database.ValueAsync(), DatabaseApart.ValueAsync(), Publish.ValueAsync());
+        RunConfigurations.ValueAsync(), (Task?)RunSecrets?.ValueAsync() ?? Task.CompletedTask, Find.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), RunnerFound.ValueAsync(),
+        TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(), Godot.ValueAsync(), Endpoints.ValueAsync(), EndpointDocuments.ValueAsync(), Database.ValueAsync(),
+        DatabaseApart.ValueAsync(), Publish.ValueAsync(), AgentTools.ValueAsync());
 
     /// <summary>Writes every change still waiting, now.</summary>
     public void Flush()

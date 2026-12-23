@@ -384,7 +384,7 @@ public sealed partial class CodeEditor
             SetFolded(i => i != shown && FoldRegions[i].Folded);
             return true;
         }
-        if (!ShowLineNumbers || at.X < GutterWidth - FoldWidth || at.X >= GutterWidth)
+        if (!ShowsNumbers || at.X < GutterWidth - FoldWidth || at.X >= GutterWidth)
         {
             return false;
         }

@@ -22,7 +22,7 @@ public enum ColourForm
     /// <summary>C#'s <c>0xAARRGGBB</c> given to <c>Color.FromUInt32</c>.</summary>
     Number,
 
-    /// <summary>C#'s <c>Colors.Name</c>, the whole member access.</summary>
+    /// <summary>C#'s <c>Colors.Name</c>, the whole member access, its type named as written (<c>Avalonia.Media.Colors</c>).</summary>
     Named,
 }
 
@@ -140,10 +140,11 @@ public static class Colours
                 case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access } call:
                     Call(call, access, found);
                     break;
-                case MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.Text: "Colors" or "Brushes" } owner } member
-                    when member.Parent is not InvocationExpressionSyntax && KnownColours.Parse(member.Name.Identifier.Text) is { } named:
-                    bool colours = owner.Identifier.Text == "Colors";
-                    found.Add(new ColourUse(member.SpanStart, named, null, colours ? new TextRange(member.SpanStart, member.Span.Length) : null, ColourForm.Named));
+                case MemberAccessExpressionSyntax member when LastName(member.Expression) is "Colors" or "Brushes" && member.Parent is not InvocationExpressionSyntax
+                    && KnownColours.Parse(member.Name.Identifier.Text) is { } named:
+                    bool colours = LastName(member.Expression) == "Colors";
+                    found.Add(new ColourUse(member.SpanStart, named, null, colours ? new TextRange(member.SpanStart, member.Span.Length) : null, ColourForm.Named,
+                        colours && member.Expression is not IdentifierNameSyntax ? member.Expression.ToString()[..^1] : "Color"));
                     break;
             }
         }
@@ -263,7 +264,7 @@ public static class Colours
         switch (use.Form)
         {
             case ColourForm.Named:
-                return name is not null ? $"Colors.{name}" : Rgb(use.Receiver, colour);
+                return name is not null ? $"{use.Receiver}s.{name}" : Rgb(use.Receiver, colour);
             case ColourForm.Call:
                 return Rgb(use.Receiver, colour);
             case ColourForm.Number:

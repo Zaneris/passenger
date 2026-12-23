@@ -1,5 +1,6 @@
 using System.Xml;
 using System.Xml.Linq;
+using Passenger.Workspace;
 
 namespace Passenger.App.Testing;
 
@@ -16,10 +17,10 @@ public static class PlatformRunSettings
     private const string FileVariable = "TESTINGPLATFORM_VSTESTBRIDGE_RUNSETTINGS_FILE";
 
     /// <summary>What a test host is started with: the run's environment, the variables of its project's run settings (none
-    /// with null) where that sets none of their names, and the rest for a bridge with NUnit's part (<see cref="NUnitSettings"/>),
+    /// with null) where that sets none of their names, and the rest for a bridge with each framework's part (<see cref="TestFrameworks.Give"/>),
     /// each test asked to say where it is unless they say otherwise when a host is <paramref name="looking"/> for tests. A
     /// bridge's run settings the run's environment or the one a host inherits names, as written or in a file
-    /// (<paramref name="read"/>, null where it can't be), stand in the place of the project's, NUnit's part alone added.</summary>
+    /// (<paramref name="read"/>, null where it can't be), stand in the place of the project's, the frameworks' parts alone added.</summary>
     public static IReadOnlyDictionary<string, string>? Given(XElement? settings, bool looking, IReadOnlyDictionary<string, string>? environment, Func<string, string?> inherited,
         Func<string, XElement?> read)
     {
@@ -50,13 +51,13 @@ public static class PlatformRunSettings
         {
             configuration.Add(new XElement("CollectSourceInformation", true));
         }
-        NUnitSettings.Given(root);
+        TestFrameworks.Give(root);
         given[Variable] = root.ToString(SaveOptions.DisableFormatting);
         return given;
     }
 
     /// <summary>The person's own run settings as a bridge is given them, in the variable it reads before the file's, with
-    /// NUnit's part where they say none (<see cref="NUnitSettings"/>): the environment as it is where they can't be read or
+    /// each framework's part where they say none (<see cref="TestFrameworks.Give"/>): the environment as it is where they can't be read or
     /// already say it.</summary>
     private static IReadOnlyDictionary<string, string>? Theirs(XElement? theirs, IReadOnlyDictionary<string, string>? environment)
     {
@@ -65,7 +66,7 @@ public static class PlatformRunSettings
             return environment;
         }
         XElement given = new(theirs);
-        NUnitSettings.Given(given);
+        TestFrameworks.Give(given);
         if (XNode.DeepEquals(given, theirs))
         {
             return environment;

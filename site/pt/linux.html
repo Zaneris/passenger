@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/pt/linux"/>
     <meta property="og:title" content="Passenger no Linux: instale o IDE de C# e .NET gratuito"/>
     <meta property="og:description" content="Como instalar o Passenger, um IDE para C# e .NET, no Linux: do que ele precisa, depois baixar, instalar, atualizar e desinstalar."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/pt/social-35f3a456.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/pt/social-a7dd6039.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger no Linux: instale o IDE de C# e .NET gratuito"/>
     <meta name="twitter:description" content="Como instalar o Passenger, um IDE para C# e .NET, no Linux: do que ele precisa, depois baixar, instalar, atualizar e desinstalar."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/pt/social-35f3a456.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/pt/social-a7dd6039.png"/>
     <meta name="twitter:image:alt" content="Código C# no depurador do Passenger, parado em um ponto de interrupção: o código que os valores atuais não vão executar aparece esmaecido e os próximos valores aparecem ao lado, junto ao texto “Depuração com passo atrás. A IDE gratuita para C# e .NET.”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -123,7 +123,7 @@
     <h2>1. Do que ele precisa</h2>
     <p>Uma máquina de 64 bits Intel ou Arm com desktop, e:</p>
     <ul>
-        <li><strong>Um SDK do .NET para os projetos que você abre, .NET 8 ou posterior</strong>, dos pacotes para Linux ou do script de instalação da Microsoft, com <code>dotnet</code> no seu PATH (ou <code>DOTNET_ROOT</code> indicando a pasta dele). O Passenger compila e executa seus projetos com ele, e sem um diz qual falta. O próprio servidor de linguagem, o host de projetos e o depurador dele rodam no .NET que ele traz.</li>
+        <li><strong>Um SDK do .NET para os projetos que você abre, .NET <data value="dotnet.least">8</data> ou posterior</strong>, dos pacotes da sua distribuição, dos da Microsoft ou do script de instalação dela. O Passenger o encontra onde eles o colocam, ou onde seu PATH ou <code>DOTNET_ROOT</code> o indica, e com o .NET em dois lugares, uma pasta usa aquele cujo SDK a compila. O Passenger compila e executa seus projetos com ele, e sem um diz qual falta. O próprio servidor de linguagem, o host de projetos e o depurador dele rodam no .NET que ele traz.</li>
         <li><strong>Git</strong>, as bibliotecas do X11 e do fontconfig, e uma fonte, que a maioria dos desktops já tem. O Passenger traz as próprias fontes, Inter para a janela e JetBrains Mono para o código, e desenha os caracteres que faltam nelas (outras escritas, muitos símbolos, emoji) com as fontes que o fontconfig lista. Em um desktop Wayland, o Passenger roda pelo XWayland.</li>
         <li><strong>Node.js</strong>, ou Bun para uma pasta que o use, só para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles e YAML (<data value="node.least.typescript">22.22.2</data> ou posterior para TypeScript, <data value="node.least.yaml.0">22.15.0</data> ou posterior para YAML). O pacote da sua distribuição pode ser mais antigo; Configurações | Linguagens e Frameworks | Web pode indicar qual usar.</li>
         <li><strong>WebKitGTK 4.1</strong>, só para a visualização de HTML, que avisa quando ele falta.</li>

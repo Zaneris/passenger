@@ -116,8 +116,10 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
     private static Words? Joined(Words? keys, Words? mouse) => keys is null ? mouse : mouse is null ? keys : Words.Joined(", ", keys, mouse);
 
     /// <summary>An action's one-keystroke shortcut as a menu shows it; none for a chord, which a menu cannot show.</summary>
-    public KeyGesture? Gesture(string id) =>
-        Keymap.ShortcutsFor(KeysOf(id)).FirstOrDefault(s => s.Second is null) is { } shortcut ? new KeyGesture(shortcut.First.Key, shortcut.First.Modifiers) : null;
+    public KeyGesture? Gesture(string id) => GestureOf(Keymap, KeysOf(id));
+
+    private static KeyGesture? GestureOf(Keymap keymap, string action) =>
+        keymap.ShortcutsFor(action).FirstOrDefault(s => s.Second is null) is { } shortcut ? new KeyGesture(shortcut.First.Key, shortcut.First.Modifiers) : null;
 
     /// <summary>An action's one-keystroke shortcut as macOS's menu bar takes it, a key equivalent: none on the keypad, since
     /// Avalonia gives the bar a keypad key as its character alone, which the main keys' / or - would press too.</summary>
@@ -127,12 +129,16 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
 
     /// <summary>An action's shortcut in a menu item's column of keys, whoever builds the menu: its one keystroke as the
     /// item's gesture, a chord as its text. The gesture is shown, not bound: the window's keymap runs the keys.</summary>
-    public void ShowKeys(MenuItem item, string id)
+    public void ShowKeys(MenuItem item, string id) => ShowKeys(item, Keymap, KeysOf(id));
+
+    /// <summary>As <see cref="ShowKeys(MenuItem, string)"/>, the keys <paramref name="keymap"/> gives <paramref name="action"/>,
+    /// for a menu made away from a window's registry (a list's, a diff's Settings).</summary>
+    public static void ShowKeys(MenuItem item, Keymap keymap, string action)
     {
-        item.InputGesture = Gesture(id);
+        item.InputGesture = GestureOf(keymap, action);
         Words? keys = item.InputGesture is { } gesture ? KeyWords.Of(gesture.Key, gesture.KeyModifiers)
-            : Keymap.ShortcutsFor(KeysOf(id)).FirstOrDefault() is { Second: not null } chord ? KeyWords.Of(chord) : null;
-        Words? mouse = Keymap.MouseShortcutsFor(KeysOf(id)) is { Count: > 0 } gestures ? KeyWords.Of(gestures[0]) : null;
+            : keymap.ShortcutsFor(action).FirstOrDefault() is { Second: not null } chord ? KeyWords.Of(chord) : null;
+        Words? mouse = keymap.MouseShortcutsFor(action) is { Count: > 0 } gestures ? KeyWords.Of(gestures[0]) : null;
         if ((item.InputGesture is null && keys is not null) || mouse is not null)
         {
             ShowText(item, Joined(keys, mouse)!);
@@ -177,10 +183,10 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
     }
 
     /// <summary>Null when the action can run in this context, else why not: no action has the id, its work is under way
-    /// already, or what it needs is not there.</summary>
+    /// already and takes no second asking (<see cref="Working.TakesAgain"/>), or what it needs is not there.</summary>
     public Words? WhyNot(string id, ActionContext context) =>
         !byId.TryGetValue(AppActions.Now(id), out IdeAction? action) ? Refusals.NoActionCalled(id)
-        : work.Of(action.WorkId) is { } under ? ActionWork.Busy(under)
+        : work.Of(action.WorkId) is { } under && (under.Id != action.Id || under.TakesAgain?.Invoke() != true) ? ActionWork.Busy(under)
         : action.WhyNot(context);
 
     /// <summary>Runs an action where it is asked for now; null once it has run, else why it could not.</summary>
@@ -201,11 +207,20 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
         }
         IdeAction action = byId[AppActions.Now(id)];
         Running?.Invoke(this, (action, context));
-        if (context.ByAgent)
+        string? within = work.Asked;
+        work.Asked = action.Id;
+        try
         {
-            return AgentAsks.Act(() => action.Run(context));
+            if (context.ByAgent)
+            {
+                return AgentAsks.Act(() => action.Run(context));
+            }
+            action.Run(context);
+            return null;
         }
-        action.Run(context);
-        return null;
+        finally
+        {
+            work.Asked = within;
+        }
     }
 }

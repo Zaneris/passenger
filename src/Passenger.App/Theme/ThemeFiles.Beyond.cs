@@ -477,11 +477,19 @@ public static partial class ThemeFiles
         public const string Descriptions = "descriptions";
     }
 
+    /// <summary>Whether a file gives a token, for both variants or either.</summary>
+    public static bool Gives(ThemeFile file, string token) => file.Both.ContainsKey(token) || file.Dark.ContainsKey(token) || file.Light.ContainsKey(token);
+
     /// <summary>A theme laid over another, as over its base: the one under giving every token the one over leaves out, and
     /// its fonts, pictures, layout, languages' tokens and icons where the one over gives none; the one over its name, words
-    /// and what it gives; a token the one over gives one variant alone keeps the one under's value for the other.</summary>
+    /// and what it gives; a token the one over gives one variant alone keeps the one under's value for the other. One that
+    /// gives a frame of its own and none of the colours that follow others has those in its own colours too.</summary>
     public static ThemeFile Over(ThemeFile under, ThemeFile over)
     {
+        if (Gives(over, "Frame") && !Follows.Any(f => Gives(over, f.Token)))
+        {
+            under = under with { Both = Followed(under.Both), Dark = Followed(under.Dark), Light = Followed(under.Light) };
+        }
         (Dictionary<string, TokenValue> both, Dictionary<string, TokenValue> dark, Dictionary<string, TokenValue> light) =
             Laid(under.Both, under.Dark, under.Light, over.Both, over.Dark, over.Light);
         Dictionary<string, LanguageColours> languages = new(under.Languages, StringComparer.Ordinal);
@@ -509,6 +517,9 @@ public static partial class ThemeFiles
             DarkIconTheme = over.DarkIconTheme ?? under.DarkIconTheme,
             LightIconTheme = over.LightIconTheme ?? under.LightIconTheme,
         };
+
+        static Dictionary<string, TokenValue> Followed(IReadOnlyDictionary<string, TokenValue> tokens) =>
+            tokens.Where(t => !Follows.Any(f => f.Token == t.Key)).ToDictionary(t => t.Key, t => t.Value, StringComparer.Ordinal);
 
         static Dictionary<string, string> Merged(IReadOnlyDictionary<string, string> beneath, IReadOnlyDictionary<string, string> given)
         {

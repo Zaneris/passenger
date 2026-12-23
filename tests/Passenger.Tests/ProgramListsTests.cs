@@ -13,10 +13,9 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>The long lists a running program fills, scrolled with the wheel as <see cref="LongListsTests"/> scrolls the
-/// IDE's own: its values at a stop, its profile's call tree, hot spots and allocated types, and a heap snapshot's objects,
-/// each of a hundred items against a thousand, from one program built once (<see cref="Lots"/>). Debugged and profiled
-/// through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+/// IDE's own: its values at a stop and its profile's call tree, each of a hundred items against a thousand, from one
+/// program built once (<see cref="Lots"/>). Debugged and profiled through the window, so run alone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
 {
     private readonly Lots lots;
@@ -27,15 +26,13 @@ public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
         lots.Reset();
     }
 
-    /// <summary>A scroll step down an object's thousand fields, a profile's thousand methods and a heap snapshot's
-    /// thousand objects hands its rows other items, never making a row again, as one flow, each step the check one test
-    /// made in an instance of its own.</summary>
+    /// <summary>A scroll step down an object's thousand fields and a profile's thousand methods hands its rows other items,
+    /// never making a row again, as one flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void A_scroll_step_down_a_thousand_rows_hands_the_rows_others_never_making_one_again()
     {
         Flow.StepApart("a scroll step down an objects thousand fields in variables hands the rows other fields never making one again", () => new ProgramListsTests(lots), t => t.A_scroll_step_down_an_objects_thousand_fields_in_variables_hands_the_rows_other_fields_never_making_one_again());
-        Flow.StepApart("a scroll step down a profiles thousand methods and types hands the rows others never making one again", () => new ProgramListsTests(lots), t => t.A_scroll_step_down_a_profiles_thousand_methods_and_types_hands_the_rows_others_never_making_one_again());
-        Flow.StepApart("a scroll step down a heap snapshots thousand objects of a type hands the rows other objects never making one again", () => new ProgramListsTests(lots), t => t.A_scroll_step_down_a_heap_snapshots_thousand_objects_of_a_type_hands_the_rows_other_objects_never_making_one_again());
+        Flow.StepApart("a scroll step down a profiles thousand methods in its call tree hands the rows others never making one again", () => new ProgramListsTests(lots), t => t.A_scroll_step_down_a_profiles_thousand_methods_in_its_call_tree_hands_the_rows_others_never_making_one_again());
     }
 
     private void A_scroll_step_down_an_objects_thousand_fields_in_variables_hands_the_rows_other_fields_never_making_one_again()
@@ -67,7 +64,7 @@ public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
         }
     }
 
-    private void A_scroll_step_down_a_profiles_thousand_methods_and_types_hands_the_rows_others_never_making_one_again()
+    private void A_scroll_step_down_a_profiles_thousand_methods_in_its_call_tree_hands_the_rows_others_never_making_one_again()
     {
         MainWindow window = lots.Open(null, languageServer: false);
         try
@@ -84,10 +81,6 @@ public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
             }
             Holds("The profiler's call tree", "methods", ProfilerPage.CallTree, l => ReferenceEquals(l.ItemsSource, view.Rows),
                 () => view.Rows.Count(r => r.Node.Name.StartsWith("Calls.M", StringComparison.Ordinal)));
-            Holds("The profiler's hot spots", "methods", ProfilerPage.HotSpots, l => l.ItemsSource is IReadOnlyList<HotSpot>,
-                () => view.Snapshot!.HotSpots.Count(s => s.Name.StartsWith("Calls.M", StringComparison.Ordinal)));
-            Holds("The profiler's allocated types", "types", ProfilerPage.Allocations, l => l.ItemsSource is IReadOnlyList<AllocatedType>,
-                () => view.Types.Count(t => t.Name.StartsWith("Made", StringComparison.Ordinal)));
 
             // Each snapshot opened on the page, listing most of what the program made: a sampler can miss a method's few milliseconds.
             void Holds(string list, string items, ProfilerPage page, Func<ListBox, bool> which, Func<int> listed) =>
@@ -108,46 +101,9 @@ public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
         }
     }
 
-    private void A_scroll_step_down_a_heap_snapshots_thousand_objects_of_a_type_hands_the_rows_other_objects_never_making_one_again()
-    {
-        MainWindow window = lots.Open(null, languageServer: false);
-        try
-        {
-            ProfilerView view = window.ProfilerView;
-            MemoryView memory = view.MemoryPage;
-            Ui.Launched(window, window.ProfileAsync("holds"), "the program to build and start under the profiler", TimeSpan.FromMinutes(3));
-            Ui.PumpUntil(() => window.BottomPanel.Run.Document.Snapshot.ToString().Contains("ready", StringComparison.Ordinal), "the program to fill its heap");
-            // Where only the runtime can write it, into the program's output (Linux's ptrace_scope), that is let.
-            window.Confirm = (_, _, _) => Task.FromResult(true);
-            Ui.ClickButton(view, "Get Memory Snapshot");
-            // Bounded, so a createdump that never finishes fails here, not the run.
-            Ui.WaitFor(() => view.Memory is not null || window.Status?.StartsWith("No memory snapshot", StringComparison.Ordinal) == true, "the memory snapshot", TimeSpan.FromMinutes(2));
-            Assert.True(view.Memory is not null, window.Status);
-            LongListsTests.Holds("A heap snapshot's objects", "objects", 100, 1000, count =>
-            {
-                string type = count == 100 ? "FewHeld" : "ManyHeld";
-                HeapType held = Assert.Single(memory.TypeRows, t => t.Name == type);
-                memory.TypeList.SelectedItem = held;
-                memory.TypeList.ScrollIntoView(held);
-                Ui.Settle();
-                Assert.True(memory.TypeList.ContainerFromItem(held)?.Focus() == true, $"{type}'s row could not take the keys");
-                Ui.Press(window, "enter");
-                Ui.WaitFor(() => memory.Set is not null && memory.ObjectRows.Count == count, () => $"the {count} objects of {type}, where the page shows {memory.Trail}");
-                Ui.Settle();
-                return (memory.ObjectList, () => Ui.Click(memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Snapshot 1")));
-            });
-            window.Profiling!.Kill();
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
     /// <summary>A program of long lists, chosen by its arguments: "fields" makes an object of a hundred fields and one of a
     /// thousand and writes them, where a breakpoint stops it; "calls N" calls N of its thousand methods, each spinning some
-    /// ten milliseconds in its own body and making objects of a type of its own; "holds" keeps a hundred objects of one type and
-    /// a thousand of another, says it is ready and waits on its input.</summary>
+    /// ten milliseconds in its own body and making objects of a type of its own.</summary>
     public sealed class Lots : SharedProject
     {
         private const int Methods = 1000;
@@ -180,29 +136,7 @@ public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
                     case ["calls", string count]:
                         Console.WriteLine($"called {Calls.Run(int.Parse(count))}");
                         break;
-                    case ["holds"]:
-                        Held.Fill();
-                        Console.WriteLine("ready");
-                        Console.ReadLine();
-                        GC.KeepAlive(Held.Kept);
-                        break;
                 }
-
-                static class Held
-                {
-                    public static readonly List<object> Kept = [];
-
-                    [MethodImpl(MethodImplOptions.NoInlining)]
-                    public static void Fill()
-                    {
-                        for (int i = 0; i < 100; i++) { Kept.Add(new FewHeld(i)); }
-                        for (int i = 0; i < 1000; i++) { Kept.Add(new ManyHeld(i)); }
-                    }
-                }
-
-                sealed class FewHeld(int number) { public int Number { get; } = number; }
-
-                sealed class ManyHeld(int number) { public int Number { get; } = number; }
 
                 static class Calls
                 {

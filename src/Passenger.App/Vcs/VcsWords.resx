@@ -232,6 +232,22 @@
     <value>submodule</value>
     <comment>The tag of a changed submodule in a list of changed files: a Git repository of its own, which this one records at a commit.</comment>
   </data>
+  <data name="StagedTag" xml:space="preserve">
+    <value>staged</value>
+    <comment>The tag of a changed file in the Commit window whose whole change Git's index holds (staged, as git add leaves it), which the commit takes as staged.</comment>
+  </data>
+  <data name="PartlyStagedTag" xml:space="preserve">
+    <value>partly staged</value>
+    <comment>The tag of a changed file in the Commit window only part of whose change Git's index holds (staged, as git add leaves it): the commit takes the staged part alone.</comment>
+  </data>
+  <data name="StagedTip" xml:space="preserve">
+    <value>Git's index holds this change, and the commit takes it as staged</value>
+    <comment>The tip of a changed file's "staged" tag in the Commit window.</comment>
+  </data>
+  <data name="PartlyStagedTip" xml:space="preserve">
+    <value>Git's index holds part of this change: the commit takes the staged part and leaves the rest as it is</value>
+    <comment>The tip of a changed file's "partly staged" tag in the Commit window: the changes not staged stay in the file, uncommitted.</comment>
+  </data>
   <data name="SubmoduleMoved" xml:space="preserve">
     <value>Its commit moved from {from} to {to}</value>
     <comment>A changed submodule's tip: the commit its repository recorded, {from}, and the one it is at, {to}, as short hashes.</comment>
@@ -551,6 +567,14 @@
   <data name="WorktreeNotTrashed" xml:space="preserve">
     <value>The worktree {name} was not removed: its folder could not be moved to the Trash: {why}</value>
     <comment>Remove Worktree failed: its folder stayed; {why} is the system's words.</comment>
+  </data>
+  <data name="BeingRemoved" xml:space="preserve">
+    <value>being removed</value>
+    <comment>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) from the person's yes to its removal until it has gone.</comment>
+  </data>
+  <data name="NotRemoved" xml:space="preserve">
+    <value>not removed</value>
+    <comment>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) whose removal failed; why is said under the list and on the row's tip.</comment>
   </data>
   <data name="RemovingWorktree" xml:space="preserve">
     <value>Removing the worktree {name}…</value>
@@ -932,11 +956,11 @@ Undo brings it back while git keeps its commit.</value>
   </data>
   <data name="NewFile" xml:space="preserve">
     <value>New file</value>
-    <comment>A diff's side where its version has no such file: it is new.</comment>
+    <comment>The tag in a diff's title over the file's side, shown alone across the diff while the other version has no such file: the file is new.</comment>
   </data>
   <data name="DeletedFile" xml:space="preserve">
     <value>Deleted file</value>
-    <comment>A diff's side where its version has no such file: it was deleted.</comment>
+    <comment>The tag in a diff's title over the last version's side, shown alone across the diff while the file has gone: it was deleted.</comment>
   </data>
   <data name="OnlyWorkingTreeStages" xml:space="preserve">
     <value>Only a diff of the working tree against the last commit stages its changes</value>

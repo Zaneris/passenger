@@ -6,7 +6,7 @@ namespace Passenger.Tests.Debugging;
 /// <summary>Just My Code down to the method: what the user's own code marks as not theirs ([DebuggerStepThrough],
 /// [DebuggerNonUserCode], [DebuggerHidden]) is passed over by Step Into, and a catch in it leaves an exception
 /// unhandled by the user (upstream SharpDbg #52 and #49).</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public class JustMyCodeTests(ITestOutputHelper testOutputHelper)
 {
     private static string Source => Debuggees.Source("PassengerCases", "Program.cs");
@@ -19,9 +19,11 @@ public class JustMyCodeTests(ITestOutputHelper testOutputHelper)
     [Fact]
     public async Task Just_My_Code_passes_over_code_not_the_users_and_steps_through_exceptions_to_the_users_catch()
     {
+        await Flow.ApartAllAsync(2, () => new JustMyCodeTests(testOutputHelper),
+            ("a step from where an exception is thrown goes past a handler outside the user's code or stops in their catch", t => t.A_step_from_where_an_exception_is_thrown_goes_past_a_handler_outside_the_users_code_or_stops_in_their_catch()),
+            ("a step over a call that throws and catches within it ends at the next line", t => t.A_step_over_a_call_that_throws_and_catches_within_it_ends_at_the_next_line()));
+        // Kept serial so its spinning Slow.Forever evaluation does not starve the other steps' exception evaluations.
         await Flow.StepApartAsync<JustMyCodeTests>("an exception caught in code marked not the user's stops as user unhandled and step into passes over such code", () => new JustMyCodeTests(testOutputHelper), t => t.An_exception_caught_in_code_marked_not_the_users_stops_as_user_unhandled_and_step_into_passes_over_such_code());
-        await Flow.StepApartAsync<JustMyCodeTests>("a step from where an exception is thrown goes past a handler outside the user's code or stops in their catch", () => new JustMyCodeTests(testOutputHelper), t => t.A_step_from_where_an_exception_is_thrown_goes_past_a_handler_outside_the_users_code_or_stops_in_their_catch());
-        await Flow.StepApartAsync<JustMyCodeTests>("a step over a call that throws and catches within it ends at the next line", () => new JustMyCodeTests(testOutputHelper), t => t.A_step_over_a_call_that_throws_and_catches_within_it_ends_at_the_next_line());
     }
 
     /// <summary>An exception caught in code marked not the user's stops as user-unhandled; a step from it stops where the

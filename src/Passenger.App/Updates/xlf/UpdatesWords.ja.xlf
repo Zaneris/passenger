@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{while}以内に応答がない</target>
         <note>Why a check for updates failed: no answer came within {while}.</note>
       </trans-unit>
+      <trans-unit id="TakesNoQuestions">
+        <source>GitHub takes no more questions from this network until {moment}</source>
+        <target state="translated" state-qualifier="leveraged-mt">GitHub は {moment} までこのネットワークからの問い合わせを受け付けない</target>
+        <note>Why a check for updates failed: GitHub limits how often one network may ask it for Passenger's releases, and asked Passenger to wait; {moment} is when it may ask again, a date and time.</note>
+      </trans-unit>
       <trans-unit id="WindowClosedFirst">
         <source>the window closed before it answered</source>
         <target state="translated" state-qualifier="leveraged-mt">応答する前にウィンドウが閉じた</target>

@@ -581,7 +581,7 @@ public sealed class FindTests : IDisposable
 
 /// <summary>What a key typed with the find bar open costs, counted on every thread too: the class runs alone, as whatever a
 /// class beside the window tests allocates meanwhile would count as the search's.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class FindBytesTests : IDisposable
 {
     private readonly string folder = TestFolders.Create("find-");

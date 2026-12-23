@@ -6,6 +6,7 @@ using Passenger.App.Debugging;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.State;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -45,6 +46,8 @@ public sealed class PassengerFolderTests : IDisposable
     {
         Flow.StepApart<PassengerFolderTests>("a repositorys documents are kept in its passenger folder from its top which git leaves out and come back", t => t.A_repositorys_documents_are_kept_in_its_passenger_folder_from_its_top_which_git_leaves_out_and_come_back());
         Flow.StepApart<PassengerFolderTests>("an earlier Passengers documents move in once with their paths from the top and their secrets left in the state folder", t => t.An_earlier_Passengers_documents_move_in_once_with_their_paths_from_the_top_and_their_secrets_left_in_the_state_folder());
+        Flow.StepApart<PassengerFolderTests>("what the Commit window holds back is kept there where an agents own Passenger reads it and what the person allows agents stays in the state folder",
+            t => t.What_the_commit_window_holds_back_is_kept_there_where_an_agents_own_Passenger_reads_it_and_what_the_person_allows_agents_stays_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a folder opened below the top keeps its documents under folders in the tops passenger folder", t => t.A_folder_opened_below_the_top_keeps_its_documents_under_folders_in_the_tops_passenger_folder());
         Flow.StepApart<PassengerFolderTests>("an untrusted folders passenger folder is read for nothing and its documents stay in the state folder", t => t.An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a connection that came in the passenger folder sends its cloud sign in nowhere until the person agrees to its server", t => t.A_connection_that_came_in_the_passenger_folder_sends_its_cloud_sign_in_nowhere_until_the_person_agrees_to_its_server());
@@ -116,17 +119,17 @@ public sealed class PassengerFolderTests : IDisposable
             Ui.Settle();
             dialog.Page = SettingsDialog.EditorPage;
             Ui.Settle();
-            Assert.True(dialog.WhyGreyed("Show line numbers")?.English.Contains("it is how you see the code", StringComparison.Ordinal) == true,
-                $"Show line numbers was not greyed under This repository, saying why: {dialog.WhyGreyed("Show line numbers")?.English}");
-            dialog.Change(s => s with { OptimizeImportsOnSave = true, ShowLineNumbers = false });
+            Assert.True(dialog.WhyGreyed(Declared.LineNumbers.Row!.Label.English)?.English.Contains("it is how you see the code", StringComparison.Ordinal) == true,
+                $"Line numbers was not greyed under This repository, saying why: {dialog.WhyGreyed(Declared.LineNumbers.Row!.Label.English)?.English}");
+            dialog.Change(s => s with { OptimizeImportsOnSave = true, LineNumbers = Passenger.Editor.LineNumbering.Off });
             dialog.Ok();
             string file = Path.Combine(Kept, RepositorySettings.FileName);
             // A state file is written half a second after its change, which no settling waits for.
             Ui.WaitFor(() => Ui.Shared(file).Contains("optimizeImportsOnSave", StringComparison.Ordinal), () => $"This repository's change written, the file holding\n{Ui.Shared(file)}");
             string written = Ui.Shared(file);
-            Assert.True(written.Contains("\"optimizeImportsOnSave\": true", StringComparison.Ordinal) && !written.Contains("showLineNumbers", StringComparison.Ordinal),
+            Assert.True(written.Contains("\"optimizeImportsOnSave\": true", StringComparison.Ordinal) && !written.Contains("lineNumbers", StringComparison.Ordinal),
                 $"This repository's change was written as\n{written}");
-            Assert.True(window.Settings is { OptimizeImportsOnSave: true, ShowLineNumbers: true }, "The window did not follow the repository's change, or took one only the person sets");
+            Assert.True(window.Settings is { OptimizeImportsOnSave: true, LineNumbers: Passenger.Editor.LineNumbering.On }, "The window did not follow the repository's change, or took one only the person sets");
 
             // Restore Defaults under This repository takes the page's keys out of the file, its rows saying so before Apply (#3061).
             dialog = window.ShowSettings();
@@ -200,6 +203,37 @@ public sealed class PassengerFolderTests : IDisposable
         Assert.True((kept.Path, kept.Line) == (Path.Combine(folder, "One.cs"), 4), $"The breakpoint came back at {kept.Path}:{kept.Line}");
         Assert.True(second.EditorArea.Documents.Any(d => d.Path == Path.Combine(folder, "One.cs")), "One.cs, open as the folder was left, did not open again");
         second.Close();
+    }
+
+    /// <summary>A file unticked in the Commit window is kept held back in the folder's .passenger, and a window keeping none of
+    /// the folder's state, as an agent's own Passenger's, holds it back too; the tools the person always allows agents and the
+    /// consoles they last used stay in the state folder, out of what a folder may bring with it.</summary>
+    private void What_the_commit_window_holds_back_is_kept_there_where_an_agents_own_Passenger_reads_it_and_what_the_person_allows_agents_stays_in_the_state_folder()
+    {
+        TestGit.Init(folder);
+        File.AppendAllText(Path.Combine(folder, "One.cs"), "class Two;\n");
+        MainWindow persons = Keeping(folder);
+        Ui.Landed(() => persons.CommitView.Rows.OfType<CommitRow>().Any(r => r.Change.Name == "One.cs"), "One.cs, changed, in the Commit window");
+        persons.CommitView.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "One.cs").IsChosen = false;
+        persons.Session.State!.AgentTools.Set(new Passenger.App.Mcp.AgentToolsAllowedState { Allowed = [Passenger.App.Mcp.McpTools.Edit] });
+        Ui.Settle();
+        persons.Close();
+        Assert.True(File.ReadAllText(Path.Combine(Kept, ProjectState.CommitFile)).Contains("One.cs", StringComparison.Ordinal) && !File.Exists(Path.Combine(StatePlace, ProjectState.CommitFile)),
+            "One.cs, held back, is not kept in the folder's .passenger, or is kept in the state folder");
+        Assert.True(File.Exists(Path.Combine(StatePlace, "agentTools.json")) && !File.Exists(Path.Combine(Kept, "agentTools.json")),
+            "The tools the person allowed agents are not kept in the state folder alone, so a folder could bring its own leave");
+
+        MainWindow agents = new() { Width = 1200, Height = 800, StateFolder = settings };
+        agents.Show();
+        agents.OpenFolder(folder);
+        Ui.WaitFor(() => agents.Vcs.Repository is { } repository && agents.Session.HeldBack.Of(repository.Root, "One.cs") is not null,
+            "a window keeping none of the folder's state to hold back what the person's does");
+        agents.Close();
+
+        Passenger.App.Database.DatabaseState used = new() { RecentConsoles = [new("Shop.sql", "Shop")] };
+        (Passenger.App.Database.DatabaseState shared, Passenger.App.Database.DatabaseState apart) = used.Split();
+        Assert.Empty(shared.RecentConsoles);
+        Assert.Equal(used.RecentConsoles, Passenger.App.Database.DatabaseState.Joined(shared, apart).RecentConsoles);
     }
 
     private void An_earlier_Passengers_documents_move_in_once_with_their_paths_from_the_top_and_their_secrets_left_in_the_state_folder()

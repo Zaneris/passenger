@@ -14,13 +14,13 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     /// <summary>The question a container run asked last of containers it would replace.</summary>
-    public ReplaceContainersDialog? ReplaceQuestion { get; private set; }
+    public ConfirmDialog? ReplaceQuestion { get; private set; }
 
     /// <summary>Asks whether a container run may replace containers of its Compose project Passenger did not make for its
     /// folder; a start stopped meanwhile closes the question, answered Cancel.</summary>
     private async Task<bool> AskReplaceAsync(string configuration, string project, IReadOnlyList<string> containers, CancellationToken stop)
     {
-        ReplaceContainersDialog question = new(configuration, project, containers);
+        ConfirmDialog question = ReplaceContainersQuestion.Of(configuration, project, containers);
         ReplaceQuestion = question;
         try
         {
@@ -235,7 +235,7 @@ public partial class MainWindow
     /// session named for the resource and its AppHost. Null once attached, else why not (said too).</summary>
     private async Task<Words?> AttachElsewhereAsync(AspireSelection chosen, int program)
     {
-        string name = $"{chosen.Resource.DisplayName} of {Path.GetFileNameWithoutExtension(chosen.AppHostPath)}";
+        string name = ProgramNames.Of(chosen.Resource.DisplayName, Path.GetFileNameWithoutExtension(chosen.AppHostPath));
         DotnetProcess? found = await BackgroundWork.Run(() => DotnetProcesses.Find(program));
         Words? why = found is null ? Refusals.Unattached(name, AspireWords.ProgramGone(program.ToString(System.Globalization.CultureInfo.InvariantCulture))) : await AttachAsync(found, name);
         if (why is not null)

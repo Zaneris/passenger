@@ -1,8 +1,10 @@
 using System.Data.Common;
+using System.Globalization;
 using System.Text.Json;
 using Passenger.App.Containers;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Text;
 
 namespace Passenger.App.Database;
 
@@ -18,8 +20,8 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     private Working? running;
     private StateDocument<DatabaseState>? kept;
 
-    /// <summary>Where what ran, the values given consoles' parameters, the host keys trusted and the servers cloud sign-ins
-    /// belong to are kept, apart from <see cref="kept"/> where the folder keeps its connections in its .passenger;
+    /// <summary>Where what ran, the values given consoles' parameters, the consoles last used, the host keys trusted and the
+    /// servers cloud sign-ins belong to are kept, apart from <see cref="kept"/> where the folder keeps its connections in its .passenger;
     /// <see cref="kept"/> itself elsewhere.</summary>
     private StateDocument<DatabaseState>? apart;
 
@@ -42,7 +44,10 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         {
             (DatabaseState shared, DatabaseState aside) = state.Split();
             kept.Set(shared);
-            apart.Set(apart.Value with { History = aside.History, Parameters = aside.Parameters, HostKeys = aside.HostKeys, SignInServers = aside.SignInServers });
+            apart.Set(apart.Value with
+            {
+                History = aside.History, Parameters = aside.Parameters, HostKeys = aside.HostKeys, SignInServers = aside.SignInServers, RecentConsoles = aside.RecentConsoles,
+            });
         }
     }
     private CancellationTokenSource lifetime = new();
@@ -57,6 +62,13 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
 
     /// <summary>The connections the person asked to open since the folder opened, each as it goes (<see cref="DatabaseSource.GoesAs"/>).</summary>
     private readonly List<DatabaseSource> persons = [];
+    private string? stateFolder;
+
+    /// <summary>The folder the open folder's consoles are kept in, beside its connections: its .passenger where it keeps its
+    /// documents there, which stands once its state is read.</summary>
+    private string? ConsoleFolder => session?.Folder is { } folder && stateFolder is { } root
+        ? Path.Combine(session.State?.Place ?? ProjectState.FolderOf(root, folder), DatabaseState.ConsolesFolder) : null;
+
     private readonly Dictionary<string, SqlConsole> consoles = new(PathNames.Comparer);
     private readonly Dictionary<Guid, Task<SqlCatalog?>> catalogs = [];
 
@@ -220,13 +232,14 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
     }
 
-    public void Bind(ProjectSession next)
+    public void Bind(ProjectSession next, string stateFolder)
     {
         UiThread.Check();
         lifetime.Cancel();
         HeldConnections.LetGo(this, Sources.Select(s => s.Id), every: true);
         lifetime = new CancellationTokenSource();
         session = next;
+        this.stateFolder = stateFolder;
         kept = null;
         apart = null;
         unkept = new DatabaseState();
@@ -276,13 +289,10 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         foreach (string path in State.ManualCommit)
         {
-            if (!consoles.TryGetValue(path, out SqlConsole? console))
-            {
-                console = consoles[path] = new SqlConsole(path);
-            }
-            console.Manual = true;
+            ConsoleAt(path).Manual = true;
         }
         found = [.. found.Select(Marked)];
+        RestoreConsoles();
         foreach ((string account, SignInServer server) in State.SignInServers)
         {
             SignInServers.Keep(account, server);
@@ -325,19 +335,93 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     /// <summary>The console a .sql file is, where a connection was chosen for it.</summary>
     public SqlConsole? ConsoleOf(string path) => consoles.GetValueOrDefault(path);
 
-    /// <summary>The console file of a connection in <paramref name="folder"/>: the one bound to it there, else one named for it
-    /// that no other connection holds, its name made its own (by what it is kept by) where another of its name holds that.</summary>
-    public string ConsolePathOf(DatabaseSource source, string folder, string extension)
+    private SqlConsole ConsoleAt(string path) => ConsoleOf(path) ?? (consoles[path] = new SqlConsole(path));
+
+    /// <summary>Gives the consoles of connections found again their new ids. A file in the project itself is never
+    /// bound this way.</summary>
+    private void RestoreConsoles()
+    {
+        if (ConsoleFolder is not { } folder || State.RecentConsoles.Count == 0)
+        {
+            return;
+        }
+        ILookup<string, DatabaseSource> byKey = found.ToLookup(s => s.HistoryKey);
+        foreach (ConsoleUse use in State.RecentConsoles)
+        {
+            if (byKey[use.Connection].FirstOrDefault() is not { } source || Path.GetExtension(use.File) != SqlConsole.ExtensionOf(source.Kind))
+            {
+                continue;
+            }
+            ConsoleAt(Path.Combine(folder, use.File)).Connection ??= source.Id;
+        }
+    }
+
+    /// <summary>Remembers a console when its tab comes to the front, leaving the person's own scripts out of Open Query Console.</summary>
+    public void UsedConsole(string path)
     {
         UiThread.Check();
-        if (consoles.Values.FirstOrDefault(c => c.Connection == source.Id && PathNames.Same(Path.GetDirectoryName(c.Path) ?? string.Empty, folder)) is { } bound)
+        if (ConsoleFolder is not { } folder || ConsoleOf(path)?.Connection is not { } id || Find(id) is not { } source
+            || !PathNames.Same(Path.GetDirectoryName(path) ?? string.Empty, folder))
         {
-            return bound.Path;
+            return;
         }
-        string named = Path.Combine(folder, FileNames.Safe(source.Name) + extension);
-        return consoles.GetValueOrDefault(named) is { Connection: { } other } && other != source.Id && Find(other) is not null
-            ? Path.Combine(folder, $"{FileNames.Safe(source.Name)}-{FileNames.Hash(source.HistoryKey, 8)}{extension}")
-            : named;
+        ConsoleUse use = new(Path.GetFileName(path), source.HistoryKey);
+        if (State.RecentConsoles.FirstOrDefault() != use)
+        {
+            SetState(State with { RecentConsoles = [use, .. State.RecentConsoles.Where(c => !PathNames.Same(c.File, use.File)).Take(DatabaseState.MostConsoles - 1)] });
+        }
+    }
+
+    /// <summary>The most recently used console still bound to this connection, falling back to the single binding
+    /// kept before Passenger remembered the order.</summary>
+    private string? LastConsoleOf(DatabaseSource source, string folder)
+    {
+        string key = source.HistoryKey;
+        return State.RecentConsoles.Where(c => c.Connection == key).Select(c => Path.Combine(folder, c.File))
+            .FirstOrDefault(p => ConsoleOf(p)?.Connection == source.Id)
+            ?? consoles.Values.FirstOrDefault(c => c.Connection == source.Id && PathNames.Same(Path.GetDirectoryName(c.Path) ?? string.Empty, folder))?.Path;
+    }
+
+    /// <summary>Opens the connection's last console, or makes a fresh one alongside it. The first keeps the name a
+    /// single console had, including where two connections of one name were told apart by a hash.</summary>
+    public async Task<SqlConsole?> OpenConsoleAsync(DatabaseSource source, bool fresh)
+    {
+        UiThread.Check();
+        if (ConsoleFolder is not { } folder || session is not { } current)
+        {
+            return null;
+        }
+        string extension = SqlConsole.ExtensionOf(source.Kind);
+        string stem = FileNames.Safe(source.Name);
+        string named = Path.Combine(folder, stem + extension);
+        if (ConsoleOf(named)?.Connection is { } other && other != source.Id && Find(other) is not null)
+        {
+            stem += "-" + FileNames.Hash(source.HistoryKey, 8);
+            named = Path.Combine(folder, stem + extension);
+        }
+        string path = fresh ? named : LastConsoleOf(source, folder) ?? named;
+        if (fresh || !File.Exists(path))
+        {
+            HashSet<string> held = new(consoles.Keys, PathNames.Comparer);
+            path = await BackgroundWork.Run(() =>
+            {
+                OwnFiles.Made(folder);
+                if (!fresh)
+                {
+                    FileText.SaveNewOnly(path, string.Empty);
+                    return path;
+                }
+                for (int number = 1; ; number++)
+                {
+                    string next = number == 1 ? named : Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{stem} {number}{extension}"));
+                    if (!held.Contains(next) && !Directory.Exists(next) && FileText.SaveNewOnly(next, string.Empty) is not null)
+                    {
+                        return next;
+                    }
+                }
+            });
+        }
+        return session == current && Find(source.Id) is not null ? Bind(path, source) : null;
     }
 
     /// <summary>Makes a .sql file a console of <paramref name="source"/>, kept for the folder; null where it holds a transaction
@@ -345,10 +429,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     public SqlConsole? Bind(string path, DatabaseSource source)
     {
         UiThread.Check();
-        if (!consoles.TryGetValue(path, out SqlConsole? console))
-        {
-            console = consoles[path] = new SqlConsole(path);
-        }
+        SqlConsole console = ConsoleAt(path);
         if (console.InTransaction && console.Connection != source.Id)
         {
             Refuse(Refusals.TransactionOpen);
@@ -356,6 +437,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             return null;
         }
         console.Connection = source.Id;
+        UsedConsole(path);
         console.Raise();
         Keep();
         Changed?.Invoke(this, EventArgs.Empty);
@@ -609,8 +691,8 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
 
     /// <summary>Why a file's rows may not be imported into a connection's database: one not read in SQL, one whose statements
     /// each stand alone (ClickHouse's, where a row refused could not leave those before it unwritten), one read-only.</summary>
-    public static Words? WhyNotImport(DatabaseSource source) => !DatabaseKinds.SpeaksSql(source.Kind) ? Refusals.NotSql(DatabaseKinds.Title(source.Kind))
-        : !DatabaseKinds.HasTransactions(source.Kind) ? Refusals.NoImport(DatabaseKinds.Title(source.Kind))
+    public static Words? WhyNotImport(DatabaseSource source) => !source.Engine.SpeaksSql ? Refusals.NotSql(source.Engine.Title)
+        : !source.Engine.HasTransactions ? Refusals.NoImport(source.Engine.Title)
         : source.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(source.Named) : null;
 
     /// <summary>Writes a file's rows into a table as <paramref name="choice"/> maps them, in one transaction, under a
@@ -730,10 +812,10 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             console.Raise();
             return console.Running ? Refusals.SqlRunning : Refusals.TransactionOpen;
         }
-        if (manual && console.Connection is { } id && Find(id) is { } source && !DatabaseKinds.HasTransactions(source.Kind))
+        if (manual && console.Connection is { } id && Find(id) is { } source && !source.Engine.HasTransactions)
         {
             console.Raise();
-            return Refusals.NoTransactions(DatabaseKinds.Title(source.Kind));
+            return Refusals.NoTransactions(source.Engine.Title);
         }
         console.Manual = manual;
         if (!manual)
@@ -1118,6 +1200,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         // A database file of the folder found again gives way to the connection asked for it, never the other way.
         found = GiveWay([.. taken.Concat(asked.Where(a => !made.Concat(taken.Where(t => !t.IsFolderFile)).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString)))
             .Select(Marked)]);
+        RestoreConsoles();
         TakeServers();
         connected.RemoveWhere(id => moved.Contains(id) || Find(id) is null);
         LetGoOf([.. moved, .. listed.Select(old => old.Id).Where(id => Find(id) is null)]);
@@ -1178,14 +1261,14 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         UiThread.Check();
         DatabaseSource[] kin = [.. Sources.Where(s => s.Kind == kind && !s.IsFolderFile)];
-        if (DatabaseKinds.IsFile(kind))
+        if (kind.Engine.IsFile)
         {
-            return kin.FirstOrDefault(s => PathNames.Same(DatabaseKinds.FileOf(kind, s.ConnectionString), source));
+            return kin.FirstOrDefault(s => PathNames.Same(kind.Engine.FileOf(s.ConnectionString), source));
         }
-        (string host, int? port) = DatabaseKinds.EndpointOfSource(kind, source);
-        return kin.FirstOrDefault(s => DatabaseKinds.Endpoint(kind, s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port)
+        (string host, int? port) = kind.Engine.EndpointOfSource(source);
+        return kin.FirstOrDefault(s => kind.Engine.Endpoint(s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port)
                 && (s.Database.Length == 0 || s.Database.Equals(database, StringComparison.OrdinalIgnoreCase)))
-            ?? kin.FirstOrDefault(s => DatabaseKinds.Endpoint(kind, s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port))
+            ?? kin.FirstOrDefault(s => kind.Engine.Endpoint(s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port))
             ?? (folder is null ? null : kin.Where(s => s.Found is not null && PathNames.Same(s.Folder, folder) && s.Database.Equals(database, StringComparison.OrdinalIgnoreCase))
                 .ToArray() is [var only] ? only : null);
     }

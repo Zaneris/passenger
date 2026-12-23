@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 /// on Enter, a misspelt binding, a drop-down and a list to scroll), written into a folder of the test's own and restored
 /// from the run's feed; then a Windows Forms app, tests/Debuggees/FormsTreeApp, much the same with a menu. Both run on
 /// Windows alone, so elsewhere the test skips.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpWpfAppTests : McpRig
 {
     /// <summary>A WPF app and a Windows Forms app as agents test them, one after the other.</summary>
@@ -21,6 +21,10 @@ public sealed class McpWpfAppTests : McpRig
         await Flow.StepAsync("an agent runs a wpf app sees it clicks its button types into it and reads its failed bindings", An_agent_runs_a_wpf_app_sees_it_clicks_its_button_types_into_it_and_reads_its_failed_bindings);
         await Flow.StepAsync("an agent runs a windows forms app clicks its button and menu item types into it and reads its designer lines", An_agent_runs_a_windows_forms_app_clicks_its_button_and_menu_item_types_into_it_and_reads_its_designer_lines);
     }
+
+    /// <summary>Stop closed the app's window, as a person closes it, and the app exited by itself, which its answer says.</summary>
+    private static void ClosedAsAsked(string stopped) =>
+        Assert.True(stopped.Contains(ExitCodes.Said(0), StringComparison.Ordinal), $"The app did not end by its window's close: {stopped}");
 
     private async Task An_agent_runs_a_wpf_app_sees_it_clicks_its_button_types_into_it_and_reads_its_failed_bindings()
     {
@@ -94,7 +98,7 @@ public sealed class McpWpfAppTests : McpRig
             failed.GetProperty("nearest").EnumerateArray().Single().GetString()));
         Assert.StartsWith("MainWindow.xaml:", failed.GetProperty("place").GetString(), StringComparison.Ordinal);
 
-        await Call(client, McpTools.Stop);
+        ClosedAsAsked(Text(await Call(client, McpTools.Stop)));
     }
 
     private async Task An_agent_runs_a_windows_forms_app_clicks_its_button_and_menu_item_types_into_it_and_reads_its_designer_lines()
@@ -160,6 +164,6 @@ public sealed class McpWpfAppTests : McpRig
         JsonElement masked = await Call(client, McpTools.AppDetails, new() { ["control"] = "#Secret" });
         Assert.False(masked.ToString().Contains("hunter2", StringComparison.Ordinal), $"The password box's details showed an agent its text: {masked}");
 
-        await Call(client, McpTools.Stop);
+        ClosedAsAsked(Text(await Call(client, McpTools.Stop)));
     }
 }

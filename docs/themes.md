@@ -68,7 +68,11 @@ and its default value; a token takes the kind of value its default is:
 Beside those, a theme may give three tokens Passenger's own theme leaves out, `Syntax.Brace4`, `Syntax.Brace5` and
 `Syntax.Brace6`: rainbow braces take turns in as many colors as a theme gives, three to six, a bracket's depth cycling
 through exactly those (`Syntax.Brace5` counts only after `Syntax.Brace4`, `Syntax.Brace6` only after both), so a theme of
-five draws the sixth depth in `Syntax.Brace1`'s color. It may also give `SyntaxStyle.Parameter`, how a parameter is set.
+five draws the sixth depth in `Syntax.Brace1`'s color; indentation guides colored by level take those colors in turn too,
+quieter. It may give the guides' own colors: `Editor.IndentGuide`, a guide in one color, drawn without it in
+`Editor.Whitespace`'s; `Editor.ActiveIndentGuide`, the guide of the block the caret is in, drawn without it in
+`Editor.LineNumber`'s; and `Editor.Ruler`, the line at the line length, drawn without it in `Editor.Whitespace`'s. It may
+also give `SyntaxStyle.Parameter`, how a parameter is set.
 `Syntax.Parameter`, `Syntax.Local`, `Syntax.Namespace` and `Syntax.Operator` are drawn in the code's plain words in
 Passenger's own theme; a file that leaves them out draws them in its own `Editor.Text`, unless it is laid over a VS Code
 theme, whose own they are. A C# documentation comment's markup has colors of its own beside `Syntax.DocComment`, its
@@ -86,6 +90,25 @@ a value or a byte in Memory the debugged program changed since it last stopped, 
 leaves out `Banner.Past`, the ground of the banner over a recorded moment shown in step back debugging, draws it on its own `Banner`;
 one that leaves out `TitleBar.TextMuted`, the words of a toolbar widget greyed on the title bar (a run configuration that
 can't run here), draws them in its own `TitleBar.Text`.
+
+A theme may give more for how its window is laid out, each drawn without it as Passenger's own is. `TabMark` is the edge
+the open editor tab's mark stands along in a row across the top, given as a thickness on that edge alone: its top,
+`[0, 3, 0, 0]`, for a tab joined to the editor under it, or its foot, `[0, 0, 0, 3]`, the default. `PanelGap` stands the
+panels apart, a tool window's place and an editor group each: the pixels between them and round them, where `Frame` shows
+(0, the default, has them meet). `PanelEdge` is the color of a line round each panel, its tabs standing on it, and
+`TabEdge`, a thickness, the sides of the open tab that line goes round too (`[1, 0, 1, 0]`, its left and right).
+`ToolHeader` is the ground of a tool window's header, its page's `Panel` where it is left out, and `ToolHeaderActive` that of
+the one with the keys, `Selected` over the `Panel` where it is left out.
+
+The status bar is drawn on the `Frame`, in the theme's own words, icons and marks, unless the theme gives it colors of its
+own: `StatusBar`, its ground, and `StatusBar.Paused`, the ground it takes while a debugged program is paused;
+`StatusBar.Text`, `StatusBar.TextHover` (its words under the pointer), `StatusBar.Icon`, `StatusBar.Hover`,
+`StatusBar.Link`, `StatusBar.Error`, `StatusBar.Warning`, `StatusBar.Passed` and `StatusBar.NotRun` (a file with no
+problem and one not yet checked), `StatusBar.Working` (a turning ring), `StatusBar.Focus`, and `StatusBar.Asking`,
+`StatusBar.AskingHover` and `StatusBar.AskingText`, an agent's question waiting there. One left out is the color it is
+without (`StatusBar.Text` the theme's `TextMuted`, `StatusBar.Error` its `Error`), so a bar on a ground of its own gives all
+its words and marks in colors that read there. `StatusBarFaint`, a number, is how much shows of the folders before the file
+in the bar's path, 0.55 left out.
 
 A theme may give three more for its icons, each left out of Passenger's own, whose icons are drawn as they are:
 `IconSaturation` and `IconBrightness`, numbers working on every icon's colors as CSS's `saturate()` and `brightness()`
@@ -245,6 +268,8 @@ language this Passenger does not know is passed over and named.
   "places": { "rightTop": ["explorer", "commit"], "bottomLeft": ["build", "run"], "bottomRight": ["problems"] },
   "open": ["explorer", "build", "problems"],
   "sizes": { "left": 260, "right": 320, "bottom": 220 },
+  "mainMenu": "bar",
+  "toolbar": "row",
   "editorTabs": "left",
   "toolWindows": "tabs",
   "closedWindows": "leave",
@@ -268,6 +293,12 @@ resized the new theme's size. What you moved, floated, put among the editors, op
   shows one window, the first in its order.
 - `sizes` gives the left and right areas' widths and the bottom one's height, each 100 to 2000 pixels; one left out is
   Passenger's own.
+- `mainMenu` stands the main menu on the toolbar behind its `button`, or as a `bar` of its menus side by side, those the
+  toolbar has no room for behind the button after them; left out, behind its button. On macOS, whose own menu bar holds it,
+  it says nothing.
+- `toolbar` stands the toolbar's buttons at the two ends of the `titleBar`, or in a `row` starting at the left, with New
+  Item, Open, Save, Undo and Redo among them: a row of its own under the title bar, which keeps the menus, the search and
+  the solution's name, or on macOS, where the system has the menus, the title bar itself; left out, at the title bar's ends.
 - `editorTabs` stands each editor's tabs in a row across its `top`, or in a column down its `left` or `right` side; left
   out, across the top.
 - `toolWindows` names and switches the tool windows by their `icons` on the stripes alone, or by `tabs`, no stripe
@@ -280,7 +311,7 @@ resized the new theme's size. What you moved, floated, put among the editors, op
   a tab to go back to, where the places Go to Declaration and the like find to choose from are listed too; left out, the
   popup.
 
-What the layout arranges beyond where the windows dock (`editorTabs`, `toolWindows`, `closedWindows`, `findResults`) is each a setting of Settings | Appearance | Layout: the
+What the layout arranges beyond where the windows dock (`mainMenu`, `toolbar`, `editorTabs`, `toolWindows`, `closedWindows`, `findResults`) is each a setting of Settings | Appearance | Layout: the
 theme's is the default there, and the place you choose wins over it whatever theme you choose, until you choose Theme
 default again.
 
@@ -534,8 +565,8 @@ until then, and one that cannot be fetched is said, never dropped from your sett
 ## Passenger's themes
 
 Passenger carries its own theme, `Tokens.axaml`, and beside it two in its built-in source
-(`src/Passenger.App/Theme/BuiltIn`): Cubicle, square, dense and calm, a blue accent on cool grays, its own default layout
-and a smaller code size, to show what a theme can set; and High Contrast, every word at WCAG AAA's 7:1 on what it is read
+(`src/Passenger.App/Theme/BuiltIn`): Cubicle, square, dense and calm, its panels apart in a cool blue frame, with a menu
+bar, a toolbar in a row of its own, its own default layout and a smaller code size, to show what a theme can set; and High Contrast, every word at WCAG AAA's 7:1 on what it is read
 on, marks and edges at 4.5:1 and stronger rules, comments in italics, which Passenger shows in the chosen theme's place,
 dark or light as the system is, while the system asks for high contrast (a Windows contrast theme, macOS's Increase
 contrast, GNOME's High Contrast) and Settings | Accessibility | Use High Contrast while the system asks for it is on;

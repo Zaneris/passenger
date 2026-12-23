@@ -292,9 +292,13 @@
     <value>Restore {project}</value>
     <comment>A project's restore as Undo names it.</comment>
   </data>
-  <data name="DoesNotRestore" xml:space="preserve">
-    <value>{project} does not restore with the versions the run moved: {why}</value>
-    <comment>Why a package update failed: a project it moved does not restore.</comment>
+  <data name="DoNotRestore" xml:space="preserve">
+    <value>{projects} {count, plural, one {does} other {do}} not restore with this change: {why}</value>
+    <comment>After a package change: the projects it reached whose restore failed with it, and why; {count} is how many projects.</comment>
+  </data>
+  <data name="RestoringReached" xml:space="preserve">
+    <value>Restoring {projects} with this change…</value>
+    <comment>A package change's stage, and a line of the NuGet window's log: the other projects it reaches restored, their lock files written again.</comment>
   </data>
   <data name="RestoreFailed" xml:space="preserve">
     <value>its restore failed</value>
@@ -355,6 +359,10 @@
   <data name="ReferenceFixedVersionFor" xml:space="preserve">
     <value>Reference {package}'s fixed version for {frameworks}</value>
     <comment>A fix on a project file's mark of a vulnerable package it gets only through others, in some of its target frameworks (net10.0, net9.0).</comment>
+  </data>
+  <data name="MoveFixedVersion" xml:space="preserve">
+    <value>Move {package} to its fixed version in {file}</value>
+    <comment>A fix on a project file's mark of a vulnerable package it gets only through others, where its central version in {file} (Directory.Packages.props) moves it.</comment>
   </data>
   <data name="BroughtInVulnerable" xml:space="preserve">
     <value>{versions} brought in by {packages} has a known vulnerability</value>

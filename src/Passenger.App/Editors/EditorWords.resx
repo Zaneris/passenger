@@ -322,6 +322,10 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>Not drawn: {what}</value>
     <comment>The banner over an SVG's preview: what it names that is not drawn, and why.</comment>
   </data>
+  <data name="MarkdownPreviewName" xml:space="preserve">
+    <value>Markdown preview</value>
+    <comment>A Markdown file's preview's name for a screen reader.</comment>
+  </data>
   <data name="SvgPreviewName" xml:space="preserve">
     <value>SVG preview</value>
     <comment>An SVG file's preview's name for a screen reader.</comment>

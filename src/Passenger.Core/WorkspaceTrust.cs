@@ -36,15 +36,16 @@ public static partial class WorkspaceTrust
     public static event EventHandler? Changed;
 
     /// <summary>Every folder trusted from now on, but one held to the person's answer: a Passenger nobody sees (an agent's
-    /// own, a screenshot's) and a test run, where whoever started it chose the folder.</summary>
-    public static void TrustEverything() => Change(now => now with { Everything = true });
+    /// own, a screenshot's) and a test run, where whoever started it chose the folder; none more in one that trusts one
+    /// folder alone (<see cref="TrustOnly"/>).</summary>
+    public static void TrustEverything() => Change(now => now.Only ? now : now with { Everything = true });
 
     /// <summary>Folders trusted from now on, each with every folder under it, a folder in a Git repository trusting the
     /// repository (<see cref="FolderToTrust"/>): the person's answer, and those their state keeps. Canonical paths.</summary>
     public static void Trust(params IEnumerable<string> trusted)
     {
         string[] folders = [.. trusted.Select(FolderToTrust)];
-        Change(now => now.With(folders));
+        Change(now => now.Only ? now : now.With(folders));
     }
 
     /// <summary>The folder trusting <paramref name="folder"/> trusts: the top of the Git repository holding it
@@ -57,19 +58,48 @@ public static partial class WorkspaceTrust
     /// the person trusts a repository it is in. A canonical path, there or not yet.</summary>
     public static bool TrustsAlone(string folder) => PathNames.Same(FolderToTrust(folder), folder);
 
+    /// <summary>The one rule a linked worktree is trusted by: as its repository is, the folder git keeps it in
+    /// (<paramref name="repository"/>, its common folder, which trusting the main worktree trusts), never as another of its
+    /// worktrees happens to be, and only where trusting it would trust it alone (<see cref="TrustsAlone"/>); never one the
+    /// person said not to trust (<see cref="Decline"/>), whatever else they trust. Canonical paths.</summary>
+    public static bool TrustsWorktree(string worktree, string repository) =>
+        !Volatile.Read(ref folders).Declines(worktree) && (Trusts(worktree) || Trusts(repository) && TrustsAlone(worktree));
+
+    /// <summary>Folders the person said not to trust, each by the folder the question named (<see cref="FolderToTrust"/>), with
+    /// every folder under it: their answer, and those their state keeps. It stands, against a trust given around it before
+    /// and one lent, until they trust that folder or one around it (<see cref="Trust"/>), or take the answer back
+    /// (<see cref="Forget"/>). Canonical paths.</summary>
+    public static void Decline(params IEnumerable<string> declined)
+    {
+        string[] given = [.. declined.Select(FolderToTrust)];
+        Change(now => now.Declining(given));
+    }
+
+    /// <summary>What the person answered for a folder they did not trust (<see cref="Decline"/>), taken back. A canonical path.</summary>
+    public static void Forget(string folder)
+    {
+        string named = FolderToTrust(folder);
+        Change(now => now with { Declined = [.. now.Declined.Where(f => !PathNames.Same(f, named))] });
+    }
+
+    /// <summary>This process trusts one folder alone from now on, not the repository that holds it, nor what its solution
+    /// reaches outside it (<see cref="Lend"/>), though a build of that solution takes such a project in, as any trusted
+    /// solution's does: a Passenger that answers about one worktree. A canonical path.</summary>
+    public static void TrustOnly(string folder) => Change(_ => TrustedFolders.None.With([folder]) with { Only = true });
+
     /// <summary>The top of the Git work tree holding a folder, the outermost where one holds another (a submodule in its
-    /// superproject, a clone in another's folder): the highest folder of the walk up (<see cref="FoldersUp"/>) with a
-    /// <c>.git</c> folder or a <c>.git</c> file naming one (a worktree's, a submodule's), read by Passenger, never asked of
-    /// git. Never the home folder, a folder holding it or a disk's root; null where none holds it. A canonical path.</summary>
+    /// superproject, a clone in another's folder): the highest of <see cref="WorkTreeTops"/>. A canonical path, or null.</summary>
     public static string? RepositoryOf(string folder) => WorkTreeTops(folder).LastOrDefault();
 
-    /// <summary>The top of the Git work tree holding a folder, the innermost where one holds another (a submodule's own, a
-    /// worktree inside the main one's folder): the nearest folder of <see cref="RepositoryOf"/>'s walk up, within its
-    /// bounds; null where none holds it. A canonical path.</summary>
+    /// <summary>The top of the Git work tree holding a folder, the innermost where one holds another (a worktree or a
+    /// submodule inside its repository's folder, a clone in another's): its own checkout's, as git names its top, the
+    /// nearest of <see cref="WorkTreeTops"/>. A canonical path, or null.</summary>
     public static string? WorkTreeOf(string folder) => WorkTreeTops(folder).FirstOrDefault();
 
-    /// <summary>The tops of the Git work trees holding a folder, nearest first, as <see cref="RepositoryOf"/> walks to them.</summary>
-    private static IEnumerable<string> WorkTreeTops(string folder)
+    /// <summary>The tops of the Git work trees holding a folder, the nearest first: each folder of the walk up
+    /// (<see cref="FoldersUp"/>) with a <c>.git</c> folder or a <c>.git</c> file naming one (a worktree's, a submodule's),
+    /// read by Passenger, never asked of git. Never the home folder, a folder holding it or a disk's root.</summary>
+    public static IEnumerable<string> WorkTreeTops(string folder)
     {
         if (!Path.IsPathFullyQualified(folder))
         {
@@ -105,8 +135,9 @@ public static partial class WorkspaceTrust
 
     /// <summary>Whether a workspace whose own folder is <paramref name="open"/> may lend its trust to <paramref name="folder"/>,
     /// a folder of one of its projects outside it: never a disk's root, the home folder or a folder holding it, nor a folder
-    /// holding <paramref name="open"/>, each of which would trust what the person never chose. Canonical paths.</summary>
-    public static bool Lends(string folder, string open) => WhyNotLent(folder, open) is null;
+    /// holding <paramref name="open"/>, each of which would trust what the person never chose; none in a process that trusts
+    /// one folder alone (<see cref="TrustOnly"/>). Canonical paths.</summary>
+    public static bool Lends(string folder, string open) => !Volatile.Read(ref folders).Only && WhyNotLent(folder, open) is null;
 
     /// <summary>Why a workspace whose own folder is <paramref name="open"/> may not lend its trust to <paramref name="folder"/>
     /// (<see cref="Lends"/>); null where it may. Canonical paths.</summary>
@@ -239,6 +270,12 @@ public sealed record TrustedFolders
     /// <summary>The folders whose trust is the person's answer alone, where <see cref="Everything"/> trusts the rest.</summary>
     public IReadOnlyList<string> Asked { get; init; } = [];
 
+    /// <summary>The folders the person said not to trust, canonical.</summary>
+    public IReadOnlyList<string> Declined { get; init; } = [];
+
+    /// <summary>Whether <see cref="Roots"/> alone are trusted, whatever they reach.</summary>
+    public bool Only { get; init; }
+
     /// <summary>The folders trusted workspaces reach outside their own, each with the workspace that lent it.</summary>
     public IReadOnlyList<(object Workspace, string Folder)> Lent { get; init; } = [];
 
@@ -259,20 +296,32 @@ public sealed record TrustedFolders
         return canonical != path && TrustsAsGiven(canonical);
     }
 
-    /// <summary>These with more folders trusted, those trusted already (or under one) passed over.</summary>
-    public TrustedFolders With(IEnumerable<string> trusted)
+    /// <summary>These with more folders trusted, those trusted already (or under one, and not declined) passed over. A folder
+    /// the person said not to trust before is declined no longer where it is one of them or under one, as this is what they
+    /// said last; one around them stays declined but for them.</summary>
+    public TrustedFolders With(IReadOnlyCollection<string> trusted)
     {
         List<string> roots = [.. Roots];
+        string[] declined = [.. Declined.Where(f => !trusted.Any(t => Path.IsPathFullyQualified(t) && PathNames.Within(f, t)))];
+        TrustedFolders next = this with { Roots = roots, Declined = declined };
         foreach (string folder in trusted)
         {
-            if (folder.Length > 0 && Path.IsPathFullyQualified(folder) && !roots.Any(r => PathNames.Within(folder, r)))
+            if (folder.Length > 0 && Path.IsPathFullyQualified(folder) && (!roots.Any(r => PathNames.Within(folder, r)) || next.Declines(folder)))
             {
                 roots.RemoveAll(r => PathNames.IsUnder(r, folder));
                 roots.Add(Path.TrimEndingDirectorySeparator(folder));
             }
         }
-        return roots.Count == Roots.Count && roots.SequenceEqual(Roots) ? this : this with { Roots = roots };
+        return roots.SequenceEqual(Roots) && declined.Length == Declined.Count ? this : next;
     }
+
+    /// <summary>These with more folders the person said not to trust.</summary>
+    public TrustedFolders Declining(IEnumerable<string> folders) =>
+        this with { Declined = [.. Declined.Concat(folders.Where(f => f.Length > 0 && Path.IsPathFullyQualified(f))).Distinct(PathNames.Comparer)] };
+
+    /// <summary>Whether the person said not to trust a folder, or one that holds it, and trusted none between.</summary>
+    public bool Declines(string folder) =>
+        Declined.Any(f => PathNames.Within(folder, f) && !Roots.Any(r => PathNames.IsUnder(r, f) && PathNames.Within(folder, r)));
 
     /// <summary>These with a folder no longer trusted, nor any trusted under it.</summary>
     public TrustedFolders Without(string folder)
@@ -281,10 +330,11 @@ public sealed record TrustedFolders
         return roots.Count == Roots.Count ? this : this with { Roots = roots };
     }
 
-    private bool TrustsAsGiven(string path) => Roots.Any(r => PathNames.Within(path, r)) || Lent.Any(l => PathNames.Within(path, l.Folder))
+    /// <summary>Whether a path as given is trusted: by the person's nearest answer, a no among them, whatever a workspace lends.</summary>
+    private bool TrustsAsGiven(string path) => (Roots.Any(r => PathNames.Within(path, r)) || Lent.Any(l => PathNames.Within(path, l.Folder))) && !Declines(path)
         || Everything && !Asked.Any(a => PathNames.Within(path, a));
 
-    public bool Equals(TrustedFolders? other) => other is not null && Everything == other.Everything
+    public bool Equals(TrustedFolders? other) => other is not null && Everything == other.Everything && Only == other.Only && Declined.SequenceEqual(other.Declined)
         && Roots.SequenceEqual(other.Roots) && Asked.SequenceEqual(other.Asked)
         && Lent.Count == other.Lent.Count && Lent.Zip(other.Lent).All(p => ReferenceEquals(p.First.Workspace, p.Second.Workspace) && p.First.Folder == p.Second.Folder);
 

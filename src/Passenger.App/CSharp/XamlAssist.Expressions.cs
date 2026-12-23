@@ -38,7 +38,7 @@ internal sealed partial class XamlAssist
         {
             return null;
         }
-        return (expression.ValueStart + found.Start, [.. found.Items.Select(i => (new CompletionItem { Label = i.Label, Kind = KindOfTag(i.Kind), Detail = i.Detail, SortText = i.Sort },
+        return (expression.ValueStart + found.Start, [.. found.Items.Select(i => (new CompletionItem { Label = i.Label, Kind = KindOfTag(i.Kind), Said = i.Detail, SortText = i.Sort },
             new XamlItem(i.Label, XamlItemKind.Member, i.Insert)))], head);
     }
 

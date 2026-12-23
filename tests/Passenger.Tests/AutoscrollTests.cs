@@ -22,8 +22,7 @@ public sealed class AutoscrollTests : IDisposable
 
     public void Dispose()
     {
-        // The keymap in force is the process's: whatever the test left chosen, the next starts on the platform's.
-        AppActions.Choose(KeymapPreset.VisualStudio, new Dictionary<string, string[]>());
+        ProcessSettings.PutKeymapBack();
         TestFolders.Delete(folder);
     }
 

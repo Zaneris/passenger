@@ -7,11 +7,11 @@ using System.Runtime.Versioning;
 namespace Passenger.Core;
 
 /// <summary>On Windows, the console every child shares, its code pages UTF-8 for output and input alike, the encoding
-/// Passenger reads a child's output and writes its input in: a .NET program writes its redirected output and reads its
-/// input in its console's code page, which a console made for one child alone takes from the system (437 on an English
-/// Windows). It is the process's own console where it has one, else one made for it with no window, whose Ctrl+C or
-/// Ctrl+Break sent to all it holds the process passes over; its code pages are set again before each start, so a code
-/// page one child set is never the next one's.</summary>
+/// Passenger writes a child's input in and reads its output in first (<see cref="ChildEncoding"/>): a .NET program writes
+/// its redirected output and reads its input in its console's code page, which a console made for one child alone takes
+/// from the system (437 on an English Windows). It is the process's own console where it has one, else one made for it
+/// with no window, whose Ctrl+C or Ctrl+Break sent to all it holds the process passes over; its code pages are set again
+/// before each start, so a code page one child set is never the next one's.</summary>
 [SupportedOSPlatform("windows")]
 public static unsafe partial class SharedConsole
 {
@@ -43,6 +43,30 @@ public static unsafe partial class SharedConsole
     /// <summary>The console this process is attached to set to write and read UTF-8, which a child sharing it takes; false
     /// where the process has none.</summary>
     public static bool InUtf8() => SetConsoleOutputCP(Utf8CodePage) && SetConsoleCP(Utf8CodePage);
+
+    /// <summary>Sends Ctrl+Break to the console process group <paramref name="group"/> leads, a program started in one of its
+    /// own that shares this process's console, with what it started there: no other process on the console hears it, and a
+    /// group so made hears no Ctrl+C. False where that program is not on this console, its group gone among them.</summary>
+    public static bool Break(int group) => Holds((uint)group) && GenerateConsoleCtrlEvent(CtrlBreak, (uint)group);
+
+    /// <summary>Whether a process is attached to this process's console.</summary>
+    private static bool Holds(uint process)
+    {
+        uint[] attached = new uint[64];
+        while (true)
+        {
+            uint count;
+            fixed (uint* into = attached)
+            {
+                count = GetConsoleProcessList(into, (uint)attached.Length);
+            }
+            if (count <= attached.Length)
+            {
+                return attached.AsSpan(0, (int)count).Contains(process);
+            }
+            attached = new uint[count * 2];
+        }
+    }
 
     /// <summary>Attaches the process to a console with no window: a holder's (<c>cmd /c pause</c>, started with none), taken
     /// once it has written, then ended. The process's standard handles stay as they were. False where none could be made.</summary>
@@ -112,6 +136,10 @@ public static unsafe partial class SharedConsole
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial uint GetConsoleProcessList(uint* processes, uint count);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GenerateConsoleCtrlEvent(uint signal, uint group);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

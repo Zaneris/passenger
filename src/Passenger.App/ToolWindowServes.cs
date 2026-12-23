@@ -113,40 +113,68 @@ public static class FolderHolding
     public static FolderHolds Of(IReadOnlyList<ProjectModel> projects, IReadOnlyList<string> godotGames, bool appHostFiles, bool httpFiles, bool efRestored)
     {
         FolderHolds holds = FolderHolds.None;
-        if (godotGames.Count > 0 || projects.Any(p => p.GodotFolder is not null))
+        bool inspected = false;
+        foreach (ProjectModel project in projects)
+        {
+            holds |= Own.Of(project);
+        }
+        if (godotGames.Count > 0)
         {
             holds |= FolderHolds.GodotProject;
         }
-        if (appHostFiles || projects.Any(p => p.IsAspireHost))
+        if (appHostFiles)
         {
             holds |= FolderHolds.AppHost;
-        }
-        if (projects.Any(p => p.IsWeb))
-        {
-            holds |= FolderHolds.WebApp;
         }
         if (httpFiles)
         {
             holds |= FolderHolds.HttpFile;
         }
-        if (efRestored || projects.Any(EfTargets.UsesEf))
+        if (efRestored)
         {
             holds |= FolderHolds.EfCore;
         }
-        if (projects.Any(p => p.Packages.Any(package => StepPackages.Any(family => ProjectModel.InFamily(package.Name, family)))))
+        foreach (ProjectModel project in projects)
+        {
+            if (project.IsRunnable && DesktopPrograms.Inspected(project, projects))
+            {
+                inspected = true;
+                break;
+            }
+        }
+        return inspected ? holds | FolderHolds.InspectedApp : holds;
+    }
+
+    /// <summary>What a project holds by itself, kept for each model of it: a batch of evaluations landing reads its own.</summary>
+    private static readonly ProjectFact<FolderHolds> Own = new(project =>
+    {
+        FolderHolds holds = FolderHolds.None;
+        if (project.GodotFolder is not null)
+        {
+            holds |= FolderHolds.GodotProject;
+        }
+        if (project.IsAspireHost)
+        {
+            holds |= FolderHolds.AppHost;
+        }
+        if (project.IsWeb)
+        {
+            holds |= FolderHolds.WebApp;
+        }
+        if (EfTargets.UsesEf(project))
+        {
+            holds |= FolderHolds.EfCore;
+        }
+        if (project.Packages.Any(package => StepPackages.Any(family => ProjectModel.InFamily(package.Name, family))))
         {
             holds |= FolderHolds.StepDefinitions;
         }
-        if (projects.Any(p => p.IsRunnable && DesktopPrograms.Inspected(p, projects)))
-        {
-            holds |= FolderHolds.InspectedApp;
-        }
-        if (DesktopPrograms.UsesForms(projects))
+        if (DesktopPrograms.UsesForms([project]))
         {
             holds |= FolderHolds.WindowsForms;
         }
         return holds;
-    }
+    });
 
     /// <summary>Whether a file is one of requests the Endpoints window sends: an .http or a .rest file.</summary>
     public static bool IsRequests(string path) =>

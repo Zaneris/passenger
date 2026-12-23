@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/de/linux"/>
     <meta property="og:title" content="Passenger unter Linux: die kostenlose IDE für C# und .NET installieren"/>
     <meta property="og:description" content="So installierst du Passenger, eine IDE für C# und .NET, unter Linux: was es braucht, dann herunterladen, installieren, aktualisieren und deinstallieren."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/de/social-bb3ae8af.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/de/social-707a3ba7.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger unter Linux: die kostenlose IDE für C# und .NET installieren"/>
     <meta name="twitter:description" content="So installierst du Passenger, eine IDE für C# und .NET, unter Linux: was es braucht, dann herunterladen, installieren, aktualisieren und deinstallieren."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-bb3ae8af.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-707a3ba7.png"/>
     <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -123,7 +123,7 @@
     <h2>1. Was es braucht</h2>
     <p>Ein 64-Bit-Rechner mit Intel oder Arm und einem Desktop, dazu:</p>
     <ul>
-        <li><strong>Ein .NET SDK für die Projekte, die du öffnest, .NET 8 oder neuer</strong>, aus den Linux-Paketen oder dem Installationsskript von Microsoft, mit <code>dotnet</code> in deinem PATH (oder <code>DOTNET_ROOT</code>, das seinen Ordner nennt). Passenger erstellt und startet deine Projekte damit; fehlt eines, nennt es das fehlende. Sein eigener Sprachserver, Projekthost und Debugger laufen auf dem mitgelieferten .NET.</li>
+        <li><strong>Ein .NET SDK für die Projekte, die du öffnest, .NET <data value="dotnet.least">8</data> oder neuer</strong>, aus den Paketen deiner Distribution, denen von Microsoft oder seinem Installationsskript. Passenger findet es dort, wo diese es ablegen, oder dort, wo dein PATH oder <code>DOTNET_ROOT</code> es nennt, und liegt .NET an zwei Orten, nimmt ein Ordner das, dessen SDK ihn erstellt. Passenger erstellt und startet deine Projekte damit; fehlt eines, nennt es das fehlende. Sein eigener Sprachserver, Projekthost und Debugger laufen auf dem mitgelieferten .NET.</li>
         <li><strong>Git</strong>, die Bibliotheken von X11 und fontconfig und eine Schriftart, die die meisten Desktops schon haben. Passenger bringt eigene Schriften mit, Inter für das Fenster und JetBrains Mono für Code, und zeichnet die Zeichen, die ihnen fehlen (andere Schriftsysteme, viele Symbole, Emoji), in den Schriftarten, die fontconfig listet. Auf einem Wayland-Desktop läuft Passenger über XWayland.</li>
         <li><strong>Node.js</strong> oder Bun für einen Ordner, der es nutzt, nur für JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles und YAML (<data value="node.least.typescript">22.22.2</data> oder neuer für TypeScript, <data value="node.least.yaml.0">22.15.0</data> oder neuer für YAML). Das Paket deiner Distribution ist womöglich älter; unter Einstellungen | Sprachen und Frameworks | Web lässt sich das zu nutzende angeben.</li>
         <li><strong>WebKitGTK 4.1</strong>, nur für die HTML-Vorschau, die meldet, wenn es fehlt.</li>

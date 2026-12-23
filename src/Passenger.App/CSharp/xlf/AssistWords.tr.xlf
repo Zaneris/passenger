@@ -712,10 +712,20 @@
         <target state="translated" state-qualifier="leveraged-mt">Düzeltmeler ve yeniden düzenlemeler</target>
         <note>The title of the list of fixes and refactorings at the caret, where an action names none of its own.</note>
       </trans-unit>
+      <trans-unit id="ComingOnceCompiled">
+        <source>More join once the project compiles</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proje derlenince daha fazlası eklenir</target>
+        <note>Said under the list of fixes and refactorings opened as a project loads, before the C# language server has compiled the file's project: what the list shows needs no compilation, and the fixes and refactorings that need it are added below as they come. Not an error: a note of what is still coming.</note>
+      </trans-unit>
       <trans-unit id="NoLongerFits">
         <source>{what} was not applied: the file changed, so it no longer fits</source>
         <target state="translated" state-qualifier="leveraged-mt">{what} uygulanmadı: dosya değişti, bu nedenle artık uymuyor</target>
         <note>Why a fix was not made: {what} is its title; the file changed since it was offered.</note>
+      </trans-unit>
+      <trans-unit id="NotOfferedOnceCompiled">
+        <source>{what} was not made: the language server offered no such fix once it had compiled the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} uygulanmadı: dil sunucusu projeyi derledikten sonra böyle bir düzeltme sunmadı</target>
+        <note>Why a using chosen from the list opened before the C# language server had compiled the file's project was not added: {what} is the using (using System.Text;); the server's own fixes, once they came, did not include it.</note>
       </trans-unit>
       <trans-unit id="NoFixesHere">
         <source>No fixes or refactorings here</source>
@@ -3070,7 +3080,7 @@ Yine de {name} olarak yeniden adlandırılsın ve {count, plural, one {bu yer ol
       <trans-unit id="CompletionKindClass">
         <source>class</source>
         <target state="translated" state-qualifier="leveraged-mt">sınıf</target>
-        <note>What a completion item is, as a screen reader is told it after the item's name.</note>
+        <note>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindInterface">
         <source>interface</source>
@@ -3100,12 +3110,12 @@ Yine de {name} olarak yeniden adlandırılsın ve {count, plural, one {bu yer ol
       <trans-unit id="CompletionKindEnum">
         <source>enum</source>
         <target state="translated" state-qualifier="leveraged-mt">sabit listesi</target>
-        <note>What a completion item is, as a screen reader is told it after the item's name.</note>
+        <note>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindKeyword">
         <source>keyword</source>
         <target state="translated" state-qualifier="leveraged-mt">anahtar sözcük</target>
-        <note>What a completion item is, as a screen reader is told it after the item's name.</note>
+        <note>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindTemplate">
         <source>template</source>
@@ -3140,7 +3150,7 @@ Yine de {name} olarak yeniden adlandırılsın ve {count, plural, one {bu yer ol
       <trans-unit id="CompletionKindConstant">
         <source>constant</source>
         <target state="translated" state-qualifier="leveraged-mt">sabit</target>
-        <note>What a completion item is, as a screen reader is told it after the item's name.</note>
+        <note>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindStruct">
         <source>struct</source>
@@ -3176,6 +3186,16 @@ Yine de {name} olarak yeniden adlandırılsın ve {count, plural, one {bu yer ol
         <source>{words}, item {at, number} of {count, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">{words}, {count, number} öğeden {at, number}. öğe</target>
         <note>A list's chosen item as a screen reader is told it; {words} the item, {at} its place from one, {count} how many there are.</note>
+      </trans-unit>
+      <trans-unit id="CompletionClosed">
+        <source>Completion closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kod tamamlama kapatıldı</target>
+        <note>What a screen reader is told as the completion list goes away with nothing taken from it.</note>
+      </trans-unit>
+      <trans-unit id="ListCounted">
+        <source>{count, plural, one {# item} other {# items}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# öğe} other {# öğe}}</target>
+        <note>What a screen reader is told of an open list once more rows have joined it by themselves, its chosen item told before: how many it has now.</note>
       </trans-unit>
       <trans-unit id="ChosenItemOfKind">
         <source>{words}, {kind}, item {at, number} of {count, number}</source>
@@ -3788,6 +3808,61 @@ Satır sonlarındaki artışları açıp kapatmak için tıklayın</target>
         <source>void: the function returns nothing</source>
         <target state="translated" state-qualifier="leveraged-mt">void: işlev hiçbir şey döndürmez</target>
         <note>A GDScript completion item's card for void, after a function's arrow; void as written.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptAnnotationDetail">
+        <source>annotation</source>
+        <target state="translated" state-qualifier="leveraged-mt">ek açıklama</target>
+        <note>Completion's detail of a GDScript annotation (@export).</note>
+      </trans-unit>
+      <trans-unit id="GDScriptBuiltInTypeDetail">
+        <source>built-in type</source>
+        <target state="translated" state-qualifier="leveraged-mt">yerleşik tür</target>
+        <note>Completion's detail of one of Godot's built-in types (Vector2) in a GDScript.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptSingletonDetail">
+        <source>singleton</source>
+        <target state="translated" state-qualifier="leveraged-mt">tekil nesne</target>
+        <note>Completion's detail of one of Godot's singletons (Input, Engine) in a GDScript.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptAnyValueDetail">
+        <source>any value</source>
+        <target state="translated" state-qualifier="leveraged-mt">herhangi bir değer</target>
+        <note>Completion's detail of GDScript's type Variant, which holds any value.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptOverrideDetail">
+        <source>{type}''s</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} sınıfının</target>
+        <note>Completion's detail of a function of Godot's a GDScript may override (_process): {type} is the class it is of (Node).</note>
+      </trans-unit>
+      <trans-unit id="SettingsSectionDetail">
+        <source>section</source>
+        <target state="translated" state-qualifier="leveraged-mt">bölüm</target>
+        <note>Completion's detail of a key of a .NET settings file (appsettings.json) that holds others.</note>
+      </trans-unit>
+      <trans-unit id="SettingReadDetail">
+        <source>{type} — read by the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} — kod tarafından okunuyor</target>
+        <note>Completion's detail of a key of a .NET settings file (appsettings.json) that the app's code reads by its name, bound to no property: {type} is the type it is read as (int).</note>
+      </trans-unit>
+      <trans-unit id="InFileDetail">
+        <source>in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} içinde</target>
+        <note>Completion's detail of an element, class or id a scoped stylesheet's selector may name: {file} is the component's markup that writes it (Counter.razor).</note>
+      </trans-unit>
+      <trans-unit id="ComposeNameDetail">
+        <source>{kind, select, service {service} network {network} volume {volume} secret {secret} config {config} other {{kind}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, service {hizmet} network {ağ} volume {birim} secret {gizli dizi} config {yapılandırma} other {{kind}}}</target>
+        <note>Completion's detail of a name a compose file declares: what it is, as Docker Compose calls it.</note>
+      </trans-unit>
+      <trans-unit id="ComposeNameInFile">
+        <source>{what} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} içinde {what}</target>
+        <note>Completion's detail of a service another compose file declares: {what} is what it is (ComposeNameDetail), {file} that file as the one completed names it.</note>
+      </trans-unit>
+      <trans-unit id="NoResourcesOfType">
+        <source>No .resx gives {type}''s strings, so each shows as written: {files} {count, plural, one {is} other {are}} named for {component}, not {resource}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir .resx {type} dizelerini vermiyor, bu yüzden her biri yazıldığı gibi görünüyor: {files} {count, plural, one {dosyasının} other {dosyalarının}} adı {resource} değil, {component} adından geliyor</target>
+        <note>Problems, at a Razor component's first localized string, where its .resx files are named for its file rather than its type, so its localizer reads none: {type} is the localized type (Localizer's Catalog), {files} the files' names in a list, {count} how many, {component} the name they are named for, {resource} the name the localizer reads.</note>
       </trans-unit>
       <trans-unit id="RestoreFailed">
         <source>Restore failed: {said}</source>

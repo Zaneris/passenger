@@ -23,6 +23,10 @@ public sealed record ConfigurationProject(string Project, string? UserSecretsId,
     /// <summary>Its appsettings.json, there or not.</summary>
     public string Settings => Path.Combine(Folder, AppSettingsFiles.Base);
 
+    /// <summary>The JSON files its code adds to its configuration by name, each as <see cref="AppSettingsFiles.Loaded"/>
+    /// places it, whose keys it is given as its appsettings' are.</summary>
+    public IReadOnlyList<string> Loaded { get; init; } = [];
+
     public string LaunchSettings => Run.LaunchProfile.SettingsIn(Folder);
 }
 
@@ -57,8 +61,9 @@ public sealed record ConfiguredCode(string Project, IReadOnlyList<ConfigurationP
         [.. Programs.SelectMany(p => ConfigurationFiles.Environments(p.LaunchSettings, text, ConfigurationFiles.HostDefault)).Distinct(StringComparer.OrdinalIgnoreCase)];
 }
 
-/// <summary>What gives a configuration key: a settings file of the project's folder, a launch profile's variable, the
-/// project's user secrets, a compose file's environment or an AppHost's, or the environment Passenger runs in.</summary>
+/// <summary>What gives a configuration key: a settings file of the project's (of its folder, or one its code adds), a launch
+/// profile's variable, the project's user secrets, a compose file's environment or an AppHost's, or the environment Passenger
+/// runs in.</summary>
 public enum GivenBy
 {
     Settings,
@@ -115,6 +120,17 @@ public static partial class ConfigurationFiles
         return found.Count == 0 ? [AspNetCoreVariables.RunEnvironment(_ => null, otherwise).Name] : [.. found];
     }
 
+    /// <summary>The files a run of the program in <paramref name="environment"/> reads its configuration from, in the order its
+    /// host adds them, each over those before: appsettings.json, the environment's own, its user secrets in Development, then
+    /// the files its code adds (<see cref="ConfigurationProject.Loaded"/>).</summary>
+    public static IReadOnlyList<string> ReadInRun(ConfigurationProject project, string environment, Func<string, string?> text) =>
+        [.. AppSettingsFiles.Read([environment]).Select(file => Path.Combine(project.Folder, file)),
+            .. environment.Equals(Development, StringComparison.OrdinalIgnoreCase) && project.SecretsIn(text) is { } secrets ? [secrets] : (string[])[],
+            .. project.Loaded.SelectMany(AppSettingsFiles.Matching)];
+
+    /// <summary>The environment a host reads its user secrets in.</summary>
+    private const string Development = "Development";
+
     /// <summary>Every key the project's sources give, with where.</summary>
     public static IReadOnlyList<GivenKey> Given(ConfigurationProject project, Func<string, string?> text)
     {
@@ -123,6 +139,10 @@ public static partial class ConfigurationFiles
         {
             string path = Path.Combine(project.Folder, file);
             given.AddRange(Flatten(text(path), path, GivenBy.Settings));
+        }
+        foreach (string loaded in project.Loaded.SelectMany(AppSettingsFiles.Matching))
+        {
+            given.AddRange(Flatten(text(loaded), loaded, GivenBy.Settings));
         }
         given.AddRange(LaunchVariables(text(project.LaunchSettings), project.LaunchSettings));
         if (project.SecretsIn(text) is { } secrets)

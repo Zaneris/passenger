@@ -91,7 +91,10 @@ public sealed partial class CodeEditor : Control
         Cursor = IbeamCursor;
         stripe = new ErrorStripe(this);
         overlay = new Painted(DrawOverlay);
+        activeGuide = new Painted(DrawActiveGuide);
+        rulerBelow = new Painted(DrawRulerBelow);
         prepareFrame = _ => PrepareFrame();
+        WheelZoom.Over(this, () => ZoomsWithWheel, points => ZoomRequested?.Invoke(this, points));
         AddLayers();
         VisualChildren.Add(vertical);
         VisualChildren.Add(horizontal);
@@ -276,6 +279,7 @@ public sealed partial class CodeEditor : Control
         switch (kind)
         {
             case DecorationKind.RowsAbove:
+                rowShape++;
                 KeepPlace();
                 FollowInputMethod();
                 break;
@@ -333,7 +337,7 @@ public sealed partial class CodeEditor : Control
     public bool IsOnGutterColumn(IGutterColumn column, Point at)
     {
         (double left, double width) = StripOf(column);
-        return ShowLineNumbers && at.X >= left && at.X < left + width;
+        return ShowsNumbers && at.X >= left && at.X < left + width;
     }
 
     /// <summary>The markers at an offset, for a tooltip.</summary>
@@ -448,8 +452,30 @@ public sealed partial class CodeEditor : Control
     public static readonly RoutedEvent<RoutedEventArgs> TypingRefusedEvent =
         RoutedEvent.Register<CodeEditor, RoutedEventArgs>("TypingRefused", RoutingStrategies.Bubble);
 
-    /// <summary>Whether the gutter shows line numbers; a console's output goes without.</summary>
-    public bool ShowLineNumbers { get; set; } = true;
+    /// <summary>How the gutter numbers the lines; a console's output goes without numbers or gutter.</summary>
+    public LineNumbering LineNumbers
+    {
+        get => lineNumbers;
+        set
+        {
+            if (lineNumbers == value)
+            {
+                return;
+            }
+            // Off and on change the gutter's width; on and relative only the numbers drawn.
+            if ((lineNumbers == LineNumbering.Off) != (value == LineNumbering.Off))
+            {
+                InvalidateArrange();
+            }
+            lineNumbers = value;
+            Redraw();
+        }
+    }
+
+    private LineNumbering lineNumbers = LineNumbering.On;
+
+    /// <summary>Whether the gutter shows, its numbers with it.</summary>
+    private bool ShowsNumbers => lineNumbers != LineNumbering.Off;
 
     /// <summary>Whether the scroll bars show when there is more to see; a few lines shown as a picture of a place go
     /// without, a long line cut at the edge.</summary>
@@ -504,6 +530,7 @@ public sealed partial class CodeEditor : Control
         document.Changed -= OnDocumentChanged;
         ForgetSplitBlocks();
         ForgetTypedClosers();
+        guides.Edited(0);
         document = value;
         document.ChangedFirst += OnChangedFirst;
         document.Changed += OnDocumentChanged;
@@ -575,7 +602,7 @@ public sealed partial class CodeEditor : Control
 
     private Typeface Typeface => new(FontFamily);
 
-    private double GutterWidth => ShowLineNumbers ? NumbersRight + columnRoom.Right + FoldWidth : 4;
+    private double GutterWidth => ShowsNumbers ? NumbersRight + columnRoom.Right + FoldWidth : 4;
 
     /// <summary>Where the line numbers end: past the columns left of them and the numbers' widest.</summary>
     private double NumbersRight => columnRoom.Left + (Math.Max(2, Digits(document.Snapshot.LineCount)) * metrics.CharWidth);
@@ -700,14 +727,14 @@ public sealed partial class CodeEditor : Control
             ? RowOfOffset(document.Snapshot, jumped.Caret, LeansBack(jumped.Caret)).Row : -1;
         if (placed is not { } at || row < 0 || row == at.Row || at.Caret != selections.Primary.Caret || at.Top != scroll.Y)
         {
-            KeepTopLine(() => { });
+            KeepTopLine(() => { }, onlyMoved: true);
             return;
         }
         double y = Math.Clamp(at.Still ? PlaceFor(at.Caret, at.From).Top : Fits ? 0 : ThirdDown(at.Caret), 0, MaxScrollY);
         placed = at with { Top = y, Row = row };
         scroll = new Vector(scroll.X, y);
         UpdateScrollBars();
-        Redraw();
+        RedrawChanged();
         TellRowsMoved();
     }
 
@@ -895,7 +922,7 @@ public sealed partial class CodeEditor : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == FontSizeProperty || change.Property == LineSpacingProperty || change.Property == FontFamilyProperty)
+        if (change.Property == FontSizeProperty || change.Property == LineSpacingProperty || change.Property == FontFamilyProperty || change.Property == LetterForms.LanguageProperty)
         {
             // A zoom keeps the line at the top of the view there.
             KeepTopLine(() =>
@@ -1059,6 +1086,7 @@ public sealed partial class CodeEditor : Control
     private void OnDocumentChanged(object? sender, DocumentChangedEventArgs e)
     {
         FollowLineShape(e);
+        guides.Edited(e.Edits.Count > 0 ? e.Edits[0].Start : 0);
         // What was offered to choose among is the text left behind.
         CancelChoices();
         FollowUsages();
@@ -1081,7 +1109,7 @@ public sealed partial class CodeEditor : Control
         if (e.After.LineCount != e.Before.LineCount)
         {
             // An arrange draws the ground again, and the compositor every row: only the gutter's width needs one, the extent none.
-            if (ShowLineNumbers && Math.Max(2, Digits(e.After.LineCount)) != Math.Max(2, Digits(e.Before.LineCount)))
+            if (ShowsNumbers && Math.Max(2, Digits(e.After.LineCount)) != Math.Max(2, Digits(e.Before.LineCount)))
             {
                 InvalidateArrange();
             }
@@ -1141,6 +1169,8 @@ public sealed partial class CodeEditor : Control
         {
             return;
         }
+        // What the highlighter tells of brackets and strings may have moved with its colours: the guides are read again.
+        guides.Recoloured(within?.Start ?? 0);
         if (within is { } range)
         {
             // Only the rows the change reached are made again, their colours asked anew; the rest stand as drawn.

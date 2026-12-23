@@ -24,13 +24,13 @@ public sealed class SchemaCompareDialog : IdeWindow
         FormRows.Scope(fields);
         Words from = sourceSchema.Length > 0 && sourceSchema != sourceDatabase ? DatabaseWords.CompareSchemaNamed(Containers.ContainerSecrets.InSaid(sourceDatabase), sourceSchema)
             : Words.Verbatim(Containers.ContainerSecrets.InSaid(sourceDatabase));
-        fields.Children.Add(FormRows.Of(DatabaseWords.SourceLabel, new TextBlock { [ShownWords.TextProperty] = DatabaseWords.CompareSource(from, source.Named) }));
+        fields.Children.Add(FormRows.Read(DatabaseWords.SourceLabel, DatabaseWords.CompareSource(from, source.Named)));
         fields.Children.Add(FormRows.Of(DatabaseWords.TargetLabel, target));
         Grid databaseRow = FormRows.Of(DatabaseWords.DatabaseLabel, database);
-        databaseRow.IsVisible = source.Kind != DatabaseKind.Sqlite;
+        databaseRow.IsVisible = !source.Engine.IsFile;
         fields.Children.Add(databaseRow);
         Grid schemaRow = FormRows.Of(DatabaseWords.SchemaLabel, schema);
-        schemaRow.IsVisible = source.Kind is DatabaseKind.Postgres or DatabaseKind.SqlServer;
+        schemaRow.IsVisible = source.Engine is { NamesSchemas: true, SchemaIsDatabase: false };
         fields.Children.Add(schemaRow);
         target.SelectionChanged += (_, _) =>
         {
@@ -47,7 +47,7 @@ public sealed class SchemaCompareDialog : IdeWindow
         {
             if (target.SelectedIndex >= 0 && database.Text?.Trim() is { Length: > 0 } named)
             {
-                string chosenSchema = source.Kind == DatabaseKind.MySql ? named : source.Kind == DatabaseKind.Sqlite ? string.Empty : schema.Text?.Trim() ?? string.Empty;
+                string chosenSchema = source.Engine.SchemaIsDatabase ? named : !source.Engine.NamesSchemas ? string.Empty : schema.Text?.Trim() ?? string.Empty;
                 Close(new Answer(targets[target.SelectedIndex], named, chosenSchema));
             }
         };
@@ -61,5 +61,6 @@ public sealed class SchemaCompareDialog : IdeWindow
                 MutedText.Wrapped(DatabaseWords.CompareNote),
             },
         }, DialogFooter.OkCancel(compare, () => Close(null)));
+        FirstKeys = compare;
     }
 }

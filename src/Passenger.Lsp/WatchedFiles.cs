@@ -368,6 +368,25 @@ public sealed class WatchedFiles
         }
     }
 
+    /// <summary>Of <see cref="Changing"/>, those heard after the change numbered <paramref name="after"/>, for a look that
+    /// follows the files written without settling them, which has seen the rest; and the number of the latest change heard.</summary>
+    public (IReadOnlyList<string> Paths, long AsOf) ChangingAfter(long after)
+    {
+        lock (gate)
+        {
+            return ([.. changing.Where(c => c.Value.Heard > after).Select(c => c.Key)], heard);
+        }
+    }
+
+    /// <summary>Whether a file is among <see cref="Changing"/>: heard changed, its change told the server or on its way.</summary>
+    public bool IsChanging(string path)
+    {
+        lock (gate)
+        {
+            return changing.ContainsKey(path);
+        }
+    }
+
     /// <summary>When the server was last told a file changed on disk, a timestamp of Stopwatch's; null when it was not since
     /// it started, or too many files ago.</summary>
     public long? ToldAt(string path)

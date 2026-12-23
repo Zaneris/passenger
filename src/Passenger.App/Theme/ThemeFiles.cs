@@ -180,19 +180,61 @@ public static partial class ThemeFiles
 
     private static readonly string[] CodePrefixes = ["Editor.", "Syntax.", "SyntaxStyle.", "Diff."];
 
-    /// <summary>Tokens a theme may give that Passenger's own theme leaves out, each drawn as Passenger draws it without: the
-    /// fourth to sixth rainbow brace colours, so depths cycle through as many as a theme gives, how a parameter is set, and
-    /// how every icon is drawn beside its own colours (<see cref="IconLook"/>).</summary>
+    /// <summary>Tokens a theme may leave out, drawn then as Passenger's own theme draws them: the fourth to sixth rainbow brace
+    /// colours, so depths cycle through as many as a theme gives, the guides' colours (<see cref="Guides"/>), how a parameter
+    /// is set, how every icon is drawn beside its own colours (<see cref="IconLook"/>), which edges of the open editor tab its
+    /// mark and its lines stand along, how the panels stand apart, a tool window's header and the status bar's colours, these
+    /// taken from the theme's others (<see cref="Follows"/>).</summary>
     public static readonly IReadOnlyDictionary<string, ThemeTokenKind> Optional = new Dictionary<string, ThemeTokenKind>(StringComparer.Ordinal)
     {
         ["Syntax.Brace4"] = ThemeTokenKind.Colour,
         ["Syntax.Brace5"] = ThemeTokenKind.Colour,
         ["Syntax.Brace6"] = ThemeTokenKind.Colour,
+        [Editor.CodeEditor.IndentGuideToken] = ThemeTokenKind.Colour,
+        [Editor.CodeEditor.ActiveIndentGuideToken] = ThemeTokenKind.Colour,
+        [Editor.CodeEditor.RulerToken] = ThemeTokenKind.Colour,
         ["SyntaxStyle.Parameter"] = ThemeTokenKind.TextStyle,
+        ["TabMark"] = ThemeTokenKind.Thickness,
+        ["TabEdge"] = ThemeTokenKind.Thickness,
+        ["PanelGap"] = ThemeTokenKind.Number,
+        ["StatusBarFaint"] = ThemeTokenKind.Number,
+        ["PanelEdge"] = ThemeTokenKind.Colour,
+        ["ToolHeader"] = ThemeTokenKind.Colour,
+        ["ToolHeaderActive"] = ThemeTokenKind.Colour,
+        ["StatusBar"] = ThemeTokenKind.Colour,
+        ["StatusBar.Paused"] = ThemeTokenKind.Colour,
+        ["StatusBar.Text"] = ThemeTokenKind.Colour,
+        ["StatusBar.TextHover"] = ThemeTokenKind.Colour,
+        ["StatusBar.Icon"] = ThemeTokenKind.Colour,
+        ["StatusBar.Hover"] = ThemeTokenKind.Colour,
+        ["StatusBar.Link"] = ThemeTokenKind.Colour,
+        ["StatusBar.Error"] = ThemeTokenKind.Colour,
+        ["StatusBar.Warning"] = ThemeTokenKind.Colour,
+        ["StatusBar.Passed"] = ThemeTokenKind.Colour,
+        ["StatusBar.NotRun"] = ThemeTokenKind.Colour,
+        ["StatusBar.Working"] = ThemeTokenKind.Colour,
+        ["StatusBar.Focus"] = ThemeTokenKind.Colour,
+        ["StatusBar.Asking"] = ThemeTokenKind.Colour,
+        ["StatusBar.AskingHover"] = ThemeTokenKind.Colour,
+        ["StatusBar.AskingText"] = ThemeTokenKind.Colour,
         [IconLook.SaturationToken] = ThemeTokenKind.Number,
         [IconLook.BrightnessToken] = ThemeTokenKind.Number,
         [IconLook.TintToken] = ThemeTokenKind.Colour,
     };
+
+    /// <summary>The colours that take another's where a theme gives them none, each with that one, as the theme and what is laid
+    /// over it (the colour-blind safe palette) give it: the header of the tool window with the keys, what is chosen; and the
+    /// status bar's, the frame's ground and what stands on it. In order, as one follows another of them.</summary>
+    public static readonly IReadOnlyList<(string Token, string From)> Follows =
+    [
+        ("ToolHeaderActive", "Selected"), ("StatusBar", "Frame"), ("StatusBar.Paused", "StatusBar"), ("StatusBar.Text", "TextMuted"), ("StatusBar.TextHover", "Text"),
+        ("StatusBar.Icon", "TextMuted"), ("StatusBar.Hover", "Hover"), ("StatusBar.Link", "Link"), ("StatusBar.Error", "Error"),
+        ("StatusBar.Warning", "Warning"), ("StatusBar.Passed", "Test.Passed"), ("StatusBar.NotRun", "Test.NotRun"), ("StatusBar.Working", "Accent"),
+        ("StatusBar.Focus", "Focus"), ("StatusBar.Asking", "Accent"), ("StatusBar.AskingHover", "AccentHover"), ("StatusBar.AskingText", "AccentText"),
+    ];
+
+    /// <summary>The guides' colours a theme may give, each a line behind the code read on nothing, as the whitespace shown is.</summary>
+    public static readonly IReadOnlyList<string> Guides = [Editor.CodeEditor.IndentGuideToken, Editor.CodeEditor.ActiveIndentGuideToken, Editor.CodeEditor.RulerToken];
 
     /// <summary>Kinds of code drawn in the code's plain words unless a file colours them: one a file leaves out takes the
     /// file's <c>Editor.Text</c> where it gives that, so a file written before they were tokens draws them as it did.</summary>

@@ -144,9 +144,14 @@ public sealed record RunConfiguration
     /// its output folder.</summary>
     public string WorkingDirectory { get; init; } = string.Empty;
 
-    /// <summary>The working folder of one made from a launch profile that names none, and of a file-based program's: where
-    /// dotnet run runs it, the project's RunWorkingDirectory, which when empty leaves the project's own folder.</summary>
+    /// <summary>Where dotnet run runs a program: the project's RunWorkingDirectory, which when empty leaves the project's own
+    /// folder. A file-based program's working folder, and what a launch profile naming none is written as.</summary>
     public const string DotnetRunFolder = $"$({MSBuildNames.RunWorkingDirectory})";
+
+    /// <summary>The working folder of one made for a project, or from a launch profile that names none: a file-based
+    /// program's beside its file, as what it builds lies out of sight; any other's empty, for the project's
+    /// RunWorkingDirectory (a web or worker project's own folder), else its output folder.</summary>
+    public static string WorkingFolderOf(ProjectModel project) => project.IsProgram ? DotnetRunFolder : string.Empty;
 
     public bool BuildBeforeLaunch { get; init; } = true;
 
@@ -397,18 +402,27 @@ public sealed record RunConfiguration
     /// Godot projects of GDScript alone (<see cref="WorkspaceModel.ScriptGames"/>), a Unity project's editor and player ("Probe: Unity Editor", "Probe: Unity Player"); then single-file AppHosts,
     /// the container ones (<see cref="Containers.ContainerConfigurations"/>), and each Node package's scripts (<see cref="OfScript"/>).</summary>
     public static IReadOnlyList<RunConfiguration> Generate(IEnumerable<ProjectModel> projects, WorkspaceModel? workspace = null,
-        IEnumerable<string>? singleFileAppHosts = null, IEnumerable<NodePackage>? packages = null)
+        IEnumerable<string>? singleFileAppHosts = null, IEnumerable<NodePackage>? packages = null, GenerationKept? kept = null)
     {
         List<RunConfiguration> generated = [];
-        List<ProjectModel> all = [.. projects];
-        // Projects in the order their names read, each one's together in its own order, never the order they were read in.
-        foreach (ProjectModel project in all.Where(p => p.Exists).Concat(workspace?.ScriptGames(all).Select(ProjectModel.OfScriptGame) ?? []).OrderBy(p => NameOf(p), Collation.Shown))
+        IReadOnlyList<ProjectModel> all = projects as IReadOnlyList<ProjectModel> ?? [.. projects];
+        // Projects in the order their names read, never as read; one found making none, still the same model, passed over.
+        foreach (ProjectModel project in all.Where(p => p.Exists && kept?.MakesNone(p) != true).Concat(workspace?.ScriptGames(all).Select(ProjectModel.OfScriptGame) ?? [])
+            .OrderBy(p => NameOf(p), Collation.Shown))
         {
+            // A program still the same model, reaching what draws for a terminal as it did, makes what it made.
+            if (kept?.MadeBy(project) is { } was && was.Drawing == DrawingPackage(project, all))
+            {
+                generated.AddRange(was.Configurations);
+                continue;
+            }
+            int first = generated.Count;
             bool godot = project.Godot() is not null;
             // A library runs only as its profiles start a program loading it.
             IReadOnlyList<LaunchProfile> ofLibrary = Run.LaunchProfile.OfLibrary(project);
             if (!project.IsRunnable && !godot && ofLibrary.Count == 0 && !Devices.DeviceTargets.TestsInApp(project))
             {
+                kept?.MadeNone(project);
                 continue;
             }
             string name = NameOf(project);
@@ -425,8 +439,7 @@ public sealed record RunConfiguration
                     Project = project.Path,
                     Aspire = project.IsAspireHost,
                     Generated = true,
-                    // A program runs beside its C# file, as dotnet run there runs it: what it builds lies out of sight.
-                    WorkingDirectory = project.IsProgram ? DotnetRunFolder : string.Empty,
+                    WorkingDirectory = WorkingFolderOf(project),
                     Console = console,
                     DrawsWith = drawing,
                 });
@@ -440,6 +453,7 @@ public sealed record RunConfiguration
             {
                 generated.Add(new RunConfiguration { Name = NameOf(project, GodotEditorName), Project = project.Path, GodotEditor = true, Generated = true });
             }
+            kept?.Made(project, drawing, generated[first..]);
         }
         if (workspace?.Unity is { } unity)
         {
@@ -460,27 +474,26 @@ public sealed record RunConfiguration
         for (int i = 0; i < generated.Count; i++)
         {
             string name = UniqueName(generated[i].Name, names);
-            generated[i] = generated[i] with { Name = name };
+            generated[i] = name == generated[i].Name ? generated[i] : generated[i] with { Name = name };
             names.Add(name);
         }
+        // The names taken so far, which a container's or a script's is then told apart from.
         if (workspace is not null)
         {
-            HashSet<string> taken = new(generated.Select(g => g.Name), StringComparer.OrdinalIgnoreCase);
-            foreach (RunConfiguration container in Containers.ContainerConfigurations.Generate(workspace, all))
+            foreach (RunConfiguration container in Containers.ContainerConfigurations.Generate(workspace, all, kept))
             {
-                if (taken.Add(container.Name))
+                if (names.Add(container.Name))
                 {
-                    generated.Add(container with { Generated = true });
+                    generated.Add(container.Generated ? container : container with { Generated = true });
                 }
             }
         }
-        HashSet<string> used = new(generated.Select(g => g.Name), StringComparer.OrdinalIgnoreCase);
         foreach (NodePackage package in packages ?? [])
         {
             foreach (NodeScript script in package.Runnable)
             {
-                string name = UniqueName(OfScript(package, script.Name).Name, used);
-                used.Add(name);
+                string name = UniqueName(OfScript(package, script.Name).Name, names);
+                names.Add(name);
                 generated.Add(OfScript(package, script.Name) with { Name = name, Generated = true });
             }
         }
@@ -491,10 +504,14 @@ public sealed record RunConfiguration
     /// (<see cref="ProjectModel.DrawsWith"/>): its generated configurations run in the Terminal window, the one place what
     /// it draws shows; null for a program that draws none, and for one Passenger starts its own way (Godot's game, an
     /// AppHost, a Functions app, an Android or browser app).</summary>
-    public static string? DrawingPackage(ProjectModel project, IReadOnlyList<ProjectModel> projects) =>
-        project.GodotFolder is not null || project.IsAspireHost || project.IsFunctionsApp || project.IsAndroidApp || project.RunsInBrowser
-            ? null
-            : project.WithReferenced(projects).Select(p => p.DrawsWith).FirstOrDefault(p => p is not null);
+    public static string? DrawingPackage(ProjectModel project, IReadOnlyList<ProjectModel> projects) => StartedItsOwnWay.Of(project) ? null : Drawing.Of(project, projects);
+
+    /// <summary>Whether Passenger starts a project's program its own way, read once for each model.</summary>
+    private static readonly ProjectFact<bool> StartedItsOwnWay = new(project =>
+        project.GodotFolder is not null || project.IsAspireHost || project.IsFunctionsApp || project.IsAndroidApp || project.RunsInBrowser);
+
+    /// <summary>The first package drawing for a terminal among a project and those it reaches, kept while they stand.</summary>
+    private static readonly ReachFact<string?> Drawing = new((_, reached) => reached.Select(p => p.DrawsWith).FirstOrDefault(p => p is not null));
 
     /// <summary>The configuration running a Node package's script, named "package: script".</summary>
     public static RunConfiguration OfScript(NodePackage package, string script) => new()
@@ -547,8 +564,8 @@ public sealed record RunConfiguration
     public static string NameOf(ProjectModel project, string profile) => $"{NameOf(project)}: {profile}";
 
     /// <summary>A configuration with a launch profile's values: what generating one makes, and what choosing a profile in
-    /// Edit Configurations fills in. A profile's own folder, else where <c>dotnet run</c> runs it (<see cref="DotnetRunFolder"/>);
-    /// a container profile's (Docker, SdkContainer) a container configuration of its project.</summary>
+    /// Edit Configurations fills in. A profile's own folder, else the project's (<see cref="WorkingFolderOf"/>); a container
+    /// profile's (Docker, SdkContainer) a container configuration of its project.</summary>
     public static RunConfiguration From(ProjectModel project, LaunchProfile profile) => profile.RunsInContainer
         ? Containers.ContainerConfigurations.From(project, profile)
         : new()
@@ -564,16 +581,17 @@ public sealed record RunConfiguration
             GodotEditor = project.GodotFolder is not null && !profile.RunsProject && profile.ExecutablePath is { } program
                 && GodotExecutables.NamesGodot(program, OperatingSystem.IsWindows()) && GodotExecutables.OpensEditor(CommandLine.Split(profile.CommandLineArgs)),
             Environment = profile.Environment(),
-            WorkingDirectory = string.IsNullOrWhiteSpace(profile.WorkingDirectory) ? DotnetRunFolder : profile.WorkingDirectory,
+            WorkingDirectory = string.IsNullOrWhiteSpace(profile.WorkingDirectory) ? WorkingFolderOf(project) : profile.WorkingDirectory,
             LaunchBrowser = profile.LaunchBrowser,
             BrowserUrl = profile.BrowserUrl(),
             Unsupported = profile.Unsupported,
         };
 
-    /// <summary>The name a new or copied one takes: the one wanted, or with the first number that makes it unique.</summary>
+    /// <summary>The name a new or copied one takes: the one wanted, or with the first number that makes it unique; a set of
+    /// names compared as names are read as it is, as making the list names each in turn against the names before it.</summary>
     public static string UniqueName(string wanted, IEnumerable<string> taken)
     {
-        HashSet<string> names = new(taken, StringComparer.OrdinalIgnoreCase);
+        HashSet<string> names = taken is HashSet<string> set && Equals(set.Comparer, StringComparer.OrdinalIgnoreCase) ? set : new(taken, StringComparer.OrdinalIgnoreCase);
         if (!names.Contains(wanted))
         {
             return wanted;

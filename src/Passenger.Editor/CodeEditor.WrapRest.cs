@@ -104,7 +104,10 @@ public sealed partial class CodeEditor
         }
         else
         {
+            // The lines above the caret's off screen take their rows only now, and may push it past the view's foot.
+            bool seen = SawCaret(Bounds.Height);
             TakeWraps(landed);
+            HoldCaret(seen);
         }
         if (ReferenceEquals(landed.Text, job.From.Text) && !ReferenceEquals(job.HintsAtStart, wrappedHints))
         {

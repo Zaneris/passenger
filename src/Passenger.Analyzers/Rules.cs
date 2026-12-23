@@ -150,7 +150,7 @@ internal static class Rules
         DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
         description: "Every word a person reads comes from a resource, so it can be read in their language: a literal given "
-            + "where Words go or to a control's words would stay English, and Words joined into a string are said in one "
+            + "where Words go, to a control's words or to a screen reader by its peer would stay English, and Words joined into a string are said in one "
             + "language and break the sentence a translation keeps whole, as Words said in one language and made Words again keep "
             + "that language for every reader, and Words said as the code runs (Shown) given to a control's words stay in that "
             + "language as another is put in force, and English written for agents and logs (a member marked [EnglishOnly]: "

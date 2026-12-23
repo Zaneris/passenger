@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
@@ -19,36 +21,39 @@ public abstract class DropDown : ComboBox
     /// <summary>Every drop-down, Passenger's own or not, keeps what its open list asks to be brought into view to that list:
     /// an item of the list (in the window's overlay) asks as it takes the keys while the list opens, and carried on to the
     /// list or page the box stands in, that request scrolled it toward the item, handing a row's box to another row and
-    /// closing it.</summary>
-    public static void Install() => RequestBringIntoViewEvent.AddClassHandler<ComboBox>((box, e) =>
+    /// closing it. The field of one that is typed in, which has the keys, is heard by the box's name.</summary>
+    public static void Install()
     {
-        if (e.TargetObject is Visual asking && asking != box && !box.IsVisualAncestorOf(asking))
+        RequestBringIntoViewEvent.AddClassHandler<ComboBox>((box, e) =>
         {
-            e.Handled = true;
-        }
-    });
+            if (e.TargetObject is Visual asking && asking != box && !box.IsVisualAncestorOf(asking))
+            {
+                e.Handled = true;
+            }
+        });
+        TemplateAppliedEvent.AddClassHandler<ComboBox>((box, e) =>
+        {
+            if (e.NameScope.Find<TextBox>("PART_EditableTextBox") is { } typed)
+            {
+                AutomationProperties.SetLabeledBy(typed, box);
+            }
+        });
+    }
 
     /// <summary>Styled as the drop-down it is.</summary>
     protected override Type StyleKeyOverride => typeof(ComboBox);
 
+    protected DropDown() => ShownWords.Follow(this, SayChoices);
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        UiLanguage.Changed += FollowLanguage;
         SayChoices();
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnDetachedFromVisualTree(e);
-        UiLanguage.Changed -= FollowLanguage;
-    }
-
-    private void FollowLanguage(object? sender, EventArgs e) => SayChoices();
-
     /// <summary>Each choice's words said now, and the chosen one's shown closed as Avalonia shows a choice's words, where
-    /// no template of its own shows it.</summary>
-    private void SayChoices()
+    /// no template of its own shows it: as a choice is given other words too.</summary>
+    internal void SayChoices()
     {
         foreach (ComboBoxItem choice in Items.OfType<ComboBoxItem>())
         {

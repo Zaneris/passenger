@@ -35,16 +35,7 @@ public static class ListFilter
                     Narrowed(shown(), e, e.Key == Key.Enter);
                     break;
                 case Key.Escape when filter.Text is { Length: > 0 }:
-                    e.Handled = true;
-                    filter.Text = string.Empty;
-                    // Once the list has followed the emptied filter, which it hears a moment after: on its chosen row, else its first.
-                    UiThread.Post(() =>
-                    {
-                        if (filter.IsKeyboardFocusWithin)
-                        {
-                            ListKeys.Hold(shown(), chooseFirst: true);
-                        }
-                    });
+                    Emptied(filter, e, () => ListKeys.Hold(shown(), chooseFirst: true));
                     break;
             }
         }, RoutingStrategies.Tunnel);
@@ -69,23 +60,87 @@ public static class ListFilter
         {
             list.AddHandler(InputElement.TextInputEvent, (_, e) =>
             {
-                if (Typed(list, filter, e))
+                if (ReferenceEquals(e.Source, list) || (e.Source is Control row && ItemsControl.ItemsControlFromItemContainer(row) == list))
                 {
-                    filter.Focus();
-                    filter.Text = (filter.Text ?? string.Empty) + e.Text;
-                    filter.CaretIndex = filter.Text.Length;
-                    e.Handled = true;
+                    GoesOnIn(filter, e);
                 }
             }, RoutingStrategies.Tunnel);
         }
     }
 
-    /// <summary>Whether text typed on the list is the filter's: words, not a Space that chooses a row, typed on the list or
-    /// a row of it rather than a field of a row's own, while the filter is there to take them.</summary>
-    private static bool Typed(ListBox list, TextBox filter, TextInputEventArgs e) =>
-        e.Text is { Length: > 0 } text && !char.IsWhiteSpace(text[0]) && !text.Any(char.IsControl)
-        && (ReferenceEquals(e.Source, list) || (e.Source is Control row && ItemsControl.ItemsControlFromItemContainer(row) == list))
-        && filter.IsEffectivelyVisible && filter.IsEffectivelyEnabled;
+    /// <summary>Gives <paramref name="filter"/> its keys over a grid of a tool window's rows (<see cref="Tables.CellGrid.Under"/>),
+    /// as over a list: Down gives the grid the keys on its chosen row, else its first; Enter does that and acts on the row;
+    /// Escape empties the filter and gives the grid back its keys; words typed on the grid go on in the filter.</summary>
+    public static void Over(TextBox filter, Tables.CellGrid grid) => Over(filter, [grid], () => grid);
+
+    /// <summary>As <see cref="Over(TextBox, Tables.CellGrid)"/>, for a filter over whichever of <paramref name="grids"/>
+    /// <paramref name="shown"/> says it narrows now; <paramref name="landing"/>, where its rows follow the filter later than
+    /// its text, runs what comes next once they have (at once where they already have).</summary>
+    public static void Over(TextBox filter, IReadOnlyList<Tables.CellGrid> grids, Func<Tables.CellGrid> shown, Action<Action>? landing = null)
+    {
+        filter.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.KeyModifiers != KeyModifiers.None)
+            {
+                return;
+            }
+            switch (e.Key)
+            {
+                case Key.Down or Key.Enter when landing is not null || shown().Table is { RowCount: > 0 }:
+                    e.Handled = true;
+                    bool acts = e.Key == Key.Enter;
+                    // The rows the filter names may be yet to come: the keys go to them once they have.
+                    (landing ?? (then => then()))(() =>
+                    {
+                        Tables.CellGrid grid = shown();
+                        if (grid.Table is { RowCount: > 0 })
+                        {
+                            grid.HoldKeys();
+                            if (acts)
+                            {
+                                grid.ActOnChosen();
+                            }
+                        }
+                    });
+                    break;
+                case Key.Escape when filter.Text is { Length: > 0 }:
+                    Emptied(filter, e, () => shown().HoldKeys());
+                    break;
+            }
+        }, RoutingStrategies.Tunnel);
+        foreach (Tables.CellGrid grid in grids)
+        {
+            grid.AddHandler(InputElement.TextInputEvent, (_, e) => GoesOnIn(filter, e), RoutingStrategies.Tunnel);
+        }
+    }
+
+    /// <summary>Escape's emptied filter, the keys handed to its rows (<paramref name="hold"/>) once they have followed it,
+    /// which they hear a moment after: on their chosen row, else their first.</summary>
+    private static void Emptied(TextBox filter, KeyEventArgs e, Action hold)
+    {
+        e.Handled = true;
+        filter.Text = string.Empty;
+        UiThread.Post(() =>
+        {
+            if (filter.IsKeyboardFocusWithin)
+            {
+                hold();
+            }
+        });
+    }
+
+    /// <summary>Words typed on the rows go on in the filter, which takes the keys: words, not a Space that chooses a row,
+    /// while the filter is there to take them.</summary>
+    private static void GoesOnIn(TextBox filter, TextInputEventArgs e)
+    {
+        if (e.Text is { Length: > 0 } text && !char.IsWhiteSpace(text[0]) && !text.Any(char.IsControl) && filter.IsEffectivelyVisible && filter.IsEffectivelyEnabled)
+        {
+            filter.Focus();
+            filter.Text = (filter.Text ?? string.Empty) + e.Text;
+            filter.CaretIndex = filter.Text.Length;
+            e.Handled = true;
+        }
+    }
 
     /// <summary>The list's chosen row, else <paramref name="first"/>'s, else its first, given the keys; and with
     /// <paramref name="acts"/>, what the list's Enter does done on it.</summary>

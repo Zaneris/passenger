@@ -50,7 +50,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
         string given = GivenTemporary();
         Dictionary<string, string?> environment = TemporaryVariables(given);
         // No compiler server among what the build starts, which is the machine's to share.
-        environment["UseSharedCompilation"] = "false";
+        environment[TestRun.SharedCompilationVariable] = "false";
         Process passenger = StartPassenger(["--mcp", two], environment: environment, languageServer: false);
         List<int> left = [];
         List<OwnProcess> own = [];
@@ -126,7 +126,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
         Nice.SkipUnlessMSBuildKeepsNodes();
         await TakeFolderAsync();
         string two = await WriteTwoAsync();
-        Process passenger = StartPassenger(["--mcp", two], languageServer: false);
+        Process passenger = StartPassenger(["--mcp", two], environment: new() { [TestRun.SharedCompilationVariable] = "true" }, languageServer: false);
         string salt = $"passenger-{passenger.Id}";
         IReadOnlyDictionary<int, string> during = new Dictionary<int, string>();
         McpClient? client = null;

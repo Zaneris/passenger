@@ -128,6 +128,59 @@ public sealed class TablesAndFlowsTests
         seen.Add(Ambient.Value);
         Assert.True(seen.All(value => value is null),
             $"A value one step or row set of an AsyncLocal reached the next, so a step runs as what the one before it began (an agent's call): {string.Join(", ", seen)}");
+
+        // A parallel flow reports every failed step even when an earlier step skipped, and skips only when every step skipped.
+        Exception parallelSkipAndFail = await Assert.ThrowsAnyAsync<Exception>(() => Flow.ApartAllAsync<ApartAsync>(3,
+            ("an earlier step that skips", _ =>
+            {
+                Assert.Skip("not on this system");
+                return Task.CompletedTask;
+            }),
+            ("a step that fails first", async _ =>
+            {
+                await Task.Yield();
+                Assert.Equal(1, 2);
+            }),
+            ("a step that fails second", async _ =>
+            {
+                await Task.Yield();
+                Assert.Equal(3, 4);
+            })));
+        string parallelSaid = Said(parallelSkipAndFail);
+        Assert.True(parallelSkipAndFail is not SkipException
+            && parallelSaid.Contains("a step that fails first", StringComparison.Ordinal)
+            && parallelSaid.Contains("a step that fails second", StringComparison.Ordinal)
+            && !parallelSaid.Contains("an earlier step that skips", StringComparison.Ordinal),
+            $"A parallel flow let a skip hide failures or dropped a second failure: {parallelSaid}");
+        await Flow.ApartAllAsync<ApartAsync>(2,
+            ("a step that skips beside a passing one", _ =>
+            {
+                Assert.Skip("not on this system");
+                return Task.CompletedTask;
+            }),
+            ("a step that passes", _ => Task.CompletedTask));
+        string? parallelAllSkipped = null;
+        try
+        {
+            await Flow.ApartAllAsync<ApartAsync>(2,
+                ("first skipped step", _ =>
+                {
+                    Assert.Skip("missing tool A");
+                    return Task.CompletedTask;
+                }),
+                ("second skipped step", _ =>
+                {
+                    Assert.Skip("missing tool B");
+                    return Task.CompletedTask;
+                }));
+        }
+        catch (SkipException skip)
+        {
+            parallelAllSkipped = skip.Message;
+        }
+        Assert.True(parallelAllSkipped?.Contains("first skipped step: missing tool A", StringComparison.Ordinal) == true
+            && parallelAllSkipped.Contains("second skipped step: missing tool B", StringComparison.Ordinal),
+            $"A parallel flow whose every step skipped did not skip naming each step's reason: {parallelAllSkipped}");
     }
 
     /// <summary>A value carried by the flow of the code that sets it, as an agent's call is.</summary>

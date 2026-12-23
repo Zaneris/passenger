@@ -44,6 +44,8 @@ public sealed class WorkspaceTrustTests
         Flow.StepApart<WorkspaceTrustTests>("the trust question is asked once and kept and a parent folder trusted covers the folders in it", t => t.The_trust_question_is_asked_once_and_kept_and_a_parent_folder_trusted_covers_the_folders_in_it());
         Flow.StepApart<WorkspaceTrustTests>("a folder in a Git repository is trusted with the repository whose build files its project then evaluates with", t => t.A_folder_in_a_Git_repository_is_trusted_with_the_repository_whose_build_files_its_project_then_evaluates_with());
         Flow.StepApart<WorkspaceTrustTests>("a trust kept of a folder below its repository's top is asked again naming the repository", t => t.A_trust_kept_of_a_folder_below_its_repositorys_top_is_asked_again_naming_the_repository());
+        Flow.StepApart<WorkspaceTrustTests>("a no kept of a folder below its worktree's top is the worktree's", t => t.A_no_kept_of_a_folder_below_its_worktrees_top_is_the_worktrees());
+        Flow.StepApart<WorkspaceTrustTests>("a no said of a folder in one trusted before stands", t => t.A_no_said_of_a_folder_in_one_trusted_before_stands());
         Flow.StepApart<WorkspaceTrustTests>("a new solution made in a Git repository not trusted is not trusted and opens asking of the repository", t => t.A_new_solution_made_in_a_Git_repository_not_trusted_is_not_trusted_and_opens_asking_of_the_repository());
         Flow.StepApart<WorkspaceTrustTests>("trust taken back in Settings ends the language server says what runs on and forgotten asks again at the next open", t => t.Trust_taken_back_in_Settings_ends_the_language_server_says_what_runs_on_and_forgotten_asks_again_at_the_next_open());
     }
@@ -420,13 +422,13 @@ public sealed class WorkspaceTrustTests
             Ui.Settle();
             settings.Page = SettingsDialog.TrustPage;
             Ui.Settle();
-            Ui.Click(Listed(settings, app).Trusted);
+            Ui.Click(Listed(settings, repository).Trusted);
             Ui.ClickButton(settings, "Apply");
             Ui.Settle();
             Assert.True(window.Session.Trusted, "The folder trusted in Settings stayed untrusted");
             Assert.True(WorkspaceTrust.Trusts(tools), "A folder beside the one trusted, in its Git repository, was not trusted with the repository");
             Assert.True(settings.TrustedFolders.Of(app) is null && Listed(settings, repository).Trusted.IsChecked == true,
-                $"Trusted Folders listed [{string.Join(", ", settings.TrustedFolders.Rows.Select(r => $"{r.Folder} {r.Trusted.IsChecked}"))}], not the repository trusted in the folder's place");
+                $"Trusted Folders listed [{string.Join(", ", settings.TrustedFolders.Rows.Select(r => $"{r.Folder} {r.Trusted.IsChecked}"))}], not the repository the question named");
             Ui.WaitFor(() => window.Projects.Any(p => p.Name == "App" && p.IsEvaluated), () => $"the project to evaluate once trusted: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
             Assert.Equal("Exe", window.Projects.Single(p => p.Name == "App").OutputType);
 
@@ -480,6 +482,80 @@ public sealed class WorkspaceTrustTests
         }
         using System.Text.Json.JsonDocument kept = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(state, "trust.json")));
         Assert.Equal([repository], kept.RootElement.GetProperty("trusted").EnumerateArray().Select(f => f.GetString()));
+    }
+
+    /// <summary>A no kept from before by the folder opened, below the top of its worktree, is read as the worktree's, which the
+    /// question named: nothing trusts the worktree with its repository, the folder is not asked of again, and the no is kept
+    /// by the worktree from then on.</summary>
+    private void A_no_kept_of_a_folder_below_its_worktrees_top_is_the_worktrees()
+    {
+        string repository = PathNames.Canonical(TestFolders.Create("declined-repository-"));
+        TestFolders.Write(repository, "src/App/README.md", "# App\n");
+        TestGit.Init(repository);
+        string worktree = Path.Combine(PathNames.Canonical(TestFolders.Create("declined-worktree-")), "w");
+        TestGit.Run(repository, "worktree", "add", "-q", "-b", "w", worktree);
+        string below = Path.Combine(worktree, "src", "App");
+        string state = TestFolders.Create("trust-state-");
+        TestFolders.Write(state, "trust.json", $$"""{ "version": 1, "trusted": [ {{System.Text.Json.JsonSerializer.Serialize(repository)}} ], "untrusted": [ {{System.Text.Json.JsonSerializer.Serialize(below)}} ] }""" + "\n");
+        using IDisposable asked = WorkspaceTrust.Ask(repository);
+        using IDisposable askedToo = WorkspaceTrust.Ask(worktree);
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, StateFolder = state };
+        window.Show();
+        window.KeepLayout();
+        try
+        {
+            Open(window, below);
+            Assert.False(window.Session.Trusted, "A folder the person said not to trust opened trusted");
+            Assert.Null(window.AskingTrust);
+            string git = Path.Combine(repository, ".git");
+            Assert.True(WorkspaceTrust.Trusts(git), "The repository the person trusts was not trusted");
+            Assert.False(WorkspaceTrust.TrustsWorktree(worktree, git), "A no kept of a folder in a worktree left the worktree trusted with its repository");
+        }
+        finally
+        {
+            window.Close();
+            WorkspaceTrust.Forget(worktree);
+            WorkspaceTrust.TakeBack(repository);
+        }
+        using System.Text.Json.JsonDocument kept = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(state, "trust.json")));
+        Assert.Equal([worktree], kept.RootElement.GetProperty("untrusted").EnumerateArray().Select(f => f.GetString()));
+    }
+
+    /// <summary>A folder the person stopped trusting in one they trust still, their last word on it, opens untrusted, its no
+    /// not asked for again, where a folder beside it, and one they trusted in it, open trusted; trusted anew, the no goes.</summary>
+    private void A_no_said_of_a_folder_in_one_trusted_before_stands()
+    {
+        string parent = PathNames.Canonical(TestFolders.Create("declined-within-"));
+        string no = Path.GetDirectoryName(TestFolders.Write(parent, "no/README.md", "# No\n"))!;
+        string yes = Path.GetDirectoryName(TestFolders.Write(parent, "no/yes/README.md", "# Yes\n"))!;
+        string beside = Path.GetDirectoryName(TestFolders.Write(parent, "beside/README.md", "# Beside\n"))!;
+        string state = TestFolders.Create("trust-state-");
+        TestFolders.Write(state, "trust.json", $$"""{ "version": 1, "trusted": [ {{System.Text.Json.JsonSerializer.Serialize(parent)}}, {{System.Text.Json.JsonSerializer.Serialize(yes)}} ], "untrusted": [ {{System.Text.Json.JsonSerializer.Serialize(no)}} ] }""" + "\n");
+        using IDisposable asked = WorkspaceTrust.Ask(parent);
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, StateFolder = state };
+        window.Show();
+        window.KeepLayout();
+        try
+        {
+            Open(window, no);
+            Assert.False(window.Session.Trusted, "A folder the person said not to trust opened trusted with the folder around it");
+            Assert.Null(window.AskingTrust);
+            Open(window, beside);
+            Assert.True(window.Session.Trusted, "A no to one folder left another beside it untrusted");
+            Open(window, yes);
+            Assert.True(window.Session.Trusted, "A folder the person trusted in one they said no to opened untrusted at the next start");
+            Open(window, no);
+            Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+            Ui.Settle();
+            Assert.True(window.Session.Trusted, "A folder trusted by the banner after a no stayed untrusted");
+        }
+        finally
+        {
+            window.Close();
+            WorkspaceTrust.TakeBack(parent);
+        }
+        using System.Text.Json.JsonDocument kept = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(state, "trust.json")));
+        Assert.Empty(kept.RootElement.GetProperty("untrusted").EnumerateArray());
     }
 
     /// <summary>A new solution made in a Git repository the person has not trusted is not trusted as it is made, as its

@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -11,9 +10,8 @@ namespace Passenger.App.Docking;
 /// shared by its foot and its edge), the open one (<see cref="Kept"/>) among them, and the button it ends with
 /// (<see cref="More"/>), shown only while some are not, lists the rest. At a foot the row fills its width, the next tab
 /// cut at its end against that button (<see cref="Fills"/>); along an edge it names only what its place had in sight. A
-/// tab gone is laid out past the row's end, which clips it, so it is neither seen nor pressed, and Tab passes it and the
-/// cut one over.</summary>
-internal sealed class FittingTabs : Panel
+/// tab gone is laid out past the row's end, which clips it, out of sight.</summary>
+internal sealed class FittingTabs : PartsRow
 {
     private readonly HashSet<Control> gone = [];
     private readonly Dictionary<Control, ToolWindow> windows = [];
@@ -111,7 +109,10 @@ internal sealed class FittingTabs : Panel
         double end = Along(finalSize) - (gone.Count > 0 ? Along(More.DesiredSize) : 0);
         foreach (Control tab in Tabs)
         {
-            KeyboardNavigation.SetIsTabStop(tab, !gone.Contains(tab));
+            if (tab != cut)
+            {
+                Show(tab, !gone.Contains(tab));
+            }
             double length = Along(tab.DesiredSize);
             tab.Clip = null;
             if (gone.Contains(tab))
@@ -124,13 +125,17 @@ internal sealed class FittingTabs : Panel
         }
         // In its own bounds, which start past its margin.
         double drawn = cut is null ? 0 : end - at - (down ? cut.Margin.Top : cut.Margin.Left);
+        if (cut is not null)
+        {
+            Show(cut, drawn > 0, cut: true);
+        }
         if (cut is not null && drawn > 0)
         {
             // Laid out whole after the others and drawn as far as the room goes, so its start shows there are more.
             cut.Arrange(Placed(at, Along(cut.DesiredSize), finalSize));
             cut.Clip = new RectangleGeometry(down ? new Rect(0, 0, finalSize.Width, drawn) : new Rect(0, 0, drawn, finalSize.Height));
         }
-        KeyboardNavigation.SetIsTabStop(More, gone.Count > 0);
+        Show(More, gone.Count > 0);
         More.Arrange(Placed(gone.Count > 0 ? end : Along(finalSize), Along(More.DesiredSize), finalSize));
         sight.Saw([.. Tabs.Select(t => (object)windows[t])], Tabs.Where(t => !gone.Contains(t)).Select(t => (object)windows[t]));
         return finalSize;

@@ -25,22 +25,22 @@ internal sealed record UnityMonitors(long Frame, double? Fps, double? MainThread
     public IReadOnlyList<MetricReading> Readings()
     {
         List<MetricReading> readings = [];
-        Add("Frames a second", string.Empty, Fps);
-        Add("Main thread time", "s", MainThread);
-        Add("GC allocated a frame", "By", GcAllocated);
-        Add("GC used memory", "By", GcUsed);
-        Add("Total used memory", "By", Used);
-        Add("Draw calls", string.Empty, DrawCalls);
-        Add("Batches", string.Empty, Batches);
-        Add("SetPass calls", string.Empty, SetPassCalls);
-        Add("Triangles", string.Empty, Triangles);
+        Add(UnityWording.CounterFrames, string.Empty, Fps);
+        Add(UnityWording.CounterMainThread, "s", MainThread);
+        Add(UnityWording.CounterGcAllocated, "By", GcAllocated);
+        Add(UnityWording.CounterGcUsed, "By", GcUsed);
+        Add(UnityWording.CounterUsed, "By", Used);
+        Add(UnityWording.CounterDrawCalls, string.Empty, DrawCalls);
+        Add(UnityWording.CounterBatches, string.Empty, Batches);
+        Add(UnityWording.CounterSetPassCalls, string.Empty, SetPassCalls);
+        Add(UnityWording.CounterTriangles, string.Empty, Triangles);
         return readings;
 
-        void Add(string name, string unit, double? value)
+        void Add(Words name, string unit, double? value)
         {
             if (value is double number)
             {
-                readings.Add(new MetricReading(Engine, name, unit, MetricKind.Gauge, string.Empty, number, null));
+                readings.Add(new MetricReading(Engine, name.English, unit, MetricKind.Gauge, string.Empty, number, null) { Named = (Words.Verbatim(Engine), name) });
             }
         }
     }

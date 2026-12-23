@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// headless, "rename" typed into the Debug window's console having its code-behind change the customer's name on the UI
 /// thread, which it names UI, as an app may (the debugger marks Main's thread whatever its name). Debugged through the
 /// window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class BindingValuesTests : IClassFixture<RestoredFolders>, IDisposable
 {
     private readonly RestoredFolders folders;

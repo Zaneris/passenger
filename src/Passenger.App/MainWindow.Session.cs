@@ -256,11 +256,12 @@ public partial class MainWindow
     }
 
     /// <summary>What the open folder had in the window goes, kept with it in the store first: its editors close, each saved
-    /// (false, the rest left open, when one cannot be), and the editors' undo across files with them.</summary>
-    private bool LeaveFolder()
+    /// (false, the rest left open, when one cannot be; with the folder <paramref name="gone"/>, only those left open), and the
+    /// editors' undo across files with them.</summary>
+    private bool LeaveFolder(bool gone = false)
     {
         KeepWorkspace();
-        if (!Editors.CloseAll())
+        if (!Editors.CloseAll(keepUnsaved: gone) && !gone)
         {
             return false;
         }
@@ -270,13 +271,14 @@ public partial class MainWindow
 
     /// <summary>Ends the session left: programs and builds at once, the debugger, the tests and the folder's terminals as
     /// asked, then its language server; a session with no folder takes its place, the window's views of the folder
-    /// emptied and its documents in the store let go, and its end is what the next folder waits for.</summary>
-    private void EndSession()
+    /// emptied and its documents in the store let go, and its end is what the next folder waits for. The terminals stay where
+    /// the folder is <paramref name="gone"/>: what removed it, an agent perhaps, may be running in one.</summary>
+    private void EndSession(bool gone = false)
     {
         ProjectSession leaving = session;
         IdeErrors.Write($"Closed {leaving.Folder}");
         Task terminals = Task.CompletedTask;
-        if (terminal is { Tabs.Count: > 0 })
+        if (!gone && terminal is { Tabs.Count: > 0 })
         {
             Dock.Hide(ToolWindowIds.Terminal);
             terminals = terminal.CloseAllAsync();
@@ -379,6 +381,8 @@ public partial class MainWindow
                 IdeErrors.Observe(group.Navigation.ReadAsync());
             }
         });
+        // The uses a scene makes, written on disk or typed, are counted again among the signposts'.
+        next.GodotScenes.Changed += (_, _) => WhileBound(next, () => signposts?.Recount());
         // A scene's tree takes in the scenes it instances and the scripts it names, written on disk or typed.
         next.GodotScenes.Changed += (_, _) =>
         {
@@ -436,16 +440,24 @@ public partial class MainWindow
         {
             ShowDotnet();
             ShowSdk();
+            // The installation the folder's projects take may be another now that it has an SDK, or none.
+            IdeErrors.Observe(ReadDotnetAsync());
         });
-        next.Models.Changed += (_, _) => WhileBound(next, () =>
+        next.Models.Changed += (_, changed) => WhileBound(next, () =>
         {
-            ShowDotnet();
+            // A failed round says why, one finding another SDK weighs the projects again; a batch alone moves it in ProjectsEvaluated.
+            if (changed.Count == 0 || dotnetAsked != DotnetAskedNow)
+            {
+                ShowDotnet();
+            }
             OfferGodotEditor();
             OfferAgents();
             IdeErrors.Observe(OfferGodotTemplatesAsync());
             IdeErrors.Observe(LeaveGodotTemplatesOutAsync());
             ListenForGodotEditors();
         });
+        // A folder opened anew seeks an installation building its projects again.
+        builderSought = null;
         ShowDotnet();
         ShowSdk();
         // The installation the new folder's projects take may be another (Dotnet.Find(folder)).
@@ -454,6 +466,8 @@ public partial class MainWindow
         next.WorkspaceChanged += (_, _) => WhileBound(next, () =>
         {
             Explorer.Reload(next.Workspace!);
+            // A project the want named may have gone.
+            ShowDotnet();
             ShowUnreadSolution();
             ShowWorkspaceName();
             FollowSymbols();
@@ -469,6 +483,10 @@ public partial class MainWindow
         });
         next.ProjectsEvaluated += (_, evaluated) => WhileBound(next, () =>
         {
+            if (DotnetWant.MovedBy(evaluated.Projects.Select(p => (p.Name, p.TargetFrameworks))))
+            {
+                ShowDotnet();
+            }
             Explorer.UpdateProjects(next.Workspace!, evaluated.Projects);
             FollowSymbols();
             ShowProjectProblems();
@@ -510,6 +528,7 @@ public partial class MainWindow
             ListenForUnityEditors();
         }
         agentSocket?.Describe(next.Folder);
+        shut?.Describe(next.Folder);
         OnCSharpChanged(next.CSharp);
         BindPreviews(next);
         BindDesigns(next);
@@ -519,6 +538,8 @@ public partial class MainWindow
         BindRunTargets(next);
         BindBuildConfigurations(next);
         BindMobile(next);
+        BindSolutionAbove(next);
+        BindFolderGone(next);
     }
 
     /// <summary>A session's debugger in the window: what it asks to run, what it says, where it stops and the toolbar's
@@ -841,7 +862,7 @@ public partial class MainWindow
         ProjectName[ShownWords.TextProperty] = Words.Verbatim(shown);
         Editors.NameFolder(shown);
         ProjectBadgeText.Text = Initials(shown);
-        ProjectBadge.IsVisible = true;
+        ShowProjectBadge();
         UpdateStatus();
     }
 }

@@ -608,7 +608,14 @@ public sealed record ContinueResponse(bool? AllThreadsContinued = null);
 /// within.</summary>
 public sealed record DisconnectArguments(bool? Restart = null, bool? TerminateDebuggee = null, int? LetGoWithin = null);
 
-public sealed record TerminateArguments(bool? Restart = null);
+/// <summary>Asks the program to end by itself, as Ctrl+C in its console does, let run on from any stop and stopped by nothing
+/// from then on. Passenger's own <paramref name="AskedByClient"/>: only let run so, as the client, which started it, asks it
+/// itself.</summary>
+public sealed record TerminateArguments(bool? Restart = null, bool? AskedByClient = null);
+
+/// <summary>Whether the program was asked to end and runs on to it; Passenger's own, false where nothing in it was there to
+/// hear it, or the session did not launch it: only a disconnect ends it then.</summary>
+public sealed record TerminateResponse(bool Asked);
 
 public sealed record ExceptionInfoResponse
 {
@@ -726,7 +733,7 @@ public sealed record ContinuedEvent(int ThreadId, bool? AllThreadsContinued = nu
 /// <summary>A thread started or exited.</summary>
 public sealed record ThreadEvent([IdentifierOf(typeof(EventReasons))][property: IdentifierOf(typeof(EventReasons))] string Reason, int ThreadId);
 
-/// <summary>Output, of category stdout, stderr or console.</summary>
+/// <summary>Output, of a category <see cref="DapOutputCategories"/> names.</summary>
 public sealed record OutputEvent(string Output, string? Category = null)
 {
     /// <summary>Passenger's own: the breakpoint whose log message this is (a tracepoint's), by the debugger's id for it;

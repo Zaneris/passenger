@@ -1,4 +1,6 @@
 using Passenger.Text;
+using Passenger.Xaml;
+using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Features;
 using Passenger.Xaml.Syntax;
 
@@ -27,12 +29,43 @@ public class XmlFormatterTests
         ("XML's tags that touch stay touching and those a space apart stay apart", "<a><b/><c>  <d/> </c></a>", false, "<a><b /><c>  <d /> </c></a>"),
         ("what xml:space preserve keeps stays as written", "<root>\n  <data xml:space=\"preserve\">\n      <value>x</value>\n  </data>\n</root>", false,
             "<root>\n\t<data xml:space=\"preserve\">\n      <value>x</value>\n  </data>\n</root>"),
+        ("a WPF window written on one line has each child of a panel on a line of its own",
+            "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Grid><Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>"
+            + "<TextBlock Text=\"One\"/><Button Grid.Row=\"1\" Content=\"Go\"/></Grid></Window>", true,
+            "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">\n\t<Grid>\n\t\t<Grid.RowDefinitions>\n\t\t\t<RowDefinition />\n\t\t\t<RowDefinition />\n"
+            + "\t\t</Grid.RowDefinitions>\n\t\t<TextBlock Text=\"One\" />\n\t\t<Button Grid.Row=\"1\" Content=\"Go\" />\n\t</Grid>\n</Window>"),
+        ("an Avalonia window's elements written side by side each take a line of their own",
+            "<Window xmlns=\"https://github.com/avaloniaui\">\n  <StackPanel Grid.Row=\"1\">\n    <TextBlock Text=\"One\" /><Button Content=\"Go\" Click=\"OnGo\" Margin=\"4\" />\n  </StackPanel>\n</Window>", true,
+            "<Window xmlns=\"https://github.com/avaloniaui\">\n\t<StackPanel Grid.Row=\"1\">\n\t\t<TextBlock Text=\"One\" />\n\t\t<Button Content=\"Go\" Click=\"OnGo\" Margin=\"4\" />\n\t</StackPanel>\n</Window>"),
+        ("a MAUI page written on one line has each child of a layout on a line of its own",
+            "<ContentPage xmlns=\"http://schemas.microsoft.com/dotnet/2021/maui\"><VerticalStackLayout><Label Text=\"One\" /> <Button Text=\"Go\" /></VerticalStackLayout></ContentPage>", true,
+            "<ContentPage xmlns=\"http://schemas.microsoft.com/dotnet/2021/maui\">\n\t<VerticalStackLayout>\n\t\t<Label Text=\"One\" />\n\t\t<Button Text=\"Go\" />\n\t</VerticalStackLayout>\n</ContentPage>"),
+        ("a comment written beside an element stays beside it as the next element takes a line of its own",
+            "<StackPanel><Button /><!-- go --><TextBlock /></StackPanel>", true, "<StackPanel>\n\t<Button /><!-- go -->\n\t<TextBlock />\n</StackPanel>"),
+        ("a text block's inlines and what xml:space preserve keeps stay side by side as written, where a line break would be a space a reader sees",
+            "<StackPanel><TextBlock><Run Text=\"a\"/><Bold>b</Bold> <Run Text=\"c\"/></TextBlock><WrapPanel xml:space=\"preserve\"><TextBlock /><Button /></WrapPanel></StackPanel>", true,
+            "<StackPanel>\n\t<TextBlock>\n\t\t<Run Text=\"a\" /><Bold>b</Bold> <Run Text=\"c\" />\n\t</TextBlock>\n\t<WrapPanel xml:space=\"preserve\"><TextBlock /><Button /></WrapPanel>\n</StackPanel>"),
     ], row =>
     {
         string laid = Laid(row.Text, row.Xaml, row.Xaml ? new XamlFormatSettings() : XmlFormatter.XmlDefaults);
         Assert.Equal(row.Laid, laid);
         Assert.True(Laid(laid, row.Xaml, row.Xaml ? new XamlFormatSettings() : XmlFormatter.XmlDefaults) == laid, "A second Reformat changed the file again");
     }, row => row.Name);
+
+    [Fact]
+    public void A_controls_touching_children_stay_touching_where_its_type_says_the_white_space_between_them_shows()
+    {
+        const string Code = "namespace App;\n\n[System.Windows.Markup.WhitespaceSignificantCollection]\npublic class Lines : System.Collections.Generic.List<object> { }\n\n"
+            + "public class MoreLines : Lines { }\n\n[System.Windows.Markup.ContentProperty(\"Inlines\")]\npublic class Note { public MoreLines Inlines { get; set; } = new(); }\n\n"
+            + "public class RichNote : Note { }\n\n[System.Windows.Markup.ContentProperty(\"Children\")]\npublic class Board { public System.Collections.Generic.List<object> Children { get; set; } = new(); }\n";
+        const string Text = "<local:Board xmlns:local=\"clr-namespace:App\"><local:RichNote><Run Text=\"a\"/><Run Text=\"b\"/></local:RichNote>"
+            + "<local:Note><local:Note.Inlines><Run Text=\"c\"/><Run Text=\"d\"/></local:Note.Inlines></local:Note></local:Board>";
+        XamlFile file = XamlFiles.Read("Notes.xaml", Text, WpfDialect.Instance, ("Notes.cs", Code));
+        XmlFormatted laid = XmlFormatter.Format(Text, new XamlFormatSettings(), Tabs, "\n", keepsWhitespace: file.KeepingWhitespace());
+        Assert.True(laid.Problem is null, $"Reformat Code refused: {laid.Problem?.English}");
+        Assert.Equal("<local:Board xmlns:local=\"clr-namespace:App\">\n\t<local:RichNote>\n\t\t<Run Text=\"a\" /><Run Text=\"b\" />\n\t</local:RichNote>\n"
+            + "\t<local:Note>\n\t\t<local:Note.Inlines>\n\t\t\t<Run Text=\"c\" /><Run Text=\"d\" />\n\t\t</local:Note.Inlines>\n\t</local:Note>\n</local:Board>", TextEdit.Applied(Text, laid.Edits));
+    }
 
     [Fact]
     public void Xamls_own_rules_are_not_xmls() => Cases.All(

@@ -391,6 +391,11 @@ Segue il file scelto nella finestra Commit; blocca la scheda o modificane il tes
         <target state="translated" state-qualifier="leveraged-mt">Non disegnato: {what}</target>
         <note>The banner over an SVG's preview: what it names that is not drawn, and why.</note>
       </trans-unit>
+      <trans-unit id="MarkdownPreviewName">
+        <source>Markdown preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">Anteprima Markdown</target>
+        <note>A Markdown file's preview's name for a screen reader.</note>
+      </trans-unit>
       <trans-unit id="SvgPreviewName">
         <source>SVG preview</source>
         <target state="translated" state-qualifier="leveraged-mt">Anteprima SVG</target>

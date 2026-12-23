@@ -16,14 +16,12 @@ public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
     /// two calls of one method too; a lambda on the line is stepped into when what it is handed to runs it; an awaited
     /// async method is stepped into at its first line; an iterator, by Step Into too, where what the line hands it to reads it.</summary>
     [Fact]
-    public async Task Smart_Step_Into_lists_a_lines_calls_in_the_order_they_run_and_steps_into_the_one_chosen()
-    {
-        await Flow.StepApartAsync<SmartStepIntoTests>("the calls of a line are listed in the order they run and the one chosen is stepped into", () => new SmartStepIntoTests(testOutputHelper), t => t.The_calls_of_a_line_are_listed_in_the_order_they_run_and_the_one_chosen_is_stepped_into());
-        await Flow.StepApartAsync<SmartStepIntoTests>("of two calls of the same method the second chosen is the one stepped into", () => new SmartStepIntoTests(testOutputHelper), t => t.Of_two_calls_of_the_same_method_the_second_chosen_is_the_one_stepped_into());
-        await Flow.StepApartAsync<SmartStepIntoTests>("a lambda on the line is stepped into when what it is handed to runs it", () => new SmartStepIntoTests(testOutputHelper), t => t.A_lambda_on_the_line_is_stepped_into_when_what_it_is_handed_to_runs_it());
-        await Flow.StepApartAsync<SmartStepIntoTests>("an awaited async method is stepped into at its first line", () => new SmartStepIntoTests(testOutputHelper), t => t.An_awaited_async_method_is_stepped_into_at_its_first_line());
-        await Flow.StepApartAsync<SmartStepIntoTests>("an iterator is stepped into at its first line by Step Into and by Smart Step Into", () => new SmartStepIntoTests(testOutputHelper), t => t.An_iterator_is_stepped_into_at_its_first_line_by_Step_Into_and_by_Smart_Step_Into());
-    }
+    public Task Smart_Step_Into_lists_a_lines_calls_in_the_order_they_run_and_steps_into_the_one_chosen() => Flow.ApartAllAsync(4, () => new SmartStepIntoTests(testOutputHelper),
+        ("the calls of a line are listed in the order they run and the one chosen is stepped into", t => t.The_calls_of_a_line_are_listed_in_the_order_they_run_and_the_one_chosen_is_stepped_into()),
+        ("of two calls of the same method the second chosen is the one stepped into", t => t.Of_two_calls_of_the_same_method_the_second_chosen_is_the_one_stepped_into()),
+        ("a lambda on the line is stepped into when what it is handed to runs it", t => t.A_lambda_on_the_line_is_stepped_into_when_what_it_is_handed_to_runs_it()),
+        ("an awaited async method is stepped into at its first line", t => t.An_awaited_async_method_is_stepped_into_at_its_first_line()),
+        ("an iterator is stepped into at its first line by Step Into and by Smart Step Into", t => t.An_iterator_is_stepped_into_at_its_first_line_by_Step_Into_and_by_Smart_Step_Into()));
 
     private async Task The_calls_of_a_line_are_listed_in_the_order_they_run_and_the_one_chosen_is_stepped_into()
     {

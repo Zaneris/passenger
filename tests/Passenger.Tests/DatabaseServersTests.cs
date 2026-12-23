@@ -368,6 +368,10 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseExplain), "Explain Plan did not run");
                 Ui.WaitFor(() => !console.Running && console.Planned.StartsWith("SELECT", StringComparison.Ordinal), () => console.Said.English, TimeSpan.FromMinutes(1));
                 Assert.Contains(window.EditorArea.ActiveGroup.Console!.PlanShown, r => r.Costliest);
+                if (kind == DatabaseKind.Postgres)
+                {
+                    Partitioned(window, sql);
+                }
 
                 // A cell written, a row deleted and one added wait as changes until Submit writes them as one.
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products"));
@@ -388,6 +392,9 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English, TimeSpan.FromMinutes(1));
                 Assert.Equal(["green tea", "coffee", "water"], Names(kind, connection));
+                // Count Matching Rows asks the server in its own SQL.
+                Assert.True(window.Perform(AppActions.DatabaseTableCount), $"Count Matching Rows did not run: {window.Status}");
+                Ui.WaitFor(() => data is { Reading: false } && data.Said.English == DatabaseWords.RowsCount(3).English, () => data.Said.English, TimeSpan.FromMinutes(1));
 
                 // A console in manual commit holds its transaction until Commit or Rollback.
                 window.EditorArea.Activate(sql);
@@ -473,7 +480,8 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => !console.Running && console.Results is [{ Statement: var ran }] && ran.StartsWith("UPDATE", StringComparison.Ordinal), () => console.Said.English);
                 Assert.Equal(["sencha", "coffee", "water"], Names(kind, connection));
                 Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
-                Run(window, "SELECT name FROM products WHERE id = 2");
+                // MySQL's string escaping a quote by a backslash reads too, its session in the usual mode as it runs.
+                Run(window, kind == DatabaseKind.MySql ? "SELECT name FROM products WHERE id = 2 AND name <> 'it\\'s'" : "SELECT name FROM products WHERE id = 2");
                 Assert.True(console.Results is [{ Error: null }], console.Said.English);
                 Assert.Equal("coffee", console.Results[0].Sets[0].Cell(0, 0));
 
@@ -847,10 +855,11 @@ public sealed class DatabaseServersTests
         }
     }
 
-    /// <summary>Turkish distinguishes i from I even without case sensitivity, so opening a listed table needs the exact
-    /// names of SQL Server's catalog views and their columns.</summary>
+    /// <summary>A SQL Server database under Turkish_CI_AS, which distinguishes i from I even without case sensitivity, so
+    /// opening a listed table needs the exact names of SQL Server's catalog views and their columns; and a table of
+    /// geography, geometry and hierarchyid, whose values SqlClient reads only through an assembly DB Deck doesn't carry.</summary>
     [AvaloniaFact]
-    public void A_SQL_Server_table_under_Turkish_CI_AS_shows_its_keys_indexes_and_DDL_and_takes_an_edit()
+    public void A_SQL_Server_table_under_Turkish_CI_AS_takes_an_edit_and_its_geography_geometry_and_hierarchyid_read_as_text()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         Assert.SkipWhen(Docker.Said("image", "inspect", SqlServerImage) is null, $"The engine lacks {SqlServerImage}, which this test never pulls: pull it to run the test");
@@ -864,6 +873,13 @@ public sealed class DatabaseServersTests
             Ui.WaitFor(() => Made(Kind, connection, turkish: true), () => $"{SqlServerImage} to hold the shop, its log ending {Docker.Said("logs", "--tail", "5", name)}",
                 TimeSpan.FromMinutes(3));
             Execute(Kind, connection, "CREATE INDEX products_name ON products (name)");
+            Execute(Kind, connection, """
+                CREATE TABLE places (id INT PRIMARY KEY, area geography NULL, layout geometry NULL, node hierarchyid NULL);
+                INSERT places VALUES
+                    (1, geography::Point(47.651, -122.349, 4326), geometry::STGeomFromText('LINESTRING (0 0, 3 4)', 0), hierarchyid::Parse('/1/-2.18/')),
+                    (2, NULL, geometry::STGeomFromText('POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))', 0), hierarchyid::GetRoot()),
+                    (3, geography::STGeomFromText('LINESTRING (-122.36 47.656, -122.343 47.656)', 4326), NULL, NULL);
+                """);
             string folder = TestFolders.Create("database-turkish");
             TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
             TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
@@ -873,31 +889,9 @@ public sealed class DatabaseServersTests
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
                 Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said.English);
-                foreach (string row in (string[])["Shop", "shop", "dbo", "Tables", "products", "Columns", "Keys", "Indexes"])
-                {
-                    DatabaseTests.Open(window, row);
-                }
-                DatabaseExplorer explorer = window.DatabaseExplorer;
-                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
-                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Key && r.Title.EndsWith("PRIMARY KEY · id", StringComparison.Ordinal));
-                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Index && r.Title == "products_name · name");
-                DatabaseNode products = explorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products");
-                explorer.Choose(products);
-                Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
-                string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
-                Assert.Contains("PRIMARY KEY CLUSTERED ([id])", ddl, StringComparison.Ordinal);
-                Assert.Contains("INDEX [products_name] ON [dbo].[products] ([name])", ddl, StringComparison.Ordinal);
-
-                explorer.Choose(products);
-                Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => window.Database.Said.English);
-                DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
-                Assert.Equal("tea", data.Rows!.Cell(0, 1));
-                Write(window, Tab<CellGrid>(window, "DatabaseTabResults"), (0, 1), "green tea");
-                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
-                Assert.Equal(["green tea", "coffee", "milk"], Names(Kind, connection));
+                Flow.Step("a table under Turkish_CI_AS shows its keys, indexes and DDL and takes an edit", () => TurkishTable(window, connection));
+                Flow.Step("a geography, a geometry and a hierarchyid read as their text in a console, a table page and an export, NULLs among them",
+                    () => SpatialAndHierarchyValues(window, folder));
             }
             finally
             {
@@ -908,6 +902,77 @@ public sealed class DatabaseServersTests
         {
             Docker.Remove(name);
         }
+    }
+
+    private static void TurkishTable(MainWindow window, string connection)
+    {
+        const DatabaseKind Kind = DatabaseKind.SqlServer;
+        foreach (string row in (string[])["Shop", "shop", "dbo", "Tables", "products", "Columns", "Keys", "Indexes"])
+        {
+            DatabaseTests.Open(window, row);
+        }
+        DatabaseExplorer explorer = window.DatabaseExplorer;
+        Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
+        Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Key && r.Title.EndsWith("PRIMARY KEY · id", StringComparison.Ordinal));
+        Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Index && r.Title == "products_name · name");
+        DatabaseNode products = explorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products");
+        explorer.Choose(products);
+        Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
+        string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
+        Assert.Contains("PRIMARY KEY CLUSTERED ([id])", ddl, StringComparison.Ordinal);
+        Assert.Contains("INDEX [products_name] ON [dbo].[products] ([name])", ddl, StringComparison.Ordinal);
+
+        explorer.Choose(products);
+        Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => window.Database.Said.English);
+        DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
+        Assert.Equal("tea", data.Rows!.Cell(0, 1));
+        Write(window, Tab<CellGrid>(window, "DatabaseTabResults"), (0, 1), "green tea");
+        Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+        Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+        Assert.Equal(["green tea", "coffee", "milk"], Names(Kind, connection));
+    }
+
+    /// <summary>The places table's geography, geometry and hierarchyid, each read from its bytes (#3404): the spatial ones as
+    /// their Well-Known Text, a hierarchyid as its path, a NULL as none, alike in a console's result, the table's page and
+    /// its export to CSV, where SqlClient would read none without Microsoft.SqlServer.Types.</summary>
+    private static void SpatialAndHierarchyValues(MainWindow window, string folder)
+    {
+        string?[][] expected =
+        [
+            ["POINT (-122.349 47.651)", "LINESTRING (0 0, 3 4)", "/1/-2.18/"],
+            [null, "POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))", "/"],
+            ["LINESTRING (-122.36 47.656, -122.343 47.656)", null, null],
+        ];
+        void Holds(string where, object?[][] rows) => Assert.True(
+            rows.Length == 3 && Enumerable.Range(0, 3).All(r => Enumerable.Range(0, 3).All(c => Equals(rows[r][c + 1], expected[r][c]))),
+            $"{where} holds [{string.Join("; ", rows.Select(r => string.Join(", ", r.Skip(1).Select(v => v?.ToString() ?? "NULL"))))}]");
+
+        SqlConsole console = DatabaseTests.ConsoleOn(window, "Shop");
+        DatabaseTests.Run(window, "SELECT id, area, layout, node FROM places ORDER BY id");
+        Assert.True(console.Results is [{ Error: null, Sets: [_] }], $"The console's result: {console.Said.English}");
+        Holds("The console's result", console.Results[0].Sets[0].Rows);
+
+        DatabaseNode places = window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "places");
+        window.DatabaseExplorer.Choose(places);
+        Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => window.Database.Said.English);
+        Holds("The table's page", window.EditorArea.Active!.DatabaseTable!.Rows!.Rows);
+
+        List<string> told = [];
+        window.Actions.Work.Told += (_, outcome) => told.Add(outcome.Said.Shown);
+        ListBox tree = window.DatabaseExplorer.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
+        window.DatabaseExplorer.Choose(places);
+        Ui.ChooseFromMenu(tree, "Export Data…");
+        Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseExportDialog>().Any(d => d.IsVisible), "the export dialog");
+        DatabaseExportDialog export = window.OwnedWindows.OfType<DatabaseExportDialog>().Single(d => d.IsVisible);
+        string exported = Path.Combine(folder, "places.csv");
+        export.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "ExportFile").Text = exported;
+        Ui.ClickButton(export, "Export");
+        Ui.WaitFor(() => told.Any(t => t.StartsWith("Exported 3 rows", StringComparison.Ordinal)), () => string.Join("; ", told), TimeSpan.FromMinutes(1));
+        Assert.Equal("id,area,layout,node\r\n1,POINT (-122.349 47.651),\"LINESTRING (0 0, 3 4)\",/1/-2.18/\r\n2,,\"POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))\",/\r\n"
+            + "3,\"LINESTRING (-122.36 47.656, -122.343 47.656)\",,\r\n", File.ReadAllText(exported));
     }
 
     /// <summary>SQL Server 2025's embeddings in a float32 and a float16 vector column: each column's full type said by the
@@ -1093,6 +1158,101 @@ public sealed class DatabaseServersTests
         Assert.True(window.Perform(AppActions.DatabaseDiagram), "Show Schema Diagram did not run");
         Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTab is SchemaDiagramTab { Shown.Panel.Boxes.Count: > 0 }, () => window.Database.Said.English);
         return (SchemaDiagramTab)window.EditorArea.Active!.DatabaseTab!;
+    }
+
+    /// <summary>PostgreSQL's partitioned table stands among its schema's tables alone, its partitions under it in a group of
+    /// their own after its others, one in another schema and one partitioned in turn, its partition key and its primary key
+    /// of three columns each one row among its keys; completion, an agent and the schema's diagram list it so too, a
+    /// statement naming a partition still reading its columns; and its data is every partition's rows.</summary>
+    private static void Partitioned(MainWindow window, Passenger.App.Workspace.OpenDocument sql)
+    {
+        DatabaseExplorer explorer = window.DatabaseExplorer;
+        DatabaseNode Row(DatabaseNodeKind kind, string schema, string title) => explorer.Rows.Single(r => r.Kind == kind && r.Schema == schema && r.Title == title);
+        DatabaseNode Group(DatabaseNode under, Words said) => under.Children!.Single(r => r.Kind == DatabaseNodeKind.Group && r.Said == said);
+        void Open(DatabaseNode node)
+        {
+            Ui.Await(explorer.ToggleAsync(node), $"{node.Title} to open");
+            Assert.True(node.IsExpanded, $"{node.Title} did not open: {window.Database.Said}");
+        }
+        string[] Tables(DatabaseNode group) => [.. group.Children!.Where(r => r.Kind == DatabaseNodeKind.Table).Select(r => r.Title)];
+
+        foreach (string schema in (string[])["archive", "ledger"])
+        {
+            Open(Row(DatabaseNodeKind.Schema, schema, schema));
+        }
+        Assert.DoesNotContain(Row(DatabaseNodeKind.Schema, "archive", "archive").Children!.SelectMany(g => g.Children ?? []), r => r.Kind == DatabaseNodeKind.Table);
+        Open(Group(Row(DatabaseNodeKind.Schema, "ledger", "ledger"), DatabaseWords.TablesGroup));
+        Assert.Equal(["sales"], Tables(Group(Row(DatabaseNodeKind.Schema, "ledger", "ledger"), DatabaseWords.TablesGroup)));
+        DatabaseNode sales = Row(DatabaseNodeKind.Table, "ledger", "sales");
+        Open(sales);
+        Assert.Equal(DatabaseWords.PartitionsGroup, sales.Children!.Last().Said);
+        // Each key once, a key of several columns naming them in its order, the partitions' own keys none of the table's.
+        string[] keys = [.. Group(sales, DatabaseWords.KeysGroup).Children!.Where(r => r.Kind == DatabaseNodeKind.Key).Select(r => r.Title)];
+        Assert.True(keys.Length == 2 && keys.Count(k => k.StartsWith("sales_pkey ·", StringComparison.Ordinal) && k.EndsWith("id, sold, region", StringComparison.Ordinal)) == 1
+            && keys.Count(k => k.EndsWith("RANGE (sold)", StringComparison.Ordinal)) == 1, $"sales' keys are {string.Join("; ", keys)}");
+        DatabaseNode partitions = Group(sales, DatabaseWords.PartitionsGroup);
+        Open(partitions);
+        Assert.Equal([("archive", "sales_2024"), ("ledger", "sales_2025"), ("ledger", "sales_2026")],
+            partitions.Children!.Select(r => (r.Schema, r.Object)));
+        Assert.All(partitions.Children!, r => Assert.False(r.Detail.IsEmpty, $"{r.Title} shows no bound"));
+        DatabaseNode under = partitions.Children!.Single(r => r.Object == "sales_2026");
+        Open(under);
+        Open(Group(under, DatabaseWords.PartitionsGroup));
+        Assert.Equal(["sales_2026_east"], Tables(Group(under, DatabaseWords.PartitionsGroup)));
+        // A partition partitioned in turn is made as the server makes it: under its table, by its bound and its own key.
+        explorer.Choose(under);
+        Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("sales_2026.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
+        string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
+        foreach (string made in (string[])["PARTITION OF ledger.sales", "FOR VALUES FROM", "PARTITION BY LIST (region)"])
+        {
+            Assert.Contains(made, ddl, StringComparison.Ordinal);
+        }
+        window.EditorArea.Close(window.EditorArea.Active!);
+
+        // The partitioned table's data is all its partitions' rows.
+        explorer.Choose(sales);
+        Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Table.Name: "sales", Rows.RowCount: 3 }, () => window.Database.Said.English);
+        window.EditorArea.Close(window.EditorArea.Active!);
+
+        // The schema's diagram draws the partitioned table alone.
+        explorer.Choose(Row(DatabaseNodeKind.Schema, "ledger", "ledger"));
+        Assert.True(window.Perform(AppActions.DatabaseDiagram), "Show Schema Diagram did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTab is SchemaDiagramTab { Shown.Panel.Boxes.Count: > 0 }, () => window.Database.Said.English);
+        SchemaDiagramTab diagram = (SchemaDiagramTab)window.EditorArea.Active!.DatabaseTab!;
+        Assert.Equal(["sales"], diagram.Shown!.Panel.Boxes.Select(b => b.Table.Name));
+        window.EditorArea.Close(diagram.Document);
+
+        // An agent reads them as the tree lists them.
+        Passenger.App.Mcp.PassengerTools tools = new(window);
+        Passenger.App.Mcp.DatabaseHolds holds = (Passenger.App.Mcp.DatabaseHolds)Ui.Await(tools.Database(connection: "Shop"), "an agent's read of Shop");
+        Passenger.App.Mcp.DatabaseSchemaInfo ledger = holds.Schemas.Single(s => s.Schema == "ledger");
+        Assert.Equal(["sales"], ledger.Tables ?? []);
+        Assert.Equal(["sales"], ledger.Partitioned ?? []);
+        Assert.Empty(holds.Schemas.Single(s => s.Schema == "archive").Tables ?? []);
+        Passenger.App.Mcp.DatabaseTableInfo described = (Passenger.App.Mcp.DatabaseTableInfo)Ui.Await(tools.Database(connection: "Shop", table: "ledger.sales"), "an agent's read of sales");
+        Assert.Equal(["archive.sales_2024", "ledger.sales_2025", "ledger.sales_2026"], (described.Partitions ?? []).Select(p => p.Split(" · ")[0]));
+        Assert.Equal("ledger.sales_2026", ((Passenger.App.Mcp.DatabaseTableInfo)Ui.Await(tools.Database(connection: "Shop", table: "ledger.sales_2026_east"),
+            "an agent's read of a partition")).PartitionOf);
+
+        // Completion offers the partitioned table alone, and a statement naming a partition reads its columns.
+        window.EditorArea.Activate(sql);
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
+        Replace(window, "SELECT * FROM ");
+        window.EditorArea.CodeEditor.Selections = SelectionSet.Single("SELECT * FROM ".Length);
+        window.KeyTextInput("s");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("sales"), () => $"sales offered, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
+        Assert.DoesNotContain(window.Assist.CompletionLabels, label => label.StartsWith("sales_", StringComparison.Ordinal));
+        Ui.Press(window, "ESCAPE");
+        Replace(window, "SELECT nope FROM ledger.sales_2025");
+        Ui.WaitFor(() => sql.Markers.Any(m => m.Message.Contains("nope", StringComparison.Ordinal)), () => $"nope marked, where the marks are {string.Join("; ", sql.Markers.Select(m => m.Message))}");
+        string named = sql.Text.Snapshot.ToString();
+        Assert.All(sql.Markers, m => Assert.Equal("nope", named[m.Range.Start..m.Range.End]));
+        foreach (string schema in (string[])["ledger", "archive"])
+        {
+            Ui.Await(explorer.ToggleAsync(Row(DatabaseNodeKind.Schema, schema, schema)), $"{schema} to close");
+        }
     }
 
     /// <summary>Compare Schemas… on the chosen row, its dialog's target the connection at <paramref name="at"/>.</summary>
@@ -2416,7 +2576,7 @@ public sealed class DatabaseServersTests
             DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
             Assert.Equal(["ID", "CUSTOMER", "QTY", "PRICE"], data.Rows!.Columns);
             Assert.Equal(["ann", "bob", "ann"], Enumerable.Range(0, 3).Select(r => data.Rows.Cell(r, 1)));
-            Assert.Equal(Refusals.NoRowEdits(DatabaseKinds.Title(DatabaseKind.Netezza)).Shown, data.WhyNotEdited?.Shown);
+            Assert.Equal(Refusals.NoRowEdits(DatabaseKind.Netezza.Engine.Title).Shown, data.WhyNotEdited?.Shown);
 
             // Its DDL written from its catalog, with its distribution and organization.
             Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
@@ -3034,6 +3194,20 @@ public sealed class DatabaseServersTests
                 INSERT INTO products VALUES (1, 'tea', 2.5), (2, 'coffee', 3.5), (3, 'milk', 1.25)
                 """);
             Execute(kind, connection, "CREATE VIEW cheap AS SELECT id, name FROM products WHERE price < 3");
+            if (kind == DatabaseKind.Postgres)
+            {
+                // A partitioned table, one partition in another schema and one partitioned in turn, a row in each.
+                Execute(kind, connection, """
+                    CREATE SCHEMA ledger;
+                    CREATE SCHEMA archive;
+                    CREATE TABLE ledger.sales (id int, sold date NOT NULL, region text NOT NULL, PRIMARY KEY (id, sold, region)) PARTITION BY RANGE (sold);
+                    CREATE TABLE archive.sales_2024 PARTITION OF ledger.sales FOR VALUES FROM ('2024-01-01') TO ('2025-01-01');
+                    CREATE TABLE ledger.sales_2025 PARTITION OF ledger.sales FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+                    CREATE TABLE ledger.sales_2026 PARTITION OF ledger.sales FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') PARTITION BY LIST (region);
+                    CREATE TABLE ledger.sales_2026_east PARTITION OF ledger.sales_2026 FOR VALUES IN ('east');
+                    INSERT INTO ledger.sales VALUES (1, '2024-03-01', 'east'), (2, '2025-03-01', 'west'), (3, '2026-03-01', 'east')
+                    """);
+            }
             Execute(kind, connection, kind switch
             {
                 DatabaseKind.Postgres => "CREATE FUNCTION keep() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$; "

@@ -28,7 +28,8 @@ internal sealed class FixMarks
     /// <summary>Whether a completion list is open over the active editor's caret, where no mark stands.</summary>
     private bool completing;
 
-    /// <summary>Whether the person has asked for the list itself, whose answer is waited for before any question of the mark's.</summary>
+    /// <summary>Whether the person has asked for the list itself, whose answer is waited for before any new question of the
+    /// mark's: one the mark already has in flight goes on, as the list takes it over (<see cref="CodeActions.OffersAsync"/>).</summary>
     private bool listing;
 
     public FixMarks(AssistContext context, CodeActions actions)
@@ -51,7 +52,7 @@ internal sealed class FixMarks
             listing = asking;
             if (watches.TryGetValue(context.Editor, out Watch? watch))
             {
-                watch.AskOnceRested();
+                watch.Listing();
             }
         };
         // A new name may be another language's, its caret where it was.
@@ -247,6 +248,20 @@ internal sealed class FixMarks
             }
         }
 
+        /// <summary>The list itself is asked for, or its answer has come: the mark's own question in flight goes on, the list
+        /// sharing it, and no other begins until the list's has come.</summary>
+        public void Listing()
+        {
+            if (asking is null)
+            {
+                AskOnceRested();
+            }
+            else if (owner.listing)
+            {
+                rest?.Stop();
+            }
+        }
+
         public void AskOnceRested()
         {
             asking?.Cancel();
@@ -305,27 +320,54 @@ internal sealed class FixMarks
             came = (text, BookmarkHere());
             asked = ProblemsHere();
             Offers? offers = await owner.actions.OffersAsync(new OffersAsked(file, editor.Selections.Primary) { Quietly = true, Cancel = cancel.Token });
-            if (cancel.IsCancellationRequested || toggled || editor.Document != file.Text || !ReferenceEquals(file.Text.Snapshot, text))
+            bool Dropped() => cancel.IsCancellationRequested || toggled || editor.Document != file.Text || !ReferenceEquals(file.Text.Snapshot, text);
+            if (Dropped())
             {
                 return;
             }
+            (IReadOnlyList<Offer> listed, Task<Joining>? later) = (offers?.Listed ?? [], offers?.Later);
+            // What joins the list later may fix a problem the line shows: an unlit mark comes meanwhile only where none stands.
+            while (later is not null && !listed.Any(o => o.Fixes))
+            {
+                if (line is null && listed.Count > 0)
+                {
+                    Mark(listed, atOnce);
+                }
+                Joining joined = await later;
+                if (Dropped())
+                {
+                    return;
+                }
+                (listed, later) = ([.. listed, .. joined.Listed], joined.Later);
+            }
             asking = null;
-            bool fixes = offers?.Listed.Any(o => o.Fixes) == true;
-            if (offers is not { Listed.Count: > 0 } || (!fixes && (owner.Shown == FixesMarked.Fixes || BookmarkHere() is not null)))
+            Mark(listed, atOnce);
+        }
+
+        /// <summary>The mark as what is offered says: lit for a fix, unlit after its longer rest but where it comes
+        /// <paramref name="atOnce"/> or stands already, none where nothing is offered or the unlit one has no place.</summary>
+        private void Mark(IReadOnlyList<Offer> listed, bool atOnce)
+        {
+            bool fixes = listed.Any(o => o.Fixes);
+            if (listed.Count == 0 || (!fixes && (owner.Shown == FixesMarked.Fixes || BookmarkHere() is not null)))
             {
                 Hide();
                 return;
             }
             if (fixes || atOnce || line is not null)
             {
+                longer?.Stop();
                 Show(fixes);
                 return;
             }
-            (longer ??= new Debounce(TypingPauses.Refactorings, () =>
+            if (longer is not { IsWaiting: true })
             {
-                Show(false);
-                return Task.CompletedTask;
-            })).Restart();
+                (longer ??= new Debounce(TypingPauses.Refactorings, () =>
+                {
+                    Show(false);
+                    return Task.CompletedTask;
+                })).Restart();
+            }
         }
 
         /// <summary>The mark clicked: the action's list opens at it, its tip away until that list has closed.</summary>

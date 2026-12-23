@@ -70,7 +70,7 @@ public partial class MainWindow
         Words question = going.Count == 0
             ? WindowWords.RemoveEmptySolutionFolderAsked(removing.Name, solution.Name)
             : WindowWords.RemoveSolutionFolderAsked(removing.Name, solution.Name, Plural.Listed(going));
-        if (!await ConfirmAsync(WindowWords.RemoveSolutionFolderTitle, question, Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
+        if (!await ConfirmAsync(WindowWords.RemoveSolutionFolderTitle, question, Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
         {
             return false;
         }
@@ -91,7 +91,7 @@ public partial class MainWindow
     public async Task<bool> RemoveSolutionItemAsync(string holder, string path)
     {
         string name = Path.GetFileName(path);
-        if (!await ConfirmAsync(WindowWords.RemoveItemTitle, WindowWords.RemoveItemAsked(name, FolderName(holder)), Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
+        if (!await ConfirmAsync(WindowWords.RemoveItemTitle, WindowWords.RemoveItemAsked(name, FolderName(holder)), Passenger.App.Vcs.VcsWords.RemoveAnswer, null, lasting: false))
         {
             return false;
         }

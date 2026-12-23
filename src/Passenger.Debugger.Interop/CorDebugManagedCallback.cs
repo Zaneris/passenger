@@ -201,9 +201,12 @@ public partial class CorDebugManagedCallback : ICorDebugManagedCallback, ICorDeb
         return HandleEvent(OnUnloadAssembly, new UnloadAssemblyCorDebugManagedCallbackEventArgs(pAppDomain, pAssembly));
     }
 
+    /// <summary>A Ctrl+C or Ctrl+Break none of the program's own handlers took, on Windows: answered as one the debugger
+    /// does not handle, so it ends the program as it would with no debugger, where S_OK has the runtime pass over it.</summary>
     int ICorDebugManagedCallback.TryControlCTrap(ICorDebugProcess pProcess)
     {
-        return HandleEvent(OnControlCTrap, new ControlCTrapCorDebugManagedCallbackEventArgs(pProcess));
+        _ = HandleEvent(OnControlCTrap, new ControlCTrapCorDebugManagedCallbackEventArgs(pProcess));
+        return Cor.S_FALSE;
     }
 
     int ICorDebugManagedCallback.TryNameChange(ICorDebugAppDomain pAppDomain, ICorDebugThread pThread)

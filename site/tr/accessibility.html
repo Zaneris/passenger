@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/tr/accessibility"/>
     <meta property="og:title" content="Ekran okuyucuyla Passenger: ücretsiz bir C# IDE’sinde erişilebilirlik"/>
     <meta property="og:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA, JAWS veya Orca ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-11ef8f4c.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Ekran okuyucuyla Passenger: ücretsiz bir C# IDE’sinde erişilebilirlik"/>
     <meta name="twitter:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA, JAWS veya Orca ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-11ef8f4c.png"/>
     <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>Siz çalışırken duyulur</h2>
-            <p class="intro">Siz çalışırken ekranda değişenler ekran okuyucunuza söylenir, tuşlar ise sizin olduğunuz yerde kalır.</p>
+            <p class="intro">Siz çalışırken ekranda değişenler ekran okuyucunuza Passenger’ı okuduğunuz dilde söylenir, tuşlar ise sizin olduğunuz yerde kalır.</p>
             <dl class="facts">
                 <div>
                     <dt>Passenger’ın size söyledikleri</dt>
@@ -177,7 +177,15 @@
                 </div>
                 <div>
                     <dt>Kartlar ve düzeltmeler</dt>
-                    <dd>Bir tuşun açtığı bir kart, Hızlı Belgeler veya İfadeyi Hızlı Değerlendir, göründüğünde okunur; düzeltmeler ve yeniden düzenlemeler listesi de siz onda ilerledikçe konuşur.</dd>
+                    <dd>Bir tuşun açtığı bir kart, Hızlı Belgeler veya İfadeyi Hızlı Değerlendir, göründüğünde okunur. Düzeltmeler ve yeniden düzenlemeler listesi açıldığında bir kez duyurulur, sonra yenileri geldikçe yalnızca yeni sayısı; siz onda ilerledikçe de konuşur.</dd>
+                </div>
+                <div>
+                    <dt>Aramalar ve listeler</dt>
+                    <dd>Bir arama, siz durakladığınızda ne bulduğunu, ardından ok tuşlarının her seçimini söyler. Bir satır kutusunun işaretli olup olmadığını, soluk olan da neden seçilemediğini söyler.</dd>
+                </div>
+                <div>
+                    <dt>Grafikler ve çizgeler</dt>
+                    <dd>Bir grafik son, en küçük ve en büyük değerini söyler; bir bağımlılık haritasında, diyagramda veya şemada ok tuşları düğümden düğüme gider, her düğüm ipucunun anlattığı gibi okunur.</dd>
                 </div>
                 <div>
                     <dt>Ağaçlar</dt>
@@ -205,6 +213,10 @@
                 <div>
                     <dt>Adıyla her eylem</dt>
                     <dd>Eylem Bul, IDE’nin eylemlerinden herhangi birini adıyla çalıştırır; Her Yerde Ara, Dosyaya Git ve Sembole Git de gerisini bulur.</dd>
+                </div>
+                <div>
+                    <dt>Görebildiğiniz odak</dt>
+                    <dd>Klavyeyi alan bir iletişim kutusu veya açılır pencere, bunu gösteren bir denetimde açılır; açılan listeler de düğmelerle aynı halkayı taşır. Sol ve Sağ, iletişim kutusunun düğmeleri boyunca gezer; yanlışlıkla basılan bir Enter’ın onaylamaması gereken bir soru İptal’de açılır.</dd>
                 </div>
                 <div>
                     <dt>Listeler</dt>
@@ -239,7 +251,7 @@
                 </div>
                 <div>
                     <dt>Daha büyük</dt>
-                    <dd>Ayarlar | Görünüm’ün görüntü ölçeği tüm arabirimi sisteminizin ölçeklendirmesinin üzerine daha büyük çizer; kodun boyutunu ve yazı tipini siz seçersiniz.</dd>
+                    <dd>Ayarlar | Görünüm’ün görüntü ölçeği tüm arabirimi sisteminizin ölçeklendirmesinin üzerine daha büyük çizer; kodun boyutunu ve yazı tipini siz seçersiniz; kod tamamlama, kartlar ve parametre bilgisi de kodu o boyutta gösterir.</dd>
                 </div>
                 <div>
                     <dt>Sabit</dt>
@@ -250,7 +262,7 @@
 
         <section id="limits">
             <h2>Henüz yok</h2>
-            <p class="intro">Bir ekran okuyucu kullanıcısının 0.5.7’de hâlâ karşılaştıkları. Önünüze başka bir şey çıkarsa lütfen sisteminizi ve ekran okuyucunuzu adlandıran <a href="https://github.com/Zaneris/passenger/issues">bir sorun açın</a>.</p>
+            <p class="intro">Bir ekran okuyucu kullanıcısının 0.5.9’da hâlâ karşılaştıkları. Önünüze başka bir şey çıkarsa lütfen sisteminizi ve ekran okuyucunuzu adlandıran <a href="https://github.com/Zaneris/passenger/issues">bir sorun açın</a>.</p>
             <ul class="limits">
                 <li><strong>Linux’ta</strong> karakter ve sözcük olarak okuma, seçimi izleme ve Passenger’ın size söylediklerini kesin olarak duyma.</li>
             </ul>

@@ -61,6 +61,10 @@ public sealed class InteractiveTestDialog : IdeWindow
         Headers.Changed += (_, _) => Count();
         TypedText.Hear(Criteria, Count);
 
+        foreach ((Control field, Words name) in ((Control, Words)[])[(Method, EndpointWords.MethodName), (Url, EndpointWords.AddressName), (Body, TabNames[2]), (Criteria, TabNames[3])])
+        {
+            ShownWords.SetName(field, name);
+        }
         DockPanel urlRow = new() { Children = { Method, Url } };
         DockPanel.SetDock(Method, Dock.Left);
         Method.Margin = new Thickness(0, 0, Gaps.Normal, 0);

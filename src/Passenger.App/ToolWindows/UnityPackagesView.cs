@@ -521,8 +521,10 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             Hold(UpdateAllWhyNot ?? Refusals.NoUnityProject);
             return false;
         }
-        return Said(await model.UnitySetAsync(read.Project, [.. moving.Select(r => (r.Name, (string?)r.MovesTo))],
-            UnityPackagesWords.UpdatingAll(moving.Length), UnityPackagesWords.UpdateAllNamed(moving.Length)));
+        PackageOutcome ended = await model.UnitySetAsync(read.Project, [.. moving.Select(r => (r.Name, (string?)r.MovesTo))],
+            UnityPackagesWords.UpdatingAll(moving.Length), UnityPackagesWords.UpdateAllNamed(moving.Length));
+        ActionWork.Tell(ended.Done, ended.Ending);
+        return Said(ended);
     }
 
     /// <summary>Adds the chosen package at the chosen version, or moves it there.</summary>

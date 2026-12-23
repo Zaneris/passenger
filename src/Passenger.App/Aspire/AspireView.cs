@@ -61,8 +61,9 @@ public sealed class AspireView : DockPanel, IDisposable
     private Func<string, bool>? requestAction;
     private Func<string, MenuItem>? actionItem;
 
-    /// <summary>The Graph tab's page, the graph scrolled, whose menu copies it as Mermaid once the window's actions are bound.</summary>
-    private readonly ScrollViewer graphPage;
+    /// <summary>The Graph tab's page, the graph under its zoom bar, whose menu copies it as Mermaid once the window's actions
+    /// are bound.</summary>
+    private readonly Control graphPage;
 
     public AspireView(AspireModel model)
     {
@@ -130,7 +131,6 @@ public sealed class AspireView : DockPanel, IDisposable
         // A log's trace and a span's logs are the window's actions here, as its other buttons are.
         Telemetry = new TelemetryView(AppActions.AspireShowTrace, AppActions.AspireShowRelatedLogs, id => requestAction?.Invoke(id) == true);
         Telemetry.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
-        Telemetry.Folders = AppHostFolders;
         Telemetry.PageWanted += (_, _) => this.model.ShowPage(TelemetryTab);
         Telemetry.ShownChanged += (_, _) => UpdateTelemetry();
         Console.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
@@ -140,7 +140,7 @@ public sealed class AspireView : DockPanel, IDisposable
             [LogTab] = Log,
             [StatsTab] = Metrics,
             [AspireModel.DetailsTab] = Details,
-            [AspireModel.GraphTab] = graphPage = new ScrollViewer { Content = Graph, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto },
+            [AspireModel.GraphTab] = graphPage = Zoomable(Graph),
             [TelemetryTab] = Telemetry.Both,
             [AspireModel.AppHostTab] = WithHeader(readiness, appHostConsole),
         };
@@ -361,13 +361,16 @@ public sealed class AspireView : DockPanel, IDisposable
 
     private void AppHostAsked(object? sender, string action) => Request(action);
 
-    private IReadOnlyList<string> AppHostFolders() => AppHostFolder() is { } folder ? [folder] : [];
 
     private string? AppHostFolder() => model.SelectedApp is { } app ? Path.GetDirectoryName(app.AppHostPath) : null;
 
     /// <summary>Has the resources' console find and name the paths their programs name as every program's console does, from
     /// the folder <paramref name="session"/> has open, the chosen AppHost's folder first (<see cref="ConsoleLinks.Follow"/>).</summary>
-    public void FollowLinks(Func<ProjectSession> session) => Console.Links.Follow(session, AppHostFolder);
+    public void FollowLinks(Func<ProjectSession> session)
+    {
+        Console.Links.Follow(session, AppHostFolder);
+        Telemetry.FollowLinks(session, AppHostFolder);
+    }
 
     private void ShowPage(bool another)
     {
@@ -440,7 +443,8 @@ public sealed class AspireView : DockPanel, IDisposable
     [
         .. selected.Resource.Commands.Where(command => !command.Hidden).OrderBy(Order).Select(command =>
         {
-            string? whyNot = (model.Executing ? Refusals.CommandRunning
+            string? whyNot = (model.EndsNow?.Invoke(selected, command.Name) == true ? null
+                : model.Executing ? Refusals.CommandRunning
                 : !command.Enabled ? Refusals.CommandDisabled
                 : command.HasArguments && model.ArgumentCommand is null ? AspireWords.CommandNeedsArguments
                 : null)?.Shown;
@@ -666,6 +670,14 @@ public sealed class AspireView : DockPanel, IDisposable
     }
 
     private static TextBlock Said() => new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+
+    /// <summary>The graph under its zoom bar, at the bar's end as every zoomed view's is.</summary>
+    private static DockPanel Zoomable(AspireGraph graph)
+    {
+        ToolFlow bar = new() { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Hair };
+        bar.Children.AddRange([ToolFlow.Spring(), .. ZoomBar.Parts(graph)]);
+        return WithHeader(ToolBars.Top(bar), graph);
+    }
 
     private static DockPanel WithHeader(Control header, Control body)
     {

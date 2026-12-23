@@ -22,29 +22,48 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
     /// shares a property set is not known (one a project's own references name, which other projects may name too).</summary>
     public IReadOnlyCollection<string>? Moved { get; init; } = [];
 
+    /// <summary>Whether a central version written floats, so only a restore resolving it again takes a newer one.</summary>
+    public bool Floats { get; init; }
+
     /// <summary>The packages left to dotnet add package: references whose versions are written as versions.</summary>
     public IReadOnlyList<(string Id, string Version)> Left { get; init; } = [];
 
     public static CentralWrites Refusing(Words why) => None with { Refused = why };
 
     /// <summary>The packages moved in a project under central package management as its evaluation (<paramref name="insight"/>)
-    /// has them, read off the window's thread; <paramref name="alongside"/>, which the project need not reference, move
-    /// only where a central version of theirs moves the way the packages' own do (up, unless they all go down).</summary>
+    /// has them, read off the window's thread; those <paramref name="centrally"/> by their central version alone, no reference
+    /// written; <paramref name="alongside"/>, which the project need not reference, only where a central version of theirs
+    /// moves the way the packages' own do (up, unless they all go down).</summary>
     public static CentralWrites Of(MSBuildInsight insight, string project, string props, IReadOnlyList<(string Id, string Version)> packages,
-        IReadOnlyList<(string Id, string Version)> alongside)
+        IReadOnlyList<(string Id, string Version)> centrally, IReadOnlyList<(string Id, string Version)> alongside)
     {
         Writer writer = new(insight);
+        bool floats = false;
         IReadOnlyDictionary<string, (string Version, MSBuildPlace Place)> central = insight.CentralVersions();
-        PackageMove[] own = [.. packages.Select(p => central.TryGetValue(p.Id, out (string Version, MSBuildPlace) held) ? Move(p.Version, held.Version) : PackageMove.None)
+        PackageMove[] own = [.. packages.Concat(centrally).Select(p => central.TryGetValue(p.Id, out (string Version, MSBuildPlace) held) ? Move(p.Version, held.Version) : PackageMove.None)
             .Where(m => m != PackageMove.None)];
         PackageMove way = own.Length > 0 && own.All(m => m == PackageMove.Downgrade) ? PackageMove.Downgrade : PackageMove.Update;
         try
         {
             foreach ((string id, string version) in packages)
             {
+                floats |= VersionRange.Parse(version) is { Floating: true };
                 (string text, bool overridden) = ProjectEdits.WithCentralPackage(writer.Text(project), id, version);
                 writer.Set(project, text);
                 if (!overridden && Central(id, version) is { } why)
+                {
+                    return Refusing(why);
+                }
+            }
+            foreach ((string id, string version) in centrally)
+            {
+                if (!central.TryGetValue(id, out (string Version, MSBuildPlace) held))
+                {
+                    return Refusing(PackagesWords.VersionUnread(Words.Verbatim(id), Words.Verbatim(Path.GetFileName(props))));
+                }
+                string written = InstalledVersion.Written(version, [new InstalledVersion(null, held.Version)]);
+                floats |= VersionRange.Parse(written) is { Floating: true };
+                if (Central(id, written) is { } why)
                 {
                     return Refusing(why);
                 }
@@ -71,7 +90,7 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
         {
             return Refusing(RefusedException.Of(error));
         }
-        return writer.Written() with { Moved = writer.Moved };
+        return writer.Written() with { Moved = writer.Moved, Floats = floats };
 
         Words? Central(string id, string version)
         {

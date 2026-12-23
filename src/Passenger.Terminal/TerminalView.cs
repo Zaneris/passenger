@@ -43,6 +43,9 @@ public sealed partial class TerminalView : Control
     private double cellWidth = 8;
     private double cellHeight = 16;
 
+    /// <summary>What turns of the wheel too small to make a line add up to, until they make one.</summary>
+    private double wheelLines;
+
     /// <summary>How far below a row's top the terminal's font has its baseline, as its runs are placed on the grid.</summary>
     private double baseline = 12;
     private CharacterToGlyphMap? glyphs;
@@ -337,7 +340,7 @@ public sealed partial class TerminalView : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == FontSizeProperty || change.Property == FontFamilyProperty)
+        if (change.Property == FontSizeProperty || change.Property == FontFamilyProperty || change.Property == LetterForms.LanguageProperty)
         {
             Measure();
             FitSize();
@@ -694,11 +697,13 @@ public sealed partial class TerminalView : Control
         {
             return;
         }
-        int lines = (int)Math.Round(e.Delta.Y * 3);
+        wheelLines += WheelSteps.Rows(e, new Size(cellWidth, cellHeight), session.Screen.Rows, across: false).Y;
+        int lines = (int)wheelLines;
         if (lines == 0)
         {
             return;
         }
+        wheelLines -= lines;
         TerminalScreen screen = session.Screen;
         if (screen.MouseTracking != MouseTracking.None)
         {
@@ -826,8 +831,8 @@ public sealed partial class TerminalView : Control
             // Its character comes as text input, which handling the key here would keep from coming.
             return;
         }
-        if (TerminalKeys.Of(e.Key, mods, e.PhysicalKey, e.KeySymbol, session.Screen.ApplicationCursorKeys, session.Screen.NewLineMode, session.Screen.KeyboardFlags, altSendsEscape: !mac,
-            beginNamed: OperatingSystem.IsWindows(), conPty: OperatingSystem.IsWindows()) is { } sequence)
+        if (TerminalKeys.Of(e.Key, mods, e.PhysicalKey, session.Screen.ApplicationCursorKeys, session.Screen.NewLineMode, session.Screen.KeyboardFlags, altSendsEscape: !mac,
+            conPty: OperatingSystem.IsWindows()) is { } sequence)
         {
             Typed();
             session.Write(sequence);

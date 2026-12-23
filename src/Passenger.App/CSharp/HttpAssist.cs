@@ -117,7 +117,7 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
         {
             foreach (EndpointRequest each in named)
             {
-                Add(each.Name, CompletionItemKind.Reference, $"{each.Method} {each.Url}", EndpointWords.CompletesRequest(Words.Code(each.Name)), goesOn: true);
+                Add(each.Name, CompletionItemKind.Reference, Words.Code($"{each.Method} {each.Url}"), EndpointWords.CompletesRequest(Words.Code(each.Name)), goesOn: true);
             }
             foreach (string variable in file.Variables.Keys)
             {
@@ -170,11 +170,11 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
         }
         return (from, items, PathCharacters);
 
-        void Add(string label, CompletionItemKind kind, string? detail, Words? said, bool goesOn) => items.Add((new CompletionItem
+        void Add(string label, CompletionItemKind kind, Words? detail, Words? said, bool goesOn) => items.Add((new CompletionItem
         {
             Label = label,
             Kind = kind,
-            Detail = detail,
+            Said = detail,
             SortText = string.Create(CultureInfo.InvariantCulture, $"{items.Count:D4}"),
         }, new Offered(said, goesOn)));
     }

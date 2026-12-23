@@ -17,8 +17,8 @@ namespace Passenger.Tests;
 /// probe; VERTEX completes in vertex() and not in light(), only a Godot taking it offering a built-in, and a uniform's
 /// card gives its type and hint as Godot reads it; Go to Declaration reaches an include's function; Find Usages of a
 /// uniform lists the scene setting it. Without a Godot of 4.5 or newer (GODOT, the PATH, Applications) each test skips
-/// saying why. Run alone: each starts a Godot of its own.</summary>
-[Collection(Alone.Name)]
+/// saying why. Run in ProcessAlone: each starts a Godot of its own.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GodotShaderTests
 {
     private const string Water = """

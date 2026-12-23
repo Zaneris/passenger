@@ -16,6 +16,7 @@ namespace Passenger.Tests;
 /// a build of them, a file's text before a change, a long history read on past each answer, a commit of a thousand files, a
 /// thousand tests, the IDE's actions, and a solution of hundreds of programs, their run configurations and thousands of
 /// routes.</summary>
+[Collection(Beside.Name)]
 public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
 {
     /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
@@ -42,20 +43,24 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>The binary operators a twin method's statement goes on with, by its number's other digits.</summary>
     private static readonly string[] Operators = ["+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>"];
 
-    /// <summary>Answers held to their limit as one flow, each step one test's check in an instance of its own: every
-    /// answer that grows with the code saying how many it left out and how to read them, a line longer than an answer
-    /// cut with its pieces joining whole, and a workspace of hundreds of projects and thousands of routes and a
-    /// solution of hundreds of programs held to the limit, each listing a folder's within.</summary>
+    /// <summary>Answers held to their limit run concurrently, each check in an instance of its own: code symbols,
+    /// usages, callers, finds and clones, a large file's diagnostics, outline, text, build and local history, a long
+    /// history, large commit, many tests and IDE actions, a line longer than an answer cut and rejoined, and wide
+    /// solutions of hundreds of projects, routes and run configurations.</summary>
     [Fact]
     public async Task An_agents_answers_hold_to_their_limit_however_large_the_code_saying_what_they_left_out_and_how_to_read_on()
     {
-        await Flow.StepApartAsync("every answer that grows with the code holds to the limit saying how many it left out and how to read them", () => new McpLongAnswersTests(restored), t => t.Every_answer_that_grows_with_the_code_holds_to_the_limit_saying_how_many_it_left_out_and_how_to_read_them());
-        await Flow.StepApartAsync("a line longer than an answer is cut saying how to read on and its pieces join whole", () => new McpLongAnswersTests(restored), t => t.A_line_longer_than_an_answer_is_cut_saying_how_to_read_on_and_its_pieces_join_whole());
-        await Flow.StepApartAsync("a workspace of hundreds of projects and thousands of routes holds to the limit and within lists those of a folder or file whole", () => new McpLongAnswersTests(restored), t => t.A_workspace_of_hundreds_of_projects_and_thousands_of_routes_holds_to_the_limit_and_within_lists_those_of_a_folder_or_file_whole());
-        await Flow.StepApartAsync("a solution of hundreds of programs holds its run configurations and open files to the limit and within lists those of a folder or file whole", () => new McpLongAnswersTests(restored), t => t.A_solution_of_hundreds_of_programs_holds_its_run_configurations_and_open_files_to_the_limit_and_within_lists_those_of_a_folder_or_file_whole());
+        restored.Expect(2);
+        await Flow.ApartAllAsync(3, () => new McpLongAnswersTests(restored),
+            ("usages callers finds symbols and clones hold to the limit saying how many they left out and how to read them", t => t.Usages_callers_finds_symbols_and_clones_hold_to_the_limit()),
+            ("a large files diagnostics outline text build and local history hold to the limit saying how to read on", t => t.A_large_files_diagnostics_outline_text_build_and_local_history_hold_to_the_limit()),
+            ("a workspace of hundreds of projects and thousands of routes holds to the limit and within lists those of a folder or file whole", t => t.A_workspace_of_hundreds_of_projects_and_thousands_of_routes_holds_to_the_limit_and_within_lists_those_of_a_folder_or_file_whole()),
+            ("a long history a large commit many tests and the IDEs actions hold to the limit", t => t.A_long_history_a_large_commit_many_tests_and_the_IDEs_actions_hold_to_the_limit()),
+            ("a solution of hundreds of programs holds its run configurations and open files to the limit and within lists those of a folder or file whole", t => t.A_solution_of_hundreds_of_programs_holds_its_run_configurations_and_open_files_to_the_limit_and_within_lists_those_of_a_folder_or_file_whole()),
+            ("a line longer than an answer is cut saying how to read on and its pieces join whole", t => t.A_line_longer_than_an_answer_is_cut_saying_how_to_read_on_and_its_pieces_join_whole()));
     }
 
-    private async Task Every_answer_that_grows_with_the_code_holds_to_the_limit_saying_how_many_it_left_out_and_how_to_read_them()
+    private async Task Usages_callers_finds_symbols_and_clones_hold_to_the_limit()
     {
         await TakeFolderAsync();
         Write("Much.cs", "static class Much\n{\n    public static int Used(int value) => value;\n}\n");
@@ -63,7 +68,6 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         {
             Write($"Calls/C{file}.cs", $"static class C{file}\n{{\n{string.Concat(Enumerable.Range(0, CallsEach).Select(m => $"    public static int M{m}() => Much.Used({m});\n"))}}}\n");
         }
-        Write("Big.cs", $"static class Big\n{{\n{string.Concat(Enumerable.Range(0, BigMembers).Select(i => $"    static void B{i}()\n    {{\n        int unused{i} = {i};\n    }}\n"))}}}\n");
         string[] methods = [.. Enumerable.Range(0, TwinMethods).Select(m => $"M{m:0000}")];
         for (int copy = 0; copy < TwinCopies; copy++)
         {
@@ -81,30 +85,33 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(usages.GetProperty("count").GetInt32() == Uses + 1 && files.Length == CallFiles + 1 && listed > 0 && listed + counted == Uses + 1,
             $"usages of a symbol used {Uses + 1:N0} times in {CallFiles + 1} files answered {usages.GetProperty("count")} places, {files.Length} files, {listed} listed and {counted} counted");
         string more = usages.GetProperty("more").GetString()!;
-        Assert.True(Regex.IsMatch(more, @"^[\d,]+ places in [\d,]+ files counted, not listed: within, a folder or file, lists their places$")
-            && Number(more) == counted, $"usages said what it left out as: {more}");
+        Assert.True(Numbers(more).SequenceEqual([counted, files.Count(f => f.TryGetProperty("count", out _))]), $"usages said what it counted alone as: {more}");
+        await Names(client, McpTools.Usages, more, "within");
         string last = files.Last(f => f.TryGetProperty("count", out _) && f.GetProperty("path").GetString()!.StartsWith("Calls", StringComparison.Ordinal)).GetProperty("path").GetString()!;
         JsonElement within = await Call(client, McpTools.Usages, new() { ["symbol"] = "Much.Used", ["within"] = last });
         Assert.True(Used(within).Count == CallsEach && Used(within).All(u => u.Path == last) && !within.TryGetProperty("more", out _),
             $"usages within {last} answered: {Text(within)[..Math.Min(400, Text(within).Length)]}");
         JsonElement fromLine = await Call(client, McpTools.Usages, new() { ["symbol"] = "Much.Used", ["within"] = last, ["from"] = 10 });
         Assert.True(Used(fromLine).Count == CallsEach - 7 && Used(fromLine).All(u => u.Line >= 10), $"usages within {last} from line 10 answered: {Text(fromLine)[..Math.Min(400, Text(fromLine).Length)]}");
-        Assert.Contains("from reads on a file's places", Text(await Result(client, McpTools.Usages, new() { ["symbol"] = "Much.Used", ["within"] = "Calls", ["from"] = 10 })), StringComparison.Ordinal);
+        CallToolResult ofFolder = await Result(client, McpTools.Usages, new() { ["symbol"] = "Much.Used", ["within"] = "Calls", ["from"] = 10 });
+        Assert.True(ofFolder.IsError == true, $"usages within a folder from line 10, which no folder has, answered: {Text(ofFolder)[..Math.Min(400, Text(ofFolder).Length)]}");
+        await Names(client, McpTools.Usages, Text(ofFolder), "from", "within");
 
         // Its callers, the same way, and those within a file alone.
         CallToolResult callers = await Held(client, McpTools.Hierarchy, new() { ["symbol"] = "Much.Used" });
-        LeftOut(callers, "caller", Uses, "within, a folder or file, lists those there");
+        await LeftOut(client, McpTools.Hierarchy, callers, Uses, "within");
         Assert.Equal(CallsEach, Json(await Held(client, McpTools.Hierarchy, new() { ["symbol"] = "Much.Used", ["within"] = last }, whole: true)).GetArrayLength());
 
         // A text found thousands of times, a thousand of them asked for.
         JsonElement found = Json(await Held(client, McpTools.FindInFiles, new() { ["text"] = "Much.Used(", ["limit"] = 1000 }));
         string foundMore = found.GetProperty("more").GetString()!;
-        Assert.True(found.GetProperty("capped").GetBoolean() && found.GetProperty("matches").GetArrayLength() + Number(foundMore) == found.GetProperty("count").GetInt32()
-            && foundMore.EndsWith("more matches left out: directory, mask or a narrower text lists fewer at once", StringComparison.Ordinal),
+        Assert.True(found.GetProperty("capped").GetBoolean() && found.GetProperty("matches").GetArrayLength() + Number(foundMore) == found.GetProperty("count").GetInt32(),
             $"find_in_files of {Uses:N0} matches listed {found.GetProperty("matches").GetArrayLength()} of {found.GetProperty("count")}, saying: {foundMore}");
+        await Names(client, McpTools.FindInFiles, foundMore, "directory", "mask", "text");
 
         // Thousands of methods a name matches, more asked for than an answer holds.
-        LeftOut(await Held(client, McpTools.FindSymbol, new() { ["query"] = "M", ["kind"] = "method", ["limit"] = 10_000 }), "symbol", null, "kind or a longer query narrows them");
+        await LeftOut(client, McpTools.FindSymbol, await Held(client, McpTools.FindSymbol, new() { ["query"] = "M", ["kind"] = "method", ["limit"] = 10_000 }), null, "kind", "within", "query");
+        Assert.Equal(CallsEach, Json(await Held(client, McpTools.FindSymbol, new() { ["query"] = "M", ["kind"] = "method", ["limit"] = 10_000, ["within"] = last }, whole: true)).GetArrayLength());
 
         // Code clones in more groups than the extension lists at once, every group read in turns from where the last said to.
         List<string> twins = [];
@@ -116,72 +123,89 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
             twins.AddRange(Json(clones).EnumerateArray().Select(g => g.GetProperty("clones").EnumerateArray().Select(c => c.GetProperty("member").GetString()!.Split('.')[^1])
                 .Distinct().ToArray() is [string one] && g.GetProperty("clones").GetArrayLength() == TwinCopies ? one : g.ToString()));
             string cut = clones.Content.Count == 3 ? ((TextContentBlock)clones.Content[1]).Text : string.Empty;
-            Match told = Regex.Match(cut, @"^[\d,]+ more groups? left out: from (\d+) reads on; tokens raised or within narrowed lists fewer$");
-            group = told.Success ? int.Parse(told.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+            group = cut.Length == 0 ? 0 : Given(cut, "from");
+            if (group > 0)
+            {
+                await Names(client, McpTools.Clones, cut, "from", "tokens", "within");
+            }
             Assert.True(twins.Count > earlier && (cut.Length == 0 || (group == twins.Count + 1 && twins.Count + Number(cut) == methods.Length)),
                 $"clones from group {earlier + 1} listed {twins.Count - earlier} of the {methods.Length} groups, saying: {cut}");
         }
         Assert.True(turns > 2 && twins.Order(StringComparer.Ordinal).SequenceEqual(methods),
             $"clones read in {turns} turns listed {twins.Count} groups of the {methods.Length} methods written in each of {TwinCopies} twins: {string.Join("; ", twins.Take(20))}");
+    }
+
+    private async Task A_large_files_diagnostics_outline_text_build_and_local_history_hold_to_the_limit()
+    {
+        await TakeFolderAsync();
+        Write("Big.cs", $"static class Big\n{{\n{string.Concat(Enumerable.Range(0, BigMembers).Select(i => $"    static void B{i}()\n    {{\n        int unused{i} = {i};\n    }}\n"))}}}\n");
+        await using McpClient client = await Start(["--mcp", Folder]);
 
         // A file of thousands of members and warnings: its findings, its outline and its text, each read on from where it stopped.
         CallToolResult findings = await Held(client, McpTools.Diagnostics, new() { ["path"] = "Big.cs" });
-        Match findingsMore = Regex.Match(((TextContentBlock)findings.Content[^1]).Text, @"^[\d,]+ more findings left out: .+; severity (\w+) with from (\d+) lists those from that line on$");
-        Assert.True(findings.Content.Count == 2 && findingsMore.Success, $"diagnostics of {BigMembers:N0} warnings ended: {((TextContentBlock)findings.Content[^1]).Text}");
-        JsonElement nextFindings = Json(await Held(client, McpTools.Diagnostics, new() { ["path"] = "Big.cs", ["severity"] = findingsMore.Groups[1].Value, ["from"] = int.Parse(findingsMore.Groups[2].Value, CultureInfo.InvariantCulture) }));
-        Assert.Equal(int.Parse(findingsMore.Groups[2].Value, CultureInfo.InvariantCulture), nextFindings[0].GetProperty("line").GetInt32());
+        await LeftOut(client, McpTools.Diagnostics, findings, null, "severity", "from");
+        string findingsMore = ((TextContentBlock)findings.Content[^1]).Text;
+        string severity = Regex.Match(findingsMore, @"\bseverity (\w+)").Groups[1].Value;
+        JsonElement nextFindings = Json(await Held(client, McpTools.Diagnostics, new() { ["path"] = "Big.cs", ["severity"] = severity, ["from"] = Given(findingsMore, "from") }));
+        Assert.Equal(Given(findingsMore, "from"), nextFindings[0].GetProperty("line").GetInt32());
         string outline = Text(await Held(client, McpTools.Outline, new() { ["path"] = "Big.cs" }));
-        Match outlineMore = Regex.Match(outline, @"\n([\d,]+) more parts left out: from (\d+) lists those from that line on$");
-        Assert.True(outlineMore.Success, $"outline of {BigMembers:N0} members ended: {outline[^Math.Min(300, outline.Length)..]}");
-        string next = Text(await Held(client, McpTools.Outline, new() { ["path"] = "Big.cs", ["from"] = int.Parse(outlineMore.Groups[2].Value, CultureInfo.InvariantCulture) }));
-        Assert.True(next.Split('\n')[0].Contains($", line {outlineMore.Groups[2].Value})", StringComparison.Ordinal), $"outline from {outlineMore.Groups[2].Value} began: {next.Split('\n')[0]}");
+        int outlineFrom = Given(LastLine(outline), "from");
+        Assert.True(outlineFrom > 1 && Number(LastLine(outline)) > 0, $"outline of {BigMembers:N0} members ended: {outline[^Math.Min(300, outline.Length)..]}");
+        string next = Text(await Held(client, McpTools.Outline, new() { ["path"] = "Big.cs", ["from"] = outlineFrom }));
+        Assert.True(Numbers(next.Split('\n')[0]).Contains(outlineFrom), $"outline from {outlineFrom} began: {next.Split('\n')[0]}");
         string text = Text(await Held(client, McpTools.EditorText, new() { ["path"] = "Big.cs" }));
-        Match textMore = Regex.Match(text, @"\n([\d,]+) more lines left out: from (\d+) reads on$");
-        Assert.True(textMore.Success, $"editor_text of {BigMembers * 4:N0} lines ended: {text[^Math.Min(300, text.Length)..]}");
-        string read = Text(await Held(client, McpTools.EditorText, new() { ["path"] = "Big.cs", ["from"] = int.Parse(textMore.Groups[2].Value, CultureInfo.InvariantCulture) }));
-        Assert.StartsWith($"{textMore.Groups[2].Value,6}\t", read, StringComparison.Ordinal);
+        int textFrom = Given(LastLine(text), "from");
+        Assert.True(textFrom > 1 && textFrom - 1 + Number(LastLine(text)) == File.ReadAllText(Path.Combine(Folder, "Big.cs")).Split('\n').Length,
+            $"editor_text of {BigMembers * 4:N0} lines ended: {text[^Math.Min(300, text.Length)..]}");
+        string read = Text(await Held(client, McpTools.EditorText, new() { ["path"] = "Big.cs", ["from"] = textFrom }));
+        Assert.StartsWith($"{textFrom.ToString(CultureInfo.InvariantCulture),6}\t", read, StringComparison.Ordinal);
 
         // A build of thousands of warnings, and the Problems window's lists of them.
         JsonElement built = Json(await Held(client, McpTools.Build, new()));
-        Assert.True(built.GetProperty("warnings").GetInt32() >= BigMembers && built.GetProperty("problems").GetArrayLength() + Number(built.GetProperty("more").GetString()!) == built.GetProperty("warnings").GetInt32()
-            && built.GetProperty("more").GetString()!.EndsWith("diagnostics with no path, a folder's, project or severity lists the build's", StringComparison.Ordinal),
+        Assert.True(built.GetProperty("warnings").GetInt32() >= BigMembers && built.GetProperty("problems").GetArrayLength() + Number(built.GetProperty("more").GetString()!) == built.GetProperty("warnings").GetInt32(),
             $"A build of {built.GetProperty("warnings")} warnings listed {built.GetProperty("problems").GetArrayLength()}, saying: {built.GetProperty("more")}");
+        await Names(client, McpTools.Diagnostics, built.GetProperty("more").GetString()!, "path", "project", "severity");
         Assert.True(Json(await Held(client, McpTools.Diagnostics, new())).TryGetProperty("more", out _), "Problems' lists of thousands of warnings said nothing left out");
 
         // A file's text before a change, read on from where it stopped.
         await Call(client, McpTools.Edit, new() { ["path"] = "Big.cs", ["oldText"] = "static void B0()", ["newText"] = "static void First()" });
         long set = (await Call(client, McpTools.LocalHistory, new() { ["path"] = "Big.cs" })).GetProperty("rows")[0].GetProperty("set").GetInt64();
         JsonElement before = Json(await Held(client, McpTools.LocalHistory, new() { ["path"] = "Big.cs", ["set"] = set }));
-        Match beforeMore = Regex.Match(before.GetProperty("more").GetString()!, @"^([\d,]+) more lines left out: from (\d+) reads on$");
-        Assert.True(beforeMore.Success && before.GetProperty("text").GetString()!.Contains("static void B0()", StringComparison.Ordinal),
+        string beforeMore = before.GetProperty("more").GetString()!;
+        int from = Given(beforeMore, "from");
+        Assert.True(from > 1 && Number(beforeMore) > 0 && before.GetProperty("text").GetString()!.Contains("static void B0()", StringComparison.Ordinal),
             $"local_history of Big.cs before set {set} said: {before.GetProperty("more")}");
-        int from = int.Parse(beforeMore.Groups[2].Value, CultureInfo.InvariantCulture);
         JsonElement rest = Json(await Held(client, McpTools.LocalHistory, new() { ["path"] = "Big.cs", ["set"] = set, ["from"] = from }));
         Assert.StartsWith(File.ReadAllLines(Path.Combine(Folder, "Big.cs"))[from - 1], rest.GetProperty("text").GetString()!, StringComparison.Ordinal);
+    }
 
+    private async Task A_long_history_a_large_commit_many_tests_and_the_IDEs_actions_hold_to_the_limit()
+    {
         // A long history, a commit of a thousand files, and a thousand tests, in a folder of their own.
         string tests = await ManyTestsAsync();
         await using McpClient other = await Start(["--mcp", tests], languageServer: false);
         CallToolResult log = await Held(other, McpTools.VcsLog, new() { ["count"] = 500 });
-        LeftOut(log, "commit", 500, "a path narrows them to a file's or folder's");
+        await LeftOut(other, McpTools.VcsLog, log, 500, "before", "path");
         string[] first = Subjects(log);
-        Match readOn = Regex.Match(((TextContentBlock)log.Content[1]).Text, @"left out: before (\w+) reads on; ");
+        Match readOn = Regex.Match(((TextContentBlock)log.Content[1]).Text, @"\bbefore ([0-9a-f]+)\b");
         Assert.True(readOn.Success && readOn.Groups[1].Value == Json(log)[first.Length - 1].GetProperty("hash").GetString(),
             $"vcs_log cut short named no before of its last commit to read on from: {((TextContentBlock)log.Content[1]).Text}");
         string[] after = Subjects(await Held(other, McpTools.VcsLog, new() { ["count"] = 500, ["before"] = readOn.Groups[1].Value }));
         Assert.True(after.Length > 0 && Number(after[0]) == Number(first[^1]) - 1,
             $"vcs_log before the last of {first.Length} commits ({first[^1]}) went on from {(after.Length > 0 ? after[0] : "none")}");
-        Assert.Contains("is no commit of the history vcs_log lists of Many", Text(await Result(other, McpTools.VcsLog, new() { ["path"] = "Many", ["before"] = readOn.Groups[1].Value })), StringComparison.Ordinal);
+        CallToolResult elsewhere = await Result(other, McpTools.VcsLog, new() { ["path"] = "Many", ["before"] = readOn.Groups[1].Value });
+        Assert.True(elsewhere.IsError == true && Text(elsewhere).Contains(readOn.Groups[1].Value, StringComparison.Ordinal),
+            $"vcs_log of a folder before a commit that is none of its history's answered: {Text(elsewhere)[..Math.Min(400, Text(elsewhere).Length)]}");
         JsonElement commit = Assert.Single(Json(await Held(other, McpTools.VcsLog, new() { ["path"] = "Many" }, whole: true)).EnumerateArray());
         Assert.True(commit.GetProperty("changes").GetArrayLength() + Number(commit.GetProperty("more").GetString()!) == ManyFiles,
             $"vcs_log of a folder whose commit added {ManyFiles} files answered: {Text(commit)[..Math.Min(600, Text(commit).Length)]}");
-        LeftOut(await Held(other, McpTools.TestsList, new() { ["limit"] = 5000 }), "test", ManyTests, "filter or state narrows them");
+        await LeftOut(other, McpTools.TestsList, await Held(other, McpTools.TestsList, new() { ["limit"] = 5000 }), ManyTests, "filter", "state");
 
         // The IDE's actions, every one, within the limit, or saying how query narrows them.
         CallToolResult actions = await Held(other, McpTools.IdeActions, new());
         if (actions.Content.Count > 1)
         {
-            LeftOut(actions, "action", null, "query, a group's name or a word of the action's, narrows them");
+            await LeftOut(other, McpTools.IdeActions, actions, null, "query");
         }
 
         // Each commit's subject, as the history writes them.
@@ -213,17 +237,18 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         {
             string text = Text(await Held(client, McpTools.EditorText, new() { ["path"] = "long.txt", ["from"] = 1, ["column"] = column }));
             Assert.StartsWith("     1\t", text, StringComparison.Ordinal);
-            Match cut = Regex.Match(text, $@"\nLine 1 is cut short, ([\d,]+) of its {Regex.Escape(line.Length.ToString("N0", CultureInfo.InvariantCulture))} characters left out and 2 more lines after it: from 1 with column (\d+) reads on$");
-            if (!cut.Success)
+            string cut = LastLine(text);
+            if (!Regex.IsMatch(cut, @"\bcolumn \d"))
             {
                 Assert.True(text.EndsWith("\n     2\tafter\n     3\t", StringComparison.Ordinal), $"editor_text of long.txt from column {column} ended: {text[^Math.Min(300, text.Length)..]}");
                 read.Append(text[7..^"\n     2\tafter\n     3\t".Length]);
                 break;
             }
-            string piece = text[7..cut.Index];
-            int next = int.Parse(cut.Groups[2].Value, CultureInfo.InvariantCulture);
-            Assert.True(next == column + piece.Length && Number(cut.Groups[1].Value) == line.Length - next + 1,
-                $"editor_text of long.txt from column {column} showed {piece.Length:N0} characters, saying: {text[cut.Index..]}");
+            string piece = text[7..^(cut.Length + 1)];
+            int next = Given(cut, "column");
+            // How much of the line is left, of how much, and the two lines after it.
+            Assert.True(next == column + piece.Length && Given(cut, "from") == 1 && new[] { line.Length - next + 1, line.Length, 2 }.All(Numbers(cut).Contains),
+                $"editor_text of long.txt from column {column} showed {piece.Length:N0} characters, saying: {cut}");
             read.Append(piece);
             column = next;
             Assert.True(reads < 10, $"editor_text read long.txt's line on {reads} times, reaching column {column} of {line.Length:N0}");
@@ -243,12 +268,11 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement[] projects = [.. workspace.GetProperty("projects").EnumerateArray()];
         int whole = projects.Count(p => p.TryGetProperty("targetFrameworks", out _));
         string more = workspace.GetProperty("more").GetString()!;
-        Match said = Regex.Match(more, @"^(?:([\d,]+) projects? named alone(?:, | and ))?(?:([\d,]+) more projects? left out(?:, | and ))?([\d,]+) more routes? left out: within, a folder or file, lists the projects and routes there whole$");
-        int named = said.Groups[1].Success ? Number(said.Groups[1].Value) : 0;
-        int projectsLeft = said.Groups[2].Success ? Number(said.Groups[2].Value) : 0;
         int routes = workspace.GetProperty("routes").GetArrayLength();
-        Assert.True(said.Success && projects.Length == whole + named && projects.Length + projectsLeft == Projects && routes > 0 && routes + Number(said.Groups[3].Value) == Routes,
+        // The projects named alone, those left out and the routes left out, each said where there are any.
+        Assert.True(routes > 0 && Numbers(more).SequenceEqual(new[] { projects.Length - whole, Projects - projects.Length, Routes - routes }.Where(count => count > 0)),
             $"workspace of {Projects} projects and {Routes:N0} routes listed {projects.Length} projects ({whole} whole) and {routes} routes, saying: {more}");
+        await Names(client, McpTools.Workspace, more, "within");
 
         // Within a project's folder that project whole, and within a file of routes all of its routes and no project.
         string lastNamed = projects[^1].GetProperty("path").GetString()!;
@@ -278,13 +302,14 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         // Every project it can named and the first run configurations, each list given its share of the room, the open files whole.
         JsonElement workspace = Json(await Held(client, McpTools.Workspace, new()));
         string more = workspace.GetProperty("more").GetString()!;
-        Match said = Regex.Match(more, @"^(?:([\d,]+) projects? named alone(?:, | and ))?(?:([\d,]+) more projects? left out(?:, | and ))?([\d,]+) more run configurations? left out: within, a folder or file, lists the projects and run configurations there whole$");
-        int projects = workspace.GetProperty("projects").GetArrayLength();
+        JsonElement[] projects = [.. workspace.GetProperty("projects").EnumerateArray()];
+        int whole = projects.Count(p => p.TryGetProperty("targetFrameworks", out _));
         int configurations = workspace.GetProperty("runConfigurations").GetArrayLength();
         string[] files = [.. workspace.GetProperty("openFiles").EnumerateArray().Select(f => f.GetString()!)];
-        Assert.True(said.Success && projects + (said.Groups[2].Success ? Number(said.Groups[2].Value) : 0) == WidePrograms + 1
-            && configurations > 0 && configurations + Number(said.Groups[3].Value) == configured && files.Order().SequenceEqual(new[] { opened, web }.Order()),
-            $"workspace of {WidePrograms + 1} programs and {configured:N0} run configurations listed {projects} projects, {configurations} run configurations and the open files {string.Join(", ", files)}, saying: {more}");
+        Assert.True(configurations > 0 && Numbers(more).SequenceEqual(new[] { projects.Length - whole, WidePrograms + 1 - projects.Length, configured - configurations }.Where(count => count > 0))
+            && files.Order().SequenceEqual(new[] { opened, web }.Order()),
+            $"workspace of {WidePrograms + 1} programs and {configured:N0} run configurations listed {projects.Length} projects ({whole} whole), {configurations} run configurations and the open files {string.Join(", ", files)}, saying: {more}");
+        await Names(client, McpTools.Workspace, more, "within");
 
         // Within a program's folder that program, its run configurations and its open file whole, and within its project file the program and its run configurations.
         JsonElement within = Json(await Held(client, McpTools.Workspace, new() { ["within"] = tool }, whole: true));
@@ -372,16 +397,37 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         return result;
     }
 
-    /// <summary>A list's answer's words after it say how many <paramref name="noun"/>s it left out, which with those listed
-    /// make <paramref name="all"/> (where known), and how to read them.</summary>
-    private static void LeftOut(CallToolResult held, string noun, int? all, string how)
+    /// <summary>A list's answer's words after it say how many it left out, which with those listed make <paramref name="all"/>
+    /// (where known), and name the arguments of the tool's that read them.</summary>
+    private static async Task LeftOut(McpClient client, string tool, CallToolResult held, int? all, params string[] arguments)
     {
-        Assert.True(held.Content is [TextContentBlock, TextContentBlock], $"A cut list's answer came as {held.Content.Count} parts");
+        Assert.True(held.Content is [TextContentBlock, TextContentBlock], $"A cut list's answer of {tool} came as {held.Content.Count} parts");
         string words = ((TextContentBlock)held.Content[1]).Text;
         int listed = Json(held).GetArrayLength();
-        Assert.True(Regex.IsMatch(words, $@"^(1 more {noun}|(?!1 )[\d,]+ more {noun}s) left out: (.+; )?{Regex.Escape(how)}$") && (all is not int whole || listed + Number(words) == whole),
-            $"A list of {(all is int known ? known.ToString("N0", CultureInfo.InvariantCulture) : "many")} {noun}s listed {listed}, saying: {words}");
+        Assert.True(all is int whole ? listed + Number(words) == whole : Number(words) > 0,
+            $"{tool}'s list of {(all is int known ? known.ToString("N0", CultureInfo.InvariantCulture) : "many")} listed {listed}, saying: {words}");
+        await Names(client, tool, words, arguments);
     }
+
+    /// <summary>Words of what an answer left out name each of <paramref name="arguments"/>, which the tool takes: an agent told
+    /// of one it doesn't, or of none, has no way to the rest.</summary>
+    private static async Task Names(McpClient client, string tool, string words, params string[] arguments)
+    {
+        McpClientTool taking = (await client.ListToolsAsync(cancellationToken: Cancel)).Single(t => t.Name == tool);
+        JsonElement taken = taking.JsonSchema.GetProperty("properties");
+        Assert.All(arguments, argument =>
+        {
+            Assert.True(taken.TryGetProperty(argument, out _), $"{tool} takes no {argument}");
+            Assert.True(Regex.IsMatch(words, $@"\b{argument}\b"), $"The way {tool} gives to what it left out names no {argument}: {words}");
+        });
+    }
+
+    /// <summary>The number words give an argument, as "from 120"; 0 where they give it none.</summary>
+    private static int Given(string words, string argument) =>
+        Regex.Match(words, $@"\b{argument} (\d+)\b") is { Success: true } given ? int.Parse(given.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+
+    /// <summary>A text answer's last line, where one cut short says what it left out.</summary>
+    private static string LastLine(string text) => text[(text.LastIndexOf('\n') + 1)..];
 
     /// <summary>An answer's JSON, a list's before the words saying what it left out.</summary>
     private static JsonElement Json(CallToolResult result)
@@ -390,7 +436,10 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         return json.RootElement.Clone();
     }
 
-    /// <summary>The first number words say, its thousands set apart by commas.</summary>
-    private static int Number(string words) =>
-        int.Parse(Regex.Match(words, @"[\d,]+").Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
+    /// <summary>The first number words say.</summary>
+    private static int Number(string words) => Numbers(words)[0];
+
+    /// <summary>Every number words say, in their order, its thousands set apart by commas.</summary>
+    private static int[] Numbers(string words) =>
+        [.. Regex.Matches(words, @"\b\d[\d,]*\b").Select(number => int.Parse(number.Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture))];
 }

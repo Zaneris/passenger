@@ -137,11 +137,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Vim 的 \@ 环视在此处没有对应项；\zs 和 \ze 通常可以替代</target>
         <note>Why a Vim pattern can't be searched for: a \@ lookaround.</note>
       </trans-unit>
-      <trans-unit id="RowLineNumbers">
-        <source>Show line numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">显示行号</target>
-        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</note>
-      </trans-unit>
       <trans-unit id="RowSoftWrap">
         <source>Soft-wrap these files</source>
         <target state="translated" state-qualifier="leveraged-mt">对这些文件自动换行</target>
@@ -163,9 +158,9 @@
         <note>Settings' Editor page's name, word for word, as :set of a Vim option names the page Passenger has its row on (Settings | Editor).</note>
       </trans-unit>
       <trans-unit id="CtrlRDoes">
-        <source>Redo</source>
-        <target state="translated" state-qualifier="leveraged-mt">重做</target>
-        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</note>
+        <source>Redo, or put a register</source>
+        <target state="translated" state-qualifier="leveraged-mt">重做，或插入寄存器</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+R does in Vim mode (normal mode: redo; insert mode: puts the text of the register named next).</note>
       </trans-unit>
       <trans-unit id="CtrlVDoes">
         <source>Visual block mode</source>
@@ -173,14 +168,84 @@
         <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</note>
       </trans-unit>
       <trans-unit id="CtrlODoes">
-        <source>Back to the place before</source>
-        <target state="translated" state-qualifier="leveraged-mt">返回之前的位置</target>
-        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</note>
+        <source>Jump back, or one command</source>
+        <target state="translated" state-qualifier="leveraged-mt">跳回，或执行一条命令</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (normal mode: jumps back to the place before; insert mode: runs one normal-mode command, then goes on typing).</note>
       </trans-unit>
       <trans-unit id="CtrlIDoes">
         <source>On to the place after</source>
         <target state="translated" state-qualifier="leveraged-mt">前进到之后的位置</target>
         <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
+      </trans-unit>
+      <trans-unit id="CtrlDDoes">
+        <source>Half page down, or outdent</source>
+        <target state="translated" state-qualifier="leveraged-mt">向下半页，或减少缩进</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+D does in Vim mode (normal mode: scrolls the view and the caret down by half the rows shown; insert mode: takes one indent step off the caret's line).</note>
+      </trans-unit>
+      <trans-unit id="CtrlUDoes">
+        <source>Half page up, or clear line</source>
+        <target state="translated" state-qualifier="leveraged-mt">向上半页，或清空该行</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+U does in Vim mode (normal mode: scrolls the view and the caret up by half the rows shown; insert mode: deletes what was typed before the caret on its line, else all of the line before it but its indent).</note>
+      </trans-unit>
+      <trans-unit id="CtrlEDoes">
+        <source>Scroll a line down</source>
+        <target state="translated" state-qualifier="leveraged-mt">向下滚动一行</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+E does in Vim mode (scrolls the view one line down, the caret staying on its line while it is shown).</note>
+      </trans-unit>
+      <trans-unit id="CtrlYDoes">
+        <source>Scroll a line up</source>
+        <target state="translated" state-qualifier="leveraged-mt">向上滚动一行</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+Y does in Vim mode (scrolls the view one line up, the caret staying on its line while it is shown).</note>
+      </trans-unit>
+      <trans-unit id="CtrlFDoes">
+        <source>Scroll a page down</source>
+        <target state="translated" state-qualifier="leveraged-mt">向下滚动一页</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+F does in Vim mode (scrolls the view and the caret a page down).</note>
+      </trans-unit>
+      <trans-unit id="CtrlBDoes">
+        <source>Scroll a page up</source>
+        <target state="translated" state-qualifier="leveraged-mt">向上滚动一页</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+B does in Vim mode (scrolls the view and the caret a page up).</note>
+      </trans-unit>
+      <trans-unit id="CtrlADoes">
+        <source>Add to a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">给数字加值</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+A does in Vim mode (adds one, or the count typed, to the number at or after the caret).</note>
+      </trans-unit>
+      <trans-unit id="CtrlXDoes">
+        <source>Subtract from a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">从数字减值</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+X does in Vim mode (subtracts one, or the count typed, from the number at or after the caret).</note>
+      </trans-unit>
+      <trans-unit id="CtrlLDoes">
+        <source>Nothing (Vim redraws)</source>
+        <target state="translated" state-qualifier="leveraged-mt">无操作（Vim 会重绘）</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+L does in Vim mode: nothing, as Vim's own Ctrl+L redraws its screen, which the editor never needs.</note>
+      </trans-unit>
+      <trans-unit id="CtrlWDoes">
+        <source>Delete word before (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除前一个单词（插入）</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+W does in Vim mode (only in insert mode).</note>
+      </trans-unit>
+      <trans-unit id="CtrlCDoes">
+        <source>Leave insert mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">退出插入模式</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+C does in Vim mode (only in insert and replace mode: back to normal mode).</note>
+      </trans-unit>
+      <trans-unit id="CtrlTDoes">
+        <source>Indent the line (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">缩进该行（插入）</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+T does in Vim mode (only in insert mode: adds one indent step to the caret's line).</note>
+      </trans-unit>
+      <trans-unit id="CtrlNDoes">
+        <source>Next completion (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">下一个补全（插入）</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+N does in Vim mode (only in insert mode: opens the code's list of completions, or takes its next choice).</note>
+      </trans-unit>
+      <trans-unit id="CtrlPDoes">
+        <source>Previous completion (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">上一个补全（插入）</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+P does in Vim mode (only in insert mode: opens the code's list of completions, or takes its previous choice).</note>
       </trans-unit>
       <trans-unit id="NoPreviousCommandLine">
         <source>E30: No previous command line</source>

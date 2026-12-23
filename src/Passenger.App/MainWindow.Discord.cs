@@ -98,7 +98,7 @@ public partial class MainWindow
         {
             DiscordShown.PassengerOnly => new DiscordActivity(DiscordPresence.OwnDetails, DiscordPresence.OwnState, solutionOpened),
             DiscordShown.Solution => new DiscordActivity(named, null, solutionOpened),
-            _ => new DiscordActivity(named, Editors.Active is { } file ? $"Editing {file.Name}" : null, solutionOpened),
+            _ => new DiscordActivity(named, Editors.Active is { FilePath: not null } file ? $"Editing {file.Name}" : null, solutionOpened),
         };
     }
 

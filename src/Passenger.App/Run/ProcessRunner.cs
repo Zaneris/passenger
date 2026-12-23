@@ -10,8 +10,9 @@ namespace Passenger.App.Run;
 /// <summary>A child process whose output and errors stream into a console as they arrive, through its sink: read off the
 /// UI thread, its colour codes read into its colours, standard error in the error colour. A program run (not a build)
 /// reads what the person types into the console and is told it may write its colours there; a build's input is closed,
-/// so a step that reads ends rather than waits. Stopping kills the whole process tree, and a runner of builds the MSBuild
-/// nodes its builds left with what they run (<see cref="Stop"/>); let go of, a runner of builds asks its nodes to end
+/// so a step that reads ends rather than waits. Stopping asks a program that can be asked to end first
+/// (<see cref="ProgramStop"/>), else kills the whole process tree, and a runner of builds the MSBuild nodes its builds left
+/// with what they run (<see cref="Stop"/>); let go of, a runner of builds asks its nodes to end
 /// first (<see cref="EndNodesAsync"/>), as the watchdog does where Passenger ends unasked.
 /// The console is the window's; a runner lets go of it when disposed, its folder left, and another folder's runner writes
 /// there.</summary>
@@ -26,6 +27,9 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     private Task draining = Task.CompletedTask;
     private Task reading = Task.CompletedTask;
     private Task? deferredStop;
+
+    /// <summary>Stop of the process last started, null before one.</summary>
+    private ProgramStop? stop;
 
     /// <summary>What a runner of builds adds to the MSBuild handshake salt of each dotnet command it starts, so that only its
     /// own later commands, which run one at a time, take up the nodes its commands leave (on macOS and Linux in their
@@ -196,8 +200,10 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     /// <summary>From the start until <see cref="Exited"/> is raised, so nothing starts again before whoever waits hears the end.</summary>
     public bool IsRunning => running;
 
-    /// <summary>Whether the last run ended because Stop was pressed.</summary>
+    /// <summary>Whether the last run ended, or is to end, because Stop was pressed.</summary>
     public bool WasStopped { get; private set; }
+
+    public StopWay? Stopped => stop?.Way;
 
     /// <summary>Why the last run's process could not start once its wait was over; null for one that started.</summary>
     public Words? Unstarted { get; private set; }
@@ -312,6 +318,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         }
         WasStopped = false;
         Unstarted = null;
+        stop = null;
         pairs = passedOver;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -321,6 +328,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         if (takesInput)
         {
             ConsoleSink.TellColours(start.Environment);
+            ChildEncoding.ForTyping(start);
         }
         if (ownNodes is not null && start.Environment.TryGetValue(MSBuildNames.NodeHandshakeSalt, out string? salt) && salt is not null)
         {
@@ -371,7 +379,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         {
             return Refused(start, error);
         }
-        Run(started, waited);
+        Run(started, start, waited);
         return null;
     }
 
@@ -396,10 +404,10 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
             forking = false;
             BackgroundWork.End();
         }
-        Run(started, waited);
+        Run(started, start, waited);
         if (WasStopped)
         {
-            ChildProcesses.Kill(started);
+            stop?.End();
         }
         return null;
     }
@@ -419,8 +427,9 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         return Directory.Exists(start.WorkingDirectory) ? LaunchWords.CouldNotStartProgram(file, RefusedException.Of(error)) : LaunchWords.ProgramFolderGone(file, start.WorkingDirectory);
     }
 
-    /// <summary>A program started in this console: its output read into it, its input the console's, its end landed.</summary>
-    private void Run(Process started, TaskCompletionSource<int>? waited)
+    /// <summary>A program started in this console from <paramref name="start"/>: its output read into it, its input the
+    /// console's, its end landed.</summary>
+    private void Run(Process started, ProcessStartInfo start, TaskCompletionSource<int>? waited)
     {
         process = started;
         running = true;
@@ -430,6 +439,13 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
             builds.Add(started.Id);
         }
         TaskCompletionSource<int> ending = waited ?? (ended = new(TaskCreationOptions.RunContinuationsAsynchronously));
+        stop = new ProgramStop(() => ChildProcesses.AskToEnd(started, start), () => EndNow(started), said =>
+        {
+            if (ReferenceEquals(process, started))
+            {
+                console.Say(said);
+            }
+        }, ending.Task);
         ConsoleInput? input = takesInput ? ProgramInput.Of(ChildProcesses.Input(started)) : null;
         if (input is not null)
         {
@@ -448,9 +464,17 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         draining = LandAsync(started, outputs, letGo, input, ending, landing);
     }
 
+    /// <summary>Ends a process and all it started, now, and what a runner of builds' commands left.</summary>
+    private void EndNow(Process started)
+    {
+        ChildProcesses.Kill(started);
+        EndBuilds();
+    }
+
     /// <summary>Says in the console that the program ended, once it has exited and the console has what it wrote. A job it
     /// left holding its output (a helper it started) is ended with its group after ChildProcesses' grace, so an ended
-    /// program never runs on in the console; one out of the kill's reach is let go, what it writes dropped.</summary>
+    /// program never runs on in the console; one out of the kill's reach is let go, what it writes dropped. One Stop asked to
+    /// end takes all it left running with it, as one Stop ends does.</summary>
     private async Task LandAsync(Process started, Task outputs, CancellationTokenSource letGo, ConsoleInput? input, TaskCompletionSource<int> ending, Landing landing)
     {
         // Off the UI thread from here on, whose dispatcher may end first: a program still running holds nothing.
@@ -460,6 +484,10 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         if (!await ChildProcesses.OutputEndsAsync(started, read).ConfigureAwait(false))
         {
             letGo.Cancel();
+        }
+        if (WasStopped)
+        {
+            ChildProcesses.Kill(started);
         }
         int code = started.ExitCode;
         if (!ReferenceEquals(Volatile.Read(ref process), started))
@@ -535,26 +563,35 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         }
     }
 
-    /// <summary>Ends the process and all it started, and on macOS and Linux what it left holding its output after it ended,
-    /// which the console would otherwise end only after its grace; a runner of builds also the nodes its builds left, in
-    /// which this one may run its steps.</summary>
-    public void Stop()
+    /// <summary>Stops the process: a program that can be asked to end is asked first, a second Stop, or its limit, ending it
+    /// (<see cref="ProgramStop"/>); any other is ended now (<see cref="End"/>).</summary>
+    public void Stop(Func<Words>? says = null) => Stop(stop => stop.Press(says));
+
+    /// <summary>Ends the process and all it started now, and on macOS and Linux what it left holding its output after it
+    /// ended, which the console would otherwise end only after its grace; a runner of builds also the nodes its builds left,
+    /// in which this one may run its steps.</summary>
+    public void End() => Stop(stop => stop.End());
+
+    private void Stop(Action<ProgramStop> how)
     {
         UiThread.Check();
-        if (running && waiting is { } wait)
+        if (!running)
+        {
+            return;
+        }
+        if (waiting is { } wait)
         {
             WasStopped = true;
             wait.Cancel();
         }
-        else if (running && forking)
+        else if (forking)
         {
             WasStopped = true;
         }
-        else if (running && process is { } started)
+        else if (process is not null && stop is { } begun)
         {
             WasStopped = true;
-            ChildProcesses.Kill(started);
-            EndBuilds();
+            how(begun);
         }
     }
 

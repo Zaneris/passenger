@@ -26,7 +26,7 @@ namespace Passenger.Tests;
 /// imports the project first, a minute or more, reading its licence as the person's editor does. Its preferences, caches and
 /// application support go to a home of the test's (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps
 /// them by the user whatever the home), so the project names a company and product of its own, one domain every run reuses.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class UnityLiveTests
 {
     private const string Mover = """
@@ -261,7 +261,7 @@ public sealed class UnityLiveTests
     public void The_Unity_Editor_debugged_from_here_shows_its_scene_and_reloads_an_edit_with_its_breakpoint_bound()
     {
         UnityEditor unity = Installed();
-        string project = Made(unity, """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.30", "com.unity.inputsystem": "7.0.0", "com.unity.render-pipelines.universal": "17.7.0" } }""");
+        string project = Made(unity, """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.31", "com.unity.inputsystem": "7.0.0", "com.unity.render-pipelines.universal": "17.7.0" } }""");
         TestFolders.Write(project, "ProjectSettings/EditorSettings.asset", OwnCompilation + "\n");
         string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
         TestFolders.Write(project, "Assets/Scripts/Player.cs", Player + "\n");

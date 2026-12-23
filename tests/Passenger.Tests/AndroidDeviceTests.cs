@@ -21,7 +21,7 @@ namespace Passenger.Tests;
 /// <c>dotnet new androidtest</c> makes, run through its instrumentation there and debugged through the relay. The emulator is the one ANDROID_SERIAL names
 /// where several run, and every adb call names it. Skips, saying why, without the Android workload, its SDK and Java, an
 /// emulator or the relays. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AndroidDeviceTests
 {
     private static readonly TimeSpan Slow = TimeSpan.FromMinutes(6);

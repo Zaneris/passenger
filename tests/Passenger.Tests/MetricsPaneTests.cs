@@ -1,6 +1,8 @@
+using System.Diagnostics.Metrics;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Telemetry;
+using Passenger.Profiler;
 
 namespace Passenger.Tests;
 
@@ -8,12 +10,14 @@ namespace Passenger.Tests;
 /// to be, with no reading begun, so nothing waits on it meanwhile, read once it runs, and said to be paused over its charts
 /// while the debugger holds it again; one that takes no session said to once its start's time runs out, and left, and asked
 /// nothing more once the pane lets it go as its start waits; one slow to take its first that answers at once after asked
-/// again, saying so, and read. The program read is this test's own process.</summary>
+/// again, saying so, and read; and a count its runtime tells only since the pane read it said to be. The program read is
+/// this test's own process.</summary>
 public sealed class MetricsPaneTests
 {
     /// <summary>A program paused in the debugger is said to be and read once it runs; a runtime that takes no session
     /// is said and asked no more; a pane let go of while its start waits asks its runtime nothing more; and one slow to
-    /// take its first session that answers at once after asked again, saying so, and charted.</summary>
+    /// take its first session that answers at once after asked again, saying so, and charted; and a count there before the
+    /// pane read it is said by its change.</summary>
     [AvaloniaFact]
     public void The_Stats_tab_reads_a_programs_metrics_only_while_it_can_and_asks_nothing_more_once_let_go()
     {
@@ -35,6 +39,11 @@ public sealed class MetricsPaneTests
         Flow.StepApart<MetricsPaneTests>("a runtime slow to take its first session that answers at once after is asked again saying so and charted", t =>
         {
             t.A_runtime_slow_to_take_its_first_session_that_answers_at_once_after_is_asked_again_saying_so_and_charted();
+            OpenWindows.CloseAll();
+        });
+        Flow.StepApart<MetricsPaneTests>("a count there before the pane read it is said by its change and one the program tells below zero as it is", t =>
+        {
+            t.A_count_there_before_the_pane_read_it_is_said_by_its_change_and_one_the_program_tells_below_zero_as_it_is();
             OpenWindows.CloseAll();
         });
     }
@@ -133,6 +142,40 @@ public sealed class MetricsPaneTests
         {
             pane.Stop();
         }
+    }
+
+    /// <summary>An order open as the pane begins to read, which its runtime then counts only as it closes, is said to be one
+    /// fewer since, never a count of -1; a count the program observes, and one it makes and counts while the pane reads,
+    /// are whole, so each is shown below zero as the program has it.</summary>
+    private void A_count_there_before_the_pane_read_it_is_said_by_its_change_and_one_the_program_tells_below_zero_as_it_is()
+    {
+        using Meter shop = new("Passenger.Tests.Shop");
+        UpDownCounter<int> open = shop.CreateUpDownCounter<int>("shop.orders.open", "{order}");
+        shop.CreateObservableUpDownCounter("shop.balance", () => -3);
+        open.Add(1);
+        MetricsPane pane = new() { Paused = (_, _) => false };
+        try
+        {
+            pane.Show("shop", Environment.ProcessId);
+            Ui.WaitFor(() => pane.ValueOf("shop.balance") is not null, () => $"the shop's balance charted (the pane says {pane.Said})", TimeSpan.FromMinutes(1));
+            UpDownCounter<int> stock = shop.CreateUpDownCounter<int>("shop.stock");
+            stock.Add(-2);
+            open.Add(-1);
+            Ui.WaitFor(() => pane.ValueOf("shop.orders.open") is not null && pane.ValueOf("shop.stock") is not null,
+                () => $"the shop's open orders and stock charted (charting {string.Join(", ", pane.Charted.Keys)})", TimeSpan.FromMinutes(1));
+
+            Assert.Equal(Said(MetricKind.Change, -1), pane.ValueOf("shop.orders.open"));
+            Assert.Equal(Said(MetricKind.Gauge, -3), pane.ValueOf("shop.balance"));
+            Assert.Equal(Said(MetricKind.Gauge, -2), pane.ValueOf("shop.stock"));
+            pane.Stop();
+            Ui.Settle();
+        }
+        finally
+        {
+            pane.Stop();
+        }
+
+        static string Said(MetricKind kind, double value) => new MetricValue(string.Empty, string.Empty, string.Empty, kind, value, null, null, Idle: false).Said.Shown;
     }
 
     /// <summary>A pane let go of while its start waits at a runtime that takes no session gives the start up at once: it

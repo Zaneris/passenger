@@ -34,7 +34,7 @@ internal static partial class DatabaseClient
     /// the server's databases.</summary>
     internal static async Task CheckAsync(DatabaseSource source, CancellationToken cancel)
     {
-        if (DatabaseKinds.SpeaksSql(source.Kind))
+        if (source.Engine.SpeaksSql)
         {
             await using DbConnection connection = await OpenAsync(source, cancel, transacted: false);
         }
@@ -51,21 +51,8 @@ internal static partial class DatabaseClient
     /// transaction (<see cref="BeginReadOnlyAsync"/>) unless <paramref name="transacted"/> is false.</summary>
     internal static async Task<DbConnection> OpenAsync(DatabaseSource source, CancellationToken cancel, bool transacted = true)
     {
-        if (!DatabaseKinds.SpeaksSql(source.Kind))
-        {
-            throw new RefusedException(Refusals.NotSql(DatabaseKinds.Title(source.Kind)));
-        }
-        if (source.Kind == DatabaseKind.DuckDb)
-        {
-            try
-            {
-                await DuckDbNative.Current.ReadyAsync(cancel);
-            }
-            catch (Updates.ReleaseAssetException failed)
-            {
-                throw new DatabaseClientException(Refusals.NoDuckDbEngine(failed.Why), failed);
-            }
-        }
+        SqlEngine engine = source.Sql;
+        await engine.ReadyAsync(cancel);
         string whole = Whole(source);
         bool held = false;
         if (source.SignIn is { } signIn)
@@ -74,73 +61,34 @@ internal static partial class DatabaseClient
             whole = await CloudSignIns.SignedInAsync(source, whole, signIn, cancel);
         }
         string? through = null;
-        if (source.Tunnel is { } tunnel && !DatabaseKinds.IsFile(source.Kind) && source.Kind != DatabaseKind.Snowflake)
+        if (source.Tunnel is { } tunnel && engine.Tunnels)
         {
-            (string host, int port) = DatabaseKinds.Endpoint(source.Kind, whole);
-            whole = DatabaseKinds.AtLoopback(source.Kind, whole, await SshTunnels.PortAsync(source, tunnel, host, port, cancel), host);
+            (string host, int port) = engine.Endpoint(whole);
+            whole = engine.AtLoopback(whole, await SshTunnels.PortAsync(source, tunnel, host, port, cancel), host);
             through = host;
         }
-        bool readOnly = source.Mark == DatabaseMark.ReadOnly;
-        // An array holding a NULL reads as one of a nullable type, as one holding none still reads.
-        NpgsqlConnectionStringBuilder? postgres = DatabaseKinds.SpeaksPostgres(source.Kind)
-            ? new NpgsqlConnectionStringBuilder(whole) { Pooling = false, ArrayNullabilityMode = ArrayNullabilityMode.PerInstance } : null;
-        if (postgres is not null && readOnly && source.Kind == DatabaseKind.Postgres)
-        {
-            postgres.Options = $"{postgres.Options} -c default_transaction_read_only=on".Trim();
-        }
-        NetezzaTransfers? transfers = source.Kind == DatabaseKind.Netezza ? new() : null;
-        DbConnection connection = source.Kind switch
-        {
-            DatabaseKind.Sqlite => new SqliteConnection(new SqliteConnectionStringBuilder(whole) { Mode = readOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWrite, Pooling = false }.ConnectionString),
-            DatabaseKind.Postgres => new NpgsqlConnection(postgres!.ConnectionString),
-            DatabaseKind.Redshift => RedshiftConnection(postgres!.ConnectionString),
-            DatabaseKind.SqlServer => new SqlConnection(SqlServer(whole, readOnly)),
-            DatabaseKind.MySql => MySql(whole, through, held),
-            DatabaseKind.DuckDb => DuckDb(whole),
-            DatabaseKind.ClickHouse => new ClickHouse.Driver.ADO.ClickHouseConnection(whole),
-            DatabaseKind.Snowflake => new Snowflake.Data.Client.SnowflakeDbConnection { ConnectionString = whole },
-            DatabaseKind.Netezza => transfers!.Connection(whole, through),
-            _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
-        };
-        if (readOnly && connection is ClickHouse.Driver.ADO.ClickHouseConnection clickHouse)
-        {
-            // 2 refuses every change of data or schema and still takes the settings a query sends.
-            clickHouse.CustomSettings["readonly"] = 2;
-        }
-        if (through is not null && connection is NpgsqlConnection npgsql)
-        {
-            npgsql.SslClientAuthenticationOptionsCallback = options => options.TargetHost = through;
-        }
+        SqlOpening opening = new(whole, source.Mark == DatabaseMark.ReadOnly, through, held, transacted);
+        DbConnection connection = engine.Connect(opening);
         try
         {
             try
             {
-                await (connection is SqlConnection sql && source.SignIn is { Kind: CloudSignInKind.AzureEntra } entra ? SqlEntra.OpenAsync(sql, entra, cancel)
-                    : connection.OpenAsync(cancel));
+                await engine.OpenAsync(connection, source, cancel);
             }
-            catch (DbException) when (readOnly && connection is DuckDB.NET.Data.DuckDBConnection writable && DuckDbApart(writable.ConnectionString) is { } apart)
+            catch (DbException) when (opening.ReadOnly && engine.Apart(connection) is { } apart)
             {
                 // A file this process may not write (another program holds it, the person may not) opens read-only, as nothing could write it anyway.
                 await connection.DisposeAsync();
                 connection = apart;
                 await connection.OpenAsync(cancel);
             }
-            catch (DbException failed) when (held && DatabaseSsl.WhyNotSent(failed, through ?? DatabaseKinds.Endpoint(source.Kind, whole).Host) is { } why)
+            catch (DbException failed) when (held && DatabaseSsl.WhyNotSent(failed, through ?? engine.Endpoint(whole).Host) is { } why)
             {
                 throw new DatabaseClientException(why, failed);
             }
-            if (readOnly && source.Kind == DatabaseKind.MySql)
-            {
-                await using DbCommand command = connection.CreateCommand();
-                command.CommandText = "SET SESSION TRANSACTION READ ONLY";
-                await command.ExecuteNonQueryAsync(cancel);
-            }
-            transfers?.Check();
+            await engine.OpenedAsync(connection, opening, cancel);
             await DatabaseReach.HoldAsync(connection, source, cancel);
-            if (readOnly && transacted && source.Kind == DatabaseKind.DuckDb)
-            {
-                await BeginReadOnlyAsync(connection, cancel);
-            }
+            await engine.HeldAsync(connection, opening, cancel);
             return connection;
         }
         catch (Exception)
@@ -175,101 +123,6 @@ internal static partial class DatabaseClient
         return whole;
     }
 
-    /// <summary>A Redshift connection as Npgsql reaches Redshift: none of PostgreSQL's types read from its catalog, which holds
-    /// none of them; its data source, which pools nothing, let go as it closes.</summary>
-    private static NpgsqlConnection RedshiftConnection(string connection)
-    {
-        NpgsqlDataSource data = new NpgsqlDataSourceBuilder(connection).ConfigureTypeLoading(loading => loading.EnableTypeLoading(false)).Build();
-        NpgsqlConnection made = data.CreateConnection();
-        made.StateChange += (_, change) =>
-        {
-            if (change.CurrentState == System.Data.ConnectionState.Closed && change.OriginalState != System.Data.ConnectionState.Closed)
-            {
-                data.Dispose();
-            }
-        };
-        return made;
-    }
-
-    /// <summary>A MySQL connection, its console's SET @a and SELECT @a the session's own variables, its parameters bound by
-    /// name over them, its server given no file of this machine's whatever the string says (LOAD DATA LOCAL); its certificate
-    /// verified here, against its authority's file, else the system's, and its server's own name, through a tunnel, whose
-    /// address the driver would check, and for a cloud's sign-in (<paramref name="held"/>), which waits for no later check of
-    /// the driver's.</summary>
-    private static MySqlConnection MySql(string whole, string? through, bool held)
-    {
-        MySqlConnectionStringBuilder my = new(whole) { Pooling = false, AllowUserVariables = true, AllowLoadLocalInfile = false };
-        X509Certificate2? client = null;
-        if (my is { SslCert.Length: > 0, SslKey.Length: > 0, CertificatePassword.Length: > 0, CertificateFile.Length: 0 })
-        {
-            try
-            {
-                client = DatabaseSsl.ClientCertificate(my.SslCert, my.SslKey, my.CertificatePassword);
-            }
-            catch (CryptographicException unread)
-            {
-                throw new DatabaseClientException(DatabaseWords.ClientCertificateUnread(Path.GetFileName(my.SslCert), RefusedException.Of(unread)), unread);
-            }
-            my.SslCert = string.Empty;
-            my.SslKey = string.Empty;
-            my.CertificatePassword = string.Empty;
-        }
-        bool verified = (held || through is not null) && my.SslMode is MySqlSslMode.VerifyCA or MySqlSslMode.VerifyFull;
-        string? authority = my.SslCa;
-        bool named = my.SslMode == MySqlSslMode.VerifyFull;
-        if (verified)
-        {
-            my.SslMode = MySqlSslMode.Required;
-            my.SslCa = string.Empty;
-        }
-        MySqlConnection connection = new(my.ConnectionString);
-        if (verified)
-        {
-            connection.RemoteCertificateValidationCallback = (_, certificate, chain, errors) => DatabaseSsl.Verified(certificate, chain, errors, authority, named, through);
-        }
-        if (client is not null)
-        {
-            connection.ProvideClientCertificatesCallback = certificates =>
-            {
-                certificates.Add(client);
-                return ValueTask.CompletedTask;
-            };
-        }
-        return connection;
-    }
-
-    /// <summary>A SQL Server connection's string, a read-only one asking for a read-only session, which an availability
-    /// group's listener gives on a readable secondary that holds every change away (a server standing alone has none).</summary>
-    private static string SqlServer(string whole, bool readOnly)
-    {
-        SqlConnectionStringBuilder sql = new(whole) { Pooling = false };
-        if (readOnly)
-        {
-            sql.ApplicationIntent = ApplicationIntent.ReadOnly;
-        }
-        return sql.ConnectionString;
-    }
-
-    /// <summary>A DuckDB connection: its file opened as it is, never made where it is not there (as DuckDB would), with none
-    /// of the settings its lock holds itself (<see cref="DatabaseReach"/>). Opened writable whatever its mark, as the process
-    /// holds one instance of a file for every connection to it, in the first open's mode: a read-only one's reads run in
-    /// DuckDB's read-only transaction instead (<see cref="BeginReadOnlyAsync"/>).</summary>
-    private static DuckDB.NET.Data.DuckDBConnection DuckDb(string whole)
-    {
-        string file = DatabaseKinds.FileOf(DatabaseKind.DuckDb, whole);
-        if (file.Length > 0 && !File.Exists(file))
-        {
-            throw new DatabaseClientException(DatabaseWords.NoDuckDbFile(file));
-        }
-        DatabaseReach.CheckDuckDbSettings(whole);
-        return new DuckDB.NET.Data.DuckDBConnection(whole);
-    }
-
-    /// <summary>A DuckDB file's connection opened read-only for the process, for a file it could not open to write; null for
-    /// DuckDB in memory.</summary>
-    private static DuckDB.NET.Data.DuckDBConnection? DuckDbApart(string whole) =>
-        DatabaseKinds.FileOf(DatabaseKind.DuckDb, whole) is { Length: > 0 } and not ":memory:" ? new(DatabaseKinds.With(whole, "ACCESS_MODE", "READ_ONLY")) : null;
-
     /// <summary>Begins DuckDB's read-only transaction, which refuses any change whatever its file's instance allows; closing
     /// the connection rolls it back.</summary>
     internal static async Task BeginReadOnlyAsync(DbConnection connection, CancellationToken cancel)
@@ -293,236 +146,103 @@ internal static partial class DatabaseClient
         }
     }
 
-    /// <summary>A condition keeping a Netezza schema's name to the database's own, none of its catalog's or the system's.</summary>
-    private static string NetezzaOwn(string schema) =>
-        $"COALESCE({schema},'ADMIN') NOT IN ('DEFINITION_SCHEMA','INFORMATION_SCHEMA')";
-
-    /// <summary>A condition keeping a Redshift schema's name to the database's own, none of its catalog's or the system's.</summary>
-    private static string RedshiftOwn(string schema) =>
-        $"{schema} NOT IN ('pg_catalog','information_schema','pg_internal','pg_automv','catalog_history') AND {schema} NOT LIKE 'pg\\_%'";
-
     internal static string Quote(DatabaseKind kind, string name) => SqlText.QuotedName(kind, name);
 
     /// <summary>A table as a statement names it: one of the folder's files listed for DuckDB by its full path, which is all
     /// DuckDB's lock lets it read (<see cref="DatabaseReach"/>).</summary>
     internal static string Full(DatabaseSource source, DatabaseTable table) =>
-        source.Kind == DatabaseKind.DuckDb && table.Schema == DuckDbFiles.Schema ? DuckDbFiles.Read(source.Folder, table.Name)
+        source.Engine.ReadsFolderFiles && table.Schema == DuckDbFiles.Schema ? DuckDbFiles.Read(source.Folder, table.Name)
         : (table.Schema.Length > 0 ? Quote(source.Kind, table.Schema) + "." : string.Empty) + Quote(source.Kind, table.Name);
 
     internal static async Task<IReadOnlyList<DatabaseTable>> TablesAsync(DatabaseSource source, CancellationToken cancel)
     {
         await using DbConnection connection = await OpenAsync(source, cancel);
-        (string, object?)[] named = source.Kind == DatabaseKind.Netezza ? [("@db", source.Database)] : [];
-        string sql = source.Kind switch
-        {
-            DatabaseKind.Netezza => "SELECT COALESCE(SCHEMA,'ADMIN'), OBJNAME FROM _v_object_data WHERE DBNAME=@db AND OBJTYPE='TABLE' ORDER BY 1,2",
-            DatabaseKind.Sqlite => "SELECT '', name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
-            DatabaseKind.Redshift => $"SELECT table_schema, table_name FROM svv_tables WHERE table_type='BASE TABLE' AND {RedshiftOwn("table_schema")} ORDER BY 1,2",
-            DatabaseKind.Postgres => "SELECT table_schema, table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1,2",
-            DatabaseKind.SqlServer => "SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE='BASE TABLE' ORDER BY 1,2",
-            DatabaseKind.MySql => "SELECT table_schema, table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema=DATABASE() ORDER BY 1,2",
-            DatabaseKind.DuckDb => "SELECT table_schema, table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_catalog=current_database() ORDER BY 1,2",
-            DatabaseKind.ClickHouse => "SELECT database, name FROM system.tables WHERE database=currentDatabase() AND engine NOT LIKE '%View' ORDER BY name",
-            _ => "SELECT table_schema, table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema<>'INFORMATION_SCHEMA' ORDER BY 1,2",
-        };
-        DatabaseRows rows = await ReadAsync(connection, sql, named, cancel, limit: 10000);
+        DatabaseRows rows = await ReadAsync(connection, source.Sql.TablesQuery, source.Sql.CatalogParameters(source), cancel, limit: 10000);
         return [.. rows.Rows.Select(r => new DatabaseTable((string)r[0]!, (string)r[1]!))];
     }
 
     internal static async Task<DatabaseSchema> SchemaAsync(DatabaseSource source, DatabaseTable table, CancellationToken cancel)
     {
-        if (StoreClient.Of(source.Kind) is { } store)
+        if (source.Engine.Store is { } store)
         {
             return await store.Schema(source, table, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
-        if (source.Kind is DatabaseKind.DuckDb or DatabaseKind.ClickHouse or DatabaseKind.Snowflake)
-        {
-            return await AnalyticalSchemaAsync(connection, source, table, cancel);
-        }
+        return await source.Sql.SchemaAsync(connection, source, table, cancel);
+    }
+
+    /// <summary>A table's or view's columns, keys, indexes and triggers as information_schema and its server's own catalog
+    /// give them (<see cref="SqlEngine.ColumnsView"/> and the members after it).</summary>
+    internal static async Task<DatabaseSchema> InformationSchemaAsync(DbConnection connection, DatabaseSource source, DatabaseTable table, CancellationToken cancel)
+    {
+        SqlEngine engine = source.Sql;
         List<DatabaseColumn> columns = [];
         List<string> keys = [];
         List<DatabasePart> indexes = [];
         List<DatabasePart> triggers = [];
-        if (source.Kind == DatabaseKind.Sqlite)
+        (string, object?)[] parameters = [("@schema", table.Schema), ("@table", table.Name)];
+        // SQL Server resolves even system names under the database collation, where i and I can differ.
+        DatabaseRows info = await ReadAsync(connection, $"SELECT COLUMN_NAME, {engine.ColumnType}, IS_NULLABLE, {engine.GeneratedColumn} FROM {engine.ColumnsView} "
+            + "WHERE TABLE_SCHEMA=@schema AND TABLE_NAME=@table ORDER BY ORDINAL_POSITION", parameters, cancel);
+        DatabaseRows constraints = await ReadAsync(connection,
+            "SELECT tc.CONSTRAINT_TYPE, kcu.COLUMN_NAME, tc.CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc "
+            + "JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME=kcu.CONSTRAINT_NAME AND tc.TABLE_SCHEMA=kcu.TABLE_SCHEMA AND tc.TABLE_NAME=kcu.TABLE_NAME "
+            + "WHERE tc.TABLE_SCHEMA=@schema AND tc.TABLE_NAME=@table ORDER BY tc.CONSTRAINT_NAME,kcu.ORDINAL_POSITION", parameters, cancel);
+        // A key of several columns is one key, its columns in the key's order.
+        keys.AddRange(constraints.Rows.GroupBy(r => (Name: Convert.ToString(r[2], CultureInfo.InvariantCulture), Type: Convert.ToString(r[0], CultureInfo.InvariantCulture)))
+            .Select(g => $"{g.Key.Name} · {g.Key.Type} · {string.Join(", ", g.Select(r => Convert.ToString(r[1], CultureInfo.InvariantCulture)))}"));
+        if (DatabasePartitions.Kept(connection, source.Kind))
         {
-            DatabaseRows info = await ReadAsync(connection, "SELECT name, type, \"notnull\", pk, hidden FROM pragma_table_xinfo(@table)", [("@table", table.Name)], cancel);
-            foreach (object?[] row in info.Rows)
-            {
-                bool primary = Convert.ToInt32(row[3], CultureInfo.InvariantCulture) > 0;
-                columns.Add(new DatabaseColumn((string)row[0]!, (string)row[1]!, Convert.ToInt32(row[2], CultureInfo.InvariantCulture) == 0 && !primary,
-                    primary, Convert.ToInt32(row[4], CultureInfo.InvariantCulture) > 0));
-            }
-            keys.AddRange(columns.Where(c => c.Primary).Select(c => $"PRIMARY KEY · {c.Name}"));
-            DatabaseRows foreign = await ReadAsync(connection, "SELECT \"from\", \"table\", \"to\" FROM pragma_foreign_key_list(@table)", [("@table", table.Name)], cancel);
-            keys.AddRange(foreign.Rows.Select(r => $"FOREIGN KEY · {r[0]} → {r[1]}.{r[2]}"));
-            DatabaseRows indexed = await ReadAsync(connection, "SELECT name, \"unique\" FROM pragma_index_list(@table)", [("@table", table.Name)], cancel);
-            foreach (object?[] index in indexed.Rows)
-            {
-                DatabaseRows fields = await ReadAsync(connection, "SELECT name FROM pragma_index_info(@index)", [("@index", index[0])], cancel);
-                indexes.Add(new DatabasePart((string)index[0]!,
-                    $"{index[0]} · {(Convert.ToInt32(index[1], CultureInfo.InvariantCulture) != 0 ? "UNIQUE · " : string.Empty)}{string.Join(", ", fields.Rows.Select(r => r[0]))}"));
-            }
-            DatabaseRows made = await ReadAsync(connection, "SELECT name, sql FROM sqlite_schema WHERE type='trigger' AND tbl_name=@table ORDER BY name", [("@table", table.Name)], cancel);
-            triggers.AddRange(made.Rows.Select(r => new DatabasePart((string)r[0]!, DatabaseDdl.TriggerWhen(Convert.ToString(r[1], CultureInfo.InvariantCulture) ?? string.Empty, source.Kind))));
+            // A partitioned table's rows stand in its partitions by this key.
+            keys.AddRange((await ReadAsync(connection, "SELECT pg_get_partkeydef(c.oid) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
+                + "WHERE n.nspname=@schema AND c.relname=@table AND c.relkind='p'", parameters, cancel)).Rows.Select(r => $"PARTITION BY · {r[0]}"));
         }
-        else if (source.Kind == DatabaseKind.Netezza)
+        Dictionary<(string Table, string Column), string> typed = await engine.ColumnTypesAsync(connection, info.Rows.Select(r => (string)r[1]!), table.Schema, table.Name, cancel);
+        foreach (object?[] row in info.Rows)
         {
-            // Netezza's catalog from its _v_ views: its keys its constraints, distribution and organize in place of indexes.
-            (string, object?)[] named = [("@schema", table.Schema), ("@table", table.Name), ("@db", source.Database)];
-            DatabaseRows info = await ReadAsync(connection, "SELECT ATTNAME, FORMAT_TYPE, ATTNOTNULL FROM _v_relation_column WHERE DATABASE=@db AND TYPE IN ('TABLE','VIEW','EXTERNAL TABLE') "
-                + "AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) AND UPPER(NAME)=UPPER(@table) ORDER BY ATTNUM", named, cancel);
-            DatabaseRows constraints = await ReadAsync(connection, "SELECT CONSTRAINTNAME, CONTYPE, ATTNAME FROM _v_relation_keydata WHERE DATABASE=@db "
-                + "AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) AND UPPER(RELATION)=UPPER(@table) ORDER BY CONSTRAINTNAME, CONSEQ", named, cancel);
-            HashSet<string> primary = [.. constraints.Rows.Where(k => (string)k[1]! == "p").Select(k => (string)k[2]!)];
-            columns.AddRange(info.Rows.Select(r => new DatabaseColumn((string)r[0]!, (string)r[1]!, r[2] is not true, primary.Contains((string)r[0]!), false)));
-            keys.AddRange(constraints.Rows.GroupBy(k => ((string)k[0]!, (string)k[1]!)).Select(g => $"{g.Key.Item1} · {g.Key.Item2 switch { "p" => "PRIMARY KEY", "f" => "FOREIGN KEY", "u" => "UNIQUE", var other => other }} · {string.Join(", ", g.Select(k => (string)k[2]!))}"));
-            DatabaseRows distribution = await ReadAsync(connection, "SELECT ATTNAME FROM _v_table_dist_map WHERE DATABASE=@db AND UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) "
-                + "AND UPPER(TABLENAME)=UPPER(@table) ORDER BY DISTSEQNO", named, cancel);
-            if (distribution.RowCount > 0)
-            {
-                keys.Add($"DISTRIBUTION · {string.Join(", ", distribution.Rows.Select(r => (string)r[0]!))}");
-            }
-            DatabaseRows organize = await ReadAsync(connection, "SELECT ATTNAME FROM _v_table_organize_column WHERE UPPER(COALESCE(SCHEMA,'ADMIN'))=UPPER(@schema) "
-                + "AND UPPER(TABLENAME)=UPPER(@table) ORDER BY ORGSEQNO", [("@schema", table.Schema), ("@table", table.Name)], cancel);
-            if (organize.RowCount > 0)
-            {
-                keys.Add($"ORGANIZE · {string.Join(", ", organize.Rows.Select(r => (string)r[0]!))}");
-            }
-            return new DatabaseSchema(table, columns, keys, indexes) { Triggers = triggers };
+            columns.Add(new DatabaseColumn((string)row[0]!, typed.GetValueOrDefault((table.Name, (string)row[0]!), (string)row[1]!), (string)row[2]! == "YES",
+                constraints.Rows.Any(k => (string)k[0]! == "PRIMARY KEY" && Equals(k[1], row[0])), Convert.ToInt32(row[3], CultureInfo.InvariantCulture) != 0));
         }
-        else
+        keys.AddRange(await engine.LaidOutAsync(connection, parameters, cancel));
+        if (engine.IndexesQuery is { } indexSql)
         {
-            (string, object?)[] parameters = [("@schema", table.Schema), ("@table", table.Name)];
-            string generated = source.Kind switch
-            {
-                DatabaseKind.Postgres => "CASE WHEN is_identity='YES' OR is_generated='ALWAYS' THEN 1 ELSE 0 END",
-                DatabaseKind.Redshift => "0",
-                DatabaseKind.MySql => "CASE WHEN extra LIKE '%GENERATED%' OR extra LIKE '%auto_increment%' THEN 1 ELSE 0 END",
-                _ => "CASE WHEN COLUMNPROPERTY(OBJECT_ID(QUOTENAME(TABLE_SCHEMA)+'.'+QUOTENAME(TABLE_NAME)), COLUMN_NAME, 'IsComputed')=1 OR COLUMNPROPERTY(OBJECT_ID(QUOTENAME(TABLE_SCHEMA)+'.'+QUOTENAME(TABLE_NAME)), COLUMN_NAME, 'IsIdentity')=1 THEN 1 ELSE 0 END",
-            };
-            // Redshift's own view of its columns holds external tables' and late-binding views' too.
-            string columnsOf = source.Kind == DatabaseKind.Redshift ? "svv_columns" : "INFORMATION_SCHEMA.COLUMNS";
-            // SQL Server resolves even system names under the database collation, where i and I can differ.
-            DatabaseRows info = await ReadAsync(connection, $"SELECT COLUMN_NAME, {ColumnType(source.Kind)}, IS_NULLABLE, {generated} FROM {columnsOf} "
-                + "WHERE TABLE_SCHEMA=@schema AND TABLE_NAME=@table ORDER BY ORDINAL_POSITION", parameters, cancel);
-            DatabaseRows constraints = await ReadAsync(connection,
-                "SELECT tc.CONSTRAINT_TYPE, kcu.COLUMN_NAME, tc.CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc "
-                + "JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME=kcu.CONSTRAINT_NAME AND tc.TABLE_SCHEMA=kcu.TABLE_SCHEMA AND tc.TABLE_NAME=kcu.TABLE_NAME "
-                + "WHERE tc.TABLE_SCHEMA=@schema AND tc.TABLE_NAME=@table ORDER BY tc.CONSTRAINT_NAME,kcu.ORDINAL_POSITION", parameters, cancel);
-            keys.AddRange(constraints.Rows.Select(r => $"{r[2]} · {r[0]} · {r[1]}"));
-            Dictionary<(string Table, string Column), string> vectors = source.Kind == DatabaseKind.SqlServer
-                ? await DatabaseDdl.SqlServerVectorsAsync(connection, info.Rows.Select(r => (string)r[1]!), table.Schema, table.Name, cancel) : [];
-            foreach (object?[] row in info.Rows)
-            {
-                columns.Add(new DatabaseColumn((string)row[0]!, vectors.GetValueOrDefault((table.Name, (string)row[0]!), (string)row[1]!), (string)row[2]! == "YES",
-                    constraints.Rows.Any(k => (string)k[0]! == "PRIMARY KEY" && Equals(k[1], row[0])), Convert.ToInt32(row[3], CultureInfo.InvariantCulture) != 0));
-            }
-            if (source.Kind == DatabaseKind.Redshift)
-            {
-                // Redshift holds no index or trigger: its rows lie by its distribution and sort keys instead.
-                DatabaseRows laid = await ReadAsync(connection, "SELECT diststyle, sortkey1 FROM svv_table_info WHERE \"schema\"=@schema AND \"table\"=@table", parameters, cancel);
-                keys.AddRange(laid.Rows.SelectMany(r => (string[])[$"DISTRIBUTION · {Convert.ToString(r[0], CultureInfo.InvariantCulture)}", .. r[1] is string sorted && sorted.Length > 0 ? [$"SORT KEY · {sorted}"] : (string[])[]]));
-                return new DatabaseSchema(table, columns, keys, indexes) { Triggers = triggers };
-            }
-            string indexSql = source.Kind switch
-            {
-                DatabaseKind.Postgres => "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname=@schema AND tablename=@table ORDER BY indexname",
-                DatabaseKind.MySql => "SELECT index_name, column_name FROM information_schema.statistics WHERE table_schema=@schema AND table_name=@table ORDER BY index_name,seq_in_index",
-                _ => "SELECT i.name, c.name FROM sys.indexes i JOIN sys.index_columns ic ON i.object_id=ic.object_id AND i.index_id=ic.index_id JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id JOIN sys.tables t ON t.object_id=i.object_id JOIN sys.schemas s ON s.schema_id=t.schema_id WHERE s.name=@schema AND t.name=@table ORDER BY i.name,ic.key_ordinal",
-            };
             DatabaseRows indexed = await ReadAsync(connection, indexSql, parameters, cancel);
             indexes.AddRange(indexed.Rows.Select(r => new DatabasePart(Convert.ToString(r[0], CultureInfo.InvariantCulture) ?? string.Empty, $"{r[0]} · {r[1]}")));
-            string triggerSql = source.Kind switch
-            {
-                DatabaseKind.Postgres => "SELECT trigger_name, string_agg(DISTINCT lower(action_timing || ' ' || event_manipulation), ', ') FROM information_schema.triggers "
-                    + "WHERE event_object_schema=@schema AND event_object_table=@table GROUP BY trigger_name ORDER BY 1",
-                DatabaseKind.MySql => "SELECT trigger_name, lower(concat(action_timing, ' ', event_manipulation)) FROM information_schema.triggers "
-                    + "WHERE event_object_schema=@schema AND event_object_table=@table ORDER BY 1",
-                _ => "SELECT tr.name, CASE WHEN tr.is_instead_of_trigger=1 THEN 'instead of ' ELSE 'after ' END + LOWER(STRING_AGG(te.type_desc, ', ')) FROM sys.triggers tr "
-                    + "JOIN sys.trigger_events te ON te.object_id=tr.object_id JOIN sys.objects t ON t.object_id=tr.parent_id JOIN sys.schemas s ON s.schema_id=t.schema_id "
-                    + "WHERE s.name=@schema AND t.name=@table GROUP BY tr.name, tr.is_instead_of_trigger ORDER BY 1",
-            };
+        }
+        if (engine.TriggersQuery is { } triggerSql)
+        {
             triggers.AddRange((await ReadAsync(connection, triggerSql, parameters, cancel)).Rows.Select(r =>
                 new DatabasePart(Convert.ToString(r[0], CultureInfo.InvariantCulture) ?? string.Empty, Convert.ToString(r[1], CultureInfo.InvariantCulture) ?? string.Empty)));
         }
         return new DatabaseSchema(table, columns, keys, indexes) { Triggers = triggers };
     }
 
-    /// <summary>A column's type in a read of information_schema.columns as its server's own definition writes it, as Show DDL
-    /// and Compare Schemas read it: PostgreSQL's <c>format_type</c> (numeric(10,2), text[], an enum's own name, where data_type
-    /// says ARRAY or USER-DEFINED), MySQL's column_type (varchar(40), enum('a','b')) and SQL Server's as Show DDL writes it
-    /// (<see cref="DatabaseDdl.SqlServerType"/>); another server's data_type.</summary>
-    private static string ColumnType(DatabaseKind kind) => kind switch
+    /// <summary>A DuckDB or Snowflake table's or view's columns as information_schema gives them, read where <paramref name="catalog"/>
+    /// holds, each of <paramref name="primary"/> its key's, with the keys and indexes its own catalog gave.</summary>
+    internal static async Task<DatabaseSchema> AnalyticalSchemaAsync(DbConnection connection, DatabaseTable table, string catalog, List<string> keys, List<DatabasePart> indexes,
+        HashSet<string> primary, CancellationToken cancel)
     {
-        DatabaseKind.Postgres => "(SELECT format_type(a.atttypid, a.atttypmod) FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid "
-            + "JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=table_schema AND c.relname=table_name AND a.attname=column_name)",
-        DatabaseKind.MySql => "column_type",
-        DatabaseKind.SqlServer => $"(SELECT {DatabaseDdl.SqlServerType("c")} FROM sys.columns c WHERE c.object_id=OBJECT_ID(QUOTENAME(TABLE_SCHEMA)+'.'+QUOTENAME(TABLE_NAME)) AND c.name=COLUMN_NAME)",
-        _ => "data_type",
-    };
-
-    /// <summary>A DuckDB, ClickHouse or Snowflake table's or view's columns, keys and indexes as its catalog gives them: a
-    /// folder's file's as DuckDB reads it; ClickHouse's keys its primary, sorting and partition keys, its indexes the ones
-    /// that skip data; Snowflake's none, as it enforces no key and holds no index.</summary>
-    private static async Task<DatabaseSchema> AnalyticalSchemaAsync(DbConnection connection, DatabaseSource source, DatabaseTable table, CancellationToken cancel)
-    {
-        DatabaseKind kind = source.Kind;
-        (string, object?)[] parameters = [("@schema", table.Schema), ("@table", table.Name)];
-        List<DatabaseColumn> columns = [];
-        List<string> keys = [];
-        List<DatabasePart> indexes = [];
-        if (kind == DatabaseKind.DuckDb && table.Schema == DuckDbFiles.Schema)
-        {
-            DatabaseRows described = await ReadAsync(connection, $"DESCRIBE SELECT * FROM {Full(source, table)}", [], cancel);
-            columns.AddRange(described.Rows.Select(r => new DatabaseColumn(Text(r[0]), Text(r[1]), Text(r[2]) != "NO", false, false)));
-            return new DatabaseSchema(table, columns, keys, indexes);
-        }
-        if (kind == DatabaseKind.ClickHouse)
-        {
-            DatabaseRows info = await ReadAsync(connection, "SELECT name, type, is_in_primary_key, default_kind FROM system.columns WHERE database=@schema AND table=@table ORDER BY position", parameters, cancel);
-            columns.AddRange(info.Rows.Select(r => new DatabaseColumn(Text(r[0]), Text(r[1]), Text(r[1]).StartsWith("Nullable(", StringComparison.Ordinal),
-                Convert.ToInt32(r[2], CultureInfo.InvariantCulture) != 0, Text(r[3]) is "MATERIALIZED" or "ALIAS")));
-            DatabaseRows told = await ReadAsync(connection, "SELECT primary_key, sorting_key, partition_key FROM system.tables WHERE database=@schema AND name=@table", parameters, cancel);
-            foreach (object?[] row in told.Rows)
-            {
-                keys.AddRange(new[] { ("PRIMARY KEY", Text(row[0])), ("ORDER BY", Text(row[1])), ("PARTITION BY", Text(row[2])) }.Where(k => k.Item2.Length > 0).Select(k => $"{k.Item1} · {k.Item2}"));
-            }
-            DatabaseRows skipping = await ReadAsync(connection, "SELECT name, type, expr FROM system.data_skipping_indices WHERE database=@schema AND table=@table ORDER BY name", parameters, cancel);
-            indexes.AddRange(skipping.Rows.Select(r => new DatabasePart(Text(r[0]), $"{Text(r[0])} · {Text(r[1])} · {Text(r[2])}")));
-            return new DatabaseSchema(table, columns, keys, indexes);
-        }
-        string catalog = kind == DatabaseKind.DuckDb ? " AND table_catalog=current_database()" : string.Empty;
-        DatabaseRows read = await ReadAsync(connection, $"SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema=@schema AND table_name=@table{catalog} ORDER BY ordinal_position", parameters, cancel);
-        HashSet<string> primary = [];
-        if (kind == DatabaseKind.DuckDb)
-        {
-            DatabaseRows constraints = await ReadAsync(connection, "SELECT constraint_type, array_to_string(constraint_column_names, ', ') FROM duckdb_constraints() "
-                + "WHERE database_name=current_database() AND schema_name=@schema AND table_name=@table AND constraint_type IN ('PRIMARY KEY', 'UNIQUE', 'FOREIGN KEY') ORDER BY 1", parameters, cancel);
-            keys.AddRange(constraints.Rows.Select(r => $"{Text(r[0])} · {Text(r[1])}"));
-            primary.UnionWith(constraints.Rows.Where(r => Text(r[0]) == "PRIMARY KEY").SelectMany(r => Text(r[1]).Split(", ")));
-            DatabaseRows indexed = await ReadAsync(connection, "SELECT index_name, sql FROM duckdb_indexes() WHERE database_name=current_database() AND schema_name=@schema AND table_name=@table ORDER BY 1", parameters, cancel);
-            indexes.AddRange(indexed.Rows.Select(r => new DatabasePart(Text(r[0]), $"{Text(r[0])} · {Text(r[1])}")));
-        }
-        columns.AddRange(read.Rows.Select(r => new DatabaseColumn(Text(r[0]), Text(r[1]), Text(r[2]) == "YES", primary.Contains(Text(r[0])), false)));
-        return new DatabaseSchema(table, columns, keys, indexes);
-
-        static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+        DatabaseRows read = await ReadAsync(connection, $"SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema=@schema AND table_name=@table{catalog} ORDER BY ordinal_position",
+            [("@schema", table.Schema), ("@table", table.Name)], cancel);
+        return new DatabaseSchema(table, [.. read.Rows.Select(r => new DatabaseColumn(Text(r[0]), Text(r[1]), Text(r[2]) == "YES", primary.Contains(Text(r[0])), false))], keys, indexes);
     }
 
-    internal static async Task<DatabaseRows> PageAsync(DatabaseSource source, DatabaseSchema schema, int offset, CancellationToken cancel, DatabaseFilter? filter = null,
+    /// <summary>A catalog's value as text.</summary>
+    internal static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+
+    internal static async Task<DatabaseRows> PageAsync(DatabaseSource source, DatabaseSchema schema, long offset, int pageSize, CancellationToken cancel, DatabaseFilter? filter = null,
         (string Column, bool Descending)? sort = null)
     {
-        if (StoreClient.Of(source.Kind) is { } store)
+        if (source.Engine.Store is { } store)
         {
-            return await store.Page(source, schema, offset, cancel, filter, sort);
+            return await store.Page(source, schema, checked((int)offset), cancel, filter, sort);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         (string sql, List<(string Name, object? Value)> parameters) = Selecting(source, schema, filter, sort);
         parameters.Add(("@offset", offset));
-        parameters.Add(("@take", PageSize + 1));
-        sql += source.Kind == DatabaseKind.SqlServer ? " OFFSET @offset ROWS FETCH NEXT @take ROWS ONLY" : " LIMIT @take OFFSET @offset";
-        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, PageSize);
+        parameters.Add(("@take", pageSize + 1));
+        sql += source.Sql.Paging;
+        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, pageSize);
         return new DatabaseRows(rows.Columns, rows.Rows, rows.More)
         {
             Schema = schema,
@@ -543,24 +263,37 @@ internal static partial class DatabaseClient
         {
             throw new RefusedException(DatabaseWords.ChooseTableColumn);
         }
-        string order = sort is { } by ? Quote(kind, by.Column) + (by.Descending ? " DESC" : string.Empty)
-            : string.Join(",", schema.Columns.Where(c => c.Primary).Select(c => Quote(kind, c.Name)));
+        // Break ties by key so two pages of the same sort don't repeat or miss a row.
+        List<string> order = [];
+        if (sort is { } by)
+        {
+            order.Add(Quote(kind, by.Column) + (by.Descending ? " DESC" : string.Empty));
+        }
+        order.AddRange(schema.Columns.Where(c => c.Primary && c.Name != sort?.Column).Select(c => Quote(kind, c.Name)));
+        (string from, List<(string Name, object? Value)> parameters) = Filtered(source, schema, filter);
+        return ($"SELECT * {from} ORDER BY {(order.Count == 0 ? "1" : string.Join(",", order))}", parameters);
+    }
+
+    /// <summary>An exact count can scan the whole table. Only Count Matching Rows asks for one, which takes as long as it
+    /// takes until Stop, as a console's statement does.</summary>
+    internal static async Task<long> CountAsync(DatabaseSource source, DatabaseSchema schema, DatabaseFilter? filter, CancellationToken cancel)
+    {
+        (string from, List<(string Name, object? Value)> parameters) = Filtered(source, schema, filter);
+        await using DbConnection connection = await OpenAsync(source, cancel);
+        DatabaseRows result = await ReadAsync(connection, $"SELECT {source.Sql.CountAll} {from}", parameters, cancel, limit: 1, seconds: 0);
+        return Convert.ToInt64(result.Rows[0][0], CultureInfo.InvariantCulture);
+    }
+
+    private static (string From, List<(string Name, object? Value)> Parameters) Filtered(DatabaseSource source, DatabaseSchema schema, DatabaseFilter? filter)
+    {
+        DatabaseKind kind = source.Kind;
         List<(string Name, object? Value)> parameters = [];
         string where = string.Empty;
         if (filter is not null)
         {
             if (!schema.Columns.Any(c => c.Name == filter.Column)) { throw new RefusedException(DatabaseWords.ChooseTableColumn); }
             string column = Quote(kind, filter.Column);
-            string text = kind switch
-            {
-                DatabaseKind.SqlServer => $"CONVERT(nvarchar(max), {column})",
-                DatabaseKind.MySql => $"CAST({column} AS CHAR)",
-                DatabaseKind.ClickHouse => $"toString({column})",
-                DatabaseKind.Snowflake => $"TO_VARCHAR({column})",
-                // Redshift's TEXT is VARCHAR(256).
-                DatabaseKind.Redshift => $"CAST({column} AS VARCHAR(65535))",
-                _ => $"CAST({column} AS TEXT)",
-            };
+            string text = source.Sql.AsText(column);
             where = filter.Operator switch
             {
                 DatabaseFilters.IsNull => $" WHERE {column} IS NULL",
@@ -572,157 +305,92 @@ internal static partial class DatabaseClient
                 .Replace("_", "!_", StringComparison.Ordinal).Replace("[", "![", StringComparison.Ordinal) + "%" : filter.Value;
             parameters.Add(("@filter", value));
         }
-        return ($"SELECT * FROM {Full(source, schema.Table)}{where} ORDER BY {(order.Length == 0 ? "1" : order)}", parameters);
+        return ($"FROM {Full(source, schema.Table)}{where}", parameters);
     }
 
     /// <summary>The databases of the connection's server; SQLite's main database alone.</summary>
     internal static async Task<IReadOnlyList<string>> DatabasesAsync(DatabaseSource source, CancellationToken cancel)
     {
-        if (DatabaseKinds.IsFile(source.Kind))
+        if (source.Engine.IsFile)
         {
             return [source.Database];
         }
-        if (StoreClient.Of(source.Kind) is { } store)
+        if (source.Engine.Store is { } store)
         {
             return await store.Databases(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
-        string sql = source.Kind switch
-        {
-            DatabaseKind.Netezza => "SELECT DATABASE FROM _v_database WHERE DATABASE<>'SYSTEM' ORDER BY 1",
-            DatabaseKind.Postgres or DatabaseKind.Redshift => "SELECT datname FROM pg_database WHERE NOT datistemplate AND datallowconn ORDER BY 1",
-            DatabaseKind.SqlServer => "SELECT name FROM sys.databases WHERE HAS_DBACCESS(name)=1 ORDER BY name",
-            DatabaseKind.ClickHouse => "SELECT name FROM system.databases WHERE name NOT IN ('system','information_schema','INFORMATION_SCHEMA') ORDER BY name",
-            DatabaseKind.Snowflake => "SHOW TERSE DATABASES",
-            _ => "SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('information_schema','performance_schema','mysql','sys') ORDER BY 1",
-        };
+        string sql = source.Sql.DatabasesQuery;
         DatabaseRows rows = await ReadAsync(connection, sql, [], cancel);
-        int named = source.Kind == DatabaseKind.Snowflake ? Math.Max(0, Array.FindIndex(rows.Columns, c => c.Equals("name", StringComparison.OrdinalIgnoreCase))) : 0;
+        int named = source.Sql.DatabaseColumn(rows.Columns);
         return [.. rows.Rows.Select(r => Convert.ToString(r[named], CultureInfo.InvariantCulture) ?? string.Empty)];
     }
 
-    /// <summary>A database's schemas (none of the system's) with the tables, views and routines each holds; MySQL's database is
-    /// its one schema, and SQLite's has none of a name.</summary>
+    /// <summary>A database's schemas (none of the system's) with the tables, views and routines each holds, a partition under
+    /// its table (<see cref="DatabasePartitions"/>); MySQL's database is its one schema, and SQLite's has none of a name.</summary>
     internal static async Task<IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)>> ObjectsAsync(DatabaseSource source, CancellationToken cancel)
     {
-        if (StoreClient.Of(source.Kind) is { } store)
+        if (source.Engine.Store is { } store)
         {
             return await store.Objects(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         List<DatabaseObject> objects = [];
         List<string> schemas = [];
-        if (source.Kind == DatabaseKind.Sqlite)
+        (string? Schemas, string Tables, string? Routines) sql = source.Sql.ObjectQueries;
+        (string, object?)[] named = source.Sql.CatalogParameters(source);
+        if (sql.Schemas is { } schemasSql)
         {
-            DatabaseRows rows = await ReadAsync(connection, "SELECT name, type FROM sqlite_schema WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name", [], cancel);
-            objects.AddRange(rows.Rows.Select(r => new DatabaseObject(string.Empty, (string)r[0]!, (string)r[1]! == "view" ? DatabaseObjectKind.View : DatabaseObjectKind.Table)));
-            schemas.Add(string.Empty);
+            schemas.AddRange((await ReadAsync(connection, schemasSql, named, cancel)).Rows.Select(r => Convert.ToString(r[0], CultureInfo.InvariantCulture) ?? string.Empty));
         }
         else
         {
-            (string Schemas, string Tables, string Routines) sql = source.Kind switch
-            {
-                DatabaseKind.Netezza => (
-                    $"SELECT DISTINCT COALESCE(SCHEMA,'ADMIN') FROM _v_object_data WHERE DBNAME=@db AND OBJTYPE IN ('TABLE','VIEW','EXTERNAL TABLE') "
-                        + $"AND {NetezzaOwn("SCHEMA")} ORDER BY 1",
-                    $"SELECT COALESCE(SCHEMA,'ADMIN'), OBJNAME, OBJTYPE FROM _v_object_data WHERE DBNAME=@db AND OBJTYPE IN ('TABLE','VIEW','EXTERNAL TABLE') "
-                        + $"AND {NetezzaOwn("SCHEMA")} ORDER BY 1,2",
-                    "SELECT ROUTINE_SCHEMA, ROUTINE_NAME, ROUTINE_TYPE FROM INFORMATION_SCHEMA.ROUTINES WHERE ROUTINE_SCHEMA<>'INFORMATION_SCHEMA' ORDER BY 1,2"),
-                DatabaseKind.Redshift => (
-                    $"SELECT nspname FROM pg_namespace WHERE {RedshiftOwn("nspname")} ORDER BY 1",
-                    $"SELECT table_schema, table_name, table_type FROM svv_tables WHERE {RedshiftOwn("table_schema")} ORDER BY 1,2",
-                    $"SELECT n.nspname, p.proname, 'FUNCTION' FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE {RedshiftOwn("n.nspname")} ORDER BY 1,2"),
-                DatabaseKind.Postgres => (
-                    "SELECT nspname FROM pg_namespace WHERE nspname NOT IN ('pg_catalog','information_schema') AND nspname NOT LIKE 'pg\\_%' ORDER BY 1",
-                    "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1,2",
-                    "SELECT routine_schema, routine_name, routine_type FROM information_schema.routines WHERE routine_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1,2"),
-                DatabaseKind.SqlServer => (
-                    "SELECT s.name FROM sys.schemas s WHERE s.name NOT IN ('sys','INFORMATION_SCHEMA','guest') AND s.name NOT LIKE 'db\\_%' ESCAPE '\\' ORDER BY 1",
-                    "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES ORDER BY 1,2",
-                    "SELECT ROUTINE_SCHEMA, ROUTINE_NAME, ROUTINE_TYPE FROM INFORMATION_SCHEMA.ROUTINES ORDER BY 1,2"),
-                DatabaseKind.DuckDb => (
-                    "SELECT schema_name FROM information_schema.schemata WHERE catalog_name=current_database() AND schema_name NOT IN ('information_schema','pg_catalog') ORDER BY 1",
-                    "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_catalog=current_database() AND table_schema NOT IN ('information_schema','pg_catalog') ORDER BY 1,2",
-                    "SELECT schema_name, function_name, function_type FROM duckdb_functions() WHERE NOT internal AND database_name=current_database() ORDER BY 1,2"),
-                DatabaseKind.ClickHouse => (
-                    "SELECT currentDatabase()",
-                    "SELECT database, name, engine FROM system.tables WHERE database=currentDatabase() ORDER BY name",
-                    "SELECT currentDatabase(), name, 'function' FROM system.functions WHERE origin='SQLUserDefined' ORDER BY name"),
-                DatabaseKind.Snowflake => (
-                    "SELECT schema_name FROM information_schema.schemata WHERE schema_name<>'INFORMATION_SCHEMA' ORDER BY 1",
-                    "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_schema<>'INFORMATION_SCHEMA' ORDER BY 1,2",
-                    "SELECT function_schema, function_name, 'function' FROM information_schema.functions UNION ALL SELECT procedure_schema, procedure_name, 'procedure' FROM information_schema.procedures ORDER BY 1,2"),
-                _ => (
-                    "SELECT DATABASE()",
-                    "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY 1,2",
-                    "SELECT routine_schema, routine_name, routine_type FROM information_schema.routines WHERE routine_schema=DATABASE() ORDER BY 1,2"),
-            };
-            (string, object?)[] named = source.Kind == DatabaseKind.Netezza ? [("@db", source.Database)] : [];
-            schemas.AddRange((await ReadAsync(connection, sql.Schemas, named, cancel)).Rows.Select(r => Convert.ToString(r[0], CultureInfo.InvariantCulture) ?? string.Empty));
-            foreach (object?[] row in (await ReadAsync(connection, sql.Tables, named, cancel)).Rows)
-            {
-                string type = Convert.ToString(row[2], CultureInfo.InvariantCulture) ?? string.Empty;
-                objects.Add(new DatabaseObject((string)row[0]!, (string)row[1]!, type.Contains("VIEW", StringComparison.OrdinalIgnoreCase) ? DatabaseObjectKind.View : DatabaseObjectKind.Table));
-            }
-            foreach (object?[] row in (await ReadAsync(connection, sql.Routines, source.Kind == DatabaseKind.Netezza ? [] : named, cancel)).Rows)
+            schemas.Add(string.Empty);
+        }
+        foreach (object?[] row in (await ReadAsync(connection, sql.Tables, named, cancel)).Rows)
+        {
+            string type = Convert.ToString(row[2], CultureInfo.InvariantCulture) ?? string.Empty;
+            objects.Add(new DatabaseObject((string)row[0]!, (string)row[1]!, type.Contains("VIEW", StringComparison.OrdinalIgnoreCase) ? DatabaseObjectKind.View : DatabaseObjectKind.Table));
+        }
+        if (sql.Routines is { } routinesSql)
+        {
+            foreach (object?[] row in (await ReadAsync(connection, routinesSql, [], cancel)).Rows)
             {
                 objects.Add(new DatabaseObject((string)row[0]!, (string)row[1]!, DatabaseObjectKind.Routine,
                     (Convert.ToString(row[2], CultureInfo.InvariantCulture) ?? string.Empty).ToLowerInvariant()));
             }
         }
-        if (source.Kind == DatabaseKind.DuckDb && DuckDbFiles.Under(source.Folder) is { Count: > 0 } files)
+        if (source.Engine.ReadsFolderFiles && DuckDbFiles.Under(source.Folder) is { Count: > 0 } files)
         {
             schemas.Add(DuckDbFiles.Schema);
             objects.AddRange(files.Select(f => new DatabaseObject(DuckDbFiles.Schema, f, DatabaseObjectKind.File)));
         }
-        return [.. schemas.Union(objects.Select(o => o.Schema)).Select(schema => (schema, (IReadOnlyList<DatabaseObject>)[.. objects.Where(o => o.Schema == schema)]))];
+        IReadOnlyList<DatabaseObject> listed = (await DatabasePartitions.ReadAsync(connection, source.Kind, cancel)).Nested(objects);
+        return [.. schemas.Union(listed.Select(o => o.Schema)).Select(schema => (schema, (IReadOnlyList<DatabaseObject>)[.. listed.Where(o => o.Schema == schema)]))];
     }
 
-    /// <summary>The tables and views of the connection's database with their columns, for completion.</summary>
+    /// <summary>The tables and views of the connection's database with their columns, for completion, each partition known
+    /// as one (<see cref="DatabasePartitions"/>).</summary>
     internal static async Task<SqlCatalog> CatalogAsync(DatabaseSource source, CancellationToken cancel)
     {
-        if (StoreClient.Of(source.Kind) is { } store)
+        if (source.Engine.Store is { } store)
         {
             return await store.Catalog(source, cancel);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
-        (string, object?)[] named = source.Kind == DatabaseKind.Netezza ? [("@db", source.Database)] : [];
-        string sql = source.Kind switch
-        {
-            DatabaseKind.Netezza => $"SELECT COALESCE(SCHEMA,'ADMIN'), NAME, ATTNAME, FORMAT_TYPE FROM _v_relation_column WHERE DATABASE=@db AND TYPE IN ('TABLE','VIEW','EXTERNAL TABLE') "
-                + $"AND {NetezzaOwn("SCHEMA")} ORDER BY 1, 2, ATTNUM",
-            DatabaseKind.Sqlite => "SELECT '', m.name, p.name, p.type FROM sqlite_schema m JOIN pragma_table_info(m.name) p WHERE m.type IN ('table','view') AND m.name NOT LIKE 'sqlite_%' ORDER BY m.name, p.cid",
-            DatabaseKind.Postgres => $"SELECT table_schema, table_name, column_name, {ColumnType(source.Kind)} FROM information_schema.columns WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1, 2, ordinal_position",
-            DatabaseKind.Redshift => $"SELECT table_schema, table_name, column_name, data_type FROM svv_columns WHERE {RedshiftOwn("table_schema")} ORDER BY 1, 2, ordinal_position",
-            DatabaseKind.SqlServer => $"SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, {ColumnType(source.Kind)} FROM INFORMATION_SCHEMA.COLUMNS ORDER BY 1, 2, ORDINAL_POSITION",
-            DatabaseKind.MySql => $"SELECT table_schema, table_name, column_name, {ColumnType(source.Kind)} FROM information_schema.columns WHERE table_schema = DATABASE() ORDER BY 1, 2, ordinal_position",
-            DatabaseKind.DuckDb => "SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns WHERE table_catalog = current_database() "
-                + "AND table_schema NOT IN ('information_schema','pg_catalog') ORDER BY 1, 2, ordinal_position",
-            DatabaseKind.ClickHouse => "SELECT database, table, name, type FROM system.columns WHERE database = currentDatabase() ORDER BY 1, 2, position",
-            _ => "SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns WHERE table_schema <> 'INFORMATION_SCHEMA' ORDER BY 1, 2, ordinal_position",
-        };
-        DatabaseRows rows = await ReadAsync(connection, sql, named, cancel, limit: 50000);
+        (string, object?)[] named = source.Sql.CatalogParameters(source);
+        DatabaseRows rows = await ReadAsync(connection, source.Sql.CatalogQuery, named, cancel, limit: 50000);
         // The schema a name with no schema is read in, as the session reads it: the first of PostgreSQL's search path that is there.
-        string? own = source.Kind switch
-        {
-            DatabaseKind.Sqlite => string.Empty,
-            DatabaseKind.Netezza => "SELECT current_schema",
-            DatabaseKind.Postgres or DatabaseKind.Redshift or DatabaseKind.DuckDb => "SELECT current_schema()",
-            DatabaseKind.SqlServer => "SELECT SCHEMA_NAME()",
-            DatabaseKind.MySql => "SELECT DATABASE()",
-            DatabaseKind.ClickHouse => "SELECT currentDatabase()",
-            _ => "SELECT CURRENT_SCHEMA()",
-        } is { Length: > 0 } asked ? (await ReadAsync(connection, asked, [], cancel, limit: 1)).Rows is [[{ } value, ..], ..] && value is not DBNull ? Text(value) : null
+        string? own = source.Sql.OwnSchemaQuery is { Length: > 0 } asked ? (await ReadAsync(connection, asked, [], cancel, limit: 1)).Rows is [[{ } value, ..], ..] && value is not DBNull ? Text(value) : null
             : string.Empty;
-        // Netezza's DB..TABLE resolves in the named database's DEFSCHEMA, which need not be the session schema read above.
-        string? databaseDefaultSchema = null;
-        if (source.Kind == DatabaseKind.Netezza)
-        {
-            DatabaseRows defaults = await ReadAsync(connection, "SELECT DEFSCHEMA FROM _v_database WHERE DATABASE=@db", named, cancel, limit: 1);
-            databaseDefaultSchema = defaults.Rows is [[{ } defValue, ..], ..] && defValue is not DBNull ? Text(defValue) : null;
-        }
+        string? databaseDefaultSchema = await source.Sql.DatabaseSchemaAsync(connection, named, cancel);
+        DatabasePartitions partitions = await DatabasePartitions.ReadAsync(connection, source.Kind, cancel);
+        HashSet<(string, string)> listed = [.. rows.Rows.Select(r => (Text(r[0]), Text(r[1])))];
         return new SqlCatalog([.. rows.Rows.GroupBy(r => (Schema: Text(r[0]), Table: Text(r[1])))
-            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))]))], own, source.Database, databaseDefaultSchema);
+            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))])
+            {
+                IsPartition = partitions.StandsUnder(g.Key.Schema, g.Key.Table, (schema, table) => listed.Contains((schema, table))),
+            })], own, source.Database, databaseDefaultSchema);
 
         static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
@@ -733,7 +401,7 @@ internal static partial class DatabaseClient
     internal static async Task RunAsync(DatabaseSource source, IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel,
         IReadOnlyDictionary<string, string>? values = null)
     {
-        if (StoreClient.Of(source.Kind) is { } store)
+        if (source.Engine.Store is { } store)
         {
             await store.Run(source, runs, limit, told, cancel);
             return;
@@ -748,6 +416,13 @@ internal static partial class DatabaseClient
     internal static async Task<bool> RunOnAsync(DatabaseSource source, DbConnection connection, DbTransaction? transaction, IReadOnlyList<string> runs, int limit,
         Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null, bool alone = false)
     {
+        // A read-only connection's text was read as reading in MySQL's usual mode, which its session must then be in.
+        if (source is { Engine: SqlEngine { HasSqlModes: true }, Mark: DatabaseMark.ReadOnly } && runs.FirstOrDefault(run => !SqlText.ReadSurely(run, source.Kind)) is { } unsure
+            && await InOtherModeAsync(connection, cancel))
+        {
+            told(new SqlResult(unsure, [], -1, Refusals.ReadOnlyConnection(source.Named), TimeSpan.Zero));
+            return false;
+        }
         List<List<SqlParameter>> parameters = SqlParameters.Of(runs, source.Kind);
         for (int at = 0; at < runs.Count; at++)
         {
@@ -788,7 +463,7 @@ internal static partial class DatabaseClient
                                 {
                                     single.Cancel();
                                 }
-                                else if (transaction is null || !DatabaseKinds.SpeaksPostgres(source.Kind))
+                                else if (transaction is null || !source.Engine.SpeaksPostgres)
                                 {
                                     command.Cancel();
                                 }
@@ -814,6 +489,19 @@ internal static partial class DatabaseClient
         return true;
     }
 
+    /// <summary>MySQL's modes in which a backslash is no escape or a double quote opens a name, or that bring one.</summary>
+    private static readonly string[] OtherModes = ["NO_BACKSLASH_ESCAPES", "ANSI_QUOTES", "ANSI", "DB2", "MAXDB", "MSSQL", "ORACLE", "POSTGRESQL"];
+
+    /// <summary>Whether a MySQL session reads a backslash in a string, or a double quote, otherwise than <see cref="SqlText"/>
+    /// does in the usual mode.</summary>
+    internal static async Task<bool> InOtherModeAsync(DbConnection connection, CancellationToken cancel)
+    {
+        await using DbCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT @@SESSION.sql_mode";
+        string[] modes = (Convert.ToString(await command.ExecuteScalarAsync(cancel), CultureInfo.InvariantCulture) ?? string.Empty).Split(',', StringSplitOptions.TrimEntries);
+        return modes.Intersect(OtherModes, StringComparer.OrdinalIgnoreCase).Any();
+    }
+
     /// <summary>A run with its parameters given the values asked, as its driver binds them: by name, a place's in its
     /// order with no name (PostgreSQL's $n, MySQL's ?), SQLite's ? and ?NNN written as the number of their place in this
     /// run alone, each place from the first taken (<see cref="SqlParameters.Places"/>), which SQLite binds by.</summary>
@@ -823,10 +511,9 @@ internal static partial class DatabaseClient
         {
             return run;
         }
-        bool positional = DatabaseKinds.SpeaksPostgres(kind) && found.Any(p => p.Name[0] == '$') || kind == DatabaseKind.MySql && found.Any(p => p.Name[0] == '?');
-        if (positional)
+        if (kind.Engine.PlaceMark is { } mark && found.Any(p => p.Name[0] == mark))
         {
-            IEnumerable<string> places = DatabaseKinds.SpeaksPostgres(kind)
+            IEnumerable<string> places = mark == '$'
                 ? Enumerable.Range(1, found.Where(p => p.Name[0] == '$').Max(p => int.Parse(p.Name[1..], CultureInfo.InvariantCulture))).Select(n => $"${n.ToString(CultureInfo.InvariantCulture)}")
                 : found.Select(p => p.Name);
             foreach (string place in places)
@@ -836,7 +523,7 @@ internal static partial class DatabaseClient
             return run;
         }
         string sql = run;
-        Dictionary<string, string> numbered = kind == DatabaseKind.Sqlite ? SqlParameters.Places(found) : [];
+        Dictionary<string, string> numbered = kind.Engine.NumbersPlaces ? SqlParameters.Places(found) : [];
         foreach (SqlParameter parameter in found.Where(p => numbered.ContainsKey(p.Name)).Reverse())
         {
             sql = sql[..parameter.Start] + numbered[parameter.Name] + sql[parameter.End..];
@@ -864,7 +551,7 @@ internal static partial class DatabaseClient
     /// <summary>A statement as it is sent: DuckDB's with a relative path where it reads a file made the open folder's, once the
     /// folder is trusted (<see cref="SqlText.Rooted"/>); any other as written.</summary>
     private static string InFolder(DatabaseSource source, string statement) =>
-        source.Kind == DatabaseKind.DuckDb && DatabaseReach.Of(source) is { } folder ? SqlText.Rooted(statement, folder) : statement;
+        DatabaseReach.Of(source) is { } folder ? source.Sql.Sent(statement, folder) : statement;
 
     /// <summary>A statement's plan as its database explains it without running it (<see cref="SqlPlans"/>), its parameters
     /// given the <paramref name="values"/> asked; SQL Server's asked of a session that only plans.</summary>
@@ -873,18 +560,8 @@ internal static partial class DatabaseClient
         await using DbConnection connection = await OpenAsync(source, cancel);
         using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
         List<string> notices = [];
-        if (connection is NzConnection netezza)
-        {
-            // Netezza sends its plan as a notice (its QUERY PLANTEXT), its reader holding no rows.
-            netezza.NoticeReceived += (_, notice) => notices.Add(notice.Message);
-        }
-        if (source.Kind == DatabaseKind.SqlServer)
-        {
-            await using DbCommand planning = connection.CreateCommand();
-            planning.CommandText = "SET SHOWPLAN_XML ON";
-            await planning.ExecuteNonQueryAsync(cancel);
-        }
-        string asked = SqlPlans.Asked(statement, source.Kind);
+        await source.Sql.PlanningAsync(connection, notices, cancel);
+        string asked = source.Sql.PlanAsked(statement);
         await using DbCommand command = connection.CreateCommand();
         command.CommandTimeout = 60;
         command.CommandText = InFolder(source, values is null ? asked : Bind(command, asked, SqlParameters.Of([asked], source.Kind)[0], values, source.Kind));
@@ -893,24 +570,11 @@ internal static partial class DatabaseClient
         {
             rows = await RowsAsync(reader, 10000, cancel);
         }
-        string Said(int row, int column) => Convert.ToString(rows.Rows[row][column], CultureInfo.InvariantCulture) ?? string.Empty;
         if (rows.RowCount == 0 && notices.Count == 0)
         {
             throw new RefusedException(Refusals.NoPlan);
         }
-        return source.Kind switch
-        {
-            DatabaseKind.DuckDb => SqlPlans.FromDuckDb(Said(0, rows.ColumnCount - 1)),
-            DatabaseKind.ClickHouse => SqlPlans.FromPostgres(string.Join('\n', Enumerable.Range(0, rows.RowCount).Select(r => Said(r, 0)))),
-            DatabaseKind.Snowflake => SqlPlans.FromSnowflake(Said(0, 0)),
-            DatabaseKind.Postgres => SqlPlans.FromPostgres(Said(0, 0)),
-            DatabaseKind.Redshift => SqlPlans.FromText([.. Enumerable.Range(0, rows.RowCount).Select(r => Said(r, 0))]),
-            DatabaseKind.Netezza => SqlPlans.FromNetezza(notices),
-            DatabaseKind.MySql => SqlPlans.FromMySql(Said(0, 0)),
-            DatabaseKind.SqlServer => SqlPlans.FromSqlServer(Said(0, 0)),
-            _ => SqlPlans.FromSqlite([.. Enumerable.Range(0, rows.RowCount).Select(r => (Convert.ToInt64(rows.Rows[r][0], CultureInfo.InvariantCulture),
-                Convert.ToInt64(rows.Rows[r][1], CultureInfo.InvariantCulture), Said(r, rows.ColumnCount - 1)))]),
-        };
+        return source.Sql.Plan(rows, notices);
     }
 
     /// <summary>Writes a table's changes in one transaction: each row deleted or changed found by its primary key, locked,
@@ -919,7 +583,7 @@ internal static partial class DatabaseClient
     /// type, or converted to the type its column was read as.</summary>
     internal static async Task SubmitAsync(DatabaseSource source, DatabaseSchema schema, DatabaseRows page, PendingEdits edits, CancellationToken cancel)
     {
-        if (StoreClient.Of(source.Kind) is { Submit: { } submit })
+        if (source.Engine.Store is { Submit: { } submit })
         {
             await submit(source, schema, page, edits, cancel);
             return;
@@ -949,7 +613,7 @@ internal static partial class DatabaseClient
         {
             (string Column, object? Read, string? Text)[] given = [.. added.Written.OrderBy(w => w.Key).Select(w => (columns[w.Key], Like(w.Key), w.Value))];
             await using DbCommand command = Command(given.Length == 0
-                ? source.Kind == DatabaseKind.MySql ? $"INSERT INTO {table} () VALUES ()" : $"INSERT INTO {table} DEFAULT VALUES"
+                ? source.Sql.InsertDefaults(table)
                 : $"INSERT INTO {table} ({string.Join(", ", given.Select(g => Quote(source.Kind, g.Column)))}) VALUES ({string.Join(", ", given.Select((_, i) => string.Create(CultureInfo.InvariantCulture, $"@v{i}")))})");
             for (int i = 0; i < given.Length; i++)
             {
@@ -982,12 +646,7 @@ internal static partial class DatabaseClient
         // The row as read, locked until the transaction ends, or why it may not be written.
         async Task HeldAsync(RowKey key, object?[] read)
         {
-            string locked = source.Kind switch
-            {
-                DatabaseKind.Postgres or DatabaseKind.MySql => $"SELECT * FROM {table} WHERE {Where(keys)} FOR UPDATE",
-                DatabaseKind.SqlServer => $"SELECT * FROM {table} WITH (UPDLOCK, HOLDLOCK) WHERE {Where(keys)}",
-                _ => $"SELECT * FROM {table} WHERE {Where(keys)}",
-            };
+            string locked = source.Sql.Locked(table, Where(keys));
             await using DbCommand command = Command(locked);
             Keyed(command, key);
             Place(command);
@@ -1041,7 +700,7 @@ internal static partial class DatabaseClient
             command.Parameters.Add(parameter);
         }
 
-        object Typed(object? like, string text) => DatabaseKinds.SpeaksPostgres(source.Kind) ? text : like switch
+        object Typed(object? like, string text) => source.Engine.SpeaksPostgres ? text : like switch
         {
             bool => text.Trim() switch
             {
@@ -1054,11 +713,14 @@ internal static partial class DatabaseClient
         };
     }
 
-    internal static async Task<DatabaseRows> ReadAsync(DbConnection connection, string sql, IReadOnlyList<(string Name, object? Value)> parameters, CancellationToken cancel, int limit = 10000)
+    /// <summary>A statement's rows, at most <paramref name="limit"/>, its server given <paramref name="seconds"/> to answer
+    /// (0 for as long as it takes, until <paramref name="cancel"/>).</summary>
+    internal static async Task<DatabaseRows> ReadAsync(DbConnection connection, string sql, IReadOnlyList<(string Name, object? Value)> parameters, CancellationToken cancel, int limit = 10000,
+        int seconds = 30)
     {
         await using DbCommand command = connection.CreateCommand();
         command.CommandText = sql;
-        command.CommandTimeout = 30;
+        command.CommandTimeout = seconds;
         foreach ((string name, object? value) in parameters)
         {
             Add(command, name, value);
@@ -1177,15 +839,27 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>A reader's value that is not null as a row's cell holds it, the one read every table page, console result
-    /// and export takes: a SQL Server vector as its values (<see cref="DatabaseVector"/>), an array, a list or another value
-    /// made of others as its database writes it (<see cref="DatabaseComposite"/>), a stream of bytes as its bytes, any other
-    /// as its driver reads it, or as its text where the driver maps its type to none of .NET's.</summary>
+    /// and export takes: a SQL Server vector as its values (<see cref="DatabaseVector"/>), its geography, geometry and
+    /// hierarchyid as text (<see cref="SqlServerClrTypes"/>) and another CLR type as bytes, a value made of others as its
+    /// database writes it (<see cref="DatabaseComposite"/>), a stream as its bytes, any other as its driver reads it, or as
+    /// its text where the driver maps its type to none of .NET's.</summary>
     internal static object Cell(DbDataReader reader, int column)
     {
+        // SqlClient reads these only through Microsoft.SqlServer.Types, which DB Deck doesn't carry: their bytes are read instead.
+        if (reader is SqlDataReader sql && SqlServerClrTypes.Of(reader.GetDataTypeName(column)) is { } kind)
+        {
+            byte[] bytes = sql.GetSqlBytes(column).Value;
+            return SqlServerClrTypes.Text(kind, bytes) ?? (object)bytes;
+        }
         object value;
         try
         {
             value = reader.GetValue(column);
+        }
+        catch (Exception unloaded) when (reader is SqlDataReader clr && unloaded is FileNotFoundException or FileLoadException)
+        {
+            // A CLR type of the database's own, whose assembly DB Deck can't load, is shown as its bytes.
+            return clr.GetSqlBytes(column).Value;
         }
         catch (InvalidCastException) when (reader is DuckDB.NET.Data.DuckDBDataReader && NullableList(reader.GetFieldType(column)) is { } nullable)
         {

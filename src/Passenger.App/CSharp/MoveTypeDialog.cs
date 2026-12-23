@@ -30,7 +30,7 @@ public sealed class MoveTypeDialog : RefactoringDialog
         TypedText.Hear(TargetBox, Changed);
         Options = Row(toFile ? AssistWords.TargetFileName : AssistWords.TargetNamespace, TargetBox);
         Changed();
-        FocusOnOpen(TargetBox);
+        FirstKeys = TargetBox;
     }
 
     public static MoveTypeDialog ToFile(TypeSource type, string folder, Func<string, Task<Words?>> make) => new(type, toFile: true, folder, make);

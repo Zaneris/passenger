@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Passenger.Core;
 
@@ -6,12 +7,16 @@ namespace Passenger.Editor;
 /// <summary>Work run once what keeps putting it off (typing) pauses for long enough. The wait is background work, so a
 /// screenshot or a test settles on what the pause brings, which a DispatcherTimer's wait would not hold them for; one given
 /// <paramref name="unheld"/>, why it must hold nothing, holds neither (<see cref="BackgroundWork.UnheldScope"/>).
-/// <paramref name="hold"/>, when given, is held as long as the wait is. A UI-thread object; where background work is
-/// named, its wait is named by the place that made it.</summary>
-public sealed class Debounce(TimeSpan delay, Func<Task> work, Func<IDisposable>? hold = null, string? unheld = null,
+/// <paramref name="hold"/>, when given, is held as long as the wait is; <paramref name="longest"/>, when given, is the
+/// longest the work is put off from the first of a run of restarts. A UI-thread object; where background work is named,
+/// its wait is named by the place that made it.</summary>
+public sealed class Debounce(TimeSpan delay, Func<Task> work, Func<IDisposable>? hold = null, string? unheld = null, TimeSpan? longest = null,
     [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
 {
     private CancellationTokenSource? waiting;
+
+    /// <summary>When the wait under way was first put off, for <c>longest</c>; null with none under way.</summary>
+    private long? putOffSince;
 
     /// <summary>How many holds keep the pause open (<see cref="HoldOpen"/>).</summary>
     private int heldOpen;
@@ -25,8 +30,14 @@ public sealed class Debounce(TimeSpan delay, Func<Task> work, Func<IDisposable>?
     /// <summary>Puts the work off until the delay from now, in place of the wait under way.</summary>
     public void Restart()
     {
+        // Put off as long as it may be, the wait under way runs out as it stands.
+        if (waiting is not null && longest is { } most && putOffSince is { } first && Stopwatch.GetElapsedTime(first) >= most)
+        {
+            return;
+        }
         endedHeld = false;
         waiting?.Cancel();
+        putOffSince ??= Stopwatch.GetTimestamp();
         CancellationTokenSource cancel = new();
         waiting = cancel;
         UnawaitedWork.Observe(WaitAsync(cancel));
@@ -38,6 +49,7 @@ public sealed class Debounce(TimeSpan delay, Func<Task> work, Func<IDisposable>?
         endedHeld = false;
         waiting?.Cancel();
         waiting = null;
+        putOffSince = null;
     }
 
     /// <summary>The pause held open until let go, for a test of what comes within it however slow its machine: a wait ending
@@ -89,6 +101,7 @@ public sealed class Debounce(TimeSpan delay, Func<Task> work, Func<IDisposable>?
             if (waiting == cancel)
             {
                 waiting = null;
+                putOffSince = null;
             }
             await work();
         }

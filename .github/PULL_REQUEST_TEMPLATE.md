@@ -1,4 +1,4 @@
-<!-- A feature or a larger change needs an issue labelled `accepted` first; a bug fix is welcome any time. -->
+<!-- A pull request is for an issue labeled `help wanted`, or a translation review; for anything else, open an issue instead. -->
 
 Closes #
 
@@ -6,7 +6,7 @@ Closes #
 
 **Tests run, and on which systems:**
 
-- [ ] The issue is a bug, or is labelled `accepted`
+- [ ] The issue is labeled `help wanted`, or this reviews a translation
 - [ ] `just build` passes for the whole solution (`Passenger.slnx`), with no warnings
 - [ ] The unit tests pass: `just test Passenger.UnitTests`
 - [ ] `just test UiRulesTests` and `just test RefusalsTests` pass

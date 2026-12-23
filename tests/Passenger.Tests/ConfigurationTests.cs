@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -15,8 +16,9 @@ namespace Passenger.Tests;
 
 /// <summary>Configuration known from what the app reads: appsettings.json and the project's secrets.json complete the
 /// keys its options classes and reads name, Go to Declaration goes from a key to what reads it and back, a read of a
-/// key nothing gives is warned of with its fixes, a library's against the programs that run it, and Manage User Secrets
-/// gives a project its secrets in the run's own folder.</summary>
+/// key nothing gives is warned of with its fixes, a library's against the programs that run it, Manage User Secrets
+/// gives a project its secrets in the run's own folder, and a JSON file the code adds to its configuration takes comments
+/// and trailing commas as .NET reads it.</summary>
 public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Project>
 {
     private readonly Project project;
@@ -46,6 +48,10 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
         project.Reset();
         Flow.Step(nameof(Go_to_Declaration_goes_from_a_key_to_its_property_and_from_a_read_to_where_it_is_given),
             Go_to_Declaration_goes_from_a_key_to_its_property_and_from_a_read_to_where_it_is_given);
+        OpenWindows.CloseAll();
+        project.Reset();
+        Flow.Step(nameof(A_file_the_code_adds_to_its_configuration_takes_comments_and_trailing_commas_where_another_json_marks_them),
+            A_file_the_code_adds_to_its_configuration_takes_comments_and_trailing_commas_where_another_json_marks_them);
     }
 
     /// <summary>A configuration read is checked against the programs that run its code, once their projects are
@@ -167,11 +173,39 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
         }
     }
 
+    /// <summary>logger.json, which Shop's code adds to its configuration (AddJsonFile), takes a comment and a trailing comma
+    /// unmarked once the code is read, as .NET's configuration reads them, where data.json beside it, which nothing reads as
+    /// configuration, marks both.</summary>
+    private void A_file_the_code_adds_to_its_configuration_takes_comments_and_trailing_commas_where_another_json_marks_them()
+    {
+        WebLanguagesTests.SkipWithoutNode();
+        MainWindow window = project.Open(project.PathOf("Shop/data.json"));
+        try
+        {
+            OpenDocument data = window.EditorArea.Active!;
+            Ui.WaitFor(() => data.Markers.Count >= 2, () => $"data.json's comment and trailing comma to be marked, where it has {Said(data)}");
+            window.OpenFile(project.PathOf("Shop/logger.json"));
+            Ui.Settle();
+            OpenDocument logger = window.EditorArea.Active!;
+            Ui.WaitFor(() => window.Session.Web?.For(logger) is { Configuration: true, Serving: true } && !logger.IsChecking && logger.Markers.Count == 0,
+                () => $"logger.json, which Shop's code adds to its configuration, to be read as configuration ({window.Session.Web?.For(logger)?.LanguageId}) "
+                    + $"with nothing marked, where it has {Said(logger)}");
+            Assert.True(window.Session.Web?.For(data) is { Configuration: false } && data.Markers.Count >= 2,
+                $"data.json, which nothing reads as configuration, was read as configuration or lost its marks: {Said(data)}");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static string Said(OpenDocument document) => document.Markers.Count == 0 ? "nothing marked" : string.Join("; ", document.Markers.Select(m => m.Message));
+    }
+
     /// <summary>A read of a key nothing the app runs with gives is warned of where the key is written; one with a default, one
-    /// checked for null, a value type's and one a launch profile gives are not. Its fix sets it in appsettings.json, or for a
-    /// secret's name (masked as typed) in user secrets (on macOS and Linux the person's alone), giving the project a UserSecretsId
-    /// first, each one undo step leaving no folder it made; the warning goes once the key is given. An agent's code_actions
-    /// lists the same fix first and apply_code_action makes it with the value given as name.</summary>
+    /// checked for null, a value type's, one a launch profile gives and one a file the code adds gives (logger.json) are not.
+    /// Its fix sets it in appsettings.json, or for a secret's name (masked as typed) in user secrets (on macOS and Linux the
+    /// person's alone), giving the project a UserSecretsId first, each one undo step leaving no folder it made; the warning goes
+    /// once the key is given. An agent's code_actions lists the same fix first and apply_code_action makes it with the value given as name.</summary>
     private void A_key_nothing_gives_is_warned_of_and_its_fixes_set_it_in_appsettings_or_user_secrets()
     {
         string settings = project.PathOf("Shop/appsettings.json");
@@ -297,6 +331,11 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
     private static HashSet<string> Missing(MainWindow window, string programs = "Shop") => [.. window.EditorArea.Active!.Markers
         .Where(m => m.Message.StartsWith($"Nothing {programs} runs with gives the configuration key '", StringComparison.Ordinal)).Select(m => m.Message.Split('\'')[1])];
 
+    /// <summary>The keys the open C# file's configuration warnings say nothing gives, read from each warning's own data.</summary>
+    private static HashSet<string> Ungiven(MainWindow window) => [.. window.CSharpService?.For(window.EditorArea.Active!)?.Diagnostics
+        .Where(d => d.Source == "Passenger.Configuration" && d.Data is { ValueKind: JsonValueKind.Object })
+        .Select(d => d.Data!.Value.GetProperty("Key").GetString()!) ?? []];
+
     /// <summary>The open file's markers, as a wait that gave up says them.</summary>
     private static string Marked(MainWindow window) => string.Join(" | ", window.EditorArea.Active?.Markers.Select(m => m.Message) ?? []);
 
@@ -371,7 +410,9 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
 
     /// <summary>A file pulled before the programs running its code are known, its projects not yet evaluated, is warned of the
     /// keys nothing gives once they are: the configuration's check runs again as the evaluations land, whether or not the
-    /// server says its diagnostics moved, which a warm server whose projects loaded long since never does.</summary>
+    /// server says its diagnostics moved, which a warm server whose projects loaded long since never does. The files the
+    /// programs' code adds to its configuration are read again as the programs become known, so Program.cs's read of a key
+    /// only logger.json gives is not warned of.</summary>
     private void A_read_pulled_before_its_projects_are_evaluated_is_warned_of_once_they_are()
     {
         TaskCompletionSource evaluated = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -394,6 +435,9 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
                 $"The file was pulled with its projects evaluated or a key warned of: {Marked(window)}");
             evaluated.SetResult();
             Ui.WaitFor(() => Missing(window).SetEquals(["Reader:Motto"]), () => $"the key nothing gives to be warned of once Shop is evaluated: {Marked(window)}");
+            window.OpenFile(project.PathOf("Shop/Program.cs"));
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "Program.cs" && Ungiven(window).SetEquals(["Payments:ApiKey", "Shop:Banner"]),
+                () => $"the keys nothing gives, and not Logging:Level, which logger.json gives as Shop's code adds it, to be warned of once Shop is evaluated: {Marked(window)}");
         }
         finally
         {
@@ -497,6 +541,7 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
     {
         internal const string Program = """
             var builder = WebApplication.CreateBuilder(args);
+            builder.Configuration.AddJsonFile("logger.json", optional: true);
             builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection("Payments"));
             builder.Services.AddOptions<MailOptions>().BindConfiguration("Mail");
             var region = builder.Configuration["Payments:Region"];
@@ -506,12 +551,13 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
             var greeting = builder.Configuration["Greeting"] ?? "Hello";
             var port = builder.Configuration.GetValue<int>("Shop:Port");
             var mode = builder.Configuration["Shop:Mode"];
+            var level = builder.Configuration["Logging:Level"];
             if (mode is null)
             {
                 mode = "plain";
             }
             var app = builder.Build();
-            app.MapGet("/", () => $"{region}{key}{banner}{theme}{greeting}{port}{mode}");
+            app.MapGet("/", () => $"{region}{key}{banner}{theme}{greeting}{port}{mode}{level}");
             app.Run();
 
             """;
@@ -619,6 +665,9 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
             TestFolders.Write(Folder, "Shop/Reader.Reads.cs",
                 "public sealed partial class Reader\n{\n    public string? Motto()\n    {\n        int unused = 0;\n        return _config[\"Reader:Motto\"];\n    }\n}\n");
             TestFolders.Write(Folder, "Shop/appsettings.json", Settings);
+            // One JSON file the code adds to its configuration, one it doesn't, each with a comment and a trailing comma.
+            TestFolders.Write(Folder, "Shop/logger.json", "{\n  // Read as configuration.\n  \"Logging\": { \"Level\": \"Debug\", },\n}\n");
+            TestFolders.Write(Folder, "Shop/data.json", "{\n  // Read as data.\n  \"Items\": [1, 2,],\n}\n");
             // A launch profile's variable gives Shop:Theme.
             TestFolders.Write(Folder, "Shop/Properties/launchSettings.json", """
                 {

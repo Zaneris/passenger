@@ -240,7 +240,7 @@ public sealed class XamlDocument : IDisposable
         IReadOnlyList<ColourUse> colours = await BackgroundWork.Run(() => Colours.InXaml(file, file.Variant));
         if (!disposed && Document.Text.Version == version)
         {
-            Document.ColourMarks = XamlService.Marks(Document.Text.Snapshot, colours);
+            Document.Swatches = Editors.ColourSwatches.Of(Document.Text.Snapshot, colours, Document.Path);
         }
     }
 
@@ -404,6 +404,7 @@ public sealed class XamlDocument : IDisposable
             Show();
         }
         analysing.Restart();
+        service.Typed(this);
     }
 
     /// <summary>A build's problem on a line edited since is the build's, no longer this text's: one on a line of the text as

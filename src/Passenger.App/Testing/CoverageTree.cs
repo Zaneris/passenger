@@ -155,6 +155,7 @@ internal static class CoverageTree
     }
 
     /// <summary>A member as a person names it: a constructor by its type, a property's or an event's accessors by it.</summary>
+    [VerbatimWords("a member, as C# writes it")]
     private static string Shown(string method, string type) => method switch
     {
         ".ctor" => type[(type.LastIndexOf('.') + 1)..],

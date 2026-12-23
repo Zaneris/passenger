@@ -1,13 +1,23 @@
 # What the release scripts and the recipes beside them share, sourced by each (package-mac.sh, package-win.sh,
-# package-linux.sh, container-tools.sh, debug-relay.sh, recorder-rust.sh, release-notes.sh, app-icon.sh) and by
-# `just publish` after their `set -eu`: a failure said under the script's name, the checkout's root, the version a release
-# is, a project's Release publish, and the checks of what it carries and of a portable copy. A function given the
+# package-linux.sh, package-pr.sh, container-tools.sh, debug-relay.sh, recorder-rust.sh, release-notes.sh, app-icon.sh),
+# by `just publish` after their `set -eu` and by the release workflow: a failure or a note said under the script's name,
+# the checkout's root, the version a release is, a project's Release publish, the checks of what it carries and of a
+# portable copy, and a command an outside service answers, tried again while the service fails it. A function given the
 # checkout's root takes it first.
 
 # Says why on stderr, under the name of the script that sourced this ($0 without .sh), and ends it.
 fail() {
     echo "$(basename "$0" .sh): $*" >&2
     exit 1
+}
+
+# Says what a script did otherwise than asked, under its name, under GitHub Actions as a notice in the run's summary.
+note() {
+    if [ "${GITHUB_ACTIONS:-}" = true ]; then
+        echo "::notice title=$(basename "$0" .sh)::$(printf '%s' "$*" | sed 's/%/%25/g')"
+    else
+        echo "$(basename "$0" .sh): $*"
+    fi
 }
 
 # Prints the checkout's root, the folder above the sourcing script's own, taken as root=$(checkout_root).
@@ -109,4 +119,60 @@ check_portable() {
         || fail "the portable copy wrote in the local application data's state, $portable_installed"
     rm -rf "$portable_data" "$portable_work"
     echo "$(basename "$0" .sh): $portable_program ran as a portable copy, its state in its data folder and nothing written outside"
+}
+
+# A command an outside service answers, which now and then fails it a while (a signature's timestamp, Apple's notary and
+# ticketing): outside_service FOLDER FAILED COMMAND... runs it, its answer and words passed on as they come and kept in
+# FOLDER ($service_answer, $service_said), and while it fails and the function FAILED finds in them that the service
+# failed it, tries it again, five tries at most, a growing pause apart. Any other failure is never tried again, so a
+# real one is said at once; it returns the last try's status.
+outside_service() {
+    mkdir -p "$1"
+    service_answer="$1/service-answer.txt"
+    service_said="$1/service-said.txt"
+    service_status="$1/service-status.txt"
+    service_failed=$2
+    shift 2
+    service_tool=$1
+    case $1 in
+        xcrun | dotnet) service_tool=$2 ;;
+    esac
+    service_try=1
+    while :; do
+        rm -f "$service_status"
+        # Each stream passed on as it comes and kept, the command's status beside them.
+        {
+            { if "$@"; then echo 0 > "$service_status"; else echo "$?" > "$service_status"; fi; } 2>&1 1>&3 3>&- | tee "$service_said" >&2
+        } 3>&1 | tee "$service_answer"
+        service_code=$(cat "$service_status" 2> /dev/null || echo 1)
+        if [ "$service_code" = 0 ] || ! "$service_failed"; then
+            return "$service_code"
+        fi
+        if [ "$service_try" -ge 5 ]; then
+            echo "$service_tool: the service it asks failed every one of $service_try tries" >&2
+            return "$service_code"
+        fi
+        echo "$service_tool: the service it asks failed (try $service_try of 5), so it runs again in $((service_try * 30)) s" >&2
+        sleep $((service_try * 30))
+        service_try=$((service_try + 1))
+    done
+}
+# Whether codesign says Apple's timestamp service failed it (Security's errSecTimestampServiceNotAvailable,
+# TimeNotAvailable, SystemFailure and Waiting, as codesign words them in English).
+timestamp_failed() {
+    grep -Eq 'The timestamp service is not available|The time source for the Timestamp Authority is not available|The timestamp request cannot be handled due to system failure|A timestamp transaction is waiting' "$service_said"
+}
+# Whether notarytool says the notary failed it: no answer, the service's own failure (5xx) or its limit (429), or
+# notarytool's own tries of a request or an upload run out. A verdict on what was sent is the answer's status instead.
+notary_failed() {
+    grep -Eq 'HTTP status code: (5[0-9][0-9]|429)([^0-9]|$)|Failed to receive a response from the server|retry attempts|resume attempts' "$service_answer" "$service_said"
+}
+# Whether stapler says Apple's ticketing service failed it, or has no ticket yet, as for a while after the notary accepts.
+ticket_failed() {
+    grep -Eq 'CloudKit query for .* (failed due to|did not return expected JSON data)|Could not establish secure connection to' "$service_answer" "$service_said"
+}
+# Whether signtool, run itself or by vpk (whose failure passes its words on), says the timestamp server /tr names failed
+# it: never reached, or no answer it could read.
+signtool_timestamp_failed() {
+    grep -q 'The specified timestamp server either could not be reached or returned an invalid response' "$service_answer" "$service_said"
 }

@@ -391,6 +391,11 @@ Suit le fichier choisi dans la fenêtre Commit ; épinglez l’onglet ou modifi
         <target state="translated" state-qualifier="leveraged-mt">Non dessiné : {what}</target>
         <note>The banner over an SVG's preview: what it names that is not drawn, and why.</note>
       </trans-unit>
+      <trans-unit id="MarkdownPreviewName">
+        <source>Markdown preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aperçu Markdown</target>
+        <note>A Markdown file's preview's name for a screen reader.</note>
+      </trans-unit>
       <trans-unit id="SvgPreviewName">
         <source>SVG preview</source>
         <target state="translated" state-qualifier="leveraged-mt">Aperçu SVG</target>

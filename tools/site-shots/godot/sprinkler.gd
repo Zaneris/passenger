@@ -12,4 +12,5 @@ func spray() -> float:
 	last_given = 0.0
 	for plant in get_node("../Benches").get_children():
 		last_given += plant.water(litres_per_plant)
-	return last_given
+	# Rain fills the tank again every twentieth morning, so it never runs dry however long the game plays.
+	return last_given - 25.0 if mornings % 20 == 0 else last_given

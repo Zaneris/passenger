@@ -23,7 +23,7 @@ namespace Passenger.Tests;
 /// keys acting on the tab chosen while the other stays as it was, and Stop and Stop All ending one or every one. Only the
 /// windows whose tests apply an edit through Hot Reload, which the server works out, take up the class's warm C# language
 /// server. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
 {
     private readonly Pair pair;
@@ -44,58 +44,69 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     [AvaloniaFact]
     public void Programs_debugged_side_by_side_each_keep_their_own_tab_output_and_process()
     {
-        Flow.StepApart<DebugSessionsTests>("two programs debugged at once each stop in the file they share and step stop and stop all act on the tab chosen", () => new DebugSessionsTests(pair), t =>
+        MainWindow window = pair.Open(Counter, languageServer: false, seen: true);
+        try
         {
-            t.Two_programs_debugged_at_once_each_stop_in_the_file_they_share_and_step_stop_and_stop_all_act_on_the_tab_chosen();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<DebugSessionsTests>("a stop the person set going brings the window forward and an agent's never does", () => new DebugSessionsTests(pair), t =>
+            Flow.Step("two programs debugged at once each stop in the file they share and step stop and stop all act on the tab chosen",
+                () => Two_programs_debugged_at_once_each_stop_in_the_file_they_share_and_step_stop_and_stop_all_act_on_the_tab_chosen(window));
+            ResetWindow(window);
+            window.OpenFile(Counter);
+            Ui.Settle();
+            Flow.Step("a stop the person set going brings the window forward and an agent's never does",
+                () => A_stop_the_person_set_going_brings_the_window_forward_and_an_agents_never_does(window));
+        }
+        finally
         {
-            t.A_stop_the_person_set_going_brings_the_window_forward_and_an_agents_never_does();
+            window.Close();
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<DebugSessionsTests>("additional launches with the same name keep separate native tabs and capture output from the start", () => new DebugSessionsTests(pair), t =>
+        }
+        string empty = TestFolders.Create("sessions-empty-");
+        MainWindow looping = Ui.OpenFolder(empty, languageServer: false, autosaves: false);
+        try
         {
-            t.Additional_launches_with_the_same_name_keep_separate_native_tabs_and_capture_output_from_the_start();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<DebugSessionsTests>("cancelling an additional start during its adapter's start cannot stop its same-name sibling", () => new DebugSessionsTests(pair), t =>
+            Flow.Step("additional launches with the same name keep separate native tabs and capture output from the start",
+                () => Additional_launches_with_the_same_name_keep_separate_native_tabs_and_capture_output_from_the_start(looping));
+            ResetWindow(looping);
+            Flow.Step("cancelling an additional start during its adapter's start cannot stop its same-name sibling",
+                () => Canceling_an_additional_start_before_or_during_adapter_start_cannot_stop_its_same_name_sibling(looping, true));
+            ResetWindow(looping);
+            Flow.Step("a session whose program is elsewhere never ends a process here by its program's id",
+                () => A_session_whose_program_is_elsewhere_never_ends_a_process_here_by_its_programs_id(looping));
+            ResetWindow(looping);
+            Flow.Step("a failed start ends the output it followed and a place that stopped is said as the program's end",
+                () => A_failed_start_ends_the_output_it_followed_and_a_place_that_stopped_is_said_as_the_programs_end(looping));
+        }
+        finally
         {
-            t.Canceling_an_additional_start_before_or_during_adapter_start_cannot_stop_its_same_name_sibling(true);
+            looping.Close();
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<DebugSessionsTests>("a session whose program is elsewhere never ends a process here by its program's id", () => new DebugSessionsTests(pair), t =>
-        {
-            t.A_session_whose_program_is_elsewhere_never_ends_a_process_here_by_its_programs_id();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<DebugSessionsTests>("a failed start ends the output it followed and a place that stopped is said as the program's end", () => new DebugSessionsTests(pair), t =>
-        {
-            t.A_failed_start_ends_the_output_it_followed_and_a_place_that_stopped_is_said_as_the_programs_end();
-            OpenWindows.CloseAll();
-        });
+            TestFolders.Delete(empty);
+        }
     }
 
-    /// <summary>An attach to a program started held for it has Hot Reload and runs an edit made while paused; leaving
-    /// a program Hot Reload changed asks first and stops it rather than leave it frozen; a program resumed with an
-    /// edit takes it and goes on, and a rude edit restarts its own program, while another program's stop takes the
-    /// window.</summary>
+    /// <summary>An attach to a program started held for it has Hot Reload and runs an edit made while paused; a program
+    /// resumed with an edit takes it and goes on while another program's stop takes the window; leaving a program Hot
+    /// Reload changed asks first and stops it rather than leave it frozen; and a rude edit restarts its own program.</summary>
     [AvaloniaFact]
     public void Hot_Reload_reaches_each_debugged_program_and_never_leaves_one_frozen()
     {
-        Flow.StepApart<DebugSessionsTests>("an attach to a program started held for it has hot reload and runs an edit made while paused", () => new DebugSessionsTests(pair), t =>
+        MainWindow window = pair.Open(Counter, seen: true);
+        try
         {
-            t.An_attach_to_a_program_started_held_for_it_has_hot_reload_and_runs_an_edit_made_while_paused();
+            Flow.Step("an attach to a program started held for it has hot reload and runs an edit made while paused",
+                () => An_attach_to_a_program_started_held_for_it_has_hot_reload_and_runs_an_edit_made_while_paused(window));
+            ResetWindow(window);
+            Flow.Step("a program resumed with an edit takes it and goes on while another program's stop takes the window",
+                () => A_program_resumed_with_an_edit_takes_it_and_goes_on_while_another_programs_stop_takes_the_window(window));
+        }
+        finally
+        {
+            window.Close();
             OpenWindows.CloseAll();
-        });
+        }
         Flow.StepApart<DebugSessionsTests>("leaving a program Hot Reload changed asks first and stops it rather than leave it frozen", () => new DebugSessionsTests(pair), t =>
         {
             t.Leaving_a_program_Hot_Reload_changed_asks_first_and_stops_it_rather_than_leave_it_frozen();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<DebugSessionsTests>("a program resumed with an edit takes it and goes on while another program's stop takes the window", () => new DebugSessionsTests(pair), t =>
-        {
-            t.A_program_resumed_with_an_edit_takes_it_and_goes_on_while_another_programs_stop_takes_the_window();
             OpenWindows.CloseAll();
         });
         Flow.StepApart<DebugSessionsTests>("a rude edit restarts its own program though another program's stop takes the window as it is applied", () => new DebugSessionsTests(pair), t =>
@@ -105,9 +116,9 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         });
     }
 
-    private void Two_programs_debugged_at_once_each_stop_in_the_file_they_share_and_step_stop_and_stop_all_act_on_the_tab_chosen()
+    private void Two_programs_debugged_at_once_each_stop_in_the_file_they_share_and_step_stop_and_stop_all_act_on_the_tab_chosen(MainWindow window)
     {
-        MainWindow window = pair.Open(Counter, languageServer: false);
+        AppSettings before = window.Settings;
         try
         {
             window.ApplySettings(window.Settings with { SoundCues = SoundCuesPlayed.Always });
@@ -184,7 +195,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         }
         finally
         {
-            window.Close();
+            window.ApplySettings(before);
         }
     }
 
@@ -199,9 +210,8 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     /// <summary>A stop the person's own resume or start comes to brings the window in front of the program they went to;
     /// one an agent's resume comes to leaves the window where it is, asking nothing; and with When the debugger stops set to
     /// Ask for attention, a stop asks for the person until the window is active, without bringing it forward.</summary>
-    private void A_stop_the_person_set_going_brings_the_window_forward_and_an_agents_never_does()
+    private static void A_stop_the_person_set_going_brings_the_window_forward_and_an_agents_never_does(MainWindow window)
     {
-        MainWindow window = pair.Open(Counter, languageServer: false, seen: true);
         AppSettings before = window.Settings;
         try
         {
@@ -234,100 +244,83 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         finally
         {
             window.ApplySettings(before);
-            window.Close();
         }
     }
 
-    private void Additional_launches_with_the_same_name_keep_separate_native_tabs_and_capture_output_from_the_start()
+    private static void Additional_launches_with_the_same_name_keep_separate_native_tabs_and_capture_output_from_the_start(MainWindow window)
     {
-        MainWindow window = pair.Open(Counter, languageServer: false);
-        try
+        Passenger.App.Run.LaunchPlan plan = LoopingPlan("Same name");
+        ConcurrentQueue<string> earlyOutput = new();
+        DebugTab? configured = null;
+        DebugLaunch first = Ui.Await(window.Debugger.StartAdditionalAsync(plan, configure: tab =>
         {
-            Passenger.App.Run.LaunchPlan plan = LoopingPlan("Same name");
-            ConcurrentQueue<string> earlyOutput = new();
-            DebugTab? configured = null;
-            DebugLaunch first = Ui.Await(window.Debugger.StartAdditionalAsync(plan, configure: tab =>
-            {
-                configured = tab;
-                Assert.Null(tab.Session);
-                tab.ProgramOutput += (_, output) => earlyOutput.Enqueue(output.Output);
-            }), "the first additional program");
-            Assert.Same(configured, first.Tab);
-            Ui.WaitFor(() => string.Concat(earlyOutput).Contains("looping", StringComparison.Ordinal), "the output subscribed before launch");
+            configured = tab;
+            Assert.Null(tab.Session);
+            tab.ProgramOutput += (_, output) => earlyOutput.Enqueue(output.Output);
+        }), "the first additional program");
+        Assert.Same(configured, first.Tab);
+        Ui.WaitFor(() => string.Concat(earlyOutput).Contains("looping", StringComparison.Ordinal), "the output subscribed before launch");
 
-            DebugLaunch second = Ui.Await(window.Debugger.StartAdditionalAsync(plan), "another program with the same name");
-            Assert.Equal(["Same name", "Same name"], window.Debugger.Tabs.Select(tab => tab.Name));
-            Assert.NotSame(first.Tab, second.Tab);
-            Assert.NotSame(first.Tab.Session, second.Tab.Session);
-            Assert.NotSame(first.Tab.Console, second.Tab.Console);
-            Assert.NotEqual(first.ProcessId, second.ProcessId);
-            Assert.True(first.Tab.IsLive && second.Tab.IsLive);
-            Assert.True(Processes.IsRunning(first.ProcessId) && Processes.IsRunning(second.ProcessId));
-            Assert.Same(second.Tab, window.Debugger.Chosen);
+        DebugLaunch second = Ui.Await(window.Debugger.StartAdditionalAsync(plan), "another program with the same name");
+        Assert.Equal(["Same name", "Same name"], window.Debugger.Tabs.Select(tab => tab.Name));
+        Assert.NotSame(first.Tab, second.Tab);
+        Assert.NotSame(first.Tab.Session, second.Tab.Session);
+        Assert.NotSame(first.Tab.Console, second.Tab.Console);
+        Assert.NotEqual(first.ProcessId, second.ProcessId);
+        Assert.True(first.Tab.IsLive && second.Tab.IsLive);
+        Assert.True(Processes.IsRunning(first.ProcessId) && Processes.IsRunning(second.ProcessId));
+        Assert.Same(second.Tab, window.Debugger.Chosen);
 
-            Ui.Await(window.Debugger.ChooseAsync(first.Tab), "choosing the first same-name program");
-            Assert.Same(first.Tab.Console, window.BottomPanel.Debug.Console);
-            Ui.Await(window.Debugger.StopAsync(second.Tab), "stopping only the second same-name program");
-            Ui.WaitFor(() => !second.Tab.IsLive && !Processes.IsRunning(second.ProcessId), "the second program's exit");
-            Assert.True(first.Tab.IsLive && Processes.IsRunning(first.ProcessId));
-            Assert.Same(first.Tab, window.Debugger.Chosen);
-        }
-        finally
-        {
-            window.Close();
-        }
+        Ui.Await(window.Debugger.ChooseAsync(first.Tab), "choosing the first same-name program");
+        Assert.Same(first.Tab.Console, window.BottomPanel.Debug.Console);
+        Ui.Await(window.Debugger.StopAsync(second.Tab), "stopping only the second same-name program");
+        Ui.WaitFor(() => !second.Tab.IsLive && !Processes.IsRunning(second.ProcessId), "the second program's exit");
+        Assert.True(first.Tab.IsLive && Processes.IsRunning(first.ProcessId));
+        Assert.Same(first.Tab, window.Debugger.Chosen);
     }
 
-    private void Canceling_an_additional_start_before_or_during_adapter_start_cannot_stop_its_same_name_sibling(bool duringAdapterStart)
+    private static void Canceling_an_additional_start_before_or_during_adapter_start_cannot_stop_its_same_name_sibling(MainWindow window, bool duringAdapterStart)
     {
-        MainWindow window = pair.Open(Counter, languageServer: false);
         using CancellationTokenSource cancel = new();
-        try
+        Passenger.App.Run.LaunchPlan plan = LoopingPlan("Sibling");
+        DebugLaunch sibling = Ui.Await(window.Debugger.StartAdditionalAsync(plan), "the sibling to keep running");
+        DebugTab? canceled = null;
+        DebugSession? startingSession = null;
+        Task<DebugLaunch> starting = window.Debugger.StartAdditionalAsync(plan, cancel.Token, tab =>
         {
-            Passenger.App.Run.LaunchPlan plan = LoopingPlan("Sibling");
-            DebugLaunch sibling = Ui.Await(window.Debugger.StartAdditionalAsync(plan), "the sibling to keep running");
-            DebugTab? canceled = null;
-            DebugSession? startingSession = null;
-            Task<DebugLaunch> starting = window.Debugger.StartAdditionalAsync(plan, cancel.Token, tab =>
-            {
-                canceled = tab;
-                if (duringAdapterStart)
-                {
-                    tab.StateChanged += (_, _) =>
-                    {
-                        if (tab.Session is { State: DebugState.Starting } session)
-                        {
-                            startingSession = session;
-                            cancel.Cancel();
-                        }
-                    };
-                }
-                else
-                {
-                    cancel.Cancel();
-                }
-            });
-            Assert.ThrowsAny<OperationCanceledException>(() => Ui.Await(starting, "the canceled additional launch's cleanup"));
-            Assert.NotNull(canceled);
-            Assert.False(canceled.IsLive);
+            canceled = tab;
             if (duringAdapterStart)
             {
-                Assert.NotNull(startingSession);
-                Ui.WaitFor(() => startingSession.State == DebugState.Ended && !Processes.IsRunning(startingSession.AdapterProcessId), "the canceled adapter's exit");
+                tab.StateChanged += (_, _) =>
+                {
+                    if (tab.Session is { State: DebugState.Starting } session)
+                    {
+                        startingSession = session;
+                        cancel.Cancel();
+                    }
+                };
             }
             else
             {
-                Assert.Null(canceled.Session);
+                cancel.Cancel();
             }
-            Assert.Contains(sibling.Tab, window.Debugger.Tabs);
-            Assert.Same(sibling.Tab, Assert.Single(window.Debugger.Tabs, tab => tab.IsLive));
-            Assert.True(Processes.IsRunning(sibling.ProcessId));
-            Assert.Equal(DebugState.Running, sibling.Tab.Session!.State);
-        }
-        finally
+        });
+        Assert.ThrowsAny<OperationCanceledException>(() => Ui.Await(starting, "the canceled additional launch's cleanup"));
+        Assert.NotNull(canceled);
+        Assert.False(canceled.IsLive);
+        if (duringAdapterStart)
         {
-            window.Close();
+            Assert.NotNull(startingSession);
+            Ui.WaitFor(() => startingSession.State == DebugState.Ended && !Processes.IsRunning(startingSession.AdapterProcessId), "the canceled adapter's exit");
         }
+        else
+        {
+            Assert.Null(canceled.Session);
+        }
+        Assert.Contains(sibling.Tab, window.Debugger.Tabs);
+        Assert.Same(sibling.Tab, Assert.Single(window.Debugger.Tabs, tab => tab.IsLive));
+        Assert.True(Processes.IsRunning(sibling.ProcessId));
+        Assert.Equal(DebugState.Running, sibling.Tab.Session!.State);
     }
 
     private static Passenger.App.Run.LaunchPlan LoopingPlan(string name) => new()
@@ -342,9 +335,8 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     /// session told so never ends a process of this machine by it. A launched program its adapter leaves running as it goes
     /// (let go here, as a crash leaves it) is ended by the IDE when the session is here; when the session is told its
     /// program is elsewhere, the program it launched, here only for the test, runs on.</summary>
-    private void A_session_whose_program_is_elsewhere_never_ends_a_process_here_by_its_programs_id()
+    private static void A_session_whose_program_is_elsewhere_never_ends_a_process_here_by_its_programs_id(MainWindow window)
     {
-        MainWindow window = pair.Open(Counter, languageServer: false);
         List<OwnProcess> started = [];
         try
         {
@@ -366,7 +358,6 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         }
         finally
         {
-            window.Close();
             started.ForEach(left => left.Kill());
         }
     }
@@ -397,16 +388,12 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     /// <summary>A program started held for the debugger with DOTNET_MODIFIABLE_ASSEMBLIES=debug, as a container service's
     /// debug start will start one, attached to with Hot Reload: an edit made while it is paused shows on the flames as
     /// waiting until applied, one made after goes into it as it resumes, and it runs the edited code to its end.</summary>
-    private void An_attach_to_a_program_started_held_for_it_has_hot_reload_and_runs_an_edit_made_while_paused()
+    private void An_attach_to_a_program_started_held_for_it_has_hot_reload_and_runs_an_edit_made_while_paused(MainWindow window)
     {
-        MainWindow window = pair.Open(Counter);
         Process? program = null;
         try
         {
-            window.Build(Passenger.App.Run.BuildKind.Build);
-            Ui.WaitFor(() => !window.IsBuilding, "the build");
-            string built = Path.Combine(pair.Folder, "First", "bin", "Debug", TestProjects.Framework, OperatingSystem.IsWindows() ? "First.exe" : "First");
-            Assert.True(File.Exists(built), $"The build made no {built}: {Ui.Said(window)}");
+            string built = EnsureFirstBuilt(window);
             string main = Path.Combine(PathNames.Canonical(pair.Folder), "First", "Program.cs");
             window.Debugger.Breakpoints.Toggle(main, 3);
 
@@ -449,7 +436,6 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         }
         finally
         {
-            window.Close();
             if (program is not null)
             {
                 ChildProcesses.Kill(program);
@@ -475,10 +461,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         Process? program = null;
         try
         {
-            window.Build(Passenger.App.Run.BuildKind.Build);
-            Ui.WaitFor(() => !window.IsBuilding, "the build");
-            string built = Path.Combine(pair.Folder, "First", "bin", "Debug", TestProjects.Framework, OperatingSystem.IsWindows() ? "First.exe" : "First");
-            Assert.True(File.Exists(built), $"The build made no {built}: {Ui.Said(window)}");
+            string built = EnsureFirstBuilt(window);
             window.Debugger.Breakpoints.Toggle(Counter, Pair.Next);
             ProcessStartInfo start = ChildProcesses.Command(built, []);
             start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
@@ -489,9 +472,10 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && window.Debugger.Stop is not null, "First to stop in Counter.Next");
             DebugSession first = window.Debugger.Session!;
             window.OpenFile(Counter);
+            HotReloadOutcome? before = window.Debugger.LastApplied;
             Typing.Replace(window, "value + 1", "value + 2");
             Ui.Run(window, AppActions.ApplyHotReloadChanges);
-            Assert.True(window.Debugger.LastApplied?.Result == HotReloadResult.Applied, $"The edit was not applied: {window.Debugger.LastApplied?.Said}");
+            Assert.True(window.Debugger.LastApplied != before && window.Debugger.LastApplied?.Result == HotReloadResult.Applied, $"The edit was not applied: {window.Debugger.LastApplied?.Said}");
             Assert.True(window.Debugger.HotReloadChanged(first), "The debugger did not take First for a program Hot Reload changed");
 
             CloseSolution(window);
@@ -559,44 +543,37 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     /// <summary>Hot Reload's apply is its own program's whichever tab the window shows: one resumed with an edit made while it
     /// was paused takes the edit and goes on, its console saying what the apply came to, though another program's stop takes
     /// the window while the edit is applied; the other stays paused where it was.</summary>
-    private void A_program_resumed_with_an_edit_takes_it_and_goes_on_while_another_programs_stop_takes_the_window()
+    private void A_program_resumed_with_an_edit_takes_it_and_goes_on_while_another_programs_stop_takes_the_window(MainWindow window)
     {
-        MainWindow window = pair.Open(Counter);
-        try
-        {
-            string folder = PathNames.Canonical(pair.Folder);
-            string firstMain = Path.Combine(folder, "First", "Program.cs");
-            string secondMain = Path.Combine(folder, "Second", "Program.cs");
-            // Each stops at its own call of Next, so the edit to Next is no active statement's.
-            window.Debugger.Breakpoints.Toggle(firstMain, 3);
-            window.Debugger.Breakpoints.Toggle(secondMain, 3);
-            DebugSession first = Debug(window, "First");
-            DebugSession second = Debug(window, "Second");
-            Ui.Click(Tabs(window).Single(t => t.Name == "First").Button);
-            Assert.Same(first, window.Debugger.Session);
+        string folder = PathNames.Canonical(pair.Folder);
+        string firstMain = Path.Combine(folder, "First", "Program.cs");
+        string secondMain = Path.Combine(folder, "Second", "Program.cs");
+        // Each stops at its own call of Next, so the edit to Next is no active statement's.
+        window.Debugger.Breakpoints.Toggle(firstMain, 3);
+        window.Debugger.Breakpoints.Toggle(secondMain, 3);
+        DebugSession first = Debug(window, "First");
+        DebugSession second = Debug(window, "Second");
+        Ui.Click(Tabs(window).Single(t => t.Name == "First").Button);
+        Assert.Same(first, window.Debugger.Session);
 
-            window.OpenFile(Counter);
-            Ui.Settle();
-            Typing.Replace(window, "value + 1", "value + 2");
-            Assert.True(window.Debugger.HotReload is { Changed: true }, "The edit was not taken for one the first program is to take");
-            // No breakpoint stops it again: it runs to its end in the edited code.
-            window.Debugger.Breakpoints.Toggle(firstMain, 3);
-            Assert.True(window.Perform(AppActions.Resume), $"Resume could not run: {window.Status}");
-            // The second program's tab takes the window as the edit is applied, as its stop would.
-            _ = window.Debugger.ChooseAsync(window.Debugger.Tabs.Single(t => t.Name == "Second"));
+        window.OpenFile(Counter);
+        Ui.Settle();
+        HotReloadOutcome? before = window.Debugger.LastApplied;
+        Typing.Replace(window, "value + 1", "value + 2");
+        Assert.True(window.Debugger.HotReload is { Changed: true }, "The edit was not taken for one the first program is to take");
+        // No breakpoint stops it again: it runs to its end in the edited code.
+        window.Debugger.Breakpoints.Toggle(firstMain, 3);
+        Assert.True(window.Perform(AppActions.Resume), $"Resume could not run: {window.Status}");
+        // The second program's tab takes the window as the edit is applied, as its stop would.
+        _ = window.Debugger.ChooseAsync(window.Debugger.Tabs.Single(t => t.Name == "Second"));
 
-            Ui.WaitFor(() => first.State == DebugState.Ended,
-                $"the first program to go on to its end with the edit (it is {first.State}, the status bar says \"{window.Status}\")");
-            Assert.True(window.Debugger.LastApplied?.Result == HotReloadResult.Applied, $"The apply was not told as the first program's: {window.Debugger.LastApplied?.Said}");
-            string written = window.Debugger.Output(first).ToString();
-            Assert.True(written.Contains("Hot Reload:", StringComparison.Ordinal) && written.Contains("first 6", StringComparison.Ordinal),
-                $"The first program's console does not say the apply and its edited total: {written}");
-            Assert.Equal(DebugState.Paused, second.State);
-        }
-        finally
-        {
-            window.Close();
-        }
+        Ui.WaitFor(() => first.State == DebugState.Ended,
+            $"the first program to go on to its end with the edit (it is {first.State}, the status bar says \"{window.Status}\")");
+        Assert.True(window.Debugger.LastApplied != before && window.Debugger.LastApplied?.Result == HotReloadResult.Applied, $"The apply was not told as the first program's: {window.Debugger.LastApplied?.Said}");
+        string written = window.Debugger.Output(first).ToString();
+        Assert.True(written.Contains("Hot Reload:", StringComparison.Ordinal) && written.Contains("first 6", StringComparison.Ordinal),
+            $"The first program's console does not say the apply and its edited total: {written}");
+        Assert.Equal(DebugState.Paused, second.State);
     }
 
     /// <summary>An edit Hot Reload cannot apply restarts its own program, as Settings' always restart says, though another
@@ -640,9 +617,8 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     /// <summary>A program's output followed from outside (as a container run's log is) ends with a start that fails, rather
     /// than run for the window's life; and a session whose place stops under it (its container) ends as its program's end,
     /// said so, never as the debugger failing.</summary>
-    private void A_failed_start_ends_the_output_it_followed_and_a_place_that_stopped_is_said_as_the_programs_end()
+    private static void A_failed_start_ends_the_output_it_followed_and_a_place_that_stopped_is_said_as_the_programs_end(MainWindow window)
     {
-        MainWindow window = pair.Open(Counter, languageServer: false);
         List<OwnProcess> followers = [];
         EventHandler<ChildStart> started = (_, child) =>
         {
@@ -685,7 +661,6 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         finally
         {
             ChildProcesses.Started -= started;
-            window.Close();
             lock (followers)
             {
                 followers.ForEach(left => left.Kill());
@@ -696,6 +671,39 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
                 looping.Dispose();
             }
         }
+    }
+
+    /// <summary>Stops live debug sessions, closes all Debug tabs, removes breakpoints and reloads open editors from disk.</summary>
+    private static void ResetWindow(MainWindow window)
+    {
+        if (window.Debugger.IsDebugging)
+        {
+            Assert.True(window.Perform(AppActions.StopAll), $"Stop All could not run: {Ui.Said(window)}");
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "every program to end");
+        }
+        while (window.Debugger.Tabs.Count > 0)
+        {
+            Ui.Click(Tabs(window)[0].Close);
+        }
+        window.Debugger.Breakpoints.RemoveAllInCode();
+        foreach (Passenger.App.Workspace.OpenDocument document in window.EditorArea.Documents)
+        {
+            document.Reload(overUnsaved: true);
+        }
+        Ui.Settle();
+    }
+
+    /// <summary>Path to First's built binary, building the solution only when First is missing or older than Counter.cs.</summary>
+    private string EnsureFirstBuilt(MainWindow window)
+    {
+        string built = Path.Combine(pair.Folder, "First", "bin", "Debug", TestProjects.Framework, OperatingSystem.IsWindows() ? "First.exe" : "First");
+        if (!File.Exists(built) || File.GetLastWriteTimeUtc(built) < File.GetLastWriteTimeUtc(Counter))
+        {
+            window.Build(Passenger.App.Run.BuildKind.Build);
+            Ui.WaitFor(() => !window.IsBuilding, "the build");
+            Assert.True(File.Exists(built), $"The build made no {built}: {Ui.Said(window)}");
+        }
+        return built;
     }
 
     /// <summary>A place whose adapter runs here, as a container's runs over docker exec: the IDE's own adapter given the flags

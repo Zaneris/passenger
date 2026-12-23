@@ -391,6 +391,11 @@ Commit penceresinde seçilen dosyayı izler; korumak için sekmeyi sabitleyin ve
         <target state="translated" state-qualifier="leveraged-mt">Çizilmeyen: {what}</target>
         <note>The banner over an SVG's preview: what it names that is not drawn, and why.</note>
       </trans-unit>
+      <trans-unit id="MarkdownPreviewName">
+        <source>Markdown preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">Markdown önizlemesi</target>
+        <note>A Markdown file's preview's name for a screen reader.</note>
+      </trans-unit>
       <trans-unit id="SvgPreviewName">
         <source>SVG preview</source>
         <target state="translated" state-qualifier="leveraged-mt">SVG önizlemesi</target>

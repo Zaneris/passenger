@@ -105,8 +105,9 @@ public sealed partial class SameOnEverySystemRulesTests
     /// <summary>The rig's own methods not followed, as Type.Method: what they run never decides a test's outcome.</summary>
     private static readonly HashSet<string> RigsOwn = new(StringComparer.Ordinal)
     {
-        // Naming the programs still running where a wait gives up.
+        // Naming the programs still running, and the builds under way with their processes, where a wait gives up.
         "Ui.ProgramsRunning",
+        "Ui.BuildsUnderWay",
         // Deleting a test's folders once it has ended, waiting out what holds them on Windows.
         "TestFolders.Delete",
         // A table's skip where each of its rows skipped, which the rows' own code, followed, shows.
@@ -218,9 +219,7 @@ public sealed partial class SameOnEverySystemRulesTests
         Assert.True(Passenger.Core.PathNames.IsUnder(named, TestRun.Root), $"The rig names {named} for the run's web language servers, outside the run's own folder, {TestRun.Root}");
         string modules = WebServerPackages.Modules;
         Assert.True(Passenger.Core.PathNames.IsUnder(modules, Passenger.Core.PathNames.Canonical(named)), $"The servers' packages are unpacked into {modules}, outside the folder the rig names, {named}");
-        MethodInfo script = typeof(WebLanguages).GetMethod("Script", BindingFlags.NonPublic | BindingFlags.Static, [typeof(WebServerKind)])
-            ?? throw new Xunit.Sdk.XunitException("WebLanguages has no Script(WebServerKind) any more, so the rule no longer reads what each server starts from");
-        string[] scripts = [.. Enum.GetValues<WebServerKind>().Select(kind => (string)script.Invoke(null, [kind])!).Distinct(StringComparer.Ordinal)];
+        string[] scripts = [.. WebServers.All.Select(server => server.ScriptPath).OfType<string>().Distinct(StringComparer.Ordinal)];
         string elsewhere = Path.Combine(Path.GetPathRoot(modules)!, "elsewhere", "web", "node_modules");
         Cases.All(
             ("each server's script, as WebLanguages starts it, is counted alike", () =>
@@ -253,7 +252,7 @@ public sealed partial class SameOnEverySystemRulesTests
         {
             yield return $"{type.Name} has tests in the gate, which runs on every system";
         }
-        if (type.GetCustomAttributes(inherit: true).OfType<Xunit.v3.ICollectionAttribute>().Any(collection => collection.Name == Alone.Name))
+        if (type.GetCustomAttributes(inherit: true).OfType<Xunit.v3.ICollectionAttribute>().Any(collection => collection.Name is Alone.Name or ProcessAlone.Name))
         {
             yield return $"{type.Name} runs alone: it holds what it tests to a time, debugs, or counts every thread's allocations, which each system's runtime and libraries shape";
         }

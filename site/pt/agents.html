@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/pt/agents"/>
     <meta property="og:title" content="Passenger: um IDE de C# completo para seu agente de programação com IA"/>
     <meta property="og:description" content="Seu agente de programação com IA depura, testa, cria perfis e experimenta seu aplicativo C# por meio do Passenger, de graça. Conecte o Claude Code, o Codex, o GitHub Copilot, o Antigravity ou qualquer agente MCP."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/pt/social-35f3a456.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/pt/social-a7dd6039.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger: um IDE de C# completo para seu agente de programação com IA"/>
     <meta name="twitter:description" content="Seu agente de programação com IA depura, testa, cria perfis e experimenta seu aplicativo C# por meio do Passenger, de graça. Conecte o Claude Code, o Codex, o GitHub Copilot, o Antigravity ou qualquer agente MCP."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/pt/social-35f3a456.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/pt/social-a7dd6039.png"/>
     <meta name="twitter:image:alt" content="Código C# no depurador do Passenger, parado em um ponto de interrupção: o código que os valores atuais não vão executar aparece esmaecido e os próximos valores aparecem ao lado, junto ao texto “Depuração com passo atrás. A IDE gratuita para C# e .NET.”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -87,6 +87,7 @@
                 <a href="/pt/">Início</a>
                 <a href="#examples">Exemplos</a>
                 <a href="#setup">Configuração</a>
+                <a href="#asks">Permissões</a>
                 <a href="/pt/containers">Contêineres</a>
             </div>
             <a href="/pt/agents" aria-current="page">Agentes de IA</a>
@@ -144,6 +145,7 @@
     <li><p class="ask">Por que a página de relatórios demora tanto?</p><p>Ele cria o perfil de uma execução e lê os pontos críticos, cada um com seu arquivo e sua linha, depois acelera o caminho lento e cria o perfil de novo.</p></li>
     <li><p class="ask">Quantos pedidos chegaram ontem?</p><p>Ele lê seu banco de dados por meio do Convés BD: as tabelas, as colunas delas e as linhas de uma consulta. Somente leitura, então ele não consegue alterar nenhuma linha.</p></li>
     <li><p class="ask">O jogador atravessa o chão depois de um pulo. Por quê?</p><p>Ele executa seu jogo do Godot, pausa, avança um quadro de cada vez e lê em cada um o nó do jogador e os valores dele.</p></li>
+    <li><p class="ask">Experimente três jeitos de deixar a importação mais rápida e fique com o melhor.</p><p>Ele inicia um auxiliar para cada um, em uma worktree do Git só dele, e o Passenger responde a cada um sobre a própria cópia do código: quem chama o quê e o que não compila mais.</p></li>
     <li><p class="ask">O checkout falha sempre que o banco de dados reinicia. Por quê?</p><p>Ele inicia seu AppHost do Aspire ou seus serviços do Compose, lê os logs e os rastreamentos de cada um e depura o serviço que falha.</p></li>
 </ul>
 
@@ -375,18 +377,53 @@ tool_timeout_sec = 1800</pre>
             <div class="pair">
                 <div>
                     <h3><code>--mcp-attach</code>: sua janela</h3>
-                    <p>O agente entra na janela do Passenger que você abriu sobre a pasta em que ele trabalha. Os pontos de interrupção e as paradas dele aparecem no seu editor, as execuções na sua janela Execução, e a barra de status diz o que ele está fazendo. Configure antes mesmo de o Passenger estar rodando: o agente tem as ferramentas desde o início, e a primeira chamada dele abre a pasta no Passenger, iniciando-o se precisar. Ele nunca entra em uma janela de outra pasta, e as ferramentas dele só alcançam a pasta que você abriu e, depois que você confia nela, os projetos que a solução dela lista ao lado.</p>
-                    <p>A janela pergunta antes de deixar um agente entrar, por um socket na pasta do seu próprio usuário: Permitir, Não permitir ou Sempre para esta pasta (ou ative Configurações | Agentes | Habilitar Servidor MCP). De qualquer forma, o Passenger pergunta antes de cada chamada a uma ferramenta que altera algo, executa código em um programa em pausa ou abre outra pasta na sua janela, mostrando o que o agente passou: Permitir Uma Vez para aquela chamada, ou Permitir nesta Sessão para cada chamada daquela ferramenta até o agente desconectar. Um agente prestes a fazer várias alterações pode pedir uma vez por todas as ferramentas, que Permitir nesta Sessão deixa usar sem perguntar até ele desconectar; Negar faz cada ferramenta continuar perguntando. Uma pergunta que ninguém responde fecha depois de dois minutos, e o agente fica sabendo.</p>
+                    <p>O agente trabalha na janela do Passenger que você abriu sobre a pasta dele, ou sobre uma pasta dentro dela, em vez de abrir outra. Os pontos de interrupção e as paradas dele aparecem no seu editor, as execuções na sua janela Execução, e a barra de status diz o que ele está fazendo. Ele nunca traz uma janela para a frente nem tira o teclado de você, e os arquivos que ele abre chegam em guias atrás das suas.</p>
+                    <p>Configure antes mesmo de o Passenger estar rodando: o agente tem as ferramentas desde o início, e a primeira chamada dele abre a pasta no Passenger, iniciando-o se precisar. Ele nunca entra em uma janela de uma pasta sem relação com a dele, e as ferramentas dele só alcançam a pasta que você abriu e, depois que você confia nela, os projetos que a solução dela lista ao lado.</p>
+                    <h3>Um agente para cada worktree</h3>
+                    <p>Vários agentes podem trabalhar ao mesmo tempo, cada um em uma worktree do Git só dele. O Passenger responde a cada um sobre o código da worktree dele, mesmo a auxiliares que dividem a conexão de um agente, e não abre janela nenhuma para isso. Ao seu lado, um auxiliar ali só lê até você abrir aquela worktree em uma janela.</p>
                 </div>
                 <div>
                     <h3><code>--mcp PASTA</code>: uma só dele</h3>
                     <p>O agente inicia um Passenger só dele, sem janela, sobre uma pasta ou uma solução, para um trabalho que faz sozinho. Ele não pergunta nada, então serve para um agente que você deixa trabalhando enquanto está fora.</p>
+                    <h3>Ele sabe qual ferramenta usar</h3>
+                    <p>Ao conectar, o Passenger diz ao agente qual ferramenta faz o quê: encontrar código, alterá-lo na solução inteira, testar, depurar e experimentar seu aplicativo, e o que a sua janela vai perguntar a você. É curto o bastante para o Claude Code ler por inteiro, então você não precisa explicar nada.</p>
                     <h3>Chamadas longas</h3>
                     <p>Uma chamada que demora (um build, uma execução de testes, uma sessão de depuração esperando uma parada) diz ao agente o que está fazendo a cada 10 segundos quando o agente pede o progresso, então um agente que desistiria de uma chamada silenciosa continua esperando.</p>
                     <h3>Para a equipe toda</h3>
                     <p>Um <code>.mcp.json</code> com commit no seu repositório dá as ferramentas do Passenger a todos que trabalham ali com o Claude Code ou o GitHub Copilot.</p>
                 </div>
             </div>
+        </section>
+
+        <section id="asks">
+            <h2>Você decide o que ele pode fazer</h2>
+            <p class="intro">Sua janela pergunta antes de deixar um agente entrar: Permitir, Não permitir ou Sempre para esta pasta (Configurações | Agentes | Habilitar Servidor MCP deixa os agentes entrarem sem perguntar). Depois pergunta antes de cada chamada a uma ferramenta que altera algo, executa código em um programa em pausa ou abre outra pasta ali, dizendo no seu idioma o que o agente quer fazer e o que ele passou à ferramenta.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Permitir Uma Vez</dt>
+                    <dd>Aquela chamada segue, e a próxima pergunta de novo.</dd>
+                </div>
+                <div>
+                    <dt>Permitir até Fechar</dt>
+                    <dd>Qualquer agente pode usar aquela ferramenta nesta janela até você fechá-la ou abrir outra pasta nela.</dd>
+                </div>
+                <div>
+                    <dt>Permitir Sempre</dt>
+                    <dd>Qualquer agente pode usar aquela ferramenta nesta pasta de agora em diante. Configurações | Agentes lista as ferramentas permitidas assim, e você pode voltar atrás em cada uma.</dd>
+                </div>
+                <div>
+                    <dt>Todas as ferramentas de uma vez</dt>
+                    <dd>Um agente prestes a fazer várias alterações pode pedir uma vez por todas. Permitir Uma Vez vale então até ele desconectar, e Negar faz cada ferramenta continuar perguntando.</dd>
+                </div>
+                <div>
+                    <dt>Se ninguém responder</dt>
+                    <dd>A pergunta fecha depois de dois minutos, e o agente fica sabendo.</dd>
+                </div>
+                <div>
+                    <dt>Só você responde</dt>
+                    <dd>Um agente não pode responder por você nem confiar em uma pasta, seja o que for que ele clique ou digite. Até você confiar na pasta, nada do código dela é executado.</dd>
+                </div>
+            </dl>
         </section>
     </div>
 </main>

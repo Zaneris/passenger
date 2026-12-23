@@ -231,6 +231,10 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// builds C# for or runs as a host (<see cref="ProjectModel.NamedGodotFolder"/>).</summary>
     public IEnumerable<string> ScriptGames(IEnumerable<ProjectModel> projects)
     {
+        if (GodotGames.Count == 0)
+        {
+            return [];
+        }
         List<string> built = [.. projects.Select(p => p.NamedGodotFolder).OfType<string>()];
         return GodotGames.Where(g => !built.Any(b => PathNames.Same(b, g)));
     }
@@ -239,6 +243,26 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// evaluation says it (<see cref="ProjectModel.NamedGodotFolder"/>), wherever they lie beside its folder.</summary>
     public static IReadOnlyList<string> BuildingGodot(IEnumerable<ProjectModel> projects, string folder) =>
         [.. projects.Where(p => p.NamedGodotFolder is { } game && PathNames.Same(game, folder)).Select(p => p.Path)];
+
+    /// <summary>The solution in a folder above <paramref name="folder"/> that names a project at it, above it or inside it
+    /// (a project's own folder opened, or a file's), the nearest; null where the folder holds a solution of its own, or no
+    /// solution above names its projects. Lists a folder at each step up: read off the window's thread.</summary>
+    public static string? SolutionAbove(string folder)
+    {
+        if (SolutionModel.Find(folder) is not null || Path.GetDirectoryName(folder) is not { } parent)
+        {
+            return null;
+        }
+        foreach (string above in FoldersUp.From(parent))
+        {
+            if (SolutionModel.Find(above) is { } found && FoldersUp.Found(above, Path.GetFileName(found)) is not null && SolutionModel.Load(found) is { } solution
+                && solution.Projects.Any(p => Path.GetDirectoryName(p.Path) is { } at && (PathNames.Same(at, folder) || PathNames.IsUnder(at, folder) || PathNames.IsUnder(folder, at))))
+            {
+                return found;
+            }
+        }
+        return null;
+    }
 
     /// <summary>A folder read through the solution or project it was opened by, else its own solution: a listing of the
     /// folder's top and the files the solution names, and the Unity project it lies in (<see cref="UnityCompiledAs"/>), quick
@@ -313,7 +337,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>The same workspace with each project as <paramref name="map"/> gives it: MSBuild's evaluation of it, in
     /// the solution's folders and in <see cref="Projects"/> alike.</summary>
     public WorkspaceModel WithProjects(Func<ProjectModel, ProjectModel> map) =>
-        this with { Solution = Solution?.WithProjects(map), Projects = [.. Projects.Select(map)] };
+        this with { Solution = Solution?.WithProjects(map), Projects = Projects.Select(map).ToArray() };
 
     /// <summary>A folder without a solution read again through the projects found before: those still there, as quick as
     /// a solution's read. Only the walk finds those added since.</summary>

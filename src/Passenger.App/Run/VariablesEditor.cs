@@ -1,18 +1,18 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Run;
 
 /// <summary>A program's environment variables edited in place, one look wherever a run's variables are given (a
-/// configuration's, a part's of a run of several): each a row of its name and its value with a button taking it out, under
-/// their titles, and Add variable after them. <see cref="Changed"/> is raised for each edit a person makes, never for rows
-/// the code sets.</summary>
+/// configuration's, a part's of a run of several): a table edited in place as every such table is (<see cref="EditableTable"/>),
+/// each variable a row of its name and its value with a × taking it out, under their titles, and Add variable after it.
+/// <see cref="Changed"/> is raised for each edit a person makes, never for rows the code sets.</summary>
 public sealed class VariablesEditor : StackPanel
 {
-    private readonly StackPanel rows = new() { Spacing = Gaps.Tight };
-    private bool setting;
+    private readonly VariableTable table = new();
 
     public VariablesEditor()
     {
@@ -26,9 +26,9 @@ public sealed class VariablesEditor : StackPanel
                 Children = { Glyph(IconKeys.Add), new TextBlock { [ShownWords.TextProperty] = LaunchWords.AddVariable } },
             },
         };
-        AddButton.Click += (_, _) => Add(string.Empty, string.Empty, focus: true);
-        Children.Add(Header());
-        Children.Add(rows);
+        AddButton.Click += (_, _) => table.Add(string.Empty, string.Empty, focus: true);
+        table.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+        Children.Add(table);
         Children.Add(AddButton);
     }
 
@@ -37,9 +37,11 @@ public sealed class VariablesEditor : StackPanel
 
     public Button AddButton { get; }
 
+    /// <summary>What the table says in place of rows while it has none, or empty.</summary>
+    public string Said => table.Said;
+
     /// <summary>The rows as they stand: each variable's name and value boxes.</summary>
-    public IReadOnlyList<(TextBox Name, TextBox Value)> Rows =>
-        [.. rows.Children.OfType<Grid>().Select(g => ((TextBox)g.Children[0], (TextBox)g.Children[1]))];
+    public IReadOnlyList<(TextBox Name, TextBox Value)> Rows => table.Rows;
 
     /// <summary>The variables the rows give, each named row's value by its name, the last of a name taken.</summary>
     public Dictionary<string, string> Values
@@ -66,60 +68,7 @@ public sealed class VariablesEditor : StackPanel
     }
 
     /// <summary>The rows of these variables, without raising <see cref="Changed"/>.</summary>
-    public void Set(IReadOnlyDictionary<string, string> environment)
-    {
-        setting = true;
-        try
-        {
-            rows.Children.Clear();
-            foreach ((string name, string value) in environment)
-            {
-                Add(name, value, focus: false);
-            }
-        }
-        finally
-        {
-            setting = false;
-        }
-    }
-
-    private void Add(string name, string value, bool focus)
-    {
-        TextBox nameBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.VariableName, Text = name };
-        TextBox valueBox = new() { [ShownWords.PlaceholderTextProperty] = LaunchWords.VariableValue, Text = value };
-        Button remove = ToolButtons.Glyph(IconKeys.Close, LaunchWords.RemoveVariable);
-        Grid row = new() { ColumnDefinitions = Columns(), ColumnSpacing = Gaps.Normal };
-        Grid.SetColumn(valueBox, 1);
-        Grid.SetColumn(remove, 2);
-        row.Children.Add(nameBox);
-        row.Children.Add(valueBox);
-        row.Children.Add(remove);
-        rows.Children.Add(row);
-        TypedText.Hear(nameBox, Tell);
-        TypedText.Hear(valueBox, Tell);
-        remove.Click += (_, _) =>
-        {
-            rows.Children.Remove(row);
-            Tell();
-        };
-        if (focus)
-        {
-            Dispatcher.UIThread.Post(() => nameBox.Focus(), DispatcherPriority.Loaded);
-        }
-    }
-
-    private void Tell()
-    {
-        if (!setting)
-        {
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    /// <summary>A variable's name, its value taking more of what the row leaves, and its Remove: the name no wider than a
-    /// name needs, both narrowing together with the dialog.</summary>
-    private static ColumnDefinitions Columns() =>
-        [new ColumnDefinition(2, GridUnitType.Star) { MaxWidth = 240 }, new ColumnDefinition(3, GridUnitType.Star), new ColumnDefinition(GridLength.Auto)];
+    public void Set(IReadOnlyDictionary<string, string> environment) => table.Set(environment);
 
     private static PathIcon Glyph(string key)
     {
@@ -128,14 +77,49 @@ public sealed class VariablesEditor : StackPanel
         return icon;
     }
 
-    private static Grid Header()
+    /// <summary>The variables' rows: a name, its value taking more of what the row leaves, and its ×.</summary>
+    private sealed class VariableTable : EditableTable
     {
-        Grid header = new() { ColumnDefinitions = Columns(), ColumnSpacing = Gaps.Normal };
-        TextBlock name = new() { [ShownWords.TextProperty] = LaunchWords.VariableName, Classes = { StyleClasses.Muted } };
-        TextBlock value = new() { [ShownWords.TextProperty] = LaunchWords.VariableValue, Classes = { StyleClasses.Muted } };
-        Grid.SetColumn(value, 1);
-        header.Children.Add(name);
-        header.Children.Add(value);
-        return header;
+        private readonly List<(TextBox Name, TextBox Value)> rows = [];
+
+        public VariableTable()
+            : base("2*,3*,36", [LaunchWords.VariableName, LaunchWords.VariableValue, Words.Verbatim(string.Empty)]) => SayInstead(LaunchWords.NoVariables);
+
+        public IReadOnlyList<(TextBox Name, TextBox Value)> Rows => rows;
+
+        public void Set(IReadOnlyDictionary<string, string> environment) => Setting(() =>
+        {
+            rows.Clear();
+            Table.Children.Clear();
+            foreach ((string name, string value) in environment)
+            {
+                Add(name, value, focus: false);
+            }
+            SayInstead(rows.Count == 0 ? LaunchWords.NoVariables : null);
+        });
+
+        public void Add(string name, string value, bool focus)
+        {
+            TextBox nameBox = new() { Classes = { StyleClasses.Cell, StyleClasses.Code }, [ShownWords.PlaceholderTextProperty] = LaunchWords.VariableName, Text = name };
+            TextBox valueBox = new() { Classes = { StyleClasses.Cell, StyleClasses.Code }, [ShownWords.PlaceholderTextProperty] = LaunchWords.VariableValue, Text = value };
+            Button remove = Remover(LaunchWords.RemoveVariable);
+            Border view = Ruled(nameBox, valueBox, remove);
+            rows.Add((nameBox, valueBox));
+            Table.Children.Add(view);
+            SayInstead(null);
+            TypedText.Hear(nameBox, Tell);
+            TypedText.Hear(valueBox, Tell);
+            remove.Click += (_, _) =>
+            {
+                rows.Remove((nameBox, valueBox));
+                TakeOut(view);
+                SayInstead(rows.Count == 0 ? LaunchWords.NoVariables : null);
+                Tell();
+            };
+            if (focus)
+            {
+                Dispatcher.UIThread.Post(() => nameBox.Focus(), DispatcherPriority.Loaded);
+            }
+        }
     }
 }

@@ -186,6 +186,7 @@ internal static partial class Uia
     public const int HelpTextProperty = 30013;
     public const int IsControlElementProperty = 30016;
     public const int IsContentElementProperty = 30017;
+    public const int NativeWindowHandleProperty = 30020;
     public const int IsOffscreenProperty = 30022;
     public const int FrameworkIdProperty = 30024;
     public const int IsValuePatternAvailableProperty = 30043;

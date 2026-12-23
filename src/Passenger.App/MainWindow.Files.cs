@@ -72,12 +72,13 @@ public partial class MainWindow
     /// <summary>The C# types Class/Interface makes, in the order its popup lists them.</summary>
     public static IReadOnlyList<string> TypeKinds => Templates.OwnTemplates.TypeKinds;
 
-    /// <summary>Add, Class/Interface: a name, and the kind of type chosen under it with Up and Down.</summary>
+    /// <summary>Add, Class/Interface: a name, and the kind of type chosen under it with Up and Down, the C# types alone
+    /// whatever the project (a form or a window comes from Add's New, with the files made beside it).</summary>
     private void AskType(string into)
     {
         Vcs.NamePopup? popup = null;
         popup = new Vcs.NamePopup(WindowWords.NewClassTitle, string.Empty, name => Task.FromResult(CreateType(into, name, popup?.Kind ?? TypeKinds[0])),
-            [.. Templates.OwnTemplates.All.Where(t => t.Own!.DeclaresType).Select(t => (t.Name, t.Titled, TypeBadge(t.Name)))]);
+            [.. Templates.OwnTemplates.Types.Select(t => (t.Name, t.Titled, TypeBadge(t.Name)))]);
         popups.Show(popup, _ => { });
     }
 
@@ -191,13 +192,13 @@ public partial class MainWindow
     /// <summary>Class/Interface: a file of its name holding a type of the kind chosen (<see cref="TypeKinds"/>), in the
     /// namespace its folder gives (<see cref="CreateOwn"/>).</summary>
     public Words? CreateType(string into, string name, string kind) =>
-        CreateOwn(into, name, Templates.OwnTemplates.All.First(t => t.Name == kind).Own!);
+        CreateOwn(into, name, Templates.OwnTemplates.Types.First(t => t.Name == kind).Own!);
 
-    /// <summary>A file of one of Passenger's own templates (Class/Interface's types, Add's New): of the name given, its
-    /// extension added where it was not written, made from the template with the namespace its folder gives, a type's name
-    /// a C# name, in the folder its template puts it in (<see cref="Templates.OwnTemplate.FolderIn"/>). Folders before the
-    /// name ("Shapes/Circle") are made and the file goes in them, the status bar saying where that leaves a Unity editor
-    /// script out of an Editor folder.</summary>
+    /// <summary>The file of one of Passenger's own templates that makes no other beside it (Class/Interface's types, Add's
+    /// New of a type or a text file; one with files beside it is made whole by New Item's way, <see cref="CreateOwnFilesAsync"/>):
+    /// its extension added where it was not written, a type's name a C# name, in the folder its template puts it in
+    /// (<see cref="Templates.OwnTemplate.PlacedIn"/>), or in those named before it ("Shapes/Circle"), made too, the status bar
+    /// saying where that leaves a Unity editor script out of an Editor folder.</summary>
     public Words? CreateOwn(string into, string name, Templates.OwnTemplate own)
     {
         string[] parts = name.Trim().Split('/', '\\');
@@ -217,25 +218,15 @@ public partial class MainWindow
         bool named = parts[..^1].Any(p => p.Length > 0);
         into = Path.Combine([into, .. parts[..^1].Where(p => p.Length > 0)]);
         // A script for Unity's editor alone goes in an Editor folder, but where the person named a place of their own.
-        bool apart = own.FolderIn is { } placed && named && !PathNames.Same(placed(into), into);
-        into = own.FolderIn is { } folder && !named ? folder(into) : into;
-        IReadOnlyList<(string Path, string Text)> files = OwnFiles(into, bare, own, own.NamespaceIn is null ? NamespaceFor(into) : string.Empty);
-        Words? refused = CreateFile(into, bare + own.Extension, files[0].Text, files.Count > 1 ? files[1].Text : null);
+        bool apart = named && !PathNames.Same(own.PlacedIn(into), into);
+        into = named ? into : own.PlacedIn(into);
+        (string path, string text) = own.Files(into, bare, OwnStyleFor(into))[0];
+        Words? refused = CreateFile(into, bare + own.Extension, text, own.Companions(path) is [(_, { } meta)] ? meta : null);
         if (refused is null && apart)
         {
             status.Text = WindowWords.EditorScriptOutsideEditor(name: bare + own.Extension, folder: UnityScripts.EditorFolder);
         }
         return refused;
-    }
-
-    /// <summary>The files a template of Passenger's own makes of the name given (without its extension) in a folder, the item
-    /// first, its namespace the folder's (<paramref name="space"/>) or the template's own there, and a Unity script's .meta after
-    /// it (<see cref="CompanionFiles.UnityMade"/>).</summary>
-    public static IReadOnlyList<(string Path, string Text)> OwnFiles(string folder, string name, Templates.OwnTemplate own, string space)
-    {
-        string path = Path.Combine(folder, name + own.Extension);
-        string text = own.Text(name, own.NamespaceIn is { } of ? of(folder) : space);
-        return own.MakesMeta ? [(path, text), (path + UnityMeta, CompanionFiles.UnityMade(Random.Shared))] : [(path, text)];
     }
 
     /// <summary>The ending of the companion Unity keeps beside each of its assets.</summary>
@@ -559,7 +550,7 @@ public partial class MainWindow
             status.Text = WindowWords.InNoSolution(name);
             return false;
         }
-        if (!await ConfirmAsync(WindowWords.RemoveProjectTitle, WindowWords.RemoveProjectAsked(name), VcsWords.RemoveAnswer, null))
+        if (!await ConfirmAsync(WindowWords.RemoveProjectTitle, WindowWords.RemoveProjectAsked(name), VcsWords.RemoveAnswer, null, lasting: false))
         {
             return false;
         }
@@ -573,7 +564,7 @@ public partial class MainWindow
         string own = PathNames.Canonical(Path.GetDirectoryName(project)!);
         bool apart = !PathNames.Within(Folder, own) && !PathNames.Within(solution.Path, own)
             && !Projects.Any(p => !PathNames.Same(p.Path, project) && PathNames.Within(p.Path, own));
-        if (apart && await ConfirmAsync(WindowWords.DeleteProjectFilesTitle, WindowWords.DeleteProjectFilesAsked(Path.GetFileName(own)), WindowWords.MoveToTrashAnswer, null))
+        if (apart && await ConfirmAsync(WindowWords.DeleteProjectFilesTitle, WindowWords.DeleteProjectFilesAsked(Path.GetFileName(own)), WindowWords.MoveToTrashAnswer, null, lasting: false))
         {
             await DeleteAsync(own, asked: true, within: removing);
         }
@@ -591,13 +582,13 @@ public partial class MainWindow
     /// <summary>Deletes files and folders to the Trash, none inside another, once asked in one question (unless it was
     /// already), as <see cref="TrashAsync"/> moves them, within the command given: true once all went.</summary>
     public async Task<bool> DeleteAsync(IReadOnlyList<string> paths, bool asked = false, CommandHistory.Recording? within = null) =>
-        (asked || await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, 0), VcsWords.DeleteAnswer, null)) && await TrashAsync(paths, within) is [];
+        (asked || await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, 0), VcsWords.DeleteAnswer, null, lasting: false)) && await TrashAsync(paths, within) is [];
 
-    /// <summary>Moves files and folders to the Trash, none inside another, said in the status bar; their open files are
-    /// saved first, and again just before they go with what was typed while it waited, so the Trash and Local History have
-    /// what the editor showed, and close once gone. The design-time builds of the projects in them are held off, those
-    /// running waited out. Each goes in the command given, else one of its own (Undo takes each back out of the Trash, with
-    /// a shared project's items and a project's Folder items). Each that stayed, with why; null where a file was not saved.</summary>
+    /// <summary>Moves files and folders to the Trash, none inside another, said in the status bar; their open files saved
+    /// first, and again just before they go, so the Trash and Local History have what the editor showed, then closed. The
+    /// builds of the projects in them are held off; a folder only another disk's Trash takes is carried off the window's
+    /// thread as its work, Stop leaving it and the rest where they were. Each goes in the command given, else one of its
+    /// own. Each that stayed, with why; null where a file was not saved.</summary>
     private async Task<IReadOnlyList<(string Path, Words Why)>?> TrashAsync(IReadOnlyList<string> paths, CommandHistory.Recording? within)
     {
         List<string> names = [.. paths.Select(Path.GetFileName).OfType<string>()];
@@ -608,13 +599,14 @@ public partial class MainWindow
         History.LocalHistory? keeping = session.LocalHistory;
         History.HistoryDeletion?[] taken = keeping is null ? new History.HistoryDeletion?[paths.Count] : await Task.WhenAll(paths.Select(keeping.CaptureAsync));
         using IDisposable releasing = await LetGoAsync(paths, WindowWords.WaitingToTrash(paths.Count, Plural.Listed(Words.Names(names))));
-        // Nothing is awaited from here to the moves, so what was typed while it waited goes with them.
+        // Nothing is awaited from here to the moves but a folder's carry, so what was typed while it waited goes with them.
         if (SavedFirst() is not { } typed)
         {
             return null;
         }
         List<string> gone = [];
         List<(string Path, string Why)> refused = [];
+        string? stopped = null;
         using CommandHistory.Recording? own = within is null ? Editors.Commands.Record(WindowWords.DeleteCommand(Plural.Listed(Words.Names(names)))) : null;
         CommandHistory.Recording recording = within ?? own!;
         for (int i = 0; i < paths.Count; i++)
@@ -626,7 +618,13 @@ public partial class MainWindow
             }
             try
             {
-                Trashed? went = Trash.Move(path);
+                string name = Path.GetFileName(path);
+                Trashed? went = await Trash.MoveAsync(path, () =>
+                {
+                    // Nothing can be saved into a folder on its way, so its tabs close as its carry begins.
+                    CloseUnder(path);
+                    return work.Begin(MadeFolders.Carrying, WindowWords.CarryingToTrash(name));
+                });
                 gone.Add(path);
                 recording.Deleted(path, went);
                 if (taken[i] is { } kept)
@@ -637,6 +635,11 @@ public partial class MainWindow
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 refused.Add((path, error.Message));
+            }
+            catch (OperationCanceledException)
+            {
+                stopped = path;
+                break;
             }
         }
         foreach (OpenDocument document in Editors.Documents.Where(d => gone.Any(path => PathNames.Within(d.Path, path))).ToList())
@@ -659,6 +662,12 @@ public partial class MainWindow
             why.Add((path, await HeldByAsync(path) is { } holders ? WindowWords.MessageHeld(message, holders) : Words.Verbatim(message)));
         }
         said.AddRange(why.GroupBy(r => r.Why).Select(g => WindowWords.NotDeleted(Plural.Listed(Words.Names(g.Select(r => Path.GetFileName(r.Path)))), g.Key)));
+        if (stopped is not null)
+        {
+            Words stays = WindowWords.StoppedToTrash(Path.GetFileName(stopped));
+            said.Add(stays);
+            why.AddRange(paths.Skip(gone.Count + refused.Count).Select(p => (p, stays)));
+        }
         status.Text = Joined(said) ?? string.Empty;
         return why;
 
@@ -1033,7 +1042,7 @@ public partial class MainWindow
         {
             return problem;
         }
-        return await ConfirmAsync(command, WindowWords.ReplacingForGoodAsked(Path.GetFileName(target), unkept), WindowWords.ReplaceAnswer, null)
+        return await ConfirmAsync(command, WindowWords.ReplacingForGoodAsked(Path.GetFileName(target), unkept), WindowWords.ReplaceAnswer, null, lasting: true)
             ? await ChangeFileAsync([target], () =>
             {
                 put(null);

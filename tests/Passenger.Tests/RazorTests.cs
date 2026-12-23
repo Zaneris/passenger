@@ -5,6 +5,9 @@ using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.CSharp;
 using Passenger.App.Debugging;
+using Passenger.App.Navigation;
+using Passenger.App.Settings;
+using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Dap;
@@ -35,24 +38,34 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
     [AvaloniaFact]
     public void A_components_markup_colours_completes_and_closes_its_tags()
     {
-        Flow.Step(nameof(A_component_shows_its_markup_and_code_in_their_colours_a_name_mistyped_in_its_code_block_as_an_error_and_reformat_lays_out_its_csharp),
-            A_component_shows_its_markup_and_code_in_their_colours_a_name_mistyped_in_its_code_block_as_an_error_and_reformat_lays_out_its_csharp);
-        OpenWindows.CloseAll();
-        app.Reset();
-        Flow.Step(nameof(A_components_tag_is_described_and_goes_to_its_file_and_completion_offers_elements_components_parameters_and_the_code_blocks_members),
-            A_components_tag_is_described_and_goes_to_its_file_and_completion_offers_elements_components_parameters_and_the_code_blocks_members);
-        OpenWindows.CloseAll();
-        app.Reset();
-        Flow.Step(nameof(A_start_tags_close_in_a_components_markup_writes_its_end_tag_and_a_generics_in_its_code_block_writes_none),
-            A_start_tags_close_in_a_components_markup_writes_its_end_tag_and_a_generics_in_its_code_block_writes_none);
-        OpenWindows.CloseAll();
-        app.Reset();
-        Flow.Step(nameof(An_end_tag_typed_key_by_key_over_the_one_Razor_wrote_leaves_one_end_tag_however_fast_the_keys_come),
-            An_end_tag_typed_key_by_key_over_the_one_Razor_wrote_leaves_one_end_tag_however_fast_the_keys_come);
-        OpenWindows.CloseAll();
-        app.Reset();
-        app.Reset();
-        app.Reset();
+        MainWindow window = app.Open("Components/Pages/Counter.razor");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step(nameof(A_component_shows_its_markup_and_code_in_their_colours_a_name_mistyped_in_its_code_block_as_an_error_and_reformat_lays_out_its_csharp), () =>
+            {
+                A_component_shows_its_markup_and_code_in_their_colours_a_name_mistyped_in_its_code_block_as_an_error_and_reformat_lays_out_its_csharp(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step(nameof(A_components_tag_is_described_and_goes_to_its_file_and_completion_offers_elements_components_parameters_and_the_code_blocks_members), () =>
+            {
+                A_components_tag_is_described_and_goes_to_its_file_and_completion_offers_elements_components_parameters_and_the_code_blocks_members(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step(nameof(A_start_tags_close_in_a_components_markup_writes_its_end_tag_and_a_generics_in_its_code_block_writes_none), () =>
+            {
+                A_start_tags_close_in_a_components_markup_writes_its_end_tag_and_a_generics_in_its_code_block_writes_none(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step(nameof(An_end_tag_typed_key_by_key_over_the_one_Razor_wrote_leaves_one_end_tag_however_fast_the_keys_come), () =>
+                An_end_tag_typed_key_by_key_over_the_one_Razor_wrote_leaves_one_end_tag_however_fast_the_keys_come(window));
+        }
+        finally
+        {
+            RestoreSettings(window, defaults);
+            window.Close();
+            OpenWindows.CloseAll();
+        }
     }
 
     /// <summary>A component's markup and code behind lead to, complete and rename each other's members, a JS interop call
@@ -60,42 +73,56 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
     [AvaloniaFact]
     public void A_components_code_leads_to_and_renames_what_its_markup_names()
     {
-        Flow.Step(nameof(A_razor_page_shows_a_mistyped_member_of_its_model_as_an_error_and_completes_the_models_members),
-            A_razor_page_shows_a_mistyped_member_of_its_model_as_an_error_and_completes_the_models_members);
-        OpenWindows.CloseAll();
-        app.Reset();
-        Flow.Step(nameof(A_components_markup_goes_to_its_code_behinds_members_completes_them_and_its_parameters_and_shows_one_misspelt_as_an_error),
-            A_components_markup_goes_to_its_code_behinds_members_completes_them_and_its_parameters_and_shows_one_misspelt_as_an_error);
-        OpenWindows.CloseAll();
-        app.Reset();
-        Flow.Step(nameof(Renaming_a_parameter_or_a_code_behinds_member_renames_it_in_the_markup_and_renaming_it_in_the_markup_renames_it_in_the_code_behind),
-            Renaming_a_parameter_or_a_code_behinds_member_renames_it_in_the_markup_and_renaming_it_in_the_markup_renames_it_in_the_code_behind);
-        OpenWindows.CloseAll();
-        app.Reset();
-        Flow.Step(nameof(Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module),
-            Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module);
-        OpenWindows.CloseAll();
-        app.Reset();
-        Flow.Step(nameof(Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back),
-            Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back);
-        OpenWindows.CloseAll();
-        app.Reset();
-        Flow.Step(nameof(Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements),
-            Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements);
-        OpenWindows.CloseAll();
-        app.Reset();
-        Flow.Step(nameof(Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace),
-            Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace);
-        OpenWindows.CloseAll();
-        app.Reset();
-        app.Reset();
+        MainWindow window = app.Open("Pages/Hello.cshtml");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step(nameof(A_razor_page_shows_a_mistyped_member_of_its_model_as_an_error_and_completes_the_models_members), () =>
+            {
+                A_razor_page_shows_a_mistyped_member_of_its_model_as_an_error_and_completes_the_models_members(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step(nameof(A_components_markup_goes_to_its_code_behinds_members_completes_them_and_its_parameters_and_shows_one_misspelt_as_an_error), () =>
+            {
+                A_components_markup_goes_to_its_code_behinds_members_completes_them_and_its_parameters_and_shows_one_misspelt_as_an_error(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step(nameof(Renaming_a_parameter_or_a_code_behinds_member_renames_it_in_the_markup_and_renaming_it_in_the_markup_renames_it_in_the_code_behind), () =>
+            {
+                Renaming_a_parameter_or_a_code_behinds_member_renames_it_in_the_markup_and_renaming_it_in_the_markup_renames_it_in_the_code_behind(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step(nameof(Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module), () =>
+            {
+                Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step(nameof(Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back), () =>
+            {
+                Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step(nameof(Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements), () =>
+            {
+                Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step(nameof(Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace), () =>
+                Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace(window));
+        }
+        finally
+        {
+            RestoreSettings(window, defaults);
+            window.Close();
+            OpenWindows.CloseAll();
+            app.Reset();
+        }
     }
 
     /// <summary>A component's markup and code in their colours, a name mistyped in its code block an error; and once put
     /// right, Reformat Code lays out the code block's C# and leaves the markup as it was.</summary>
-    private void A_component_shows_its_markup_and_code_in_their_colours_a_name_mistyped_in_its_code_block_as_an_error_and_reformat_lays_out_its_csharp()
+    private void A_component_shows_its_markup_and_code_in_their_colours_a_name_mistyped_in_its_code_block_as_an_error_and_reformat_lays_out_its_csharp(MainWindow window)
     {
-        MainWindow window = app.Open("Components/Pages/Counter.razor");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => KindOf(editor, "PageTitle") == TokenKind.Class, "the PageTitle component's tag in a type's colour, from Razor's colours");
@@ -130,14 +157,13 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.Settle();
         Ui.Run(window, AppActions.Reformat);
         Ui.WaitFor(() => editor.Document.Snapshot.ToString() == before, "the code block laid out again as the template had it");
-        window.Close();
     }
 
     /// <summary>Resting on a component's tag describes it and Go to Declaration opens its razor file; completion offers the
     /// elements and components after a tag's bracket, a component's parameters and the code block's members.</summary>
-    private void A_components_tag_is_described_and_goes_to_its_file_and_completion_offers_elements_components_parameters_and_the_code_blocks_members()
+    private void A_components_tag_is_described_and_goes_to_its_file_and_completion_offers_elements_components_parameters_and_the_code_blocks_members(MainWindow window)
     {
-        MainWindow window = app.Open("Components/Pages/Home.razor");
+        Open(window, "Components/Pages/Home.razor");
         CodeEditor editor = window.EditorArea.CodeEditor;
         int tag = editor.Document.Snapshot.ToString().IndexOf("<Greeting", StringComparison.Ordinal) + 3;
         Ui.RestOn(editor, tag);
@@ -192,15 +218,14 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.Settle();
         window.KeyTextInput("urr");
         Ui.WaitFor(() => window.Assist.CompletionLabels.FirstOrDefault() == "currentCount", "the code block's field, completed in C#");
-        window.Close();
     }
 
     /// <summary>Typed a key at a time, as a person types: a start tag's '>' in a component's markup writes its end tag
     /// after the caret, which one Undo takes away; "&lt;/" then writes the open element's name; a void element closes
     /// itself; a generic's '>' in the code block writes nothing; and the setting that closes tags turns it off.</summary>
-    private void A_start_tags_close_in_a_components_markup_writes_its_end_tag_and_a_generics_in_its_code_block_writes_none()
+    private void A_start_tags_close_in_a_components_markup_writes_its_end_tag_and_a_generics_in_its_code_block_writes_none(MainWindow window)
     {
-        MainWindow window = app.Open("Components/Greeting.razor");
+        Open(window, "Components/Greeting.razor");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "<p>Hello, @Name!</p>\n");
         TypeEach(window, "<section>");
@@ -223,14 +248,13 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.PlaceAfter(editor, "<br />");
         TypeEach(window, "<b>");
         Assert.Equal("<section></section><br /><b>|", XamlTests.CaretLine(editor));
-        window.Close();
     }
 
     /// <summary>Typed without a pause, so no answer of Razor's lands between the keys: the end tag Razor wrote is passed all
     /// the same, its text left one end tag with the caret after it.</summary>
-    private void An_end_tag_typed_key_by_key_over_the_one_Razor_wrote_leaves_one_end_tag_however_fast_the_keys_come()
+    private void An_end_tag_typed_key_by_key_over_the_one_Razor_wrote_leaves_one_end_tag_however_fast_the_keys_come(MainWindow window)
     {
-        MainWindow window = app.Open("Components/Greeting.razor");
+        Open(window, "Components/Greeting.razor");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "<p>Hello, @Name!</p>\n");
         TypeEach(window, "<section>");
@@ -241,7 +265,6 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         }
         Ui.Settle();
         Assert.Equal("<section>x</section>|", XamlTests.CaretLine(editor));
-        window.Close();
     }
 
     private static void TypeEach(MainWindow window, string text)
@@ -253,9 +276,8 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.Settle();
     }
 
-    private void A_razor_page_shows_a_mistyped_member_of_its_model_as_an_error_and_completes_the_models_members()
+    private void A_razor_page_shows_a_mistyped_member_of_its_model_as_an_error_and_completes_the_models_members(MainWindow window)
     {
-        MainWindow window = app.Open("Pages/Hello.cshtml");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error), "the squiggle under the model's member mistyped");
@@ -267,14 +289,14 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Count"), "the model's members after @Model.");
         Assert.Contains("Greeting", window.Assist.CompletionLabels);
-        window.Close();
     }
 
     /// <summary>Go to Declaration from a component's markup opens its code-behind at the member; the markup completes the
-    /// code-behind's members and parameters and shows one misspelt as an error.</summary>
-    private void A_components_markup_goes_to_its_code_behinds_members_completes_them_and_its_parameters_and_shows_one_misspelt_as_an_error()
+    /// code-behind's members and parameters and shows one misspelt as an error; the code-behind's counts list its uses in
+    /// markup, a component's its tags, as Show Usages does.</summary>
+    private void A_components_markup_goes_to_its_code_behinds_members_completes_them_and_its_parameters_and_shows_one_misspelt_as_an_error(MainWindow window)
     {
-        MainWindow window = app.Open("Components/Pages/Tally.razor");
+        Open(window, "Components/Pages/Tally.razor");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.WaitFor(() => KindOf(editor, "AddClick") == TokenKind.Method, "the server's colours on the markup");
         Ui.PlaceAfter(editor, "@onclick=\"AddC");
@@ -282,7 +304,16 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Tally.razor.cs", "the code-behind opened at the method");
         Assert.Equal(new TextPosition(11, "    private void ".Length), window.EditorArea.CodeEditor.CaretPosition);
 
-        window.OpenFile(app.PathOf("Components/Pages/Tally.razor"));
+        editor = window.EditorArea.CodeEditor;
+        Ui.WaitFor(() => editor.RowAbovePoint(11, 0, 0) is not null, "AddClick's usage count");
+        Ui.Click(editor, editor.RowAbovePoint(11, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, "the uses of AddClick from its signpost");
+        Usage usage = Assert.Single(((UsagesPopup)window.Assist.AtLine!).Rows);
+        Assert.Equal(app.Named("Components/Pages/Tally.razor"), usage.Path);
+        Assert.False(usage.Generated);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.EditorArea.Active?.Name == "Tally.razor", "the signpost leading back to the markup");
+        Assert.Equal(new TextPosition(6, "<button class=\"btn btn-primary\" @onclick=\"".Length), window.EditorArea.CodeEditor.CaretPosition);
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "@cli");
         Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
@@ -327,14 +358,50 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         window.KeyTextInput("<Tally ");
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Start"), "the code-behind's [Parameter] among the component's attributes");
-        window.Close();
+        Ui.Press(window, "ESCAPE");
+        window.KeyTextInput("Start=\"3\" />");
+
+        // The parameter set by the tag is used by code Razor writes of it: its count lists Show Usages' places but its declaration.
+        window.OpenFile(app.PathOf("Components/Pages/Tally.razor.cs"));
+        editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "public int Sta");
+        Ui.Run(window, AppActions.ShowUsages);
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup popup && popup.Rows.Count == 4, () => $"Show Usages of Start, the tag's among them ({window.Status})");
+        string[] shown = [.. Listed().Where(place => place != "Tally.razor.cs:8")];
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => editor.RowAbovePoint(6, 0, 0) is not null, "Start's usage count");
+        Ui.Click(editor, editor.RowAbovePoint(6, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"the uses of Start from its count ({window.Status})");
+        string[] counted = Listed();
+        Assert.True(counted.SequenceEqual(shown), $"Start's count lists [{string.Join(", ", counted)}], where Show Usages lists [{string.Join(", ", shown)}]");
+        Ui.Press(window, "ESCAPE");
+
+        // The component's count takes its tags, hidden code as Razor writes them (#3229), one typed elsewhere as it shows again (#3230).
+        Ui.WaitFor(() => Said(4) == "1 usage", () => $"Tally's count of its tag in Home, where it says '{Said(4)}'");
+        window.OpenFile(app.PathOf("Components/Pages/Styled.razor"));
+        Ui.Settle();
+        editor = window.EditorArea.CodeEditor;
+        editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.Length, 0, "\n<Tally />\n")]);
+        Ui.Settle();
+        window.OpenFile(app.PathOf("Components/Pages/Tally.razor.cs"));
+        editor = window.EditorArea.CodeEditor;
+        Ui.WaitFor(() => Said(4) == "2 usages", () => $"Tally's count once its tag was typed in Styled too, where it says '{Said(4)}'");
+        Ui.Click(editor, editor.RowAbovePoint(4, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"the uses of Tally from its count ({window.Status})");
+        counted = Listed();
+        Assert.True(counted.Select(place => place.Split(':')[0]).Order(StringComparer.Ordinal).SequenceEqual(["Home.razor", "Styled.razor"]),
+            $"Tally's count lists [{string.Join(", ", counted)}], where its tags in Home and Styled use it");
+
+        string[] Listed() => [.. ((UsagesPopup)window.Assist.AtLine!).Rows.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}{(r.Generated ? " generated" : "")}")];
+
+        string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
     }
 
     /// <summary>Renaming a component's parameter renames it where the markup sets it; renaming a code-behind's member renames
     /// it in the markup, and renaming one in the markup renames it in the code-behind.</summary>
-    private void Renaming_a_parameter_or_a_code_behinds_member_renames_it_in_the_markup_and_renaming_it_in_the_markup_renames_it_in_the_code_behind()
+    private void Renaming_a_parameter_or_a_code_behinds_member_renames_it_in_the_markup_and_renaming_it_in_the_markup_renames_it_in_the_code_behind(MainWindow window)
     {
-        MainWindow window = app.Open("Components/Pages/Home.razor");
+        Open(window, "Components/Pages/Home.razor");
         OpenDocument page = window.EditorArea.Active!;
         window.OpenFile(app.PathOf("Components/Greeting.razor"));
         Ui.Settle();
@@ -376,18 +443,15 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => code.Text.Snapshot.ToString().Contains("private void Tap()", StringComparison.Ordinal),
             "the code-behind to declare the method by the name given in the markup");
         Assert.Contains("@onclick=\"Tap\"", markup.Text.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>Change Signature of a C# method a component calls, in its markup, in its code block and inside another call's
     /// argument, changes each call in the .razor as it does a C# file's, the status bar counting the component, and one Undo
     /// puts them back: left as they were, the component would no longer build, with nothing said.</summary>
-    private void Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back()
+    private void Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back(MainWindow window)
     {
-        const string Priced = "@page \"/priced\"\n\n<p>@Rates.Of(2, 3)</p>\n\n@code {\n    private int Twice() => Rates.Of(Rates.Of(1, 2), 2);\n}\n";
-        app.Write("Components/Rates.cs", "namespace Shop.Components;\n\npublic static class Rates\n{\n    public static int Of(int amount, int rate) => amount * rate;\n}\n");
-        string priced = app.Write("Components/Pages/Priced.razor", Priced);
-        MainWindow window = app.Open("Components/Rates.cs");
+        string priced = app.PathOf("Components/Pages/Priced.razor");
+        Open(window, "Components/Rates.cs");
         List<(string Title, string Text)> asked = RefactoringDialogsTests.Answer(window);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "int O");
         Ui.Run(window, AppActions.ChangeSignature);
@@ -397,58 +461,80 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Assert.Equal("public static int Of(int rate, int amount)", dialog.Preview);
         RefactoringDialogsTests.Next(dialog);
 
-        Assert.Equal(Priced.Replace("Rates.Of(2, 3)", "Rates.Of(3, 2)", StringComparison.Ordinal).Replace("Rates.Of(Rates.Of(1, 2), 2)", "Rates.Of(2, Rates.Of(2, 1))", StringComparison.Ordinal),
+        Assert.Equal(BlazorShop.PricedMarkup.Replace("Rates.Of(2, 3)", "Rates.Of(3, 2)", StringComparison.Ordinal).Replace("Rates.Of(Rates.Of(1, 2), 2)", "Rates.Of(2, Rates.Of(2, 1))", StringComparison.Ordinal),
             File.ReadAllText(priced));
         Assert.StartsWith("Changed the signature of Rates.Of in 2 files", window.Status, StringComparison.Ordinal);
         window.EditorArea.CodeEditor.Focus();
         Ui.Run(window, EditorActions.Undo);
         Assert.Equal([("Undo", "Undo Change Signature? It changes Rates.cs and Priced.razor.")], asked);
-        Assert.Equal(Priced, File.ReadAllText(priced));
-        window.Close();
+        Assert.Equal(BlazorShop.PricedMarkup, File.ReadAllText(priced));
+        string ratesPath = app.PathOf("Components/Rates.cs");
+        if (File.ReadAllText(ratesPath) != BlazorShop.RatesCode)
+        {
+            File.WriteAllText(ratesPath, BlazorShop.RatesCode);
+        }
     }
 
     /// <summary>Introduce Parameter, the calls passing the value, changes a component's calls in its markup and code block as
     /// it does the program's, in the .razor the code Razor makes of it maps them to, where it waited and refused naming a file
     /// of that code no disk holds; and Call Hierarchy names the program's top-level statements as the debugger does.</summary>
-    private void Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements()
+    private void Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements(MainWindow window)
     {
         const string Priced = "@page \"/priced\"\n\n<p>@Rates.Of(2)</p>\n\n@code {\n    private int Twice() => Rates.Of(4);\n}\n";
-        app.Write("Components/Rates.cs", "namespace Shop.Components;\n\npublic static class Rates\n{\n    public static int Of(int amount) => amount * 3;\n}\n");
-        string priced = app.Write("Components/Pages/Priced.razor", Priced);
-        string program = File.ReadAllText(app.PathOf("Program.cs")) + "\nConsole.WriteLine(Shop.Components.Rates.Of(5));\n";
-        app.Write("Program.cs", program);
-        MainWindow window = app.Open("Components/Rates.cs");
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        editor.Focus();
-        CodeEditsTests.Choose(editor, "3;", length: 1);
-        Ui.Run(window, AppActions.IntroduceParameter);
-        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Introduce Parameter's choices");
-        CodeEditsTests.PickTitled(window, "Introduce parameter for '3'");
-        Ui.WaitFor(() => window.Assist.Offered.Any(o => o.Contains("call sites", StringComparison.Ordinal)), "how the parameter is to be passed");
-        CodeEditsTests.PickTitled(window, window.Assist.Offered.First(o => o.Contains("call sites", StringComparison.Ordinal)));
-        Ui.WaitFor(() => File.ReadAllText(priced) != Priced, () => $"Introduce Parameter to change Priced.razor's calls; the status bar says {window.Status}");
-        Assert.Equal(Priced.Replace("Rates.Of(2)", "Rates.Of(2, 3)", StringComparison.Ordinal).Replace("Rates.Of(4)", "Rates.Of(4, 3)", StringComparison.Ordinal), File.ReadAllText(priced));
-        Assert.Contains("Console.WriteLine(Shop.Components.Rates.Of(5, 3));", File.ReadAllText(app.PathOf("Program.cs")), StringComparison.Ordinal);
+        const string IntroRates = "namespace Shop.Components;\n\npublic static class Rates\n{\n    public static int Of(int amount) => amount * 3;\n}\n";
+        string ratesPath = app.PathOf("Components/Rates.cs");
+        string priced = app.PathOf("Components/Pages/Priced.razor");
+        string programPath = app.PathOf("Program.cs");
+        string originalRates = File.ReadAllText(ratesPath);
+        string originalPriced = File.ReadAllText(priced);
+        string originalProgram = File.ReadAllText(programPath);
+        string program = originalProgram + "\nConsole.WriteLine(Shop.Components.Rates.Of(5));\n";
+        try
+        {
+            File.WriteAllText(ratesPath, IntroRates);
+            File.WriteAllText(priced, Priced);
+            File.WriteAllText(programPath, program);
+            ProblemsTests.WaitHeld(window, [(ratesPath, IntroRates), (priced, Priced), (programPath, program)]);
+            Open(window, "Components/Rates.cs");
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.Focus();
+            CodeEditsTests.Choose(editor, "3;", length: 1);
+            Ui.Run(window, AppActions.IntroduceParameter);
+            Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Introduce Parameter's choices");
+            CodeEditsTests.PickTitled(window, "Introduce parameter for '3'");
+            Ui.WaitFor(() => window.Assist.Offered.Any(o => o.Contains("call sites", StringComparison.Ordinal)), "how the parameter is to be passed");
+            CodeEditsTests.PickTitled(window, window.Assist.Offered.First(o => o.Contains("call sites", StringComparison.Ordinal)));
+            Ui.WaitFor(() => File.ReadAllText(priced) != Priced, () => $"Introduce Parameter to change Priced.razor's calls; the status bar says {window.Status}");
+            Assert.Equal(Priced.Replace("Rates.Of(2)", "Rates.Of(2, 3)", StringComparison.Ordinal).Replace("Rates.Of(4)", "Rates.Of(4, 3)", StringComparison.Ordinal), File.ReadAllText(priced));
+            Assert.Contains("Console.WriteLine(Shop.Components.Rates.Of(5, 3));", File.ReadAllText(programPath), StringComparison.Ordinal);
 
-        Ui.PlaceAfter(editor, "int O");
-        Assert.Null(Ui.Await(window.ShowCallHierarchyAsync(), "the call hierarchy"));
-        List<string> callers = [.. window.Hierarchy.Rows.Where(r => r.Depth == 1).Select(r => r.Node.Name.English)];
-        Assert.True(callers.Contains("Program (top-level statements)") && !callers.Any(c => c.Contains("<top-level", StringComparison.Ordinal)),
-            $"Call Hierarchy's callers of Rates.Of: {string.Join("; ", callers)}");
-        window.Close();
+            Ui.PlaceAfter(editor, "int O");
+            Assert.Null(Ui.Await(window.ShowCallHierarchyAsync(), "the call hierarchy"));
+            List<string> callers = [.. window.Hierarchy.Rows.Where(r => r.Depth == 1).Select(r => r.Node.Name.English)];
+            Assert.True(callers.Contains("Program (top-level statements)") && !callers.Any(c => c.Contains("<top-level", StringComparison.Ordinal)),
+                $"Call Hierarchy's callers of Rates.Of: {string.Join("; ", callers)}");
+        }
+        finally
+        {
+            foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+            {
+                window.EditorArea.CloseDeleted(open);
+            }
+            window.EditorArea.CloseAll();
+            File.WriteAllText(ratesPath, originalRates);
+            File.WriteAllText(priced, originalPriced);
+            File.WriteAllText(programPath, originalProgram);
+            ProblemsTests.WaitHeld(window, [(ratesPath, originalRates), (priced, originalPriced), (programPath, originalProgram)]);
+        }
     }
 
     /// <summary>Move to Namespace of a type a component names gives the component a using of the namespace it moves to beside
     /// the one it had, and its name written with its namespace the new namespace: left as they were, the component would no
     /// longer build, with nothing said. Go to Declaration from the component's use still reaches the type.</summary>
-    private void Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace()
+    private void Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace(MainWindow window)
     {
-        const string Sale = "@page \"/sale\"\n@using Shop.Models\n\n<p>@coupon.Off off, @(new Shop.Models.Coupon().Off) for all</p>\n\n"
-            + "@code {\n    private readonly Coupon coupon = new();\n}\n";
-        app.Write("Components/Coupon.cs", "namespace Shop.Models;\n\npublic class Coupon\n{\n    public int Off { get; set; } = 5;\n}\n");
-        app.Write("Components/Voucher.cs", "namespace Shop.Models;\n\npublic class Voucher\n{\n}\n");
-        string sale = app.Write("Components/Pages/Sale.razor", Sale);
-        MainWindow window = app.Open("Components/Coupon.cs");
+        string sale = app.PathOf("Components/Pages/Sale.razor");
+        Open(window, "Components/Coupon.cs");
         List<(string Title, string Text)> asked = RefactoringDialogsTests.Answer(window);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Coup");
         Ui.Run(window, AppActions.Move);
@@ -460,7 +546,7 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         dialog.KeyTextInput("Shop.Deals");
         RefactoringDialogsTests.Next(dialog);
 
-        Assert.Equal(Sale.Replace("@using Shop.Models\n", "@using Shop.Models\n@using Shop.Deals\n", StringComparison.Ordinal)
+        Assert.Equal(BlazorShop.SaleMarkup.Replace("@using Shop.Models\n", "@using Shop.Models\n@using Shop.Deals\n", StringComparison.Ordinal)
             .Replace("new Shop.Models.Coupon()", "new Shop.Deals.Coupon()", StringComparison.Ordinal), File.ReadAllText(sale));
         Assert.StartsWith("Moved class Coupon to namespace Shop.Deals", window.Status, StringComparison.Ordinal);
         window.OpenFile(sale);
@@ -470,15 +556,14 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => window.EditorArea.Active?.Path == app.Named("Components/Coupon.cs"), () => $"Go to Declaration from the component's Coupon to reach the type "
             + $"in its new namespace; the window shows {window.EditorArea.Active?.Path} and the status bar said: {window.Status}");
         Assert.Contains("namespace Shop.Deals;", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>Go to Declaration from a JS interop call's identifier in a component lands on the JavaScript function: one
     /// its collocated script declares there first, one only the app's scripts declare in them; from a call on a module
     /// imported by its path, in that module, whichever overload imported it; and from the import's path, on the module's file.</summary>
-    private void Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module()
+    private void Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module(MainWindow window)
     {
-        MainWindow window = app.Open("Components/Pages/Bell.razor");
+        Open(window, "Components/Pages/Bell.razor");
         string bell = app.Named("Components/Pages/Bell.razor");
         string script = app.Named("Components/Pages/Bell.razor.js");
         Goes(window, bell, "InvokeVoidAsync(\"ri", script, "export function ring(times) {", "the collocated script's ring");
@@ -486,7 +571,6 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Goes(window, bell, "InvokeVoidAsync(\"hu", script, "export function hush() {", "the imported module's hush");
         Goes(window, bell, "\"./Components/Pa", script, "// Rings the bell, and hushes it.", "the module the import's path names");
         Goes(window, bell, "tower.InvokeVoidAsync(\"ri", app.Named("wwwroot/js/tower.js"), "export function ring(times) {", "the ring of the module imported with a cancellation token");
-        window.Close();
 
         static void Goes(MainWindow window, string from, string after, string to, string line, string what)
         {
@@ -498,6 +582,55 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
             Ui.WaitFor(() => window.EditorArea.Active?.Path == to, () => $"Go to Declaration to reach {what}; the window shows {window.EditorArea.Active?.Path} and the status bar said: {window.Status}");
             editor = window.EditorArea.CodeEditor;
             Assert.Equal(line, editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line));
+        }
+    }
+
+    private void Open(MainWindow window, string file)
+    {
+        Assert.Null(window.OpenFile(app.PathOf(file)));
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+    }
+
+    /// <summary>Dismisses popups, restores settings and discards unsaved tabs on the shared window between steps.</summary>
+    private void ResetWindow(MainWindow window, AppSettings defaults)
+    {
+        Ui.ResetPrompts(window);
+        window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+        window.Assist.Dismiss(window);
+        for (int i = 0; i < 4 && (window.IsPopupOpen || window.OpenContextMenu is not null || window.Assist.IsCompletionOpen
+            || window.Assist.HoverCard is not null || window.Assist.SignatureCard is not null || window.Assist.Offered.Count > 0 || window.Assist.Renaming is not null); i++)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        window.DockHost.Hide(ToolWindowIds.Hierarchy);
+        window.DockHost.Hide(ToolWindowIds.Problems);
+        window.DockHost.Hide(ToolWindowIds.Find);
+        List<(string Path, string Text)> dirty = [];
+        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            if (open.Text.IsModified && (open.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || RazorFiles.Is(open.Path))
+                && PathNames.IsUnder(open.Path, app.Folder) && File.Exists(open.Path))
+            {
+                dirty.Add((open.Path, File.ReadAllText(open.Path)));
+            }
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        window.EditorArea.Commands.Clear();
+        RestoreSettings(window, defaults);
+        Ui.Settle();
+        if (dirty.Count > 0 && window.CSharpService is { IsReady: true, Session: not null })
+        {
+            ProblemsTests.WaitHeld(window, dirty);
+        }
+    }
+
+    private static void RestoreSettings(MainWindow window, AppSettings defaults)
+    {
+        if (window.Settings != defaults)
+        {
+            window.ApplySettings(defaults);
         }
     }
 
@@ -524,7 +657,7 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
 /// <summary>A Blazor app debugged from the window: breakpoints in a page's <c>@code</c> block and on the C# in its markup
 /// bind through the line directives Razor's generated C# carries, and one in a component's code-behind binds as any C#
 /// does, each stopping the app when the page is asked for. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class RazorDebuggingTests : IDisposable
 {
     private readonly string folder = TestFolders.Create("razor-debug-");
@@ -717,6 +850,17 @@ public sealed class BlazorShop : SharedProject
     public const string DevContainer = "{\n  \"name\": \"Shop\",\n  // Features to add to the dev container.\n  \"image\": \"mcr.microsoft.com/devcontainers/dotnet\"\n"
         + "  \"forwardPorts\": [5000]\n}\n";
 
+    public const string RatesCode = "namespace Shop.Components;\n\npublic static class Rates\n{\n    public static int Of(int amount, int rate) => amount * rate;\n}\n";
+
+    public const string PricedMarkup = "@page \"/priced\"\n\n<p>@Rates.Of(2, 3)</p>\n\n@code {\n    private int Twice() => Rates.Of(Rates.Of(1, 2), 2);\n}\n";
+
+    public const string CouponCode = "namespace Shop.Models;\n\npublic class Coupon\n{\n    public int Off { get; set; } = 5;\n}\n";
+
+    public const string VoucherCode = "namespace Shop.Models;\n\npublic class Voucher\n{\n}\n";
+
+    public const string SaleMarkup = "@page \"/sale\"\n@using Shop.Models\n\n<p>@coupon.Off off, @(new Shop.Models.Coupon().Off) for all</p>\n\n"
+        + "@code {\n    private readonly Coupon coupon = new();\n}\n";
+
     private static readonly (string Path, string Text)[] Files =
     [
         ("Components/Greeting.razor",
@@ -742,6 +886,11 @@ public sealed class BlazorShop : SharedProject
         ("Components/Pages/Bell.razor", Bell),
         ("Components/Pages/Bell.razor.js", BellScript),
         ("Components/Pages/Bell.razor.css", BellStyle),
+        ("Components/Rates.cs", RatesCode),
+        ("Components/Pages/Priced.razor", PricedMarkup),
+        ("Components/Coupon.cs", CouponCode),
+        ("Components/Voucher.cs", VoucherCode),
+        ("Components/Pages/Sale.razor", SaleMarkup),
         (".vscode/settings.json", VsCodeSettings),
         (".devcontainer/devcontainer.json", DevContainer),
     ];

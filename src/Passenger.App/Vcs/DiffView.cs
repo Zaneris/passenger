@@ -9,16 +9,19 @@ using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
 
+/// <summary>Where a diff's two sides stood: each side's carets and scroll.</summary>
+public readonly record struct SidesAt(SelectionSet Left, Vector LeftScroll, SelectionSet Right, Vector RightScroll);
+
 /// <summary>The side-by-side diff: the last commit's text on the left (read-only), the file as it is on the right (the
-/// open file's own text, so an edit there is an edit to it), each change tinted on both sides and joined by a band on
-/// the strip between them, which a drag moves, the words that changed inside its lines marked stronger, the two kept
-/// level as either scrolls. A band's arrow puts that change back in the open file's text, or writes it to a file not
-/// open, as Rollback Lines does to the change at the caret (<see cref="RollBackAtCaretAsync"/>); F7 and Shift+F7 (F8
-/// and Shift+F8 too off the Mac) go to the next and previous one; F4 asks for its file at the caret's line (Jump to
-/// Source); Settings (its keys <see cref="AppActions.DiffSettings"/>'s) chooses how differences are highlighted, by
-/// words at first, and whether the lines wrap (<see cref="SoftWrap"/>); Find searches the side with the caret
-/// (<see cref="ShowFind"/>). A side whose version has no such file (a file new since it, or gone) shows a pane saying
-/// so in place of its lines (<see cref="NoFile"/>). Made by <see cref="DiffPanes"/>.</summary>
+/// open file's own text, so an edit there is an edit to it), each change tinted on both sides and joined by a band on the
+/// strip between them, which a drag moves, the words changed inside its lines marked stronger, the two kept level as either
+/// scrolls; it opens at its first change (<see cref="Arrive"/>). A band's arrow puts that change back in the open file's
+/// text, or writes it to a file not open, as Rollback Lines does at the caret (<see cref="RollBackAtCaretAsync"/>); F7 and
+/// Shift+F7 (F8 and Shift+F8 too off the Mac) go to the next and previous one; F4 asks for its file at the caret's line;
+/// Settings (<see cref="AppActions.DiffSettings"/>) chooses how differences are highlighted and whether lines wrap
+/// (<see cref="SoftWrap"/>); Find searches the side with the caret (<see cref="ShowFind"/>). Where one side's version has
+/// no such file (new since it, or gone), the other stands alone across the whole width, its title tagged so
+/// (<see cref="NoFile"/>). Made by <see cref="DiffPanes"/>.</summary>
 public sealed class DiffView : DockPanel, IOwnKeys
 {
     /// <summary>How long editing pauses before the differences are worked out again.</summary>
@@ -56,21 +59,21 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>The side the other is levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
     private CodeEditor leader;
     private bool softWrap;
-    private string? separators;
-    private string? note;
+    private Words? separators;
+    private Words? note;
 
     /// <summary>What each side is, above it.</summary>
     private readonly (Words Left, Words Right) named;
 
     /// <summary>Each side's carets and scroll as the view left its window, until it is put back in one.</summary>
-    private (SelectionSet Left, Vector LeftScroll, SelectionSet Right, Vector RightScroll)? away;
+    private SidesAt? away;
 
     /// <param name="diff">The last commit's text (empty for a file it does not have) compared with the file's.</param>
     /// <param name="mine">The file's text now: the open file's document, or a copy when it is not open.</param>
     /// <param name="editable">Whether the right side is the open file, which can be edited and have changes put back.</param>
     /// <param name="titles">What the sides are, above them: the last commit and the file by default.</param>
     /// <param name="highlighting">How differences inside changed lines are marked: words by default.</param>
-    public DiffView(string name, FileDiff diff, TextDocument mine, bool editable, (Words Left, Words Right)? titles = null,
+    public DiffView(Words name, FileDiff diff, TextDocument mine, bool editable, (Words Left, Words Right)? titles = null,
         DiffHighlighting highlighting = DiffHighlighting.Words, MergeSide? noFile = null)
     {
         Subject = name;
@@ -102,11 +105,13 @@ public sealed class DiffView : DockPanel, IOwnKeys
                 }
             }, AppActions.RollbackLines, band => HeldAt(band.Index), AppActions.Stage) { Width = 36 };
 
-        Grid sides = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), RowDefinitions = new RowDefinitions("Auto,*") };
+        sides = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), RowDefinitions = new RowDefinitions("Auto,*") };
         Left.ReadOnlyWhy = Refusals.ReadOnly(named.Left);
         Right.ReadOnlyWhy = editable ? null : Refusals.ReadOnly(named.Right);
-        sides.Children.Add(DiffLines.Title(named.Left, 0));
-        sides.Children.Add(DiffLines.Title(named.Right, 2));
+        (leftTitle, leftAlone) = SideTitle(named.Left, VcsWords.DeletedFile, TokenKeys.Vcs_File_Deleted, 0, Left);
+        (rightTitle, rightAlone) = SideTitle(named.Right, VcsWords.NewFile, TokenKeys.Vcs_File_Added, 2, Right);
+        sides.Children.Add(leftTitle);
+        sides.Children.Add(rightTitle);
         Grid.SetRow(Left, 1);
         Grid.SetRow(Right, 1);
         Grid.SetColumn(Right, 2);
@@ -114,11 +119,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
         hunkBoxes.SizeChanged += (_, _) => PlaceHunkBoxes();
         sides.Children.Add(Left);
         sides.Children.Add(Right);
-        DiffLines.Divide(sides, new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto"), Children = { bands, hunkBoxes } }, 1);
-        leftNone = NoFilePane(Left, VcsWords.NewFile);
-        rightNone = NoFilePane(Right, VcsWords.DeletedFile);
-        sides.Children.Add(leftNone);
-        sides.Children.Add(rightNone);
+        between = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto"), Children = { bands, hunkBoxes } };
+        divider = DiffLines.Divide(sides, between, 1);
 
         count = new TextBlock();
         settings = DiffLines.SettingsButton(ShowSettings);
@@ -145,7 +147,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
             mine.Changed -= OnMineChanged;
             comparing++;
             wording++;
-            away = (Left.Selections, Left.ScrollOffset, Right.Selections, Right.ScrollOffset);
+            away = new SidesAt(Left.Selections, Left.ScrollOffset, Right.Selections, Right.ScrollOffset);
             Left.Detach();
             Right.Detach();
         };
@@ -177,7 +179,20 @@ public sealed class DiffView : DockPanel, IOwnKeys
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Show(diff);
+        Arrive(1);
         IdeErrors.Observe(CompareAsync());
+    }
+
+    /// <summary>Where the two sides stand now, or stood as the view left its window.</summary>
+    public SidesAt Stood => away ?? new SidesAt(Left.Selections, Left.ScrollOffset, Right.Selections, Right.ScrollOffset);
+
+    /// <summary>Both sides shown at the carets and scroll they stood at in an earlier view of the same diff, as a tab shown
+    /// again shows its text where it was left.</summary>
+    public void StandAt(SidesAt at)
+    {
+        Left.Show(head, at.Left, at.LeftScroll, softWrap);
+        Right.Show(Right.Document, at.Right, at.RightScroll, softWrap);
+        Show(shown);
     }
 
     /// <summary>A box beside each change for whether it goes into the next commit: <paramref name="chosen"/> asked once for
@@ -407,32 +422,63 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// version, the right's for one gone (while its text is empty, so a file come back on disk shows).</summary>
     public MergeSide? NoFile { get; }
 
-    /// <summary>What shows in each side's place while its version has no such file.</summary>
-    private readonly Border leftNone;
-    private readonly Border rightNone;
+    /// <summary>The sides, their titles, and the strip between them over its divider.</summary>
+    private readonly Grid sides;
+    private readonly Control leftTitle;
+    private readonly Control rightTitle;
+    private readonly Grid between;
+    private readonly Control divider;
+
+    /// <summary>The tag in each side's title saying its file is the only one there is: deleted (the left's), new (the right's).</summary>
+    private readonly Border leftAlone;
+    private readonly Border rightAlone;
+
+    /// <summary>Each side's column width as last laid out side by side, which it takes again once both sides have a file.</summary>
+    private readonly GridLength[] widths = [GridLength.Star, GridLength.Auto, GridLength.Star];
 
     /// <summary>The side the keys go to as the diff opens or is shown again: the file's, unless it has no such file.</summary>
     public CodeEditor Keyed => Right.IsVisible ? Right : Left;
 
-    /// <summary>A side's pane where its version has no such file: the side's ground, saying so, no line taken for its text.</summary>
-    private static Border NoFilePane(CodeEditor side, Words words)
+    /// <summary>A side's title over it in its column, with a tag in a change's colour after it saying its file is the
+    /// only one of the two, shown while it is (<see cref="ShowFiles"/>).</summary>
+    private static (Control Title, Border Alone) SideTitle(Words text, Words alone, string colour, int column, CodeEditor side)
     {
-        Border pane = new() { Child = new ToolWindows.EmptyState(words), IsVisible = false };
-        pane.Bind(Border.BackgroundProperty, side.GetResourceObservable(TokenKeys.Editor_Background));
-        Grid.SetRow(pane, 1);
-        Grid.SetColumn(pane, Grid.GetColumn(side));
-        return pane;
+        Border tag = Tags.Said(alone, colour);
+        tag.IsVisible = false;
+        tag.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        ShrinkingRow.SetKeepsWidth(tag, true);
+        ShrinkingRow title = new() { Children = { DiffLines.Title(text, column, side), tag } };
+        Grid.SetColumn(title, column);
+        return (title, tag);
     }
 
-    /// <summary>Each side's lines, or in their place the pane saying its version has no such file.</summary>
+    /// <summary>Both sides side by side, or where one side's version has no such file the other alone across the whole
+    /// width, its title tagged new or deleted, with no strip of changes: its every line is one.</summary>
     private void ShowFiles()
     {
         bool leftNew = NoFile == MergeSide.Left;
         bool rightGone = NoFile == MergeSide.Right && Right.Document.Snapshot.Length == 0;
         Left.IsVisible = !leftNew;
-        leftNone.IsVisible = leftNew;
+        leftTitle.IsVisible = !leftNew;
         Right.IsVisible = !rightGone;
-        rightNone.IsVisible = rightGone;
+        rightTitle.IsVisible = !rightGone;
+        leftAlone.IsVisible = rightGone;
+        rightAlone.IsVisible = leftNew;
+        divider.IsVisible = !leftNew && !rightGone;
+        between.IsVisible = divider.IsVisible;
+        Room(0, !leftNew);
+        Room(2, !rightGone);
+
+        void Room(int column, bool shown)
+        {
+            ColumnDefinition side = sides.ColumnDefinitions[column];
+            if (!shown && side.Width.Value > 0)
+            {
+                widths[column] = side.Width;
+            }
+            side.Width = shown ? widths[column] : new GridLength(0);
+            side.MinWidth = shown && divider.IsVisible ? DiffLines.LeastPane : 0;
+        }
     }
 
     /// <summary>Next and Previous Difference's keys, ahead of what the IDE binds them to elsewhere (Smart Step Into's
@@ -443,6 +489,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     /// <summary>The file the right side is a version of, which Jump to Source opens.</summary>
     public string? Source { get; init; }
+
+    /// <summary>Where each side's lines are, as Copy Path with Line names them (<see cref="LinePlaces"/>): a file's path, a
+    /// version's as git writes it, or null for a side whose lines are neither (a Local History version, a clone's lines).</summary>
+    public (string? Left, string? Right) Places { get; init; }
 
     /// <summary>Jump to Source asked for, by F4, the toolbar's button or its action.</summary>
     public event EventHandler? SourceRequested;
@@ -669,8 +719,17 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// went to another file's (the Commit window's next or previous changed file); null, or false, to go round.</summary>
     public Func<int, bool>? CrossesFiles { get; set; }
 
-    /// <summary>Where the caret goes once the differences are first found: to the first (1) or the last (-1); 0 for neither.</summary>
-    public int ArriveAt { get; set; }
+    /// <summary>The caret at the first change (1) or the last (-1) of the differences shown, 0 for neither, the view left
+    /// still where it shows that change already (<see cref="CodeEditor.GoTo(TextPosition)"/>), the other side level with it:
+    /// where a diff opens, and where a step from another file's diff comes in.</summary>
+    public void Arrive(int end)
+    {
+        if (end != 0 && Hunks.Count > 0)
+        {
+            DiffHunk hunk = end > 0 ? Hunks[0] : Hunks[^1];
+            Right.GoTo(new TextPosition(Math.Min(hunk.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
+        }
+    }
 
     /// <summary>The next or previous difference from the right side's caret, shown on both sides; past the last or before
     /// the first, another file's where <see cref="CrossesFiles"/> takes the step, else round to the other end.</summary>
@@ -736,17 +795,11 @@ public sealed class DiffView : DockPanel, IOwnKeys
         bands.Refresh();
         IdeErrors.Observe(ShowWordsAsync(diff));
         IdeErrors.Observe(ShowSeparatorsAsync(diff));
-        if (ArriveAt != 0 && Hunks.Count > 0)
-        {
-            DiffHunk end = ArriveAt > 0 ? Hunks[0] : Hunks[^1];
-            ArriveAt = 0;
-            Right.GoTo(new TextPosition(Math.Min(end.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
-        }
     }
 
     /// <summary>What else differs than the lines, which the count says after theirs: the file's encoding or byte order
     /// mark and its mode, as their changes say them.</summary>
-    public string? Note
+    public Words? Note
     {
         get => note;
         set
@@ -761,7 +814,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     public string Said => count.Text ?? string.Empty;
 
     /// <summary>What is compared, as the bar names it.</summary>
-    public string Subject { get; }
+    public Words Subject { get; }
 
     /// <summary>The differences as plain text (Read as Text): what the bar says of them, then each change by where it stands
     /// on both sides, the lines the left side has marked "-" and those the right has "+".</summary>
@@ -797,9 +850,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     private void Count()
     {
-        string lines = (highlighting == DiffHighlighting.None ? VcsWords.HighlightingOff : VcsWords.DifferencesCount(Hunks.Count)).Shown;
-        string[] besides = [.. new[] { separators, note }.OfType<string>()];
-        count.Text = besides.Length == 0 ? lines : string.Join("; ", Hunks.Count == 0 && highlighting != DiffHighlighting.None ? besides : [lines, .. besides]);
+        Words lines = highlighting == DiffHighlighting.None ? VcsWords.HighlightingOff : VcsWords.DifferencesCount(Hunks.Count);
+        Words[] besides = [.. new[] { separators, note }.OfType<Words>()];
+        Words[] said = besides.Length > 0 && Hunks.Count == 0 && highlighting != DiffHighlighting.None ? besides : [lines, .. besides];
+        ShownWords.Set(count, TextBlock.TextProperty, said.Aggregate((first, then) => Clauses.Then(first, then)));
     }
 
     /// <summary>Says how the lines alike on both sides changed their separators, worked out off the window's thread; a
@@ -807,7 +861,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private async Task ShowSeparatorsAsync(FileDiff diff)
     {
         int generation = ++separating;
-        string? changed = (await BackgroundWork.Run(() => diff.SeparatorChanges()))?.Shown;
+        Words? changed = await BackgroundWork.Run(() => diff.SeparatorChanges());
         if (generation == separating)
         {
             separators = changed;

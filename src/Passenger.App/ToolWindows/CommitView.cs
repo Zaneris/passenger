@@ -13,18 +13,16 @@ using Passenger.Vcs;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A changed file in the Commit window, and whether it goes into the next commit: while git's index holds staged
-/// changes, as listed under Staged (<paramref name="staged"/> true) or Unstaged (false), its box saying which.</summary>
-public sealed class CommitRow(FileChange change, bool chosen, bool? staged = null) : Observable, ITreeRow
+/// <summary>A changed file in the Commit window, and whether it goes into the next commit.</summary>
+public sealed class CommitRow(FileChange change, bool chosen) : Observable, ITreeRow
 {
     private bool isChosen = chosen && IsChoosable(change);
     private int depth = 1;
 
     public FileChange Change { get; } = change;
 
-    /// <summary>Whether it is listed under Staged (true) or Unstaged (false), while git's index holds staged changes; null
-    /// while what is ticked goes in.</summary>
-    public bool? Staged { get; } = staged;
+    /// <summary>Whether it is listed under Held Back: held back whole or in part as it was listed, or since by its box.</summary>
+    public bool ListedHeld { get; internal set; }
 
     /// <summary>How deep it is listed: under its group, or under its folders while the window groups by directory.</summary>
     public int Depth
@@ -71,6 +69,9 @@ public sealed class CommitRow(FileChange change, bool chosen, bool? staged = nul
         chosen[index] = take;
         Choose(diff, [.. diff.Hunks.Where((_, i) => chosen[i])]);
     }
+
+    /// <summary>Every change of <paramref name="diff"/> goes in but <paramref name="held"/>, as kept from before.</summary>
+    internal void HoldOut(FileDiff diff, IReadOnlyCollection<DiffHunk> held) => Choose(diff, [.. diff.Hunks.Where(h => !held.Contains(h))]);
 
     private void Choose(FileDiff diff, IReadOnlyList<DiffHunk> hunks)
     {
@@ -154,7 +155,7 @@ public abstract class CommitBranch(string key, string name, int depth, IReadOnly
     }
 }
 
-/// <summary>A group of the Commit window's files: Changes, Unversioned Files or Merge Conflicts.</summary>
+/// <summary>A group of the Commit window's files: Changes, Unversioned Files, Held Back or Merge Conflicts.</summary>
 public sealed class CommitGroup(string name, IReadOnlyList<CommitRow> rows, IReadOnlyList<ITreeRow> children) : CommitBranch(name, name, 0, rows, children);
 
 /// <summary>A folder of a group's files as Group by Directory lists them, by its path from the repository's top; a folder
@@ -163,13 +164,15 @@ public sealed class CommitFolder(string key, string name, int depth, IReadOnlyLi
     : CommitBranch(key, name, depth, rows, children);
 
 /// <summary>The Commit window: the changed files under Changes and the new ones under Unversioned Files, each with a box
-/// for whether it goes in (changes are in and new files out until chosen), and files in conflict above them under Merge
-/// Conflicts, with its Resolve link and no box; Amend, Sign-off (kept for the folder) and whether this commit is signed
-/// and with which key (git's config, turned on or off for one commit; Commit Signing… sets it up) and the message history,
-/// then the message (a merge's own message while one is under way); Commit and Commit and Push. Group By | Directory lists each group's files
-/// under their folders, each folder with a box for every file under it. Double-click opens a file's diff, or a
-/// conflicted file's merge; Rollback puts the chosen ones back. In a folder of no repository it shows its empty state
-/// alone.</summary>
+/// for whether it goes in (changes in, new files out until chosen), a file unticked whole or in part under Held Back at the
+/// foot (kept for the repository, <see cref="HeldBack"/>), files in conflict above them under Merge Conflicts, with its
+/// Resolve link and no box; git's index moves no file nor box and a box never changes it, a file it holds changes of
+/// tagged staged and going in as staged (<see cref="VcsController.GoesInAsStaged"/>). Its Changes and Stashes tabs in the
+/// header (<see cref="Pages"/>); Amend, Sign-off (kept for the folder), whether and with which key this commit is signed
+/// (git's config, turned for one commit) and the message history, then the message (a merge's own while one is under
+/// way); Commit and Commit and Push. Group By | Directory lists each group's files under their folders, each folder with a
+/// box for every file under it. Double-click opens a file's diff or a conflicted file's merge; Rollback puts the chosen
+/// ones back. In a folder of no repository it shows its empty state alone.</summary>
 public sealed class CommitView : DockPanel, IOwnKeys
 {
     /// <summary>A check box's box, as the theme draws one with no words.</summary>
@@ -181,7 +184,17 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
     private VcsController vcs;
     private readonly TreeRows<ITreeRow> rows = [];
-    private readonly Dictionary<string, bool> chosen = [];
+    /// <summary>Each file's box as last listed, and whether it was a new file then.</summary>
+    private readonly Dictionary<string, (bool Chosen, bool New)> chosen = [];
+
+    /// <summary>The rows whose changes held back are being found in their files, until they are.</summary>
+    private readonly Dictionary<CommitRow, Task> resolving = [];
+
+    /// <summary>Whether rows' boxes are being set from what is held back, so setting them holds back nothing new.</summary>
+    private bool restoring;
+
+    /// <summary>Whether the list is to be filled again once the boxes being set now are, a file having left Held Back.</summary>
+    private bool regrouping;
 
     /// <summary>The groups as last filled, and every group and folder under them, each before those under it.</summary>
     private List<CommitGroup> groups = [];
@@ -198,7 +211,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private bool listingRepositories;
     private readonly Panel pagesShown = new();
     private readonly ToolFlow bar;
-    private readonly DockPanel changes;
+    private readonly Grid changes;
     private readonly StackPanel tools;
     private StashesView? stashes;
     private readonly TextBox message;
@@ -221,10 +234,6 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
     /// <summary>Whether the list was last filled grouped by directory.</summary>
     private bool grouped;
-
-    /// <summary>Whether the list was last filled while git's index held staged changes (<see cref="VcsController.HoldsStaged"/>):
-    /// its files under Staged and Unstaged, a box staging or unstaging its file, and Commit taking what is staged.</summary>
-    private bool staging;
     private readonly EmptyState placeholder;
     private readonly Border form;
     private readonly StackPanel underWay;
@@ -307,14 +316,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None)
                 {
                     CommitRow[] selected = [.. SelectedFiles().Where(r => r.CanChoose)];
-                    if (staging)
-                    {
-                        Restage(selected, !selected.All(r => r.IsChosen));
-                    }
-                    else
-                    {
-                        Choose(selected, !selected.All(r => r.IsChosen));
-                    }
+                    Choose(selected, !selected.All(r => r.CheckState == true));
                     return true;
                 }
                 bool diff = AppActions.Presses(AppActions.ShowDiff, e);
@@ -413,7 +415,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         // A window shorter than the form scrolls it, so Commit is still reached sharing a column with another window.
         form = new Border
         {
-            [DockProperty] = Dock.Bottom,
+            [Grid.RowProperty] = 1,
             BorderThickness = Hairlines.Above,
             Child = new ScrollViewer { Content = new StackPanel { Children = { underWay, options, unsigned, movesOffer, message, buttons } } },
         };
@@ -442,9 +444,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
         pages.Add(true, ToolWindowWords.StashesTab, name: "commitStashesTab");
         pages.Choice = false;
         pages.Chosen += (_, shown) => ShowStashes(shown);
-        bar = new ToolFlow { Margin = new Thickness(Gaps.Small, Gaps.Hair), Children = { pages, ToolFlow.Spring(), tools } };
+        bar = new ToolFlow { Margin = new Thickness(Gaps.Small, Gaps.Hair), Children = { tools } };
         Border top = ToolBars.Top(bar);
-        changes = new DockPanel { Children = { form, new Panel { Children = { list, placeholder } } } };
+        // The files first, so Tab goes from them to the form under them, whose message still takes the keys as the window shows.
+        changes = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Children = { new Panel { Children = { list, placeholder }, [PaneSplit.AsideProperty] = true }, form } };
         // However short the window, three rows of the changes stay in sight: the form scrolls first.
         changes.SizeChanged += (_, e) => form.MaxHeight = Math.Max(0, e.NewSize.Height - (ListRow.Height * 3));
 
@@ -559,7 +562,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
         return repository.Changes.Count > 0 ? ToolWindowWords.RepositoryTabCounted(name, branch, repository.Changes.Count) : ToolWindowWords.RepositoryTab(name, branch);
     }
 
-    /// <summary>The Stashes tab's own toggle in the toolbar.</summary>
+    /// <summary>The Changes and Stashes tabs, for the window's header, where they give way as every header's tabs do.</summary>
+    public Control Pages => pages;
+
+    /// <summary>The Stashes tab's own toggle in the window's header.</summary>
     public Avalonia.Controls.Primitives.ToggleButton StashesTab => pages[true];
 
     /// <summary>Whether the Stashes tab is shown, else the changes and the commit's form.</summary>
@@ -837,15 +843,22 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>The files and the groups and folders over them, as the window shows them.</summary>
     public IReadOnlyList<object> Rows => rows;
 
+    /// <summary>What is held back of the files of each repository, as the window keeps it; null keeps nothing.</summary>
+    public Func<HeldBack?>? Held { get; set; }
+
+    /// <summary>What is held back and the repository listed.</summary>
+    private (HeldBack Kept, Git Repository)? HoldingBack =>
+        Held?.Invoke() is { } kept && vcs.Repository is { } repository ? (kept, repository) : null;
+
     /// <summary>The files that go into the next commit.</summary>
     public IReadOnlyList<FileChange> Chosen => [.. Files.Where(r => r.IsChosen).Select(r => r.Change)];
 
     /// <summary>Gives a diff of a changed file against the last commit a box beside each change, for whether it goes in,
-    /// the file's row found as the list stands; none while git's index holds staged changes, which a commit takes instead,
-    /// nor while a merge's commit, which takes files whole, is under way.</summary>
+    /// the file's row found as the list stands; none while a merge's commit, which takes files whole, is under way.</summary>
     public void ConfigureDiff(string path, DiffView view)
     {
-        if (ChoosableRow(path) is null)
+        // A file staged in part now may be staged whole or not at all by the time its diff is shown again.
+        if (ChoosableRow(path) is null && !(Files.FirstOrDefault(r => PathNames.Same(r.Change.Path, path)) is { } row && TakesStagedPart(row)))
         {
             return;
         }
@@ -882,12 +895,15 @@ public sealed class CommitView : DockPanel, IOwnKeys
         }
     }
 
-    /// <summary>The row of a changed file whose changes are chosen one by one, while what is ticked goes in: a text file
-    /// modified or renamed, its mode as it was, no submodule.</summary>
+    /// <summary>The row of a changed file whose changes are chosen one by one: a text file modified or renamed, its mode as
+    /// it was, no submodule, and none staged in part that goes in as staged, which its diff's stage buttons choose for.</summary>
     private CommitRow? ChoosableRow(string path) =>
-        staging || vcs.Merge.CommitsWhole ? null
-        : Files.FirstOrDefault(r => PathNames.Same(r.Change.Path, path)) is { CanChoose: true, Change: { Kind: ChangeKind.Modified or ChangeKind.Renamed, Mode: null, Submodule: SubmoduleChange.None } } row
+        vcs.Merge.CommitsWhole ? null
+        : Files.FirstOrDefault(r => PathNames.Same(r.Change.Path, path)) is { CanChoose: true, Change.ChangesApart: true } row && !TakesStagedPart(row)
             ? row : null;
+
+    /// <summary>Whether a row's file goes in as git's index holds part of it, with no change of it chosen apart.</summary>
+    private bool TakesStagedPart(CommitRow row) => row.Change.Staged == StagedState.Part && row.Partial is null && vcs.GoesInAsStaged(row.Change);
 
     public string Message
     {
@@ -934,11 +950,17 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             return false;
         }
+        // Begun before what is held back is waited for: a commit pressed meanwhile shows under way at once.
+        if (vcs.BeginCommit(Files.Count(r => r.IsChosen || resolving.ContainsKey(r)), out Working? work) is not null)
+        {
+            return false;
+        }
+        using Working? held = work;
+        await Task.WhenAll([.. resolving.Values]);
         Dictionary<string, PartialCommit> partial = Partial();
         string? first = movesOffer.IsVisible && movesFirst.IsChecked == true && !Amend
             ? (movesMessage.Text is { } typed && typed.Trim().Length > 0 ? typed : movesWritten) : null;
-        CommitResult made = staging ? await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, staged: true)
-            : await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, partial: partial, movesFirst: first);
+        CommitResult made = await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, partial: partial, movesFirst: first, begun: work);
         bool notSigned = !made.Commit.Succeeded && SigningFailure.Begins(made.Commit.Message);
         unsigned.Text = notSigned ? made.Commit.Message : null;
         unsigned.IsVisible = notSigned;
@@ -946,9 +968,18 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             return false;
         }
-        foreach (CommitRow row in Files.Where(r => partial.TryGetValue(r.Change.Path, out PartialCommit? submitted) && ReferenceEquals(r.Partial, submitted)))
+        // What a part left out of the commit is held back as stays so.
+        restoring = true;
+        try
         {
-            row.IsChosen = false;
+            foreach (CommitRow row in Files.Where(r => partial.TryGetValue(r.Change.Path, out PartialCommit? submitted) && ReferenceEquals(r.Partial, submitted)))
+            {
+                row.IsChosen = false;
+            }
+        }
+        finally
+        {
+            restoring = false;
         }
         // A merge's message as git wrote it is git's, not one the person wrote.
         if (Message != prefilled)
@@ -997,7 +1028,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// the window's thread, and offers to commit the moves first where it finds one; the latest look's answer wins.</summary>
     private void LookForLostMoves()
     {
-        IReadOnlyList<FileChange> chosen = Amend || vcs.Merge.CommitsWhole || staging ? [] : Chosen;
+        IReadOnlyList<FileChange> chosen = Amend || vcs.Merge.CommitsWhole ? [] : Chosen;
         string moved = string.Join('\0', chosen.Where(c => c.From is not null).Select(c => $"{c.From}\0{c.Path}"));
         if (lostOf is { } last && ReferenceEquals(last.Changes, vcs.Changes) && last.Chosen == moved)
         {
@@ -1059,12 +1090,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
         return (changes, vcs.WhyNotRollback(changes));
     }
 
-    /// <summary>The files selected, else those ticked; while git's index holds staged changes, whose boxes say what is
-    /// staged, every file listed under Staged and Unstaged.</summary>
+    /// <summary>The files selected, else those ticked.</summary>
     private IReadOnlyList<FileChange> RollbackTargets() =>
-        SelectedFiles().ToArray() is { Length: > 0 } selected ? [.. selected.Select(r => r.Change).Distinct()]
-        : staging ? [.. groups.Where(g => g.Name is StagedGroup or UnstagedGroup).SelectMany(g => g.Rows).Select(r => r.Change).Distinct()]
-        : Chosen;
+        SelectedFiles().ToArray() is { Length: > 0 } selected ? [.. selected.Select(r => r.Change).Distinct()] : Chosen;
 
     /// <summary>Rollback greyed where it would put back a file git cannot write out here, its tip saying why.</summary>
     private void UpdateRollback() => ToolButtons.Grey(rollback, vcs.WhyNotRollback(RollbackTargets()));
@@ -1079,36 +1107,40 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private void Fill()
     {
         HashSet<string> selected = [.. list.SelectedItems?.OfType<CommitRow>().Select(r => r.Change.Path) ?? []];
-        Dictionary<(FileChange, bool?), CommitRow> kept = [];
+        Dictionary<FileChange, CommitRow> kept = [];
         Dictionary<string, CommitBranch> was = branches.ToDictionary(b => b.Key);
         foreach (CommitRow row in Files)
         {
-            // A row with no box (a conflicted file): once it has one, it is chosen as any change is.
+            // A box is a choice but a conflicted file's, which has none yet.
             if (row.CanChoose)
             {
-                chosen[row.Change.Path] = row.Partial is null && row.IsChosen;
+                chosen[row.Change.Path] = (row.Partial is null && row.IsChosen, row.Change.Kind is ChangeKind.Unversioned);
             }
-            kept.TryAdd((row.Change, row.Staged), row);
+            kept.TryAdd(row.Change, row);
         }
         IReadOnlyList<FileChange> changes = vcs.Changes;
+        // A file no longer changed, committed elsewhere or put back, has its box forgotten: changed again, it goes in as any does.
+        if (vcs.Repository is { } repository && vcs.ChangesOf is { } of && PathNames.Same(of, repository.Root))
+        {
+            HashSet<string> listed = new(changes.Select(c => c.Path), PathNames.Comparer);
+            foreach (string gone in chosen.Keys.Where(path => !listed.Contains(path)).ToArray())
+            {
+                chosen.Remove(gone);
+            }
+        }
         List<CommitGroup> filled = [];
         List<CommitBranch> under = [];
-        staging = vcs.HoldsStaged;
+        (HeldBack Kept, Git Repository)? holding = HoldingBack;
+        // A merge's commit takes or leaves each file whole.
+        bool whole = vcs.Merge.CommitsWhole;
         // Set before the rows' depths move, as a row shown hears its depth change and shows its folder by it.
         grouped = vcs.GroupsByDirectory;
         Group(MergeConflicts, [.. changes.Where(c => c.Kind is ChangeKind.Conflicted).OrderBy(c => c.Path, StringComparer.Ordinal).Select(c => Row(c, false))]);
         IEnumerable<FileChange> tracked = changes.Where(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Conflicted)).OrderBy(c => c.Path, StringComparer.Ordinal);
-        if (staging)
-        {
-            // A file staged in part is under both, its staged change under Staged and the rest under Unstaged.
-            Group(StagedGroup, [.. tracked.Where(c => c.Staged != StagedState.None).Select(c => Row(c, true, staged: true))]);
-            Group(UnstagedGroup, [.. tracked.Where(c => c.Staged != StagedState.Whole).Select(c => Row(c, false, staged: false))]);
-        }
-        else
-        {
-            Group(ChangesGroup, [.. tracked.Select(c => Row(c, true))]);
-        }
-        Group(UnversionedGroup, [.. changes.Where(c => c.Kind is ChangeKind.Unversioned).OrderBy(c => c.Path, StringComparer.Ordinal).Select(c => Row(c, false, staged: staging ? false : null))]);
+        HashSet<FileChange> underHeld = [.. tracked.Where(UnderHeld)];
+        Group(ChangesGroup, [.. tracked.Where(c => !underHeld.Contains(c)).Select(c => Row(c, true))]);
+        Group(UnversionedGroup, [.. changes.Where(c => c.Kind is ChangeKind.Unversioned).OrderBy(c => c.Path, StringComparer.Ordinal).Select(c => Row(c, false))]);
+        Group(HeldBackGroup, [.. tracked.Where(underHeld.Contains).Select(c => Row(c, true, held: HeldOf(c)))]);
 
         groups = filled;
         branches = under;
@@ -1160,21 +1192,41 @@ public sealed class CommitView : DockPanel, IOwnKeys
         Recount();
         Listed?.Invoke(this, EventArgs.Empty);
 
-        CommitRow Row(FileChange change, bool byDefault, bool? staged = null)
+        HeldFile? HeldOf(FileChange change) => holding is { } h ? h.Kept.Of(h.Repository, change) : null;
+
+        // A row listed already stays where it is; a new one goes under Held Back where its file is held back.
+        bool UnderHeld(FileChange change) => kept.TryGetValue(change, out CommitRow? listed) ? listed.ListedHeld : HeldOf(change) is not null;
+
+        CommitRow Row(FileChange change, bool byDefault, HeldFile? held = null)
         {
-            if (kept.Remove((change, staged), out CommitRow? same))
+            if (kept.Remove(change, out CommitRow? same))
             {
                 return same;
             }
-            // A conflicted file or a submodule with nothing to commit here never goes in; one listed under Staged does.
-            CommitRow row = new(change, staged ?? (chosen.TryGetValue(change.Path, out bool before) ? before : byDefault), staged);
+            // Never in: conflicted, nothing to commit here, or held back whole or in a merge; held in part: in but for its changes, once found.
+            CommitRow row = new(change, held is not null ? held.Changes is not null && !whole
+                : chosen.TryGetValue(change.Path, out (bool Chosen, bool New) before) && before.New == (change.Kind is ChangeKind.Unversioned) ? before.Chosen
+                // A new file git began tracking since, or a file it stopped tracking, takes its new group's box.
+                : byDefault)
+            {
+                ListedHeld = held is not null,
+            };
             row.PropertyChanged += (_, e) =>
             {
                 if (!choosing && e.PropertyName != nameof(CommitRow.Depth))
                 {
                     Recount();
                 }
+                if (e.PropertyName == nameof(CommitRow.CheckState))
+                {
+                    Hold(row);
+                }
             };
+            // Its changes held found in it, or a hold whose change went and came back seen to be that change.
+            if (held is not null && (held.Gone is not null || held.Changes is not null && !whole))
+            {
+                Resolve(row);
+            }
             return row;
         }
 
@@ -1229,27 +1281,110 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 ? same : made;
     }
 
-    /// <summary>The group of the files git's index holds changes of, while it holds staged changes.</summary>
-    public const string StagedGroup = "Staged";
+    /// <summary>A file's box set by the person: unticked whole or in part, the file is held back for its repository and moves
+    /// under Held Back; ticked whole, it goes in again and moves back, as the list is filled again once the boxes are set.</summary>
+    private void Hold(CommitRow row)
+    {
+        if (restoring || !row.CanChoose || row.Change.Kind is ChangeKind.Unversioned || HoldingBack is not { } holding)
+        {
+            return;
+        }
+        string root = holding.Repository.Root;
+        string path = holding.Repository.Relative(row.Change.Path);
+        if (row.CheckState is true)
+        {
+            holding.Kept.Release(root, path);
+        }
+        else if (row.CheckState is false)
+        {
+            holding.Kept.Hold(root, path);
+            holding.Kept.ReadChanges(vcs, [row.Change.Path]);
+        }
+        else if (row.Partial is { } part)
+        {
+            holding.Kept.Hold(root, path, HeldBack.ChangesOf(part.Diff, part.Diff.Hunks.Where(h => !part.Hunks.Contains(h))));
+        }
+        bool held = holding.Kept.Of(root, path) is not null;
+        if (held != row.ListedHeld)
+        {
+            row.ListedHeld = held;
+            Regroup();
+        }
+    }
 
-    /// <summary>The group of the files with changes git's index does not hold, while it holds staged changes.</summary>
-    public const string UnstagedGroup = "Unstaged";
+    /// <summary>The list filled again once the boxes being set now are, so a file no longer held back leaves Held Back.</summary>
+    private void Regroup()
+    {
+        if (regrouping)
+        {
+            return;
+        }
+        regrouping = true;
+        UiThread.Post(() =>
+        {
+            regrouping = false;
+            Fill();
+        });
+    }
 
-    /// <summary>Files to stage (true) or unstage, from their boxes, Space or their menu, each once.</summary>
+    /// <summary>What is held back of a file found in it as it is now (<see cref="HeldBack.NowAsync"/>), and its box set to
+    /// leave it out: with nothing held any more, the file goes in whole and leaves Held Back.</summary>
+    private void Resolve(CommitRow row)
+    {
+        Task found = Found();
+        if (!found.IsCompleted)
+        {
+            resolving[row] = found;
+        }
+        IdeErrors.Observe(found);
+
+        async Task Found()
+        {
+            try
+            {
+                if (HoldingBack is not { } holding)
+                {
+                    return;
+                }
+                HeldNow? now = await holding.Kept.NowAsync(vcs, row.Change, vcs.Merge.CommitsWhole);
+                if (HoldingBack is null || !Files.Contains(row))
+                {
+                    return;
+                }
+                restoring = true;
+                try
+                {
+                    if (now is null)
+                    {
+                        row.IsChosen = true;
+                        row.ListedHeld = false;
+                        Regroup();
+                    }
+                    else if (now is { Diff: { } diff, Hunks: { } held })
+                    {
+                        row.HoldOut(diff, held);
+                    }
+                }
+                finally
+                {
+                    restoring = false;
+                }
+            }
+            finally
+            {
+                resolving.Remove(row);
+            }
+        }
+    }
+
+    /// <summary>The group of the files unticked whole or in part, kept so for the repository, at the foot of the list.</summary>
+    public const string HeldBackGroup = "Held Back";
+
+    /// <summary>Files to stage (true) or unstage, from their menu, each once.</summary>
     public event EventHandler<(IReadOnlyList<FileChange> Changes, bool Stage)>? StageRequested;
 
     /// <summary>The list filled again, after a read of the status.</summary>
     public event EventHandler? Listed;
-
-    /// <summary>Stages the rows' files not staged yet (<paramref name="stage"/>), or unstages those staged.</summary>
-    private void Restage(IReadOnlyList<CommitRow> chosen, bool stage)
-    {
-        FileChange[] changes = [.. chosen.Where(r => r.Staged != stage || r.Staged is null).Select(r => r.Change).Distinct()];
-        if (changes.Length > 0)
-        {
-            StageRequested?.Invoke(this, (changes, stage));
-        }
-    }
 
     /// <summary>Why files can't be staged (or unstaged): git's index holds them whole already (or holds nothing of them), or
     /// they can't be at all (<see cref="VcsController.WhyNotStage"/>).</summary>
@@ -1261,9 +1396,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>The files selected and those under the groups and folders selected, for Stage and Unstage's keys.</summary>
     public IReadOnlyList<FileChange> SelectedChanges => [.. SelectedFiles().Select(r => r.Change).Distinct()];
 
-    /// <summary>Whether the files selected are staged whole, as their row under Staged shows them, so Stage's keys unstage them.</summary>
+    /// <summary>Whether the files selected are staged whole, as their tags say, so Stage's keys unstage them.</summary>
     public bool SelectedStaged => SelectedFiles().ToArray() is { Length: > 0 } selected
-        && (staging ? selected.All(r => r.Staged == true) : selected.All(r => r.Change.Staged == StagedState.Whole && r.Change.HoldsStaged));
+        && selected.All(r => r.Change.Staged == StagedState.Whole && r.Change.HoldsStaged);
 
     /// <summary>Whether rows' boxes are being set together, so no row's change counts the groups until all have.</summary>
     private bool choosing;
@@ -1278,9 +1413,14 @@ public sealed class CommitView : DockPanel, IOwnKeys
         choosing = true;
         try
         {
-            foreach (CommitRow row in chosen)
+            // What each box holds back or lets go is kept once, after them all.
+            if (Held?.Invoke() is { } kept)
             {
-                row.IsChosen = to;
+                kept.Together(SetEach);
+            }
+            else
+            {
+                SetEach();
             }
         }
         finally
@@ -1288,6 +1428,14 @@ public sealed class CommitView : DockPanel, IOwnKeys
             choosing = false;
         }
         Recount();
+
+        void SetEach()
+        {
+            foreach (CommitRow row in chosen)
+            {
+                row.IsChosen = to;
+            }
+        }
     }
 
     /// <summary>Each group's and folder's box and the buttons follow the rows' boxes, the deepest folders first.</summary>
@@ -1326,10 +1474,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>A group's words, by the name it is known by.</summary>
     private static Words GroupWords(string name) => name switch
     {
-        StagedGroup => ToolWindowWords.StagedGroup,
-        UnstagedGroup => ToolWindowWords.UnstagedGroup,
         ChangesGroup => ToolWindowWords.ChangesGroup,
         UnversionedGroup => ToolWindowWords.UnversionedGroup,
+        HeldBackGroup => ToolWindowWords.HeldBackGroup,
         _ => ToolWindowWords.ConflictsGroup,
     };
 
@@ -1363,6 +1510,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         DockPanel.SetDock(toggle, Dock.Left);
         DockPanel.SetDock(box, Dock.Left);
         DockPanel row = new() { Height = ListRow.Height, Children = { toggle, box, content } };
+        RowPeer.Ticks(row, box);
         bool setting = false;
         string? nameColour = null;
         box.IsCheckedChanged += (_, _) =>
@@ -1371,22 +1519,14 @@ public sealed class CommitView : DockPanel, IOwnKeys
             {
                 return;
             }
-            if (staging && row.DataContext is ITreeRow shownRow)
+            // A box showing part ticks whole, its group's, folder's or file's every change going in.
+            if (row.DataContext is CommitBranch branch)
             {
-                // The index answers: the box shows what it holds until the status read after the stage says otherwise.
-                bool stage = box.IsChecked != false;
-                setting = true;
-                box.IsChecked = shownRow is CommitRow one ? one.CheckState : (shownRow as CommitBranch)?.IsChosen;
-                setting = false;
-                Restage(shownRow is CommitBranch rows ? [.. rows.Rows.Where(r => r.CanChoose)] : [(CommitRow)shownRow], stage);
-            }
-            else if (row.DataContext is CommitBranch branch)
-            {
-                Choose(branch.Rows.Where(r => r.CanChoose), box.IsChecked != false);
+                Choose(branch.Rows.Where(r => r.CanChoose), branch.IsChosen is null || box.IsChecked != false);
             }
             else if (row.DataContext is CommitRow file)
             {
-                file.IsChosen = box.IsChecked == true;
+                file.IsChosen = file.CheckState is null || box.IsChecked == true;
             }
         };
         return row.Showing<ITreeRow>(item =>
@@ -1396,6 +1536,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
             toggle.Expands = item.Expands;
             toggle.IsOpen = item.IsExpanded;
             branchLine.ShowIn(shown, item is CommitBranch);
+            // Held Back says its hold lasts, and a box showing part how many of the file's changes it holds back.
+            ShownWords.Set(branchLine.Line, ToolTip.TipProperty, item is CommitGroup { Name: HeldBackGroup } ? ToolWindowWords.HeldBackTip : null);
+            ShownWords.Set(box, ToolTip.TipProperty, item is CommitRow { Partial: { } part }
+                ? ToolWindowWords.ChangesHeldBack(held: part.Diff.Hunks.Count - part.Hunks.Count, all: part.Diff.Hunks.Count) : null);
             bool boxed = false;
             if (item is CommitBranch branch)
             {
@@ -1421,6 +1565,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 boxed = file.CanChoose;
                 box.IsChecked = file.CheckState;
                 ShowFile(shown, file.Change, vcs.Repository, underFolders: grouped);
+                // A merge's commit takes files whole, whatever the index holds of them.
+                shown.ShowStaged(file.Change.HoldsStaged && !vcs.Merge.CommitsWhole ? file.Change.Staged : StagedState.None);
             }
             box.IsVisible = boxed;
             content.Margin = new Thickness(boxed ? 0 : BoxRoom, 0, 0, 0);

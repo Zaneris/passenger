@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using Passenger.App.Run;
@@ -42,11 +44,13 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>Settings' Solution-wide analysis where no settings.json says otherwise: on, unless <see
     /// cref="SolutionWideVariable"/> is <c>off</c>, as a test run keeps it for the windows that never look at the
-    /// solution's problems; a value other than <c>off</c> or <c>on</c> is fatal as the IDE starts.</summary>
+    /// solution's problems, or this Passenger answers about a worktree (<see cref="Mcp.McpProxy.Worktree"/>), whose problems few
+    /// agents ask for; a value other than <c>off</c> or <c>on</c> is fatal as the IDE starts.</summary>
     [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     public static bool SolutionWideByDefault => Environment.GetEnvironmentVariable(SolutionWideVariable) switch
     {
-        null or "" or "on" => true,
+        null or "" => Mcp.McpProxy.Worktree is null,
+        "on" => true,
         "off" => false,
         string other => throw new FormatException($"{SolutionWideVariable} takes off or on, not '{other}'"),
     };
@@ -165,8 +169,9 @@ public sealed partial class CSharpService : IAsyncDisposable
             hold.Reached.TrySetResult();
             projects = [.. projects.Where(p => !PathNames.Same(p, hold.Project))];
         }
-        session?.Reload(projects);
-        Reloading(projects);
+        // Before it is sent: the server may ask for the builds its load reads at once.
+        DateTime asking = DateTime.UtcNow;
+        Reloading(projects, asking, session?.Reload(projects) ?? 0);
     }
 
     /// <summary>Holds back every load again the window asks of the server for a project until <paramref name="until"/> has
@@ -640,6 +645,11 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     public RoslynSession? Session => session;
 
+    /// <summary>The projects named that the server has loaded, and the C# Razor's generator makes of each of their components
+    /// (<see cref="RoslynSession.ComponentsCodeAsync"/>); null while there is no server to ask, or no extension in it.</summary>
+    public Task<Passenger.Roslyn.Extension.ComponentsCodeFound?> ComponentsCodeAsync(IReadOnlyList<string> projects) =>
+        session is { } server ? server.ComponentsCodeAsync(projects) : Task.FromResult<Passenger.Roslyn.Extension.ComponentsCodeFound?>(null);
+
     /// <summary>What the server registered to hear of as files change on disk, watched for it; null with no server.</summary>
     public ServerWatches? Watching => watching;
 
@@ -1022,6 +1032,63 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>The sources whose pull after the first round has yet to analyse every document (<see cref="IsChecking"/>).</summary>
+    private readonly HashSet<string> checking = new(StringComparer.Ordinal);
+
+    /// <summary>Whether solution-wide analysis checks the solution again after its first round: a source's pull asked since
+    /// a change, or a change let one go, that has yet to analyse every document. Known only of a server with Passenger's
+    /// extension, which says when a pull has; without it a pull is held open with no such word.</summary>
+    public bool IsChecking => checking.Count > 0;
+
+    /// <summary><see cref="IsChecking"/> changed; raised on the UI thread.</summary>
+    public event EventHandler? CheckingChanged;
+
+    private void Checking(string? source, bool on)
+    {
+        bool was = IsChecking;
+        if (on)
+        {
+            checking.Add(source ?? string.Empty);
+        }
+        else
+        {
+            checking.Remove(source ?? string.Empty);
+        }
+        if (IsChecking != was)
+        {
+            CheckingChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The reports of each source kept from before the analysis was asked anew (<see cref="AnalyseAnew"/>) that
+    /// its first round has not sent again, forgotten once that round has analysed every document.</summary>
+    private readonly Dictionary<string, HashSet<ReportKey>> unrenewed = new(StringComparer.Ordinal);
+
+    /// <summary>Has the solution analysed anew, every document's problems sent again whatever the server sent before:
+    /// the analysis starts over as at its first round (<see cref="IsAnalysing"/>), its old problems listed until each is
+    /// sent again or that round ends without it.</summary>
+    public void AnalyseAnew()
+    {
+        UiThread.Check();
+        if (!solutionWide || session is not { IsLoaded: true })
+        {
+            return;
+        }
+        unrenewed.Clear();
+        foreach ((ReportKey key, WorkspaceReport report) in solutionReports.ToList())
+        {
+            string source = key.Source ?? string.Empty;
+            if (!unrenewed.TryGetValue(source, out HashSet<ReportKey>? kept))
+            {
+                unrenewed[source] = kept = [];
+            }
+            kept.Add(key);
+            // No result to compare with: the server sends the document's problems whole.
+            solutionReports[key] = report with { Previous = null };
+        }
+        StartAnalysis();
+    }
+
     /// <summary>How long after a pull the server refused it is asked again, doubled while the server keeps refusing, up
     /// to <see cref="RefusedPullsAtMost"/>.</summary>
     private static readonly TimeSpan RefusedPull = TimeSpan.FromSeconds(1);
@@ -1212,6 +1279,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         analysedAt.Clear();
         projectsAnalysedAt.Clear();
         projectReports.Clear();
+        unrenewed.Clear();
     }
 
     /// <summary>The reports a pull changed, each URI made a path once and each file with problems looked at as the server read
@@ -1360,6 +1428,10 @@ public sealed partial class CSharpService : IAsyncDisposable
         {
             while (!cancel.IsCancellationRequested)
             {
+                if (!first && running.Server.ExtensionProblem is null)
+                {
+                    Checking(source, on: true);
+                }
                 // Looked at again as it ends: a key may have begun another pull meanwhile.
                 while (!first && filesPulling > 0)
                 {
@@ -1409,6 +1481,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                             Step(AnalysisStepKind.Analysed, source, first ? 1 : 0);
                             Answered();
                             Analysed(source, stood);
+                            Checking(source, on: false);
                             continue;
                         }
                         List<WorkspaceDocumentDiagnosticReport> reports = Drain(streamed.Reader);
@@ -1436,11 +1509,8 @@ public sealed partial class CSharpService : IAsyncDisposable
                     askedAt.Remove(round);
                     keptThroughMoves.Remove(round);
                     streamed.Writer.TryComplete();
-                    if (!pull.IsCompleted)
-                    {
-                        // Left as the analysis ended: its end is nobody's to hear.
-                        UnawaitedWork.Dismiss(pull);
-                    }
+                    // Left as the analysis ended, answered or not: its end is nobody's to hear.
+                    UnawaitedWork.Dismiss(pull);
                 }
                 // What a pull sent before it answered or failed is the server's word as much as its answer.
                 changed += await TakeAsync([.. Drain(streamed.Reader), .. answered], stood);
@@ -1460,6 +1530,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 pause = RefusedPull;
                 Answered();
                 Analysed(source, stood);
+                Checking(source, on: false);
                 // A source with nothing to hold a pull open on answers at once: it is asked again only now and then.
                 if (changed == 0 && Stopwatch.GetElapsedTime(asked) < TimeSpan.FromSeconds(1))
                 {
@@ -1479,6 +1550,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         finally
         {
             waiting?.Dispose();
+            Checking(source, on: false);
             if (first)
             {
                 BackgroundWork.End();
@@ -1492,6 +1564,25 @@ public sealed partial class CSharpService : IAsyncDisposable
             if (!first)
             {
                 return;
+            }
+            // What the analysis asked anew kept from before and has not sent again is of documents gone.
+            if (unrenewed.Remove(source ?? string.Empty, out HashSet<ReportKey>? gone) && gone.Count > 0)
+            {
+                HashSet<string> files = new(PathNames.Comparer);
+                foreach (ReportKey key in gone)
+                {
+                    if (solutionReports.TryGetValue(key, out WorkspaceReport? kept))
+                    {
+                        files.Add(kept.Path);
+                        Forget(key, kept.Path);
+                    }
+                }
+                foreach (string path in files)
+                {
+                    Merge(path);
+                }
+                SolutionProblemsChanged?.Invoke(this, listed ? files : null);
+                listed = true;
             }
             if (!listed)
             {
@@ -1535,6 +1626,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                     ProjectAnalysed(report.Path, stood);
                 }
                 ReportKey key = new(source, report.Uri, report.Context?.Id);
+                unrenewed.GetValueOrDefault(source ?? string.Empty)?.Remove(key);
                 files.Add(report.Path);
                 if (solutionReports.TryGetValue(key, out WorkspaceReport? kept) && !PathNames.Same(kept.Path, report.Path))
                 {
@@ -1596,6 +1688,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         restoredNone.Clear();
         restoreFailedFor.Clear();
         restoredToLoad.Clear();
+        restoreWorks.Clear();
         unreadInputs = [];
         generatorsRun = null;
         hearingSaid = false;
@@ -1729,6 +1822,34 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>The project of the folder's a file is shown in: that of the server's context it is shown in, else the one
+    /// holding it; null for none.</summary>
+    internal string? ProjectOf(OpenDocument document)
+    {
+        IReadOnlyList<ProjectModel> projects = ProjectsNow?.Invoke() ?? workspace?.Projects ?? [];
+        return (CompilationSymbols.Named(projects, document.Path, document.ProjectContext) ?? ProjectModel.Owning(projects, document.Path))?.Path;
+    }
+
+    /// <summary>The projects whose compilation each language server has stood on: it answered a file's own diagnostics or a
+    /// part of a list of fixes from it, or said it stood when asked for what binds nothing. A list asked in one waits for
+    /// the server's first part, as no load's end is left to open before (<see cref="CodeActions"/>).</summary>
+    private readonly ConditionalWeakTable<LanguageServer, ConcurrentDictionary<string, bool>> compiled = new();
+
+    /// <summary>Whether the window's language server has stood on the compilation of the project a file is shown in; never
+    /// while a test asks as though none had compiled (<see cref="LspDocument.AsIfUncompiled"/>).</summary>
+    internal bool HasCompiled(OpenDocument document) =>
+        !LspDocument.AsIfUncompiled && Session?.Server is { } server && compiled.TryGetValue(server, out ConcurrentDictionary<string, bool>? stood)
+        && ProjectOf(document) is { } project && stood.ContainsKey(project);
+
+    /// <summary>Notes that the server stood on the compilation of the project a file is shown in.</summary>
+    internal void Compiled(OpenDocument document)
+    {
+        if (Session?.Server is { } server && ProjectOf(document) is { } project)
+        {
+            compiled.GetValue(server, static _ => new(PathNames.Comparer)).TryAdd(project, true);
+        }
+    }
+
     /// <summary>The project of the folder's that holds a file, by its path; null for none. Before a program beside it has
     /// been evaluated, which says what it includes, that program, so the file waits for it.</summary>
     private string? HolderOf(string path)
@@ -1843,6 +1964,8 @@ public sealed partial class CSharpService : IAsyncDisposable
         Generated.Stop();
         analysing?.Cancel();
         starting?.Cancel();
+        following?.Cancel();
+        following = null;
         HoldBack(null);
         foreach (CSharpDocument features in documents.Values)
         {
@@ -1993,13 +2116,23 @@ public sealed partial class CSharpService : IAsyncDisposable
                 }
                 Generated.Changed();
             });
-            EventHandler onDiagnostics = (_, _) => UiThread.Post(() => Refreshed(started));
-            // Projects loaded: the file shown's first, then the rest, or one loaded again.
-            EventHandler onProjects = (_, _) => UiThread.Post(() =>
+            EventHandler onDiagnostics = (_, _) => UiThread.Post(() =>
             {
-                ProjectsChanged();
-                LetGoOfUnloaded();
+                Moved(started);
+                Refreshed(started);
             });
+            // Projects loaded: the file shown's first, then the rest, or one loaded again.
+            EventHandler onProjects = (_, _) =>
+            {
+                int ended = started.Server.ProjectLoads;
+                UiThread.Post(() =>
+                {
+                    Moved(started);
+                    ProjectsChanged();
+                    LetGoOfUnloaded();
+                    LoadsEnded(started, ended);
+                });
+            };
             EventHandler<ProjectGiven> onGiven = (_, built) => OnProjectGiven(started.Server, built);
             EventHandler<string> onAsked = (_, _) => OnProjectAsked(started.Server);
             EventHandler<string> onExited = (_, _) =>
@@ -2201,13 +2334,13 @@ public sealed partial class CSharpService : IAsyncDisposable
                 long at = Stopwatch.GetTimestamp();
                 UiThread.Post(() => unsaid ??= (message.Message, at));
             }
-            if (LoadReport.Read(message.Message) is { } read)
+            if (LoadReport.Read(message.Message, server.LoaderWords) is { } read)
             {
                 LoadReport report = read.Problem is { } problem ? read with { Problem = Bdd.FeatureLoadProblems.Said(problem) } : read;
                 string? unwritable = report.Problem is { Severity: ProblemSeverity.Error } error ? FolderAccess.Unwritable(error, folder) : null;
                 UiThread.Post(() => OnLoadReport(server, unwritable is null ? report : report with { Problem = Unwritable(unwritable, report.Problem!) }));
             }
-            foreach (LoadReport failure in restores.Hear(message.Message, InFolder))
+            foreach (LoadReport failure in restores.Hear(message.Message, InFolder, server.LoaderWords))
             {
                 ProjectLoadProblem failed = failure.Problem!;
                 string? unwritable = FolderAccess.Unwritable(failed, folder);
@@ -2431,26 +2564,15 @@ public sealed partial class CSharpService : IAsyncDisposable
                     restoreFailedFor.Clear();
                 }
                 restoringTheirs = true;
+                // The restore's work is under way among these: once each has ended, so has it, whatever its log says.
+                restoreWorks.UnionWith(works.Keys);
                 if (report.Project is { } begun)
                 {
                     restoring.Add(begun);
                 }
                 break;
             case { Kind: LoadReportKind.Restored }:
-                foreach (string restored in restoringTheirs ? restoring.Where(r => !restoredNone.Contains(r)) : [])
-                {
-                    if (WorkspaceModel.IsSolution(restored))
-                    {
-                        reloadingRestored = true;
-                    }
-                    else if (!restoreFailedFor.Contains(restored))
-                    {
-                        restoredToLoad.Add(restored);
-                    }
-                }
-                restoringTheirs = false;
-                restoring.Clear();
-                restoredNone.Clear();
+                RestoreEnded();
                 break;
             case { Kind: LoadReportKind.ToRestore, Project: { } without }:
                 restoredLoaded |= restoredToLoad.Remove(without);
@@ -2517,6 +2639,30 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>A restore of the person's projects ended: those it restored are to load again, a solution's all of them.</summary>
+    private void RestoreEnded()
+    {
+        foreach (string restored in restoringTheirs ? restoring.Where(r => !restoredNone.Contains(r)) : [])
+        {
+            if (WorkspaceModel.IsSolution(restored))
+            {
+                reloadingRestored = true;
+            }
+            else if (!restoreFailedFor.Contains(restored))
+            {
+                restoredToLoad.Add(restored);
+            }
+        }
+        restoringTheirs = false;
+        restoring.Clear();
+        restoredNone.Clear();
+        restoreWorks.Clear();
+    }
+
+    /// <summary>The server's work under way as a restore of the person's projects began, its progress tokens, the restore's
+    /// own among them: emptied as each ends, which ends the restore however its last line was worded.</summary>
+    private readonly HashSet<string> restoreWorks = new(StringComparer.Ordinal);
+
     /// <summary>The problems a server taken up warm loaded its projects with, heard as its load reported them: in Problems,
     /// and said in the status bar as its batch's end said them.</summary>
     private void HearKept(IReadOnlyList<ProjectLoadProblem> problems)
@@ -2568,6 +2714,11 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         if (progress.Ended)
         {
+            if (restoreWorks.Remove(progress.Token) && restoreWorks.Count == 0 && restoringTheirs)
+            {
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {from.ProcessId}) ended the work its restore was under way in without its log saying the restore ended"));
+                RestoreEnded();
+            }
             works.Remove(progress.Token, out Work? ended);
             if (ended is { Held: true } || (shownWork is not null && shownWork != progress.Token))
             {
@@ -2581,7 +2732,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         if (!works.TryGetValue(progress.Token, out Work? work))
         {
             // A restore's start names no project: what it then restores says whose it is.
-            work = new Work(progress.Title) { Held = progress.Title == RestoreTitle };
+            work = new Work(progress.Title) { Held = IsRestore(from, progress.Title) };
             works[progress.Token] = work;
         }
         else if (progress.Message is { Length: > 0 })
@@ -2605,13 +2756,14 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         shownWork = progress.Token;
         // The server's own title for its work, as it writes it.
-        Words what = ((work.Title == RestoreTitle ? work.Said : null) ?? work.Title ?? work.Said) is { } titled ? Words.Verbatim(titled.TrimEnd('.', '…')) : AssistWords.ServerWorking;
+        Words what = ((IsRestore(from, work.Title) ? work.Said : null) ?? work.Title ?? work.Said) is { } titled ? Words.Verbatim(titled.TrimEnd('.', '…')) : AssistWords.ServerWorking;
         Progress = progress.Percentage is { } percent ? AssistWords.ServerWorkDone(what, percent) : AssistWords.Waiting(what);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The title Roslyn's server gives a restore, whose start names no project yet: its English resource.</summary>
-    private const string RestoreTitle = "Restore";
+    /// <summary>Whether the server's work of a title is a restore, whose start names no project yet: by its loader's words, else
+    /// the English resource.</summary>
+    private static bool IsRestore(LanguageServer from, string? title) => from.LoaderWords is { } words ? words.IsRestore(title) : title == "Restore";
 
     /// <summary>The server's work under way, by its progress token.</summary>
     private readonly Dictionary<string, Work> works = new(StringComparer.Ordinal);
@@ -2835,6 +2987,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         watching = null;
         Progress = null;
         works.Clear();
+        restoreWorks.Clear();
         shownWork = null;
         unsaid = null;
         ForgetLoadProblems();

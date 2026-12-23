@@ -786,7 +786,7 @@ public abstract class ActiveEditorFolders : IDisposable
     {
         string path = Path.Combine(folder, name);
         File.WriteAllText(path, text);
-        MainWindow window = Ui.OpenFolder(folder, width: 1100);
+        MainWindow window = Ui.OpenFolder(folder, width: 1100, languageServer: false);
         window.OpenFile(path);
         Ui.Settle();
         return window;

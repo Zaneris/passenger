@@ -1,3 +1,4 @@
+using Passenger.App;
 using Passenger.App.Database;
 using Passenger.TestTables;
 
@@ -68,8 +69,9 @@ public sealed class SqlTextTests
                 int caret = random.Next(whole.Length + 1);
                 (int from, string read) = places.Around(caret, kind);
                 (int Start, int End)? near = SqlText.At(read, kind, caret - from) is { } found ? (found.Start + from, found.End + from) : null;
-                Assert.True(whole.AsSpan(from).StartsWith(read) && near == SqlText.At(whole, kind, caret),
-                    $"{kind}, seed {2406 + (int)kind}, step {step}: the statement at {caret} read from {from} is {near}, the whole script's {SqlText.At(whole, kind, caret)}");
+                (int Start, int End)? wholeAt = SqlText.At(whole, kind, caret);
+                Assert.True(whole.AsSpan(from).StartsWith(read) && near == wholeAt,
+                    $"{kind}, seed {2406 + (int)kind}, step {step}: the statement at {caret} read from {from} is {near}, the whole script's {wholeAt}");
             }
         }
         Cases.Each(new (string Holds, string Sql, int Caret, string? At)[]
@@ -271,7 +273,8 @@ public sealed class SqlTextTests
             ("PostgreSQL's value is text it reads as its place's type", DatabaseKind.Postgres, "42", "42"),
         }, row => Assert.Equal(row.Value, SqlParameters.Value(row.Written, row.Kind)), row => row.Holds);
         SqlCatalog shop = new([new SqlTableInfo("", "Products", [("Id", "integer"), ("Name", "text"), ("Note", "text")]), new SqlTableInfo("", "Orders", [("Id", "integer"), ("Product", "integer")])]);
-        SqlCatalog served = new([new SqlTableInfo("public", "products", [("id", "integer"), ("name", "text")])]);
+        SqlCatalog served = new([new SqlTableInfo("public", "products", [("id", "integer"), ("name", "text")]),
+            new SqlTableInfo("public", "products_old", [("id", "integer")]) { IsPartition = true }]);
         Cases.Each(new (string Holds, DatabaseKind Kind, string Sql, string[] Marked)[]
         {
             ("an unknown table, and a known one's unknown column after its alias", DatabaseKind.Sqlite, "SELECT p.Nme FROM Products p JOIN Ordrs o ON o.Id = p.Id", ["Nme", "Ordrs"]),
@@ -290,17 +293,18 @@ public sealed class SqlTextTests
                 + "CREATE TABLE Shipments (Id int, Sent date, PRIMARY KEY (Id)); SELECT Sent, Lost FROM Shipments; ALTER TABLE Products DROP COLUMN Note; SELECT Note FROM Products",
                 ["Price", "Lost", "Note"]),
             ("a column renamed, by PostgreSQL's folding", DatabaseKind.Postgres, "ALTER TABLE products RENAME COLUMN name TO title; SELECT title, name FROM products", ["name"]),
+            ("a partition known by its columns, though completion offers it no more", DatabaseKind.Postgres, "SELECT id, nme FROM products_old", ["nme"]),
             ("a schema's table named whole, quoted", DatabaseKind.Postgres,
                 "ALTER TABLE \"public\".\"products\" ADD COLUMN \"price\" numeric(6,2);\nCREATE VIEW \"public\".\"cheap\" AS SELECT products.id FROM products WHERE products.price < 3 AND price > 1", []),
         }, row => Assert.Equal(row.Marked, SqlChecks.Of(row.Sql, row.Kind, row.Kind == DatabaseKind.Postgres ? served : shop).Select(p => row.Sql[p.Start..p.End])), row => row.Holds);
         SqlCatalog schemas = new([new SqlTableInfo("other", "orders", [("id", "integer")]), new SqlTableInfo("other", "items", [("id", "integer")]),
-            new SqlTableInfo("public", "orders", [("id", "integer")])]);
+            new SqlTableInfo("public", "orders", [("id", "integer")]), new SqlTableInfo("public", "orders_2026", [("id", "integer")]) { IsPartition = true }]);
         Cases.Each(new (string Holds, string? Default, string[] Inserts)[]
         {
-            ("the session's schema's table written bare, another schema's of its name with its schema, both offered", "public", ["other.orders", "orders"]),
+            ("the session's schema's table written bare, another schema's of its name with its schema, both offered, a partition not", "public", ["other.orders", "orders"]),
             ("where the session says no schema of several, each table written with its own", null, ["other.orders", "public.orders"]),
         }, row => Assert.Equal(row.Inserts, SqlCompletions.At("SELECT * FROM ord", 17, DatabaseKind.Postgres, schemas with { Default = row.Default }).Items
-            .Where(i => i is { Kind: SqlCompletions.Kind.Table, Label: "orders" }).Select(i => i.Insert)), row => row.Holds);
+            .Where(i => i.Kind == SqlCompletions.Kind.Table && i.Label.StartsWith("orders", StringComparison.Ordinal)).Select(i => i.Insert)), row => row.Holds);
         SqlCatalog netezza = new([new SqlTableInfo("ADMIN", "ORDERS", [("ID", "INTEGER"), ("TOTAL", "NUMERIC(10,2)")]),
             new SqlTableInfo("SALES", "CUSTOMERS", [("ID", "INTEGER")]), new SqlTableInfo("SALES", "ORDERS", [("ID", "INTEGER")])],
             Default: "SALES", Database: "MYDB", DatabaseDefaultSchema: "ADMIN");
@@ -673,12 +677,12 @@ public sealed class SqlTextTests
             new Dictionary<string, (double X, double Y)> { ["orders"] = (400, 300) });
         Assert.Equal((400d, 300d), (left.Single(b => b.Table.Name == "orders").X, left.Single(b => b.Table.Name == "orders").Y));
         Assert.Equal([(400d, 361d), (128d, 361d), (128d, 37d), (100d, 37d)], Assert.Single(moved).Points);
-        // The arrows go to the nearest box that way, a step aside weighing twice one ahead; none chosen yet, to the first.
+        // The arrows go to the nearest row of boxes that way, then the one most in line; none chosen yet, to the first.
         (IReadOnlyList<DiagramBox> three, _) = DiagramLayout.Place(new SchemaShape(DatabaseKind.Postgres, "public", [orders, products, reviews], []), _ => 100);
         DiagramBox Box(string table) => three.Single(b => b.Table.Name == table);
         Assert.Equal(["products", "orders", "reviews", "orders", "products", null],
             new (DiagramBox? From, int Across, int Down)[] { (null, 1, 0), (Box("products"), 1, 0), (Box("orders"), 0, 1), (Box("reviews"), 0, -1), (Box("orders"), -1, 0), (Box("products"), -1, 0) }
-                .Select(arrow => DiagramLayout.Toward(three, arrow.From, arrow.Across, arrow.Down)?.Table.Name));
+                .Select(arrow => GraphNodes.Toward([.. three.Select(b => (b.Table.Name, new GraphBox(b.X, b.Y, b.Width, b.Height)))], arrow.From?.Table.Name, arrow.Across, arrow.Down)));
         // Copied as Mermaid, each table an entity, each key a line from the table it refers to, what Mermaid cannot read said as written.
         Assert.Equal("""
             erDiagram

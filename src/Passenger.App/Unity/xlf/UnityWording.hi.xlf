@@ -357,6 +357,51 @@
         <target state="translated" state-qualifier="leveraged-mt">{fps, number, integer} FPS · मुख्य थ्रेड {time} ms · प्रति फ़्रेम {allocated} आवंटित · {used} उपयोग में · {draws, plural, one {# ड्रॉ कॉल} other {# ड्रॉ कॉल}}</target>
         <note>A Unity Editor Play mode's counters in a line, in the Live Visual Tree: frames a second, the main thread's time in the last frame in milliseconds, what the GC allocated in that frame, the memory Unity uses, and that frame's draw calls.</note>
       </trans-unit>
+      <trans-unit id="CounterFrames">
+        <source>Frames a second</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़्रेम प्रति सेकंड</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: how many frames the editor drew in a second.</note>
+      </trans-unit>
+      <trans-unit id="CounterMainThread">
+        <source>Main thread time</source>
+        <target state="translated" state-qualifier="leveraged-mt">मुख्य थ्रेड का समय</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: how long the main thread took over the last frame.</note>
+      </trans-unit>
+      <trans-unit id="CounterGcAllocated">
+        <source>GC allocated a frame</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रति फ़्रेम GC आवंटन</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: what the garbage collector allocated in the last frame.</note>
+      </trans-unit>
+      <trans-unit id="CounterGcUsed">
+        <source>GC used memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">GC की उपयोग की गई मेमोरी</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the memory the garbage collector holds.</note>
+      </trans-unit>
+      <trans-unit id="CounterUsed">
+        <source>Total used memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुल उपयोग की गई मेमोरी</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: all the memory Unity uses.</note>
+      </trans-unit>
+      <trans-unit id="CounterDrawCalls">
+        <source>Draw calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">ड्रॉ कॉल</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the draw calls of the last frame.</note>
+      </trans-unit>
+      <trans-unit id="CounterBatches">
+        <source>Batches</source>
+        <target state="translated" state-qualifier="leveraged-mt">बैच</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the batches the last frame was drawn in.</note>
+      </trans-unit>
+      <trans-unit id="CounterSetPassCalls">
+        <source>SetPass calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">SetPass कॉल</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the times the last frame changed shader pass (Unity's SetPass, a name of its own).</note>
+      </trans-unit>
+      <trans-unit id="CounterTriangles">
+        <source>Triangles</source>
+        <target state="translated" state-qualifier="leveraged-mt">त्रिभुज</target>
+        <note>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the triangles the last frame drew.</note>
+      </trans-unit>
       <trans-unit id="WaitingForCounters">
         <source>Waiting for {game}'s counters, which Passenger reads from Unity's profiler every second while they show</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} के काउंटर की प्रतीक्षा, जिन्हें Passenger दिखते रहने तक हर सेकंड Unity के प्रोफ़ाइलर से पढ़ता है</target>

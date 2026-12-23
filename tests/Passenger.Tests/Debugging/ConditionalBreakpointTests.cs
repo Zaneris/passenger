@@ -26,19 +26,20 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
     /// and never stopping.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_conditions_and_hit_counts_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("a condition with a lambda is refused saying why", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_condition_with_a_lambda_is_refused_saying_why());
-        await Flow.StepApartAsync("a tracepoint writes its message with the values in it and never stops", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_tracepoint_writes_its_message_with_the_values_in_it_and_never_stops());
-        await Flow.StepApartAsync("a breakpoint whose condition holds stops", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_breakpoint_whose_condition_holds_stops());
-        await Flow.StepAsync("a breakpoint whose condition cannot be told stops and says why", () => Cases.EachAsync<string>(["noSuchName", "myInt"], row => Flow.StepApartAsync($"a breakpoint whose condition cannot be told stops and says why ({row})", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_breakpoint_whose_condition_cannot_be_told_stops_and_says_why(row))));
-        await Flow.StepApartAsync("a breakpoint whose condition fails never stops", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_breakpoint_whose_condition_fails_never_stops());
-        await Flow.StepAsync("a hit count of N stops on the Nth hit alone", () => Cases.EachAsync<string>(["==2", "2", "= 2"], row => Flow.StepApartAsync($"a hit count of N stops on the Nth hit alone ({row})", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_hit_count_of_N_stops_on_the_Nth_hit_alone(row))));
-        await Flow.StepApartAsync("a breakpoints hit count and id outlast its files breakpoints being sent again", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_breakpoints_hit_count_and_id_outlast_its_files_breakpoints_being_sent_again());
-        await Flow.StepApartAsync("a hit count the debugger cannot read is refused saying why", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_hit_count_the_debugger_cannot_read_is_refused_saying_why());
-        await Flow.StepApartAsync("a hit count of at least N stops on every hit from the Nth", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_hit_count_of_at_least_N_stops_on_every_hit_from_the_Nth());
-        await Flow.StepApartAsync("a hit count of every N stops on every Nth hit", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_hit_count_of_every_N_stops_on_every_Nth_hit());
-    }
+    public Task The_gates_conditions_and_hit_counts_hold_as_one_flow() => Flow.ApartAllAsync(4, () => new ConditionalBreakpointTests(testOutputHelper),
+        ("a condition with a lambda is refused saying why", t => t.A_condition_with_a_lambda_is_refused_saying_why()),
+        ("a tracepoint writes its message with the values in it and never stops", t => t.A_tracepoint_writes_its_message_with_the_values_in_it_and_never_stops()),
+        ("a breakpoint whose condition holds stops", t => t.A_breakpoint_whose_condition_holds_stops()),
+        ("a breakpoint whose condition cannot be told stops and says why (noSuchName)", t => t.A_breakpoint_whose_condition_cannot_be_told_stops_and_says_why("noSuchName")),
+        ("a breakpoint whose condition cannot be told stops and says why (myInt)", t => t.A_breakpoint_whose_condition_cannot_be_told_stops_and_says_why("myInt")),
+        ("a breakpoint whose condition fails never stops", t => t.A_breakpoint_whose_condition_fails_never_stops()),
+        ("a hit count of N stops on the Nth hit alone (==2)", t => t.A_hit_count_of_N_stops_on_the_Nth_hit_alone("==2")),
+        ("a hit count of N stops on the Nth hit alone (2)", t => t.A_hit_count_of_N_stops_on_the_Nth_hit_alone("2")),
+        ("a hit count of N stops on the Nth hit alone (= 2)", t => t.A_hit_count_of_N_stops_on_the_Nth_hit_alone("= 2")),
+        ("a breakpoints hit count and id outlast its files breakpoints being sent again", t => t.A_breakpoints_hit_count_and_id_outlast_its_files_breakpoints_being_sent_again()),
+        ("a hit count the debugger cannot read is refused saying why", t => t.A_hit_count_the_debugger_cannot_read_is_refused_saying_why()),
+        ("a hit count of at least N stops on every hit from the Nth", t => t.A_hit_count_of_at_least_N_stops_on_every_hit_from_the_Nth()),
+        ("a hit count of every N stops on every Nth hit", t => t.A_hit_count_of_every_N_stops_on_every_Nth_hit()));
 
     private async Task A_condition_with_a_lambda_is_refused_saying_why()
     {
@@ -64,16 +65,14 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
     /// a snapshot point never stops, capturing its hits' frames and values within its limit; a recording's moments, and the
     /// code ahead of a stop read from its values.</summary>
     [Fact]
-    public async Task A_condition_the_parser_cannot_read_or_a_patterns_variable_reads_is_refused_or_held_where_it_holds()
-    {
-        await Flow.StepApartAsync<ConditionalBreakpointTests>("a condition nested past what the parser reads is refused saying so and the adapter runs on", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_condition_nested_past_what_the_parser_reads_is_refused_saying_so_and_the_adapter_runs_on());
-        await Flow.StepApartAsync<ConditionalBreakpointTests>("a condition reading a pattern's variable stops only where it holds", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_condition_reading_a_patterns_variable_stops_only_where_it_holds());
-        await Flow.StepApartAsync<ConditionalBreakpointTests>("a breakpoint waiting for a method's tracepoint stops only once the tracepoint took a hit", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_breakpoint_waiting_for_a_methods_tracepoint_stops_only_once_the_tracepoint_took_a_hit());
-        await Flow.StepApartAsync<ConditionalBreakpointTests>("a temporary breakpoint stops once and the session is told it went", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_temporary_breakpoint_stops_once_and_the_session_is_told_it_went());
-        await Flow.StepApartAsync<ConditionalBreakpointTests>("a snapshot point captures its hits frames and values within its limit and never stops", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_snapshot_point_captures_its_hits_frames_and_values_within_its_limit_and_never_stops());
-        await Flow.StepApartAsync<ConditionalBreakpointTests>("a recording keeps each calls arguments and each returns value and shows either as a past stop", () => new ConditionalBreakpointTests(testOutputHelper), t => t.A_recording_keeps_each_calls_arguments_and_each_returns_value_and_shows_either_as_a_past_stop());
-        await Flow.StepApartAsync<ConditionalBreakpointTests>("the code ahead an early return skips is read as code that won't run", () => new ConditionalBreakpointTests(testOutputHelper), t => t.The_code_ahead_an_early_return_skips_is_read_as_code_that_wont_run());
-    }
+    public Task A_condition_the_parser_cannot_read_or_a_patterns_variable_reads_is_refused_or_held_where_it_holds() => Flow.ApartAllAsync(4, () => new ConditionalBreakpointTests(testOutputHelper),
+        ("a condition nested past what the parser reads is refused saying so and the adapter runs on", t => t.A_condition_nested_past_what_the_parser_reads_is_refused_saying_so_and_the_adapter_runs_on()),
+        ("a condition reading a pattern's variable stops only where it holds", t => t.A_condition_reading_a_patterns_variable_stops_only_where_it_holds()),
+        ("a breakpoint waiting for a method's tracepoint stops only once the tracepoint took a hit", t => t.A_breakpoint_waiting_for_a_methods_tracepoint_stops_only_once_the_tracepoint_took_a_hit()),
+        ("a temporary breakpoint stops once and the session is told it went", t => t.A_temporary_breakpoint_stops_once_and_the_session_is_told_it_went()),
+        ("a snapshot point captures its hits frames and values within its limit and never stops", t => t.A_snapshot_point_captures_its_hits_frames_and_values_within_its_limit_and_never_stops()),
+        ("a recording keeps each calls arguments and each returns value and shows either as a past stop", t => t.A_recording_keeps_each_calls_arguments_and_each_returns_value_and_shows_either_as_a_past_stop()),
+        ("the code ahead an early return skips is read as code that won't run", t => t.The_code_ahead_an_early_return_skips_is_read_as_code_that_wont_run()));
 
     /// <summary>A stop at Exceptions.Test's first line, its argument None, reads the code ahead from that value alone: the
     /// early return is taken, so the try block's throw, its other branches and the catch block won't run, and it read on to

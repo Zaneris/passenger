@@ -52,20 +52,6 @@ public readonly record struct PlanPart(PlanPartKind Kind, string Text)
 /// each read into one tree of steps.</summary>
 public static class SqlPlans
 {
-    /// <summary>What a database is asked to explain a statement: the statement read and planned, never run.</summary>
-    public static string Asked(string statement, DatabaseKind kind) => kind switch
-    {
-        DatabaseKind.Postgres => $"EXPLAIN (FORMAT JSON) {statement}",
-        DatabaseKind.MySql => $"EXPLAIN FORMAT=JSON {statement}",
-        DatabaseKind.Sqlite => $"EXPLAIN QUERY PLAN {statement}",
-        DatabaseKind.DuckDb => $"EXPLAIN (FORMAT json) {statement}",
-        DatabaseKind.ClickHouse => $"EXPLAIN json = 1, description = 1 {statement}",
-        DatabaseKind.Snowflake => $"EXPLAIN USING JSON {statement}",
-        DatabaseKind.Redshift => $"EXPLAIN {statement}",
-        DatabaseKind.Netezza => $"EXPLAIN {statement}",
-        _ => statement,
-    };
-
     /// <summary>Whether a statement has a plan to ask for: a query or a change of rows, never an EXPLAIN already.</summary>
     public static bool Explains(string statement, DatabaseKind kind)
     {

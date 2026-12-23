@@ -296,6 +296,42 @@
     <value>{fps, number, integer} FPS · {time} ms main thread · {allocated} allocated a frame · {used} used · {draws, plural, one {# draw call} other {# draw calls}}</value>
     <comment>A Unity Editor Play mode's counters in a line, in the Live Visual Tree: frames a second, the main thread's time in the last frame in milliseconds, what the GC allocated in that frame, the memory Unity uses, and that frame's draw calls.</comment>
   </data>
+  <data name="CounterFrames" xml:space="preserve">
+    <value>Frames a second</value>
+    <comment>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: how many frames the editor drew in a second.</comment>
+  </data>
+  <data name="CounterMainThread" xml:space="preserve">
+    <value>Main thread time</value>
+    <comment>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: how long the main thread took over the last frame.</comment>
+  </data>
+  <data name="CounterGcAllocated" xml:space="preserve">
+    <value>GC allocated a frame</value>
+    <comment>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: what the garbage collector allocated in the last frame.</comment>
+  </data>
+  <data name="CounterGcUsed" xml:space="preserve">
+    <value>GC used memory</value>
+    <comment>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the memory the garbage collector holds.</comment>
+  </data>
+  <data name="CounterUsed" xml:space="preserve">
+    <value>Total used memory</value>
+    <comment>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: all the memory Unity uses.</comment>
+  </data>
+  <data name="CounterDrawCalls" xml:space="preserve">
+    <value>Draw calls</value>
+    <comment>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the draw calls of the last frame.</comment>
+  </data>
+  <data name="CounterBatches" xml:space="preserve">
+    <value>Batches</value>
+    <comment>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the batches the last frame was drawn in.</comment>
+  </data>
+  <data name="CounterSetPassCalls" xml:space="preserve">
+    <value>SetPass calls</value>
+    <comment>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the times the last frame changed shader pass (Unity's SetPass, a name of its own).</comment>
+  </data>
+  <data name="CounterTriangles" xml:space="preserve">
+    <value>Triangles</value>
+    <comment>A Unity Editor Play mode's counter, over its line in the Live Visual Tree's charts: the triangles the last frame drew.</comment>
+  </data>
   <data name="WaitingForCounters" xml:space="preserve">
     <value>Waiting for {game}'s counters, which Passenger reads from Unity's profiler every second while they show</value>
     <comment>The Live Visual Tree window: the charts of a Unity Editor Play mode's counters before the first are read; {game} is its run configuration's name.</comment>

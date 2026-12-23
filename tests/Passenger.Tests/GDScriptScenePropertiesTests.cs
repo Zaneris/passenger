@@ -9,8 +9,8 @@ namespace Passenger.Tests;
 
 /// <summary>A scene's node running a GDScript, its properties as its outline shows them from Passenger's own reading: those
 /// the script exports and those it inherits, as Godot's inspector lists them. Godot's server is never started; the engine's
-/// classes are dumped from a Godot where one is found, so run alone.</summary>
-[Collection(Alone.Name)]
+/// classes are dumped from a Godot where one is found, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptScenePropertiesTests
 {
     /// <summary>A node's script extending another lists its own export, then its base's under the base's file: a value the

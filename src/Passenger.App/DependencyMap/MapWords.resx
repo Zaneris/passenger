@@ -228,6 +228,10 @@
     <value>{name}: {detail}</value>
     <comment>A node's row's tip: its name and the row's detail.</comment>
   </data>
+  <data name="CopiedMermaid" xml:space="preserve">
+    <value>Copied the {diagram, select, true {class diagram} other {Dependency Map}} of {count, plural, one {# node} other {# nodes}} as a Mermaid flowchart</value>
+    <comment>The status bar once Copy Dependency Map as Mermaid put what the Dependency Map shows on the clipboard: whether it shows a class diagram, and how many nodes it draws.</comment>
+  </data>
   <data name="NodeTip" xml:space="preserve">
     <value>{name} ({kind}): uses {uses, plural, one {# node} other {# nodes}}, used by {used, plural, one {# node} other {# nodes}}</value>
     <comment>A node's tip in the picture.</comment>

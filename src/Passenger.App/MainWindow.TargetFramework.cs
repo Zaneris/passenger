@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Passenger.App.Explorer;
 using Passenger.Core;
 using Passenger.App.Workspace;
 using Passenger.Lsp;
@@ -8,7 +9,8 @@ using A = Passenger.App.AppActions;
 namespace Passenger.App;
 
 /// <summary>Target Framework: for a file of a multi-targeted project, or one the language server compiles in several
-/// projects, the status bar's context widget beside its language, and the action it runs, which offers the others.
+/// projects, the status bar's context widget beside its language, and the action it runs, which offers the others; for a
+/// multi-targeted project, Target Framework in its row's menu in the Explorer, which lists them.
 /// A C# file's are the server's contexts (Roslyn's <c>_vs_projectContext</c>), a XAML file's its project's frameworks
 /// Passenger runs. A framework chosen in either is its project's (<see cref="TargetFrameworkChoices"/>): its XAML preview
 /// draws that framework's build, its XAML is read against that framework's restore, and the server answers for its C#
@@ -25,6 +27,45 @@ public partial class MainWindow
         });
         Editors.Opened += (_, document) => FollowXamlFrameworks(document);
     }
+
+    /// <summary>The frameworks the Explorer's Target Framework lists on a project's row, the one chosen checked: the same
+    /// choice as the status bar's widget makes (<see cref="TargetFrameworkChoices"/>); none for a project of one.</summary>
+    private IReadOnlyList<ListedItem> RowFrameworks(ExplorerNode? row)
+    {
+        if (ProjectOfRow(row) is not { } project || TargetFrameworkChoices.Offered(project) is not { Count: > 1 } offered)
+        {
+            return [];
+        }
+        string? chosen = session.Frameworks.Of(project);
+        return [.. offered.Select(f => new ListedItem(Words.Verbatim(f), () => session.Frameworks.Choose(project, f), string.Equals(f, chosen, StringComparison.OrdinalIgnoreCase)))];
+    }
+
+    /// <summary>Why a listed submenu lists nothing where it says more than that it is empty: a project's Target Framework,
+    /// on a project of one framework, or of one or none Passenger runs; one not evaluated yet says only that its folder is
+    /// not trusted, where that is why.</summary>
+    private Words? WhyNoneListed(string submenu, ActionContext context)
+    {
+        if (submenu != MainMenu.TargetFrameworks || RowOf(context) is not { Kind: NodeKind.Project, Path: { } path } row)
+        {
+            return null;
+        }
+        if (Explorer.Tree.Unloaded.Contains(path))
+        {
+            return WindowWords.IsUnloaded(row.Name);
+        }
+        if (ProjectOfRow(row) is not { IsEvaluated: true } project)
+        {
+            return Untrusted();
+        }
+        string file = Path.GetFileName(project.Path);
+        return project.TargetFrameworks.Count < 2 ? WindowWords.OneTargetFramework(file)
+            : TargetFrameworkChoices.Offered(project).Count == 0 ? WindowWords.NoFrameworkRuns(file)
+            : WindowWords.OneFrameworkRuns(file);
+    }
+
+    /// <summary>The folder's project a project's row in the Explorer stands for, or null for any other row.</summary>
+    private ProjectModel? ProjectOfRow(ExplorerNode? row) =>
+        row is { Kind: NodeKind.Project, IsShared: false, Path: { } path } ? session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, path)) : null;
 
     /// <summary>The status bar's context widget was clicked: Target Framework offers the file's others.</summary>
     private void OnTargetFrameworkClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Request(A.TargetFramework);

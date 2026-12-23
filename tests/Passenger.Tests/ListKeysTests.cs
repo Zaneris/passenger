@@ -32,6 +32,7 @@ public sealed class ListKeysTests : IDisposable
         Flow.StepApart<KeysPlaceTests>("each tool window's keys show it with the keys inside it", t => t.Each_tool_windows_keys_show_it_with_the_keys_inside_it());
         Flow.StepApart<KeysPlaceTests>("escape in a tool window gives the editor the keys with the window still shown", t => t.Escape_in_a_tool_window_gives_the_editor_the_keys_with_the_window_still_shown());
         Flow.StepApart<KeysPlaceTests>("the menu key opens a row's menu under the chosen row wherever the pointer is", t => t.The_menu_key_opens_a_rows_menu_under_the_chosen_row_wherever_the_pointer_is());
+        Flow.StepApart<KeysPlaceTests>("the menu key and Shift+F10 open the menu of whatever has the keys its first item taking them and Escape giving them back", t => t.The_menu_key_and_ShiftF10_open_the_menu_of_whatever_has_the_keys_its_first_item_taking_them_and_Escape_giving_them_back());
         Flow.StepApart<ReadAsTextTests>("the status bar's last message opens as text in every keymap and Escape gives its bar the keys back", t => t.The_status_bars_last_message_opens_as_text_in_every_keymap_and_Escape_gives_its_bar_the_keys_back());
         Flow.StepApart<ReadAsTextTests>("the terminal's last command and its output open as text and Escape gives the terminal its keys back", t => t.The_terminals_last_command_and_its_output_open_as_text_and_Escape_gives_the_terminal_its_keys_back());
     }

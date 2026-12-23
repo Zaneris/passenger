@@ -14,7 +14,7 @@ namespace Passenger.Tests;
 /// the x64 build. Hot Reload while debugging one applies no edit while the editor's code is read as another build, saying
 /// why, and applies them once the folder builds as it does. Profiles, debugs and runs under dotnet watch, held to the
 /// profiler's and dotnet watch's times, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class RunConfigurationBuildTests : IDisposable
 {
     /// <summary>The program: the folder it was built into, then a line of its own for Debug's build and another for every

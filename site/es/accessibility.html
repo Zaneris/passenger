@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/es/accessibility"/>
     <meta property="og:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito"/>
     <meta property="og:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/es/social-7a8279be.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/es/social-62d8daeb.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito"/>
     <meta name="twitter:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-7a8279be.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-62d8daeb.png"/>
     <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>Anunciado mientras trabaja</h2>
-            <p class="intro">Lo que cambia en la pantalla mientras trabaja se comunica a su lector de pantalla, mientras las teclas se quedan donde está usted.</p>
+            <p class="intro">Lo que cambia en la pantalla mientras trabaja se comunica a su lector de pantalla, en el idioma en que lee Passenger, mientras las teclas se quedan donde está usted.</p>
             <dl class="facts">
                 <div>
                     <dt>Lo que Passenger le dice</dt>
@@ -177,7 +177,15 @@
                 </div>
                 <div>
                     <dt>Tarjetas y correcciones</dt>
-                    <dd>Una tarjeta que abre una tecla, Documentación rápida o Evaluación rápida de expresión, se lee en cuanto aparece, y la lista de correcciones y refactorizaciones habla mientras se mueve por ella.</dd>
+                    <dd>Una tarjeta que abre una tecla, Documentación rápida o Evaluación rápida de expresión, se lee en cuanto aparece. La lista de correcciones y refactorizaciones se anuncia una vez al abrirse, después solo su nuevo número cuando llegan más, y habla mientras se mueve por ella.</dd>
+                </div>
+                <div>
+                    <dt>Búsquedas y listas</dt>
+                    <dd>Una búsqueda dice lo que encontró en cuanto hace una pausa, y después cada elección de las flechas. Una fila dice si su casilla está marcada, y una atenuada, por qué no se puede elegir.</dd>
+                </div>
+                <div>
+                    <dt>Gráficos y grafos</dt>
+                    <dd>Un gráfico dice su último valor, el menor y el mayor, y las flechas van de nodo en nodo en un mapa de dependencias, un diagrama o un esquema, cada nodo anunciado como lo describe su información sobre herramientas.</dd>
                 </div>
                 <div>
                     <dt>Árboles</dt>
@@ -205,6 +213,10 @@
                 <div>
                     <dt>Cada acción por su nombre</dt>
                     <dd>Buscar acción ejecuta cualquier acción del IDE por su nombre, y Buscar en todas partes, Ir a archivo e Ir a símbolo encuentran el resto.</dd>
+                </div>
+                <div>
+                    <dt>Un foco que se ve</dt>
+                    <dd>Un cuadro de diálogo o una ventana emergente que toma el teclado se abre en un control que lo muestra, y las listas desplegables llevan el mismo anillo que los botones. Izquierda y Derecha recorren los botones de un cuadro de diálogo, y una pregunta que un Entrar accidental no debería aceptar se abre en Cancelar.</dd>
                 </div>
                 <div>
                     <dt>Listas</dt>
@@ -239,7 +251,7 @@
                 </div>
                 <div>
                     <dt>Más grande</dt>
-                    <dd>La escala de pantalla de Configuración | Apariencia dibuja toda la interfaz más grande por encima del escalado de su sistema, y el tamaño y la fuente del código son de su elección.</dd>
+                    <dd>La escala de pantalla de Configuración | Apariencia dibuja toda la interfaz más grande por encima del escalado de su sistema, y el tamaño y la fuente del código son de su elección; el autocompletado, las tarjetas y la información de parámetros también muestran el código a ese tamaño.</dd>
                 </div>
                 <div>
                     <dt>Estable</dt>
@@ -250,7 +262,7 @@
 
         <section id="limits">
             <h2>Todavía no</h2>
-            <p class="intro">Lo que un usuario de lector de pantalla aún encuentra en la 0.5.7. Si algo más se le interpone, <a href="https://github.com/Zaneris/passenger/issues">abra una incidencia</a> indicando su sistema y su lector de pantalla.</p>
+            <p class="intro">Lo que un usuario de lector de pantalla aún encuentra en la 0.5.9. Si algo más se le interpone, <a href="https://github.com/Zaneris/passenger/issues">abra una incidencia</a> indicando su sistema y su lector de pantalla.</p>
             <ul class="limits">
                 <li><strong>En Linux</strong>, la lectura por carácter y palabra, el seguimiento de la selección y oír con certeza lo que Passenger le dice.</li>
             </ul>

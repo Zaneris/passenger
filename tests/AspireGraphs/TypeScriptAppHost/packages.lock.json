@@ -4,9 +4,9 @@
     "net10.0": {
       "Aspire.Hosting": {
         "type": "Direct",
-        "requested": "[17.0.1, )",
-        "resolved": "17.0.1",
-        "contentHash": "g6VwTAGkMrq2fY4OIKihxLz7mGpmdhNZa3EH35W3exwECXEc02xdK9myV7furN+nCJK6xZMImDGsCazXaOBSwg==",
+        "requested": "[17.0.2, )",
+        "resolved": "17.0.2",
+        "contentHash": "vmQe+EiHLXlGOE99gzJApgR/Z6XrZNq4hFiMAkRvFPlkDRVnCpal/ENHrHP7bL8+eXrqYC6MSNzdAl4hsrEJHA==",
         "dependencies": {
           "AspNetCore.HealthChecks.Uris": "9.0.0",
           "Google.Protobuf": "3.36.1",
@@ -42,19 +42,19 @@
       },
       "Aspire.Hosting.CodeGeneration.TypeScript": {
         "type": "Direct",
-        "requested": "[17.0.1, )",
-        "resolved": "17.0.1",
-        "contentHash": "quwHSskkWM4EZc8tREkGfmRu98AJEzbLnI5r8BbAppTD6rcJALg/ZkqSHrfMRWsiXWnBIcO0J4ux8dE5qvfstg==",
+        "requested": "[17.0.2, )",
+        "resolved": "17.0.2",
+        "contentHash": "73q6hIisDIz5bndejiBIaCj5ACa+sY3iotF+ZsfUzR3IZkpN8q123cVZHW+dfWAaX7LiTcHkx3pQyVdMjYCr7g==",
         "dependencies": {
-          "Aspire.TypeSystem": "17.0.1",
+          "Aspire.TypeSystem": "17.0.2",
           "Microsoft.Extensions.Primitives": "10.0.15",
           "Semver": "3.0.0"
         }
       },
       "Aspire.TypeSystem": {
         "type": "Transitive",
-        "resolved": "17.0.1",
-        "contentHash": "A36fd0r0/IkW/JwlwiGxNqFPyT37rsDiQ8wN5ojpv5qdOQlwPCzN0sbm4x9RDZ5cNTpjXgY7xyTTRPPJBce4Tw=="
+        "resolved": "17.0.2",
+        "contentHash": "/Y+6VH4S8lE2/vcMM7O2dgKkFTDb7pNdffwYPWfJEA+vURpPqcHjAhtJwibPv/eG6RMvOzFQT+sIWigWzAVTcA=="
       },
       "AspNetCore.HealthChecks.Uris": {
         "type": "Transitive",
@@ -602,7 +602,7 @@
       },
       "Google.Protobuf": {
         "type": "CentralTransitive",
-        "requested": "[3.37.0, )",
+        "requested": "[3.37.1, )",
         "resolved": "3.36.1",
         "contentHash": "77AqPEoaY1ODE+syYBHti0jXiwQq0J/fUr/fRyYhNlc9oKtH5dZZEr/OLKtdKNVG83PRnCYB2r8B80ZrObzOGQ=="
       },
@@ -627,7 +627,7 @@
       },
       "ModelContextProtocol.Core": {
         "type": "CentralTransitive",
-        "requested": "[2.4.1, )",
+        "requested": "[2.5.0, )",
         "resolved": "1.4.1",
         "contentHash": "G/hOBZkJsvF3MSy0sOvXdxca5uRe2Sb4xk7xRuTWNZI45khVBjOLo6nSzGilctIICavNVxbxUF908fLYI9RxkQ==",
         "dependencies": {

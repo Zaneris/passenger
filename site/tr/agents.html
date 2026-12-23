@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/tr/agents"/>
     <meta property="og:title" content="Passenger: yapay zekâ kodlama ajanınız için eksiksiz bir C# IDE’si"/>
     <meta property="og:description" content="Yapay zekâ kodlama ajanınız, C# uygulamanızda Passenger üzerinden ücretsiz olarak hata ayıklar, test eder, profil oluşturur ve uygulamayı dener. Claude Code, Codex, GitHub Copilot, Antigravity veya herhangi bir MCP ajanını bağlayın."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-11ef8f4c.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger: yapay zekâ kodlama ajanınız için eksiksiz bir C# IDE’si"/>
     <meta name="twitter:description" content="Yapay zekâ kodlama ajanınız, C# uygulamanızda Passenger üzerinden ücretsiz olarak hata ayıklar, test eder, profil oluşturur ve uygulamayı dener. Claude Code, Codex, GitHub Copilot, Antigravity veya herhangi bir MCP ajanını bağlayın."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-11ef8f4c.png"/>
     <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -87,6 +87,7 @@
                 <a href="/tr/">Ana Sayfa</a>
                 <a href="#examples">Örnekler</a>
                 <a href="#setup">Kurulum</a>
+                <a href="#asks">İzinler</a>
                 <a href="/tr/containers">Kapsayıcılar</a>
             </div>
             <a href="/tr/agents" aria-current="page">Yapay zekâ ajanları</a>
@@ -144,6 +145,7 @@
     <li><p class="ask">Rapor sayfası neden bu kadar uzun sürüyor?</p><p>Bir çalıştırmanın profilini oluşturur ve sıcak noktaları, her birini dosyası ve satırıyla okur; ardından yavaş yolu hızlandırır ve profili yeniden oluşturur.</p></li>
     <li><p class="ask">Dün kaç sipariş geldi?</p><p>Veritabanınızı DB Güvertesi üzerinden okur: tablolarını, sütunlarını ve bir sorgunun satırlarını. Salt okunurdur, yani hiçbir satırı değiştiremez.</p></li>
     <li><p class="ask">Oyuncu zıpladıktan sonra zeminin içinden düşüyor. Neden?</p><p>Godot oyununuzu çalıştırır, duraklatır, kare kare ilerletir ve her karede oyuncunun düğümünü ve değerlerini okur.</p></li>
+    <li><p class="ask">İçe aktarmayı hızlandırmanın üç yolunu dene ve en iyisini tut.</p><p>Her biri için kendi Git worktree’sinde bir yardımcı başlatır; Passenger da her birine kodun kendi kopyası hakkında yanıt verir: neyi kim çağırıyor, artık ne derlenmiyor.</p></li>
     <li><p class="ask">Veritabanı her yeniden başladığında ödeme başarısız oluyor. Neden?</p><p>Aspire AppHost’unuzu veya compose hizmetlerinizi başlatır, her birinin günlüklerini ve izlemelerini okur ve başarısız olan hizmette hata ayıklar.</p></li>
 </ul>
 
@@ -375,18 +377,53 @@ tool_timeout_sec = 1800</pre>
             <div class="pair">
                 <div>
                     <h3><code>--mcp-attach</code>: sizin pencereniz</h3>
-                    <p>Ajan, üzerinde çalıştığı klasörde açık olan Passenger pencerenize katılır. Kesme noktaları ve durmaları düzenleyicinizde, çalıştırmaları Çalıştır pencerenizde görünür ve durum çubuğu ne yaptığını adlandırır. Passenger daha çalışmıyorken bile kurun: ajan araçlarına baştan sahiptir ve ilk çağrısı klasörü Passenger’da açar, gerekirse Passenger’ı başlatır. Asla başka bir klasördeki bir pencereye katılmaz ve araçları yalnızca açık olan klasöre ve siz güvendiğinizde çözümünün yanında adlandırdığı projelere ulaşır.</p>
-                    <p>Pencere bir ajanı içeri almadan önce kendi kullanıcınızın klasöründeki bir soket üzerinden sorar: İzin Ver, İzin Verme ya da Bu klasör için her zaman (veya Ayarlar | Ajanlar | MCP sunucusunu etkinleştir’i açın). Her iki durumda da Passenger, herhangi bir şeyi değiştiren, duraklatılmış bir programda kod çalıştıran veya pencerenizde başka bir klasör açan bir aracın her çağrısından önce, ajanın ona verdiklerini göstererek size sorar: o çağrı için Bir Kez İzin Ver ya da ajan bağlantıyı kesene kadar o aracın her çağrısı için Bu Oturum İçin İzin Ver. Birkaç değişiklik yapmak üzere olan bir ajan her araç için bir kez sorabilir; Bu Oturum İçin İzin Ver, bağlantısını kesene kadar onları sormadan kullanmasına izin verir; Reddet her aracın sormaya devam etmesini sağlar. Kimsenin yanıtlamadığı bir soru iki dakika sonra kapanır ve ajana bu söylenir.</p>
+                    <p>Ajan, başka bir pencere açmak yerine, kendi klasöründe veya onun içindeki bir klasörde açık olan Passenger pencerenizde çalışır. Kesme noktaları ve durmaları düzenleyicinizde, çalıştırmaları Çalıştır pencerenizde görünür ve durum çubuğu ne yaptığını adlandırır. Asla bir pencereyi öne getirmez veya klavyenizi almaz; açtığı dosyalar da sizinkilerin arkasındaki sekmelere gelir.</p>
+                    <p>Passenger daha çalışmıyorken bile kurun: ajan araçlarına baştan sahiptir ve ilk çağrısı klasörü Passenger’da açar, gerekirse Passenger’ı başlatır. Asla ilgisiz bir klasördeki bir pencereye katılmaz ve araçları yalnızca açık olan klasöre ve siz güvendiğinizde çözümünün yanında adlandırdığı projelere ulaşır.</p>
+                    <h3>Her worktree için bir ajan</h3>
+                    <p>Birkaç ajan aynı anda, her biri kendi Git worktree’sinde çalışabilir. Passenger her birine kendi worktree’sindeki kod hakkında yanıt verir, bir ajanın bağlantısını paylaşan yardımcılara bile, ve bunun için pencere açmaz. Sizin yanınızda, bir yardımcı orada yalnızca okur; ta ki siz o worktree’yi bir pencerede açana kadar.</p>
                 </div>
                 <div>
                     <h3><code>--mcp FOLDER</code>: kendine ait bir pencere</h3>
                     <p>Ajan, tek başına yaptığı işler için bir klasör veya çözüm üzerinde penceresiz kendi Passenger’ını başlatır. Hiçbir şey sormaz, bu nedenle siz yokken çalışmaya bıraktığınız bir ajana uygundur.</p>
+                    <h3>Hangi aracı kullanacağını bilir</h3>
+                    <p>Bağlandığında Passenger ajana hangi aracın ne yaptığını söyler: kod bulmak, onu tüm çözümde değiştirmek, test etmek, hata ayıklamak ve uygulamanızı denemek, bir de pencerenizin size ne soracağı. Claude Code’un tamamını okuyacağı kadar kısadır, yani sizin açıklamanız gereken bir şey yoktur.</p>
                     <h3>Uzun çağrılar</h3>
                     <p>Biraz süren bir çağrı (bir derleme, bir test çalıştırması, bir durmayı bekleyen bir hata ayıklama oturumu), ajan ilerleme istediğinde her 10 saniyede bir ne yaptığını ajana söyler, böylece sessiz bir çağrıdan vazgeçen bir ajan beklemeye devam eder.</p>
                     <h3>Tüm ekip için</h3>
                     <p>Deponuza commit edilen bir <code>.mcp.json</code>, orada Claude Code veya GitHub Copilot ile çalışan herkese Passenger’ın araçlarını verir.</p>
                 </div>
             </div>
+        </section>
+
+        <section id="asks">
+            <h2>Ne yapabileceğine siz karar verirsiniz</h2>
+            <p class="intro">Pencereniz bir ajanı içeri almadan önce sorar: İzin Ver, İzin Verme ya da Bu klasör için her zaman (Ayarlar | Ajanlar | MCP sunucusunu etkinleştir ajanları sormadan içeri alır). Sonra herhangi bir şeyi değiştiren, duraklatılmış bir programda kod çalıştıran veya orada başka bir klasör açan bir aracın her çağrısından önce sorar; ajanın ne yapmak istediğini ve araca ne verdiğini sizin dilinizde söyler.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Bir Kez İzin Ver</dt>
+                    <dd>O çağrı sürer, bir sonraki yeniden sorar.</dd>
+                </div>
+                <div>
+                    <dt>Kapanana Kadar İzin Ver</dt>
+                    <dd>Siz bu pencereyi kapatana veya içinde başka bir klasör açana kadar her ajan o aracı burada kullanabilir.</dd>
+                </div>
+                <div>
+                    <dt>Her Zaman İzin Ver</dt>
+                    <dd>Bundan böyle her ajan o aracı bu klasörde kullanabilir. Ayarlar | Ajanlar böyle izin verdiğiniz araçları listeler; her birini geri alabilirsiniz.</dd>
+                </div>
+                <div>
+                    <dt>Tüm araçlar bir arada</dt>
+                    <dd>Birkaç değişiklik yapmak üzere olan bir ajan hepsi için bir kez sorabilir. O zaman Bir Kez İzin Ver bağlantısı kesilene kadar sürer; Reddet ise her aracın sormaya devam etmesini sağlar.</dd>
+                </div>
+                <div>
+                    <dt>Kimse yanıtlamazsa</dt>
+                    <dd>Soru iki dakika sonra kapanır ve ajana bu söylenir.</dd>
+                </div>
+                <div>
+                    <dt>Yalnızca siz yanıtlarsınız</dt>
+                    <dd>Bir ajan neye tıklarsa tıklasın, ne yazarsa yazsın sizin yerinize yanıt veremez ve bir klasöre güvenemez. Siz klasöre güvenene kadar kodunun hiçbiri çalışmaz.</dd>
+                </div>
+            </dl>
         </section>
     </div>
 </main>

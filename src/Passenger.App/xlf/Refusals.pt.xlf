@@ -27,6 +27,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Nenhum arquivo está aberto</target>
         <note>No file is shown in the editor.</note>
       </trans-unit>
+      <trans-unit id="LinesOfNoFile">
+        <source>This side's lines are no file's or version's</source>
+        <target state="translated" state-qualifier="leveraged-mt">As linhas deste lado não são de nenhum arquivo nem de nenhuma versão</target>
+        <note>Why Copy Path with Line cannot name the lines of a diff's or a merge's side: they are neither a file's on disk nor a version git keeps (a Local History version, a clone's lines, a merge's two sides).</note>
+      </trans-unit>
       <trans-unit id="NothingToSwitchTo">
         <source>No tab or tool window is open to switch to</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhuma guia ou janela de ferramentas está aberta para a qual alternar</target>
@@ -188,13 +193,13 @@
         <note>(Name) given to the form itself, whose name is its class's.</note>
       </trans-unit>
       <trans-unit id="NothingToUndo">
-        <source>Nothing of the form's code to undo</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nada no código do formulário para desfazer</target>
-        <note>Undo or Redo in a form's design with nothing of its file's to take back or make again.</note>
+        <source>Nothing to undo</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada para desfazer</target>
+        <note>Undo or Redo where nothing was changed yet, or all of it taken back or made again: in a file, a form's design or a text box.</note>
       </trans-unit>
       <trans-unit id="NothingToRedo">
-        <source>Nothing of the form's code to redo</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nada no código do formulário para refazer</target>
+        <source>Nothing to redo</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada para refazer</target>
         <note />
       </trans-unit>
       <trans-unit id="NoFormsProject">
@@ -1247,6 +1252,16 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Esta é a última página</target>
         <note>A table's Next Page on its last page.</note>
       </trans-unit>
+      <trans-unit id="CountRowsFirst">
+        <source>Count matching rows first to find the last page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conte primeiro as linhas correspondentes para encontrar a última página</target>
+        <note>Last Page cannot run until the person asks for an exact count.</note>
+      </trans-unit>
+      <trans-unit id="InvalidTablePage">
+        <source>Enter a valid page number starting at 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">Digite um número de página válido a partir de 1</target>
+        <note>The page number entered in a table tab is invalid or past the end.</note>
+      </trans-unit>
       <trans-unit id="DatabaseNotReading">
         <source>Nothing of this table is being read or written</source>
         <target state="translated" state-qualifier="leveraged-mt">Nada desta tabela está sendo lido ou gravado</target>
@@ -1577,10 +1592,30 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">{old} não foi renomeado: {why}</target>
         <note>Why a rename renamed nothing: why, said as a clause.</note>
       </trans-unit>
+      <trans-unit id="InheritingUnread">
+        <source>What implements, overrides or derives from {name} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler o que implementa, substitui ou deriva de {name}: {why}</target>
+        <note>Why a signpost's implementations, overrides or inheritors were not counted or listed: the C# language server could not read them; {name} the symbol's name, {why} the server's failure, as a clause.</note>
+      </trans-unit>
       <trans-unit id="UsagesUnread">
         <source>The usages of {name} could not be read: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler os usos de {name}: {why}</target>
         <note>Why a signpost's usages were not listed: the C# language server could not read them; {name} the symbol's name, {why} the server's failure, as a clause.</note>
+      </trans-unit>
+      <trans-unit id="NotLoadedIntoServer">
+        <source>{project}, which may use it, did not load into the C# language server: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}, que pode usá-lo, não foi carregado no servidor de linguagem C#: {error}</target>
+        <note>Why a signpost's usages, or what implements, overrides or derives from it, were not counted: a project that may use the declaration (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. A clause after the words that the usages could not be read.</note>
+      </trans-unit>
+      <trans-unit id="WithoutUnloaded">
+        <source>Without the uses in {project}, which did not load into the C# language server: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sem os usos em {project}, que não foi carregado no servidor de linguagem C#: {error}</target>
+        <note>What a list of a declaration's usages or callers went without: a project that may use it (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list's count, its first letter made small there.</note>
+      </trans-unit>
+      <trans-unit id="WithoutUnloadedDeclared">
+        <source>Without what is declared in {project}, which did not load into the C# language server: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sem o que é declarado em {project}, que não foi carregado no servidor de linguagem C#: {error}</target>
+        <note>What a list of what implements, overrides or derives from a declaration went without (subtypes, implementations, derived symbols): a project that may declare some (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list, or alone where it found none, its first letter made small after other words.</note>
       </trans-unit>
       <trans-unit id="InspectionNotRun">
         <source>{rule} could not be run: {why}</source>
@@ -2362,6 +2397,16 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET {sdk} que {file} solicita não está instalado: instale-o ou faça o global.json indicar um que esteja</target>
         <note>The .NET SDK the folder's global.json ({file}) asks for is not installed.</note>
       </trans-unit>
+      <trans-unit id="SdkAskedNotInPaths">
+        <source>The .NET SDK {sdk} that {file} asks for is in none of the places it names ({paths}): install it in one of them, or have global.json name one that is</source>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET {sdk} que {file} solicita não está em nenhum dos locais que ele indica ({paths}): instale-o em um deles ou faça o global.json indicar um que esteja</target>
+        <note>The .NET SDK {sdk} the folder's global.json ({file}) asks for is in none of the folders its sdk paths list; {paths} lists them as global.json writes them, "$host$" standing for the installation of the dotnet that runs.</note>
+      </trans-unit>
+      <trans-unit id="SdkCannotRunIn">
+        <source>The .NET SDK in {place} cannot run: the .NET runtime it runs on ({runtime}) is not in that folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET em {place} não pode ser executado: o runtime do .NET em que ele é executado ({runtime}) não está nessa pasta</target>
+        <note>dotnet found the .NET SDK the folder takes in {place}, a folder its global.json's sdk paths name, but not the runtime that SDK runs on beside it there ({runtime}, "Microsoft.NETCore.App 10.0.16").</note>
+      </trans-unit>
       <trans-unit id="OnlyRuntimeInstalled">
         <source>Only the .NET runtime is installed: projects need the .NET SDK to load, build, run and test</source>
         <target state="translated" state-qualifier="leveraged-mt">Somente o runtime do .NET está instalado: os projetos precisam do SDK do .NET para carregar, compilar, executar e testar</target>
@@ -2471,6 +2516,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
         <target state="translated" state-qualifier="leveraged-mt">O Histórico Local está desativado, então não guarda nada novo: {place} o ativa</target>
         <note>Local History's window's banner, Put Label's refusal and an agent's answer while Keep Local History is off. {place} is that row's place in Settings.</note>
+      </trans-unit>
+      <trans-unit id="AllowingToolsIsThePersons">
+        <source>Only the person allows an agent's tool beyond one call, in its question, or takes that back in Settings, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Só o usuário permite a ferramenta de um agente além de uma chamada, na pergunta dela, ou revoga isso nas Configurações, nunca um agente</target>
+        <note>Why an agent's input into Passenger's windows allows no tool until the window closes or always (Allow until Close, Allow Always).</note>
       </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>

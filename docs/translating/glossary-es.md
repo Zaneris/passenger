@@ -240,6 +240,7 @@ them with the Git word after it in a title: *Enviar (push)*, *Extraer (pull)*, *
 | layout | diseño |  |  |
 | dock, float, pin | acoplar, hacer flotante, anclar |  |  |
 | toolbar | barra de herramientas |  |  |
+| title bar | barra de título |  |  |
 | status bar | barra de estado |  |  |
 | menu | menú |  |  |
 | context menu | menú contextual |  |  |
@@ -432,7 +433,7 @@ them with the Git word after it in a title: *Enviar (push)*, *Extraer (pull)*, *
 | region (#region in code) | región | | ActionTitles, GoToRegion |
 | stash Pop / Apply / Drop | Aplicar y quitar / Aplicar / Descartar… | | ToolWindowWords, PopStash |
 | Stashes (tab) | Stash | | ToolWindowWords, StashesTab |
-| staged / unstaged (groups) | Almacenados provisionalmente / Sin almacenar provisionalmente | | ToolWindowWords, StagedGroup |
+| staged / partly staged (a changed file's tag) | almacenado provisionalmente / almacenado provisionalmente en parte | | VcsWords, StagedTag |
 | Unversioned Files | Archivos sin versionar | | ToolWindowWords, UnversionedGroup |
 | severity: Low, Moderate, High, Critical | gravedad: Baja, Moderada, Alta, Crítica | | ToolWindowWords, SeverityLow |
 | downgrade | cambiar a versión anterior | | ToolWindowWords, DowngradePackage |

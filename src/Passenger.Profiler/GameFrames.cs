@@ -117,18 +117,19 @@ public sealed class GameProfile
     /// <summary>The roots a call tree shows beside a run's threads for some frames, each time as the run's samples count it
     /// (<paramref name="sampleMs"/> a sample): GDScript as Godot measured it, each function with its own time and its time
     /// with what it called, beside one another as Godot measures them, without their callers, and its calls into Godot's API;
-    /// and Godot's own work, the frames' time beyond their scripts and the C# the engine called in each (<paramref name="csharpMs"/>).</summary>
+    /// and Godot's own work, the frames' time beyond their scripts and the C# the engine called in them (<paramref name="csharpMs"/>).</summary>
     public IReadOnlyList<CallNode> CallRoots(IReadOnlyList<GameFrame> frames, IReadOnlyList<double> csharpMs, double sampleMs)
     {
         int Counted(double ms) => (int)Math.Round(Math.Max(0, ms) / sampleMs);
         IReadOnlyList<ScriptSpot> spots = Spots(frames);
-        CallNode scripts = new(GDScriptRoot, "Godot", null) { Total = Counted(frames.Sum(f => f.ScriptMs)) };
+        CallNode scripts = new(GDScriptRoot, "Godot", null);
         foreach (ScriptSpot spot in spots.Where(s => !s.Function.IsEngineCall))
         {
             CallNode function = scripts.Child(spot.Function.Name, Placed(spot.Function), null);
             function.Script = spot.Function;
             function.Self = Counted(spot.SelfMs);
             function.Total = Math.Max(function.Self, Counted(spot.TotalMs));
+            scripts.Total += function.Self;
         }
         List<ScriptSpot> calls = [.. spots.Where(s => s.Function.IsEngineCall)];
         if (calls.Count > 0)
@@ -140,9 +141,10 @@ public sealed class GameProfile
                 called.Self = called.Total = Counted(call.SelfMs);
                 api.Total += called.Total;
             }
+            scripts.Total += api.Total;
         }
-        double own = frames.Select((f, i) => f.FrameMs - f.ScriptMs - (i < csharpMs.Count ? csharpMs[i] : 0)).Where(ms => ms > 0).Sum();
-        CallNode engine = new(EngineRoot, "Godot", null) { Self = Counted(own), Total = Counted(own) };
+        int own = Counted(frames.Sum(f => f.FrameMs - f.ScriptMs) - csharpMs.Sum());
+        CallNode engine = new(EngineRoot, "Godot", null) { Self = own, Total = own };
         return [scripts, engine];
     }
 

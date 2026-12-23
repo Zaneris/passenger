@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Debugging;
+using Passenger.App.Run;
 using Passenger.App.Updates;
 using Passenger.Core;
 using Passenger.Editor;
@@ -15,9 +16,10 @@ namespace Passenger.Tests;
 /// its helpers are given, Roslyn's server still starts and colours a lone C# file, its runtime's diagnostic port where
 /// the profiler reads its counters though its temporary folder is its own; with only the .NET 8 SDK, a .NET 8
 /// project loads, completes, builds, runs and debugs, Passenger's helpers running on the runtime Passenger runs on; an x64
-/// Passenger the system translates, with no SDK it loads, offers Passenger for this computer and names the x64 SDK. It
-/// changes what Passenger finds and the process's PATH and DOTNET_ROOT, so it runs alone.</summary>
-[Collection(Alone.Name)]
+/// Passenger the system translates, with no SDK it loads, offers Passenger for this computer and names the x64 SDK; a .NET
+/// 11 project the first .NET found cannot build takes a newer one found after it. It changes what Passenger finds and the
+/// process's PATH and DOTNET_ROOT, so it runs alone.</summary>
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class MachineDotnetTests : IDisposable
 {
@@ -47,10 +49,12 @@ public sealed class MachineDotnetTests : IDisposable
     private void Find(string? found)
     {
         Dotnet.HostSearch = () => found ?? throw new FileNotFoundException("No .NET command line found: install the .NET SDK, or set DOTNET_ROOT to where it is.");
-        IEnumerable<string> others = (path ?? string.Empty).Split(Path.PathSeparator).Where(at => at.Length > 0 && !File.Exists(Path.Combine(at, DotnetName)));
-        Environment.SetEnvironmentVariable("PATH", string.Join(Path.PathSeparator, found is null ? others : others.Prepend(Path.GetDirectoryName(found)!)));
+        Environment.SetEnvironmentVariable("PATH", string.Join(Path.PathSeparator, found is null ? Others() : Others().Prepend(Path.GetDirectoryName(found)!)));
         Environment.SetEnvironmentVariable(RuntimeVariables.Root, found is null ? null : Path.GetDirectoryName(found));
     }
+
+    /// <summary>The folders of the PATH the test began with that hold no dotnet.</summary>
+    private IEnumerable<string> Others() => (path ?? string.Empty).Split(Path.PathSeparator).Where(at => at.Length > 0 && !File.Exists(Path.Combine(at, DotnetName)));
 
     /// <summary>With no dotnet found the language server still colours a lone file, and a Passenger translated by
     /// Rosetta says it needs an x64 SDK, offering this computer's download and nothing else, as one
@@ -63,6 +67,7 @@ public sealed class MachineDotnetTests : IDisposable
         Flow.StepApart<MachineDotnetTests>("a translated passenger whose only sdk is the systems own says in the window that it needs an x64 one", t => t.A_translated_passenger_whose_only_sdk_is_the_systems_own_says_in_the_window_that_it_needs_an_x64_one());
         Flow.StepApart<MachineDotnetTests>("a translated passenger whose x64 dotnet holds a runtime alone beside the systems own sdk offers this computers download", t => t.A_translated_passenger_whose_x64_dotnet_holds_a_runtime_alone_beside_the_systems_own_sdk_offers_this_computers_download());
         Flow.StepApart<MachineDotnetTests>("a translated passenger with no dotnet offers this computers download and nothing else", t => t.A_translated_passenger_with_no_dotnet_offers_this_computers_download_and_nothing_else());
+        Flow.StepApart<MachineDotnetTests>("a net 11 project the first dotnet found cannot build loads builds and runs with the newer one found after it", t => t.A_net_11_project_the_first_dotnet_found_cannot_build_loads_builds_and_runs_with_the_newer_one_found_after_it());
     }
 
     private void With_no_dotnet_found_the_language_server_starts_and_colours_a_lone_cs_file()
@@ -255,6 +260,84 @@ public sealed class MachineDotnetTests : IDisposable
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>A .NET 11 project where the first .NET found is the system's older one and the person's newer one is found
+    /// after it, as Fedora's dnf and dotnet-install.sh leave them to a start without the shell's environment (the PATH
+    /// naming the system's dotnet alone, no DOTNET_ROOT, the installers' places the system's then the home's): its
+    /// projects take the person's .NET, whose SDK builds them, and load, build and run with it, the window never saying
+    /// they need an SDK (#3410). Each installation is made of the machine's own SDKs, runtimes and packs.</summary>
+    private void A_net_11_project_the_first_dotnet_found_cannot_build_loads_builds_and_runs_with_the_newer_one_found_after_it()
+    {
+        Version eleven = new(11, 0);
+        string[] places = [Dotnet.Root(), .. OperatingSystem.IsLinux() ? Dotnet.LinuxFolders : []];
+        (string Root, string Sdk)[] held = [.. places.Where(Directory.Exists).Distinct(PathNames.Comparer).SelectMany(root => DotnetInstallation.Read(root).Sdks.Select(sdk => (root, sdk)))];
+        (string Root, string Sdk) newer = held.FirstOrDefault(h => Dotnet.ChannelOf(h.Sdk) >= eleven);
+        (string Root, string Sdk) older = held.FirstOrDefault(h => Dotnet.ChannelOf(h.Sdk) is { } channel && channel < eleven);
+        Assert.SkipWhen(newer.Sdk is null || older.Sdk is null,
+            $"No .NET installed here holds both a .NET 11 SDK and an older one to stand for the person's and the system's: [{string.Join(", ", held.Select(h => $"{h.Sdk} in {h.Root}"))}]");
+        string systems = Installed(Path.Combine("usr", "lib64", "dotnet"), older);
+        string persons = Installed(Path.Combine("home", ".dotnet"), newer);
+        string bin = Directory.CreateDirectory(Path.Combine(folder, "usr", "bin")).FullName;
+        Link(() => File.CreateSymbolicLink(Path.Combine(bin, DotnetName), Path.Combine(systems, DotnetName)));
+        Dotnet.HostSearch = null;
+        Dotnet.PlacesStandIn = [Path.Combine(systems, DotnetName), Path.Combine(persons, DotnetName)];
+        Environment.SetEnvironmentVariable("PATH", string.Join(Path.PathSeparator, Others().Prepend(bin)));
+        Environment.SetEnvironmentVariable(RuntimeVariables.Root, null);
+        Dotnet.ForgetSdks();
+        string app = App();
+        TestFolders.Write(app, "Program.cs", "System.Console.WriteLine($\"on .NET {System.Environment.Version.Major}\");\n");
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
+        window.Show();
+        try
+        {
+            window.OpenFolder(app);
+            bool wanted = false;
+            Ui.WaitFor(() =>
+            {
+                wanted |= window.DotnetWant.Lack == DotnetLack.OlderThanProject;
+                return window.Session.Models.SdkVersion == newer.Sdk && window.Projects.Single().IsEvaluated && window.DotnetWant.Lack != DotnetLack.OlderThanProject;
+            }, () => $"App.csproj evaluated with the .NET SDK {newer.Sdk} of the person's .NET, not {window.Session.Models.SdkVersion}, the window's want {window.DotnetWant.Lack}");
+            Assert.False(wanted, $"The window said the project needs a newer .NET SDK while the person's .NET, whose SDK {newer.Sdk} builds it, was taken");
+            Assert.True(PathNames.Same(Dotnet.Root(app), persons), $"The folder's projects take the .NET in {Dotnet.Root(app)}, not the person's in {persons}, whose SDK builds them");
+
+            Ui.Launched(window, window.RunAsync(), "App to build and run with the person's .NET", TimeSpan.FromMinutes(2));
+            string finished = LaunchWords.ProcessFinished(ExitCodes.Words(0)).Shown;
+            Ui.WaitFor(() => Output(window).Contains(finished, StringComparison.Ordinal), () => $"App to build and run to its end: {Output(window)}", TimeSpan.FromMinutes(2));
+            Assert.Contains("on .NET 11", Output(window), StringComparison.Ordinal);
+            Assert.NotEqual(DotnetLack.OlderThanProject, window.DotnetWant.Lack);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>An installation in the test's folder holding the SDK <paramref name="held"/> names, its dotnet a copy of the
+    /// one in the installation holding it and the rest of that installation's folders linked; its folder.</summary>
+    private string Installed(string name, (string Root, string Sdk) held)
+    {
+        string root = Directory.CreateDirectory(Path.Combine(folder, name)).FullName;
+        File.Copy(Path.Combine(held.Root, DotnetName), Path.Combine(root, DotnetName));
+        foreach (string part in Directory.EnumerateDirectories(held.Root).Select(Path.GetFileName).OfType<string>().Where(p => p != "sdk"))
+        {
+            Link(() => Directory.CreateSymbolicLink(Path.Combine(root, part), Path.Combine(held.Root, part)));
+        }
+        Link(() => Directory.CreateSymbolicLink(Path.Combine(Directory.CreateDirectory(Path.Combine(root, "sdk")).FullName, held.Sdk), Path.Combine(held.Root, "sdk", held.Sdk)));
+        return root;
+    }
+
+    /// <summary>Makes a link, skipping the test where Windows lets this user make none.</summary>
+    private static void Link(Func<FileSystemInfo> make)
+    {
+        try
+        {
+            make();
+        }
+        catch (Exception refused) when (OperatingSystem.IsWindows() && refused is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip($"Windows lets this user make no symlink: {refused.Message}");
         }
     }
 

@@ -37,7 +37,7 @@
     <meta property="og:url" content="https://passenger-ide.net/hi/debugging"/>
     <meta property="og:title" content="Passenger: .NET के लिए स्टेप बैक डीबगिंग, मुफ़्त"/>
     <meta property="og:description" content=".NET डीबग सेशन में पीछे जाएँ, देखें कि रुकने पर कौन-सा कोड नहीं चलेगा, और बिना रोके स्नैपशॉट लें, एक मुफ़्त, ओपन-सोर्स C# IDE में।"/>
-    <meta property="og:image" content="https://passenger-ide.net/images/hi/social-2ba1c032.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/hi/social-ceffda9a.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -47,7 +47,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger: .NET के लिए स्टेप बैक डीबगिंग, मुफ़्त"/>
     <meta name="twitter:description" content=".NET डीबग सेशन में पीछे जाएँ, देखें कि रुकने पर कौन-सा कोड नहीं चलेगा, और बिना रोके स्नैपशॉट लें, एक मुफ़्त, ओपन-सोर्स C# IDE में।"/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-2ba1c032.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-ceffda9a.png"/>
     <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -323,7 +323,7 @@
         <section id="limits">
             <h2>जानने लायक</h2>
             <ul class="limits">
-                <li><strong>मॉडर्न .NET।</strong> Passenger .NET के CoreCLR रनटाइम, .NET 8 या बाद वाले, पर चलने वाले प्रोग्राम और Blazor का WebAssembly डीबग करता है। .NET Framework और Mono, Passenger के दायरे में नहीं हैं।</li>
+                <li><strong>मॉडर्न .NET।</strong> Passenger .NET के CoreCLR रनटाइम, .NET <data value="dotnet.least">8</data> या बाद वाले, पर चलने वाले प्रोग्राम और Blazor का WebAssembly डीबग करता है। .NET Framework और Mono, Passenger के दायरे में नहीं हैं।</li>
                 <li><strong>रिकॉर्डिंग</strong> आपके अपने कोड की कॉल रखती है, जैसा Just My Code उसे गिनता है, फ़्रेमवर्क के अंदर की हर कॉल नहीं, और उस प्रोग्राम में जिसे Passenger इसी मशीन पर शुरू करता है। चलते हुए जिससे अटैच किया गया हो, जो Hot Reload के साथ या कंटेनर में, किसी डिवाइस पर, सिम्युलेटर में या Mac Catalyst ऐप के रूप में चले, Azure Functions का वर्कर, या जो अपना .NET प्रोफ़ाइलर लोड करे, वह प्रोग्राम कुछ रिकॉर्ड नहीं करता, और टाइमलाइन बताती है क्यों, जैसे वह तब भी बताती है जब रिकॉर्डर लोड नहीं हुआ।</li>
                 <li><strong>आगे का कोड</strong> रुके हुए मेथड में किसी स्टेटमेंट की शुरुआत से पढ़ा जाता है, और उस पहली कॉल से आगे नहीं जाता जिसका नतीजा वह पढ़ नहीं सकता।</li>
                 <li><strong>32-बिट डीबगर</strong> पहली बार 32-बिट प्रोग्राम डीबग करने पर एक बार डाउनलोड होता है, लगभग 33&nbsp;MB, रिलीज़ के चेकसम के सामने जाँचा गया।</li>

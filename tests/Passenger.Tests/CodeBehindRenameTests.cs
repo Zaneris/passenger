@@ -16,7 +16,7 @@ namespace Passenger.Tests;
 /// window's x:Class with its .axaml file; and the markup's file renamed in the Solution view takes its class along the
 /// same way. A component with no code-behind is renamed whole from its file, its uses in C# and its tags. The person's
 /// Undo takes each rename back whole, and the project builds after every rename.</summary>
-public sealed class CodeBehindRenameTests : McpRig
+public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepared) : McpRig, IClassFixture<CodeBehindRenameTests.Prepared>
 {
     private const string Greeting = "<p class=\"greeting\">Hello, @Name!</p>\n";
 
@@ -55,9 +55,22 @@ public sealed class CodeBehindRenameTests : McpRig
     [AvaloniaFact]
     public void A_razor_component_renamed_from_its_code_behind_file_typeof_or_tag_takes_its_files_along_and_one_undo_puts_it_back()
     {
-        Flow.StepApart<CodeBehindRenameTests>("renaming a Razor component's class from its code-behind moves its .razor file and scoped style with it, in the window and for an agent", t => t.Renaming_a_razor_components_class_from_its_code_behind_moves_its_razor_file_and_scoped_style_with_it_in_the_window_and_for_an_agent());
-        Flow.StepApart<CodeBehindRenameTests>("renaming a Razor component's file in the solution view renames its class with its uses and code-behind, and one Undo puts it back", t => t.Renaming_a_razor_components_file_in_the_solution_view_renames_its_class_with_its_uses_and_code_behind_and_one_undo_puts_it_back());
-        Flow.StepApart<CodeBehindRenameTests>("renaming a Razor component with no code-behind from its file, its typeof or its tag renames it whole, and one Undo puts it back", t => t.Renaming_a_razor_component_with_no_code_behind_from_its_file_its_typeof_or_its_tag_renames_it_whole_and_one_undo_puts_it_back());
+        MainWindow window = Opened(prepared.RazorRename, "Components/Greeting.razor.cs");
+        try
+        {
+            Flow.Step("renaming a Razor component's class from its code-behind moves its .razor file and scoped style with it, in the window and for an agent",
+                () => Renaming_a_razor_components_class_from_its_code_behind_moves_its_razor_file_and_scoped_style_with_it_in_the_window_and_for_an_agent(window, prepared.RazorRename));
+            SwitchTo(window, prepared.RazorFileRename, "Program.cs");
+            Flow.Step("renaming a Razor component's file in the solution view renames its class with its uses and code-behind, and one Undo puts it back",
+                () => Renaming_a_razor_components_file_in_the_solution_view_renames_its_class_with_its_uses_and_code_behind_and_one_undo_puts_it_back(window, prepared.RazorFileRename));
+            SwitchTo(window, prepared.RazorAloneRename, "Components/Registry.cs");
+            Flow.Step("renaming a Razor component with no code-behind from its file, its typeof or its tag renames it whole, and one Undo puts it back",
+                () => Renaming_a_razor_component_with_no_code_behind_from_its_file_its_typeof_or_its_tag_renames_it_whole_and_one_undo_puts_it_back(window, prepared.RazorAloneRename));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>An Avalonia window's class renamed from its code-behind, or its .axaml in the solution view: its
@@ -65,27 +78,28 @@ public sealed class CodeBehindRenameTests : McpRig
     [AvaloniaFact]
     public void An_avalonia_windows_class_renamed_from_its_code_behind_or_its_axaml_takes_the_other_along_and_one_undo_puts_it_back()
     {
-        Flow.StepApart<CodeBehindRenameTests>("renaming an Avalonia window's class from its code-behind changes its x:Class and renames its .axaml, in the window and for an agent", t => t.Renaming_an_avalonia_windows_class_from_its_code_behind_changes_its_x_class_and_renames_its_axaml_in_the_window_and_for_an_agent());
-        Flow.StepApart<CodeBehindRenameTests>("renaming an Avalonia window's .axaml in the solution view offers to rename its class, and one Undo puts it back", t => t.Renaming_an_avalonia_windows_axaml_in_the_solution_view_offers_to_rename_its_class_and_one_undo_puts_it_back());
+        MainWindow window = Opened(prepared.XamlRename, "MainWindow.axaml.cs");
+        try
+        {
+            Flow.Step("renaming an Avalonia window's class from its code-behind changes its x:Class and renames its .axaml, in the window and for an agent",
+                () => Renaming_an_avalonia_windows_class_from_its_code_behind_changes_its_x_class_and_renames_its_axaml_in_the_window_and_for_an_agent(window, prepared.XamlRename));
+            SwitchTo(window, prepared.XamlFileRename, "Program.cs");
+            Flow.Step("renaming an Avalonia window's .axaml in the solution view offers to rename its class, and one Undo puts it back",
+                () => Renaming_an_avalonia_windows_axaml_in_the_solution_view_offers_to_rename_its_class_and_one_undo_puts_it_back(window, prepared.XamlFileRename));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A component's class renamed from its code-behind in the window moves its .razor file and scoped style with
     /// it and changes the tag that uses it, and the app builds; the person's Undo puts all of it back at once; an agent's
     /// rename does the same, saying each file it moved; and so does the code-behind's file renamed with its class in the
     /// Solution view, the app building after each.</summary>
-    private void Renaming_a_razor_components_class_from_its_code_behind_moves_its_razor_file_and_scoped_style_with_it_in_the_window_and_for_an_agent()
+    private void Renaming_a_razor_components_class_from_its_code_behind_moves_its_razor_file_and_scoped_style_with_it_in_the_window_and_for_an_agent(MainWindow window, string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("razor-rename-"));
-        TestFolders.Write(folder, "Shop.csproj", TestProjects.Web("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>"));
-        TestFolders.Write(folder, "Program.cs", "var builder = WebApplication.CreateBuilder(args);\nvar app = builder.Build();\napp.Run();\n");
-        TestFolders.Write(folder, "_Imports.razor", "@using Microsoft.AspNetCore.Components\n@using Microsoft.AspNetCore.Components.Web\n@using Shop.Components\n");
-        TestFolders.Write(folder, "Components/Greeting.razor", Greeting);
-        TestFolders.Write(folder, "Components/Greeting.razor.cs", GreetingCode);
-        TestFolders.Write(folder, "Components/Greeting.razor.css", GreetingStyle);
-        TestFolders.Write(folder, "Components/Home.razor", Home);
-        Restore.Run(folder);
         string components = Path.Combine(folder, "Components");
-        MainWindow window = Opened(folder, "Components/Greeting.razor.cs");
         List<string> asked = AnswerUndo(window);
         McpClient? client = null;
         try
@@ -131,7 +145,10 @@ public sealed class CodeBehindRenameTests : McpRig
         }
         finally
         {
-            Leave(client, window);
+            if (client is not null)
+            {
+                Gone(client);
+            }
         }
     }
 
@@ -139,17 +156,8 @@ public sealed class CodeBehindRenameTests : McpRig
     /// .axaml file with the code-behind, and the app builds; the person's Undo puts all of it back at once; then an agent's
     /// rename with renameFiles false changes the x:Class alone of the markup, the files keeping their names, and the app
     /// builds again.</summary>
-    private void Renaming_an_avalonia_windows_class_from_its_code_behind_changes_its_x_class_and_renames_its_axaml_in_the_window_and_for_an_agent()
+    private void Renaming_an_avalonia_windows_class_from_its_code_behind_changes_its_x_class_and_renames_its_axaml_in_the_window_and_for_an_agent(MainWindow window, string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("xaml-rename-"));
-        TestFolders.Write(folder, "Gallery.csproj", AvaloniaApp.HeadlessProject());
-        TestFolders.Write(folder, "Program.cs", "namespace Gallery;\n\npublic static class Program\n{\n    public static void Main()\n    {\n    }\n}\n");
-        TestFolders.Write(folder, "App.axaml", App);
-        TestFolders.Write(folder, "App.axaml.cs", AppCode);
-        TestFolders.Write(folder, "MainWindow.axaml", Window);
-        TestFolders.Write(folder, "MainWindow.axaml.cs", WindowCode);
-        Restore.Run(folder);
-        MainWindow window = Opened(folder, "MainWindow.axaml.cs");
         List<string> asked = AnswerUndo(window);
         McpClient? client = null;
         try
@@ -185,71 +193,46 @@ public sealed class CodeBehindRenameTests : McpRig
         }
         finally
         {
-            Leave(client, window);
+            if (client is not null)
+            {
+                Gone(client);
+            }
         }
     }
 
     /// <summary>A component's .razor file renamed in the Solution view offers to rename its class with it, as a C# file named
     /// after its type does: taken, the code-behind's partial class, the tag and the typeof that use it follow, the
     /// code-behind and the scoped style are renamed with it, and the app builds; one Undo puts all of it back.</summary>
-    private void Renaming_a_razor_components_file_in_the_solution_view_renames_its_class_with_its_uses_and_code_behind_and_one_undo_puts_it_back()
+    private static void Renaming_a_razor_components_file_in_the_solution_view_renames_its_class_with_its_uses_and_code_behind_and_one_undo_puts_it_back(MainWindow window, string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("razor-file-rename-"));
-        TestFolders.Write(folder, "Shop.csproj", TestProjects.Web("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>"));
-        TestFolders.Write(folder, "Program.cs", "var builder = WebApplication.CreateBuilder(args);\nvar app = builder.Build();\napp.Run();\n");
-        TestFolders.Write(folder, "_Imports.razor", "@using Microsoft.AspNetCore.Components\n@using Microsoft.AspNetCore.Components.Web\n@using Shop.Components\n");
-        TestFolders.Write(folder, "Components/Greeting.razor", Greeting);
-        TestFolders.Write(folder, "Components/Greeting.razor.cs", GreetingCode);
-        TestFolders.Write(folder, "Components/Greeting.razor.css", GreetingStyle);
-        TestFolders.Write(folder, "Components/Home.razor", Home);
-        TestFolders.Write(folder, "Components/Registry.cs", Registry);
-        Restore.Run(folder);
         string components = Path.Combine(folder, "Components");
-        MainWindow window = Opened(folder, "Program.cs");
         List<string> asked = AnswerUndo(window);
-        try
-        {
-            RenameInSolutionView(window, Path.Combine(components, "Greeting.razor"), "Salute", "Greeting");
-            Assert.True(Names(components).SequenceEqual(["Home.razor", "Registry.cs", "Salute.razor", "Salute.razor.cs", "Salute.razor.css"]),
-                $"The component's files after Greeting.razor was renamed with its class in the Solution view: [{string.Join(", ", Names(components))}], {window.Status}");
-            Assert.Equal(Greeting, File.ReadAllText(Path.Combine(components, "Salute.razor")));
-            Assert.Equal(GreetingCode.Replace("class Greeting", "class Salute", StringComparison.Ordinal), File.ReadAllText(Path.Combine(components, "Salute.razor.cs")));
-            Assert.Equal(GreetingStyle, File.ReadAllText(Path.Combine(components, "Salute.razor.css")));
-            Assert.Equal(Home.Replace("<Greeting", "<Salute", StringComparison.Ordinal), File.ReadAllText(Path.Combine(components, "Home.razor")));
-            Assert.Equal(Registry.Replace("typeof(Greeting)", "typeof(Salute)", StringComparison.Ordinal), File.ReadAllText(Path.Combine(components, "Registry.cs")));
-            Builds(window, folder, "the component's file was renamed with its class in the Solution view");
+        RenameInSolutionView(window, Path.Combine(components, "Greeting.razor"), "Salute", "Greeting");
+        Assert.True(Names(components).SequenceEqual(["Home.razor", "Registry.cs", "Salute.razor", "Salute.razor.cs", "Salute.razor.css"]),
+            $"The component's files after Greeting.razor was renamed with its class in the Solution view: [{string.Join(", ", Names(components))}], {window.Status}");
+        Assert.Equal(Greeting, File.ReadAllText(Path.Combine(components, "Salute.razor")));
+        Assert.Equal(GreetingCode.Replace("class Greeting", "class Salute", StringComparison.Ordinal), File.ReadAllText(Path.Combine(components, "Salute.razor.cs")));
+        Assert.Equal(GreetingStyle, File.ReadAllText(Path.Combine(components, "Salute.razor.css")));
+        Assert.Equal(Home.Replace("<Greeting", "<Salute", StringComparison.Ordinal), File.ReadAllText(Path.Combine(components, "Home.razor")));
+        Assert.Equal(Registry.Replace("typeof(Greeting)", "typeof(Salute)", StringComparison.Ordinal), File.ReadAllText(Path.Combine(components, "Registry.cs")));
+        Builds(window, folder, "the component's file was renamed with its class in the Solution view");
 
-            UndoInSolutionView(window, Path.Combine(components, "Salute.razor"));
-            Assert.True(asked.Count == 1 && asked[0].StartsWith("Undo Rename Greeting to Salute? It changes ", StringComparison.Ordinal), $"The person's Undo asked: {string.Join(" | ", asked)}");
-            Assert.True(Names(components).SequenceEqual(["Greeting.razor", "Greeting.razor.cs", "Greeting.razor.css", "Home.razor", "Registry.cs"]),
-                $"One Undo did not put the component's files back: [{string.Join(", ", Names(components))}], {window.Status}");
-            Assert.Equal(GreetingCode, File.ReadAllText(Path.Combine(components, "Greeting.razor.cs")));
-            Assert.Equal(Home, File.ReadAllText(Path.Combine(components, "Home.razor")));
-            Assert.Equal(Registry, File.ReadAllText(Path.Combine(components, "Registry.cs")));
-        }
-        finally
-        {
-            window.Close();
-        }
+        UndoInSolutionView(window, Path.Combine(components, "Salute.razor"));
+        Assert.True(asked.Count == 1 && asked[0].StartsWith("Undo Rename Greeting to Salute? It changes ", StringComparison.Ordinal), $"The person's Undo asked: {string.Join(" | ", asked)}");
+        Assert.True(Names(components).SequenceEqual(["Greeting.razor", "Greeting.razor.cs", "Greeting.razor.css", "Home.razor", "Registry.cs"]),
+            $"One Undo did not put the component's files back: [{string.Join(", ", Names(components))}], {window.Status}");
+        Assert.Equal(GreetingCode, File.ReadAllText(Path.Combine(components, "Greeting.razor.cs")));
+        Assert.Equal(Home, File.ReadAllText(Path.Combine(components, "Home.razor")));
+        Assert.Equal(Registry, File.ReadAllText(Path.Combine(components, "Registry.cs")));
     }
 
     /// <summary>A component with no code-behind, used by a tag in another component and by typeof in C#, renamed from its
     /// .razor file in the Solution view, from the typeof and from the tag: each time its file and scoped style move, the tag
     /// and the typeof follow, and the app builds, and one Undo puts all of it back. An agent attached finds its usages by
     /// its name and renames it by its name the same way. The folder's _Imports.razor offers no class to rename.</summary>
-    private void Renaming_a_razor_component_with_no_code_behind_from_its_file_its_typeof_or_its_tag_renames_it_whole_and_one_undo_puts_it_back()
+    private void Renaming_a_razor_component_with_no_code_behind_from_its_file_its_typeof_or_its_tag_renames_it_whole_and_one_undo_puts_it_back(MainWindow window, string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("razor-alone-rename-"));
-        TestFolders.Write(folder, "Shop.csproj", TestProjects.Web("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>"));
-        TestFolders.Write(folder, "Program.cs", "var builder = WebApplication.CreateBuilder(args);\nvar app = builder.Build();\napp.Run();\n");
-        TestFolders.Write(folder, "_Imports.razor", "@using Microsoft.AspNetCore.Components\n@using Microsoft.AspNetCore.Components.Web\n@using Shop.Components\n");
-        TestFolders.Write(folder, "Components/Greeting.razor", GreetingAlone);
-        TestFolders.Write(folder, "Components/Greeting.razor.css", GreetingStyle);
-        TestFolders.Write(folder, "Components/Home.razor", Home);
-        TestFolders.Write(folder, "Components/Registry.cs", Registry);
-        Restore.Run(folder);
         string components = Path.Combine(folder, "Components");
-        MainWindow window = Opened(folder, "Components/Registry.cs");
         List<string> asked = AnswerUndo(window);
         McpClient? client = null;
         try
@@ -294,7 +277,10 @@ public sealed class CodeBehindRenameTests : McpRig
         }
         finally
         {
-            Leave(client, window);
+            if (client is not null)
+            {
+                Gone(client);
+            }
         }
     }
 
@@ -333,49 +319,31 @@ public sealed class CodeBehindRenameTests : McpRig
     /// <summary>A window's .axaml file renamed in the Solution view offers to rename its class, which its x:Class names after
     /// the file: taken, the x:Class, the code-behind's class and file and the code that makes the window follow, and the
     /// app builds; one Undo puts all of it back. A XAML file whose class is named otherwise offers nothing.</summary>
-    private void Renaming_an_avalonia_windows_axaml_in_the_solution_view_offers_to_rename_its_class_and_one_undo_puts_it_back()
+    private static void Renaming_an_avalonia_windows_axaml_in_the_solution_view_offers_to_rename_its_class_and_one_undo_puts_it_back(MainWindow window, string folder)
     {
-        string folder = PathNames.Canonical(TestFolders.Create("xaml-file-rename-"));
-        TestFolders.Write(folder, "Gallery.csproj", AvaloniaApp.HeadlessProject());
-        TestFolders.Write(folder, "Program.cs", "namespace Gallery;\n\npublic static class Program\n{\n    public static void Main()\n    {\n    }\n}\n");
-        TestFolders.Write(folder, "App.axaml", App);
-        TestFolders.Write(folder, "App.axaml.cs", AppCode);
-        TestFolders.Write(folder, "MainWindow.axaml", Window);
-        TestFolders.Write(folder, "MainWindow.axaml.cs", WindowCode);
-        TestFolders.Write(folder, "Card.axaml", Card);
-        TestFolders.Write(folder, "Card.axaml.cs", CardCode);
-        Restore.Run(folder);
-        MainWindow window = Opened(folder, "Program.cs");
         List<string> asked = AnswerUndo(window);
-        try
-        {
-            Choose(window, Path.Combine(folder, "Card.axaml"));
-            Ui.Run(window, AppActions.Rename);
-            NamePopup other = Assert.IsType<NamePopup>(window.Popup);
-            Assert.True(other.Option is null, $"Renaming Card.axaml, whose class is Tile, offered: {other.Option?.Content}");
-            Ui.Press(window, "ESCAPE");
-            Ui.WaitFor(() => !window.IsPopupOpen, "the rename popup to close");
+        Choose(window, Path.Combine(folder, "Card.axaml"));
+        Ui.Run(window, AppActions.Rename);
+        NamePopup other = Assert.IsType<NamePopup>(window.Popup);
+        Assert.True(other.Option is null, $"Renaming Card.axaml, whose class is Tile, offered: {other.Option?.Content}");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => !window.IsPopupOpen, "the rename popup to close");
 
-            RenameInSolutionView(window, Path.Combine(folder, "MainWindow.axaml"), "MainView", "MainWindow");
-            Assert.True(Names(folder, "*.axaml*").SequenceEqual(["App.axaml", "App.axaml.cs", "Card.axaml", "Card.axaml.cs", "MainView.axaml", "MainView.axaml.cs"]),
-                $"The window's files after MainWindow.axaml was renamed with its class in the Solution view: [{string.Join(", ", Names(folder, "*.axaml*"))}], {window.Status}");
-            Assert.Equal(Window.Replace("Gallery.MainWindow", "Gallery.MainView", StringComparison.Ordinal), File.ReadAllText(Path.Combine(folder, "MainView.axaml")));
-            Assert.Equal(WindowCode.Replace("MainWindow", "MainView", StringComparison.Ordinal), File.ReadAllText(Path.Combine(folder, "MainView.axaml.cs")));
-            Assert.Equal(AppCode.Replace("new MainWindow()", "new MainView()", StringComparison.Ordinal), File.ReadAllText(Path.Combine(folder, "App.axaml.cs")));
-            Builds(window, folder, "the window's .axaml was renamed with its class in the Solution view");
+        RenameInSolutionView(window, Path.Combine(folder, "MainWindow.axaml"), "MainView", "MainWindow");
+        Assert.True(Names(folder, "*.axaml*").SequenceEqual(["App.axaml", "App.axaml.cs", "Card.axaml", "Card.axaml.cs", "MainView.axaml", "MainView.axaml.cs"]),
+            $"The window's files after MainWindow.axaml was renamed with its class in the Solution view: [{string.Join(", ", Names(folder, "*.axaml*"))}], {window.Status}");
+        Assert.Equal(Window.Replace("Gallery.MainWindow", "Gallery.MainView", StringComparison.Ordinal), File.ReadAllText(Path.Combine(folder, "MainView.axaml")));
+        Assert.Equal(WindowCode.Replace("MainWindow", "MainView", StringComparison.Ordinal), File.ReadAllText(Path.Combine(folder, "MainView.axaml.cs")));
+        Assert.Equal(AppCode.Replace("new MainWindow()", "new MainView()", StringComparison.Ordinal), File.ReadAllText(Path.Combine(folder, "App.axaml.cs")));
+        Builds(window, folder, "the window's .axaml was renamed with its class in the Solution view");
 
-            UndoInSolutionView(window, Path.Combine(folder, "MainView.axaml"));
-            Assert.True(asked.Count == 1 && asked[0].StartsWith("Undo Rename MainWindow to MainView? It changes ", StringComparison.Ordinal), $"The person's Undo asked: {string.Join(" | ", asked)}");
-            Assert.True(Names(folder, "*.axaml*").SequenceEqual(["App.axaml", "App.axaml.cs", "Card.axaml", "Card.axaml.cs", "MainWindow.axaml", "MainWindow.axaml.cs"]),
-                $"One Undo did not put the window's files back: [{string.Join(", ", Names(folder, "*.axaml*"))}], {window.Status}");
-            Assert.Equal(Window, File.ReadAllText(Path.Combine(folder, "MainWindow.axaml")));
-            Assert.Equal(WindowCode, File.ReadAllText(Path.Combine(folder, "MainWindow.axaml.cs")));
-            Assert.Equal(AppCode, File.ReadAllText(Path.Combine(folder, "App.axaml.cs")));
-        }
-        finally
-        {
-            window.Close();
-        }
+        UndoInSolutionView(window, Path.Combine(folder, "MainView.axaml"));
+        Assert.True(asked.Count == 1 && asked[0].StartsWith("Undo Rename MainWindow to MainView? It changes ", StringComparison.Ordinal), $"The person's Undo asked: {string.Join(" | ", asked)}");
+        Assert.True(Names(folder, "*.axaml*").SequenceEqual(["App.axaml", "App.axaml.cs", "Card.axaml", "Card.axaml.cs", "MainWindow.axaml", "MainWindow.axaml.cs"]),
+            $"One Undo did not put the window's files back: [{string.Join(", ", Names(folder, "*.axaml*"))}], {window.Status}");
+        Assert.Equal(Window, File.ReadAllText(Path.Combine(folder, "MainWindow.axaml")));
+        Assert.Equal(WindowCode, File.ReadAllText(Path.Combine(folder, "MainWindow.axaml.cs")));
+        Assert.Equal(AppCode, File.ReadAllText(Path.Combine(folder, "App.axaml.cs")));
     }
 
     /// <summary>Rename on a file's row in the Solution view, the type it is named after offered with it and left checked,
@@ -409,6 +377,21 @@ public sealed class CodeBehindRenameTests : McpRig
         Ui.Settle();
         Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         return window;
+    }
+
+    /// <summary>Closes open tabs, resets prompts, switches the shared agent window to <paramref name="folder"/> and opens <paramref name="file"/>.</summary>
+    private static void SwitchTo(MainWindow window, string folder, string file)
+    {
+        foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.CloseDeleted(open);
+        }
+        Ui.ResetPrompts(window);
+        Ui.SwitchFolder(window, folder, "the next rename folder to open");
+        Assert.True(window.AgentSocket is not null, $"The window does not listen for agents: {window.Status}");
+        window.OpenFile(Path.Combine(folder, file));
+        Ui.Settle();
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
     }
 
     /// <summary>Rename at the end of a piece of the active file, the new name typed into its box once it is open (and has
@@ -459,7 +442,7 @@ public sealed class CodeBehindRenameTests : McpRig
     private JsonElement Allowed(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?> arguments)
     {
         Task<JsonElement> calling = Waiting.Apart(() => Call(client, tool, arguments));
-        Press(Question(window, $"the question for the agent's {tool}"), McpWords.AllowForSession.English);
+        Press(Question(window, $"the question for the agent's {tool}"), McpWords.AllowUntilClose.English);
         return Await(calling, $"the agent's {tool}");
     }
 
@@ -486,13 +469,104 @@ public sealed class CodeBehindRenameTests : McpRig
         Assert.True(built.Succeeded, $"The project does not build after {after}:\n{built.Output}{built.Error}");
     }
 
-    /// <summary>The agent goes, if it came, then the window closes.</summary>
-    private void Leave(McpClient? client, MainWindow window)
+    /// <summary>All five folders for <see cref="CodeBehindRenameTests"/> written up front and restored in parallel.</summary>
+    public sealed class Prepared : IAsyncLifetime
     {
-        if (client is not null)
+        private readonly List<string> owned = [];
+
+        public string RazorRename { get; }
+
+        public string RazorFileRename { get; }
+
+        public string RazorAloneRename { get; }
+
+        public string XamlRename { get; }
+
+        public string XamlFileRename { get; }
+
+        public Prepared()
         {
-            Gone(client);
+            RazorRename = Make("razor-rename-");
+            WriteRazor(RazorRename, Greeting, withCodeBehind: true, withRegistry: false);
+
+            RazorFileRename = Make("razor-file-rename-");
+            WriteRazor(RazorFileRename, Greeting, withCodeBehind: true, withRegistry: true);
+
+            RazorAloneRename = Make("razor-alone-rename-");
+            WriteRazor(RazorAloneRename, GreetingAlone, withCodeBehind: false, withRegistry: true);
+
+            XamlRename = Make("xaml-rename-");
+            WriteXaml(XamlRename, withCard: false);
+
+            XamlFileRename = Make("xaml-file-rename-");
+            WriteXaml(XamlFileRename, withCard: true);
         }
-        window.Close();
+
+        public ValueTask InitializeAsync() => new(TestFolders.PrepareAsync(async () =>
+        {
+            CancellationToken cancel = TestContext.Current.CancellationToken;
+            using SemaphoreSlim slots = new(4, 4);
+            await Task.WhenAll(owned.Select(async folder =>
+            {
+                await slots.WaitAsync(cancel);
+                try
+                {
+                    await Restore.RunAsync(folder);
+                }
+                finally
+                {
+                    slots.Release();
+                }
+            }));
+        }, [.. owned]));
+
+        public ValueTask DisposeAsync()
+        {
+            foreach (string folder in owned)
+            {
+                TestFolders.Delete(folder);
+            }
+            return ValueTask.CompletedTask;
+        }
+
+        private string Make(string prefix)
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned(prefix));
+            owned.Add(folder);
+            return folder;
+        }
+
+        private static void WriteRazor(string folder, string greeting, bool withCodeBehind, bool withRegistry)
+        {
+            TestFolders.Write(folder, "Shop.csproj", TestProjects.Web("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>"));
+            TestFolders.Write(folder, "Program.cs", "var builder = WebApplication.CreateBuilder(args);\nvar app = builder.Build();\napp.Run();\n");
+            TestFolders.Write(folder, "_Imports.razor", "@using Microsoft.AspNetCore.Components\n@using Microsoft.AspNetCore.Components.Web\n@using Shop.Components\n");
+            TestFolders.Write(folder, "Components/Greeting.razor", greeting);
+            if (withCodeBehind)
+            {
+                TestFolders.Write(folder, "Components/Greeting.razor.cs", GreetingCode);
+            }
+            TestFolders.Write(folder, "Components/Greeting.razor.css", GreetingStyle);
+            TestFolders.Write(folder, "Components/Home.razor", Home);
+            if (withRegistry)
+            {
+                TestFolders.Write(folder, "Components/Registry.cs", Registry);
+            }
+        }
+
+        private static void WriteXaml(string folder, bool withCard)
+        {
+            TestFolders.Write(folder, "Gallery.csproj", AvaloniaApp.HeadlessProject());
+            TestFolders.Write(folder, "Program.cs", "namespace Gallery;\n\npublic static class Program\n{\n    public static void Main()\n    {\n    }\n}\n");
+            TestFolders.Write(folder, "App.axaml", App);
+            TestFolders.Write(folder, "App.axaml.cs", AppCode);
+            TestFolders.Write(folder, "MainWindow.axaml", Window);
+            TestFolders.Write(folder, "MainWindow.axaml.cs", WindowCode);
+            if (withCard)
+            {
+                TestFolders.Write(folder, "Card.axaml", Card);
+                TestFolders.Write(folder, "Card.axaml.cs", CardCode);
+            }
+        }
     }
 }

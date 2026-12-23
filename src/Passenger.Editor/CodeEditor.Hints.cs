@@ -1,13 +1,14 @@
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Editor;
 
-/// <summary>Inlay hints (parameter and type names): a label on a chip inside a line, part of no document. The line is
+/// <summary>Inlay hints (parameter and type names, colours' swatches): a chip inside a line, part of no document. The line is
 /// drawn in pieces, each moved right by the hints before it, so every column's x, every x's column and every range's
 /// stretches go through <see cref="XWith"/>, <see cref="ColumnWith"/> and <see cref="Across"/>. The hints at an offset
 /// are a place of their own for the caret (<see cref="leaning"/>). An input method's composition is one more gap, where
@@ -159,12 +160,76 @@ public sealed partial class CodeEditor
         return rowGaps.Add((span.Start, span.End), gaps);
     }
 
-    /// <summary>The room a hint takes on its row, its label padded, and the label.</summary>
+    /// <summary>The room a hint takes on its row, its label padded, and the label; a swatch's, its chip and half a
+    /// character after it, with no words.</summary>
     private double HintWidth(InlayHint hint, out TextLine label)
     {
-        label = labels.TryGet((hint.Label, -6), out TextLine? known) ? known : labels.Add((hint.Label, -6), Format(hint.Label, [], hintRun ??= HintRun()));
         double pad = metrics.CharWidth / 2;
+        if (hint.Kind == InlayHintKind.Swatch)
+        {
+            label = swatchLabel ??= Format(string.Empty, [], hintRun ??= HintRun());
+            return SwatchChipWidth + pad;
+        }
+        label = labels.TryGet((hint.Label, -6), out TextLine? known) ? known : labels.Add((hint.Label, -6), Format(hint.Label, [], hintRun ??= HintRun()));
         return label.WidthIncludingTrailingWhitespace + pad + (hint.PadLeft ? pad : 0) + (hint.PadRight ? pad : 0);
+    }
+
+    /// <summary>A swatch's label, which says nothing: its colour is drawn from the hint's own.</summary>
+    private TextLine? swatchLabel;
+
+    /// <summary>How far a swatch's square stands in from its chip's edges.</summary>
+    private const double SwatchInset = 2;
+
+    /// <summary>A swatch's chip: a square of the chip's height, the colour's square within it.</summary>
+    private double SwatchChipWidth => metrics.LineHeight - (2 * ChipInset);
+
+    /// <summary>A swatch's chip on its row, from the left of its gap.</summary>
+    private Rect SwatchChip(double left, double top) => new(left, top + ChipInset, SwatchChipWidth, metrics.LineHeight - (2 * ChipInset));
+
+    /// <summary>A press on a colour's swatch: the swatch, and its chip's box in the editor.</summary>
+    public event EventHandler<SwatchClick>? SwatchClicked;
+
+    /// <summary>Whether a press at a point was on a swatch, which is then told to <see cref="SwatchClicked"/>.</summary>
+    private bool ClickSwatch(Point point)
+    {
+        if (SwatchClicked is null || GapUnder(point) is not ({ Kind: InlayHintKind.Swatch } swatch, Rect gap))
+        {
+            return false;
+        }
+        SwatchClicked(this, new SwatchClick(swatch, SwatchChip(gap.X, gap.Y)));
+        return true;
+    }
+
+    /// <summary>The pointer moved: over a swatch a click opens, it takes the hand.</summary>
+    private void FollowSwatch(Point position)
+    {
+        if (SwatchClicked is not null && drag.Mode == DragMode.None && position.X >= GutterWidth && GapUnder(position) is ({ Kind: InlayHintKind.Swatch }, _))
+        {
+            Cursor = HandCursor;
+        }
+    }
+
+    /// <summary>Where the swatch at an offset is drawn, its chip's box in the editor; null where none stands there or its
+    /// row is not laid out.</summary>
+    public Rect? SwatchBox(int offset)
+    {
+        TextSnapshot text = document.Snapshot;
+        double top = PointOf(offset).Y;
+        if (RowSpanAt(text, new Point(0, top + (metrics.LineHeight / 2))) is not { } span)
+        {
+            return null;
+        }
+        LineView view = ViewOf(text, span);
+        double shift = 0;
+        foreach (Gap gap in GapsOn(span))
+        {
+            if (gap.Hint is { Kind: InlayHintKind.Swatch } swatch && swatch.Offset == offset)
+            {
+                return SwatchChip(TextLeft - scroll.X + span.Indent + view.DistanceOf(gap.Column) + shift, top);
+            }
+            shift += gap.Width;
+        }
+        return null;
     }
 
     /// <summary>The first hint shown from an index of the hints on.</summary>
@@ -183,6 +248,10 @@ public sealed partial class CodeEditor
     {
         foreach (Gap gap in gaps)
         {
+            if (gap.Hint.Kind == InlayHintKind.Swatch)
+            {
+                continue;
+            }
             if (!labels.TryGet((gap.Hint.Label, -6), out TextLine? label) || !ReferenceEquals(label, gap.Label))
             {
                 return false;
@@ -344,7 +413,10 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>The hint drawn under a point, if any: what a hover card over it describes.</summary>
-    private InlayHint? HintUnder(Point point)
+    private InlayHint? HintUnder(Point point) => GapUnder(point)?.Hint;
+
+    /// <summary>The hint drawn under a point, if any, and the room its gap takes on its row, in the editor.</summary>
+    private (InlayHint Hint, Rect Gap)? GapUnder(Point point)
     {
         TextSnapshot text = document.Snapshot;
         if (RowSpanAt(text, point) is not { } span)
@@ -353,13 +425,14 @@ public sealed partial class CodeEditor
         }
         LineView view = ViewOf(text, span);
         double x = point.X - TextLeft + scroll.X - span.Indent;
+        double top = (RowAtY(point.Y) * metrics.LineHeight) - scroll.Y;
         double shift = 0;
         foreach (Gap gap in GapsOn(span))
         {
             double at = view.DistanceOf(gap.Column) + shift;
             if (x >= at && x < at + gap.Width && !gap.Composing)
             {
-                return gap.Hint;
+                return (gap.Hint, new Rect(TextLeft - scroll.X + span.Indent + at, top, gap.Width, metrics.LineHeight));
             }
             shift += gap.Width;
         }
@@ -611,10 +684,29 @@ public sealed partial class CodeEditor
             context.FillRectangle(palette.Preedit, new Rect(x, y + metrics.LineHeight - 2, gap.Width, 1));
             return;
         }
+        if (gap.Hint.Kind == InlayHintKind.Swatch)
+        {
+            DrawSwatch(context, gap.Hint, x, y);
+            return;
+        }
         double pad = metrics.CharWidth / 2;
         double start = x + (gap.PadLeft ? pad : 0);
         DrawChip(context, start, gap.Label.WidthIncludingTrailingWhitespace + pad, y);
         gap.Label.Draw(context, new Point(start + pad / 2, y + (metrics.LineHeight - gap.Label.Height) / 2));
+    }
+
+    /// <summary>A swatch on its chip: a square of its colour laid over the editor's own ground, so a colour that lets light
+    /// through shows as it would over the code (a transparent one an empty square), ringed in the hints' own colour so a
+    /// colour near the chip's still shows.</summary>
+    private void DrawSwatch(DrawingContext context, InlayHint swatch, double x, double y)
+    {
+        Rect square = DrawChip(context, x, SwatchChipWidth, y).Deflate(SwatchInset);
+        context.FillRectangle(palette.Background, square, 2);
+        if (Color.TryParse(swatch.Label, out Color colour))
+        {
+            context.FillRectangle(new ImmutableSolidColorBrush(colour), square, 2);
+        }
+        context.DrawRectangle(null, palette.PenOf(palette.InlayHint, 1), square.Deflate(0.5), 2, 2);
     }
 
     /// <summary>A hint's label: a little smaller than the code, in its own muted colour.</summary>

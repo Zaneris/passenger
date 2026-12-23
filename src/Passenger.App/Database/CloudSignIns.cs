@@ -47,18 +47,12 @@ public sealed record CloudSignIn(CloudSignInKind Kind, string Profile, string Re
 /// over (<see cref="DatabaseSsl.ForSignIn"/>).</summary>
 internal static class CloudSignIns
 {
-    /// <summary>The kinds each sign-in signs in to: IAM authentication PostgreSQL's, MySQL's and Redshift's (RDS for SQL
-    /// Server takes none), a secret every kind RDS runs and Redshift, Entra ID Azure's SQL, PostgreSQL and MySQL.</summary>
-    public static bool Signs(CloudSignInKind sign, DatabaseKind kind) => sign switch
-    {
-        CloudSignInKind.AwsIam => kind is DatabaseKind.Postgres or DatabaseKind.MySql or DatabaseKind.Redshift,
-        CloudSignInKind.AzureEntra => kind is DatabaseKind.Postgres or DatabaseKind.MySql or DatabaseKind.SqlServer,
-        _ => kind is DatabaseKind.Postgres or DatabaseKind.MySql or DatabaseKind.SqlServer or DatabaseKind.Redshift,
-    };
+    /// <summary>Whether a kind takes a sign-in of a kind (<see cref="DatabaseEngine.SignsIn"/>).</summary>
+    public static bool Signs(CloudSignInKind sign, DatabaseKind kind) => kind.Engine.SignsIn(sign);
 
     /// <summary>Why a kind takes no sign-in of a kind, in its own words.</summary>
     public static Words WhyNot(CloudSignInKind sign, DatabaseKind kind) =>
-        sign == CloudSignInKind.AzureEntra ? Refusals.NoEntraSignIn(DatabaseKinds.Title(kind)) : Refusals.NoCloudSignIn(DatabaseKinds.Title(kind));
+        sign == CloudSignInKind.AzureEntra ? Refusals.NoEntraSignIn(kind.Engine.Title) : Refusals.NoCloudSignIn(kind.Engine.Title);
 
     /// <summary>The connection's string with what its sign-in gives laid over it, for SQL Server's Entra ID nothing but room
     /// for the token its login asks for (<see cref="SqlEntra"/>); nothing asked of the cloud where the sign-in belongs to
@@ -72,7 +66,7 @@ internal static class CloudSignIns
         }
         SignInServers.Check(source);
         string signed = signIn.Kind != CloudSignInKind.AzureEntra ? await AwsAsync(kind, connection, signIn, cancel)
-            : kind == DatabaseKind.SqlServer ? SqlEntra.ConnectionString(connection)
+            : kind.Engine.EntraIsAzureSql ? SqlEntra.ConnectionString(connection)
             : await EntraAsync(kind, connection, signIn, cancel);
         return DatabaseSsl.ForSignIn(kind, signed, signIn.Kind);
     }
@@ -86,7 +80,7 @@ internal static class CloudSignIns
     private static async Task<string> EntraAsync(DatabaseKind kind, string connection, CloudSignIn signIn, CancellationToken cancel)
     {
         string token = await AzureSignIn.ConnectionTokenAsync(signIn.Account, signIn.Tenant, AzureSignIn.OpenSourceDatabases, cancel);
-        DbConnectionStringBuilder laid = DatabaseKinds.Builder(kind, connection);
+        DbConnectionStringBuilder laid = kind.Engine.Builder(connection);
         if (DatabaseKinds.Value(connection, "Username", "User ID", "UserID", "User", "Uid") is null)
         {
             laid["User ID"] = signIn.Account is { Length: > 0 } named ? named : await AzureSignIn.OnlyAccountAsync();
@@ -98,11 +92,11 @@ internal static class CloudSignIns
     /// <summary>The connection's string with what an AWS sign-in gives laid over it.</summary>
     private static async Task<string> AwsAsync(DatabaseKind kind, string connection, CloudSignIn signIn, CancellationToken cancel)
     {
-        (string host, int port) = DatabaseKinds.Endpoint(kind, connection);
+        (string host, int port) = kind.Engine.Endpoint(connection);
         string region = RegionOf(signIn, host) ?? throw new RefusedException(Refusals.NoAwsRegion(host));
         AWSCredentials credentials = await AwsProfiles.CredentialsAsync(signIn.Profile, cancel);
-        DbConnectionStringBuilder laid = DatabaseKinds.Builder(kind, connection);
-        if (signIn.Kind == CloudSignInKind.AwsIam && kind == DatabaseKind.Redshift)
+        DbConnectionStringBuilder laid = kind.Engine.Builder(connection);
+        if (signIn.Kind == CloudSignInKind.AwsIam && kind.Engine.IamByCluster)
         {
             (string user, string password) = await RedshiftAsync(credentials, region, host, DatabaseKinds.Value(connection, "Database") ?? "dev", signIn, cancel);
             ContainerSecrets.Mark(password);
@@ -195,9 +189,7 @@ internal static class CloudSignIns
     /// own (empty for the environment's or the default); null for one that signs in to no AWS service.</summary>
     public static string? ProfileOf(DatabaseSource source) =>
         source.SignIn is { } signIn ? (signIn.Kind == CloudSignInKind.AzureEntra ? null : signIn.Profile)
-        : source.Kind == DatabaseKind.DynamoDb && DatabaseKinds.Value(source.ConnectionString, "AccessKey") is null && DatabaseKinds.Value(source.ConnectionString, "ServiceURL", "Endpoint") is null
-            ? DatabaseKinds.Value(source.ConnectionString, "Profile") ?? string.Empty
-        : null;
+        : source.Engine.OwnProfile(source.ConnectionString);
 
     /// <summary>Whether a connection signs in through Entra ID, whose sign-in Sign In makes.</summary>
     public static bool SignsInToEntra(DatabaseSource source) => source.SignIn is { Kind: CloudSignInKind.AzureEntra };

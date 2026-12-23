@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using Passenger.App.State;
@@ -19,6 +20,9 @@ public sealed class ProjectModels
     internal ProjectChecks Checks { get; } = new(Stamps.Holds);
 
     private readonly Dictionary<string, EvaluatedProject> known = new(StringComparer.Ordinal);
+
+    /// <summary>The central versions the last evaluation taken in was given (<see cref="Sharing"/>).</summary>
+    private IReadOnlyList<CentralVersion> central = [];
     private readonly ConcurrentQueue<(int Generation, string? Given, EvaluatedProject Project)> landed = new();
 
     /// <summary>What each evaluation known was given, as a key (<see cref="GivenOf"/>): one given otherwise than a round
@@ -51,7 +55,11 @@ public sealed class ProjectModels
     /// <summary>Ends the folder's round in the host as the folder is let go, so the next folder's work need not wait.</summary>
     private CancellationTokenSource ending = new();
 
+    /// <summary>Whether evaluations wait to land (<see cref="Land"/>), posted to the window's thread.</summary>
     private int posting;
+
+    /// <summary>Whether evaluations wait to be taken in on the window's thread: a test's way to what goes before them.</summary>
+    public bool Landing => Volatile.Read(ref posting) == 1;
 
     /// <summary>A project whose next evaluation waits for a task, as a slow MSBuild keeps it (<see cref="HoldEvaluation"/>).</summary>
     private (string Project, Task Until, TaskCompletionSource Reached)? held;
@@ -78,6 +86,10 @@ public sealed class ProjectModels
 
     /// <summary>What the global.json that chose that SDK asks of it, read as the host was found; null with none.</summary>
     public GlobalJsonSdk? SdkAsked { get; private set; }
+
+    /// <summary>The global.json over the folder as the last round began, whose sdk paths a bootstrapper may install the SDK
+    /// in, read whether a host was found or not; null with none.</summary>
+    private GlobalJsonSdk? globalJson;
 
     /// <summary>The folder came to have no .NET SDK to load, build and run its projects, or has one again
     /// (<see cref="MissingSdk"/>).</summary>
@@ -179,8 +191,9 @@ public sealed class ProjectModels
         sdk = value.Sdk;
         foreach ((string path, EvaluatedProject project) in value.Projects)
         {
-            known[path] = project;
+            known[path] = Sharing(project);
             under[path] = value.Given.GetValueOrDefault(path);
+            unkeptSince.Add(path);
         }
         if (value.Projects.Count > 0)
         {
@@ -215,9 +228,12 @@ public sealed class ProjectModels
         kept = null;
         unkept = false;
         sdk = null;
+        globalJson = null;
         asked = new(StringComparer.Ordinal);
         known.Clear();
         under.Clear();
+        unkeptSince.Clear();
+        lastKept = null;
         made.Clear();
         Problem = null;
         MissingSdk = null;
@@ -252,6 +268,10 @@ public sealed class ProjectModels
 
     public WorkspaceModel Apply(WorkspaceModel workspace) => workspace.WithProjects(Apply);
 
+    /// <summary>The workspace with a batch of evaluations taken in: the projects it <paramref name="changed"/> as
+    /// <see cref="Apply(ProjectModel)"/> makes them, the rest as they stand, so a landing reads its own projects alone.</summary>
+    public WorkspaceModel Apply(WorkspaceModel workspace, IReadOnlyCollection<string> changed) => workspace.WithProjects(p => changed.Contains(p.Path) ? Apply(p) : p);
+
     /// <summary>Files or folders come: the evaluation that failed of a project at or under one, and the model made of it
     /// (shown missing when its file was), are let go once its file stands there, so the project is taken as it is there
     /// and evaluated again rather than kept as missing.</summary>
@@ -266,6 +286,7 @@ public sealed class ProjectModels
         {
             known.Remove(path);
             under.Remove(path);
+            unkeptSince.Add(path);
             made.Remove(path);
         }
     }
@@ -342,6 +363,23 @@ public sealed class ProjectModels
     public bool SdkMayCome(IEnumerable<string> paths) =>
         MissingSdk is not null && paths.Any(p => Path.GetFileName(p).Equals("global.json", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Whether one of these files lies where a build's bootstrapper installs the SDK the folder's global.json asks
+    /// for: a folder its sdk paths name before the running dotnet's own, as last read, or a folder below the global.json's
+    /// holding one, which a watcher may name for what came in it; but the one whose SDK the folder took, once every
+    /// project loaded with it, so one taken half written is heard until whole.</summary>
+    public bool SdkPlaceChanged(IEnumerable<string> paths)
+    {
+        bool loaded = MissingSdk is null && Problem is null && !known.Values.Any(e => e.Problem is not null);
+        (string Place, string Above)[] places = [.. SdkPlaces().Where(p => !loaded || sdk is null || !PathNames.Within(PathNames.Canonical(sdk), p.Place))];
+        return paths.Any(p => places.Any(place => PathNames.Within(p, place.Place) || (PathNames.Within(place.Place, p) && PathNames.IsUnder(p, place.Above))));
+    }
+
+    /// <summary>The folders the folder's global.json's sdk paths name besides the running dotnet's own, as the last round
+    /// read them, each with the global.json's folder; canonical.</summary>
+    private IEnumerable<(string Place, string Above)> SdkPlaces() => globalJson is { Paths: { } named } asked
+        ? named.Where(p => p != GlobalJsonSdk.HostPath).Select(p => (PathNames.Canonical(asked.Place(p)), PathNames.Canonical(Path.GetDirectoryName(asked.Path)!)))
+        : [];
+
     /// <summary>Checks each project of a workspace against what its evaluation read, off the UI thread, and has those that
     /// changed or were never evaluated evaluated, the one holding <paramref name="active"/> first; the host is asked its SDK
     /// for the folder in any case, and a change of it has every project evaluated again.</summary>
@@ -378,11 +416,11 @@ public sealed class ProjectModels
         }
         running = generation;
         Rounds++;
-        List<string> projects = [.. Ordered(next.Workspace, next.Active)];
+        List<string> projects = Ordered(next.Workspace, next.Active);
         Dictionary<string, string> properties = Properties(next.Workspace);
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = Each(next.Workspace);
-        asked = projects.ToDictionary(p => p, p => GivenOf(properties, each, p), StringComparer.Ordinal);
-        Dictionary<string, EvaluatedProject> before = new(StringComparer.Ordinal);
+        asked = GivenOfEach(projects, properties, each);
+        Dictionary<string, EvaluatedProject> before = new(projects.Count, StringComparer.Ordinal);
         foreach (string path in projects)
         {
             // One given otherwise (another configuration, or the solution mapping it to another) is evaluated again, however its inputs stand.
@@ -396,35 +434,67 @@ public sealed class ProjectModels
     }
 
     /// <summary>The workspace's projects, the active file's first and then those it references as last evaluated, through
-    /// their references: what the language server loads first.</summary>
-    private IEnumerable<string> Ordered(WorkspaceModel workspace, string? active)
+    /// their references: what the language server loads first. Made in lists of their size, as every round asks it.</summary>
+    private List<string> Ordered(WorkspaceModel workspace, string? active)
     {
-        List<string> paths = [.. workspace.Projects.Where(p => p.Exists).Select(p => p.Path).Distinct(StringComparer.Ordinal)];
-        if (active is null || ProjectModel.Owning(workspace.Projects, active) is not { } owner || !paths.Contains(owner.Path))
+        List<string> paths = new(workspace.Projects.Count);
+        HashSet<string> listed = new(workspace.Projects.Count, StringComparer.Ordinal);
+        foreach (ProjectModel project in workspace.Projects)
+        {
+            if (project.Exists && listed.Add(project.Path))
+            {
+                paths.Add(project.Path);
+            }
+        }
+        if (active is null || ProjectModel.Owning(workspace.Projects, active) is not { } owner || !listed.Contains(owner.Path))
         {
             return paths;
         }
-        List<string> first = [];
+        List<string> ordered = new(paths.Count);
+        HashSet<string> first = new(StringComparer.Ordinal);
         Queue<string> next = new([owner.Path]);
         while (next.TryDequeue(out string? path))
         {
-            if (first.Contains(path) || !paths.Contains(path))
+            if (!listed.Contains(path) || !first.Add(path))
             {
                 continue;
             }
-            first.Add(path);
+            ordered.Add(path);
             foreach (string reference in known.GetValueOrDefault(path)?.Dependencies.SelectMany(d => d.Projects) ?? [])
             {
                 next.Enqueue(PathNames.Canonical(reference));
             }
         }
-        return [.. first, .. paths.Except(first, StringComparer.Ordinal)];
+        foreach (string path in paths)
+        {
+            if (!first.Contains(path))
+            {
+                ordered.Add(path);
+            }
+        }
+        return ordered;
     }
 
     /// <summary>What a project's evaluation is given, as a key its kept evaluation carries (<see cref="ProjectModelCache.Given"/>):
     /// the solution's properties and its own (<see cref="Each"/>), the configuration and platform the solution maps it to.</summary>
     public static string GivenOf(IReadOnlyDictionary<string, string> properties, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each, string project) =>
         KeyOf(HostProperties.Of(properties, each, project));
+
+    /// <summary>What each project is given (<see cref="GivenOf"/>), the solution's alone keyed once for every project with none
+    /// of its own: a round asks it of every project.</summary>
+    private static Dictionary<string, string> GivenOfEach(IReadOnlyList<string> projects, IReadOnlyDictionary<string, string> properties,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each)
+    {
+        string? shared = null;
+        Dictionary<string, string> given = new(projects.Count, StringComparer.Ordinal);
+        foreach (string project in projects)
+        {
+            given[project] = each is not null && each.TryGetValue(project, out IReadOnlyDictionary<string, string>? own) && own.Count > 0
+                ? GivenOf(properties, each, project)
+                : shared ??= GivenOf(properties, each, project);
+        }
+        return given;
+    }
 
     /// <summary>Global properties as a key, whatever their order: the one way a kept evaluation or design-time build names
     /// what it was given (<see cref="GivenOf"/>, <see cref="ProjectBuilds.GivenOf"/>).</summary>
@@ -491,13 +561,12 @@ public sealed class ProjectModels
         HashSet<string> evaluated = new(StringComparer.Ordinal);
         try
         {
-            List<string> stale = await BackgroundWork.Run(() =>
+            (List<string> stale, globalJson) = await BackgroundWork.Run(() =>
             {
                 using ProjectChecks.Pass pass = Checks.Begin();
                 Func<Stamp, bool> holds = pass.Holds;
-                return projects
-                    .Where(p => !before.TryGetValue(p, out EvaluatedProject? e) || !Holds(e, holds))
-                    .ToList();
+                return (projects.Where(p => !before.TryGetValue(p, out EvaluatedProject? e) || !Holds(e, holds)).ToList(),
+                    GlobalJsonSdk.Read(Dotnet.GlobalJsonIn(following)?.FullName));
             });
             (ProjectHost host, GlobalJsonSdk? asked) = await BackgroundWork.Run(async () =>
             {
@@ -599,7 +668,8 @@ public sealed class ProjectModels
             landed.Enqueue((mine, given.GetValueOrDefault(project.Path), project));
             if (Interlocked.Exchange(ref posting, 1) == 0)
             {
-                UiThread.Post(Land);
+                // Below input: a large solution's evaluations land as a stream that would hold a person's keys and clicks behind it.
+                UiThread.Post(Land, Avalonia.Threading.DispatcherPriority.Background);
             }
         }, cancel, each);
     }
@@ -613,6 +683,17 @@ public sealed class ProjectModels
         }
     }
 
+    /// <summary>An evaluation holding the central versions the last one held where they are the same, as a folder's projects
+    /// are given hundreds of them alike.</summary>
+    private EvaluatedProject Sharing(EvaluatedProject evaluated)
+    {
+        if (evaluated.Dependencies.All(d => d.Central.Count == 0))
+        {
+            return evaluated;
+        }
+        return evaluated with { Dependencies = [.. evaluated.Dependencies.Select(d => d with { Central = central = d.Central.SequenceEqual(central) ? central : d.Central })] };
+    }
+
     /// <summary>The evaluations landed since the last batch, taken in (those for a folder let go, dropped).</summary>
     private void Land()
     {
@@ -624,8 +705,9 @@ public sealed class ProjectModels
             {
                 continue;
             }
-            known[one.Project.Path] = one.Project;
+            known[one.Project.Path] = Sharing(one.Project);
             under[one.Project.Path] = one.Given;
+            unkeptSince.Add(one.Project.Path);
             changed.Add(one.Project.Path);
             if (one.Project.Complete)
             {
@@ -638,7 +720,9 @@ public sealed class ProjectModels
         }
     }
 
-    /// <summary>The workspace's complete evaluations, kept for the folder's next opening.</summary>
+    /// <summary>The workspace's complete evaluations, kept for the folder's next opening: where the last keeping was of the
+    /// same projects with the same SDK, only those whose evaluation came or went since (<see cref="unkeptSince"/>) are
+    /// weighed again, so a round's end costs its own projects; else every one of them.</summary>
     private void Keep(IReadOnlyList<string> projects)
     {
         if (kept is null || sdk is null)
@@ -646,9 +730,10 @@ public sealed class ProjectModels
             return;
         }
         unkept = false;
-        Dictionary<string, EvaluatedProject> complete = new(StringComparer.Ordinal);
-        Dictionary<string, string> given = new(StringComparer.Ordinal);
-        foreach (string path in projects)
+        bool since = lastKept is { } last && last.Sdk == sdk && last.Of.Count == projects.Count && projects.All(last.Of.Contains);
+        ImmutableDictionary<string, EvaluatedProject>.Builder complete = since ? lastKept!.Value.Complete.ToBuilder() : ImmutableDictionary.CreateBuilder<string, EvaluatedProject>(StringComparer.Ordinal);
+        ImmutableDictionary<string, string>.Builder given = since ? lastKept!.Value.Given.ToBuilder() : ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal);
+        foreach (string path in since ? unkeptSince.Where(asked.ContainsKey) : projects)
         {
             // Only what was given as the round asked last gives it: one landing late from a round before it is not.
             if (known.TryGetValue(path, out EvaluatedProject? evaluated) && evaluated.Complete && asked.TryGetValue(path, out string? key) && under.GetValueOrDefault(path) == key)
@@ -656,9 +741,23 @@ public sealed class ProjectModels
                 complete[path] = evaluated;
                 given[path] = key;
             }
+            else
+            {
+                complete.Remove(path);
+                given.Remove(path);
+            }
         }
-        kept.Set(new ProjectModelCache { Sdk = sdk, Given = given, Projects = complete });
+        unkeptSince.Clear();
+        lastKept = (since ? lastKept!.Value.Of : new HashSet<string>(projects, StringComparer.Ordinal), sdk, complete.ToImmutable(), given.ToImmutable());
+        kept.Set(new ProjectModelCache { Sdk = sdk, Given = lastKept.Value.Given, Projects = lastKept.Value.Complete });
     }
+
+    /// <summary>What <see cref="Keep"/> last kept, for the projects it was of, never changed once kept (the store writes it
+    /// later); null before it has, or since the folder was let go.</summary>
+    private (HashSet<string> Of, string Sdk, ImmutableDictionary<string, EvaluatedProject> Complete, ImmutableDictionary<string, string> Given)? lastKept;
+
+    /// <summary>The projects whose evaluation came or went since <see cref="Keep"/> last kept.</summary>
+    private readonly HashSet<string> unkeptSince = new(StringComparer.Ordinal);
 
     /// <summary>Whether an evaluation stands: complete, and everything it read as it was then.</summary>
     internal static bool Holds(EvaluatedProject evaluated) => Holds(evaluated, Stamps.Holds);

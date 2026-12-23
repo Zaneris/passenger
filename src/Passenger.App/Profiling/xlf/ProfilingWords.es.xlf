@@ -309,6 +309,36 @@
         <target state="translated" state-qualifier="leveraged-mt">Quitar instantánea</target>
         <note>The menu item that removes a memory snapshot from the Memory tab's list.</note>
       </trans-unit>
+      <trans-unit id="FilterTypes">
+        <source>Filter types</source>
+        <target state="translated" state-qualifier="leveraged-mt">Filtrar tipos</target>
+        <note>The name of the Memory tab's filter over a snapshot's or a comparison's types.</note>
+      </trans-unit>
+      <trans-unit id="FilterObjects">
+        <source>Filter objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Filtrar objetos</target>
+        <note>The name of the Memory tab's filter over an object set's objects.</note>
+      </trans-unit>
+      <trans-unit id="FilterKeyPaths">
+        <source>Filter key retention paths</source>
+        <target state="translated" state-qualifier="leveraged-mt">Filtrar rutas de retención principales</target>
+        <note>The name of the Memory tab's filter over an object set's Key Retention Paths.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeFits">
+        <source>No type fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún tipo coincide con el filtro</target>
+        <note>The Memory tab's words where its filter hides every type of a snapshot or a comparison.</note>
+      </trans-unit>
+      <trans-unit id="NoObjectFits">
+        <source>No object fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún objeto coincide con el filtro</target>
+        <note>The Memory tab's words where its filter hides every object of an object set.</note>
+      </trans-unit>
+      <trans-unit id="NoKeyPathFits">
+        <source>No key retention path fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna ruta de retención principal coincide con el filtro</target>
+        <note>The Memory tab's words where its filter hides every Key Retention Path of an object set.</note>
+      </trans-unit>
       <trans-unit id="TypeColumn">
         <source>Type</source>
         <target state="translated" state-qualifier="leveraged-mt">Tipo</target>
@@ -373,6 +403,11 @@
         <source>Path</source>
         <target state="translated" state-qualifier="leveraged-mt">Ruta de acceso</target>
         <note>The Memory tab's column of the paths that keep objects alive.</note>
+      </trans-unit>
+      <trans-unit id="AddressColumn">
+        <source>Address</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dirección</target>
+        <note>The Memory tab's column of each object's address in the heap, written in hexadecimal (0x7f3a…).</note>
       </trans-unit>
       <trans-unit id="KeyPathColumn">
         <source>Key retention path</source>
@@ -569,31 +604,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{count} de generación {generation}</target>
         <note>How many garbage collections were of one generation, in the GC tab's summary.</note>
       </trans-unit>
-      <trans-unit id="CollectionNumbered">
-        <source>Collection {number}, generation {generation}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Recolección {number}, generación {generation}</target>
-        <note>A garbage collection's row in the GC tab: its number in the run and its generation.</note>
-      </trans-unit>
-      <trans-unit id="CollectionAt">
-        <source>at {ms} ms</source>
-        <target state="translated" state-qualifier="leveraged-mt">a los {ms} ms</target>
-        <note>When a garbage collection ran, in the GC tab's row.</note>
-      </trans-unit>
-      <trans-unit id="CollectionPaused">
-        <source>paused {ms} ms</source>
-        <target state="translated" state-qualifier="leveraged-mt">pausa de {ms} ms</target>
-        <note>How long a garbage collection paused the program, in the GC tab's row.</note>
-      </trans-unit>
-      <trans-unit id="SpotOwn">
-        <source>{share}  {ms} ms</source>
-        <target state="translated" state-qualifier="leveraged-mt">{share}  {ms} ms</target>
-        <note>A hot spot's own time: its share of the run and its milliseconds, padded to line up.</note>
-      </trans-unit>
-      <trans-unit id="SpotTotal">
-        <source>{ms} ms in all</source>
-        <target state="translated" state-qualifier="leveraged-mt">{ms} ms en total</target>
-        <note>A hot spot's time with what it calls, padded to line up.</note>
-      </trans-unit>
       <trans-unit id="EventPipeTraces">
         <source>EventPipe traces</source>
         <target state="translated" state-qualifier="leveraged-mt">Trazas de EventPipe</target>
@@ -679,6 +689,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{count, number} control} many {{count, number} de controles} other {{count, number} controles}}</target>
         <note>The tip of a control type's row on the Avalonia Frames page: how many of its controls the frames laid out.</note>
       </trans-unit>
+      <trans-unit id="FrameTip">
+        <source>Frame {number}: {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fotograma {number}: {time}</target>
+        <note>The tip at the pointer on a Frames page's chart of frames (an Avalonia app's or a Godot game's): the frame's number in the run, counted from 1, and how long it took.</note>
+      </trans-unit>
       <trans-unit id="Milliseconds">
         <source>{ms} ms</source>
         <target state="translated" state-qualifier="leveraged-mt">{ms} ms</target>
@@ -744,25 +759,35 @@
         <target state="translated" state-qualifier="leveraged-mt">objetos soltados</target>
         <note>Beside a memory snapshot's name in its list: it has let go of the objects it read, keeping what it counted.</note>
       </trans-unit>
-      <trans-unit id="CallTime">
-        <source>{share}  {ms} ms</source>
-        <target state="translated" state-qualifier="leveraged-mt">{share}  {ms} ms</target>
-        <note>A call tree row's numbers, in the code font: its share of the run (12.5%) and its time in milliseconds, each padded with spaces to line up; keep the two spaces between them.</note>
-      </trans-unit>
-      <trans-unit id="CallKilobytes">
-        <source>{share}  {kilobytes} KB</source>
-        <target state="translated" state-qualifier="leveraged-mt">{share}  {kilobytes} KB</target>
-        <note>A back trace's row on the Allocations page, in the code font: its share of the type's allocations (12.5%) and how many kilobytes it allocated, each padded with spaces to line up; keep the two spaces between them.</note>
-      </trans-unit>
-      <trans-unit id="AllocatedShare">
-        <source>{share}  {size}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{share}  {size}</target>
-        <note>An allocated type's row on the Allocations page, in the code font: its share of all allocations (12.5%) and its size (1.5 MB), each padded with spaces to line up; keep the two spaces between them.</note>
-      </trans-unit>
       <trans-unit id="CollectionsRow">
         <source>GC</source>
         <target state="translated" state-qualifier="leveraged-mt">GC</target>
         <note>The profiler timeline's row of garbage collections, named short beside the threads' rows (GC is short for garbage collection).</note>
+      </trans-unit>
+      <trans-unit id="TimelineSaid">
+        <source>Timeline of {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} threads}} and {collections, plural, one {{collections, number} garbage collection} other {{collections, number} garbage collections}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escala de tiempo de {duration}: {threads, plural, one {{threads, number} subproceso} many {{threads, number} de subprocesos} other {{threads, number} subprocesos}} y {collections, plural, one {{collections, number} recolección} many {{collections, number} de recolecciones} other {{collections, number} recolecciones}}</target>
+        <note>What a screen reader hears the Profiler's timeline called: how long the run is (a while, 2.4 s), how many threads it shows and how many garbage collections ran.</note>
+      </trans-unit>
+      <trans-unit id="TimelineWhole">
+        <source>The whole run</source>
+        <target state="translated" state-qualifier="leveraged-mt">Toda la ejecución</target>
+        <note>What a screen reader hears the Profiler's timeline stand at while no stretch of the run is chosen.</note>
+      </trans-unit>
+      <trans-unit id="TimelineChosen">
+        <source>{from} to {to} chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">De {from} a {to} seleccionado</target>
+        <note>What a screen reader hears the Profiler's timeline stand at: the stretch chosen, each end a while from the run's start (1.2 s).</note>
+      </trans-unit>
+      <trans-unit id="TimelineAt">
+        <source>{lane} at {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{lane} en {time}</target>
+        <note>The Profiler timeline's tip: the row under the pointer (a thread's name, or GC for the garbage collections) and the moment there, a while from the run's start (1.2 s).</note>
+      </trans-unit>
+      <trans-unit id="TimelineCollection">
+        <source>Garbage collection {collection, number} of generation {generation, number}: the program paused {pause}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recolección {collection, number} de la generación {generation, number}: el programa estuvo en pausa {pause}</target>
+        <note>The Profiler timeline's tip over a garbage collection: its number in the run, its generation (0, 1 or 2) and how long it paused the program (a while, 12 ms).</note>
       </trans-unit>
       <trans-unit id="MoreBy">
         <source>+{amount}</source>
@@ -828,6 +853,51 @@
         <source>Awaiting</source>
         <target state="translated" state-qualifier="leveraged-mt">En espera</target>
         <note>The Profiler's Async page: the column of the time an operation's runs spent awaiting rather than running.</note>
+      </trans-unit>
+      <trans-unit id="MethodColumn">
+        <source>Method</source>
+        <target state="translated" state-qualifier="leveraged-mt">Método</target>
+        <note>The Profiler's Hot Spots page: the column naming each method.</note>
+      </trans-unit>
+      <trans-unit id="ShareColumn">
+        <source>Share</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proporción</target>
+        <note>A Profiler table's column of each row's share of the whole, a percentage: of the run's time spent in a method itself on the Hot Spots page, of all the run allocated on the Allocations page.</note>
+      </trans-unit>
+      <trans-unit id="SizeColumn">
+        <source>Size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tamaño</target>
+        <note>A Profiler table's column of sizes in bytes: what the run allocated of a type, on the Allocations page; a kept snapshot's file, on the Snapshots page.</note>
+      </trans-unit>
+      <trans-unit id="CollectionColumn">
+        <source>Collection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recolección</target>
+        <note>The Profiler's GC page: the column numbering each garbage collection in the run.</note>
+      </trans-unit>
+      <trans-unit id="GenerationColumn">
+        <source>Generation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Generación</target>
+        <note>The Profiler's GC page: the column of each garbage collection's generation (0, 1 or 2).</note>
+      </trans-unit>
+      <trans-unit id="WhenColumn">
+        <source>When</source>
+        <target state="translated" state-qualifier="leveraged-mt">Momento</target>
+        <note>A Profiler table's column of when each row happened: a garbage collection's time into the run on the GC page, a kept snapshot's date and time on the Snapshots page.</note>
+      </trans-unit>
+      <trans-unit id="PauseColumn">
+        <source>Pause</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pausa</target>
+        <note>The Profiler's GC page: the column of how long each garbage collection paused the program.</note>
+      </trans-unit>
+      <trans-unit id="ReasonColumn">
+        <source>Reason</source>
+        <target state="translated" state-qualifier="leveraged-mt">Motivo</target>
+        <note>The Profiler's GC page: the column of why each garbage collection ran, in the runtime's own words.</note>
+      </trans-unit>
+      <trans-unit id="ProgramColumn">
+        <source>Program</source>
+        <target state="translated" state-qualifier="leveraged-mt">Programa</target>
+        <note>The Profiler's Snapshots page: the column naming the program each kept snapshot is of.</note>
       </trans-unit>
       <trans-unit id="AsyncSummary">
         <source>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</source>

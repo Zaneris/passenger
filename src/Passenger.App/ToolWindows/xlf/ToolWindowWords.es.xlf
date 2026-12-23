@@ -970,10 +970,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Resumen de la ejecución: {calls, plural, one {# llamada} many {# de llamadas} other {# llamadas}}, {passed, plural, one {# punto de interrupción pasado} many {# de puntos de interrupción pasados} other {# puntos de interrupción pasados}}, {errors, plural, one {# excepción} many {# de excepciones} other {# excepciones}}</target>
         <note>As a screen reader names the strip over the Debug window's Timeline: how many calls it shows, breakpoints passed and exceptions thrown or caught along the run.</note>
       </trans-unit>
-      <trans-unit id="TrendSaid">
-        <source>{column} across the calls, from {least} to {greatest}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} a lo largo de las llamadas, de {least} a {greatest}</target>
-        <note>As a screen reader names the Debug window's Timeline's plot of a column ({column}) across a method's calls, with its least and greatest values.</note>
+      <trans-unit id="TrendOf">
+        <source>{column} across the calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} a lo largo de las llamadas</target>
+        <note>As a screen reader names the Debug window's Timeline's plot of a column ({column}, an argument's name or the result) across a method's calls; its latest, least and most values follow it as the plot's value.</note>
+      </trans-unit>
+      <trans-unit id="TrendStretch">
+        <source>{least} to {most}, {count, plural, one {# call} other {# calls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{least} a {most}, {count, plural, one {# llamada} many {# de llamadas} other {# llamadas}}</target>
+        <note>The tip at the pointer on the Debug window's Timeline plot over a stretch of the run holding several calls: the least and most of the plotted column's values in it, and how many calls.</note>
       </trans-unit>
       <trans-unit id="NothingPlotted">
         <source>{column} across the calls: no value of it reads as a number</source>
@@ -1580,16 +1585,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {No hay nada de él almacenado provisionalmente} other {No hay nada de ellos almacenado provisionalmente}}</target>
         <note>Why Unstage is greyed: git's index holds nothing of the files chosen.</note>
       </trans-unit>
-      <trans-unit id="StagedGroup">
-        <source>Staged</source>
-        <target state="translated" state-qualifier="leveraged-mt">Almacenados provisionalmente</target>
-        <note>The Commit window's group of the files git's index holds changes of.</note>
-      </trans-unit>
-      <trans-unit id="UnstagedGroup">
-        <source>Unstaged</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sin almacenar provisionalmente</target>
-        <note>The Commit window's group of the files with changes git's index does not hold.</note>
-      </trans-unit>
       <trans-unit id="ChangesGroup">
         <source>Changes</source>
         <target state="translated" state-qualifier="leveraged-mt">Cambios</target>
@@ -1599,6 +1594,21 @@
         <source>Unversioned Files</source>
         <target state="translated" state-qualifier="leveraged-mt">Archivos sin versionar</target>
         <note>The Commit window's group of the files Git does not track yet.</note>
+      </trans-unit>
+      <trans-unit id="HeldBackGroup">
+        <source>Held Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retenidos</target>
+        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</note>
+      </trans-unit>
+      <trans-unit id="HeldBackTip">
+        <source>Left out of every commit until ticked again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se excluye de cada confirmación hasta que se vuelva a marcar</target>
+        <note>The tip of the Commit window's Held Back group: the files under it stay out of every commit, the person's and an agent's, until their boxes are ticked again.</note>
+      </trans-unit>
+      <trans-unit id="ChangesHeldBack">
+        <source>{held, number} of {all, plural, one {# change} other {# changes}} held back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cambios retenidos: {held, number} de {all, number}</target>
+        <note>The tip of a box in the Commit window's Held Back group showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
       </trans-unit>
       <trans-unit id="ConflictsGroup">
         <source>Merge Conflicts</source>
@@ -2119,6 +2129,11 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} transitivos</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many are transitive.</note>
       </trans-unit>
+      <trans-unit id="NotReferencedCount">
+        <source>{count, number, integer} not referenced</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} sin referencia</target>
+        <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a central version no project references.</note>
+      </trans-unit>
       <trans-unit id="VulnerableCount">
         <source>{count, number, integer} vulnerable</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} vulnerables</target>
@@ -2239,6 +2254,11 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">Instalar hace referencia a {version} directamente</target>
         <note>The tip of a project's versions where it gets the package only through others: what Install does.</note>
       </trans-unit>
+      <trans-unit id="MovesCentral">
+        <source>Moves {package} to {version} in {file}, for every project that gets it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cambia {package} a {version} en {file}, para todos los proyectos que lo obtienen</target>
+        <note>The tip of a project's Update or Downgrade where it gets the package only through others, at the central version {file} (Directory.Packages.props) gives: what the button does.</note>
+      </trans-unit>
       <trans-unit id="VulnerabilityAt">
         <source>Known security vulnerability in {version}: {severity} severity ({address})</source>
         <target state="translated" state-qualifier="leveraged-mt">Vulnerabilidad de seguridad conocida en {version}: gravedad {severity} ({address})</target>
@@ -2263,6 +2283,11 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <source>Fix</source>
         <target state="translated" state-qualifier="leveraged-mt">Corregir</target>
         <note>A project's button referencing a version of the package that fixes the vulnerable one others bring in.</note>
+      </trans-unit>
+      <trans-unit id="FixDependency">
+        <source>Fix {dependency}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Corregir {dependency}</target>
+        <note>A project's Fix when the package brings in more than one vulnerable dependency: which one this button references.</note>
       </trans-unit>
       <trans-unit id="InstallPackage">
         <source>Install</source>
@@ -2314,6 +2339,16 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">transitivo</target>
         <note>A tag after a package or project: it gets the package only through others.</note>
       </trans-unit>
+      <trans-unit id="NotReferencedTag">
+        <source>not referenced</source>
+        <target state="translated" state-qualifier="leveraged-mt">sin referencia</target>
+        <note>A tag after a package: Directory.Packages.props gives it a version, but no project references it.</note>
+      </trans-unit>
+      <trans-unit id="NotReferencedTip">
+        <source>No project references it; its version stands in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún proyecto le hace referencia; su versión está en {file}</target>
+        <note>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</note>
+      </trans-unit>
       <trans-unit id="DeprecatedTag">
         <source>deprecated</source>
         <target state="translated" state-qualifier="leveraged-mt">en desuso</target>
@@ -2339,6 +2374,16 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">Vulnerabilidad de seguridad conocida: gravedad {severity} ({address})</target>
         <note>The tip of a package's warning: the gravest advisory's severity and address.</note>
       </trans-unit>
+      <trans-unit id="BringsVulnerableFixed">
+        <source>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Incorpora {dependency} {version}, que tiene una vulnerabilidad conocida, corregida en {fix}</target>
+        <note>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</note>
+      </trans-unit>
+      <trans-unit id="BringsVulnerable">
+        <source>Brings in {dependency} {version}, which has a known vulnerability</source>
+        <target state="translated" state-qualifier="leveraged-mt">Incorpora {dependency} {version}, que tiene una vulnerabilidad conocida</target>
+        <note>The tip and the warning of a referenced package where no version that fixes the package it brings in is named: its versions unread, or none offered.</note>
+      </trans-unit>
       <trans-unit id="FixReferences">
         <source>References {version}, in place of the vulnerable {versions} brought in by {by}</source>
         <target state="translated" state-qualifier="leveraged-mt">Hace referencia a {version}, en lugar de las vulnerables {versions} incorporadas por {by}</target>
@@ -2358,6 +2403,31 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <source>References its central version, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
         <target state="translated" state-qualifier="leveraged-mt">Hace referencia a su versión central, {version} donde esta sea menor, para {frameworks}, en lugar de las vulnerables {versions} incorporadas por {by}</target>
         <note>The tip of a project's Fix under central package management, for some frameworks: the version referenced, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixBrought">
+        <source>References {dependency} {version}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a {dependency} {version}, en lugar de {versions} (vulnerabilidad conocida; incorporado por {by})</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in: the dependency and version it references, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixBroughtFor">
+        <source>References {dependency} {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a {dependency} {version} para {frameworks}, en lugar de {versions} (vulnerabilidad conocida; incorporado por {by})</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in, for some frameworks: the dependency and version referenced, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixBroughtCentral">
+        <source>References the central version of {dependency}, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a la versión central de {dependency}, {version} donde esta sea menor, en lugar de {versions} (vulnerabilidad conocida; incorporado por {by})</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management: the dependency and version referenced, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixBroughtCentralFor">
+        <source>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hace referencia a la versión central de {dependency}, {version} donde esta sea menor, para {frameworks}, en lugar de {versions} (vulnerabilidad conocida; incorporado por {by})</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</note>
+      </trans-unit>
+      <trans-unit id="FixMovesCentral">
+        <source>Moves {dependency} to {version} in {file}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cambia {dependency} a {version} en {file}, en lugar de {versions} (vulnerabilidad conocida; incorporado por {by})</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in, where that one's central version in {file} (Directory.Packages.props) moves it.</note>
       </trans-unit>
       <trans-unit id="FixLine">
         <source>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</source>
@@ -2554,6 +2624,11 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">{version}, incorporada por {by}</target>
         <note>A line of a project's versions tip: a version others bring in, and what brings it.</note>
       </trans-unit>
+      <trans-unit id="VersionPinnedIn">
+        <source>{version}, pinned in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version}, fijada en {file}</target>
+        <note>A line of a project's versions tip: the central version it takes of a package it gets only through others, and the file that gives it (Directory.Packages.props).</note>
+      </trans-unit>
       <trans-unit id="FiltersLeaveNoUpdate">
         <source>The filters leave no update</source>
         <target state="translated" state-qualifier="leveraged-mt">Los filtros no dejan ninguna actualización</target>
@@ -2669,6 +2744,11 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{projects} ya la tiene o tiene una versión más reciente} other {{projects} ya la tienen o tienen una versión más reciente}}</target>
         <note>Part of Update in All Projects' tip, after a semicolon: the projects it leaves as they are.</note>
       </trans-unit>
+      <trans-unit id="KeptStable">
+        <source>{count, plural, one {{projects} stays} other {{projects} stay}} on stable versions while {prerelease} is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{projects} sigue} many {{projects} siguen} other {{projects} siguen}} en versiones estables mientras «{prerelease}» está desactivado</target>
+        <note>Part of Update in All Projects' tip, after a semicolon, and why it can't run: the projects a prerelease moves only with the check box Prerelease ({prerelease}) on.</note>
+      </trans-unit>
       <trans-unit id="ConfigUnread">
         <source>NuGet could not read the configuration: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">NuGet no pudo leer la configuración: {why}</target>
@@ -2713,6 +2793,16 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <source>Add Feed</source>
         <target state="translated" state-qualifier="leveraged-mt">Agregar fuente</target>
         <note>The tip of the Sources tab's button adding a feed to the nuget.config chosen.</note>
+      </trans-unit>
+      <trans-unit id="FeedNameColumn">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nombre</target>
+        <note>The title of the column of NuGet feeds' names, in the NuGet window's Sources tab: a nuget.config file's feeds and the summary of those a restore uses.</note>
+      </trans-unit>
+      <trans-unit id="FeedSourceColumn">
+        <source>Source</source>
+        <target state="translated" state-qualifier="leveraged-mt">Origen</target>
+        <note>The title of the column of NuGet feeds' sources (a URL or a folder), in the NuGet window's Sources tab: a nuget.config file's feeds and the summary of those a restore uses.</note>
       </trans-unit>
       <trans-unit id="FeedsTitle">
         <source>Feeds</source>
