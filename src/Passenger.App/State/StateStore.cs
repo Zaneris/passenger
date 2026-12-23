@@ -365,6 +365,9 @@ public sealed class ProjectState
     /// <summary>The file of <see cref="RunSecrets"/>, beside the state folder's place's other documents.</summary>
     public const string RunSecretsFile = "runSecrets.json";
 
+    /// <summary>The file of <see cref="ShareFiles"/>, beside the state folder's place's other documents.</summary>
+    public const string ShareFilesFile = "shareFiles.json";
+
     /// <summary>The file of <see cref="Workspace"/>, which an older Passenger kept beside the state folder's place too.</summary>
     public const string WorkspaceFile = "workspace.json";
 
@@ -415,6 +418,7 @@ public sealed class ProjectState
         DatabaseApart = placed is null ? Database : documents.Of<Passenger.App.Database.DatabaseState>(DatabaseFile);
         Publish = arranged.Of<Run.PublishState>(PublishFile);
         AgentTools = documents.Of<Mcp.AgentToolsAllowedState>("agentTools.json");
+        ShareFiles = documents.Of<ShareFilesState>(ShareFilesFile);
     }
 
     /// <summary>The folder's place in the state folder, <c>workspaces/&lt;name&gt;-&lt;hash&gt;</c>.</summary>
@@ -555,6 +559,9 @@ public sealed class ProjectState
     /// <summary>The answers to agents' tool questions the person kept for the folder (Always for this folder).</summary>
     public StateDocument<Mcp.AgentToolsAllowedState> AgentTools { get; }
 
+    /// <summary>The files on a share the person opened in the folder, which alone are asked of their hosts as it opens.</summary>
+    public StateDocument<ShareFilesState> ShareFiles { get; }
+
     /// <summary>The folder's projects as MSBuild last evaluated them, which it opens on.</summary>
     public StateDocument<ProjectModelCache> ProjectModels { get; }
 
@@ -566,7 +573,7 @@ public sealed class ProjectState
     public Task ReadAsync() => Task.WhenAll(Workspace.ValueAsync(), Breakpoints.ValueAsync(), Bookmarks.ValueAsync(),
         RunConfigurations.ValueAsync(), (Task?)RunSecrets?.ValueAsync() ?? Task.CompletedTask, Find.ValueAsync(), FindApart.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), RunnerFound.ValueAsync(),
         TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(), Godot.ValueAsync(), Endpoints.ValueAsync(), EndpointDocuments.ValueAsync(), Database.ValueAsync(),
-        DatabaseApart.ValueAsync(), Publish.ValueAsync(), AgentTools.ValueAsync());
+        DatabaseApart.ValueAsync(), Publish.ValueAsync(), AgentTools.ValueAsync(), ShareFiles.ValueAsync());
 
     /// <summary>Writes every change still waiting, now.</summary>
     public void Flush()

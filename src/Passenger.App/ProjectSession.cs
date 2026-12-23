@@ -2480,7 +2480,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             HeldBack.Follow(each);
         }
-        FindScope = kept.FindScope is { Directory: { } directory } scope && !FoundPaths.Askable(directory) ? scope with { Directory = null } : kept.FindScope;
+        FindScope = kept.FindScope;
         WorkspaceState workspace = kept.Workspace.Value;
         foreach (string project in workspace.UnloadedProjects)
         {

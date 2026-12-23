@@ -2301,4 +2301,8 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>MSBuild can't reach the processes it starts on this computer. Projects load one at a time, and building several projects at once can fail. The log has what MSBuild said of it.</value>
     <comment>A banner over the window's middle where MSBuild, which builds .NET projects several at once in processes of its own, starts them but can't connect to them, for a reason Passenger doesn't know. Without them projects load slower, one after another. The banner has a link that shows the log.</comment>
   </data>
+  <data name="ShareUnreached" xml:space="preserve">
+    <value>{share} couldn't be reached: {count, plural, one {# file} other {# files}} on it will open the next time this folder does</value>
+    <comment>The status bar as a folder opens whose tabs include files on a network share that didn't answer: {share} is the share (\\server\code), {count} how many tabs wait for it.</comment>
+  </data>
 </root>

@@ -2876,6 +2876,11 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <target state="translated" state-qualifier="leveraged-mt">MSBuild ne peut pas joindre les processus qu’il démarre sur cet ordinateur. Les projets se chargent un par un, et la génération de plusieurs projets à la fois peut échouer. Le journal contient ce que MSBuild en a dit.</target>
         <note>A banner over the window's middle where MSBuild, which builds .NET projects several at once in processes of its own, starts them but can't connect to them, for a reason Passenger doesn't know. Without them projects load slower, one after another. The banner has a link that shows the log.</note>
       </trans-unit>
+      <trans-unit id="ShareUnreached">
+        <source>{share} couldn't be reached: {count, plural, one {# file} other {# files}} on it will open the next time this folder does</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} n’a pas pu être joint : {count, plural, one {# fichier} many {# de fichiers} other {# fichiers}} de ce partage {count, plural, one {s’ouvrira} many {s’ouvriront} other {s’ouvriront}} à la prochaine ouverture de ce dossier</target>
+        <note>The status bar as a folder opens whose tabs include files on a network share that didn't answer: {share} is the share (\\server\code), {count} how many tabs wait for it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

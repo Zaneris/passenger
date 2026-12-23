@@ -60,6 +60,7 @@ public sealed partial class EditorArea : UserControl
         main = NewFrame(new EditorFrame.Leaf(activeGroup), activeGroup, emptyState);
         Content = main.Surface;
         Rebuild(main);
+        Opened += (_, document) => OpenedMeanwhile(document);
         AttachedToVisualTree += (_, _) => FollowHost();
     }
 
@@ -1298,7 +1299,7 @@ public sealed partial class EditorArea : UserControl
         return Capture(main.Root, main.Current);
     }
 
-    private static EditorLayout Capture(EditorFrame.Node node, EditorGroup current)
+    private EditorLayout Capture(EditorFrame.Node node, EditorGroup current)
     {
         if (node is EditorFrame.SplitNode split)
         {
@@ -1313,24 +1314,22 @@ public sealed partial class EditorArea : UserControl
         EditorGroup group = ((EditorFrame.Leaf)node).Group;
         // A diff's tab is not kept: what it compared may be gone by the next time, and the folder opens on its files.
         List<EditorTab> kept = [.. group.Tabs.Where(t => !t.Document.OfNoFile)];
-        return new EditorLayout
+        (List<KeptTab> tabs, int shown) = WithWaiting(group, [.. kept.Select(t =>
         {
-            Tabs = [.. kept.Select(t =>
-            {
-                TextPosition caret = t.Document.Text.Snapshot.GetPosition(Math.Min(group.SelectionsOf(t.Document).Primary.Caret, t.Document.Text.Snapshot.Length));
-                return new KeptTab(t.Document.Path, caret.Line, caret.Column) { Pinned = t.IsPinned };
-            })],
-            Shown = Math.Max(0, kept.FindIndex(t => t.Document == group.Active)),
-            Current = group == current,
-        };
+            TextPosition caret = t.Document.Text.Snapshot.GetPosition(Math.Min(group.SelectionsOf(t.Document).Primary.Caret, t.Document.Text.Snapshot.Length));
+            return new KeptTab(t.Document.Path, caret.Line, caret.Column) { Pinned = t.IsPinned };
+        })], Math.Max(0, kept.FindIndex(t => t.Document == group.Active)));
+        return new EditorLayout { Tabs = tabs, Shown = shown, Current = group == current };
     }
 
     /// <summary>Opens what a folder kept: the main window's splits and the editor windows where they stood, each group's
-    /// tabs with their carets and the one shown. A file gone from disk is left out, as is one on a share, which others may
-    /// have named and the person alone opens (<see cref="FoundPaths"/>); a group left with none goes, a window with it. The
-    /// main window's tabs open before it stay, after the folder's in its current group, the one shown still in front.</summary>
-    public void Restore(EditorLayout? layout, IReadOnlyList<KeptEditorWindow>? windows = null)
+    /// tabs with their carets and the one shown. A file gone from disk is left out, and a group left with none goes, a window
+    /// with it; one on a share comes once its host answers, and only where the person opened it (<paramref name="persons"/>).
+    /// The main window's tabs open before it stay, after the folder's in its current group, the one shown still in front.</summary>
+    public void Restore(EditorLayout? layout, IReadOnlyList<KeptEditorWindow>? windows = null, Func<string, bool>? persons = null)
     {
+        ForgetWaiting();
+        personsShares = persons ?? (_ => false);
         List<EditorGroup> before = [.. main.Groups];
         OpenDocument? front = before.Contains(activeGroup) ? activeGroup.Active : null;
         // Read before the kept tabs open, which may show one of these in a group of the folder's.
@@ -1374,7 +1373,11 @@ public sealed partial class EditorArea : UserControl
         {
             ActiveChanged?.Invoke(this, EventArgs.Empty);
         }
+        LookForWaiting();
     }
+
+    /// <summary>Whether the person opened a share's file the folder kept a tab of, as it opens.</summary>
+    private Func<string, bool> personsShares = _ => false;
 
     private EditorFrame.Node? Restore(EditorLayout kept, out EditorGroup? current)
     {
@@ -1392,7 +1395,15 @@ public sealed partial class EditorArea : UserControl
         TextPosition shownAt = default;
         foreach ((KeptTab tab, int index) in (kept.Tabs ?? []).Select((t, i) => (t, i)))
         {
-            if (!FoundPaths.Askable(tab.Path) || Load(tab.Path) is not { } document)
+            if (!FoundPaths.Askable(tab.Path))
+            {
+                if (personsShares(tab.Path))
+                {
+                    waitingTabs.Add(new WaitingTab(tab, group, kept.Tabs!.Take(index).Select(t => t.Path).ToHashSet(PathNames.Comparer), index == kept.Shown));
+                }
+                continue;
+            }
+            if (Load(tab.Path) is not { } document)
             {
                 continue;
             }
@@ -1461,6 +1472,7 @@ public sealed partial class EditorArea : UserControl
     public bool CloseAll(bool keepUnsaved = false)
     {
         ClosingAll = true;
+        ForgetWaiting();
         try
         {
             foreach (OpenDocument table in AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.DatabaseTab is not null).Distinct().ToList())
@@ -1494,6 +1506,7 @@ public sealed partial class EditorArea : UserControl
     /// saved and kept them first, so nothing else is done to them.</summary>
     public void LetGoOfFiles()
     {
+        ForgetWaiting();
         foreach (OpenDocument document in documents)
         {
             document.Close();

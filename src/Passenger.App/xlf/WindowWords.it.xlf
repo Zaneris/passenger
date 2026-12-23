@@ -2876,6 +2876,11 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
         <target state="translated" state-qualifier="leveraged-mt">MSBuild non riesce a raggiungere i processi che avvia su questo computer. I progetti vengono caricati uno alla volta e la compilazione di più progetti insieme può non riuscire. Il log riporta che cosa ha indicato MSBuild.</target>
         <note>A banner over the window's middle where MSBuild, which builds .NET projects several at once in processes of its own, starts them but can't connect to them, for a reason Passenger doesn't know. Without them projects load slower, one after another. The banner has a link that shows the log.</note>
       </trans-unit>
+      <trans-unit id="ShareUnreached">
+        <source>{share} couldn't be reached: {count, plural, one {# file} other {# files}} on it will open the next time this folder does</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile raggiungere {share}: {count, plural, one {# file} many {# di file} other {# file}} su di esso {count, plural, one {si aprirà} many {si apriranno} other {si apriranno}} alla prossima apertura di questa cartella</target>
+        <note>The status bar as a folder opens whose tabs include files on a network share that didn't answer: {share} is the share (\\server\code), {count} how many tabs wait for it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

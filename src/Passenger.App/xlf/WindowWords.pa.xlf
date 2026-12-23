@@ -2876,6 +2876,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">MSBuild ਇਸ ਕੰਪਿਊਟਰ ਉੱਤੇ ਆਪਣੇ ਸ਼ੁਰੂ ਕੀਤੇ ਪ੍ਰੋਸੈੱਸਾਂ ਨਾਲ ਕਨੈਕਟ ਨਹੀਂ ਕਰ ਸਕਦਾ। ਪ੍ਰੋਜੈਕਟ ਇੱਕ-ਇੱਕ ਕਰਕੇ ਲੋਡ ਹੁੰਦੇ ਹਨ, ਅਤੇ ਇੱਕੋ ਵੇਲੇ ਕਈ ਪ੍ਰੋਜੈਕਟਾਂ ਦਾ ਬਿਲਡ ਅਸਫਲ ਹੋ ਸਕਦਾ ਹੈ। MSBuild ਨੇ ਇਸ ਬਾਰੇ ਜੋ ਦੱਸਿਆ, ਉਹ ਲੌਗ ਵਿੱਚ ਹੈ।</target>
         <note>A banner over the window's middle where MSBuild, which builds .NET projects several at once in processes of its own, starts them but can't connect to them, for a reason Passenger doesn't know. Without them projects load slower, one after another. The banner has a link that shows the log.</note>
       </trans-unit>
+      <trans-unit id="ShareUnreached">
+        <source>{share} couldn't be reached: {count, plural, one {# file} other {# files}} on it will open the next time this folder does</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਿਆ: ਇਸ 'ਤੇ ਮੌਜੂਦ {count, plural, one {# ਫ਼ਾਈਲ} other {# ਫ਼ਾਈਲਾਂ}} ਅਗਲੀ ਵਾਰ ਇਹ ਫੋਲਡਰ ਖੁੱਲ੍ਹਣ 'ਤੇ ਖੁੱਲ੍ਹਣਗੀਆਂ</target>
+        <note>The status bar as a folder opens whose tabs include files on a network share that didn't answer: {share} is the share (\\server\code), {count} how many tabs wait for it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

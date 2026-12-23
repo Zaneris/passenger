@@ -196,6 +196,20 @@ public static class PassengerFolder
         }, Database.DatabaseState.Upgrades.Count);
     }
 
+    /// <summary>Keeps in the state folder's <paramref name="place"/>, where none are yet, the files on a share the person's tabs
+    /// and breakpoints there name, before those move in beside what others write (<see cref="Workspace.ShareFilesState"/>).</summary>
+    private static void KeepShares(string place)
+    {
+        string to = Path.Join(place, ProjectState.ShareFilesFile);
+        string workspace = Path.Join(place, ProjectState.WorkspaceFile);
+        Workspace.ShareFilesState shares = Workspace.ShareFilesState.Of(StateDocument<Workspace.WorkspaceState>.KeptUnwritten(File.Exists(workspace) ? workspace : place + ".json"),
+            StateDocument<Debugging.BreakpointsState>.KeptUnwritten(Path.Join(place, ProjectState.BreakpointsFile)));
+        if (shares.Files.Count > 0 && !File.Exists(to))
+        {
+            AtomicFile.Write(to, Encoding.UTF8.GetBytes(Versioned(shares, Workspace.ShareFilesState.Upgrades.Count).ToJsonString(StateFile.Options) + "\n"));
+        }
+    }
+
     /// <summary>A document's value as its file keeps it at a version.</summary>
     private static JsonObject Versioned<T>(T value, int version)
     {
@@ -237,6 +251,7 @@ public static class PassengerFolder
         {
             return;
         }
+        KeepShares(kept);
         string consoles = Path.Join(kept, Database.DatabaseState.ConsolesFolder);
         string consolesMoved = Path.Join(place.Documents, Database.DatabaseState.ConsolesFolder);
         // DB Deck's first, which copies its consoles: a tab, a bookmark or a recent file that is one follows it there.

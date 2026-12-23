@@ -56,6 +56,8 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("an untrusted folders passenger folder is read for nothing and its documents stay in the state folder", t => t.An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a connection that came in the passenger folder sends its cloud sign in nowhere until the person agrees to its server", t => t.A_connection_that_came_in_the_passenger_folder_sends_its_cloud_sign_in_nowhere_until_the_person_agrees_to_its_server());
         Flow.StepApart<PassengerFolderTests>("what the passenger folder names on a share is asked of the disk only as the person opens it", t => t.What_the_passenger_folder_names_on_a_share_is_asked_of_the_disk_only_as_the_person_opens_it());
+        Flow.StepApart<PassengerFolderTests>("a file on a share the person opened comes back once its host answers and stays kept while it does not", t => t.A_file_on_a_share_the_person_opened_comes_back_once_its_host_answers_and_stays_kept_while_it_does_not());
+        Flow.StepApart<PassengerFolderTests>("what an earlier Passenger kept of a share is the persons and what an agent opens there is not", t => t.What_an_earlier_Passenger_kept_of_a_share_is_the_persons_and_what_an_agent_opens_there_is_not());
         Flow.StepApart<PassengerFolderTests>("a folder whose passenger is a file and a window on a state apart keep the documents in the state folder", t => t.A_folder_whose_passenger_is_a_file_and_a_window_on_a_state_apart_keep_the_documents_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a worktree made from the window has its own passenger folder with what configures the work carried over and no editors", t => t.A_worktree_made_from_the_window_has_its_own_passenger_folder_with_what_configures_the_work_carried_over_and_no_editors());
         Flow.StepApart<PassengerFolderTests>("every setting is one a repository may set or the persons alone with why", t => t.Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why());
@@ -467,11 +469,107 @@ public sealed class PassengerFolderTests : IDisposable
             $"{source.Name} came in the folder's .passenger, and the person's sign-in would go to the server it names with nothing asked"));
     }
 
+    /// <summary>A file of this machine's by its own share, so what is asked of it is there to be found.</summary>
+    private static string OnShare(string path) => OperatingSystem.IsWindows() ? $@"\\localhost\{path.Replace(':', '$')}" : "/" + path;
+
+    private static JsonObject Tabs(int shown, params string[] paths) => new()
+    {
+        ["version"] = 1,
+        ["editors"] = new JsonObject { ["tabs"] = new JsonArray([.. paths.Select(p => (JsonNode)new JsonObject { ["path"] = p, ["line"] = 0, ["column"] = 0 })]), ["shown"] = shown },
+    };
+
+    private void A_file_on_a_share_the_person_opened_comes_back_once_its_host_answers_and_stays_kept_while_it_does_not()
+    {
+        string outside = PathNames.Canonical(TestFolders.Create("passenger-folder-share-"));
+        string mine = OnShare(TestFolders.Write(outside, "Mine.cs", "class Mine;\n"));
+        string theirs = OnShare(TestFolders.Write(outside, "Theirs.cs", "class Theirs;\n"));
+        string own = Path.Combine(StatePlace, ProjectState.ShareFilesFile);
+        TestFolders.Write(StatePlace, ProjectState.ShareFilesFile, new JsonObject { ["version"] = 1, ["files"] = new JsonArray(mine) }.ToJsonString());
+        TestFolders.Write(Kept, ProjectState.WorkspaceFile, Tabs(1, theirs, mine, "./One.cs").ToJsonString());
+        TestFolders.Write(Kept, ProjectState.BreakpointsFile, new JsonObject
+        {
+            ["version"] = 1,
+            ["breakpoints"] = new JsonArray(new JsonObject { ["path"] = mine, ["line"] = 0 }, new JsonObject { ["path"] = theirs, ["line"] = 0 }),
+        }.ToJsonString());
+        System.Collections.Concurrent.ConcurrentQueue<string> asked = [];
+        using ManualResetEventSlim silent = new();
+        ShareAnswer answer = ShareAnswer.Unreached;
+        ShareFiles.StandIn = path =>
+        {
+            asked.Enqueue(path);
+            silent.Wait(TestContext.Current.CancellationToken);
+            return answer;
+        };
+        try
+        {
+            string KeptTabs() => File.ReadAllText(Path.Combine(Kept, ProjectState.WorkspaceFile));
+            MainWindow window = Keeping(folder);
+            Assert.Equal("One.cs", Assert.Single(window.EditorArea.Documents).Name);
+            window.ShowBreakpoints(null);
+            Ui.Settle();
+            Assert.Equal(["class Mine;", ""], Assert.IsType<BreakpointsWindow>(window.Popup).CodeShown.Order(StringComparer.Ordinal).Reverse());
+            window.Close();
+            Assert.True(KeptTabs().Contains("Mine.cs", StringComparison.Ordinal) && !KeptTabs().Contains("Theirs.cs", StringComparison.Ordinal),
+                $"A folder left before the share's host answered kept these tabs:\n{KeptTabs()}");
+
+            silent.Set();
+            window = Keeping(folder);
+            Ui.WaitFor(() => window.Status == WindowWords.ShareUnreached(count: 1, share: ShareFiles.ShareOf(mine)).Shown, () => $"the status bar to say the share was not reached: {window.Status}");
+            window.Close();
+            Assert.True(KeptTabs().Contains("Mine.cs", StringComparison.Ordinal) && File.ReadAllText(own).Contains("Mine.cs", StringComparison.Ordinal), "A tab whose share was away was forgotten");
+
+            answer = ShareAnswer.There;
+            window = Keeping(folder);
+            Ui.WaitFor(() => window.EditorArea.Documents.Count == 2, "the share's file to come back");
+            Assert.Equal(["Mine.cs", "One.cs"], window.EditorArea.TabDocuments.Select(d => d.Name));
+            Assert.Equal("Mine.cs", window.EditorArea.Active?.Name);
+            Assert.Equal([mine], asked.Distinct());
+            window.Close();
+        }
+        finally
+        {
+            silent.Set();
+            ShareFiles.StandIn = null;
+        }
+        TestFolders.Delete(outside);
+    }
+
+    private void What_an_earlier_Passenger_kept_of_a_share_is_the_persons_and_what_an_agent_opens_there_is_not()
+    {
+        string outside = PathNames.Canonical(TestFolders.Create("passenger-folder-share-"));
+        string mine = OnShare(TestFolders.Write(outside, "Mine.cs", "class Mine;\n"));
+        string agents = OnShare(TestFolders.Write(outside, "Agents.cs", "class Agents;\n"));
+        TestFolders.Write(StatePlace, ProjectState.WorkspaceFile, Tabs(0, mine, Path.Combine(folder, "One.cs")).ToJsonString());
+        MainWindow window = Keeping(folder);
+        Assert.True(File.Exists(Path.Combine(Kept, ProjectState.WorkspaceFile)), "The earlier Passenger's tabs did not move in");
+        Ui.WaitFor(() => window.EditorArea.Active?.Name == "Mine.cs", "the earlier Passenger's file on a share to come back");
+        // Elsewhere the system names the share's file as this machine's own once it is open.
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Null(AgentAsks.Input(() => window.OpenFile(agents)));
+            Ui.Settle();
+            Assert.Equal(3, window.EditorArea.Documents.Count);
+            window.Close();
+            window = Keeping(folder);
+            Ui.WaitFor(() => window.EditorArea.Documents.Count == 2, "the person's file on a share to come back");
+            Assert.DoesNotContain(window.EditorArea.Documents, d => d.Name == "Agents.cs");
+            Assert.True(window.EditorArea.Close(window.EditorArea.Documents.Single(d => d.Name == "Mine.cs")));
+            window.Close();
+            Assert.DoesNotContain("Mine.cs", File.ReadAllText(Path.Combine(StatePlace, ProjectState.ShareFilesFile)), StringComparison.Ordinal);
+            window = Keeping(folder);
+            window.OpenFile(mine);
+            window.Close();
+            window = Keeping(folder);
+            Ui.WaitFor(() => window.EditorArea.Documents.Any(d => d.Name == "Mine.cs"), "a file on a share the person opened by hand to come back");
+        }
+        window.Close();
+        TestFolders.Delete(outside);
+    }
+
     /// <summary>The share is this machine's own, so what is asked of it is there to be found.</summary>
     private void What_the_passenger_folder_names_on_a_share_is_asked_of_the_disk_only_as_the_person_opens_it()
     {
         string outside = PathNames.Canonical(TestFolders.Create("passenger-folder-share-"));
-        static string OnShare(string path) => OperatingSystem.IsWindows() ? $@"\\localhost\{path.Replace(':', '$')}" : "/" + path;
         string tab = OnShare(TestFolders.Write(outside, "Theirs.cs", "class Theirs;\n"));
         string gone = OnShare(Path.Combine(outside, "Gone.cs"));
         TestFolders.Write(Kept, ProjectState.WorkspaceFile, new JsonObject
@@ -491,6 +589,9 @@ public sealed class PassengerFolderTests : IDisposable
         Assert.Contains(gone, window.Session.RecentFiles);
         Assert.Equal(tab, Assert.Single(window.Session.Configurations.Own).Dockerfile);
         Assert.Null(window.Session.FindScope.Directory);
+        FindScopeState own = new() { Scope = SearchScopeKind.Directory, Directory = OnShare(outside) };
+        (FindScopeState shared, FindScopeState apart) = own.Split();
+        Assert.Equal((null, own.Directory), (shared.Directory, FindScopeState.Joined(shared, apart).Directory));
         window.OpenFile(tab);
         Ui.Settle();
         Assert.True(window.EditorArea.Documents.Count == 2, $"The person could not open a share's file themselves: {window.Status}");

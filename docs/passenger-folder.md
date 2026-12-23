@@ -82,7 +82,9 @@ Passenger's state folder keeps two kinds of thing, never `.passenger`:
   - SSH host keys you trusted;
   - the server each cloud sign-in of DB Deck's goes to;
   - the tools you always allow agents in the folder;
-  - what you last looked for in Find in Files;
+  - what you last looked for in Find in Files, and the directory you looked in where that is on a network share;
+  - which files on a network share you opened here. Only those tabs come back when the folder opens: a share that
+    `.passenger` alone names is never asked for anything.
   - DB Deck's run history, the consoles last used and the values given their parameters;
   - the values of run configurations' secret variables. A shared configuration keeps such a variable with an empty value.
 

@@ -108,7 +108,7 @@ public partial class MainWindow : IdeWindow
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
             AddBuildConfigurations, AddMobile, AddSolutionAbove, AddFolderGone, AddNodePackages, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddConventions, AddErrors, AddProjectHostEnds, AddNodes, AddAbout, AddContextHelp,
             AddUpdates, AddWhatsNew, AddAgents, AddDiscord, AddShutdown, AddOwnWindows, AddPreview, AddXamlWorkspace, AddMarkdownPreview,
-            AddFormDesigner, AddPropertiesWindow, AddStaleAnalyzers, AddExceptionCard
+            AddFormDesigner, AddPropertiesWindow, AddStaleAnalyzers, AddExceptionCard, AddShares
         ])
         {
             add();
@@ -1214,7 +1214,18 @@ public partial class MainWindow : IdeWindow
         laid = now;
     }
 
-    private void KeepWorkspace() => session.State?.Workspace.Set(new WorkspaceState
+    private void KeepWorkspace()
+    {
+        if (session.State is not { } kept)
+        {
+            return;
+        }
+        WorkspaceState now = Workspacing();
+        kept.Workspace.Set(now);
+        KeepShares(kept, now);
+    }
+
+    private WorkspaceState Workspacing() => new()
     {
         Editors = Editors.Capture(),
         EditorWindows = Editors.CaptureWindows(),
@@ -1230,7 +1241,7 @@ public partial class MainWindow : IdeWindow
         ExplorerView = explorerView,
         ExplorerRows = Explorer.OpenRows(),
         AttachScope = attachScope.Where == Debugging.AttachWhere.Anywhere ? null : attachScope,
-    });
+    };
 
     /// <summary>The open folder's state as the store kept it, once the window keeps state, on the person's one layout as
     /// changed last in any window: its breakpoints, bookmarks, the Unit Tests window's view and its tests' last results, the
@@ -1273,7 +1284,8 @@ public partial class MainWindow : IdeWindow
         explorerView = kept.ExplorerView;
         Explorer.ShowView(explorerView);
         attachScope = kept.AttachScope ?? Debugging.AttachScope.Anywhere;
-        Editors.Restore(kept.Editors, kept.EditorWindows);
+        TakeShares(opening, kept);
+        Editors.Restore(kept.Editors, kept.EditorWindows, sharesOpened.Contains);
         if (Editors.ActiveFile is { } shown)
         {
             session.Opened(shown.Path);
@@ -1518,7 +1530,7 @@ public partial class MainWindow : IdeWindow
         IReadOnlyList<string> files = FileIndex.Files;
         Debugging.BreakpointsWindow window = new(session.Debug.Breakpoints, chosen, ExceptionTypesAsync,
             path => Editors.Find(path) is { HoldsText: true } open ? Task.FromResult<TextSnapshot?>(open.Text.Snapshot)
-                : FoundPaths.Askable(path) ? BackgroundWork.Run(() => EditorArea.Read(path)) : Task.FromResult<TextSnapshot?>(null),
+                : FoundPaths.Askable(path) || sharesOpened.Contains(path) ? BackgroundWork.Run(() => EditorArea.Read(path)) : Task.FromResult<TextSnapshot?>(null),
             (files.Any(Passenger.App.Xaml.XamlService.IsXaml), files.Any(Passenger.App.Godot.GodotScriptAdapter.Takes)));
         window.Closed += (_, show) =>
         {
