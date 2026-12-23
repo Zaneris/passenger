@@ -202,10 +202,11 @@ holds a rule, its failure names the way through, so the line here says the rule 
   watcher's batches) posted below input, at Background, a batch of evaluations carried by its own projects (`ProjectFact`,
   `ReachFact`, `PathPlaces`), never a pass over every project per landing, a watcher's batch that may change the
   folder's read through `ProjectSession.ReadAgainHeard`, never `ReadAgain` on the window's thread.
-- **A path read out of a program's or a file's text** (a frame, a compiler's message, a link, a PDB's document) is asked
-  of the disk only where `FoundPaths.Askable` lets it (never a share's, a device's or one under an automount root; what
-  a project's files name held too, `ProjectInputs`), and opened only through `FoundPaths.FileAsync`, off the window's
-  thread, never `Askable` and `File.Exists` apart.
+- **A path read out of a program's or a file's text** (a frame, a compiler's message, a link, a PDB's document) is
+  asked of the disk only where `FoundPaths.Askable` lets it (never a share's, a device's or one under an automount
+  root; what a project's files name held too, `ProjectInputs`), and opened only through `FoundPaths.FileAsync`, off
+  the window's thread, never `Askable` and `File.Exists` apart; made canonical by `FoundPaths.Canonical`, one of a
+  shared `.passenger` too.
 - **Paths are canonical** (`PathNames.Canonical`, symlinks resolved): compare with
   `PathNames.Comparer`/`Same`/`IsUnder`, never `Comparison`; walk with `FoldersUnder`/`FilesUnder`; show with
   `PathNames.Shown`; a path below a folder is `PathNames.Relative`, never `GetRelativePath(…).Replace`; where one is
@@ -594,12 +595,13 @@ menu row of a name and a muted detail `MenuChoice.Detailed`.
   a cell's value `DatabaseClient.Cell` (SQL Server's geography, geometry and hierarchyid read from their bytes by
   `SqlServerClrTypes`, [MS-SSCLRT], never `GetValue`, which loads Microsoft.SqlServer.Types, not open-source and not
   carried); a SQL name `SqlNames`; a found connection string's secrets `DatabaseKinds.MarkFound` (XPO's
-  `DatabaseKinds.Xpo`); an in-process database is held to `DatabaseReach`; a DuckDB path made the folder's by
-  `SqlText.Rooted`, a read-only connection through `DatabaseClient.BeginReadOnlyAsync`, never ACCESS_MODE; an agent
-  reads only through `database`, read-only (`SqlText.EffectOf`, `SqlText.ReadSurely`, `HeldReads`), connecting only
-  where `MainWindow.WhyNotAgentsConnection` lets it; a database file in the folder `DatabaseFiles`; a cloud sign-in is
-  kept only in `SystemCredentials`, joined in `CloudSignIns.SignedInAsync`, any login (a kept secret, a cloud's, one
-  the system lends) read or sent only past `LoginServers.Check`, which holds it to the server the person saved it for
+  `DatabaseKinds.Xpo`); an in-process database is held to `DatabaseReach`; a host, port or user given to ssh is
+  checked by `SshNames` before its configuration is read; a DuckDB path made the folder's by `SqlText.Rooted`, a
+  read-only connection through `DatabaseClient.BeginReadOnlyAsync`, never ACCESS_MODE; an agent reads only through
+  `database`, read-only (`SqlText.EffectOf`, `SqlText.ReadSurely`, `HeldReads`), connecting only where
+  `MainWindow.WhyNotAgentsConnection` lets it; a database file in the folder `DatabaseFiles`; a cloud sign-in is kept
+  only in `SystemCredentials`, joined in `CloudSignIns.SignedInAsync`, any login (a kept secret, a cloud's, one the
+  system lends) read or sent only past `LoginServers.Check`, which holds it to the server the person saved it for
   (#3181), its SSL `DatabaseSsl.ForSignIn`, Azure SQL's token `SqlEntra.OpenAsync`; an IBM Netezza connection is made
   only by `NetezzaTransfers.Connection`, which refuses its server this machine's files, its driver moved only once
   NetezzaTransfersTests pass on every system.
