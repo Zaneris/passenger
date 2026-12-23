@@ -62,6 +62,18 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   report shard 2) and 50412302710 (Linux report shard 4): DB Deck's "Folder files" stood where stock.duckdb was
   expected. **The test waited wrong**: it waited for any DuckDB connection, which "Folder files" is too, offered while
   no database file is found; the finds' order is fixed. It waits for the file by name since 18f9496b7 (#3135).
+- `LocalHistoryTests`, on a loaded Mac, in none of the six CI runs read for it:
+  `A_folders_history_lists_its_files_versions_and_puts_back_files_deleted_moved_or_brought_in`, step 2, "still lacked the folder's history", with no row at all; and
+  `A_files_versions_are_kept_newest_first_and_any_is_put_back_as_one_undoable_step_in_its_own_bytes`, step 5, "still
+  lacked the change made elsewhere while it was text". **A fault in the IDE**: a file the history first saw as the
+  watcher told of its first write began the 10 s that put off the next change made elsewhere, though nothing was kept
+  of it. Step 5 was forced (the file written again between the folder's opening and its own): it failed with the same
+  words on bfc9cad41 and passes with the mend, the test as it was. That step 2 failed of the same is inferred
+  (e5354b6e2, with a step that forces it).
+- `LaunchTests`' `A_program_held_for_an_event_or_gone_as_it_is_asked_to_end_was_asked`, on the Windows VM, in round 2:
+  "let go by more than the event that held it". Its words named the wrong cause. **A fault in the IDE**, harmless to
+  the program: Windows refuses to let go a program that is already ending of its Ctrl+Break, and the debugger took
+  that for a failure of its own (16 of 100 asks, each ended as soon as the others; f5ccf563c).
 
 ## 2026-12-22
 
