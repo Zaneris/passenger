@@ -171,7 +171,11 @@ public static class SharedProjects
             string depending = dependentUpon is null ? string.Empty : $" {MSBuildNames.DependentUpon}=\"{XmlEntities.Encode(ItemPaths.Named(dependentUpon), '"')}\"";
             string element = $"<{type} Include=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked}{depending} />";
             List<XElement> seen = [.. ItemsIn(xml.Root).Where(e => (e.Attribute("Include") ?? e.Attribute("Remove")) is not null && ProjectItems.Unconditioned(e))];
-            if ((seen.LastOrDefault(e => Is(e, type)) ?? (imported ? seen.LastOrDefault() : null)) is { } after)
+            if (EntryOf(xml, file, type, path, seen) is { } entry)
+            {
+                xml.Before(entry, element);
+            }
+            else if ((seen.LastOrDefault(e => Is(e, type)) ?? (imported ? seen.LastOrDefault() : null)) is { } after)
             {
                 xml.After(after, element);
             }
@@ -179,6 +183,40 @@ public static class SharedProjects
             {
                 ProjectEdits.InGroupOfItsOwn(xml, element);
             }
+        }
+    }
+
+    /// <summary>The item an F# program's new source file goes before, as F#'s own templates place one: F# compiles a project's
+    /// files in the order it names them and takes its entry point only from the last, so in an .fsproj a .fs or .fsi file goes
+    /// before the last Compile item where the project's text makes it a program (OutputType Exe or WinExe) or that item's
+    /// file declares <c>[&lt;EntryPoint&gt;]</c>; null elsewhere, the file then going last.</summary>
+    private static XElement? EntryOf(XmlText xml, string file, string type, string path, IReadOnlyList<XElement> seen)
+    {
+        if (!Path.GetExtension(file).Equals(".fsproj", StringComparison.OrdinalIgnoreCase) || !type.Equals(MSBuildNames.Compile, StringComparison.OrdinalIgnoreCase)
+            || Path.GetExtension(path).ToLowerInvariant() is not (".fs" or ".fsi") || seen.LastOrDefault(e => Is(e, type) && e.Attribute("Include") is not null) is not { } last)
+        {
+            return null;
+        }
+        if (ProjectEdits.PropertyIn(xml.Text, MSBuildNames.OutputType) is { } output && (output.Equals("Exe", StringComparison.OrdinalIgnoreCase) || output.Equals("WinExe", StringComparison.OrdinalIgnoreCase)))
+        {
+            return last;
+        }
+        return ProjectItems.Value(last, "Include") is { } include && ItemPaths.Parts(include) is [{ } one]
+            && ProjectItems.PathOf(Path.GetDirectoryName(file)!, one) is { Glob: false } named && DeclaresEntryPoint(named.Whole) ? last : null;
+    }
+
+    /// <summary>Whether an F# file's code declares an entry point, an <c>[&lt;EntryPoint&gt;]</c> attribute outside a comment's
+    /// line; a file that cannot be read declares none.</summary>
+    private static bool DeclaresEntryPoint(string path)
+    {
+        try
+        {
+            return File.ReadLines(path).Any(line => line.TrimStart() is { } code && !code.StartsWith("//", StringComparison.Ordinal)
+                && code.Replace(" ", string.Empty, StringComparison.Ordinal).Contains("[<EntryPoint>]", StringComparison.Ordinal));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 
