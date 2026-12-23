@@ -78,6 +78,8 @@ public sealed class SystemWatchesTests : IDisposable
     /// the watchers are back where they were.</summary>
     internal void Hundreds_of_folders_watched_apart_share_a_few_of_the_systems_watchers_and_each_hears_its_own_changes()
     {
+        // A file watched in the folder over them, as a vimrc is in the home folder, has that folder read alone.
+        using WatchedFile over = new(Path.Combine(Path.GetDirectoryName(apart)!, "over.json"), "a file over the folders", _ => true, asSeen: true);
         IReadOnlyList<string> before = WatchedTree.SharedWatchers;
         int trees = WatchedTree.SystemWatches;
         List<string> folders = [.. Enumerable.Range(0, 200).Select(i => Directory.CreateDirectory(Path.Combine(apart, $"package{i}", "lib", "net10.0")).FullName)];
@@ -88,8 +90,8 @@ public sealed class SystemWatchesTests : IDisposable
             Assert.True(FolderWatching.SharesWatches
                     ? WatchedTree.SharedWatchers.Count(f => PathNames.Within(f, apart)) == 1 && WatchedTree.SharedWatchers.Count <= before.Count + 1
                     : WatchedTree.SharedWatchers.Count == 0 && WatchedTree.SystemWatches - trees == folders.Count,
-                $"Two hundred folders apart took {WatchedTree.SystemWatches - trees} of the system's watches through the shared watchers over "
-                + $"{string.Join(", ", WatchedTree.SharedWatchers)}: each took a watcher, as macOS allows a process 512 streams and each of Windows' takes a buffer");
+                $"Two hundred folders under {apart} took {WatchedTree.SystemWatches - trees} of the system's watches through the shared watchers over "
+                + $"{string.Join(", ", WatchedTree.SharedWatchers)}, where there were {string.Join(", ", before)}: each took a watcher, as macOS allows a process 512 streams and each of Windows' takes a buffer");
 
             string seventh = TestFolders.Write(folders[7], "Seventh.dll", "seventh");
             string last = TestFolders.Write(folders[199], "Last.dll", "last");

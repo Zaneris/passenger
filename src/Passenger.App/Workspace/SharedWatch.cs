@@ -129,9 +129,10 @@ internal sealed unsafe partial class SharedWatch : IDisposable
     /// <summary>One of the process's watchers of a folder and all below it, and the watched folders it reads for, each event
     /// handed to those it reaches. A folder below a watcher's is read through it; past <see cref="Few"/> watchers, one below
     /// none is read through a watcher over the deepest folder it shares with another's (<see cref="FolderEvents.Shared"/>),
-    /// which takes in the watchers below it, so hundreds of folders apart (a language server's packages) take a few. A
-    /// watcher ends with the last folder it reads for; one whose watch failed is started again.</summary>
-    private abstract class Source(string top)
+    /// which takes in the watchers below it, so hundreds of folders apart (a language server's packages) take a few. One
+    /// started for a folder read without those below it (a watched file's) reads that folder <see cref="Alone"/>. A watcher
+    /// ends with the last folder it reads for; one whose watch failed is started again.</summary>
+    private abstract class Source(string top, bool alone)
     {
         /// <summary>How many watchers the process starts before it shares one among folders apart.</summary>
         private const int Few = 16;
@@ -146,8 +147,15 @@ internal sealed unsafe partial class SharedWatch : IDisposable
         /// <summary>How many holds on the reading are let go of not yet, under the gate.</summary>
         private int holds;
 
-        /// <summary>The folder read, with all below it.</summary>
+        /// <summary>The folder read, with all below it unless it is read <see cref="Alone"/>.</summary>
         public string Top { get; } = top;
+
+        /// <summary>Whether what lies in the folder's own folders is not read: on Windows, where the system reads a folder alone, for
+        /// a file watched in the home folder or another that every program writes below all the time.</summary>
+        protected bool Alone { get; } = alone;
+
+        private bool Reads(SharedWatch events) =>
+            Alone ? !events.recursive && string.Equals(events.Folder, Top, StringComparison.Ordinal) : PathNames.Within(events.Folder, Top);
 
         /// <summary>The folders read for, which the watcher's thread reads without the gate; changed under it.</summary>
         protected Readers Reading { get; } = new();
@@ -170,7 +178,7 @@ internal sealed unsafe partial class SharedWatch : IDisposable
         {
             lock (Gate)
             {
-                if (Open.Where(s => PathNames.Within(events.Folder, s.Top)).MaxBy(s => s.Top.Length) is { } reading)
+                if (Open.Where(s => s.Reads(events)).MaxBy(s => s.Top.Length) is { } reading)
                 {
                     reading.Reading.Add(events);
                     Volatile.Write(ref events.source, reading);
@@ -178,8 +186,13 @@ internal sealed unsafe partial class SharedWatch : IDisposable
                 }
                 string top = Open.Count < Few ? events.Folder
                     : Open.Where(s => s.holds == 0).Select(s => FolderEvents.Shared(events.Folder, s.Top, Home)).OfType<string>().MaxBy(f => f.Length) ?? events.Folder;
+                if (!events.recursive && OperatingSystem.IsWindows() && string.Equals(top, events.Folder, StringComparison.Ordinal))
+                {
+                    Start(top, alone: true, [events]);
+                    return;
+                }
                 List<Source> taken = [.. Open.Where(s => s.holds == 0 && PathNames.Within(s.Top, top))];
-                Start(top, [events, .. taken.SelectMany(s => s.Reading.Every)]);
+                Start(top, alone: false, [events, .. taken.SelectMany(s => s.Reading.Every)]);
                 foreach (Source old in taken)
                 {
                     Open.Remove(old);
@@ -239,10 +252,11 @@ internal sealed unsafe partial class SharedWatch : IDisposable
             }
         }
 
-        /// <summary>Starts a watcher over a folder for those given, their events coming by it from then on; under the gate.</summary>
-        private static void Start(string top, List<SharedWatch> reading)
+        /// <summary>Starts a watcher over a folder, alone or with all below it, for those given, their events coming by it from
+        /// then on; under the gate.</summary>
+        private static void Start(string top, bool alone, List<SharedWatch> reading)
         {
-            Source started = OperatingSystem.IsMacOS() ? new MacStream(top) : new WindowsWatcher(top);
+            Source started = OperatingSystem.IsMacOS() ? new MacStream(top) : new WindowsWatcher(top, alone);
             reading.ForEach(started.Reading.Add);
             started.Begin();
             Open.Add(started);
@@ -285,7 +299,7 @@ internal sealed unsafe partial class SharedWatch : IDisposable
                 {
                     try
                     {
-                        Start(Top, reading);
+                        Start(Top, Alone, reading);
                         again = true;
                     }
                     catch (IOException error)
@@ -301,7 +315,7 @@ internal sealed unsafe partial class SharedWatch : IDisposable
 
     /// <summary>One of macOS's FSEvents streams, on a dispatch queue of its own.</summary>
     [VerbatimWords("the system's word about a folder's watch, which the watcher acts on and the log names")]
-    private sealed class MacStream(string top) : Source(top)
+    private sealed class MacStream(string top) : Source(top, alone: false)
     {
         private IntPtr stream;
         private IntPtr queue;
@@ -391,11 +405,11 @@ internal sealed unsafe partial class SharedWatch : IDisposable
         private static void Release(IntPtr info) => GCHandle.FromIntPtr(info).Free();
     }
 
-    /// <summary>One of .NET's watchers on Windows, of the folder and all below it, its events read into FSEvents' flags: a
+    /// <summary>One of .NET's watchers on Windows, of the folder and all below it or of it alone, its events read into FSEvents' flags: a
     /// rename as the old name gone and the new one moved in, its buffer's overflow as a drop, any other error as the watch
     /// failed. The folder itself renamed or moved is said by another, of the folder it is in (<see cref="Above"/>).</summary>
     [VerbatimWords("the system's word about a folder's watch, which the watcher acts on and the log names")]
-    private sealed class WindowsWatcher(string top) : Source(top)
+    private sealed class WindowsWatcher(string top, bool alone) : Source(top, alone)
     {
         /// <summary>How long a watcher another took in reads on beside it, for what it heard before that one began: .NET's
         /// watcher has nothing to hand it over at once.</summary>
@@ -411,7 +425,7 @@ internal sealed unsafe partial class SharedWatch : IDisposable
             {
                 made = new FileSystemWatcher(Top)
                 {
-                    IncludeSubdirectories = true,
+                    IncludeSubdirectories = !Alone,
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
                     InternalBufferSize = 64 * 1024,
                 };
