@@ -3987,6 +3987,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Press(window, "ESCAPE");
         }
 
+        // On a keyword there is nothing to rename: no box opens, and the status bar says why.
+        foreach (string keyword in (string[])["List<int", "var"])
+        {
+            Ui.PlaceAfter(editor, keyword);
+            Ui.Run(window, AppActions.Rename);
+            Assert.True(window.Assist.Renaming is null && window.Status == App.CSharp.AssistWords.CannotBeRenamed.Shown,
+                $"Rename after \"{keyword}\" opened a box on \"{window.Assist.Renaming}\", the status bar saying \"{window.Status}\"");
+        }
+
         string[] fromInitializer = ["pendingOrders", "orders", "pendingOrderArray", "orderArray"];
         // The first question for the names is cancelled, as the server cancels one a change it took in made stale; they still come.
         Task cancelled = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.DispatchDocumentExtensionMessage, AsksNames,

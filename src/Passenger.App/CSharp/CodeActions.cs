@@ -6,6 +6,7 @@ using Passenger.App.Workspace;
 using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Languages.WinForms;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
@@ -412,7 +413,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// property, an Aspire resource's of its own, else through the language server.</summary>
     public void Rename() => context.Languages.Rename(context.Caret);
 
-    /// <summary>Rename through the language server at the editor's caret, a type's files offered with it.</summary>
+    /// <summary>Rename through the language server at the editor's caret, a type's files offered with it; where there is no
+    /// name to rename (a C# keyword, a comment), the status bar says so in place of the box.</summary>
     public void ShowServerRename()
     {
         if (context.Ask(Renaming) is not { } served || context.Editors.Active is not { } document)
@@ -422,8 +424,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         TextSnapshot text = Editor.Document.Snapshot;
         int caret = Editor.Selections.Primary.Caret;
         TextRange word = RenamedAt(document, text, caret);
-        if (word.Length == 0 || !(WordCharacters.IsWord(text[word.Start]) || (context.WebCurrent is { } named && WebAssist.IsWebWordChar(named, text[word.Start]))))
+        if (word.Length == 0 || !(WordCharacters.IsWord(text[word.Start]) || (context.WebCurrent is { } named && WebAssist.IsWebWordChar(named, text[word.Start])))
+            || document.Syntax?.Current is { } parsed && !RenamedNames.MayStandAt(parsed.Root, word.Start))
         {
+            context.Say(AssistWords.CannotBeRenamed);
             return;
         }
         RenameBox box = ShowRenameBox(document, text, word);
