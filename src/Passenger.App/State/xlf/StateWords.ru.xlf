@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../StateWords.resx">
+    <body>
+      <trans-unit id="DefaultsStand">
+        <source>its defaults stand</source>
+        <target state="translated" state-qualifier="leveraged-mt">действуют значения по умолчанию</target>
+        <note>What stands in place of a state file that did not read, as the words saying it was set aside end.</note>
+      </trans-unit>
+      <trans-unit id="InForceWritten">
+        <source>what this Passenger has in force is written in its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">в исходный файл записаны текущие данные этого экземпляра Passenger</target>
+        <note>What stands in place of a state file that did not read as it was written, as the words saying it was set aside end.</note>
+      </trans-unit>
+      <trans-unit id="SetAside">
+        <source>{file} did not read, so {stands}: what it held is kept as {kept}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать {file}. Исходное содержимое сохранено в {kept}, а {stands}</target>
+        <note>The status bar where a state file (settings.json) did not read and was set aside; {kept} is the file it was moved to.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>{file} does not read ({why}): the values in force stand until it reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} не читается ({why}): действующие значения сохраняются, пока он не прочитается</target>
+        <note>The status bar where a state file read again does not read; {why} is the JSON reader's words.</note>
+      </trans-unit>
+      <trans-unit id="Passed">
+        <source>{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {values} — {count, plural, =1 {действует значение по умолчанию} one {действуют значения по умолчанию} few {действуют значения по умолчанию} many {действуют значения по умолчанию} other {действуют значения по умолчанию}}</target>
+        <note>The status bar where values of a state file were of the wrong kind and passed over; {values} says each, {count} counts them.</note>
+      </trans-unit>
+      <trans-unit id="PassedValue">
+        <source>{name} is {value}, where {kind} goes</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {value}, а требуется {kind}</target>
+        <note>One value of a state file passed over: its name, the value as written and the kind of value its setting takes.</note>
+      </trans-unit>
+      <trans-unit id="AnotherKind">
+        <source>another kind of value</source>
+        <target state="translated" state-qualifier="leveraged-mt">другой вид значения</target>
+        <note>The kind of value a state file's unknown setting takes.</note>
+      </trans-unit>
+      <trans-unit id="TrueOrFalse">
+        <source>true or false</source>
+        <target state="translated" state-qualifier="leveraged-mt">true или false</target>
+        <note>The kind of value a state file's yes-or-no setting takes.</note>
+      </trans-unit>
+      <trans-unit id="Text">
+        <source>text</source>
+        <target state="translated" state-qualifier="leveraged-mt">текст</target>
+        <note>The kind of value a state file's setting of words takes.</note>
+      </trans-unit>
+      <trans-unit id="Number">
+        <source>a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">число</target>
+        <note>The kind of value a state file's numeric setting takes.</note>
+      </trans-unit>
+      <trans-unit id="Object">
+        <source>an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">объект</target>
+        <note>The kind of value a state file's setting of named values takes, as JSON names it.</note>
+      </trans-unit>
+      <trans-unit id="List">
+        <source>a list</source>
+        <target state="translated" state-qualifier="leveraged-mt">список</target>
+        <note>The kind of value a state file's setting of several values takes.</note>
+      </trans-unit>
+      <trans-unit id="AtLine">
+        <source>{why}, at line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}, строка {line}</target>
+        <note>Why a state file did not read, with the line where its text stopped reading: {why} the JSON reader's own words, {line} the line.</note>
+      </trans-unit>
+      <trans-unit id="NotTheFiles">
+        <source>Passed over in {file}: {refused}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пропущено в {file}: {refused}</target>
+        <note>The status bar where a repository's .passenger/settings.json ({file}) sets a setting only the person sets; {refused} says each, as "theme is yours alone to set, never a repository's: …".</note>
+      </trans-unit>
+      <trans-unit id="TeamFilesTracked">
+        <source>{files} {count, plural, one {stays} other {stay}} at the folder's top while Git tracks {count, plural, one {it} other {them}}: {action} moves {count, plural, one {it} other {them}} into .passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пока Git отслеживает {count, plural, =1 {файл {files}, он остаётся} one {файлы {files}, они остаются} few {файлы {files}, они остаются} many {файлы {files}, они остаются} other {файлы {files}, они остаются}} в корне папки. Команда «{action}» переместит {count, plural, =1 {его} one {их} few {их} many {их} other {их}} в .passenger</target>
+        <note>The status bar as a folder opens whose team files ({files}, listed; {count} of them) an earlier Passenger kept at its top and Git tracks, so Passenger leaves them there; {action} is Move Team Files into .passenger, which the status bar offers.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

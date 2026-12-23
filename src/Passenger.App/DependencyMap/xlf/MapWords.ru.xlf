@@ -1,0 +1,447 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../MapWords.resx">
+    <body>
+      <trans-unit id="EdgeUses">
+        <source>Uses {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Использует {other}{broken, select, true {, нарушая правила слоёв} other {}}: {kinds}</target>
+        <note>An edge's row under the chosen node: what it uses; {kinds} counts the uses by kind (calls 3, uses 1).</note>
+      </trans-unit>
+      <trans-unit id="EdgeUsedBy">
+        <source>Used by {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Используется в {other}{broken, select, true {, с нарушением правил слоёв} other {}}: {kinds}</target>
+        <note>An edge's row under the chosen node: what uses it; {kinds} counts the uses by kind.</note>
+      </trans-unit>
+      <trans-unit id="EdgeOfUses">
+        <source>{own} uses {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{own} использует {other}{broken, select, true {, нарушая правила слоёв} other {}}: {kinds}</target>
+        <note>An edge's row: what a node inside the chosen one uses; {own} is that node.</note>
+      </trans-unit>
+      <trans-unit id="EdgeOfUsedBy">
+        <source>{own} used by {other}{broken, select, true {, breaking the layer rules} other {}}: {kinds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{own} используется в {other}{broken, select, true {, с нарушением правил слоёв} other {}}: {kinds}</target>
+        <note>An edge's row: what uses a node inside the chosen one; {own} is that node.</note>
+      </trans-unit>
+      <trans-unit id="KindCounted">
+        <source>{kind} {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} {count, number}</target>
+        <note>One kind of use and how many there are (calls 3).</note>
+      </trans-unit>
+      <trans-unit id="KindsListed">
+        <source>{first}, {then}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first}, {then}</target>
+        <note>Kinds of use counted, one after another (calls 3, uses 1).</note>
+      </trans-unit>
+      <trans-unit id="References">
+        <source>references</source>
+        <target state="translated" state-qualifier="leveraged-mt">ссылки</target>
+        <note>A kind of use: a project's reference to another.</note>
+      </trans-unit>
+      <trans-unit id="Inherits">
+        <source>inherits</source>
+        <target state="translated" state-qualifier="leveraged-mt">наследование</target>
+        <note>A kind of use: a type's base.</note>
+      </trans-unit>
+      <trans-unit id="Implements">
+        <source>implements</source>
+        <target state="translated" state-qualifier="leveraged-mt">реализация</target>
+        <note>A kind of use: an interface a type implements.</note>
+      </trans-unit>
+      <trans-unit id="Calls">
+        <source>calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">вызовы</target>
+        <note>A kind of use: a method or constructor called.</note>
+      </trans-unit>
+      <trans-unit id="FieldTypes">
+        <source>field types</source>
+        <target state="translated" state-qualifier="leveraged-mt">типы полей</target>
+        <note>A kind of use: a type a field, property or event is of.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTypes">
+        <source>parameter types</source>
+        <target state="translated" state-qualifier="leveraged-mt">типы параметров</target>
+        <note>A kind of use: a type a method takes or returns.</note>
+      </trans-unit>
+      <trans-unit id="Attributes">
+        <source>attributes</source>
+        <target state="translated" state-qualifier="leveraged-mt">атрибуты</target>
+        <note>A kind of use: an attribute a declaration carries.</note>
+      </trans-unit>
+      <trans-unit id="Uses">
+        <source>uses</source>
+        <target state="translated" state-qualifier="leveraged-mt">использование</target>
+        <note>A kind of use: any other.</note>
+      </trans-unit>
+      <trans-unit id="ReferencesShown">
+        <source>References</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ссылки</target>
+        <note>The edge filter's item for a project's references.</note>
+      </trans-unit>
+      <trans-unit id="InheritsShown">
+        <source>Inherits</source>
+        <target state="translated" state-qualifier="leveraged-mt">Наследование</target>
+        <note>The edge filter's item for a type's base.</note>
+      </trans-unit>
+      <trans-unit id="ImplementsShown">
+        <source>Implements</source>
+        <target state="translated" state-qualifier="leveraged-mt">Реализация</target>
+        <note>The edge filter's item for implemented interfaces.</note>
+      </trans-unit>
+      <trans-unit id="CallsShown">
+        <source>Calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вызовы</target>
+        <note>The edge filter's item for calls.</note>
+      </trans-unit>
+      <trans-unit id="FieldTypesShown">
+        <source>Field types</source>
+        <target state="translated" state-qualifier="leveraged-mt">Типы полей</target>
+        <note>The edge filter's item for field types.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTypesShown">
+        <source>Parameter types</source>
+        <target state="translated" state-qualifier="leveraged-mt">Типы параметров</target>
+        <note>The edge filter's item for parameter types.</note>
+      </trans-unit>
+      <trans-unit id="AttributesShown">
+        <source>Attributes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Атрибуты</target>
+        <note>The edge filter's item for attributes.</note>
+      </trans-unit>
+      <trans-unit id="UsesShown">
+        <source>Uses</source>
+        <target state="translated" state-qualifier="leveraged-mt">Использование</target>
+        <note>The edge filter's item for any other use.</note>
+      </trans-unit>
+      <trans-unit id="KindProject">
+        <source>project</source>
+        <target state="translated" state-qualifier="leveraged-mt">проект</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindNamespace">
+        <source>namespace</source>
+        <target state="translated" state-qualifier="leveraged-mt">пространство имён</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindInterface">
+        <source>interface</source>
+        <target state="translated" state-qualifier="leveraged-mt">интерфейс</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindStruct">
+        <source>struct</source>
+        <target state="translated" state-qualifier="leveraged-mt">структура</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindEnum">
+        <source>enum</source>
+        <target state="translated" state-qualifier="leveraged-mt">перечисление</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindDelegate">
+        <source>delegate</source>
+        <target state="translated" state-qualifier="leveraged-mt">делегат</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindClass">
+        <source>class</source>
+        <target state="translated" state-qualifier="leveraged-mt">класс</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindRecord">
+        <source>record</source>
+        <target state="translated" state-qualifier="leveraged-mt">запись</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindRecordStruct">
+        <source>record struct</source>
+        <target state="translated" state-qualifier="leveraged-mt">структура-запись</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindConstructor">
+        <source>constructor</source>
+        <target state="translated" state-qualifier="leveraged-mt">конструктор</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindOperator">
+        <source>operator</source>
+        <target state="translated" state-qualifier="leveraged-mt">оператор</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindMethod">
+        <source>method</source>
+        <target state="translated" state-qualifier="leveraged-mt">метод</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindProperty">
+        <source>property</source>
+        <target state="translated" state-qualifier="leveraged-mt">свойство</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindEnumMember">
+        <source>enum member</source>
+        <target state="translated" state-qualifier="leveraged-mt">член перечисления</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindConstant">
+        <source>constant</source>
+        <target state="translated" state-qualifier="leveraged-mt">константа</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindField">
+        <source>field</source>
+        <target state="translated" state-qualifier="leveraged-mt">поле</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindEvent">
+        <source>event</source>
+        <target state="translated" state-qualifier="leveraged-mt">событие</target>
+        <note>A node's kind.</note>
+      </trans-unit>
+      <trans-unit id="KindSymbol">
+        <source>symbol</source>
+        <target state="translated" state-qualifier="leveraged-mt">символ</target>
+        <note>A node's kind where it is none of the others.</note>
+      </trans-unit>
+      <trans-unit id="NoNodeFits">
+        <source>No node fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ни один узел не соответствует фильтру</target>
+        <note>The map's tree where its filter's words name none of the nodes read.</note>
+      </trans-unit>
+      <trans-unit id="FilterNodes">
+        <source>Filter nodes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Фильтр узлов</target>
+        <note>The map's search field.</note>
+      </trans-unit>
+      <trans-unit id="KindsShown">
+        <source>Kinds of Edge Shown</source>
+        <target state="translated" state-qualifier="leveraged-mt">Виды отображаемых связей</target>
+        <note>The filter's menu choosing which kinds of use the map draws.</note>
+      </trans-unit>
+      <trans-unit id="ShowsOnceRead">
+        <source>The map shows here once the C# language server has read the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Карта появится здесь, когда языковой сервер C# прочитает решение</target>
+        <note>The map's place while the language server reads the solution.</note>
+      </trans-unit>
+      <trans-unit id="Reading">
+        <source>Reading the dependency map…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение карты зависимостей…</target>
+        <note>Show Dependency Map's work while the C# language server reads the map's levels.</note>
+      </trans-unit>
+      <trans-unit id="Shown">
+        <source>The dependency map shows the solution as its code stands</source>
+        <target state="translated" state-qualifier="leveraged-mt">Карта зависимостей показывает решение в текущем состоянии кода</target>
+        <note>What Show Dependency Map came to once the map was read.</note>
+      </trans-unit>
+      <trans-unit id="Stopped">
+        <source>The dependency map was stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">Карта зависимостей остановлена</target>
+        <note>The map's place and the status bar as Show Dependency Map is stopped while it waits for the C# language server.</note>
+      </trans-unit>
+      <trans-unit id="FolderClosed">
+        <source>Show Dependency Map ended as the folder it maps was closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показ карты зависимостей завершён: отображаемая папка была закрыта</target>
+        <note>What Show Dependency Map came to when the window closed its folder or opened another while it waited.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotRead">
+        <source>The dependency map could not read {what}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Карта зависимостей не смогла прочитать {what}: {why}</target>
+        <note>A failed read; {what} names a node or the solution's projects, {why} the server's words.</note>
+      </trans-unit>
+      <trans-unit id="TheProjects">
+        <source>the solution's projects</source>
+        <target state="translated" state-qualifier="leveraged-mt">проекты решения</target>
+        <note>What a failed read could not read where it was no node's.</note>
+      </trans-unit>
+      <trans-unit id="Heading">
+        <source>{name} ({kind})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({kind})</target>
+        <note>The chosen node over its edges: its name and kind.</note>
+      </trans-unit>
+      <trans-unit id="RowDetail">
+        <source>{kind} · uses {uses, number} · used by {used, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} · использует {uses, number} · используется {used, number}</target>
+        <note>A node's row's tip after its name: its kind and how many nodes it uses and are using it.</note>
+      </trans-unit>
+      <trans-unit id="RowUses">
+        <source>uses {uses, number} · used by {used, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">использует {uses, number} · используется {used, number}</target>
+        <note>A node's row after its name and its kind's badge: how many nodes it uses and how many are using it.</note>
+      </trans-unit>
+      <trans-unit id="RowTip">
+        <source>{name}: {detail}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {detail}</target>
+        <note>A node's row's tip: its name and the row's detail.</note>
+      </trans-unit>
+      <trans-unit id="CopiedMermaid">
+        <source>Copied the {diagram, select, true {class diagram} other {Dependency Map}} of {count, plural, one {# node} other {# nodes}} as a Mermaid flowchart</source>
+        <target state="translated" state-qualifier="leveraged-mt">{diagram, select, true {Диаграмма классов} other {Карта зависимостей}} ({count, plural, one {# узел} few {# узла} many {# узлов} other {# узла}}) скопирована как блок-схема Mermaid</target>
+        <note>The status bar once Copy Dependency Map as Mermaid put what the Dependency Map shows on the clipboard: whether it shows a class diagram, and how many nodes it draws.</note>
+      </trans-unit>
+      <trans-unit id="NodeTip">
+        <source>{name} ({kind}): uses {uses, plural, one {# node} other {# nodes}}, used by {used, plural, one {# node} other {# nodes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({kind}): использует {uses, plural, one {# узел} few {# узла} many {# узлов} other {# узла}}, используется {used, plural, one {# узлом} few {# узлами} many {# узлами} other {# узлами}}</target>
+        <note>A node's tip in the picture.</note>
+      </trans-unit>
+      <trans-unit id="CaretCodeNotFound">
+        <source>The dependency map could not find the code at the caret: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Карта зависимостей не смогла найти код у курсора: {why}</target>
+        <note>Why the dependency map shows nothing of the caret's code: the C# language server failed; {why} the failure, as a clause.</note>
+      </trans-unit>
+      <trans-unit id="TheDependencyMap">
+        <source>The dependency map</source>
+        <target state="translated" state-qualifier="leveraged-mt">Карта зависимостей</target>
+        <note>What waits for the C# language server, as its state names it: The dependency map waits for the C# language server to load.</note>
+      </trans-unit>
+      <trans-unit id="LayersLaterFormat">
+        <source>{file} is of a later format than this Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">Формат {file} новее, чем понимает этот Passenger</target>
+        <note>Why the folder's layer rules were not read: the file (passenger-layers.json) is of a later format.</note>
+      </trans-unit>
+      <trans-unit id="LayerUnnamed">
+        <source>A layer of {file} has no name</source>
+        <target state="translated" state-qualifier="leveraged-mt">У одного из слоёв в {file} нет имени</target>
+        <note>Why the folder's layer rules were not read: one of the file's layers has no name.</note>
+      </trans-unit>
+      <trans-unit id="LayersUnread">
+        <source>{file} cannot be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать {file}: {why}</target>
+        <note>Why the folder's layer rules were not read: the JSON reader's own words.</note>
+      </trans-unit>
+      <trans-unit id="LayerUseBroken">
+        <source>The {from} layer may not use the {to} layer, which {used} is in: {file} lets it use {may}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Слой {from} не может использовать слой {to}, к которому относится {used}. Разрешённые слои в {file}: {may}</target>
+        <note>A use breaking the folder's layer rules, marked where it is written: the layers, what is used, the rules' file and the layers the using one may use.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherLayer">
+        <source>no other layer</source>
+        <target state="translated" state-qualifier="leveraged-mt">нет</target>
+        <note>What a layer may use where its rules let it use none, at the end of a broken use's words.</note>
+      </trans-unit>
+      <trans-unit id="NotADiagram">
+        <source>The file is no class diagram: its root element is not ClassDiagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файл не является диаграммой классов: его корневой элемент — не ClassDiagram</target>
+        <note>A .cd file whose XML holds no class diagram.</note>
+      </trans-unit>
+      <trans-unit id="DiagramUnread">
+        <source>{file} could not be read as a class diagram: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать {file} как диаграмму классов: {why}</target>
+        <note>A .cd file that could not be read; {why} the reason.</note>
+      </trans-unit>
+      <trans-unit id="CompartmentFields">
+        <source>Fields</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поля</target>
+        <note>A type's compartment in a class diagram listing its fields, constants and enum members.</note>
+      </trans-unit>
+      <trans-unit id="CompartmentProperties">
+        <source>Properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Свойства</target>
+        <note>A type's compartment in a class diagram listing its properties.</note>
+      </trans-unit>
+      <trans-unit id="CompartmentMethods">
+        <source>Methods</source>
+        <target state="translated" state-qualifier="leveraged-mt">Методы</target>
+        <note>A type's compartment in a class diagram listing its methods, constructors and operators.</note>
+      </trans-unit>
+      <trans-unit id="CompartmentEvents">
+        <source>Events</source>
+        <target state="translated" state-qualifier="leveraged-mt">События</target>
+        <note>A type's compartment in a class diagram listing its events.</note>
+      </trans-unit>
+      <trans-unit id="KindCompartment">
+        <source>compartment</source>
+        <target state="translated" state-qualifier="leveraged-mt">раздел</target>
+        <note>A node's kind: a type's members of one kind in a class diagram (Fields, Methods).</note>
+      </trans-unit>
+      <trans-unit id="TypesMissing">
+        <source>No longer in the code: {names}. The diagram keeps {count, plural, one {it} other {them}} until removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Больше нет в коде: {names}. {count, plural, =1 {Этот тип останется на диаграмме, пока вы его не уберёте} one {Эти типы останутся на диаграмме, пока вы их не уберёте} few {Эти типы останутся на диаграмме, пока вы их не уберёте} many {Эти типы останутся на диаграмме, пока вы их не уберёте} other {Эти типы останутся на диаграмме, пока вы их не уберёте}}</target>
+        <note>A class diagram's banner over the types its file shows that the code no longer declares, by name.</note>
+      </trans-unit>
+      <trans-unit id="NotInCode">
+        <source>not in the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">нет в коде</target>
+        <note>A class diagram's type the code no longer declares, beside its name in the tree and its box.</note>
+      </trans-unit>
+      <trans-unit id="NewDiagram">
+        <source>New class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">Новая диаграмма классов</target>
+        <note>The title of a class diagram not yet saved as a .cd file.</note>
+      </trans-unit>
+      <trans-unit id="DiagramHeading">
+        <source>Class diagram: {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Диаграмма классов: {name}</target>
+        <note>The bar over a class diagram in the Dependency Map: its file's name, or New class diagram.</note>
+      </trans-unit>
+      <trans-unit id="DiagramFileType">
+        <source>Class diagrams</source>
+        <target state="translated" state-qualifier="leveraged-mt">Диаграммы классов</target>
+        <note>The kind of file Save Diagram As offers in the system's panel.</note>
+      </trans-unit>
+      <trans-unit id="DiagramSaved">
+        <source>The class diagram is saved as {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Диаграмма классов сохранена как {file}</target>
+        <note>Save Diagram As once it wrote the file.</note>
+      </trans-unit>
+      <trans-unit id="DiagramNotSaved">
+        <source>The class diagram was not saved: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Диаграмма классов не сохранена: {why}</target>
+        <note>Save Diagram As where the file could not be written.</note>
+      </trans-unit>
+      <trans-unit id="DiagramChanged">
+        <source>Change {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Изменение {file}</target>
+        <note>The command of global Undo a class diagram's change is, by its file's name: Undo Change Shapes.cd.</note>
+      </trans-unit>
+      <trans-unit id="NoBaseToAdd">
+        <source>{type} has no base type in the solution's code that the diagram lacks</source>
+        <target state="translated" state-qualifier="leveraged-mt">У {type} нет базового типа в коде решения, которого не было бы на диаграмме</target>
+        <note>Add Base Types to Diagram where there is none to add.</note>
+      </trans-unit>
+      <trans-unit id="NoDerivedToAdd">
+        <source>No type in the solution's code derives from {type} that the diagram lacks</source>
+        <target state="translated" state-qualifier="leveraged-mt">В коде решения нет типа, производного от {type}, которого не было бы на диаграмме</target>
+        <note>Add Derived Types to Diagram where there is none to add.</note>
+      </trans-unit>
+      <trans-unit id="NoHeldToAdd">
+        <source>{type} holds no type of the solution's code that the diagram lacks</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} не содержит типа из кода решения, которого не было бы на диаграмме</target>
+        <note>Add Held Types to Diagram where none of its fields and properties holds one to add.</note>
+      </trans-unit>
+      <trans-unit id="TypesAdded">
+        <source>{count, plural, one {# type} other {# types}} added to the class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# тип добавлен} few {# типа добавлено} many {# типов добавлено} other {# типа добавлено}} на диаграмму классов</target>
+        <note>What adding types to a class diagram came to.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeHere">
+        <source>No type at the caret nor in the file to show in a class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ни у курсора, ни в файле нет типа для показа на диаграмме классов</target>
+        <note>Show in Class Diagram where neither the caret nor the file is in a type.</note>
+      </trans-unit>
+      <trans-unit id="DiagramEmpty">
+        <source>The class diagram shows no type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Диаграмма классов не показывает ни одного типа</target>
+        <note>A class diagram with no type, in place of its picture.</note>
+      </trans-unit>
+      <trans-unit id="MemberTyped">
+        <source>{type} · {access}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} · {access}</target>
+        <note>A class diagram member's row after its name: its type and its access (public, private), as C# writes them.</note>
+      </trans-unit>
+      <trans-unit id="MemberTip">
+        <source>{name}: {type}, {access}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {type}, {access}</target>
+        <note>A class diagram member's tip: its name, type and access.</note>
+      </trans-unit>
+      <trans-unit id="NoDiagramFile">
+        <source>{file} could not be read as a class diagram: it is not there, or holds no text</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать {file} как диаграмму классов: файла нет или он не содержит текста</target>
+        <note>A .cd file that is gone, or binary, as Show in Class Diagram opens it.</note>
+      </trans-unit>
+      <trans-unit id="TypeShown">
+        <source>{type} is shown in the class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} показан на диаграмме классов</target>
+        <note>What Show in Class Diagram came to: the type it shows, chosen there.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

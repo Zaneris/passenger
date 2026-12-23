@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../MobileWords.resx">
+    <body>
+      <trans-unit id="LacksWorkloads">
+        <source>the .NET {count, plural, one {workload} other {workloads}} {workloads}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {набор компонентов .NET} one {наборы компонентов .NET} few {наборы компонентов .NET} many {наборы компонентов .NET} other {наборы компонентов .NET}} {workloads}</target>
+        <note>What mobile projects lack, in the banner's sentence: .NET workloads, {workloads} listing them by id.</note>
+      </trans-unit>
+      <trans-unit id="LacksJdk">
+        <source>a JDK (Java {java})</source>
+        <target state="translated" state-qualifier="leveraged-mt">JDK (Java {java})</target>
+        <note>What an Android project lacks, in the banner's sentence: a JDK of the Java version its workload asks.</note>
+      </trans-unit>
+      <trans-unit id="LacksJdkOrLater">
+        <source>a JDK (Java {java} or later)</source>
+        <target state="translated" state-qualifier="leveraged-mt">JDK (Java {java} или новее)</target>
+        <note>What an Android project lacks, in the banner's sentence: a JDK, its workload asking no version, so {java} or a later one.</note>
+      </trans-unit>
+      <trans-unit id="LacksAndroidSdk">
+        <source>the Android SDK</source>
+        <target state="translated" state-qualifier="leveraged-mt">Android SDK</target>
+        <note>What an Android project lacks, in the banner's sentence.</note>
+      </trans-unit>
+      <trans-unit id="LacksAndroidPackages">
+        <source>the Android SDK's {packages}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{packages} из Android SDK</target>
+        <note>What an Android project lacks, in the banner's sentence: the SDK's packages, as sdkmanager names them.</note>
+      </trans-unit>
+      <trans-unit id="LacksXcode">
+        <source>Xcode ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Xcode ({why})</target>
+        <note>What an Apple project lacks, in the banner's sentence; {why} is the Apple workload's words.</note>
+      </trans-unit>
+      <trans-unit id="XcodeUnchosen">
+        <source>Xcode, which is in {found} but not chosen (sudo xcode-select -s {found})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Xcode, который находится в {found}, но не выбран (sudo xcode-select -s {found})</target>
+        <note>What an Apple project lacks, in the banner's sentence: an Xcode in Applications that none chose; {found} is its path.</note>
+      </trans-unit>
+      <trans-unit id="XcodeIn">
+        <source>Xcode, which is in {found}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Xcode, который находится в {found}</target>
+        <note>What an Apple project lacks, in the banner's sentence: an Xcode found, which DEVELOPER_DIR keeps from being used.</note>
+      </trans-unit>
+      <trans-unit id="LacksSimulators">
+        <source>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs ({place}, or {commands})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {среда выполнения симулятора} one {среды выполнения симулятора} few {среды выполнения симулятора} many {среды выполнения симулятора} other {среды выполнения симулятора}} {runtimes} (установка через Xcode: {place} или {commands})</target>
+        <note>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), where Xcode installs them ({place}, Xcode | Settings | Components, Xcode's own words) and the commands that download them.</note>
+      </trans-unit>
+      <trans-unit id="Needs">
+        <source>{projects} {count, plural, one {needs} other {need}} {lacks}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Для {count, plural, =1 {проекта} one {проектов} few {проектов} many {проектов} other {проектов}} {projects} требуется: {lacks}</target>
+        <note>The banner's sentence of what mobile projects lack; {count} counts the projects, {lacks} lists what they lack.</note>
+      </trans-unit>
+      <trans-unit id="JavaHomeNoJdk">
+        <source>JAVA_HOME names {folder}, where the Android workload finds no JDK</source>
+        <target state="translated" state-qualifier="leveraged-mt">JAVA_HOME указывает на {folder}, где набор компонентов .NET для Android не находит JDK</target>
+        <note>The banner's sentence where JAVA_HOME names a folder with no JDK the Android workload can use.</note>
+      </trans-unit>
+      <trans-unit id="DeveloperDirNoXcode">
+        <source>DEVELOPER_DIR names {folder}, where the Apple workloads find no Xcode</source>
+        <target state="translated" state-qualifier="leveraged-mt">DEVELOPER_DIR указывает на {folder}, где наборы компонентов .NET для Apple не находят Xcode</target>
+        <note>The banner's sentence where DEVELOPER_DIR names a folder with no Xcode.</note>
+      </trans-unit>
+      <trans-unit id="OnMono">
+        <source>{project} targets {framework}, whose mobile apps run on Mono: Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} нацелен на {framework}, мобильные приложения которого работают на Mono: Passenger собирает, запускает и отлаживает мобильные приложения начиная с .NET {version}, на CoreCLR</target>
+        <note>The banner's sentence of a project whose mobile framework runs its apps on Mono; {version} is the first .NET whose mobile apps run on CoreCLR.</note>
+      </trans-unit>
+      <trans-unit id="AppleOnlyOnMac">
+        <source>{projects} {count, plural, one {builds} other {build}} only on a Mac, with Xcode</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Проект {projects} собирается} one {Проекты {projects} собираются} few {Проекты {projects} собираются} many {Проекты {projects} собираются} other {Проекты {projects} собираются}} только на Mac с Xcode</target>
+        <note>The banner's sentence, off a Mac, of projects whose every app is an Apple platform's.</note>
+      </trans-unit>
+      <trans-unit id="AppleAppsOnlyOnMac">
+        <source>{projects} {count, plural, one {builds} other {build}} for {platforms} only on a Mac, with Xcode</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Проект {projects} собирается} one {Проекты {projects} собираются} few {Проекты {projects} собираются} many {Проекты {projects} собираются} other {Проекты {projects} собираются}} для {platforms} только на Mac с Xcode</target>
+        <note>The banner's sentence, off a Mac, of projects with Apple apps beside others; {platforms} lists those apps' platforms.</note>
+      </trans-unit>
+      <trans-unit id="AndroidOnlyOn">
+        <source>{projects} {count, plural, one {builds} other {build}} for Android only on {builders}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Проект {projects} собирается} one {Проекты {projects} собираются} few {Проекты {projects} собираются} many {Проекты {projects} собираются} other {Проекты {projects} собираются}} для Android только на {builders}: {why}</target>
+        <note>Where projects with an Android app build, off such a machine; {builders} names where Android apps are built, {why} why not here.</note>
+      </trans-unit>
+      <trans-unit id="AndroidBuilders">
+        <source>Windows, a Mac or x64 Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows, Mac или Linux x64</target>
+        <note>Where .NET's Android apps are built.</note>
+      </trans-unit>
+      <trans-unit id="AndroidToolsX64">
+        <source>.NET's Android build tools are x64 programs, which {host} does not run</source>
+        <target state="translated" state-qualifier="leveraged-mt">Средства сборки Android из .NET — программы x64, которые {host} не выполняет</target>
+        <note>Why this machine ({host}, Linux on Arm64) builds no Android app.</note>
+      </trans-unit>
+      <trans-unit id="LinuxOn">
+        <source>Linux on {processor}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux на {processor}</target>
+        <note>This machine as a person names it where it builds no Android app; {processor} is its processor (Arm64).</note>
+      </trans-unit>
+      <trans-unit id="Arm32">
+        <source>32-bit Arm</source>
+        <target state="translated" state-qualifier="leveraged-mt">32-битный Arm</target>
+        <note>A 32-bit Arm processor, as the words naming a machine that builds no Android app say it.</note>
+      </trans-unit>
+      <trans-unit id="X86">
+        <source>32-bit x86</source>
+        <target state="translated" state-qualifier="leveraged-mt">32-битный x86</target>
+        <note>A 32-bit x86 processor, as the words naming a machine that builds no Android app say it.</note>
+      </trans-unit>
+      <trans-unit id="MovedOne">
+        <source>{moved} in place of {framework}, whose {platform} apps run on Mono (Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{moved} вместо {framework}, чьи приложения для {platform} работают на Mono (Passenger собирает, запускает и отлаживает мобильные приложения начиная с .NET {version}, на CoreCLR)</target>
+        <note>A mobile head's edit: its framework moved to one whose apps run on CoreCLR; {version} is the first such .NET.</note>
+      </trans-unit>
+      <trans-unit id="MovedMany">
+        <source>{moved} in place of {frameworks}, whose mobile apps run on Mono (Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{moved} вместо {frameworks}, чьи мобильные приложения работают на Mono (Passenger собирает, запускает и отлаживает мобильные приложения начиная с .NET {version}, на CoreCLR)</target>
+        <note>A mobile project's edit: its frameworks moved to those whose apps run on CoreCLR; {version} is the first such .NET.</note>
+      </trans-unit>
+      <trans-unit id="Raised">
+        <source>{platform} {least} at the least, the least .NET {version}'s {workload} workload builds for, in place of {was} in its project</source>
+        <target state="translated" state-qualifier="leveraged-mt">минимальная версия {platform} — {least} вместо {was} в его проекте: более ранние версии набор компонентов {workload} из .NET {version} не поддерживает</target>
+        <note>A mobile head's edit: its least platform version raised to the least its workload builds for.</note>
+      </trans-unit>
+      <trans-unit id="RaisedWithManifest">
+        <source>{platform} {least} at the least, the least .NET {version}'s {workload} workload builds for, in place of {was} in its project and {manifest}</source>
+        <target state="translated" state-qualifier="leveraged-mt">минимальная версия {platform} — {least} вместо {was} в его проекте и в {manifest}: более ранние версии набор компонентов {workload} из .NET {version} не поддерживает</target>
+        <note>A mobile head's edit: its least platform version raised in its project and its Info.plist; {manifest} names the Info.plist.</note>
+      </trans-unit>
+      <trans-unit id="ManifestCatalyst">
+        <source>macOS {now} as {manifest}'s {key}, Mac Catalyst {building}'s, in place of {was}</source>
+        <target state="translated" state-qualifier="leveraged-mt">значение {key} в {manifest} — macOS {now} вместо {was}: эта версия соответствует Mac Catalyst {building}</target>
+        <note>A Mac Catalyst head's edit of its Info.plist: the macOS its Mac Catalyst version runs on.</note>
+      </trans-unit>
+      <trans-unit id="ManifestVersion">
+        <source>{platform} {now} as {manifest}'s {key}, as its project says, in place of {was}</source>
+        <target state="translated" state-qualifier="leveraged-mt">значение {key} в {manifest} — {platform} {now} вместо {was}, как указано в его проекте</target>
+        <note>An Apple head's edit of its Info.plist: the least version its project says.</note>
+      </trans-unit>
+      <trans-unit id="SceneManifest">
+        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app</source>
+        <target state="translated" state-qualifier="leveraged-mt">манифест сцены ({key}) в {manifest}, который SDK {platform} {sdk} требует от каждого приложения</target>
+        <note>An Apple head's edit of its Info.plist: the scene manifest its SDK asks for, its app having a delegate of its own.</note>
+      </trans-unit>
+      <trans-unit id="SceneManifestMaui">
+        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, naming a SceneDelegate of MAUI's MauiUISceneDelegate written beside it</source>
+        <target state="translated" state-qualifier="leveraged-mt">манифест сцены ({key}) в {manifest}, который SDK {platform} {sdk} требует от каждого приложения и который указывает SceneDelegate на основе MAUI MauiUISceneDelegate, записанный рядом</target>
+        <note>An Apple head's edit of its Info.plist: the scene manifest, and the scene delegate written for it.</note>
+      </trans-unit>
+      <trans-unit id="SceneManifestNamed">
+        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, naming its SceneDelegate</source>
+        <target state="translated" state-qualifier="leveraged-mt">манифест сцены ({key}) в {manifest}, который SDK {platform} {sdk} требует от каждого приложения; в нём указан SceneDelegate приложения</target>
+        <note>An Apple head's edit of its Info.plist: the scene manifest, naming the scene delegate the app has.</note>
+      </trans-unit>
+      <trans-unit id="SceneManifestOwn">
+        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, and a scene delegate of the app's own, as Apple's guide to UIKit's scene-based life cycle describes</source>
+        <target state="translated" state-qualifier="leveraged-mt">манифест сцены ({key}) в {manifest}, который SDK {platform} {sdk} требует от каждого приложения, и собственный SceneDelegate приложения, как описывает руководство Apple по жизненному циклу сцен в UIKit</target>
+        <note>An Apple head's edit of its Info.plist: the scene manifest, and a scene delegate the app is to write, as Apple's guide to UIKit's scene-based life cycle describes one.</note>
+      </trans-unit>
+      <trans-unit id="EditsAnd">
+        <source>{edits}; and {last}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{edits}; и {last}</target>
+        <note>A mobile project's edits listed, the last after and.</note>
+      </trans-unit>
+      <trans-unit id="HeadNeeds">
+        <source>{name} needs {count, plural, one {an edit} other {edits}} to build and run here: {edits}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: чтобы собрать и запустить проект на этом компьютере, {count, plural, =1 {нужна правка} one {нужны правки} few {нужны правки} many {нужны правки} other {нужны правки}}: {edits}</target>
+        <note>The banner's sentence of a mobile project whose heads need edits to build here.</note>
+      </trans-unit>
+      <trans-unit id="HeadNeedsByHand">
+        <source>{name} needs {count, plural, one {an edit} other {edits}} to build and run here: {edits}. {byHand}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: чтобы собрать и запустить проект на этом компьютере, {count, plural, =1 {нужна правка} one {нужны правки} few {нужны правки} many {нужны правки} other {нужны правки}}: {edits}. {byHand}</target>
+        <note>The banner's sentence of a mobile project whose heads need edits to build here, and what is left to the person.</note>
+      </trans-unit>
+      <trans-unit id="CatalystByHand">
+        <source>Its {key} {held} is to be the macOS version of Mac Catalyst {building}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Замените значение {key} ({held}) на версию macOS, соответствующую Mac Catalyst {building}</target>
+        <note>What is left to the person of a Mac Catalyst head's edit: Passenger cannot map the version.</note>
+      </trans-unit>
+      <trans-unit id="FrameworksElsewhere">
+        <source>{first, select, yes {Its} other {its}} frameworks {frameworks} are set outside the project's own properties: set {moved} there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {Его} other {его}} целевые фреймворки {frameworks} заданы вне собственных свойств проекта: задайте {moved} там</target>
+        <note>What is left to the person of a mobile project's edit; {first} is yes where it begins the sentence.</note>
+      </trans-unit>
+      <trans-unit id="MinimumElsewhere">
+        <source>{first, select, yes {Its} other {its}} {platform} {property} {version} is set outside the project's own properties: set {least} there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {Его} other {его}} минимальная версия {platform} ({property}: {version}) задана вне собственных свойств проекта: задайте там {least}</target>
+        <note>What is left to the person of a mobile head's edit; {first} is yes where it begins the sentence.</note>
+      </trans-unit>
+      <trans-unit id="KeptWhole">
+        <source>{name}'s Mac Catalyst Debug build keeps .NET's own assemblies whole ({setting}): delete its obj and bin folders before its next build, which fails on what a trimmed one left there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сборка Debug проекта {name} для Mac Catalyst теперь сохраняет сборки .NET целыми ({setting}). Перед следующей сборкой удалите папки obj и bin проекта, иначе она завершится ошибкой из-за файлов от прежней сборки</target>
+        <note>What Keep .NET's Assemblies Whole in Debug did, and what to do before the next build.</note>
+      </trans-unit>
+      <trans-unit id="IntoOwn">
+        <source>into {own}, for you alone, as the .NET in {root} installs workloads for each user</source>
+        <target state="translated" state-qualifier="leveraged-mt">в {own}, только для вас, как .NET в {root} устанавливает наборы компонентов для каждого пользователя</target>
+        <note>Where a workload install puts the workloads, in an offer or a question, where the .NET installs them for each user.</note>
+      </trans-unit>
+      <trans-unit id="IntoDotnet">
+        <source>into the .NET in {root}</source>
+        <target state="translated" state-qualifier="leveraged-mt">в .NET в {root}</target>
+        <note>Where a workload install puts the workloads, in an offer or a question.</note>
+      </trans-unit>
+      <trans-unit id="MakingMobileEdits">
+        <source>Making the mobile edits</source>
+        <target state="translated" state-qualifier="leveraged-mt">Внесение мобильных правок</target>
+        <note>What Make the Mobile Edits is doing.</note>
+      </trans-unit>
+      <trans-unit id="MakeMobileEditsCommand">
+        <source>Make the Mobile Edits of {names}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Внести мобильные правки для {names}</target>
+        <note>The name Undo gives Make the Mobile Edits: the projects' names.</note>
+      </trans-unit>
+      <trans-unit id="FileUnread">
+        <source>{file} could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать {file}</target>
+        <note>Why a mobile edit was not made: a file it writes could not be read.</note>
+      </trans-unit>
+      <trans-unit id="MobileEditsNotMade">
+        <source>The mobile edits of {names} were not made: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Мобильные правки для {names} не внесены: {why}</target>
+        <note>What Make the Mobile Edits came to when refused.</note>
+      </trans-unit>
+      <trans-unit id="AskingNeedsAgain">
+        <source>Asking what the projects need again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Повторный запрос того, что нужно проектам</target>
+        <note>What Make the Mobile Edits does once written: asks the projects' needs again.</note>
+      </trans-unit>
+      <trans-unit id="MobileEditsMade">
+        <source>The mobile edits of {names} are made</source>
+        <target state="translated" state-qualifier="leveraged-mt">Мобильные правки для {names} внесены</target>
+        <note>What Make the Mobile Edits came to.</note>
+      </trans-unit>
+      <trans-unit id="MobileEditsLeft">
+        <source>The mobile edits were made, but {names} still {count, plural, one {needs} other {need}} what the banner says</source>
+        <target state="translated" state-qualifier="leveraged-mt">Мобильные правки внесены, но {count, plural, =1 {проекту} one {проектам} few {проектам} many {проектам} other {проектам}} {names} по-прежнему нужно то, что указано в баннере</target>
+        <note>What Make the Mobile Edits came to where projects still lack what the banner says.</note>
+      </trans-unit>
+      <trans-unit id="KeptSinceRead">
+        <source>{names}, made since the edits were read, {count, plural, one {is kept as it was} other {are kept as they were}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Файл {names}, созданный после чтения правок, оставлен без изменений} one {Файлы {names}, созданные после чтения правок, оставлены без изменений} few {Файлы {names}, созданные после чтения правок, оставлены без изменений} many {Файлы {names}, созданные после чтения правок, оставлены без изменений} other {Файлы {names}, созданные после чтения правок, оставлены без изменений}}</target>
+        <note>After what Make the Mobile Edits came to: the SceneDelegate files the person made meanwhile, left as they are.</note>
+      </trans-unit>
+      <trans-unit id="KeepingWhole">
+        <source>Keeping .NET's assemblies whole in {name}'s Debug build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сохранение сборок .NET целыми в сборке Debug проекта {name}</target>
+        <note>What Keep .NET's Assemblies Whole in Debug is doing: the project's name.</note>
+      </trans-unit>
+      <trans-unit id="KeepWholeCommand">
+        <source>Keep .NET's Assemblies Whole in {name}'s Debug Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сохранять сборки .NET целыми в сборке Debug проекта {name}</target>
+        <note>The name Undo gives Keep .NET's Assemblies Whole in Debug.</note>
+      </trans-unit>
+      <trans-unit id="SetsLinkItself">
+        <source>{name} sets {property} itself: set None there for its Mac Catalyst head's Debug build</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} сам задаёт {property}: укажите там None для сборки Debug под Mac Catalyst</target>
+        <note>Why Keep .NET's Assemblies Whole in Debug changed nothing: the project sets MtouchLink (the property) itself.</note>
+      </trans-unit>
+      <trans-unit id="DebugBuildLeft">
+        <source>{name}'s Debug build was left as it was: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сборка Debug проекта {name} оставлена без изменений: {why}</target>
+        <note>What Keep .NET's Assemblies Whole in Debug came to when refused.</note>
+      </trans-unit>
+      <trans-unit id="AskingToInstallWorkloads">
+        <source>Asking to install the .NET workloads</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос на установку наборов компонентов .NET</target>
+        <note>What Install Workloads is doing while it asks the person.</note>
+      </trans-unit>
+      <trans-unit id="InstallingWorkloads">
+        <source>Installing the .NET {count, plural, one {workload} other {workloads}} {names}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установка {count, plural, =1 {набора компонентов .NET} one {наборов компонентов .NET} few {наборов компонентов .NET} many {наборов компонентов .NET} other {наборов компонентов .NET}} {names}</target>
+        <note>What Install Workloads is doing: the workloads' ids.</note>
+      </trans-unit>
+      <trans-unit id="InstallWorkloadsTitle">
+        <source>Install the .NET {count, plural, one {workload} other {workloads}} {names}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установить {count, plural, =1 {набор компонентов .NET} one {наборы компонентов .NET} few {наборы компонентов .NET} many {наборы компонентов .NET} other {наборы компонентов .NET}} {names}?</target>
+        <note>The title of Install Workloads' question.</note>
+      </trans-unit>
+      <trans-unit id="InstallWorkloadsAsked">
+        <source>Passenger runs {command}, which downloads them from NuGet and installs them {into}. {projects} then {count, plural, one {loads} other {load}} again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger выполнит команду {command}: она скачает наборы компонентов из NuGet и установит их {into}. После этого {count, plural, =1 {проект {projects} загрузится} one {проекты {projects} загрузятся} few {проекты {projects} загрузятся} many {проекты {projects} загрузятся} other {проекты {projects} загрузятся}} снова.</target>
+        <note>Install Workloads' question: the command it runs, where the workloads go (into the .NET at a folder, or the person's own folder), and the projects loaded again after.</note>
+      </trans-unit>
+      <trans-unit id="InstallAnswer">
+        <source>Install</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установить</target>
+        <note>The button installing the .NET workloads asked about.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsNotInstalled">
+        <source>The .NET {count, plural, one {workload} other {workloads}} {names} {count, plural, one {was} other {were}} not installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Набор компонентов .NET {names} не установлен} one {Наборы компонентов .NET {names} не установлены} few {Наборы компонентов .NET {names} не установлены} many {Наборы компонентов .NET {names} не установлены} other {Наборы компонентов .NET {names} не установлены}}</target>
+        <note>What Install Workloads came to when the person declined.</note>
+      </trans-unit>
+      <trans-unit id="InstallingWorkloadSet">
+        <source>This .NET has no workload set installed: installing its newest first (dotnet workload update)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Для этой версии .NET не установлен набор версий компонентов (workload set). Сначала будет установлен последний доступный набор командой dotnet workload update.</target>
+        <note>What Install Workloads is doing on a .NET with no workload set.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadInstallStopped">
+        <source>The install of the .NET {count, plural, one {workload} other {workloads}} {names} was stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установка {count, plural, =1 {набора компонентов .NET} one {наборов компонентов .NET} few {наборов компонентов .NET} many {наборов компонентов .NET} other {наборов компонентов .NET}} {names} остановлена</target>
+        <note>What Install Workloads came to when stopped.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsNoRoom">
+        <source>The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed: its downloads found no room left in {folder}. Make room there and install again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось установить {count, plural, =1 {набор компонентов .NET} one {наборы компонентов .NET} few {наборы компонентов .NET} many {наборы компонентов .NET} other {наборы компонентов .NET}} {names}: в {folder} не хватило места для скачивания. Освободите там место и повторите установку</target>
+        <note>What Install Workloads came to when the downloads' folder filled.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsNotInstalledWhy">
+        <source>The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed ({code}): {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось установить {count, plural, =1 {набор компонентов .NET} one {наборы компонентов .NET} few {наборы компонентов .NET} many {наборы компонентов .NET} other {наборы компонентов .NET}} {names} ({code}): {why}</target>
+        <note>What Install Workloads came to when dotnet failed: its exit code said, and its first error or last line.</note>
+      </trans-unit>
+      <trans-unit id="LoadingProjectsAgain">
+        <source>Loading the projects again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Повторная загрузка проектов</target>
+        <note>What an install does once done: loads the projects again.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsStillLacked">
+        <source>dotnet workload install ended, but the projects still lack {names}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда dotnet workload install завершилась, но проектам по-прежнему не хватает: {names}</target>
+        <note>What Install Workloads came to where the projects still lack workloads.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsInstalled">
+        <source>The .NET {count, plural, one {workload} other {workloads}} {names} {count, plural, one {is} other {are}} installed: the projects loaded again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установлено: {count, plural, =1 {набор компонентов .NET} one {наборы компонентов .NET} few {наборы компонентов .NET} many {наборы компонентов .NET} other {наборы компонентов .NET}} {names}. Проекты загружены снова</target>
+        <note>What Install Workloads came to.</note>
+      </trans-unit>
+      <trans-unit id="ReadingLicences">
+        <source>Reading the Android SDK's licenses</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение лицензий Android SDK</target>
+        <note>What Install Android SDK and Java is doing first.</note>
+      </trans-unit>
+      <trans-unit id="AskingNeeds">
+        <source>Asking what the mobile projects need</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос того, что нужно мобильным проектам</target>
+        <note>What a mobile action says while it waits for what the folder's mobile projects need to be asked.</note>
+      </trans-unit>
+      <trans-unit id="LicencesUnread">
+        <source>Nothing was installed: Google's licenses of the Android SDK could not be read ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не установлено: не удалось прочитать лицензии Google для Android SDK ({why})</target>
+        <note>What Install Android SDK and Java came to when the licences could not be fetched.</note>
+      </trans-unit>
+      <trans-unit id="OpenJdk">
+        <source>Microsoft's build of OpenJDK {version} (GPL-2.0 with the Classpath Exception)</source>
+        <target state="translated" state-qualifier="leveraged-mt">OpenJDK {version} в сборке Microsoft (GPL-2.0 с Classpath Exception)</target>
+        <note>What Install Android SDK and Java downloads: the JDK of the version the workload asks.</note>
+      </trans-unit>
+      <trans-unit id="OpenJdkOrLater">
+        <source>Microsoft's build of OpenJDK {version} or later (GPL-2.0 with the Classpath Exception)</source>
+        <target state="translated" state-qualifier="leveraged-mt">OpenJDK {version} или новее в сборке Microsoft (GPL-2.0 с Classpath Exception)</target>
+        <note>What Install Android SDK and Java downloads: the JDK of the version the workload asks, or later.</note>
+      </trans-unit>
+      <trans-unit id="AndroidInstallAsked">
+        <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger запустит для {project} установщик из набора компонентов .NET для Android (InstallAndroidDependencies). Он скачает {what} и установит компоненты Android SDK в {sdk} — только для вас. Продолжая установку, вы принимаете {count, plural, =1 {приведённую ниже лицензию} one {приведённые ниже лицензии} few {приведённые ниже лицензии} many {приведённые ниже лицензии} other {приведённые ниже лицензии}} Google на Android SDK: {licences}.</target>
+        <note>Install Android SDK and Java's question, the licences shown under it.</note>
+      </trans-unit>
+      <trans-unit id="AndroidInstallWithJdkAsked">
+        <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger запустит для {project} установщик из набора компонентов .NET для Android (InstallAndroidDependencies). Он скачает {what} и установит компоненты Android SDK в {sdk}, а JDK — в {jdk}, только для вас. Продолжая установку, вы принимаете {count, plural, =1 {приведённую ниже лицензию} one {приведённые ниже лицензии} few {приведённые ниже лицензии} many {приведённые ниже лицензии} other {приведённые ниже лицензии}} Google на Android SDK: {licences}.</target>
+        <note>Install Android SDK and Java's question where it installs a JDK too, the licences shown under it.</note>
+      </trans-unit>
+      <trans-unit id="AskingToAcceptLicences">
+        <source>Asking to accept the Android SDK's licenses</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос на принятие лицензий Android SDK</target>
+        <note>What Install Android SDK and Java is doing while it asks the person.</note>
+      </trans-unit>
+      <trans-unit id="AcceptLicencesTitle">
+        <source>Accept the Android SDK's Licenses?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Принять лицензии Android SDK?</target>
+        <note>The title of Install Android SDK and Java's question.</note>
+      </trans-unit>
+      <trans-unit id="LicencesDeclined">
+        <source>The Android SDK's licenses were not accepted, so nothing was installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Лицензии Android SDK не приняты, поэтому ничего не установлено</target>
+        <note>What Install Android SDK and Java came to when declined.</note>
+      </trans-unit>
+      <trans-unit id="Installing">
+        <source>Installing {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установка: {what}</target>
+        <note>What Install Android SDK and Java is doing.</note>
+      </trans-unit>
+      <trans-unit id="AndroidInstallStopped">
+        <source>The Android SDK's install was stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установка Android SDK остановлена</target>
+        <note>What Install Android SDK and Java came to when stopped.</note>
+      </trans-unit>
+      <trans-unit id="AndroidNotInstalled">
+        <source>The Android SDK could not be installed ({code}): {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось установить Android SDK ({code}): {why}</target>
+        <note>What Install Android SDK and Java came to when the installer failed.</note>
+      </trans-unit>
+      <trans-unit id="AndroidStillNeeds">
+        <source>The Android workload's installer ended, but {project} still needs what the banner says</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установщик из набора компонентов .NET для Android завершился, но проекту {project} по-прежнему нужно то, что указано в баннере</target>
+        <note>What Install Android SDK and Java came to where the project still lacks something.</note>
+      </trans-unit>
+      <trans-unit id="AndroidInstalled">
+        <source>{what} {count, plural, one {is} other {are}} installed: the projects loaded again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Установлен компонент} one {Установлены компоненты} few {Установлены компоненты} many {Установлены компоненты} other {Установлены компоненты}}: {what}. Проекты загружены снова</target>
+        <note>What Install Android SDK and Java came to.</note>
+      </trans-unit>
+      <trans-unit id="AcceptAndInstall">
+        <source>Accept and Install</source>
+        <target state="translated" state-qualifier="leveraged-mt">Принять и установить</target>
+        <note>The button accepting the Android SDK's licences and installing.</note>
+      </trans-unit>
+      <trans-unit id="Decline">
+        <source>Decline</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отклонить</target>
+        <note>The button declining the Android SDK's licences.</note>
+      </trans-unit>
+      <trans-unit id="SaidNothing">
+        <source>it said nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">программа ничего не сообщила</target>
+        <note>Why an install failed where its program wrote nothing.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

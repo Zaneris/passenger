@@ -1,0 +1,2233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../DebuggerWords.resx">
+    <body>
+      <trans-unit id="NothingDebugged">
+        <source>Nothing is being debugged</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не отлаживается</target>
+        <note>Why a debugger action can't act: no program is being debugged. Said alike by the debugger's answer and the window's refusal.</note>
+      </trans-unit>
+      <trans-unit id="NotAMember">
+        <source>A data breakpoint watches a field or property of an object, or an element of an array, and this is neither</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точка останова по данным отслеживает поле или свойство объекта либо элемент массива, а это — ни то, ни другое</target>
+        <note>Why a data breakpoint can't be set on a value: it is a local, a watch or a result, not a member of another.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionClosed">
+        <source>the connection is closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">соединение закрыто</target>
+        <note>Why a request to the debugger, or from it, failed: the conversation between the window and the debugger has ended.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionEnded">
+        <source>the connection closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">соединение закрылось</target>
+        <note>Why the requests still waiting failed: the conversation between the window and the debugger ended as they waited.</note>
+      </trans-unit>
+      <trans-unit id="RequestNotSupported">
+        <source>Request ''{command}'' is not supported.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос «{command}» не поддерживается.</target>
+        <note>The debugger's answer to a request it does not take; {command} is the protocol's request name, as written.</note>
+      </trans-unit>
+      <trans-unit id="Failed">
+        <source>failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">операция не выполнена</target>
+        <note>What a failed request is said to have come to where the debugger gave no reason.</note>
+      </trans-unit>
+      <trans-unit id="HitCountUnread">
+        <source>The hit count "{written}" is not one the debugger can read: a hit count is a number from 1, alone or after == (equal to), &gt; (greater than), &gt;= (greater than or equal to), &lt; (less than), &lt;= (less than or equal to) or % (multiple of).</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать число срабатываний «{written}»: это должно быть число от 1, само по себе или после == (равно), &gt; (больше), &gt;= (больше или равно), &lt; (меньше), &lt;= (меньше или равно) или % (кратно).</target>
+        <note>Why a breakpoint is refused: its hit count, {written} as the person typed it, does not read; the symbols stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ConditionUnreadStopped">
+        <source>The condition ''{condition}'' could not be evaluated, so {named} stopped: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось вычислить условие «{condition}», поэтому сработала {named}: {why}</target>
+        <note>A breakpoint's word once a hit's condition could not be told: {condition} as written, {named} the breakpoint as ConditionUnreadStopped names it (the breakpoint, the breakpoint on …), {why} the evaluation's failure.</note>
+      </trans-unit>
+      <trans-unit id="ConditionUnreadSnapshot">
+        <source>The condition ''{condition}'' could not be evaluated, so a snapshot was taken: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось вычислить условие «{condition}», поэтому был сделан снимок: {why}</target>
+        <note>A snapshot point's word once a hit's condition could not be told: {condition} as written, {why} the evaluation's failure.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLimitReached">
+        <source>Took its {limit, plural, one {# snapshot} other {# snapshots}}, so its later hits pass by until debugging starts again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{limit, plural, one {Сделан # снимок} few {Сделано # снимка} many {Сделано # снимков} other {Сделано # снимка}}, поэтому последующие срабатывания пропускаются, пока отладка не начнётся снова</target>
+        <note>A snapshot point once it has taken as many snapshots as it was given.</note>
+      </trans-unit>
+      <trans-unit id="LogBraceMisread">
+        <source>A brace in a log message is written \'{' or \'}', not "{doubled}": braces hold an expression read at each hit, as in count is '{count}'.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Фигурная скобка в сообщении журнала записывается как \'{' или \'}', а не «{doubled}»: в скобках — выражение, читаемое при каждом срабатывании, например count is '{count}'.</target>
+        <note>Why a tracepoint's message is refused: {doubled} is a brace written twice; the backslashes, braces and count is {count} stay as written.</note>
+      </trans-unit>
+      <trans-unit id="DisplayBraceMisread">
+        <source>A brace in a [DebuggerDisplay] is written \'{' or \'}', not "{doubled}": braces hold an expression read on the value, as in Count = '{Items.Count}'.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Фигурная скобка в [DebuggerDisplay] записывается как \'{' или \'}', а не «{doubled}»: скобки содержат выражение, читаемое для значения, например Count = '{Items.Count}'.</target>
+        <note>A value's row in Variables where its type's [DebuggerDisplay] writes a brace twice, shown in place of the value: {doubled} is the brace written twice; [DebuggerDisplay], the backslashes, braces and Count = {Items.Count} stay as written.</note>
+      </trans-unit>
+      <trans-unit id="NoModuleYet">
+        <source>No module loaded yet holds this file's code: the breakpoint binds as one loads</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пока ни один загруженный модуль не содержит код этого файла: точка останова привяжется при загрузке такого модуля</target>
+        <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
+      </trans-unit>
+      <trans-unit id="NoCode">
+        <source>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</source>
+        <target state="translated" state-qualifier="leveraged-mt">В собранной программе на этой строке нет кода для остановки: поставьте точку останова на строку с инструкцией</target>
+        <note>Why a breakpoint will not be hit: its line has no code in the program as built.</note>
+      </trans-unit>
+      <trans-unit id="PassedOverByJustMyCode">
+        <source>Its method is marked [DebuggerStepThrough], [DebuggerNonUserCode] or [DebuggerHidden], which Just My Code passes over: turn Just My Code off to stop there</source>
+        <target state="translated" state-qualifier="leveraged-mt">В режиме «Только мой код» отладчик пропускает методы с атрибутами [DebuggerStepThrough], [DebuggerNonUserCode] и [DebuggerHidden]. Чтобы остановиться в этом методе, отключите режим «Только мой код»</target>
+        <note>Why a breakpoint will not be hit: Just My Code passes over its method; the attribute names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="Decompiling">
+        <source>Decompiling {assembly}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Декомпиляция {assembly}</target>
+        <note>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code; {assembly} its name as written (System.Private.CoreLib).</note>
+      </trans-unit>
+      <trans-unit id="FetchingSymbols">
+        <source>Downloading the symbols of {assembly}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Скачивание символов {assembly}</target>
+        <note>The debugger's long work, shown while it lasts: an assembly's symbols downloaded from a symbol server the person allows, to show its code; {assembly} its name as written (Newtonsoft.Json).</note>
+      </trans-unit>
+      <trans-unit id="NoSourceHeld">
+        <source>The debugger holds no text of this document: its module was unloaded or its symbols carry none</source>
+        <target state="translated" state-qualifier="leveraged-mt">В отладчике нет текста этого документа: его модуль выгружен или его символы не содержат текста</target>
+        <note>Why a library document's text was not given: the reference the debugger gave no longer names text it holds.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBind">
+        <source>The debugger could not bind it: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось привязать точку останова: {why}</target>
+        <note>Why a breakpoint will not be hit: binding it failed; {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="FunctionBindFailed">
+        <source>Error binding function breakpoint: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ошибка привязки точки останова к функции: {why}</target>
+        <note>Why a method breakpoint will not be hit: binding it failed; {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="NoMatchingFunction">
+        <source>The breakpoint will not currently be hit. No matching function has been loaded.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точка останова сейчас не будет достигнута. Подходящая функция не загружена.</target>
+        <note>Why a breakpoint will not be hit yet: the method holding it has not loaded.</note>
+      </trans-unit>
+      <trans-unit id="NotProcessed">
+        <source>Breakpoint has not been processed by the debugger.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точка останова ещё не обработана отладчиком.</target>
+        <note>A breakpoint set before the program is there: it binds once the program loads its code.</note>
+      </trans-unit>
+      <trans-unit id="NoFunctionMatches">
+        <source>No functions matching ''{name}'' were found.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Функции, соответствующие «{name}», не найдены.</target>
+        <note>Why a method breakpoint will not be hit: no loaded method has the name, {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="FunctionNameEmpty">
+        <source>Function name cannot be empty.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя функции не может быть пустым.</target>
+        <note>Why a method breakpoint is refused: it names no method.</note>
+      </trans-unit>
+      <trans-unit id="ParametersNotClosed">
+        <source>The function parameter list is not closed.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Список параметров функции не закрыт.</target>
+        <note>Why a method breakpoint is refused: its parameter list has no closing parenthesis.</note>
+      </trans-unit>
+      <trans-unit id="GenericNotClosed">
+        <source>Generic name ''{name}'' is not closed.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Универсальное имя «{name}» не закрыто.</target>
+        <note>Why a method breakpoint is refused: a generic name, {name} as written, has no closing angle bracket.</note>
+      </trans-unit>
+      <trans-unit id="GenericTypeNotClosed">
+        <source>Generic type ''{name}'' is not closed.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Универсальный тип «{name}» не закрыт.</target>
+        <note>Why a method breakpoint is refused: a generic parameter type, {name} as written, has no closing angle bracket.</note>
+      </trans-unit>
+      <trans-unit id="UnexpectedAngle">
+        <source>Unexpected ''&gt;''.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Неожиданный символ «&gt;».</target>
+        <note>Why a method breakpoint is refused: an angle bracket closes nothing.</note>
+      </trans-unit>
+      <trans-unit id="NameOrParameterMissing">
+        <source>A name or parameter is missing.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пропущено имя или параметр.</target>
+        <note>Why a method breakpoint is refused: a dot or a comma has nothing after it.</note>
+      </trans-unit>
+      <trans-unit id="NotAParameterType">
+        <source>''{written}'' is not a parameter's type.</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{written}» не является типом параметра.</target>
+        <note>Why a method breakpoint is refused: {written}, among its parameters, names no type.</note>
+      </trans-unit>
+      <trans-unit id="NotAnArrayType">
+        <source>Array type ''{written}'' is not a type and its rank.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип массива «{written}» должен состоять из типа и его размерности.</target>
+        <note>Why a method breakpoint is refused: {written}, among its parameters, is no array type.</note>
+      </trans-unit>
+      <trans-unit id="TupleNotClosed">
+        <source>Tuple type ''{written}'' is not closed.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип кортежа «{written}» не закрыт.</target>
+        <note>Why a method breakpoint is refused: a tuple type among its parameters, {written}, has no closing parenthesis.</note>
+      </trans-unit>
+      <trans-unit id="TupleTooShort">
+        <source>Tuple type ''{written}'' has fewer than two elements.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип кортежа «{written}» содержит меньше двух элементов.</target>
+        <note>Why a method breakpoint is refused: a tuple type among its parameters, {written}, has one element.</note>
+      </trans-unit>
+      <trans-unit id="ConditionTooDeep">
+        <source>The condition nests deeper than the debugger reads.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Слишком глубокая вложенность условия: отладчик не может его прочитать.</target>
+        <note>Why a breakpoint is refused: its condition nests too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="LambdaInCondition">
+        <source>Lambda expressions are not supported in breakpoint conditions.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Лямбда-выражения не поддерживаются в условиях точек останова.</target>
+        <note>Why a breakpoint is refused: its condition holds a lambda.</note>
+      </trans-unit>
+      <trans-unit id="ConditionNotABool">
+        <source>it is not a bool</source>
+        <target state="translated" state-qualifier="leveraged-mt">это не bool</target>
+        <note>Why a breakpoint's condition could not be told: its value is not true or false; bool is C#'s keyword.</note>
+      </trans-unit>
+      <trans-unit id="TheBreakpoint">
+        <source>the breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">точка останова</target>
+        <note>A line or method breakpoint, as ConditionUnreadStopped names it.</note>
+      </trans-unit>
+      <trans-unit id="TheBreakpointOn">
+        <source>the breakpoint on {thrown}</source>
+        <target state="translated" state-qualifier="leveraged-mt">точка останова по исключению {thrown}</target>
+        <note>An exception breakpoint, as ConditionUnreadStopped names it; {thrown} the exception's type.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLimitOutOfRange">
+        <source>A snapshot point takes from 1 to {most, number} snapshots, not {asked, number}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Допустимое число снимков для одной точки — от 1 до {most, number}. Указано {asked, number}.</target>
+        <note>Why a snapshot point is refused: its limit, {asked}, is out of range.</note>
+      </trans-unit>
+      <trans-unit id="ExpressionTooDeep">
+        <source>The expression {expression} nests deeper than the debugger reads.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Слишком глубокая вложенность выражения {expression}: отладчик не может его прочитать.</target>
+        <note>Why a snapshot point is refused: one of its expressions, {expression} as written, nests too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="ExpressionNestedTooDeep">
+        <source>The expression nests deeper than the debugger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">Слишком глубокая вложенность выражения: отладчик не может его прочитать</target>
+        <note>Why an expression is not evaluated: it nests too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="AddressNotCompiled">
+        <source>The address expression could not be compiled</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось скомпилировать выражение адреса</target>
+        <note>Why the memory view goes to no address: what was typed does not compile.</note>
+      </trans-unit>
+      <trans-unit id="AddressNull">
+        <source>The address expression resolved to null</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выражение адреса дало null</target>
+        <note>Why the memory view goes to no address: what was typed is null.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationError">
+        <source>error: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ошибка: {why}</target>
+        <note>A value that could not be read, as its row shows it: {why} the compiler's errors, the debugger's refusal or what the program threw.</note>
+      </trans-unit>
+      <trans-unit id="NotEvaluated">
+        <source>Not evaluated: the program went on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не вычислено: программа продолжила выполнение</target>
+        <note>Why a value was not read: the program went on before its evaluation ran or ended.</note>
+      </trans-unit>
+      <trans-unit id="NeedsThreads">
+        <source>it probably needs another thread to run, which stays paused while it does</source>
+        <target state="translated" state-qualifier="leveraged-mt">вероятно, для его выполнения нужен другой поток, который остаётся приостановленным, пока оно выполняется</target>
+        <note>Why an evaluation run with the other threads held may not end, after what came of it.</note>
+      </trans-unit>
+      <trans-unit id="HeldUnfinishedOnThread">
+        <source>An evaluation that could not be stopped is held unfinished on this thread, so no other can run on it until it returns: {needs}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычисление, которое не удалось остановить, остаётся незавершённым в этом потоке, поэтому другие вычисления в нём невозможны, пока оно не завершится: {needs}</target>
+        <note>Why an evaluation does not run: one before it on the thread is still held; {needs} is NeedsThreads.</note>
+      </trans-unit>
+      <trans-unit id="WentOnBeforeEvaluationEnded">
+        <source>The program went on before the evaluation ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа продолжила выполнение до окончания вычисления</target>
+        <note>Why a value was not read: the program went on while its evaluation ran.</note>
+      </trans-unit>
+      <trans-unit id="AnEvaluation">
+        <source>an evaluation</source>
+        <target state="translated" state-qualifier="leveraged-mt">вычисление</target>
+        <note>An evaluation whose method is not known, as ImplicitOffStopped and ImplicitOffHeld name it.</note>
+      </trans-unit>
+      <trans-unit id="TheEvaluationOf">
+        <source>the evaluation of {method}</source>
+        <target state="translated" state-qualifier="leveraged-mt">вычисление {method}</target>
+        <note>An evaluation, as ImplicitOffStopped and ImplicitOffHeld name it; {method} the method it ran, as the call stack names it.</note>
+      </trans-unit>
+      <trans-unit id="ImplicitOffStopped">
+        <source>Implicit evaluation is disabled: {evaluation} took longer than {limit} and was stopped. It is enabled again once the program runs on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Неявное вычисление отключено: {evaluation} заняло больше {limit} и было остановлено. Оно снова включится, когда программа продолжит выполнение</target>
+        <note>Why values that run code are not read: {evaluation} (AnEvaluation, TheEvaluationOf) ran past its time, {limit}, and was stopped.</note>
+      </trans-unit>
+      <trans-unit id="ImplicitOffHeld">
+        <source>Implicit evaluation is disabled: {evaluation} took longer than {limit} and is held unfinished. It is enabled again once the program runs on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Неявное вычисление отключено: {evaluation} заняло больше {limit} и остаётся незавершённым. Оно снова включится, когда программа продолжит выполнение</target>
+        <note>Why values that run code are not read: {evaluation} (AnEvaluation, TheEvaluationOf) ran past its time, {limit}, and could not be stopped.</note>
+      </trans-unit>
+      <trans-unit id="TookLonger">
+        <source>The evaluation took longer than {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычисление заняло больше {limit}</target>
+        <note>How an evaluation past its time begins to be said, {limit} its time.</note>
+      </trans-unit>
+      <trans-unit id="TookLongerWithThreads">
+        <source>The evaluation took longer than {limit} with every thread let go</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычисление заняло больше {limit}, хотя выполнялись все потоки</target>
+        <note>How an evaluation run with every thread let go, past its time, begins to be said, {limit} its time.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationStopped">
+        <source>{took} and was stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">{took} и было остановлено</target>
+        <note>An evaluation past its time that was stopped; {took} is TookLonger or TookLongerWithThreads.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationNotStopped">
+        <source>{took} and could not be stopped, as {why}, so it is held unfinished until the program runs on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{took}, и его не удалось остановить ({why}), поэтому оно останется незавершённым, пока программа не продолжит выполнение</target>
+        <note>An evaluation past its time that could not be stopped; {took} is TookLonger or TookLongerWithThreads, {why} the reason (NoAbort…, AbortNotTaken, NotHeldToLook).</note>
+      </trans-unit>
+      <trans-unit id="NeedingThreads">
+        <source>{stopped}: {needs}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stopped}: {needs}</target>
+        <note>An evaluation past its time with the other threads held: {stopped} what came of it (EvaluationStopped, EvaluationNotStopped), {needs} NeedsThreads.</note>
+      </trans-unit>
+      <trans-unit id="AbortNotTaken">
+        <source>the abort asked of it has not taken</source>
+        <target state="translated" state-qualifier="leveraged-mt">запрошенное прерывание не подействовало</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NotHeldToLook">
+        <source>the program could not be held to look at it</source>
+        <target state="translated" state-qualifier="leveraged-mt">не удалось приостановить программу, чтобы проверить его состояние</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortInHandler">
+        <source>it runs a catch or finally block</source>
+        <target state="translated" state-qualifier="leveraged-mt">оно выполняет блок catch или finally</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortFramesUnread">
+        <source>its frames could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">его кадры не удалось прочитать</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortStateUnread">
+        <source>its state could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">его состояние не удалось прочитать</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortWaits">
+        <source>it waits</source>
+        <target state="translated" state-qualifier="leveraged-mt">оно ожидает</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortOutsideManagedCode">
+        <source>it runs outside managed code</source>
+        <target state="translated" state-qualifier="leveraged-mt">оно выполняется вне управляемого кода</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationMismatched">
+        <source>The evaluation's end was another evaluation's</source>
+        <target state="translated" state-qualifier="leveraged-mt">Завершилось не то вычисление, которое запускал отладчик</target>
+        <note>Why a value was not read: the runtime ended an evaluation the debugger did not ask for.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationThrewNothing">
+        <source>The evaluation threw, but the runtime gave no exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычисление вызвало исключение, но среда выполнения не передала его</target>
+        <note>Why a value was not read: the program threw, and the runtime gave no exception to read.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationThrew">
+        <source>Evaluation threw {type}: {message}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычисление вызвало исключение {type}: {message}</target>
+        <note>Why a value was not read: the code it ran threw; {type} and {message} are the program's, as it wrote them.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationThrewType">
+        <source>Evaluation threw {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычисление вызвало исключение {type}</target>
+        <note>Why a value was not read: the code it ran threw; {type} is the program's, as it wrote it.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationInOptimizedCode">
+        <source>Cannot evaluate expression because the code of the current method is optimized</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся вычислить выражение, так как код текущего метода оптимизирован</target>
+        <note>Why a value was not read: the runtime runs no evaluation in optimized code.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationAtUnsafePoint">
+        <source>Cannot evaluate expression because a thread is stopped at a point where garbage collection is impossible, possibly because the code is optimized</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся вычислить выражение, так как поток остановлен в точке, где сборка мусора невозможна, возможно, из-за оптимизации кода</target>
+        <note>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationWhereStopped">
+        <source>Cannot evaluate expression where the thread is stopped: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся вычислить выражение в месте остановки потока: {why}</target>
+        <note>Why a value was not read: the runtime refused to run an evaluation; {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="ExpressionTookTooLong">
+        <source>The expression took too long to evaluate: it was stopped after {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычисление выражения заняло слишком много времени: оно было остановлено через {limit}</target>
+        <note>Why a value was not read: the expression ran past its time, {limit}.</note>
+      </trans-unit>
+      <trans-unit id="HeldUnfinishedNotReturned">
+        <source>The evaluation held unfinished on this thread has not returned {limit} after every thread was let go, so no other can run on it until it does</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычисление, оставшееся незавершённым в этом потоке, не завершилось за {limit} после возобновления всех потоков, поэтому другие вычисления в нём невозможны, пока оно не завершится</target>
+        <note>Why an evaluation does not run with every thread let go: the one held on its thread did not return within {limit}.</note>
+      </trans-unit>
+      <trans-unit id="NoCurrentException">
+        <source>No current exception is available</source>
+        <target state="translated" state-qualifier="leveraged-mt">Текущее исключение недоступно</target>
+        <note>Why $exception has no value: the thread is not stopped at an exception; $exception stays as written.</note>
+      </trans-unit>
+      <trans-unit id="NoReturnedValue">
+        <source>No call has returned a value since the last step</source>
+        <target state="translated" state-qualifier="leveraged-mt">С последнего шага ни один вызов не вернул значение</target>
+        <note>Why $ReturnValue has no value: no call returned since the last step; $ReturnValue stays as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedABreakpoint">
+        <source>a breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">точка останова</target>
+        <note>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning.</note>
+      </trans-unit>
+      <trans-unit id="PassedABreak">
+        <source>a Debugger.Break()</source>
+        <target state="translated" state-qualifier="leveraged-mt">вызов Debugger.Break()</target>
+        <note>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning; Debugger.Break() stays as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedAStop">
+        <source>a stop</source>
+        <target state="translated" state-qualifier="leveraged-mt">остановка</target>
+        <note>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning.</note>
+      </trans-unit>
+      <trans-unit id="PassedAnException">
+        <source>an exception ({thrown})</source>
+        <target state="translated" state-qualifier="leveraged-mt">исключение ({thrown})</target>
+        <note>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning; {thrown} the exception's type.</note>
+      </trans-unit>
+      <trans-unit id="PassedOverWhileRunning">
+        <source>While it ran with every thread let go, other threads passed over {passed}, which did not stop</source>
+        <target state="translated" state-qualifier="leveraged-mt">Во время вычисления все потоки выполнялись. В других потоках отладчик пропустил следующие события без остановки: {passed}</target>
+        <note>What an evaluation run with every thread let go says beside its value: {passed} lists what the other threads passed over.</note>
+      </trans-unit>
+      <trans-unit id="RecordingRunsNoCode">
+        <source>Not read: a recording runs none of the program's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: чтобы записать значения, отладчик не запускает код программы</target>
+        <note>Why a value a recording would run code to read is not read: a getter, a ToString, a debugger view.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotRunsNoCode">
+        <source>Not read: a snapshot runs none of the program's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: чтобы получить это значение, нужно выполнить код программы</target>
+        <note>Why a value a snapshot would run code to read is not read: a getter, a ToString, a debugger view.</note>
+      </trans-unit>
+      <trans-unit id="DataBreakpointsOnWindowsX64">
+        <source>Data breakpoints are only available on Windows x64, the one system whose .NET runtime supports them; this is {system} on {processor}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точки останова по данным доступны только в Windows x64 — единственной системе, где их поддерживает среда выполнения .NET; здесь — {system} на {processor}</target>
+        <note>Why no data breakpoint can be set: the debugger runs elsewhere; {system} (macOS, Linux) and {processor} (Arm64) as the system names them.</note>
+      </trans-unit>
+      <trans-unit id="DataWhileRunning">
+        <source>The program is running: a data breakpoint is set on a value where it is paused</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа выполняется: точку останова по данным ставят на значение, когда программа приостановлена</target>
+        <note>Why a data breakpoint can't be set now: the program runs.</note>
+      </trans-unit>
+      <trans-unit id="FromEarlierStop">
+        <source>This value is from an earlier stop, and the program has run on since</source>
+        <target state="translated" state-qualifier="leveraged-mt">Это значение из более ранней остановки, а программа с тех пор продолжила выполнение</target>
+        <note>Why a value can't be acted on: it was read at a stop the program has gone on from.</note>
+      </trans-unit>
+      <trans-unit id="DataNotStatic">
+        <source>Static fields and properties are not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Статические поля и свойства не поддерживаются</target>
+        <note>Why a data breakpoint can't watch a value: it is static.</note>
+      </trans-unit>
+      <trans-unit id="DataInDebuggerView">
+        <source>These are the members its debugger view shows; its own are under {rawView}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Это члены объекта из представления отладчика; собственные находятся в разделе {rawView}</target>
+        <note>Why a data breakpoint can't watch a value: it is a debugger view's; {rawView} is the row holding the object's own members, as named.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotRead">
+        <source>The debugger could not read {name}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отладчик не смог прочитать {name}: {why}</target>
+        <note>Why a value can't be acted on: reading it failed; {name} as named, {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="DataNotInStruct">
+        <source>Fields and properties of structs are not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поля и свойства структур не поддерживаются</target>
+        <note>Why a data breakpoint can't watch a value: it is in a struct.</note>
+      </trans-unit>
+      <trans-unit id="DataCustomSetter">
+        <source>The breakpoint cannot be set. Data breakpoints for properties with custom setters are not supported.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точку останова нельзя установить. Точки останова по данным для свойств с пользовательскими сеттерами не поддерживаются.</target>
+        <note>Why a data breakpoint can't watch a property: its setter is written by hand.</note>
+      </trans-unit>
+      <trans-unit id="DataNoBackingField">
+        <source>The breakpoint cannot be set. The property doesn't have a backing field.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точку останова нельзя установить. У свойства нет резервного поля.</target>
+        <note>Why a data breakpoint can't watch a property: it stores nothing of its own.</note>
+      </trans-unit>
+      <trans-unit id="MemberOn">
+        <source>{member} on {owner}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{member} в {owner}</target>
+        <note>What a data breakpoint watches: {member}, a field or property, on {owner}, its object's type, as named.</note>
+      </trans-unit>
+      <trans-unit id="DataNotOnHeap">
+        <source>The breakpoint cannot be set. ''{name}'' cannot be found on the managed heap and cannot be tracked.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точку останова нельзя установить. «{name}» не найдено в управляемой куче, и отслеживать его невозможно.</target>
+        <note>Why a data breakpoint can't watch a value: it is in no object the debugger can follow; {name} as named.</note>
+      </trans-unit>
+      <trans-unit id="DataTooLarge">
+        <source>The breakpoint cannot be set. The hardware does not support monitoring of the requested number of bytes ({size, number}). The maximum number of bytes to track is {most, number}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точку останова нельзя установить. Оборудование не поддерживает отслеживание запрошенного числа байтов ({size, number}). Максимально можно отслеживать {most, number} байт.</target>
+        <note>Why a data breakpoint can't watch a value: it is wider than a debug register watches.</note>
+      </trans-unit>
+      <trans-unit id="DataUnaligned">
+        <source>The breakpoint cannot be set. The hardware watches {size, number} bytes only at an address that is a multiple of {size, number}, which ''{name}'' is not at.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точку останова нельзя установить. Оборудование отслеживает {size, plural, one {# байт} few {# байта} many {# байт} other {# байта}} только по адресу, кратному {size, number}, а «{name}» расположено не по такому адресу.</target>
+        <note>Why a data breakpoint can't watch a value: its address is not one the processor watches it at; {name} as named.</note>
+      </trans-unit>
+      <trans-unit id="DataFromAnotherSession">
+        <source>The data it watched is from another session</source>
+        <target state="translated" state-qualifier="leveraged-mt">Данные, которые она отслеживала, относятся к другому сеансу</target>
+        <note>Why a data breakpoint was refused: what it watched was found in an earlier debugging session.</note>
+      </trans-unit>
+      <trans-unit id="DataTooMany">
+        <source>The breakpoint cannot be set. The maximum number of data breakpoints for the current architecture is {most, number}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точку останова нельзя установить. Максимальное число точек останова по данным для текущей архитектуры — {most, number}.</target>
+        <note>Why a data breakpoint was refused: every debug register watches already.</note>
+      </trans-unit>
+      <trans-unit id="DataObjectCollected">
+        <source>The object {watched} was in has been collected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Объект, содержавший {watched}, уже собран сборщиком мусора</target>
+        <note>Why a data breakpoint stopped watching: its object is gone; {watched} is MemberOn.</note>
+      </trans-unit>
+      <trans-unit id="DataCannotPin">
+        <source>The program's runtime cannot pin the object to watch it: data breakpoints need .NET 5 or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения программы не может закрепить объект для его отслеживания: точки останова по данным требуют .NET 5 или новее</target>
+        <note>Why a data breakpoint was refused: the program's runtime is too old.</note>
+      </trans-unit>
+      <trans-unit id="TheDataBreakpointOn">
+        <source>the data breakpoint on {watched}</source>
+        <target state="translated" state-qualifier="leveraged-mt">точка останова по данным для {watched}</target>
+        <note>A data breakpoint, as ConditionUnreadStopped names it; {watched} is MemberOn.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsOfDotnet">
+        <source>Snapshot points are taken by Passenger's .NET debugger alone: this debugger stops or logs at a breakpoint</source>
+        <target state="translated" state-qualifier="leveraged-mt">Точки снимка поддерживает только встроенный отладчик .NET в Passenger. В этом отладчике можно приостановить программу или записать сообщение в журнал.</target>
+        <note>A snapshot point set where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript): said alike by that debugger's answer and the window's refusal.</note>
+      </trans-unit>
+      <trans-unit id="PageStopGone">
+        <source>Those values are of a stop the page has gone on from</source>
+        <target state="translated" state-qualifier="leveraged-mt">Эти значения относятся к остановке, после которой страница продолжила выполнение</target>
+        <note>Why a page's values are not read: the page went on from the stop they were read at.</note>
+      </trans-unit>
+      <trans-unit id="GameStopGone">
+        <source>Those values are of a stop the game has gone on from</source>
+        <target state="translated" state-qualifier="leveraged-mt">Эти значения относятся к остановке, после которой игра продолжила выполнение</target>
+        <note>Why a Godot game's values are not read: the game went on from the stop they were read at.</note>
+      </trans-unit>
+      <trans-unit id="PageReadsNoInput">
+        <source>The page reads no input from the console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Страница не читает ввод из консоли</target>
+        <note>Why what is typed in a browser session's console goes nowhere.</note>
+      </trans-unit>
+      <trans-unit id="GameReadsNoInput">
+        <source>{game} reads its input from the program that started it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} читает ввод от программы, которая её запустила</target>
+        <note>Why what is typed in a Godot game's console goes nowhere: another program started it; {game} the game's name.</note>
+      </trans-unit>
+      <trans-unit id="ServerTakesNoMoreInput">
+        <source>The development server takes no more input: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сервер разработки больше не принимает ввод: {why}</target>
+        <note>Why what is typed no longer reaches a Blazor app's development server; {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="GameTakesNoMoreInput">
+        <source>{game} takes no more input: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} больше не принимает ввод: {why}</target>
+        <note>Why what is typed no longer reaches a Godot game; {game} its name, {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="ProxyWatchesNoData">
+        <source>.NET's browser debug proxy watches no data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Прокси-сервер отладки браузера .NET не отслеживает данные</target>
+        <note>Why a browser session sets no data breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="GodotWatchesNoData">
+        <source>Godot's debugger watches no data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отладчик Godot не отслеживает данные</target>
+        <note>Why a GDScript session sets no data breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="NoProgramToLaunch">
+        <source>No program to launch</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет программы для запуска</target>
+        <note>Why a session launched nothing: it was given no program.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStart">
+        <source>Could not start {program}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось запустить {program}: {why}</target>
+        <note>Why a session's program did not start; {program} its file's name, {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="NothingListened">
+        <source>Nothing listened at {page} within {limit}, so there was no page to debug in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">За {limit} по адресу {page} никто не ответил, поэтому в браузере не было страницы для отладки</target>
+        <note>Why a Blazor app's browser half was not debugged: its address, {page}, took no connection within {limit}.</note>
+      </trans-unit>
+      <trans-unit id="StoppedStarting">
+        <source>the session was stopped as it started</source>
+        <target state="translated" state-qualifier="leveraged-mt">сеанс был остановлен во время запуска</target>
+        <note>Why a debugging session's start failed: it was stopped (Stop, Detach, the window's close) before it was done.</note>
+      </trans-unit>
+      <trans-unit id="BrowserNotDebugged">
+        <source>The browser is not debugged</source>
+        <target state="translated" state-qualifier="leveraged-mt">Браузер не отлаживается</target>
+        <note>Why a breakpoint in a page's code will not be hit: the session debugs no browser.</note>
+      </trans-unit>
+      <trans-unit id="BrowserGaveNoId">
+        <source>The browser gave the breakpoint no id</source>
+        <target state="translated" state-qualifier="leveraged-mt">Браузер не присвоил точке останова идентификатор</target>
+        <note>Why a breakpoint in a page's code failed: the browser's answer named it by nothing.</note>
+      </trans-unit>
+      <trans-unit id="PageNotLoadedCode">
+        <source>The page has not loaded this code yet: it binds as the browser loads it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Страница ещё не загрузила этот код: точка останова привяжется при его загрузке браузером</target>
+        <note>Why a breakpoint in a page's code is not bound yet.</note>
+      </trans-unit>
+      <trans-unit id="ProxyStopsNotByType">
+        <source>In the browser, .NET's debug proxy stops at every exception or every one left unhandled, never by type</source>
+        <target state="translated" state-qualifier="leveraged-mt">В браузере прокси-сервер отладки .NET останавливается на каждом исключении или на каждом необработанном, но не по типу</target>
+        <note>Why a CLR exception breakpoint of a type is refused in a browser session.</note>
+      </trans-unit>
+      <trans-unit id="PageFrameGone">
+        <source>That frame is of a stop the page has gone on from</source>
+        <target state="translated" state-qualifier="leveraged-mt">Этот кадр относится к остановке, после которой страница продолжила выполнение</target>
+        <note>Why a page's frame is not read: the page went on from the stop it was of.</note>
+      </trans-unit>
+      <trans-unit id="PageRunning">
+        <source>The page is running: its .NET code is read only while it is paused there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Страница выполняется: её код .NET читается только когда она приостановлена</target>
+        <note>Why an evaluation in a page was refused: the page runs.</note>
+      </trans-unit>
+      <trans-unit id="PageNotAtException">
+        <source>The page did not stop at an exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Страница не остановилась на исключении</target>
+        <note>Why a page's exception is not read: it stopped elsewhere.</note>
+      </trans-unit>
+      <trans-unit id="NotInGodotProject">
+        <source>Not in the Godot project the game runs ({folder}), whose scripts alone it stops in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файл не из проекта Godot, в котором запущена игра ({folder}), а она останавливается только в его скриптах</target>
+        <note>Why a GDScript breakpoint will not be hit: its file is outside the game's project, {folder}.</note>
+      </trans-unit>
+      <trans-unit id="NoScriptCode">
+        <source>Line {line} has no code of the script's on it, and GDScript stops only at a line with code</source>
+        <target state="translated" state-qualifier="leveraged-mt">В строке {line} нет кода скрипта, а GDScript останавливается только на строке с кодом</target>
+        <note>Why a GDScript breakpoint will not be hit: its line has no code; {line} its number, as written.</note>
+      </trans-unit>
+      <trans-unit id="TheBreakpointOnScriptErrors">
+        <source>the breakpoint on GDScript errors</source>
+        <target state="translated" state-qualifier="leveraged-mt">точка останова по ошибкам GDScript</target>
+        <note>GDScript Errors' breakpoint, as ConditionUnreadStopped names it.</note>
+      </trans-unit>
+      <trans-unit id="MomentLetGo">
+        <source>Moment {index} is no longer kept: the recording let it go with the oldest</source>
+        <target state="translated" state-qualifier="leveraged-mt">Момент {index} больше не хранится: он удалён из записи вместе с самыми старыми</target>
+        <note>Why a recorded moment is not shown: the recording let it go; {index} its number.</note>
+      </trans-unit>
+      <trans-unit id="NoProgramPath">
+        <source>Missing program path</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не указан путь к программе</target>
+        <note>Why a launch failed: the client named no program.</note>
+      </trans-unit>
+      <trans-unit id="UnknownConsole">
+        <source>Invalid console type: ''{console}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Недопустимый тип консоли: «{console}»</target>
+        <note>Why a launch failed: the client asked for a console the debugger does not know; {console} as asked.</note>
+      </trans-unit>
+      <trans-unit id="NoTerminalClient">
+        <source>the client cannot start a program in a terminal ({console}); use {internal}</source>
+        <target state="translated" state-qualifier="leveraged-mt">клиент не может запустить программу в терминале ({console}); используйте {internal}</target>
+        <note>Why a launch failed: a terminal was asked of a client that starts none; {console} and {internal} are the protocol's console names.</note>
+      </trans-unit>
+      <trans-unit id="FailedToLaunch">
+        <source>Failed to launch: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось запустить: {why}</target>
+        <note>Why debugging did not start: the launch failed; {why} the reason.</note>
+      </trans-unit>
+      <trans-unit id="NoProcessId">
+        <source>Missing process ID</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не указан идентификатор процесса</target>
+        <note>Why an attach failed: the client named no process.</note>
+      </trans-unit>
+      <trans-unit id="FailedToAttach">
+        <source>Failed to attach: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось подключиться: {why}</target>
+        <note>Why debugging did not start: the attach failed; {why} the reason.</note>
+      </trans-unit>
+      <trans-unit id="NoSourcePath">
+        <source>Missing source path</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не указан путь к исходному файлу</target>
+        <note>Why breakpoints were refused: the client named no file.</note>
+      </trans-unit>
+      <trans-unit id="UnknownExceptionFilter">
+        <source>Unknown exception breakpoint filter: ''{filter}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Неизвестный фильтр точек останова по исключениям: «{filter}»</target>
+        <note>Why exception breakpoints were refused: a filter the debugger does not know; {filter} as asked.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionOptionsForClr">
+        <source>Exception options are for CLR exceptions, not {kinds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Параметры исключений относятся к исключениям CLR, а не к {kinds}</target>
+        <note>Why exception breakpoints were refused: they named another kind of exception; {kinds} as asked.</note>
+      </trans-unit>
+      <trans-unit id="DataStopsAtWrite">
+        <source>A data breakpoint here stops at a write, not a {access}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Для этой точки останова поддерживается только запись. Запрошенный тип доступа — {access}</target>
+        <note>Why a data breakpoint was refused: it asked to stop at a read; {access} the protocol's access type.</note>
+      </trans-unit>
+      <trans-unit id="TerminalNotStarted">
+        <source>The client did not start {program} in its terminal within {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Клиент не запустил {program} в своём терминале за {limit}</target>
+        <note>Why a launch in a terminal failed: the client did not answer in time; {program} the program's file name.</note>
+      </trans-unit>
+      <trans-unit id="TerminalRefused">
+        <source>The client could not start {program} in its terminal: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Клиент не смог запустить {program} в своём терминале: {why}</target>
+        <note>Why a launch in a terminal failed; {program} the program's file name, {why} the client's reason.</note>
+      </trans-unit>
+      <trans-unit id="TerminalGaveNoProcess">
+        <source>runInTerminal returned no process ID; use internalConsole, or a client that returns one.</source>
+        <target state="translated" state-qualifier="leveraged-mt">runInTerminal не вернул идентификатор процесса; используйте internalConsole или клиент, который его возвращает.</target>
+        <note>Why a launch in a terminal failed: the client named no process; runInTerminal and internalConsole are the protocol's names.</note>
+      </trans-unit>
+      <trans-unit id="AddressOutsideSpace">
+        <source>The memory address is outside the address space</source>
+        <target state="translated" state-qualifier="leveraged-mt">Адрес памяти находится за пределами адресного пространства</target>
+        <note>Why memory was not read: its address is past what the program can hold.</note>
+      </trans-unit>
+      <trans-unit id="EventNotHandled">
+        <source>the debugger could not handle a {kind} event: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">отладчик не смог обработать событие {kind}: {why}</target>
+        <note>Why the program stopped where its thread stands, or went on: handling one of the runtime's events failed; {kind} the event's name as the runtime names it (Breakpoint, CreateThread…), {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="StepEventNotHandled">
+        <source>the debugger could not handle the step's {kind} event: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">отладчик не смог обработать событие шага {kind}: {why}</target>
+        <note>Why a step stopped where its thread stands: handling the step's own event failed; {kind} the event's name as the runtime names it (StepComplete, FunctionRemapComplete…), {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="ValueChanged">
+        <source>Previous Value: {before}, New Value: {after}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Предыдущее значение: {before}, новое значение: {after}</target>
+        <note>What a data breakpoint's stop says of the value it watches; {before} and {after} the program's values as the debugger shows them, ? where one could not be read.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingFailed">
+        <source>the runtime's debugging of the program failed ({code}), so it can be debugged no further</source>
+        <target state="translated" state-qualifier="leveraged-mt">сбой отладки программы на стороне среды выполнения ({code}), поэтому дальнейшая отладка невозможна</target>
+        <note>Why debugging ended: the runtime's own debugging of the program failed; {code} its error code as written (0x80004005).</note>
+      </trans-unit>
+      <trans-unit id="ExceptionThrown">
+        <source>Exception thrown: ''{type}'': ''{message}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вызвано исключение: «{type}»: «{message}»</target>
+        <note>An exception the program stopped at; {type} its type's full name and {message} its message, the program's, as written.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionThrownIn">
+        <source>Exception thrown: ''{type}'' in {assembly}.dll: ''{message}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вызвано исключение: «{type}» в {assembly}.dll: «{message}»</target>
+        <note>An exception the program stopped at; {type} its type's full name, {assembly} the assembly it was thrown in and {message} its message, the program's, as written.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionWithInner">
+        <source>{thrown}
+ Inner exceptions found, see {row} in variables window for more details.
+ Innermost exception: {innermost}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{thrown}
+ Найдены внутренние исключения, подробнее см. {row} в окне переменных.
+ Самое внутреннее исключение: {innermost}</target>
+        <note>An exception the program stopped at, with inner exceptions; {thrown} the exception as ExceptionThrown says it, {row} the Variables row that shows it ($exception), {innermost} the innermost exception's type's full name.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionWithWhy">
+        <source>{described}
+ {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{described}
+ {why}</target>
+        <note>An exception the program stopped at, with why its properties' getters were not run; {described} the exception as ExceptionThrown says it.</note>
+      </trans-unit>
+      <trans-unit id="ThrownDuringEvaluation">
+        <source>It was thrown while the debugger ran code on another thread, so its thread is held where no code can run, and its properties cannot be read.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Оно было вызвано, пока отладчик выполнял код в другом потоке, поэтому его поток удерживается там, где код не может выполняться, и его свойства прочитать нельзя.</target>
+        <note>Why an exception's getters were not run: it came on a thread held while an evaluation ran on another.</note>
+      </trans-unit>
+      <trans-unit id="PropertyNotEvaluated">
+        <source>Its {property} was not evaluated, nor what comes after it: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Его свойство {property} не вычислено, как и то, что идёт после него: {why}</target>
+        <note>Why an exception's getter was not run; {property} the property's name (Message, Source, StackTrace), {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="OutsideDotnet">
+        <source>The page paused in the browser's own code, outside its .NET code: Continue lets it go on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Страница остановилась в собственном коде браузера, вне кода .NET: чтобы страница работала дальше, нажмите «Продолжить выполнение»</target>
+        <note>Why a WebAssembly page's stop shows no frame: it paused in the browser's code, outside its .NET code.</note>
+      </trans-unit>
+      <trans-unit id="NoStepFromError">
+        <source>Godot steps on from no script error: Continue goes on past it</source>
+        <target state="translated" state-qualifier="leveraged-mt">После ошибки скрипта пошаговое выполнение в Godot невозможно: чтобы продолжить работу после неё, нажмите «Продолжить выполнение»</target>
+        <note>Why no step goes on from a Godot game's stop at a script error, which only Continue leaves.</note>
+      </trans-unit>
+      <trans-unit id="AddressRunsCode">
+        <source>Use an address expression that can be read without running the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">Используйте выражение адреса, которое можно прочитать без выполнения программы</target>
+        <note>Why the Memory view's address expression has no address: it would run the program's code.</note>
+      </trans-unit>
+      <trans-unit id="AddressNotReferenced">
+        <source>The expression must refer to an object or evaluate to a pointer or native integer (nint or nuint)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выражение должно ссылаться на объект или давать указатель либо целое число машинного размера (nint или nuint)</target>
+        <note>Why the Memory view's address expression has no address: its value is no object, pointer or native integer; the type names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="NoAddress">
+        <source>This value has no address in the paused program</source>
+        <target state="translated" state-qualifier="leveraged-mt">У этого значения нет адреса в приостановленной программе</target>
+        <note>Why the Memory view's address expression has no address: the value is not in the program's memory.</note>
+      </trans-unit>
+      <trans-unit id="InstructionUnsupported">
+        <source>CIL opcode ''{opcode}'' at IL_{offset} is not supported yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Код операции CIL «{opcode}» в IL_{offset} пока не поддерживается</target>
+        <note>Why an expression has no value: the debugger's interpreter does not run one of its compiled instructions yet; {opcode} the instruction's name (ldftn), {offset} where it stands as four hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="InstructionFailed">
+        <source>CIL execution failed at IL_{offset} ({opcode}): {failure}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сбой выполнения CIL в IL_{offset} ({opcode}): {failure}: {why}</target>
+        <note>Why an expression has no value: running one of its compiled instructions failed; {offset} where it stands as four hexadecimal digits, {opcode} the instruction's name, {failure} the failure's type and {why} its message, as the runtime wrote them.</note>
+      </trans-unit>
+      <trans-unit id="CastRefusedTo">
+        <source>InvalidCastException: Cannot cast the debuggee value to ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">InvalidCastException: не удаётся привести отлаживаемое значение к «{type}»</target>
+        <note>Why an expression has no value: the program's value is not of the type it is cast to; {type} that type's name. InvalidCastException stays as written.</note>
+      </trans-unit>
+      <trans-unit id="CastRefused">
+        <source>InvalidCastException: Cannot cast the debuggee value to 'the requested type'</source>
+        <target state="translated" state-qualifier="leveraged-mt">InvalidCastException: не удаётся привести отлаживаемое значение к «запрошенному типу»</target>
+        <note>Why an expression has no value: the program's value is not of the type it is cast to, whose name could not be read. InvalidCastException stays as written.</note>
+      </trans-unit>
+      <trans-unit id="UnboxRefusedTo">
+        <source>InvalidCastException: Cannot unbox the debuggee value to ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">InvalidCastException: не удаётся распаковать отлаживаемое значение в «{type}»</target>
+        <note>Why an expression has no value: the program's boxed value is not of the type it is unboxed to; {type} that type's name. InvalidCastException stays as written.</note>
+      </trans-unit>
+      <trans-unit id="UnboxRefused">
+        <source>InvalidCastException: Cannot unbox the debuggee value to 'the requested type'</source>
+        <target state="translated" state-qualifier="leveraged-mt">InvalidCastException: не удаётся распаковать отлаживаемое значение в «запрошенный тип»</target>
+        <note>Why an expression has no value: the program's boxed value is not of the type it is unboxed to, whose name could not be read. InvalidCastException stays as written.</note>
+      </trans-unit>
+      <trans-unit id="InterpolationCallUnhandled">
+        <source>Unhandled interpolated-string call ''{call}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Необработанный вызов интерполированной строки «{call}»</target>
+        <note>Why an expression has no value: the debugger does not run a call an interpolated string compiles to; {call} the type and method, as written.</note>
+      </trans-unit>
+      <trans-unit id="SyntheticUnavailable">
+        <source>Synthetic variable ''{name}'' is unavailable</source>
+        <target state="translated" state-qualifier="leveraged-mt">Синтетическая переменная «{name}» недоступна</target>
+        <note>Why an expression has no value: it names a variable of the debugger's own ($exception, $1…) that holds nothing now; {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="ResultNotMade">
+        <source>Failed to create evaluation result value type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось создать значение для результата вычисления</target>
+        <note>Why an expression has no value: the program made no value for its result to be written into.</note>
+      </trans-unit>
+      <trans-unit id="ValueNotMaterialized">
+        <source>Cannot materialize CIL value ''{kind}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся материализовать значение CIL «{kind}»</target>
+        <note>Why an expression has no value: the debugger cannot make its value in the program; {kind} the kind of value, as .NET names it.</note>
+      </trans-unit>
+      <trans-unit id="CannotMakeHere">
+        <source>Cannot make a {kind} value here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Здесь нельзя создать значение {kind}</target>
+        <note>Why an expression has no value: the debugger cannot make a value of this kind in the program where it stands; {kind} the kind, as the runtime names it (I4, R8…).</note>
+      </trans-unit>
+      <trans-unit id="ProgramMadeNoValue">
+        <source>The program made no {kind} value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа не создала значение {kind}</target>
+        <note>Why an expression has no value: the program, asked to make a value for it, made none; {kind} the kind, as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="ValueNotWritable">
+        <source>The program's {kind} value cannot be written</source>
+        <target state="translated" state-qualifier="leveraged-mt">Значение {kind} программы нельзя записать</target>
+        <note>Why an expression has no value: the value the program made for it cannot be written; {kind} the kind, as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="InitializingUnsupported">
+        <source>Initializing this CIL type is not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Инициализация этого типа CIL не поддерживается</target>
+        <note>Why an expression has no value: the debugger cannot make a default value of a type it names.</note>
+      </trans-unit>
+      <trans-unit id="DefaultValueNotMade">
+        <source>Failed to create a default value type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось создать значение по умолчанию</target>
+        <note>Why an expression has no value: the program made no default value of a type it names.</note>
+      </trans-unit>
+      <trans-unit id="SyntheticStorageNotMade">
+        <source>Failed to allocate synthetic variable storage</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось выделить хранилище для синтетической переменной</target>
+        <note>Why an expression has no value: the program made no room for a variable of the debugger's own.</note>
+      </trans-unit>
+      <trans-unit id="ArrayElementTypeUnresolved">
+        <source>Failed to resolve the element type for array allocation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось определить тип элемента для выделения массива</target>
+        <note>Why an expression has no value: the type of an array's elements it makes could not be found in the program.</note>
+      </trans-unit>
+      <trans-unit id="ArrayConstructorUnsupported">
+        <source>An array constructor of {count, number} parameters for rank {rank, number} is not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Конструктор массива с {count, plural, one {# параметром} few {# параметрами} many {# параметрами} other {# параметрами}} для размерности {rank, number} не поддерживается</target>
+        <note>Why an expression has no value: the debugger cannot make an array of that many dimensions with those lengths.</note>
+      </trans-unit>
+      <trans-unit id="NoArrayForIntegers">
+        <source>The program made no array for a call's integers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа не создала массив для целых аргументов вызова</target>
+        <note>Why an expression has no value: the program, asked to make an array of integers to pass a call, made none.</note>
+      </trans-unit>
+      <trans-unit id="TargetTypeUnresolved">
+        <source>Failed to resolve the target System.Type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось определить целевой System.Type</target>
+        <note>Why an expression has no value: the type a type check names could not be found in the program; System.Type stays as written.</note>
+      </trans-unit>
+      <trans-unit id="TypeCheckNeedsValue">
+        <source>Runtime type checks require a debuggee value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проверки типа во время выполнения требуют отлаживаемого значения</target>
+        <note>Why an expression has no value: a type check (is, as) is asked of a value the expression made itself rather than one of the program's.</note>
+      </trans-unit>
+      <trans-unit id="FieldReceiverNotObject">
+        <source>The field's receiver is not an object of the program's</source>
+        <target state="translated" state-qualifier="leveraged-mt">Получатель поля не является объектом программы</target>
+        <note>Why an expression has no value: a field is read of something that is not one of the program's objects.</note>
+      </trans-unit>
+      <trans-unit id="ValueNotBoxed">
+        <source>Failed to box CIL value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось упаковать значение CIL</target>
+        <note>Why an expression has no value: the program made no box for one of its values.</note>
+      </trans-unit>
+      <trans-unit id="DelegateNotMade">
+        <source>Delegate materializer returned no value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Материализатор делегата не вернул значение</target>
+        <note>Why an expression has no value: the program made no delegate for a lambda in it.</note>
+      </trans-unit>
+      <trans-unit id="ClosureNotMade">
+        <source>Failed to materialize generated closure object</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось материализовать сгенерированный объект замыкания</target>
+        <note>Why an expression has no value: the program made no object to hold what a lambda in it captures.</note>
+      </trans-unit>
+      <trans-unit id="StringNotMade">
+        <source>The debuggee made no string for "{text}"</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отлаживаемая программа не создала строку для «{text}»</target>
+        <note>Why an expression has no value: the program made no string of a text in it; {text} as written.</note>
+      </trans-unit>
+      <trans-unit id="NoArrayForByRef">
+        <source>The program made no array for a by-ref argument</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа не создала массив для аргумента, передаваемого по ссылке</target>
+        <note>Why an expression has no value: the program, asked to make room for an argument passed by reference, made none.</note>
+      </trans-unit>
+      <trans-unit id="NoArrayForSpan">
+        <source>The program made no array for a span's values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа не создала массив для значений span</target>
+        <note>Why an expression has no value: the program, asked to make an array for a span's values, made none.</note>
+      </trans-unit>
+      <trans-unit id="ConstantsUnsupported">
+        <source>{call} over the expression's own constants is not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} над константами самого выражения не поддерживается</target>
+        <note>Why an expression has no value: the debugger does not run this call over constants written in the expression; {call} the call, as written.</note>
+      </trans-unit>
+      <trans-unit id="LentCopyRefused">
+        <source>Not evaluated: {call} may keep a reference to its argument {argument, number}, which the debugger can lend it only until it returns</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не вычислено: {call} может сохранить ссылку на аргумент {argument, number}, который отладчик может предоставить только до возврата из вызова</target>
+        <note>Why an expression has no value: a call may keep a reference to an argument passed by reference that the debugger can lend it only for the call; {call} the type and method, as written.</note>
+      </trans-unit>
+      <trans-unit id="ConstrainedReceiverNotBoxed">
+        <source>Failed to box constrained CIL receiver</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось упаковать ограниченный получатель CIL</target>
+        <note>Why an expression has no value: the program made no box for the value a call is made on.</note>
+      </trans-unit>
+      <trans-unit id="ReceiverNotBoxed">
+        <source>Failed to box CIL receiver</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось упаковать получатель CIL</target>
+        <note>Why an expression has no value: the program made no box for the value a call is made on.</note>
+      </trans-unit>
+      <trans-unit id="ToStringNeedsProgram">
+        <source>Only the program's own ToString writes {type}, and it runs no code where it is stopped: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Преобразовать {type} в строку может только ToString самой программы, а код в месте остановки не выполняется: {why}</target>
+        <note>Why an expression has no value: an interpolated string holds a value only the program's ToString writes, and no code runs where the program is stopped; {type} the value's type, {why} the runtime's refusal.</note>
+      </trans-unit>
+      <trans-unit id="NotAnInt32">
+        <source>Value ''{kind}'' is not an int32 stack value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Значение «{kind}» не является значением int32 в стеке</target>
+        <note>Why an expression has no value: an instruction takes an integer and was given another kind of value; {kind} that kind, as .NET names it (null for none); int32 stays as written.</note>
+      </trans-unit>
+      <trans-unit id="NotAFloat">
+        <source>Value ''{kind}'' is not a floating-point stack value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Значение «{kind}» не является значением с плавающей точкой в стеке</target>
+        <note>Why an expression has no value: an instruction takes a floating-point number and was given another kind of value; {kind} that kind, as .NET names it (null for none).</note>
+      </trans-unit>
+      <trans-unit id="NotStorable">
+        <source>The CIL value cannot be stored in this debuggee location</source>
+        <target state="translated" state-qualifier="leveraged-mt">Значение CIL нельзя сохранить в этом месте отлаживаемой программы</target>
+        <note>Why an expression has no value: the debugger cannot write the value where the expression writes it in the program.</note>
+      </trans-unit>
+      <trans-unit id="NonReferenceNotStorable">
+        <source>Cannot store a non-reference CIL value in a reference debuggee location</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нельзя сохранить значение CIL, не являющееся ссылкой, в месте отлаживаемой программы, где хранится ссылка</target>
+        <note>Why an expression has no value: a value that is no object is written where the program holds an object.</note>
+      </trans-unit>
+      <trans-unit id="OnlyAddressInPointer">
+        <source>Only an address can be stored in a pointer</source>
+        <target state="translated" state-qualifier="leveraged-mt">В указатель можно сохранить только адрес</target>
+        <note>Why an expression has no value: a value that is no address is written into a pointer.</note>
+      </trans-unit>
+      <trans-unit id="NotEncodableIn">
+        <source>Cannot encode a primitive CIL value into a {size, number}-byte value type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся закодировать примитивное значение CIL в тип значения размером {size, plural, one {# байт} few {# байта} many {# байт} other {# байта}}</target>
+        <note>Why an expression has no value: the debugger cannot write a number into a struct of that size.</note>
+      </trans-unit>
+      <trans-unit id="NotEncodableAs">
+        <source>Cannot encode a primitive CIL value as ''{kind}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся закодировать примитивное значение CIL как «{kind}»</target>
+        <note>Why an expression has no value: the debugger cannot write a number as that kind of value; {kind} the kind, as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="UnknownOpcode">
+        <source>Unknown CIL opcode 0x{opcode} at IL_{offset}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Неизвестный код операции CIL 0x{opcode} в IL_{offset}</target>
+        <note>Why an expression has no value: the debugger does not know one of the compiled instructions; {opcode} and {offset} as hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="OperandUnsupported">
+        <source>CIL operand type ''{kind}'' is not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип операнда CIL «{kind}» не поддерживается</target>
+        <note>Why an expression has no value: the debugger does not read an instruction's operand of this kind; {kind} as .NET names it.</note>
+      </trans-unit>
+      <trans-unit id="FrameModuleUnavailable">
+        <source>The current frame module is unavailable</source>
+        <target state="translated" state-qualifier="leveraged-mt">Модуль текущего кадра недоступен</target>
+        <note>Why an expression has no value: the module of the frame it is evaluated in could not be read.</note>
+      </trans-unit>
+      <trans-unit id="GenericParameterUnavailable">
+        <source>The generic parameter ''{name}'' is not available in the current frame</source>
+        <target state="translated" state-qualifier="leveraged-mt">Универсальный параметр «{name}» недоступен в текущем кадре</target>
+        <note>Why an expression has no value: it uses a type parameter the frame it is evaluated in does not give; {name} as the metadata names it (!0, !!1).</note>
+      </trans-unit>
+      <trans-unit id="ElementTypeUnresolved">
+        <source>Cannot resolve a CIL type from CorElementType ''{kind}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся определить тип CIL по CorElementType «{kind}»</target>
+        <note>Why an expression has no value: the debugger cannot find the type of a value of this kind; {kind} as the runtime names it. CorElementType stays as written.</note>
+      </trans-unit>
+      <trans-unit id="FieldTokenUnsupported">
+        <source>Evaluation field token kind ''{kind}'' is not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вид токена поля при вычислении «{kind}» не поддерживается</target>
+        <note>Why an expression has no value: the debugger does not read a field its compiled code names this way; {kind} as the metadata names it.</note>
+      </trans-unit>
+      <trans-unit id="MethodTokenUnsupported">
+        <source>Evaluation method token kind ''{kind}'' is not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вид токена метода при вычислении «{kind}» не поддерживается</target>
+        <note>Why an expression has no value: the debugger does not read a method its compiled code names this way; {kind} as the metadata names it.</note>
+      </trans-unit>
+      <trans-unit id="TypeTokenUnsupported">
+        <source>Evaluation type token kind ''{kind}'' is not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вид токена типа при вычислении «{kind}» не поддерживается</target>
+        <note>Why an expression has no value: the debugger does not read a type its compiled code names this way; {kind} as the metadata names it.</note>
+      </trans-unit>
+      <trans-unit id="TypeNotMaterialized">
+        <source>The CIL type cannot be materialized</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип CIL нельзя материализовать</target>
+        <note>Why an expression has no value: the debugger cannot find in the program a type its compiled code names.</note>
+      </trans-unit>
+      <trans-unit id="PrimitiveNotMaterialized">
+        <source>Primitive CIL type ''{kind}'' cannot be materialized</source>
+        <target state="translated" state-qualifier="leveraged-mt">Примитивный тип CIL «{kind}» нельзя материализовать</target>
+        <note>Why an expression has no value: the debugger cannot find in the program a primitive type its compiled code names; {kind} as .NET names it.</note>
+      </trans-unit>
+      <trans-unit id="OwnTypeNotLoaded">
+        <source>The program has not loaded the evaluation's own type ''{type}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа не загрузила собственный тип вычисления «{type}»</target>
+        <note>Why an expression has no value: a type the expression's compilation made is not in the program yet; {type} its name.</note>
+      </trans-unit>
+      <trans-unit id="SpecNotRuntimeType">
+        <source>The type specification does not identify a runtime type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Спецификация типа не определяет тип среды выполнения</target>
+        <note>Why an expression has no value: a type its compiled code names is none the program has.</note>
+      </trans-unit>
+      <trans-unit id="NestedTypeNotFound">
+        <source>Nested type ''{name}'' was not found in ''{containing}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вложенный тип «{name}» не найден в «{containing}»</target>
+        <note>Why an expression has no value: a nested type it names is not in its containing type in the program; {name} and {containing} as written.</note>
+      </trans-unit>
+      <trans-unit id="TypeNotLoadedFrom">
+        <source>Type ''{type}'' from assembly ''{assembly}'' is not loaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип «{type}» из сборки «{assembly}» не загружен</target>
+        <note>Why an expression has no value: the program has not loaded a type it names; {type} and {assembly} as written.</note>
+      </trans-unit>
+      <trans-unit id="TypeNotLoaded">
+        <source>Type ''{type}'' is not loaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип «{type}» не загружен</target>
+        <note>Why an expression has no value: the program has not loaded a type it names; {type} as written.</note>
+      </trans-unit>
+      <trans-unit id="TypeUnresolved">
+        <source>The CIL type is unresolved</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип CIL не определён</target>
+        <note>Why an expression has no value: a type it names could not be found in the program.</note>
+      </trans-unit>
+      <trans-unit id="InstantiationNotRuntimeType">
+        <source>A generic instantiation must identify a runtime type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Универсальный тип с подставленными аргументами должен соответствовать типу среды выполнения</target>
+        <note>Why an expression has no value: a generic type it names is none the program has.</note>
+      </trans-unit>
+      <trans-unit id="FunctionPointersUnsupported">
+        <source>Function pointer types are not supported</source>
+        <target state="translated" state-qualifier="leveraged-mt">Типы указателей на функции не поддерживаются</target>
+        <note>Why an expression has no value: it uses a function pointer type, which the debugger does not read.</note>
+      </trans-unit>
+      <trans-unit id="LoadSessionNotMade">
+        <source>Failed to create the delegate assembly load session</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось создать сеанс загрузки сборки делегата</target>
+        <note>Why an expression has no value: the program made nothing to load the code of a lambda in it with.</note>
+      </trans-unit>
+      <trans-unit id="MaterializerNotReported">
+        <source>Loaded delegate materializer module ''{module}'' was not reported by the runtime</source>
+        <target state="translated" state-qualifier="leveraged-mt">Загруженный модуль материализатора делегата «{module}» не был объявлен средой выполнения</target>
+        <note>Why an expression has no value: the code the debugger loaded into the program for a lambda in it was not found loaded; {module} the code's module id.</note>
+      </trans-unit>
+      <trans-unit id="BufferNotMade">
+        <source>Failed to allocate generated assembly buffer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось выделить буфер сгенерированной сборки</target>
+        <note>Why an expression has no value: the program made no room for the code the debugger loads into it for a lambda in it.</note>
+      </trans-unit>
+      <trans-unit id="NotRooted">
+        <source>The referenced debuggee value cannot be rooted</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось защитить значение отлаживаемой программы от сборки мусора</target>
+        <note>Why an expression has no value: the debugger could not hold one of the program's values while it ran.</note>
+      </trans-unit>
+      <trans-unit id="MaterializerNotCompiled">
+        <source>Delegate materializer compilation failed: {errors}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось скомпилировать материализатор делегата: {errors}</target>
+        <note>Why an expression has no value: the code the debugger makes to load a lambda in it did not compile; {errors} the compiler's messages, as written.</note>
+      </trans-unit>
+      <trans-unit id="NotAnObjectValue">
+        <source>CorDebugValue is not a CorDebugObjectValue</source>
+        <target state="translated" state-qualifier="leveraged-mt">CorDebugValue не является CorDebugObjectValue</target>
+        <note>Why a value could not be read or written: it is not an object as the runtime gives it; the interface names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ValueWrittenShort">
+        <source>The value takes {size, number} bytes, more than the {written, number} written to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Значение занимает {size, plural, one {# байт} few {# байта} many {# байт} other {# байта}} — больше, чем в него записано ({written, number})</target>
+        <note>Why a value could not be read or written: fewer bytes were given than the value takes.</note>
+      </trans-unit>
+      <trans-unit id="LiteralNotGeneric">
+        <source>Expected a CorDebugGenericValue for literal value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ожидалось CorDebugGenericValue для литерального значения</target>
+        <note>Why a value could not be read or written: the runtime made no plain value for a constant; CorDebugGenericValue stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ConstantHasNoValue">
+        <source>The constant {name} has no value</source>
+        <target state="translated" state-qualifier="leveraged-mt">У константы {name} нет значения</target>
+        <note>Why a value could not be read or written: the metadata gives no value for a constant field; {name} its name.</note>
+      </trans-unit>
+      <trans-unit id="SignaturePastType">
+        <source>A local's signature goes on past its type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сигнатура локальной переменной продолжается после её типа</target>
+        <note>Why a frame's locals could not be read: a local's signature in the program's metadata has more after its type.</note>
+      </trans-unit>
+      <trans-unit id="SignatureTooDeep">
+        <source>A local's signature nests its types too deeply to read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сигнатура локальной переменной вложена слишком глубоко для чтения</target>
+        <note>Why a frame's locals could not be read: a local's type nests deeper than the debugger reads.</note>
+      </trans-unit>
+      <trans-unit id="SignatureKindUnknown">
+        <source>A local's signature has a type of kind 0x{kind}, which no signature writes</source>
+        <target state="translated" state-qualifier="leveraged-mt">В сигнатуре локальной переменной указан тип вида 0x{kind}, которого не бывает в сигнатурах</target>
+        <note>Why a frame's locals could not be read: a local's signature names a kind of type no signature has; {kind} as hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="SignatureEndsInType">
+        <source>A local's signature ends inside its type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сигнатура локальной переменной обрывается внутри её типа</target>
+        <note>Why a frame's locals could not be read: a local's signature in the program's metadata is cut short.</note>
+      </trans-unit>
+      <trans-unit id="AheadStackRanOut">
+        <source>The stack the code ahead was read with ran out</source>
+        <target state="translated" state-qualifier="leveraged-mt">При чтении кода после места остановки стек оказался пуст</target>
+        <note>Why the values of the code ahead of a stop could not be read: its instructions took more values than were there.</note>
+      </trans-unit>
+      <trans-unit id="FrameNoNativeCode">
+        <source>The runtime gives this frame no compiled code to read its locals in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения не даёт этому кадру скомпилированного кода для чтения его локальных переменных</target>
+        <note>Why a frame's locals could not be read: the runtime gives the frame no native code.</note>
+      </trans-unit>
+      <trans-unit id="FrameLocalsUnplaced">
+        <source>The runtime does not say where the code this frame runs keeps its locals</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения не сообщает, где код этого кадра хранит свои локальные переменные</target>
+        <note>Why a frame's locals could not be read: the runtime does not say where the frame's code keeps them.</note>
+      </trans-unit>
+      <trans-unit id="FrameTypeArgumentsUnsaid">
+        <source>The runtime does not say the frame's type arguments, which the local's type names</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения не сообщает аргументы типа кадра, которые называет тип локальной переменной</target>
+        <note>Why a frame's locals could not be read: the local's type uses the frame's type arguments, which the runtime does not give.</note>
+      </trans-unit>
+      <trans-unit id="TypeArgumentUnnamed">
+        <source>The local's type argument {type} has no name in the frame's module</source>
+        <target state="translated" state-qualifier="leveraged-mt">У аргумента типа локальной переменной {type} нет имени в модуле кадра</target>
+        <note>Why a frame's locals could not be read: a type argument of the local's type is named nowhere in the frame's module; {type} its name.</note>
+      </trans-unit>
+      <trans-unit id="LocalKeptUnsaid">
+        <source>The code this frame runs keeps the local where the runtime does not say</source>
+        <target state="translated" state-qualifier="leveraged-mt">Код этого кадра хранит локальную переменную в месте, о котором среда выполнения не сообщает</target>
+        <note>Why a frame's locals could not be read: the frame's code keeps the local where the runtime gives no way to read it.</note>
+      </trans-unit>
+      <trans-unit id="LocalKeptNowhere">
+        <source>The code this frame runs keeps the local nowhere here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Код этого кадра нигде здесь не хранит локальную переменную</target>
+        <note>Why a frame's locals could not be read: the frame's code keeps the local nowhere at the point it stands.</note>
+      </trans-unit>
+      <trans-unit id="RegisterUnread">
+        <source>The runtime reads no register {register} of a frame by its mask</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения не читает регистр {register} кадра по его маске</target>
+        <note>Why a frame's locals could not be read: the frame's code keeps the local in a register the runtime does not read; {register} as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="FrameNotIl">
+        <source>Active frame is not an IL frame</source>
+        <target state="translated" state-qualifier="leveraged-mt">Активный кадр не является кадром IL</target>
+        <note>Why where a thread stands could not be read: its top frame is not .NET code; IL stays as written.</note>
+      </trans-unit>
+      <trans-unit id="PrimitivesNotCoreLib">
+        <source>Primitive types are mapped to CoreLib's classes, not {module}'s</source>
+        <target state="translated" state-qualifier="leveraged-mt">Примитивные типы сопоставлены классам CoreLib, а не {module}</target>
+        <note>Why the program's primitive types could not be read: the module given is not the runtime's own library; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="CoreLibTypeMissing">
+        <source>Could not find {type} type definition</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось найти определение типа {type}</target>
+        <note>Why the program's values could not be read: the runtime's own library lacks a type; {type} its full name, as written.</note>
+      </trans-unit>
+      <trans-unit id="CoreLibMethodMissing">
+        <source>Could not find {method}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось найти {method}</target>
+        <note>Why a value could not be read: the runtime's own library lacks a method; {method} its full name, as written.</note>
+      </trans-unit>
+      <trans-unit id="QueryGone">
+        <source>The query is no longer there to read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запроса больше нет для чтения</target>
+        <note>Why an EF Core query's SQL row has no value: the query has gone from the program's memory.</note>
+      </trans-unit>
+      <trans-unit id="NotAnEfQuery">
+        <source>This is not an EF Core query</source>
+        <target state="translated" state-qualifier="leveraged-mt">Это не запрос EF Core</target>
+        <note>Why a value's SQL row has no value: it is not an EF Core query; EF Core stays as written.</note>
+      </trans-unit>
+      <trans-unit id="NoToQueryString">
+        <source>This EF Core has no ToQueryString(), which came with EF Core 5</source>
+        <target state="translated" state-qualifier="leveraged-mt">В этой версии EF Core нет ToQueryString(), появившегося в EF Core 5</target>
+        <note>Why an EF Core query's SQL row has no value: the program's EF Core is older than 5; the names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ToQueryStringNothing">
+        <source>ToQueryString() returned nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">ToQueryString() ничего не вернул</target>
+        <note>Why an EF Core query's SQL row has no value: its ToQueryString() returned null; the name stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedNotWhole">
+        <source>The {type} returned cannot be read whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">Возвращённое значение {type} нельзя прочитать целиком</target>
+        <note>Why a call's returned value could not be read: the runtime gives it in parts; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="NoBoxClass">
+        <source>No class to box a {type} in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет класса для упаковки {type}</target>
+        <note>Why a call's returned value could not be read: the debugger finds no class to box it in; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedNotBoxed">
+        <source>No box was made for the {type} returned</source>
+        <target state="translated" state-qualifier="leveraged-mt">Для возвращённого значения {type} не создано упаковки</target>
+        <note>Why a call's returned value could not be read: the program made no box for it; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleNotLoaded">
+        <source>The program has not loaded System.Console, whose Read {what} waits in for its hold</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа не загрузила System.Console, поэтому её нельзя удержать на ожидании Read {what}</target>
+        <note>Why a program waiting to read its console could not be held: it has not loaded System.Console; {what} the method's name after Read (Line, Key).</note>
+      </trans-unit>
+      <trans-unit id="ConsoleTypeMissing">
+        <source>System.Console has no Console type</source>
+        <target state="translated" state-qualifier="leveraged-mt">В сборке System.Console нет типа Console</target>
+        <note>Why a program waiting to read its console could not be held: its System.Console assembly lacks the type; the names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="NoReflectionName">
+        <source>No reflection name for a {kind}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет имени отражения для {kind}</target>
+        <note>Why a value's type could not be named: the debugger has no name for this kind; {kind} as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="FrameTypeArgumentsMissing">
+        <source>The frame did not provide all generic type arguments.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кадр не предоставил все аргументы универсального типа.</target>
+        <note>Why a frame could not be named: the runtime does not give all its type arguments.</note>
+      </trans-unit>
+      <trans-unit id="InitializationNoValue">
+        <source>Type initialization returned no value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Инициализация типа не вернула значение</target>
+        <note>Why a type's static fields could not be read: running its static constructor gave no value.</note>
+      </trans-unit>
+      <trans-unit id="SetEntryNoValue">
+        <source>A set's entry holds no Value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Элемент множества не содержит Value</target>
+        <note>Why a set's values could not be read: an entry has no Value field; Value stays as written.</note>
+      </trans-unit>
+      <trans-unit id="DictionaryEntryNoKey">
+        <source>A dictionary's entry holds no key</source>
+        <target state="translated" state-qualifier="leveraged-mt">Элемент словаря не содержит ключа</target>
+        <note>Why a dictionary's values could not be read: an entry has no key field.</note>
+      </trans-unit>
+      <trans-unit id="DictionaryEntryNoValue">
+        <source>A dictionary's entry holds no value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Элемент словаря не содержит значения</target>
+        <note>Why a dictionary's values could not be read: an entry has no value field.</note>
+      </trans-unit>
+      <trans-unit id="NoValue">
+        <source>no value</source>
+        <target state="translated" state-qualifier="leveraged-mt">нет значения</target>
+        <note>What a row of a value's own presentation says where its expression gave neither a value nor why.</note>
+      </trans-unit>
+      <trans-unit id="LinqNotLoaded">
+        <source>System.Linq is not loaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">System.Linq не загружена</target>
+        <note>Why an enumerable's Results View could not be read: the program has not loaded System.Linq; the name stays as written.</note>
+      </trans-unit>
+      <trans-unit id="EnumeratingThrew">
+        <source>Enumerating the value threw</source>
+        <target state="translated" state-qualifier="leveraged-mt">При перечислении значения возникло исключение</target>
+        <note>Why an enumerable's Results View could not be read: enumerating it threw.</note>
+      </trans-unit>
+      <trans-unit id="AttributePrologInvalid">
+        <source>Invalid custom attribute prolog</source>
+        <target state="translated" state-qualifier="leveraged-mt">Недопустимый пролог настраиваемого атрибута</target>
+        <note>Why an attribute of the program's could not be read: its blob does not begin as an attribute's does.</note>
+      </trans-unit>
+      <trans-unit id="NamedArgumentUnread">
+        <source>A named argument that is neither a string nor a type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Именованный аргумент, который не является ни строкой, ни типом</target>
+        <note>Why an attribute of the program's could not be read: a named argument is of a kind the debugger does not read.</note>
+      </trans-unit>
+      <trans-unit id="NotFormattable">
+        <source>Cannot format non-object value as {kind}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся отформатировать значение, не являющееся объектом, как {kind}</target>
+        <note>Why a value could not be read or written: it is not an object, which the kind of formatting asked for needs; {kind} as the debugger names it.</note>
+      </trans-unit>
+      <trans-unit id="NoToString">
+        <source>Could not find ToString on {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось найти ToString у {type}</target>
+        <note>Why a value could not be read or written: its type has no ToString; {type} its name.</note>
+      </trans-unit>
+      <trans-unit id="ToStringNoValue">
+        <source>ToString returned no value for {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ToString не вернул значение для {type}</target>
+        <note>Why a value could not be read or written: its ToString returned nothing; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="ToStringNotString">
+        <source>ToString returned a non-string value for {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ToString вернул не строку для {type}</target>
+        <note>Why a value could not be read or written: its ToString returned something other than a string; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="FramePlaceUnmapped">
+        <source>IL Frame IP is unmapped or has no info</source>
+        <target state="translated" state-qualifier="leveraged-mt">IP кадра IL не сопоставлен или не имеет сведений</target>
+        <note>Why where a frame stands could not be read: the runtime does not map its place to the code; IL and IP stay as written.</note>
+      </trans-unit>
+      <trans-unit id="NotDotnetAssembly">
+        <source>Not a .NET assembly</source>
+        <target state="translated" state-qualifier="leveraged-mt">Это не сборка .NET</target>
+        <note>Why decompiled code has no symbols: the file is not a .NET assembly.</note>
+      </trans-unit>
+      <trans-unit id="NoCodeViewEntry">
+        <source>Dll did not contain a CodeView entry, unable to determine PdbId. Are you trying to decompile a Publicized assembly?</source>
+        <target state="translated" state-qualifier="leveraged-mt">DLL не содержит записи CodeView, не удаётся определить PdbId. Вы пытаетесь декомпилировать сборку Publicized?</target>
+        <note>Why decompiled code has no symbols: the assembly names no symbols file; CodeView and PdbId stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ProxySetsNoValues">
+        <source>.NET's browser debug proxy sets no values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Прокси-сервер отладки браузера .NET не задаёт значения</target>
+        <note>Why a value cannot be set: a WebAssembly page's values are read through .NET's browser debug proxy, which sets none.</note>
+      </trans-unit>
+      <trans-unit id="GodotSetsNoLocal">
+        <source>Godot's debugger sets no local of a frame, only a member or property of an object: set self's members instead</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отладчик Godot не задаёт локальные переменные кадра, а только переменные и свойства объекта: задавайте переменные self</target>
+        <note>Why a value cannot be set: Godot's debugger sets no local of a GDScript frame; self stays as written.</note>
+      </trans-unit>
+      <trans-unit id="GodotSetsWhole">
+        <source>Godot sets an object's property whole: set the member or property that holds this value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot задаёт свойство объекта целиком: задайте переменную или свойство, где хранится это значение</target>
+        <note>Why a value cannot be set: it is part of another value (an element, a component), which Godot's debugger sets only whole.</note>
+      </trans-unit>
+      <trans-unit id="SelfNotSettable">
+        <source>self is the object the frame runs in: set its members and properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">self — это объект, в котором выполняется кадр: задавайте его переменные и свойства</target>
+        <note>Why a value cannot be set: a GDScript frame's self is the object itself; self stays as written.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadNotSettable">
+        <source>An autoload is the project's own: set its members and properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Автозагрузка принадлежит проекту: задавайте её переменные и свойства</target>
+        <note>Why a value cannot be set: a Godot project's autoload is the project's own object.</note>
+      </trans-unit>
+      <trans-unit id="NoOwnerToSet">
+        <source>Godot names no object this value is a property of</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot не называет объект, свойством которого является это значение</target>
+        <note>Why a value cannot be set: Godot's debugger names no object for it to be set as a property of.</note>
+      </trans-unit>
+      <trans-unit id="PropertyUnset">
+        <source>{name} is a {type}, which Godot's debugger does not set</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} имеет тип {type}, который не задаёт отладчик Godot</target>
+        <note>Why a value cannot be set: Godot's debugger does not set a property of this type; {name} the property, {type} its Godot type, as written.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyPropertyUnset">
+        <source>{name} is a {type}, read-only, which Godot's debugger does not set</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} имеет тип {type} и доступно только для чтения, отладчик Godot его не задаёт</target>
+        <note>Why a value cannot be set: the property is read-only; {name} the property, {type} its Godot type, as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedInForcedStep">
+        <source>a forced step passes breakpoints by</source>
+        <target state="translated" state-qualifier="leveraged-mt">при принудительном шаге отладчик пропускает точки останова</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: the hit came in Force Step Over or Force Run to Cursor.</note>
+      </trans-unit>
+      <trans-unit id="PassedWaitingForHit">
+        <source>it waits for another breakpoint's hit</source>
+        <target state="translated" state-qualifier="leveraged-mt">сначала должна сработать другая точка останова</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: the breakpoint waits for another to be hit first.</note>
+      </trans-unit>
+      <trans-unit id="PassedConditionFalse">
+        <source>its condition {condition} was false</source>
+        <target state="translated" state-qualifier="leveraged-mt">условие {condition} не выполнено</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: its condition did not hold; {condition} as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedHitCountUnmet">
+        <source>its hit count {hits} was not met at hit {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">при срабатывании № {count, number} условие по числу срабатываний ({hits}) ещё не выполнено</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: its hit count was not met; {hits} the hit count as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedTookSnapshot">
+        <source>it took a snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">сделан снимок</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a snapshot point took its snapshot and went on.</note>
+      </trans-unit>
+      <trans-unit id="PassedTookAllSnapshots">
+        <source>it took all the snapshots it takes</source>
+        <target state="translated" state-qualifier="leveraged-mt">все запланированные снимки уже сделаны</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a snapshot point had taken as many snapshots as it was given.</note>
+      </trans-unit>
+      <trans-unit id="MomentCaught">
+        <source>{type} caught</source>
+        <target state="translated" state-qualifier="leveraged-mt">перехвачено исключение: {type}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an exception caught in the user's code; {type} its type's full name.</note>
+      </trans-unit>
+      <trans-unit id="MomentThrown">
+        <source>{type} thrown</source>
+        <target state="translated" state-qualifier="leveraged-mt">выброшено исключение: {type}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an exception thrown in the user's code; {type} its type's full name.</note>
+      </trans-unit>
+      <trans-unit id="MomentThrownWith">
+        <source>{type} thrown: {message}</source>
+        <target state="translated" state-qualifier="leveraged-mt">выброшено исключение: {type}: {message}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an exception thrown in the user's code; {type} its type's full name, {message} its message, the program's, as written.</note>
+      </trans-unit>
+      <trans-unit id="MomentWentOn">
+        <source>{breakpoint} went on: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{breakpoint} — выполнение продолжено: {why}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: a breakpoint's hit that went on without stopping; {breakpoint} the breakpoint as named (The breakpoint on Program.cs:12), {why} why.</note>
+      </trans-unit>
+      <trans-unit id="MomentReturned">
+        <source>{call} returned</source>
+        <target state="translated" state-qualifier="leveraged-mt">возврат из {call}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: a call of the user's code returning; {call} the method, as written (Add()).</note>
+      </trans-unit>
+      <trans-unit id="MomentReturnedValue">
+        <source>{call} returned {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">возврат из {call}: {value}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: a call of the user's code returning a value; {call} the method, as written (Add()), {value} the program's value.</note>
+      </trans-unit>
+      <trans-unit id="MomentYielded">
+        <source>{call} yielded</source>
+        <target state="translated" state-qualifier="leveraged-mt">выдан элемент из {call}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an async iterator giving an item; {call} the method, as written.</note>
+      </trans-unit>
+      <trans-unit id="MomentYieldedValue">
+        <source>{call} yielded {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">выдан элемент из {call}: {value}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an iterator (async or not) giving an item; {call} the method, as written, {value} the program's value.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedRow">
+        <source>{call} returned</source>
+        <target state="translated" state-qualifier="leveraged-mt">возврат из {call}</target>
+        <note>The name of the Variables row whose value is what a call returned, shown beside that value, after a step over the call or at a recorded moment of step back debugging; {call} the method, as written (Add()).</note>
+      </trans-unit>
+      <trans-unit id="YieldedRow">
+        <source>{call} yielded</source>
+        <target state="translated" state-qualifier="leveraged-mt">выдан элемент из {call}</target>
+        <note>The name of the Variables row whose value is the item an iterator (async or not) gave, shown beside that item, at a recorded moment of step back debugging; {call} the method, as written.</note>
+      </trans-unit>
+      <trans-unit id="ErrorRow">
+        <source>error</source>
+        <target state="translated" state-qualifier="leveraged-mt">ошибка</target>
+        <note>The name of the Variables row standing in place of values that could not be read (a frame's locals, a value's members, a watch's), its value saying why; lower case, as a local's name is written.</note>
+      </trans-unit>
+      <trans-unit id="NotReadRow">
+        <source>Not read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано</target>
+        <note>The name of the Variables row under a value a snapshot or a recorded moment of step back debugging did not read the members of, its value saying why.</note>
+      </trans-unit>
+      <trans-unit id="RawViewRow">
+        <source>Raw View</source>
+        <target state="translated" state-qualifier="leveraged-mt">Необработанное представление</target>
+        <note>The name of the Variables row grouping a value's own fields and properties, under the rows its debugger view or its items show in their place.</note>
+      </trans-unit>
+      <trans-unit id="StaticMembersRow">
+        <source>Static members</source>
+        <target state="translated" state-qualifier="leveraged-mt">Статические члены</target>
+        <note>The name of the Variables row grouping the static fields and properties of a value's type and the types it derives from.</note>
+      </trans-unit>
+      <trans-unit id="ResultsRow">
+        <source>Results</source>
+        <target state="translated" state-qualifier="leveraged-mt">Результаты</target>
+        <note>The name of the Variables row grouping the items a sequence (an IEnumerable, a LINQ query) yields, read by running it in the program as the row is opened.</note>
+      </trans-unit>
+      <trans-unit id="ResultsUnread">
+        <source>Expanding will force enumeration of the object</source>
+        <target state="translated" state-qualifier="leveraged-mt">При раскрытии программа выполнит перечисление объекта</target>
+        <note>What the Results row (ResultsRow) says before it is opened: opening it runs the sequence in the program, which may have effects.</note>
+      </trans-unit>
+      <trans-unit id="QuerySqlRow">
+        <source>SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL</target>
+        <note>The name of the Variables row holding the SQL an EF Core query sends to its database, read as the row is opened; SQL as written, the language's name.</note>
+      </trans-unit>
+      <trans-unit id="QuerySqlUnread">
+        <source>Opening it runs ToQueryString() in the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открытие выполнит ToQueryString() в программе</target>
+        <note>What the SQL row (QuerySqlRow) says before it is opened; ToQueryString() as written, the EF Core method it calls.</note>
+      </trans-unit>
+      <trans-unit id="RanWithNoValue">
+        <source>Ran, with no value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выполнено без значения</target>
+        <note>What the row of an evaluation (a watch, an expression evaluated) says of an expression that ran and gives no value: a call of a method that returns nothing.</note>
+      </trans-unit>
+      <trans-unit id="GlobalsRow">
+        <source>Globals</source>
+        <target state="translated" state-qualifier="leveraged-mt">Глобальные</target>
+        <note>The name of the Variables row grouping a Godot game's autoloads (its global singletons) at a stop in a GDScript script, its value counting them.</note>
+      </trans-unit>
+      <trans-unit id="RecordingLevels">
+        <source>Not read: a recording reads {levels, plural, one {# level} other {# levels}} of members below each value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: в записи {levels, plural, one {сохраняется только # уровень} few {сохраняются только # уровня} many {сохраняются только # уровней} other {сохраняются только # уровня}} вложенности</target>
+        <note>What a recorded moment's row says where its members past the levels a recording reads were not read.</note>
+      </trans-unit>
+      <trans-unit id="RecordingValues">
+        <source>Not read: a recording reads {values, number} values at each moment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: в записи сохраняется не более {values, number} значений на каждый момент</target>
+        <note>What a recorded moment's row says where values past those a recording reads at each moment were not read.</note>
+      </trans-unit>
+      <trans-unit id="RecordedNotCopied">
+        <source>Not read: the recording kept no more of it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: остальная часть этого значения не записана</target>
+        <note>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</note>
+      </trans-unit>
+      <trans-unit id="RecordingNoSharedMemory">
+        <source>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запись не ведётся: в системной общей памяти (/dev/shm) свободно {free} — меньше {needed}, необходимых для записи. Контейнеру можно дать больше через --shm-size команды docker run</target>
+        <note>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</note>
+      </trans-unit>
+      <trans-unit id="RecorderNotLoaded">
+        <source>Not recording: the program's runtime did not load Passenger's recorder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запись не ведётся: среда выполнения программы не загрузила регистратор Passenger</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged was started to record its calls but its .NET runtime never loaded the recorder Passenger gave it (the system refused the library, or something else kept the runtime from it), so it records nothing.</note>
+      </trans-unit>
+      <trans-unit id="RecorderNotCarried">
+        <source>Not recording: this Passenger carries no recorder for this system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запись не ведётся: в этой версии Passenger нет регистратора для этой системы</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged was started to record its calls but this build of Passenger has no recorder library for the computer's system and processor (built without Rust's cargo), so it records nothing.</note>
+      </trans-unit>
+      <trans-unit id="RecorderNot32Bit">
+        <source>Not recording: Passenger can't record a 32-bit program</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запись не ведётся: Passenger не может записывать 32-битные программы</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as a 32-bit one on Windows, whose calls Passenger's recorder, built for 64-bit programs alone, cannot record.</note>
+      </trans-unit>
+      <trans-unit id="RecordedUnreadable">
+        <source>Not read: it refers to memory that could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: оно ссылается на память, которую не удалось прочитать</target>
+        <note>What a recorded moment's row of step back debugging says of a ref, in or out argument, or a ref return, that referred to memory the program could not read as it was called (past the end of a buffer, say), so the recording kept nothing of it.</note>
+      </trans-unit>
+      <trans-unit id="RecordedTypeUnknown">
+        <source>Not read: its type is not one the program's runtime knows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: его тип не известен среде выполнения программы</target>
+        <note>What a recorded moment's row of step back debugging says of an object whose type, as the recording kept it, the debugger could not confirm as one the program's .NET runtime holds (a type unloaded since, or memory that holds no object), so it reads nothing of it rather than misread it.</note>
+      </trans-unit>
+      <trans-unit id="RecordedMovedSince">
+        <source>Not read: a garbage collection has run since it was recorded</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: с момента записи прошла сборка мусора</target>
+        <note>What a recorded moment's row of step back debugging says of an object a member refers to, which the recording did not copy and which a garbage collection since may have moved.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLevels">
+        <source>Not read: a snapshot reads {levels, plural, one {# level} other {# levels}} of members below each local</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: в снимке {levels, plural, one {сохраняется только # уровень} few {сохраняются только # уровня} many {сохраняются только # уровней} other {сохраняются только # уровня}} вложенности</target>
+        <note>What a snapshot's row says where its members past the levels a snapshot reads were not read.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotValues">
+        <source>Not read: a snapshot reads its first {values, number} values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: в снимке сохраняются только первые значения ({values, number})</target>
+        <note>What a snapshot's row says where values past those a snapshot reads were not read.</note>
+      </trans-unit>
+      <trans-unit id="CutFramesBelow">
+        <source>the values of frames of the user's code below the top {frames, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">значения кадров пользовательского кода ниже верхних {frames, number}</target>
+        <note>What a snapshot left unread, said after NotReadCut: the frames of the user's code below those it reads.</note>
+      </trans-unit>
+      <trans-unit id="CutAfterFailedRead">
+        <source>what came after a read that failed ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">то, что шло после неудачного чтения ({why})</target>
+        <note>What a snapshot or recorded moment left unread, said after NotReadCut: what came after a read that failed; {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="NotReadCut">
+        <source>Not read: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: {what}</target>
+        <note>What a snapshot or recorded moment left unread; {what} each thing, apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="PassedLogged">
+        <source>it logged {logged}</source>
+        <target state="translated" state-qualifier="leveraged-mt">в журнал записано сообщение «{logged}»</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a tracepoint logged its message; {logged} the message as it was logged, the program's values in it.</note>
+      </trans-unit>
+      <trans-unit id="PassedReached">
+        <source>it was reached</source>
+        <target state="translated" state-qualifier="leveraged-mt">точка останова достигнута</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a breakpoint set not to stop was reached.</note>
+      </trans-unit>
+      <trans-unit id="CutValuesPast">
+        <source>values past its first {most, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">значения после первых {most, number}</target>
+        <note>What a snapshot or recorded moment left unread, said after NotReadCut: the values past those it reads.</note>
+      </trans-unit>
+      <trans-unit id="CoreLibNotLoaded">
+        <source>The program's runtime has not loaded its CoreLib yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения программы ещё не загрузила свою CoreLib</target>
+        <note>Why the debugger cannot do what was asked yet: the program's runtime has not loaded its own library; CoreLib stays as written.</note>
+      </trans-unit>
+      <trans-unit id="LoadedBeforeAsked">
+        <source>The module was loaded before the debugger could ask the runtime about it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Модуль был загружен до того, как отладчик успел спросить о нём среду выполнения</target>
+        <note>Why Hot Reload cannot change a module of the program: it loaded before the debugger could ask whether it can be edited.</note>
+      </trans-unit>
+      <trans-unit id="CapabilitiesUnsaid">
+        <source>The program's runtime does not say which edits it can take (its CoreLib's MetadataUpdater.GetCapabilities is not a constant)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения программы не сообщает, какие изменения она принимает (MetadataUpdater.GetCapabilities в её CoreLib не является константой)</target>
+        <note>Why Hot Reload cannot apply changes: the program's runtime does not say which edits it takes; the names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="EditableUnsaid">
+        <source>The runtime would not say whether {module} can be edited: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения не сообщила, можно ли изменять {module}: {why}</target>
+        <note>Why Hot Reload cannot change a module of the program: the runtime did not answer whether it can be edited; {module} its name, {why} the runtime's refusal.</note>
+      </trans-unit>
+      <trans-unit id="OptimizedNotEditable">
+        <source>{module} is optimized code, which the runtime does not let be edited</source>
+        <target state="translated" state-qualifier="leveraged-mt">{module} — оптимизированный код, который среда выполнения не позволяет изменять</target>
+        <note>Why Hot Reload cannot change a module of the program: it was built optimized; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="LoadedWithoutEnc">
+        <source>{module} was loaded without Edit and Continue: debug it with Hot Reload on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Модуль {module} загружен без поддержки функции «Изменить и продолжить». Включите горячую перезагрузку при отладке</target>
+        <note>Why Hot Reload cannot change a module of the program: it loaded without Edit and Continue; {module} its name; Hot Reload and Edit and Continue stay as Passenger names them.</note>
+      </trans-unit>
+      <trans-unit id="AppliedAsItLoads">
+        <source>{module} is not loaded yet: the change is applied as it loads</source>
+        <target state="translated" state-qualifier="leveraged-mt">{module} ещё не загружен: изменение будет применено при его загрузке</target>
+        <note>What became of a change to a module the program has not loaded yet; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="NotEditable">
+        <source>{module} cannot be edited</source>
+        <target state="translated" state-qualifier="leveraged-mt">{module} нельзя изменить</target>
+        <note>Why Hot Reload cannot change a module of the program: the runtime does not let it be edited; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="MetadataNotGiven">
+        <source>The runtime would not give the debugger {module}'s metadata, which an update changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения не передала отладчику метаданные {module}, которые изменяет обновление</target>
+        <note>Why Hot Reload cannot change a module of the program: the runtime did not give its metadata; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="UpdateRefused">
+        <source>The runtime refused the update to {module} ({why}), and may hold part of it: restart to apply changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения отклонила обновление {module} ({why}) и может удерживать его часть: перезапустите, чтобы применить изменения</target>
+        <note>Why Hot Reload stopped for the session: the runtime refused a change and may hold part of it; {module} the module's name, {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="EventsEnded">
+        <source>Expected to read an eval event from the runtime event queue, but Channel completed unexpectedly</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ожидалось чтение события вычисления из очереди событий среды выполнения, но Channel неожиданно завершился</target>
+        <note>Why an evaluation has no value: the runtime's events ended before its own came, as the debugging ended.</note>
+      </trans-unit>
+      <trans-unit id="HandlingHeld">
+        <source>Held: the handling of {kind} fails as it begins</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удержание: обработка события {kind} завершается сбоем в самом начале</target>
+        <note>A test's hold of the debugger: the handling of a kind of the runtime's events fails; {kind} the event's name as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="NoProcessToAttach">
+        <source>There is no process {process} to attach to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет процесса {process} для подключения</target>
+        <note>Why Attach failed: no process has the id given; {process} the id.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotAttach">
+        <source>Could not attach to process {process}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось подключиться к процессу {process}: {why}</target>
+        <note>Why Attach failed; {process} the process's id, {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="StepUnderWay">
+        <source>A step operation is already in progress</source>
+        <target state="translated" state-qualifier="leveraged-mt">Предыдущий шаг ещё не завершён</target>
+        <note>Why a step is refused: another step has not ended.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyDebugging">
+        <source>A process is already being debugged: stop it or detach from it first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Процесс уже отлаживается: сначала остановите его или отключитесь от него.</target>
+        <note>Why a launch or attach is refused: the session debugs a program already.</note>
+      </trans-unit>
+      <trans-unit id="RunningUnread">
+        <source>The program is running, so its threads' frames and values cannot be read until it stops</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа выполняется, поэтому кадры и значения её потоков нельзя прочитать до остановки</target>
+        <note>Why the program's frames and values cannot be read: it runs.</note>
+      </trans-unit>
+      <trans-unit id="ImageUnread">
+        <source>Its image in the program's memory is not read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Его образ в памяти программы не прочитан: {why}</target>
+        <note>Why a module loaded in memory has no symbols: its image could not be read from the program's memory; {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="ModuleMetadataUnread">
+        <source>The module's PE metadata could not be read.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать метаданные PE модуля.</target>
+        <note>Why a module has no symbols: its metadata could not be read; PE stays as written.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStartProgram">
+        <source>Could not start {program}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось запустить {program}: {why}</target>
+        <note>Why a launch failed; {program} the program's path, {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="NotHeldAsStarted">
+        <source>Could not take hold of process {process} as it started: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось захватить процесс {process} при запуске: {why}</target>
+        <note>Why a launch failed: the debugger could not take hold of the program as it started; {process} its id, {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="NotHeldAsStartedEnded">
+        <source>Could not take hold of process {process} as it started: {why} (the program had ended, with {exit})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось захватить процесс {process} при запуске: {why} (программа уже завершилась, {exit})</target>
+        <note>Why a launch failed: the debugger could not take hold of the program, which had ended; {process} its id, {why} the failure, {exit} how it ended (exit code 1…).</note>
+      </trans-unit>
+      <trans-unit id="NoThreadToStep">
+        <source>The program has no thread {thread} to step: it has ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">В программе нет потока {thread} для шага: он завершился</target>
+        <note>Why a step is refused: the thread has ended; {thread} its id.</note>
+      </trans-unit>
+      <trans-unit id="RunningNoStep">
+        <source>The program is running, so it cannot step</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа выполняется, поэтому шаг невозможен</target>
+        <note>Why a step is refused: the program runs.</note>
+      </trans-unit>
+      <trans-unit id="FrameAwaitsGone">
+        <source>Stack frame ''{frame}'' awaits a run the program has gone on from</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кадр стека «{frame}» ожидает вызова, который программа уже прошла</target>
+        <note>Why a frame of an async call's callers cannot be read: the program has gone on; {frame} the frame's id.</note>
+      </trans-unit>
+      <trans-unit id="FrameNotIlId">
+        <source>Stack frame ''{frame}'' cannot be resolved because it is not an IL frame.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся определить кадр стека «{frame}», так как это не кадр IL.</target>
+        <note>Why a frame cannot be read: it is not .NET code; {frame} the frame's id; IL stays as written.</note>
+      </trans-unit>
+      <trans-unit id="NoEvaluationInAsyncCaller">
+        <source>Expression evaluation is not supported for synthetic async caller frames</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вычисление выражения не поддерживается для синтетических кадров вызывающего кода async</target>
+        <note>Why an expression is not evaluated: the frame is an async call's caller the debugger shows, which runs no code now.</note>
+      </trans-unit>
+      <trans-unit id="FrameFromEarlierStop">
+        <source>Frame {frame} is from an earlier stop, and the program has run on since</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кадр {frame} относится к более ранней остановке, а программа с тех пор продолжила выполнение</target>
+        <note>Why a frame cannot be read: it is an earlier stop's; {frame} the frame's id.</note>
+      </trans-unit>
+      <trans-unit id="FrameUnknown">
+        <source>Unknown stack frame ID ''{frame}''.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Неизвестный идентификатор кадра стека «{frame}».</target>
+        <note>Why a frame cannot be read: no frame has the id; {frame} the id.</note>
+      </trans-unit>
+      <trans-unit id="NoExceptionOnThread">
+        <source>No current exception on thread</source>
+        <target state="translated" state-qualifier="leveraged-mt">В потоке нет текущего исключения</target>
+        <note>Why an exception cannot be read: the thread holds none.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionOutsideManaged">
+        <source>The thread is stopped outside managed code, so its exception cannot be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поток остановлен вне управляемого кода, поэтому его исключение нельзя прочитать</target>
+        <note>Why an exception cannot be read: its thread stands outside .NET code.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionUnreadable">
+        <source>The thread's exception is not an object the debugger can read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Исключение потока не является объектом, который может прочитать отладчик</target>
+        <note>Why an exception cannot be read: it is no object the debugger reads.</note>
+      </trans-unit>
+      <trans-unit id="LineInReplacedCode">
+        <source>Line {line} is not a statement of the code the paused method runs: Hot Reload changed the method, and it runs its code from before the change until it goes on into the new code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Строки {line} нет среди инструкций, которые выполняет приостановленный метод. После горячей перезагрузки он продолжает выполнять прежний код, пока не перейдёт к новому</target>
+        <note>Why Set Next Statement or Run to Cursor cannot go to a line: Hot Reload changed the method the program is paused in; {line} the line's number.</note>
+      </trans-unit>
+      <trans-unit id="ThreadNotInManaged">
+        <source>The thread is not stopped in managed code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поток остановлен не в управляемом коде</target>
+        <note>Why Set Next Statement is refused: the thread stands outside .NET code.</note>
+      </trans-unit>
+      <trans-unit id="CannotGoOnThere">
+        <source>The program cannot go on from there: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа не может продолжить оттуда: {why}</target>
+        <note>Why Set Next Statement is refused; {why} why, as the entries after this say it.</note>
+      </trans-unit>
+      <trans-unit id="NoStatementThere">
+        <source>no statement of the code the paused method runs begins there</source>
+        <target state="translated" state-qualifier="leveraged-mt">там не начинается ни одна инструкция кода, который выполняет приостановленный метод</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: no statement begins at the place.</note>
+      </trans-unit>
+      <trans-unit id="PartWayThrough">
+        <source>the code there is part way through a statement, which would go on without what its start computes</source>
+        <target state="translated" state-qualifier="leveraged-mt">код там находится посреди инструкции, которая продолжилась бы без того, что вычисляется в её начале</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the place is part way through a statement.</note>
+      </trans-unit>
+      <trans-unit id="IntoFinally">
+        <source>it is inside a finally block, which runs only as its try block is left</source>
+        <target state="translated" state-qualifier="leveraged-mt">это внутри блока finally, который выполняется только при выходе из блока try</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the place is inside a finally block.</note>
+      </trans-unit>
+      <trans-unit id="InFinally">
+        <source>the program is in a finally block, which must end first</source>
+        <target state="translated" state-qualifier="leveraged-mt">программа находится в блоке finally, который сначала должен завершиться</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program stands in a finally block.</note>
+      </trans-unit>
+      <trans-unit id="IntoCatch">
+        <source>it is inside a catch block, which runs only for an exception it catches</source>
+        <target state="translated" state-qualifier="leveraged-mt">это внутри блока catch, который выполняется только для перехватываемого исключения</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the place is inside a catch block.</note>
+      </trans-unit>
+      <trans-unit id="InCatch">
+        <source>the program is in a catch block, which this system lets it leave only by its end</source>
+        <target state="translated" state-qualifier="leveraged-mt">программа находится в блоке catch, выйти из которого в этой системе можно только по его завершении</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program stands in a catch block.</note>
+      </trans-unit>
+      <trans-unit id="AcrossFilter">
+        <source>it would enter or leave an exception filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">это войдёт в фильтр исключений или выйдет из него</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the move crosses an exception filter.</note>
+      </trans-unit>
+      <trans-unit id="AtException">
+        <source>the thread is stopped at an exception being thrown</source>
+        <target state="translated" state-qualifier="leveraged-mt">поток остановлен при возникновении исключения</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the thread stands at an exception being thrown.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeCodeAbove">
+        <source>the runtime's own code runs above the method, called from it</source>
+        <target state="translated" state-qualifier="leveraged-mt">над методом выполняется собственный код среды выполнения, вызванный из него</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</note>
+      </trans-unit>
+      <trans-unit id="WillNotMove">
+        <source>the runtime will not move the thread there (0x{code})</source>
+        <target state="translated" state-qualifier="leveraged-mt">среда выполнения не станет перемещать поток туда (0x{code})</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime refuses for another reason; {code} its answer as eight hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="CallNotSteppable">
+        <source>That call is not one the program can step into from where it is now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Из текущего места нельзя зайти в этот вызов</target>
+        <note>Why Smart Step Into is refused: the call chosen is not one the program reaches from where it stands.</note>
+      </trans-unit>
+      <trans-unit id="FrameLeftForCall">
+        <source>The thread is no longer in the frame the call was listed for</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поток больше не находится в кадре стека, для которого был составлен список вызовов</target>
+        <note>Why Smart Step Into is refused: the thread has left the frame whose calls were listed.</note>
+      </trans-unit>
+      <trans-unit id="MarkNull">
+        <source>{expression} is null, no object to mark</source>
+        <target state="translated" state-qualifier="leveraged-mt">{expression} имеет значение null: отмечать нечего</target>
+        <note>Why Mark Object is refused: the value is null; {expression} as written.</note>
+      </trans-unit>
+      <trans-unit id="MarkString">
+        <source>{expression} is a string, which is copied as it goes, no object to mark</source>
+        <target state="translated" state-qualifier="leveraged-mt">{expression} — строка, которая копируется при передаче: это не объект, который можно отметить</target>
+        <note>Why Mark Object is refused: the value is a string; {expression} as written.</note>
+      </trans-unit>
+      <trans-unit id="MarkNotOnHeap">
+        <source>{expression} is no object on the heap to mark: a struct or a number is copied as it goes</source>
+        <target state="translated" state-qualifier="leveraged-mt">{expression} — не объект в куче, который можно отметить: структура или число копируются при передаче</target>
+        <note>Why Mark Object is refused: the value is no object; {expression} as written.</note>
+      </trans-unit>
+      <trans-unit id="PauseToResolve">
+        <source>Pause the program to resolve an address</source>
+        <target state="translated" state-qualifier="leveraged-mt">Приостановите программу, чтобы определить адрес</target>
+        <note>Why the Memory view's address is not resolved: the program runs.</note>
+      </trans-unit>
+      <trans-unit id="PauseToRead">
+        <source>Pause the program to read its memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Приостановите программу, чтобы прочитать её память</target>
+        <note>Why the Memory view reads nothing: the program runs.</note>
+      </trans-unit>
+      <trans-unit id="StartUnwatched">
+        <source>dbgshim could not watch for its runtime to start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dbgshim не смог отследить запуск среды выполнения: {why}</target>
+        <note>Why a launch failed: the debugger could not watch for the program's runtime to start; {why} the failure. dbgshim stays as written.</note>
+      </trans-unit>
+      <trans-unit id="SessionEndedBeforeStart">
+        <source>the session ended before its runtime told the debugger it had started</source>
+        <target state="translated" state-qualifier="leveraged-mt">сеанс завершился до того, как его среда выполнения сообщила отладчику о запуске</target>
+        <note>Why a launch failed: the debugging ended before the program's runtime started.</note>
+      </trans-unit>
+      <trans-unit id="EndedBeforeStart">
+        <source>it ended before its runtime told the debugger it had started</source>
+        <target state="translated" state-qualifier="leveraged-mt">она завершилась до того, как её среда выполнения сообщила отладчику о запуске</target>
+        <note>Why a launch failed: the program ended before its runtime started.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeNotHeld">
+        <source>dbgshim could not take hold of process {process}'s runtime: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dbgshim не смог захватить среду выполнения процесса {process}: {why}</target>
+        <note>Why a launch failed: the debugger could not take hold of the program's runtime; {process} its id, {why} the failure. dbgshim stays as written.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingLibraryRefused">
+        <source>The runtime's debugging library {library} won't load: {why}. A .NET built by Microsoft can be debugged.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Библиотека отладки среды выполнения {library} не загружается: {why}. Отладка работает на .NET, собранном Microsoft.</target>
+        <note>Why debugging failed: the runtime's own debugging library (its DBI or DAC) is refused by the system's loader; {library} its path, {why} the loader's reason as the system words it (undefined symbol: …). A .NET built by Microsoft is offered as one that debugs.</note>
+      </trans-unit>
+      <trans-unit id="AccessDenied">
+        <source>Windows denied the debugger access to the process (E_ACCESSDENIED), as it does to one that is ending or that another debugger has</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows отказала отладчику в доступе к процессу (E_ACCESSDENIED): так бывает, когда процесс завершается или к нему подключён другой отладчик</target>
+        <note>Why a launch or attach failed: Windows denied access; E_ACCESSDENIED stays as written.</note>
+      </trans-unit>
+      <trans-unit id="SessionEndedBeforeHold">
+        <source>the session ended before the debugger could take hold of it</source>
+        <target state="translated" state-qualifier="leveraged-mt">сеанс завершился до того, как отладчик смог его захватить</target>
+        <note>Why a launch failed: the debugging ended before the debugger took hold of the program.</note>
+      </trans-unit>
+      <trans-unit id="BuilderHasNoTask">
+        <source>The builder has neither SetNotificationForWaitCompletion nor a task</source>
+        <target state="translated" state-qualifier="leveraged-mt">У построителя нет ни SetNotificationForWaitCompletion, ни задачи</target>
+        <note>Why an async step cannot go on: the async method's builder gives no task; the names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ObjectIdNotHandle">
+        <source>ObjectIdForDebugger is not a handle value</source>
+        <target state="translated" state-qualifier="leveraged-mt">ObjectIdForDebugger не является значением дескриптора</target>
+        <note>Why an async step cannot go on: the runtime gave no handle for the async method's task; the name stays as written.</note>
+      </trans-unit>
+      <trans-unit id="DidNotStart">
+        <source>{program} did not start</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} не запустилась</target>
+        <note>Why a launch failed: the program did not start; {program} its path.</note>
+      </trans-unit>
+      <trans-unit id="CallFailedErrno">
+        <source>{call} failed: errno {errno, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} завершился с ошибкой: errno {errno, number}</target>
+        <note>Why a launch failed: a system call failed; {call} its name, as written.</note>
+      </trans-unit>
+      <trans-unit id="RelayClosedBeforeHello">
+        <source>The relay closed before it said hello</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ретранслятор закрылся до приветствия</target>
+        <note>Why debugging an app on a device failed: the debugger's relay in the app closed at once.</note>
+      </trans-unit>
+      <trans-unit id="RelayNoHello">
+        <source>The relay's first word was not its hello</source>
+        <target state="translated" state-qualifier="leveraged-mt">Первое сообщение ретранслятора не было приветствием</target>
+        <note>Why debugging an app on a device failed: the debugger's relay in the app did not begin as it should.</note>
+      </trans-unit>
+      <trans-unit id="RelayBroken">
+        <source>The app's relay is broken: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ретранслятор приложения повреждён: {why}</target>
+        <note>Why debugging an app on a device ended: the debugger's relay in the app answered as no relay of Passenger's does; {why} what it gave, as written.</note>
+      </trans-unit>
+      <trans-unit id="RelayWentAway">
+        <source>The app's relay went away before it answered {asked}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ретранслятор приложения отключился, не ответив на {asked}</target>
+        <note>Why a request to an app on a device failed: the debugger's relay went before it answered; {asked} what was asked, as written.</note>
+      </trans-unit>
+      <trans-unit id="RelayFrameSize">
+        <source>The relay sent a frame of {size} bytes, which no frame of its is</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ретранслятор отправил сообщение размером {size} Б, чего не бывает в его протоколе</target>
+        <note>Why debugging an app on a device ended: the debugger's relay sent a message of a size it never sends; {size} its size.</note>
+      </trans-unit>
+      <trans-unit id="GodotNoInstance">
+        <source>Godot evaluates GDScript only in a frame of a script's instance, and this one has none (a static function's)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot вычисляет GDScript только в кадре экземпляра скрипта, а у этого кадра его нет (это статическая функция)</target>
+        <note>Godot's GDScript debugger: why an expression is not evaluated in the frame chosen.</note>
+      </trans-unit>
+      <trans-unit id="GameNotConnected">
+        <source>{game} did not connect to its debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} не подключилась к своему отладчику</target>
+        <note>Godot's GDScript debugger: why debugging a game ended at its start: it never connected; {game} the game's name.</note>
+      </trans-unit>
+      <trans-unit id="GameEndedBeforeDebugger">
+        <source>{game} ended before its debugger could take its GDScript</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} завершилась до того, как отладчик смог подключиться к её GDScript</target>
+        <note>Godot's GDScript debugger: why debugging a game ended at its start: it ended first; {game} the game's name.</note>
+      </trans-unit>
+      <trans-unit id="GameNotStartedInTerminal">
+        <source>Could not start {game} in the terminal: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось запустить {game} в терминале: {why}</target>
+        <note>Godot's GDScript debugger: why a game did not start in a Terminal tab; {game} its name, {why} the window's refusal.</note>
+      </trans-unit>
+      <trans-unit id="GameFrameGone">
+        <source>That frame is of a stop the game has gone on from</source>
+        <target state="translated" state-qualifier="leveraged-mt">Этот кадр относится к остановке, после которой игра продолжила выполнение</target>
+        <note>Godot's GDScript debugger: why a frame's values are not read: the game went on from that stop.</note>
+      </trans-unit>
+      <trans-unit id="Autoloads">
+        <source>{count, plural, one {# autoload} other {# autoloads}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# автозагрузка} few {# автозагрузки} many {# автозагрузок} other {# автозагрузки}}</target>
+        <note>Godot's GDScript debugger: what a game's Globals row shows: how many autoloads it has.</note>
+      </trans-unit>
+      <trans-unit id="Properties">
+        <source>{count, plural, one {# property} other {# properties}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# свойство} few {# свойства} many {# свойств} other {# свойства}}</target>
+        <note>Godot's GDScript debugger: what a class's row of an object's properties shows: how many it has.</note>
+      </trans-unit>
+      <trans-unit id="GameRunningNoSet">
+        <source>The game is running: a value is set only while it is paused</source>
+        <target state="translated" state-qualifier="leveraged-mt">Игра выполняется: значение можно задать, только когда она приостановлена</target>
+        <note>Godot's GDScript debugger: why Set Value is refused: the game runs.</note>
+      </trans-unit>
+      <trans-unit id="GameNoMember">
+        <source>{expression} is no member or property of an object the game has shown here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{expression} не является переменной или свойством объекта, показанного здесь игрой</target>
+        <note>Godot's GDScript debugger: why Set Value is refused; {expression} as written.</note>
+      </trans-unit>
+      <trans-unit id="GameValueUnread">
+        <source>{value} reads as no value here: {property} takes {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value} здесь не подходит как значение: {property} принимает {wanted}</target>
+        <note>Godot's GDScript debugger: why Set Value is refused: what was typed reads as no value of the property's type; {value} as typed, {property} the property, {wanted} what it takes or why the value could not be read.</note>
+      </trans-unit>
+      <trans-unit id="GodotSetsNoObject">
+        <source>Godot's debugger sets no object as a value: set it to null here, or in the script</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отладчик Godot не задаёт объект как значение: задайте здесь null или сделайте это в скрипте</target>
+        <note>Godot's GDScript debugger: why Set Value is refused: the value is an object.</note>
+      </trans-unit>
+      <trans-unit id="GodotKeptValue">
+        <source>Godot kept {property} as it was, {shown}: it takes no {type} {value} there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot не изменил {property} ({shown}): значение {value} типа {type} там не принимается</target>
+        <note>Godot's GDScript debugger: why Set Value did not change a property; {property} the property, {shown} its value, {type} and {value} what was given.</note>
+      </trans-unit>
+      <trans-unit id="PropertyGone">
+        <source>{property} is no longer a property of the object</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} больше не является свойством объекта</target>
+        <note>Godot's GDScript debugger: why Set Value is refused: the object no longer has the property; {property} its name.</note>
+      </trans-unit>
+      <trans-unit id="GameRunningNoRead">
+        <source>The game is running: GDScript is read only while it is paused</source>
+        <target state="translated" state-qualifier="leveraged-mt">Игра выполняется: GDScript читается только когда она приостановлена</target>
+        <note>Godot's GDScript debugger: why an expression is not evaluated: the game runs.</note>
+      </trans-unit>
+      <trans-unit id="GamePausedOutsideScripts">
+        <source>The game is paused outside every script, where Godot evaluates no GDScript</source>
+        <target state="translated" state-qualifier="leveraged-mt">Игра приостановлена вне всех скриптов, где Godot не вычисляет GDScript</target>
+        <note>Godot's GDScript debugger: why an expression is not evaluated: the game stands in no script.</note>
+      </trans-unit>
+      <trans-unit id="GameWentOn">
+        <source>The game went on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Игра продолжила выполнение</target>
+        <note>Godot's GDScript debugger: why an expression or a frame's values are not read: the game went on.</note>
+      </trans-unit>
+      <trans-unit id="GameNotAtError">
+        <source>The game did not stop at a script error</source>
+        <target state="translated" state-qualifier="leveraged-mt">Игра не остановилась на ошибке скрипта</target>
+        <note>Godot's GDScript debugger: why a stop's exception is not read: it is no script error.</note>
+      </trans-unit>
+      <trans-unit id="WithExpressionValue">
+        <source>with the expression's value</source>
+        <target state="translated" state-qualifier="leveraged-mt">со значением выражения</target>
+        <note>Godot's GDScript debugger: what the game did not answer, said in GameDidNotAnswer.</note>
+      </trans-unit>
+      <trans-unit id="WithItsStack">
+        <source>with its stack</source>
+        <target state="translated" state-qualifier="leveraged-mt">с её стеком</target>
+        <note>Godot's GDScript debugger: what the game did not answer, said in GameDidNotAnswer.</note>
+      </trans-unit>
+      <trans-unit id="WithFrameValues">
+        <source>with the frame's values</source>
+        <target state="translated" state-qualifier="leveraged-mt">со значениями кадра</target>
+        <note>Godot's GDScript debugger: what the game did not answer, said in GameDidNotAnswer.</note>
+      </trans-unit>
+      <trans-unit id="GameDidNotAnswer">
+        <source>{game} did not answer {what} in {while}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} не ответила за {while} ({what})</target>
+        <note>Godot's GDScript debugger: why a question of the game's failed: it gave no answer in time; {game} its name, {what} what was asked (WithItsStack…).</note>
+      </trans-unit>
+      <trans-unit id="NeverHitInBrowser">
+        <source>{project}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: only the development server that serves them runs under the debugger, so this breakpoint is never hit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Компоненты проекта {project} выполняются в браузере в среде выполнения WebAssembly .NET, и на этот раз их не отлаживает ни один браузер: под отладчиком запущен только сервер разработки, который их обслуживает, поэтому эта точка останова не будет достигнута</target>
+        <note>Why a breakpoint in a WebAssembly app's own code will not be hit: no browser debugs it this time; {project} the app's project name.</note>
+      </trans-unit>
+      <trans-unit id="HitOnlyOnServer">
+        <source>{client}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: this breakpoint stops only where {server} runs them itself, prerendering them or rendering them on the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">Компоненты проекта {client} выполняются в браузере в среде выполнения WebAssembly .NET, и на этот раз их не отлаживает ни один браузер: эта точка останова срабатывает только там, где {server} выполняет их сам — при предварительной отрисовке или отрисовке на сервере</target>
+        <note>What a breakpoint in a Blazor Web App's client says where no browser debugs it; {client} the client's project name, {server} the server's.</note>
+      </trans-unit>
+      <trans-unit id="GameEnded">
+        <source>{game} has ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} завершилась</target>
+        <note>Godot's GDScript debugger: why a question of the game's has no answer: it ended; {game} its name.</note>
+      </trans-unit>
+      <trans-unit id="GameNamedWentOn">
+        <source>{game} went on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} продолжила выполнение</target>
+        <note>Godot's GDScript debugger: why a stop's frames are not read: the game went on; {game} its name.</note>
+      </trans-unit>
+      <trans-unit id="ImageHeadersNotPe">
+        <source>its headers are not a PE image's</source>
+        <target state="translated" state-qualifier="leveraged-mt">его заголовки не принадлежат образу PE</target>
+        <note>Why an in-memory module's image on a device was not read: a clause, after what was not read.</note>
+      </trans-unit>
+      <trans-unit id="ImageLongerThanLaidOut">
+        <source>it is said to take {length, number} bytes, past the {longest, number} its headers lay out</source>
+        <target state="translated" state-qualifier="leveraged-mt">по данным приложения, он занимает {length, plural, one {# байт} few {# байта} many {# байт} other {# байта}} — больше, чем {longest, number}, заданные его заголовками</target>
+        <note>Why an in-memory module's image on a device was not read: the app said it is longer than its headers lay out. A clause.</note>
+      </trans-unit>
+      <trans-unit id="ImageReadCutShort">
+        <source>its memory could not be read past {came, number} of its {length, number} bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">его память не удалось прочитать дальше {came, number} из {length, plural, one {# байта} few {# байт} many {# байт} other {# байта}}</target>
+        <note>Why an in-memory module's image on a device was not read whole. A clause.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedNotShownOptimized">
+        <source>Not shown: {module} is built optimized, and the runtime keeps no value a call returns in its code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не показано: {module} собран с оптимизацией, а среда выполнения не хранит значение, возвращаемое вызовом, в его коде</target>
+        <note>The value row of what a call returned, stepped over in a module built optimized.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedNotKept">
+        <source>Not kept: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не сохранено: {why}</target>
+        <note>The value row of what a call returned that could not be kept: {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedBoxUnmade">
+        <source>Not kept: the program could not make the box it is kept in. {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не сохранено: программа не смогла создать упаковку для его хранения. {why}</target>
+        <note>The value row of a struct a call returned whose box the program could not make: {why} the reason.</note>
+      </trans-unit>
+      <trans-unit id="RelayShortOfResult">
+        <source>it answered a call with {bytes, number} bytes, short of its HRESULT</source>
+        <target state="translated" state-qualifier="leveraged-mt">он вернул в ответ на вызов слишком мало данных для HRESULT (байт: {bytes, number})</target>
+        <note>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: a call's answer too short to hold the call's result.</note>
+      </trans-unit>
+      <trans-unit id="RelayRoomMisfit">
+        <source>it answered a room of {size, number} bytes, in {left, number} left of its answer, where {asked, number} were asked for</source>
+        <target state="translated" state-qualifier="leveraged-mt">он вернул область размером {size, plural, one {# байт} few {# байта} many {# байт} other {# байта}} в {left, plural, one {# оставшемся байте} few {# оставшихся байтах} many {# оставшихся байтах} other {# оставшегося байта}} своего ответа, хотя запрашивали {asked, plural, one {# байт} few {# байта} many {# байт} other {# байта}}</target>
+        <note>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: a room of a size other than asked, or longer than what is left of the answer.</note>
+      </trans-unit>
+      <trans-unit id="RelayObjectsMisfit">
+        <source>it answered {count, number} objects, in {left, number} bytes left of its answer, where room was made for {room, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">он вернул {count, plural, one {# объект} few {# объекта} many {# объектов} other {# объекта}} в {left, number} оставшихся байтах своего ответа, хотя места было выделено для {room, number}</target>
+        <note>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: more objects than room was made for, or than what is left of the answer holds.</note>
+      </trans-unit>
+      <trans-unit id="RelayShortOfCount">
+        <source>its answer ends at byte {at, number}, short of a count</source>
+        <target state="translated" state-qualifier="leveraged-mt">его ответ заканчивается на байте {at, number}, не доходя до счётчика</target>
+        <note>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: an answer that ends before a count it should hold.</note>
+      </trans-unit>
+      <trans-unit id="HeldStepOutAsk">
+        <source>the step out's ask of its builder</source>
+        <target state="translated" state-qualifier="leveraged-mt">запрос шага с выходом к построителю метода</target>
+        <note>What a test's hold of the debugger waits before, as the debugger names it if the hold cannot be made: an async step out asking the method's builder for its task.</note>
+      </trans-unit>
+      <trans-unit id="HeldWhichRunResumed">
+        <source>the question of which run resumed</source>
+        <target state="translated" state-qualifier="leveraged-mt">вопрос о том, какой запуск возобновился</target>
+        <note>What a test's hold of the debugger waits before, as the debugger names it if the hold cannot be made: an async step asking which run of the method resumed.</note>
+      </trans-unit>
+      <trans-unit id="HeldTheBox">
+        <source>the box</source>
+        <target state="translated" state-qualifier="leveraged-mt">упаковка</target>
+        <note>What a test's hold of the debugger waits before, as the debugger names it if the hold cannot be made: the box a returned value is read through.</note>
+      </trans-unit>
+      <trans-unit id="ThisValue">
+        <source>this value</source>
+        <target state="translated" state-qualifier="leveraged-mt">это значение</target>
+        <note>A value whose type could not be read, in place of its type's name in why it has no text (Only the program's own ToString writes this value...).</note>
+      </trans-unit>
+      <trans-unit id="NoStringMaker">
+        <source>Not evaluated: the program's runtime makes a string only through a String.Ctor, and has none taking ({parameters})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не вычислено: среда выполнения программы создаёт строку только через String.Ctor, а подходящего для ({parameters}) нет</target>
+        <note>Why an expression making a string was not evaluated: the program's runtime has no String.Ctor of the constructor's parameters; {parameters} their types, as written.</note>
+      </trans-unit>
+      <trans-unit id="ErrorWithCode">
+        <source>{hr}, code {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{hr}, код {code}</target>
+        <note>The runtime's error a failure of its debugging gave, in why debugging ended: {hr} its HRESULT (0x80004005), {code} the runtime's own code, as written.</note>
+      </trans-unit>
+      <trans-unit id="LocalsNotRead">
+        <source>Not read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не прочитано: {why}</target>
+        <note>A frame's locals the debugger could not read, as each local's value says; {why} the runtime's words.</note>
+      </trans-unit>
+      <trans-unit id="MarkCollected">
+        <source>The object marked {label} has been collected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Объект с отметкой {label} уже удалён сборщиком мусора</target>
+        <note>Why an object's mark reads nothing: the object it marked ({label}, the mark's name) is gone.</note>
+      </trans-unit>
+      <trans-unit id="QueryStringThrew">
+        <source>ToQueryString() threw {type}: {message}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ToQueryString() вызвал исключение {type}: {message}</target>
+        <note>Why an EF Core query's SQL row has no value: its ToQueryString() threw; {type} the exception's type, {message} its own words.</note>
+      </trans-unit>
+      <trans-unit id="QueryStringThrewBare">
+        <source>ToQueryString() threw {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ToQueryString() вызвал исключение {type}</target>
+        <note>Why an EF Core query's SQL row has no value: its ToQueryString() threw, saying nothing; {type} the exception's type.</note>
+      </trans-unit>
+      <trans-unit id="MoreUnlisted">
+        <source>{count, number} more, not listed while the program's code may not run</source>
+        <target state="translated" state-qualifier="leveraged-mt">не показано, пока код программы не может выполняться: ещё {count, number}</target>
+        <note>The value of a row standing for the members of a list kept by the program that are not listed: listing them runs the program's code, which may not run now.</note>
+      </trans-unit>
+      <trans-unit id="AMethod">
+        <source>a method</source>
+        <target state="translated" state-qualifier="leveraged-mt">метод</target>
+        <note>A recorded call whose method the debugger could not read, as a moment of step back debugging names it.</note>
+      </trans-unit>
+      <trans-unit id="ExpressionNotEvaluated">
+        <source>The expression could not be evaluated</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось вычислить выражение</target>
+        <note>Why an expression has no value, where the debugger was told nothing of why (a WebAssembly app's, where .NET's browser debug proxy said nothing).</note>
+      </trans-unit>
+      <trans-unit id="FrameLineUnrecorded">
+        <source>{method}, its line not recorded</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method}, строка не записана</target>
+        <note>A frame of a recorded moment of step back debugging, as the Debug window's frames and an agent's answer name it, where the recording could not tell which of its lines made the call above it (made through code it does not follow, as when .NET's LINQ calls a lambda); {method} the method, as frames name it (Program (top-level statements), Main(string[] args)).</note>
+      </trans-unit>
+      <trans-unit id="BrowserThread">
+        <source>Browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">Браузер</target>
+        <note>The one thread of a page's .NET code debugged in the browser (Blazor WebAssembly), in the Debug window's list of threads.</note>
+      </trans-unit>
+      <trans-unit id="FrameManagedToNative">
+        <source>[Managed to Native Transition]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Переход из управляемого кода в машинный]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the program's .NET code calls into native code.</note>
+      </trans-unit>
+      <trans-unit id="FrameNativeToManaged">
+        <source>[Native to Managed Transition]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Переход из машинного кода в управляемый]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where native code calls into the program's .NET code.</note>
+      </trans-unit>
+      <trans-unit id="FrameAppDomainTransition">
+        <source>[AppDomain Transition]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Переход между доменами приложения]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where a call crosses from one AppDomain to another.</note>
+      </trans-unit>
+      <trans-unit id="FrameLightweightFunction">
+        <source>[Lightweight Function]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Облегчённая функция]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: a method the program made as it ran (a DynamicMethod).</note>
+      </trans-unit>
+      <trans-unit id="FrameFuncEval">
+        <source>[Function Evaluation]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Вычисление функции]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the debugger runs a function of the program to evaluate an expression.</note>
+      </trans-unit>
+      <trans-unit id="FrameInternalCall">
+        <source>[Internal Call]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Внутренний вызов]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: a call into the runtime's own code.</note>
+      </trans-unit>
+      <trans-unit id="FrameClassInit">
+        <source>[Class Initialization]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Инициализация класса]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the runtime runs a type's static constructor.</note>
+      </trans-unit>
+      <trans-unit id="FrameException">
+        <source>[Exception]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Исключение]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the runtime handles an exception.</note>
+      </trans-unit>
+      <trans-unit id="FrameSecurity">
+        <source>[Security]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Безопасность]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the runtime checks security.</note>
+      </trans-unit>
+      <trans-unit id="FrameJitCompilation">
+        <source>[JIT Compilation]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[JIT-компиляция]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: where the runtime compiles a method.</note>
+      </trans-unit>
+      <trans-unit id="FrameOfUnknownKind">
+        <source>[Unknown]</source>
+        <target state="translated" state-qualifier="leveraged-mt">[Неизвестно]</target>
+        <note>A frame of the runtime's own in a call stack, named in brackets: of a kind the runtime does not name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

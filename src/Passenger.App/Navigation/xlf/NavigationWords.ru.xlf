@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../NavigationWords.resx">
+    <body>
+      <trans-unit id="Actions">
+        <source>Actions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Действия</target>
+        <note>Find Action's popup title.</note>
+      </trans-unit>
+      <trans-unit id="TypeAction">
+        <source>Type an action's name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Введите название действия</target>
+        <note>Find Action's search field.</note>
+      </trans-unit>
+      <trans-unit id="NoActionsMatch">
+        <source>No actions match</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет подходящих действий</target>
+        <note>Find Action's list where nothing matches what was typed.</note>
+      </trans-unit>
+      <trans-unit id="GoToFile">
+        <source>Go to File</source>
+        <target state="translated" state-qualifier="leveraged-mt">Перейти к файлу</target>
+        <note>Go to File's popup title.</note>
+      </trans-unit>
+      <trans-unit id="FilePlaceholder">
+        <source>File name, CamelHumps or a path with /</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя файла, CamelHumps или путь с /</target>
+        <note>Go to File's search field.</note>
+      </trans-unit>
+      <trans-unit id="NoRecentFiles">
+        <source>No recent files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет недавних файлов</target>
+        <note>Go to File's list before anything was typed, where no file was opened yet.</note>
+      </trans-unit>
+      <trans-unit id="GoToSymbol">
+        <source>Go to Symbol</source>
+        <target state="translated" state-qualifier="leveraged-mt">Перейти к символу</target>
+        <note>Go to Symbol's popup title.</note>
+      </trans-unit>
+      <trans-unit id="SymbolPlaceholder">
+        <source>A type or member, by name or CamelHumps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип или член типа по имени или CamelHumps</target>
+        <note>Go to Symbol's search field.</note>
+      </trans-unit>
+      <trans-unit id="GoToEverything">
+        <source>Go to Everything</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поиск везде</target>
+        <note>Search Everywhere's popup title.</note>
+      </trans-unit>
+      <trans-unit id="EverythingPlaceholder">
+        <source>A type, member, file or text</source>
+        <target state="translated" state-qualifier="leveraged-mt">Символ, файл или текст</target>
+        <note>Search Everywhere's search field.</note>
+      </trans-unit>
+      <trans-unit id="TextGroup">
+        <source>Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">Текст</target>
+        <note>The heading over Search Everywhere's lines of the folder's files that hold what was typed.</note>
+      </trans-unit>
+      <trans-unit id="ShowAllInFindInFiles">
+        <source>Show All in Find in Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показать всё в «Найти в файлах»</target>
+        <note>The row after Search Everywhere's lines of text that opens Find in Files on what was typed.</note>
+      </trans-unit>
+      <trans-unit id="FileStructure">
+        <source>File Structure: {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Структура файла: {file}</target>
+        <note>File Structure's popup title; {file} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="OutlineFilter">
+        <source>Filter by name or kind (ctor, prop), CamelHumps too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Фильтр по имени или виду (ctor, prop), CamelHumps тоже</target>
+        <note>An outline's search field (File Structure, the navigation bar's lists).</note>
+      </trans-unit>
+      <trans-unit id="NotReadFromServer">
+        <source>{name} could not be read from the C# language server</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось получить {name} от языкового сервера C#</target>
+        <note>A source generator's document the C# language server did not give; {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotReady">
+        <source>the C# language server is not ready: {state}</source>
+        <target state="translated" state-qualifier="leveraged-mt">языковой сервер C# не готов: {state}</target>
+        <note>Why Go to Symbol finds nothing yet; {state} is what the server is doing.</note>
+      </trans-unit>
+      <trans-unit id="RecentLocations">
+        <source>Recent Locations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Недавние места</target>
+        <note>Recent Locations' popup title.</note>
+      </trans-unit>
+      <trans-unit id="RecentlyEdited">
+        <source>Recently Edited Locations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Недавно изменённые места</target>
+        <note>Recent Locations' popup title while it shows only the places edited.</note>
+      </trans-unit>
+      <trans-unit id="RecentPlaceholder">
+        <source>A file's name, a member or code; {remove} forgets a place</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя файла, член типа или код; {remove} убирает место из списка</target>
+        <note>Recent Locations' search field: what typing finds a place by, and {remove} (the keys of the keymap's Delete: Delete, ⌦ on a Mac; else the action's own name, Delete), which forgets the place chosen while the field is empty.</note>
+      </trans-unit>
+      <trans-unit id="EditedOnly">
+        <source>Show edited only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показывать только изменённые</target>
+        <note>Recent Locations' switch to the places edited alone.</note>
+      </trans-unit>
+      <trans-unit id="NoRecentLocations">
+        <source>No recent locations found</source>
+        <target state="translated" state-qualifier="leveraged-mt">Недавние места не найдены</target>
+        <note>Recent Locations' list with nothing to show.</note>
+      </trans-unit>
+      <trans-unit id="Switcher">
+        <source>Switcher</source>
+        <target state="translated" state-qualifier="leveraged-mt">Переключатель окон</target>
+        <note>The Switcher's popup title.</note>
+      </trans-unit>
+      <trans-unit id="SwitcherPlaceholder">
+        <source>A file's or tool window's name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя файла или окна инструментов</target>
+        <note>The Switcher's search field.</note>
+      </trans-unit>
+      <trans-unit id="NothingOpenNamed">
+        <source>Nothing open has that name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среди открытого нет ничего с таким именем</target>
+        <note>The Switcher's list where nothing open matches what was typed.</note>
+      </trans-unit>
+      <trans-unit id="ToolWindowSaid">
+        <source>tool window</source>
+        <target state="translated" state-qualifier="leveraged-mt">окно инструментов</target>
+        <note>What a screen reader is told a Switcher's row is, after a tool window's name.</note>
+      </trans-unit>
+      <trans-unit id="Usages">
+        <source>{title}  {count, plural, one {# usage} other {# usages}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{title}: {count, number}</target>
+        <note>Show Usages' popup title; {title} names the symbol.</note>
+      </trans-unit>
+      <trans-unit id="UsagesGenerated">
+        <source>{title}  {count, plural, one {# usage} other {# usages}}, {generated, number} in generated code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{title}: {count, number}, из них в сгенерированном коде — {generated, number}</target>
+        <note>Show Usages' popup title where some are in a source generator's code.</note>
+      </trans-unit>
+      <trans-unit id="UsagesPlaceholder">
+        <source>A file's name or code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя файла или код</target>
+        <note>Show Usages' search field.</note>
+      </trans-unit>
+      <trans-unit id="NoUsagesMatch">
+        <source>No usages match</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет подходящих использований</target>
+        <note>Show Usages' list where nothing matches what was typed.</note>
+      </trans-unit>
+      <trans-unit id="OpenInFindWindow">
+        <source>Open in Find Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть в окне поиска</target>
+        <note>The link listing a popup's results in the Find window instead.</note>
+      </trans-unit>
+      <trans-unit id="KindInGenerated">
+        <source>{kind} in generated code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} в сгенерированном коде</target>
+        <note>What a usage does where it is, in a source generator's code; {kind} is as Read or Write.</note>
+      </trans-unit>
+      <trans-unit id="InGenerated">
+        <source>In generated code</source>
+        <target state="translated" state-qualifier="leveraged-mt">В сгенерированном коде</target>
+        <note>A usage in a source generator's code that does nothing more to say.</note>
+      </trans-unit>
+      <trans-unit id="FindInFiles">
+        <source>Find in Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Найти в файлах</target>
+        <note>Find in Files' popup title and its search field's name.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceInFiles">
+        <source>Replace in Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Заменить в файлах</target>
+        <note>Replace in Files' popup title and its search field's name.</note>
+      </trans-unit>
+      <trans-unit id="TextToFind">
+        <source>Text to find</source>
+        <target state="translated" state-qualifier="leveraged-mt">Искомый текст</target>
+        <note>Find in Files' search field.</note>
+      </trans-unit>
+      <trans-unit id="FileMaskOn">
+        <source>File mask:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Маска файлов:</target>
+        <note>Find in Files' switch narrowing the files by a mask.</note>
+      </trans-unit>
+      <trans-unit id="FileMask">
+        <source>File mask</source>
+        <target state="translated" state-qualifier="leveraged-mt">Маска файлов</target>
+        <note>The tip of Find in Files' file mask switch, before its keys.</note>
+      </trans-unit>
+      <trans-unit id="FileMaskOff">
+        <source>Tick File mask to search only the files the mask matches</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установите флажок «Маска файлов», чтобы искать только в файлах, соответствующих маске</target>
+        <note>Why Find in Files' file mask field is greyed: its switch, File mask, is off.</note>
+      </trans-unit>
+      <trans-unit id="Replacement">
+        <source>Replacement</source>
+        <target state="translated" state-qualifier="leveraged-mt">Замена</target>
+        <note>Replace in Files' field of the text put in.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceAll">
+        <source>Replace All</source>
+        <target state="translated" state-qualifier="leveraged-mt">Заменить всё</target>
+        <note>Replace in Files' button replacing every match.</note>
+      </trans-unit>
+      <trans-unit id="ChooseDirectory">
+        <source>Choose a directory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выбрать папку</target>
+        <note>The tip of Find in Files' button choosing the directory to search.</note>
+      </trans-unit>
+      <trans-unit id="Directory">
+        <source>Directory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Папка</target>
+        <note>The title of the system's folder picker Find in Files opens.</note>
+      </trans-unit>
+      <trans-unit id="InSolution">
+        <source>Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Решение</target>
+        <note>Find in Files' scope: the whole solution.</note>
+      </trans-unit>
+      <trans-unit id="InProject">
+        <source>Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект</target>
+        <note>Find in Files' scope: one project.</note>
+      </trans-unit>
+      <trans-unit id="InDirectory">
+        <source>Directory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Папка</target>
+        <note>Find in Files' scope: one directory.</note>
+      </trans-unit>
+      <trans-unit id="InScope">
+        <source>Scope</source>
+        <target state="translated" state-qualifier="leveraged-mt">Область</target>
+        <note>Find in Files' scope: a named scope.</note>
+      </trans-unit>
+      <trans-unit id="ScopeRecentlyViewed">
+        <source>Recently Viewed Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Недавно просмотренные файлы</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the files opened lately.</note>
+      </trans-unit>
+      <trans-unit id="ScopeOpenFiles">
+        <source>Open Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открытые файлы</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the files open in tabs.</note>
+      </trans-unit>
+      <trans-unit id="ScopeCurrentFile">
+        <source>Current File</source>
+        <target state="translated" state-qualifier="leveraged-mt">Текущий файл</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the file in the editor.</note>
+      </trans-unit>
+      <trans-unit id="ScopeChosenRows">
+        <source>{name} and {more, plural, one {# more item} other {# more items}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} и ещё {more, plural, one {# элемент} few {# элемента} many {# элементов} other {# элемента}}</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the rows chosen in the Solution view as Find opened on them, the first by its name (a file, folder or project), the rest counted.</note>
+      </trans-unit>
+      <trans-unit id="GoTo">
+        <source>Go to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Перейти</target>
+        <note>A match's row menu item going to it.</note>
+      </trans-unit>
+      <trans-unit id="CopyLine">
+        <source>Copy Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Копировать строку</target>
+        <note>A match's row menu item copying its line.</note>
+      </trans-unit>
+      <trans-unit id="MostMatches">
+        <source>{most, number}+ matches</source>
+        <target state="translated" state-qualifier="leveraged-mt">{most, number}+ совпадений</target>
+        <note>Find in Files' count of matches past its limit.</note>
+      </trans-unit>
+      <trans-unit id="Matches">
+        <source>{count, plural, one {# match} other {# matches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# совпадение} few {# совпадения} many {# совпадений} other {# совпадения}}</target>
+        <note>Find in Files' count of matches.</note>
+      </trans-unit>
+      <trans-unit id="Searching">
+        <source>Searching…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поиск…</target>
+        <note>Find in Files while it searches.</note>
+      </trans-unit>
+      <trans-unit id="SearchingFound">
+        <source>Searching… {found}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поиск… {found}</target>
+        <note>Find in Files while it searches, with what it has found so far; {found} is as 3 matches in 2 files.</note>
+      </trans-unit>
+      <trans-unit id="NothingFound">
+        <source>Nothing found</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего не найдено</target>
+        <note>Find in Files where nothing matches.</note>
+      </trans-unit>
+      <trans-unit id="FoundIn">
+        <source>{matches} in {files, plural, one {# file} other {# files}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{matches} в {files, plural, one {# файле} few {# файлах} many {# файлах} other {# файле}}</target>
+        <note>Find in Files' count of matches and files; {matches} is as 3 matches.</note>
+      </trans-unit>
+      <trans-unit id="FoundStopped">
+        <source>{found}: {stopped}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{found}: {stopped}</target>
+        <note>Find in Files' count where the search stopped short; {stopped} says where.</note>
+      </trans-unit>
+      <trans-unit id="GoToLine">
+        <source>Go to Line:Column</source>
+        <target state="translated" state-qualifier="leveraged-mt">Перейти к строке:столбцу</target>
+        <note>Go to Line's popup title and its field's name.</note>
+      </trans-unit>
+      <trans-unit id="LineRange">
+        <source>A line from 1 to {last}, and a column after a colon if wanted</source>
+        <target state="translated" state-qualifier="leveraged-mt">Строка от 1 до {last} и столбец после двоеточия, если нужно</target>
+        <note>Go to Line's words for a place it cannot go to; {last} is the file's last line.</note>
+      </trans-unit>
+      <trans-unit id="NoNumberedBookmark">
+        <source>No bookmark {digit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет закладки {digit}</target>
+        <note>Why Go to Numbered Bookmark is greyed: no line holds the bookmark of that digit.</note>
+      </trans-unit>
+      <trans-unit id="NoBookmarks">
+        <source>No bookmarks</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет закладок</target>
+        <note>Why Next Bookmark and Previous Bookmark are greyed: no line holds a bookmark.</note>
+      </trans-unit>
+      <trans-unit id="GeneratedPlace">
+        <source>{file} (generated):{line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} (сгенерирован):{line}</target>
+        <note>Where Go to Symbol's row of a symbol only a source generator declares is: the generated file's name and the line in it.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

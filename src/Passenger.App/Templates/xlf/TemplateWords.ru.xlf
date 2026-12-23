@@ -1,0 +1,897 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../TemplateWords.resx">
+    <body>
+      <trans-unit id="NewSolution">
+        <source>New Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Новое решение</target>
+        <note>The dialog making a new solution: its title, and its heading while no template is chosen.</note>
+      </trans-unit>
+      <trans-unit id="NewProject">
+        <source>New Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Новый проект</target>
+        <note>The dialog adding a project to the solution: its title, and its heading while no template is chosen.</note>
+      </trans-unit>
+      <trans-unit id="NewItem">
+        <source>New Item</source>
+        <target state="translated" state-qualifier="leveraged-mt">Новый элемент</target>
+        <note>The dialog adding a file of a template to a folder: its title, and its heading while no template is chosen.</note>
+      </trans-unit>
+      <trans-unit id="SearchTemplates">
+        <source>Search templates</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поиск шаблонов</target>
+        <note>The template list's search field while empty.</note>
+      </trans-unit>
+      <trans-unit id="LoadingTemplates">
+        <source>Loading templates…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Загрузка шаблонов…</target>
+        <note>The template list's words while dotnet new's templates are read.</note>
+      </trans-unit>
+      <trans-unit id="NoProjectTemplates">
+        <source>dotnet new has no project templates installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">В dotnet new не установлено шаблонов проектов</target>
+        <note>The template list's words where dotnet new lists none.</note>
+      </trans-unit>
+      <trans-unit id="Create">
+        <source>Create</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать</target>
+        <note>The dialog's button making what it shows.</note>
+      </trans-unit>
+      <trans-unit id="Install">
+        <source>Install</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установить</target>
+        <note>The button installing a template's package or workload.</note>
+      </trans-unit>
+      <trans-unit id="CopyCommand">
+        <source>Copy Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Копировать команду</target>
+        <note>The button copying the command the person is to run themselves.</note>
+      </trans-unit>
+      <trans-unit id="SameDirectory">
+        <source>Put solution and project in the same directory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поместить решение и проект в одну папку</target>
+        <note>New Solution's check box.</note>
+      </trans-unit>
+      <trans-unit id="CreateRepository">
+        <source>Create Git repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать Git-репозиторий</target>
+        <note>New Solution's check box.</note>
+      </trans-unit>
+      <trans-unit id="TypeLabel">
+        <source>Type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип</target>
+        <note>The label of the chooser of a family's templates (Unit Test's xUnit, NUnit, MSTest).</note>
+      </trans-unit>
+      <trans-unit id="ProjectName">
+        <source>Project name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя проекта</target>
+        <note>A form's label.</note>
+      </trans-unit>
+      <trans-unit id="SolutionName">
+        <source>Solution name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя решения</target>
+        <note>A form's label.</note>
+      </trans-unit>
+      <trans-unit id="SolutionFormat">
+        <source>Solution format</source>
+        <target state="translated" state-qualifier="leveraged-mt">Формат решения</target>
+        <note>A form's label: .slnx or .sln.</note>
+      </trans-unit>
+      <trans-unit id="SolutionDirectory">
+        <source>Solution directory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Папка решения</target>
+        <note>A form's label.</note>
+      </trans-unit>
+      <trans-unit id="ProjectDirectory">
+        <source>Project directory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Папка проекта</target>
+        <note>A form's label.</note>
+      </trans-unit>
+      <trans-unit id="LanguageLabel">
+        <source>Language</source>
+        <target state="translated" state-qualifier="leveraged-mt">Язык</target>
+        <note>A form's label: the template's language (C#, F#, VB).</note>
+      </trans-unit>
+      <trans-unit id="SetUp">
+        <source>Set up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Настройка запуска</target>
+        <note>A form's label: how a service project is run (a container, Compose, Aspire).</note>
+      </trans-unit>
+      <trans-unit id="TargetFramework">
+        <source>Target framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">Целевой фреймворк</target>
+        <note>A form's label.</note>
+      </trans-unit>
+      <trans-unit id="NameLabel">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя</target>
+        <note>New Item's label of the item's name.</note>
+      </trans-unit>
+      <trans-unit id="NamespaceLabel">
+        <source>Namespace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пространство имён</target>
+        <note>New Item's label of the item's namespace.</note>
+      </trans-unit>
+      <trans-unit id="SelectSolutionDirectory">
+        <source>Select Solution Directory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выберите папку решения</target>
+        <note>The folder picker's title.</note>
+      </trans-unit>
+      <trans-unit id="SelectProjectDirectory">
+        <source>Select Project Directory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выберите папку проекта</target>
+        <note>The folder picker's title.</note>
+      </trans-unit>
+      <trans-unit id="Recent">
+        <source>Recent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Недавние</target>
+        <note>The template list's heading over the templates made from lately.</note>
+      </trans-unit>
+      <trans-unit id="AllTemplates">
+        <source>All templates</source>
+        <target state="translated" state-qualifier="leveraged-mt">Все шаблоны</target>
+        <note>The template list's heading over every template.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalled">
+        <source>Not installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не установлено</target>
+        <note>A template row's mark: dotnet new has not got it.</note>
+      </trans-unit>
+      <trans-unit id="WindowsOnly">
+        <source>Windows only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Только Windows</target>
+        <note>A template row's mark: its app runs only on Windows.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalledTip">
+        <source>{name}, from {pack}, which is not installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: требуется {pack} (не установлено)</target>
+        <note>A template row's tip; {pack} is its package or workload (the .NET maui workload).</note>
+      </trans-unit>
+      <trans-unit id="FamilyNotInstalledTip">
+        <source>{family}{types}, from {pack}, which is not installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{family}{types}. Требуется {pack} (не установлено)</target>
+        <note>A family row's tip; {types} is ': ' and its templates' names, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="FamilyWindowsTip">
+        <source>{family}{types}: they build here but run only on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{family}{types}: здесь они собираются, но запускаются только в Windows</target>
+        <note>A family row's tip; {types} is ': ' and its templates' names, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="OwnTip">
+        <source>{name}, Passenger's own</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, собственный шаблон Passenger</target>
+        <note>New Item's tip of a template Passenger makes itself.</note>
+      </trans-unit>
+      <trans-unit id="DotnetNewTip">
+        <source>{name} (dotnet new {shortName})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (dotnet new {shortName})</target>
+        <note>New Item's tip of a template dotnet new makes; {shortName} is the template's.</note>
+      </trans-unit>
+      <trans-unit id="MoreOptions">
+        <source>More options ({count, number})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Дополнительные параметры ({count, number})</target>
+        <note>The link opening a template's options of less weight, with how many.</note>
+      </trans-unit>
+      <trans-unit id="FamilyUnitTest">
+        <source>Unit Test</source>
+        <target state="translated" state-qualifier="leveraged-mt">Юнит-тест</target>
+        <note>A row of New Project's list: the test projects (xUnit, NUnit, MSTest).</note>
+      </trans-unit>
+      <trans-unit id="FamilyDesktop">
+        <source>Desktop</source>
+        <target state="translated" state-qualifier="leveraged-mt">Десктоп</target>
+        <note>A row of New Project's list: WPF and Windows Forms apps.</note>
+      </trans-unit>
+      <trans-unit id="FamilyWeb">
+        <source>Web</source>
+        <target state="translated" state-qualifier="leveraged-mt">Веб</target>
+        <note>A row of New Project's list: ASP.NET Core apps and APIs.</note>
+      </trans-unit>
+      <trans-unit id="FamilyClassLibrary">
+        <source>Class Library</source>
+        <target state="translated" state-qualifier="leveraged-mt">Библиотека классов</target>
+        <note>A row of New Project's list.</note>
+      </trans-unit>
+      <trans-unit id="FamilyServices">
+        <source>Services</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сервисы</target>
+        <note>A row of New Project's list: worker services.</note>
+      </trans-unit>
+      <trans-unit id="FamilyConsole">
+        <source>Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Консоль</target>
+        <note>A row of New Project's list: console apps.</note>
+      </trans-unit>
+      <trans-unit id="CreatingSolution">
+        <source>Creating the solution {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создание решения {name}…</target>
+        <note>Create's stage.</note>
+      </trans-unit>
+      <trans-unit id="WritingOwn">
+        <source>Writing {name} from Passenger's {template}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создание {name} по шаблону Passenger «{template}»…</target>
+        <note>Create's stage of a template Passenger writes itself (WinUI App).</note>
+      </trans-unit>
+      <trans-unit id="CreatingFrom">
+        <source>Creating {name} from {template} (dotnet new {shortName})…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создание {name} по шаблону {template} (dotnet new {shortName})…</target>
+        <note>Create's stage; {shortName} is the template's.</note>
+      </trans-unit>
+      <trans-unit id="ReadingPackages">
+        <source>Reading how {project}'s packages are managed…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Определение способа управления пакетами {project}…</target>
+        <note>Create's stage: whether the solution manages its packages centrally.</note>
+      </trans-unit>
+      <trans-unit id="Restoring">
+        <source>Restoring {project}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Восстановление {project}…</target>
+        <note>Create's stage.</note>
+      </trans-unit>
+      <trans-unit id="WritingGame">
+        <source>Writing the Godot game {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создание игры Godot {name}…</target>
+        <note>Create's stage of a Godot game.</note>
+      </trans-unit>
+      <trans-unit id="RestoringGame">
+        <source>Restoring {name} from Godot {version}'s own packages…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Восстановление {name} из собственных пакетов Godot {version}…</target>
+        <note>Create's stage of a C# Godot game.</note>
+      </trans-unit>
+      <trans-unit id="Making">
+        <source>Making {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создание {file}…</target>
+        <note>Create's stage: a repository's file (.gitignore).</note>
+      </trans-unit>
+      <trans-unit id="CreatingRepository">
+        <source>Creating the Git repository…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создание Git-репозитория…</target>
+        <note>Create's stage.</note>
+      </trans-unit>
+      <trans-unit id="Installing">
+        <source>Installing {pack} ({command})…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установка: {pack} ({command})…</target>
+        <note>Install's stage; {pack} is the package or workload, {command} what runs.</note>
+      </trans-unit>
+      <trans-unit id="ReadingTemplates">
+        <source>Reading the templates…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение шаблонов…</target>
+        <note>Install's stage once installed.</note>
+      </trans-unit>
+      <trans-unit id="NotCreated">
+        <source>{name} could not be created: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось создать {name}: {why}</target>
+        <note>Why Create failed; {why} is dotnet's or the system's words.</note>
+      </trans-unit>
+      <trans-unit id="MadeNoProject">
+        <source>dotnet new {shortName} made no project in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new {shortName} не создал проект в {folder}</target>
+        <note>Why Create failed.</note>
+      </trans-unit>
+      <trans-unit id="MadeNothing">
+        <source>dotnet new {shortName} made nothing in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new {shortName} ничего не создал в {folder}</target>
+        <note>Why New Item's Create failed.</note>
+      </trans-unit>
+      <trans-unit id="DidNotRestore">
+        <source>{project} did not restore: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект {project} не восстановлен: {why}</target>
+        <note>What Create came to where a project did not restore; {why} is dotnet's words.</note>
+      </trans-unit>
+      <trans-unit id="FileNotMade">
+        <source>{file} could not be made: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось создать {file}: {why}</target>
+        <note>Why Create failed: a repository's file (.gitignore); {why} is dotnet's words.</note>
+      </trans-unit>
+      <trans-unit id="FileNotWritten">
+        <source>{file} could not be written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось записать {file}: {why}</target>
+        <note>Why a repository's file was not written; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="WroteNoFile">
+        <source>dotnet new {template} wrote no {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new {template} не записал {file}</target>
+        <note>Why a repository's file was not made.</note>
+      </trans-unit>
+      <trans-unit id="SolutionNotCreated">
+        <source>The solution could not be created: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось создать решение: {why}</target>
+        <note>Why Create failed; {why} is dotnet's words.</note>
+      </trans-unit>
+      <trans-unit id="InstalledNoTemplate">
+        <source>{pack} is installed, but dotnet new has no {template} ({shortName}) from it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установка завершена: {pack}. В dotnet new нет шаблона {template} ({shortName}) из этого пакета</target>
+        <note>What Install came to; {pack} is the package or workload.</note>
+      </trans-unit>
+      <trans-unit id="InstalledNoAppHost">
+        <source>{pack} is installed, but dotnet new has no Aspire AppHost (aspire-apphost) from it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} установлен, но в dotnet new нет Aspire AppHost (aspire-apphost) из него</target>
+        <note>What Install of Aspire's templates came to.</note>
+      </trans-unit>
+      <trans-unit id="InstallFailed">
+        <source>Installation of {pack} has failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось установить {pack}: {why}</target>
+        <note>Why Install failed.</note>
+      </trans-unit>
+      <trans-unit id="InstallFailedOutput">
+        <source>Installation of {pack} has failed ({ended}): its output says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось установить {pack} ({ended}): причина в его выводе</target>
+        <note>Why Install failed; {ended} is how dotnet ended (exit code 1).</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>The templates could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать шаблоны: {why}</target>
+        <note>Why the template list is empty.</note>
+      </trans-unit>
+      <trans-unit id="ChooseTemplate">
+        <source>Choose a template</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выберите шаблон</target>
+        <note>Why Create is greyed.</note>
+      </trans-unit>
+      <trans-unit id="ComesWith">
+        <source>{template} comes with {pack}, which is not installed: Install it first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Шаблон {template} входит в {pack}, который не установлен: сначала установите его</target>
+        <note>Why Create is greyed; Install is the button.</note>
+      </trans-unit>
+      <trans-unit id="DirectoryNeeded">
+        <source>A directory is needed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Укажите папку</target>
+        <note>Why Create is greyed.</note>
+      </trans-unit>
+      <trans-unit id="NotFullPath">
+        <source>{folder} is not a full path</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} не является полным путём</target>
+        <note>Why Create is greyed.</note>
+      </trans-unit>
+      <trans-unit id="ProjectInSolution">
+        <source>Project {name} already exists in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект {name} уже есть в решении</target>
+        <note>Why Create is greyed.</note>
+      </trans-unit>
+      <trans-unit id="IsAFile">
+        <source>{kind, select, solution {Solution {name} cannot be created: {path} is a file} other {Project {name} cannot be created: {path} is a file}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, solution {Нельзя создать решение {name}: {path} — это файл} other {Нельзя создать проект {name}: {path} — это файл}}</target>
+        <note>Why Create is greyed; {kind} is solution or project.</note>
+      </trans-unit>
+      <trans-unit id="NotEmpty">
+        <source>{kind, select, solution {Solution {name} already exists in this location: {path} is not empty} other {Project {name} already exists in this location: {path} is not empty}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, solution {Решение {name} уже существует в этом расположении: папка {path} не пуста} other {Проект {name} уже существует в этом расположении: папка {path} не пуста}}</target>
+        <note>Why Create is greyed; {kind} is solution or project.</note>
+      </trans-unit>
+      <trans-unit id="NameEmpty">
+        <source>{what, select, Solution {Solution name cannot be empty} Item {Item name cannot be empty} other {Project name cannot be empty}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, Solution {Имя решения не может быть пустым} Item {Имя элемента не может быть пустым} other {Имя проекта не может быть пустым}}</target>
+        <note>Why Create is greyed; {what} is Solution, Project or Item.</note>
+      </trans-unit>
+      <trans-unit id="NameInvalid">
+        <source>{what, select, Solution {Solution name contains invalid characters} Item {Item name contains invalid characters} other {Project name contains invalid characters}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, Solution {Имя решения содержит недопустимые символы} Item {Имя элемента содержит недопустимые символы} other {Имя проекта содержит недопустимые символы}}</target>
+        <note>Why Create is greyed; {what} is Solution, Project or Item.</note>
+      </trans-unit>
+      <trans-unit id="NameKeyword">
+        <source>{what, select, Solution {Solution name cannot use the C# keyword ''{keyword}'': its code''s namespace is named after it} Item {Item name cannot use the C# keyword ''{keyword}'': its code''s namespace is named after it} other {Project name cannot use the C# keyword ''{keyword}'': its code''s namespace is named after it}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, Solution {Имя решения не может содержать ключевое слово C# «{keyword}»: пространство имён его кода называется по нему} Item {Имя элемента не может содержать ключевое слово C# «{keyword}»: пространство имён его кода называется по нему} other {Имя проекта не может содержать ключевое слово C# «{keyword}»: пространство имён его кода называется по нему}}</target>
+        <note>Why Create is greyed; {keyword} is the C# keyword a part of the name is (class).</note>
+      </trans-unit>
+      <trans-unit id="OptionNeeded">
+        <source>{label} is needed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Укажите {label}</target>
+        <note>Why Create is greyed: a template's option given no value; {label} is the option's.</note>
+      </trans-unit>
+      <trans-unit id="IntegerNeeded">
+        <source>{label}: please enter an integer number</source>
+        <target state="translated" state-qualifier="leveraged-mt">{label}: введите целое число</target>
+        <note>Why Create is greyed: a template's option of a whole number.</note>
+      </trans-unit>
+      <trans-unit id="FloatNeeded">
+        <source>{label}: please enter a float number</source>
+        <target state="translated" state-qualifier="leveraged-mt">{label}: введите дробное число</target>
+        <note>Why Create is greyed: a template's option of a number.</note>
+      </trans-unit>
+      <trans-unit id="NotCSharpName">
+        <source>{name} is not a C# name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} не является допустимым именем в C#</target>
+        <note>Why New Item's Create is greyed.</note>
+      </trans-unit>
+      <trans-unit id="NotNamespace">
+        <source>{name} is not a namespace</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} не является допустимым именем пространства имён</target>
+        <note>Why New Item's Create is greyed.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyThere">
+        <source>{file} is already there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} уже существует</target>
+        <note>Why New Item's Create is greyed.</note>
+      </trans-unit>
+      <trans-unit id="ItemsCode">
+        <source>Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Код</target>
+        <note>A heading of New Item's list: the templates of code files (a class, an interface).</note>
+      </trans-unit>
+      <trans-unit id="ItemsFiles">
+        <source>Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файлы</target>
+        <note>A heading of New Item's list: the templates of plain and configuration files (a text file, .editorconfig, global.json).</note>
+      </trans-unit>
+      <trans-unit id="ItemsOther">
+        <source>Other</source>
+        <target state="translated" state-qualifier="leveraged-mt">Другое</target>
+        <note>A heading of New Item's list: the templates that say no kind of their own.</note>
+      </trans-unit>
+      <trans-unit id="ItemsRefused">
+        <source>Not for this project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не для этого проекта</target>
+        <note>A heading of New Item's list, its last: the templates dotnet new refuses where the item would go, each greyed saying why.</note>
+      </trans-unit>
+      <trans-unit id="MadeBy">
+        <source>Made by</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чем создать</target>
+        <note>A label of New Item's, under More options, over a choice of who makes the file chosen, where both make it: Passenger or dotnet new (their names).</note>
+      </trans-unit>
+      <trans-unit id="Makes">
+        <source>Makes {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Будет создано: {files}</target>
+        <note>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</note>
+      </trans-unit>
+      <trans-unit id="EmptyFile">
+        <source>An empty file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пустой файл</target>
+        <note>What New Item shows in the place of a file's code before Create where the file it makes starts empty (a text file).</note>
+      </trans-unit>
+      <trans-unit id="FailureDetails">
+        <source>Details</source>
+        <target state="translated" state-qualifier="leveraged-mt">Подробности</target>
+        <note>A link of New Item's footer beside why Create failed in a sentence: it shows, or hides, all dotnet new said.</note>
+      </trans-unit>
+      <trans-unit id="MadeInProject">
+        <source>Made only inside a project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создаётся только внутри проекта</target>
+        <note>Why New Item greys a dotnet new template outside a project: its template asks for a project's capabilities, which dotnet new reads only inside one. Said as a greyed row's tip and beside Create.</note>
+      </trans-unit>
+      <trans-unit id="MadeInOneProject">
+        <source>Made only in one project, and {folder} holds several</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создаётся только в одном проекте, а в папке {folder} их несколько</target>
+        <note>Why New Item greys a dotnet new template whose project dotnet new cannot tell: {folder}, the nearest folder above holding project files, holds more than one.</note>
+      </trans-unit>
+      <trans-unit id="MadeOnceRestored">
+        <source>Made only once {project} is restored</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создаётся только после восстановления пакетов {project}</target>
+        <note>Why New Item greys a dotnet new template that asks for a project's capabilities: {project}, a project file's name, has not been restored, which dotnet new needs to read them.</note>
+      </trans-unit>
+      <trans-unit id="MadeWithCapability">
+        <source>Made only in a project with the capability {capability}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создаётся только в проекте с возможностью {capability}</target>
+        <note>Why New Item greys a dotnet new template in a project that lacks what it asks: {capability} is the template's capability expression as written (Avalonia, CSharp &amp; WPF), code.</note>
+      </trans-unit>
+      <trans-unit id="MadeOnSystems">
+        <source>Made only on {systems}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создаётся только в {systems}</target>
+        <note>Why New Item greys a dotnet new template made only on other systems: {systems} is a list of them (Windows, Linux, macOS), joined with or.</note>
+      </trans-unit>
+      <trans-unit id="MadeByHosts">
+        <source>Made only by {hosts}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создаётся только через {hosts}</target>
+        <note>Why New Item greys a dotnet new template made only by other programs than dotnet new: {hosts} is a list of their names as the template writes them (vs), joined with or.</note>
+      </trans-unit>
+      <trans-unit id="MadeWithSdks">
+        <source>Made only with the .NET SDK {versions}, not {sdk}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создаётся только с .NET SDK {versions}, а не {sdk}</target>
+        <note>Why New Item greys a dotnet new template the .NET SDK in use does not make: {versions} is a list of the versions or ranges it takes, joined with or; {sdk} is the version in use.</note>
+      </trans-unit>
+      <trans-unit id="MadeWithWorkloads">
+        <source>Made only with {workloads} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создаётся, только если установлен {workloads}</target>
+        <note>Why New Item greys a dotnet new template that needs a .NET workload: {workloads} is a list of them, each named as "the .NET maui workload", joined with or.</note>
+      </trans-unit>
+      <trans-unit id="ConstraintUnread">
+        <source>dotnet new can't read its {type} constraint</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new не может прочитать ограничение {type}</target>
+        <note>Why New Item greys a dotnet new template one of whose constraints dotnet new does not know or can't read, which it refuses for that: {type} is the constraint's type as the template writes it (os, host), code.</note>
+      </trans-unit>
+      <trans-unit id="GodotDotnet">
+        <source>{editor} builds and runs a game here on .NET {major} at most, that of {root}, older than Passenger's .NET {own}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{editor} собирает и запускает здесь игры максимум на .NET {major} из {root}, который старше .NET {own} в Passenger</target>
+        <note>Under a C# Godot game's framework; {editor} is Godot's editor, {root} the .NET folder.</note>
+      </trans-unit>
+      <trans-unit id="WindowsOnlyNote">
+        <source>{app} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} работает только в Windows: Passenger собирает проект здесь для подсказок по коду, а для запуска, отладки и профилирования нужна Windows</target>
+        <note>Under a Windows-only template off Windows; {app} is its kind (WPF, Windows Forms).</note>
+      </trans-unit>
+      <trans-unit id="OneFramework">
+        <source>The template offers no other target framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">Шаблон не предлагает других целевых фреймворков</target>
+        <note>Why New Project's Framework drop-down is greyed: the template chosen, in the language chosen, targets one framework alone.</note>
+      </trans-unit>
+      <trans-unit id="NoContainers">
+        <source>{why}: Docker and Docker Compose are not offered</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}: Docker и Docker Compose не предлагаются</target>
+        <note>Under the set-up chooser; {why} is why no container can be set up here.</note>
+      </trans-unit>
+      <trans-unit id="NoAspire">
+        <source>Aspire's templates are not installed: Aspire is not offered</source>
+        <target state="translated" state-qualifier="leveraged-mt">Шаблоны Aspire не установлены: Aspire не предлагается</target>
+        <note>Under the set-up chooser.</note>
+      </trans-unit>
+      <trans-unit id="InstallPack">
+        <source>Install {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установить {id}</target>
+        <note>The link installing what a greyed set-up needs; {id} is its package.</note>
+      </trans-unit>
+      <trans-unit id="SetupNone">
+        <source>None</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет</target>
+        <note>A set-up: the project run as it is.</note>
+      </trans-unit>
+      <trans-unit id="SetupDockerfile">
+        <source>Container: Dockerfile</source>
+        <target state="translated" state-qualifier="leveraged-mt">Контейнер: Dockerfile</target>
+        <note>A set-up.</note>
+      </trans-unit>
+      <trans-unit id="SetupSdkContainer">
+        <source>Container: .NET SDK</source>
+        <target state="translated" state-qualifier="leveraged-mt">Контейнер: .NET SDK</target>
+        <note>A set-up: the .NET SDK makes the container's image.</note>
+      </trans-unit>
+      <trans-unit id="SetupCompose">
+        <source>Docker Compose</source>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Compose</target>
+        <note>A set-up.</note>
+      </trans-unit>
+      <trans-unit id="SetupAspire">
+        <source>Aspire</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire</target>
+        <note>A set-up.</note>
+      </trans-unit>
+      <trans-unit id="DockerfileMakes">
+        <source>A Dockerfile beside the project and a Docker launch profile, chosen, so Run and Debug run it in its container</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger создаст Dockerfile рядом с проектом и выберет профиль Docker. Команды «Запустить» и «Начать отладку» запустят проект в контейнере.</target>
+        <note>What a set-up makes.</note>
+      </trans-unit>
+      <trans-unit id="SdkContainerMakes">
+        <source>The .NET SDK makes its image, and an SdkContainer launch profile is chosen, so Run and Debug run it in its container</source>
+        <target state="translated" state-qualifier="leveraged-mt">Образ создаст .NET SDK. С выбранным профилем SdkContainer команды «Запустить» и «Начать отладку» запустят проект в контейнере.</target>
+        <note>What a set-up makes.</note>
+      </trans-unit>
+      <trans-unit id="ComposeMakes">
+        <source>compose.yaml at the solution's folder with it as a service, chosen, so Run and Debug bring it up with Compose</source>
+        <target state="translated" state-qualifier="leveraged-mt">В папке решения будет создан и выбран файл compose.yaml с проектом в качестве сервиса. Команды «Запустить» и «Начать отладку» будут использовать Docker Compose.</target>
+        <note>What a set-up makes in a new solution.</note>
+      </trans-unit>
+      <trans-unit id="ComposeJoins">
+        <source>It joins the solution's compose.yaml as a service (one made if there is none), chosen, so Run and Debug bring it up with Compose</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект будет добавлен как сервис в compose.yaml решения. Если файла нет, Passenger создаст его. Команды «Запустить» и «Начать отладку» будут использовать этот файл Docker Compose.</target>
+        <note>What a set-up makes of a project added to a solution.</note>
+      </trans-unit>
+      <trans-unit id="AspireJoins">
+        <source>It joins {host} as a resource, the AppHost chosen, so Run and Debug start it under Aspire</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект будет добавлен в {host} как ресурс. Команды «Запустить» и «Начать отладку» будут использовать выбранный AppHost для запуска проекта через Aspire.</target>
+        <note>What a set-up makes; {host} is the solution's AppHost.</note>
+      </trans-unit>
+      <trans-unit id="AspireMakes">
+        <source>An AppHost and ServiceDefaults made with it as a resource, the AppHost chosen, so Run and Debug start it under Aspire</source>
+        <target state="translated" state-qualifier="leveraged-mt">Будут созданы AppHost и ServiceDefaults. Проект станет ресурсом AppHost. Команды «Запустить» и «Начать отладку» будут использовать выбранный AppHost для запуска проекта через Aspire.</target>
+        <note>What a set-up makes.</note>
+      </trans-unit>
+      <trans-unit id="InBrowser">
+        <source>{template} runs in the browser, served by its development server: containers and Aspire are set up for services, which run on a server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{template} работает в браузере через сервер разработки: контейнеры и Aspire настраиваются для сервисов, работающих на сервере</target>
+        <note>Why no set-up is offered.</note>
+      </trans-unit>
+      <trans-unit id="NotAService">
+        <source>{template} is not a service: containers and Aspire are set up for web, API, worker, Blazor and gRPC projects</source>
+        <target state="translated" state-qualifier="leveraged-mt">{template} не является сервисом: контейнеры и Aspire настраиваются для проектов web, API, worker, Blazor и gRPC</target>
+        <note>Why no set-up is offered.</note>
+      </trans-unit>
+      <trans-unit id="LibraryNotAService">
+        <source>{template} is not a service: its project is a class library, which makes no program to run in a container or under Aspire</source>
+        <target state="translated" state-qualifier="leveraged-mt">{template} не является сервисом: его проект — библиотека классов, которая не создаёт программу для запуска в контейнере или под Aspire</target>
+        <note>Why no set-up is offered.</note>
+      </trans-unit>
+      <trans-unit id="GameWrites">
+        <source>Passenger writes {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger создаёт {files}</target>
+        <note>The line saying what Create does for a GDScript Godot game; {files} lists its files.</note>
+      </trans-unit>
+      <trans-unit id="GameWritesSdk">
+        <source>Passenger writes {files}, the project on Godot.NET.Sdk/{version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger создаёт {files}, проект на Godot.NET.Sdk/{version}</target>
+        <note>The line saying what Create does for a C# Godot game.</note>
+      </trans-unit>
+      <trans-unit id="GameWritesSolution">
+        <source>Passenger writes {files}, the project on Godot.NET.Sdk/{version}, and {name}.sln, the solution Godot exports its C# from</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger создаёт {files}, проект на Godot.NET.Sdk/{version} и {name}.sln — решение, из которого Godot экспортирует C#</target>
+        <note>The line saying what Create does for a C# Godot game with a solution of its own.</note>
+      </trans-unit>
+      <trans-unit id="GodotFoundVersion">
+        <source>the Godot found's version</source>
+        <target state="translated" state-qualifier="leveraged-mt">версия найденного Godot</target>
+        <note>Stands for the Godot's version while it is still looked for.</note>
+      </trans-unit>
+      <trans-unit id="WinUIWrites">
+        <source>Passenger writes {name}.csproj on the Windows App SDK {sdk}, App.xaml, MainWindow.xaml and their code, app.manifest and its launch profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger создаёт {name}.csproj на Windows App SDK {sdk}, App.xaml, MainWindow.xaml и их код, app.manifest и профиль запуска</target>
+        <note>The line saying what Create does for an unpackaged WinUI app.</note>
+      </trans-unit>
+      <trans-unit id="WinUIWritesPackaged">
+        <source>Passenger writes {name}.csproj on the Windows App SDK {sdk}, App.xaml, MainWindow.xaml and their code, app.manifest and its launch profile, Package.appxmanifest and its logos</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger создаёт {name}.csproj на Windows App SDK {sdk}, App.xaml, MainWindow.xaml и их код, app.manifest и профиль запуска, Package.appxmanifest и его логотипы</target>
+        <note>The line saying what Create does for a packaged WinUI app.</note>
+      </trans-unit>
+      <trans-unit id="SolutionWhere">
+        <source>The solution will be created in {root}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Решение будет создано в {root}</target>
+        <note>Under the directory.</note>
+      </trans-unit>
+      <trans-unit id="ProjectWhere">
+        <source>The project will be created in {root} and added to {into}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект будет создан в {root} и добавлен в {into}</target>
+        <note>Under the directory; {into} is the solution or its folder.</note>
+      </trans-unit>
+      <trans-unit id="IntoFolder">
+        <source>the solution folder {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">папку решения {folder}</target>
+        <note>Where a project is added.</note>
+      </trans-unit>
+      <trans-unit id="IntoSolution">
+        <source>the solution {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">решение {name}</target>
+        <note>Where a project is added.</note>
+      </trans-unit>
+      <trans-unit id="NoOffer">
+        <source>{pack} is not installed, and Passenger offers no install of it here.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} не установлен, установить его из Passenger здесь нельзя.</target>
+        <note>Where a template's package is not installed and cannot be here; {pack} begins the sentence.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadOffer">
+        <source>{pack} is not installed. Install runs {command}, which installs it from NuGet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} не установлен. Кнопка «Установить» выполняет {command}, которая устанавливает его из NuGet.</target>
+        <note>Where a template's workload is not installed; {pack} begins the sentence.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadOfferInto">
+        <source>{pack} is not installed. Install runs {command}, which installs it from NuGet {into}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{pack} не установлен. Кнопка «Установить» выполняет {command}, которая устанавливает его из NuGet {into}.</target>
+        <note>Where a template's workload is not installed; {into} is where it goes (into the .NET in /usr/share/dotnet).</note>
+      </trans-unit>
+      <trans-unit id="PackageOffer">
+        <source>{id} is not installed. Install runs {command}, which takes it from the NuGet feeds this directory uses.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} не установлен. Кнопка «Установить» выполняет {command}, которая берёт его из источников NuGet, используемых этой папкой.</target>
+        <note>Where a template's package is not installed.</note>
+      </trans-unit>
+      <trans-unit id="Workload">
+        <source>the .NET {id} workload</source>
+        <target state="translated" state-qualifier="leveraged-mt">набор компонентов .NET {id}</target>
+        <note>A .NET workload a template comes with, by its id (maui).</note>
+      </trans-unit>
+      <trans-unit id="InRepository">
+        <source>The solution goes into the Git repository at {top}: no second one is made in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Решение будет создано в существующем Git-репозитории {top}. Вложенный репозиторий не создаётся</target>
+        <note>Why Create Git repository is greyed.</note>
+      </trans-unit>
+      <trans-unit id="NoTemplateHere">
+        <source>dotnet new has no {shortName} template here</source>
+        <target state="translated" state-qualifier="leveraged-mt">В dotnet new нет шаблона {shortName}</target>
+        <note>Why a repository's file is greyed.</note>
+      </trans-unit>
+      <trans-unit id="GitIgnoreDetail">
+        <source>dotnet new gitignore's, with what Passenger's runs leave</source>
+        <target state="translated" state-qualifier="leveraged-mt">Шаблон dotnet new с исключениями Passenger</target>
+        <note>What a new repository's .gitignore holds.</note>
+      </trans-unit>
+      <trans-unit id="GitAttributesDetail">
+        <source>LF line breaks on every system, binary files marked</source>
+        <target state="translated" state-qualifier="leveraged-mt">LF для текста и правила для бинарных файлов</target>
+        <note>What a new repository's .gitattributes holds.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigDetail">
+        <source>dotnet new editorconfig's, with LF line breaks and UTF-8</source>
+        <target state="translated" state-qualifier="leveraged-mt">Шаблон dotnet new с LF и UTF-8</target>
+        <note>What a new repository's .editorconfig holds.</note>
+      </trans-unit>
+      <trans-unit id="SdkMakesNoSlnx">
+        <source>SDK {sdk} makes no .slnx: SDK 9.0.200 and later do</source>
+        <target state="translated" state-qualifier="leveraged-mt">SDK {sdk} не создаёт .slnx: это умеют SDK 9.0.200 и новее</target>
+        <note>Under the solution format where it is .sln alone.</note>
+      </trans-unit>
+      <trans-unit id="SlnOffersNoSlnx">
+        <source>dotnet new sln of SDK {sdk} offers no .slnx here: its solution template takes no format</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new sln в SDK {sdk} не предлагает .slnx: его шаблон решения не принимает формат</target>
+        <note>Under the solution format where it is .sln alone.</note>
+      </trans-unit>
+      <trans-unit id="OfferMaui">
+        <source>Install the .NET MAUI workload for creating apps for Android, iOS, Mac Catalyst and Windows from one project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установите набор компонентов .NET MAUI для создания из одного проекта приложений для Android, iOS, Mac Catalyst и Windows</target>
+        <note>What a package's offer says it is for.</note>
+      </trans-unit>
+      <trans-unit id="OfferAndroid">
+        <source>Install the .NET android workload for creating Android apps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установите набор компонентов .NET android для создания приложений Android</target>
+        <note>What a package's offer says it is for; android is the workload's id.</note>
+      </trans-unit>
+      <trans-unit id="OfferIos">
+        <source>Install the .NET ios workload for creating iOS apps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установите набор компонентов .NET ios для создания приложений iOS</target>
+        <note>What a package's offer says it is for; ios is the workload's id.</note>
+      </trans-unit>
+      <trans-unit id="OfferMacCatalyst">
+        <source>Install the .NET maccatalyst workload for creating Mac Catalyst apps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установите набор компонентов .NET maccatalyst для создания приложений Mac Catalyst</target>
+        <note>What a package's offer says it is for; maccatalyst is the workload's id.</note>
+      </trans-unit>
+      <trans-unit id="OfferAvalonia">
+        <source>Install Avalonia templates for creating cross-platform desktop, mobile and browser apps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установите шаблоны Avalonia для создания кроссплатформенных приложений для компьютеров, мобильных устройств и браузера</target>
+        <note>What a package's offer says it is for.</note>
+      </trans-unit>
+      <trans-unit id="OfferAspire">
+        <source>Install Aspire templates for creating cloud-native apps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установите шаблоны Aspire для создания облачных приложений</target>
+        <note>What a package's offer says it is for.</note>
+      </trans-unit>
+      <trans-unit id="OfferFunctions">
+        <source>Install Azure Functions templates for creating serverless apps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установите шаблоны Azure Functions для создания бессерверных приложений</target>
+        <note>What a package's offer says it is for.</note>
+      </trans-unit>
+      <trans-unit id="OfferAi">
+        <source>Install Microsoft AI Extensions templates for creating and integrating AI services</source>
+        <target state="translated" state-qualifier="leveraged-mt">Установите шаблоны Microsoft AI Extensions для создания и интеграции ИИ-сервисов</target>
+        <note>What a package's offer says it is for.</note>
+      </trans-unit>
+      <trans-unit id="GodotCSharpDescription">
+        <source>A Godot 4 game in C#: project.godot, a main scene, the script on its root, and its project on the Godot.NET.Sdk of the Godot found, restored from that Godot's own packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Игра для Godot 4 на C#: project.godot, главная сцена, скрипт на её корневом узле и проект на Godot.NET.Sdk найденного Godot, восстановленный из его собственных пакетов</target>
+        <note>Passenger's own template's description.</note>
+      </trans-unit>
+      <trans-unit id="GodotScriptDescription">
+        <source>A Godot 4 game in GDScript: project.godot, a main scene and the script on its root</source>
+        <target state="translated" state-qualifier="leveraged-mt">Игра для Godot 4 на GDScript: project.godot, главная сцена и скрипт на её корневом узле</target>
+        <note>Passenger's own template's description.</note>
+      </trans-unit>
+      <trans-unit id="WinUIDescription">
+        <source>A WinUI 3 app on the Windows App SDK {sdk}: App.xaml, a window with a button, an app manifest and a launch profile, and, packaged, its package's manifest and logos</source>
+        <target state="translated" state-qualifier="leveraged-mt">Приложение WinUI 3 на Windows App SDK {sdk}: App.xaml, окно с кнопкой, манифест приложения и профиль запуска, а в упакованном варианте — манифест пакета и его логотипы</target>
+        <note>Passenger's own template's description.</note>
+      </trans-unit>
+      <trans-unit id="TypeDescription">
+        <source>A C# {kind, select, Interface {interface} Record {record} Struct {struct} Enum {enum} other {class}} in a file of its own, in the namespace of its folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Interface {Интерфейс} Record {Запись} Struct {Структура} Enum {Перечисление} other {Класс}} C# в отдельном файле, в пространстве имён его папки</target>
+        <note>Passenger's own item template's description; interface, record, struct, enum and class are C#'s own words.</note>
+      </trans-unit>
+      <trans-unit id="TextFileDescription">
+        <source>An empty text file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пустой текстовый файл</target>
+        <note>Passenger's own item template's description.</note>
+      </trans-unit>
+      <trans-unit id="DesktopItemName">
+        <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Форма} FormsUserControl {Пользовательский элемент управления} Window {Окно} Page {Страница} WpfUserControl {Пользовательский элемент управления} ResourceDictionary {Словарь ресурсов} other {Форма}}</target>
+        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add | New's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
+      </trans-unit>
+      <trans-unit id="DesktopItemDescription">
+        <source>{kind, select, Form {A Windows Forms form: its code and its designer's file, in the namespace of its folder} FormsUserControl {A Windows Forms user control: its code and its designer's file, in the namespace of its folder} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Форма Windows Forms: код и файл конструктора в пространстве имён папки} FormsUserControl {Пользовательский элемент управления Windows Forms: код и файл конструктора в пространстве имён папки} Window {Окно WPF: XAML и code-behind в пространстве имён папки} Page {Страница WPF: XAML и code-behind в пространстве имён папки} WpfUserControl {Пользовательский элемент управления WPF: XAML и code-behind в пространстве имён папки} other {Словарь ресурсов WPF в отдельном файле XAML}}</target>
+        <note>New Item's description of one of Passenger's own item templates of a Windows Forms or WPF project, by its kind as DesktopItemName names it.</note>
+      </trans-unit>
+      <trans-unit id="OwnItemName">
+        <source>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Interface {Интерфейс} Record {Запись} Struct {Структура} Enum {Перечисление} TextFile {Текстовый файл} other {Класс}}</target>
+        <note>The name of one of Passenger's own item templates, a title: in New Item's list and heading, Add | New's menu and New Class/Interface's kinds. Interface, Record, Struct, Enum and Class are kinds of C# type.</note>
+      </trans-unit>
+      <trans-unit id="ListFailed">
+        <source>dotnet new list failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда dotnet new list завершилась с ошибкой: {why}</target>
+        <note>Why the templates could not be read; {why} is dotnet's words.</note>
+      </trans-unit>
+      <trans-unit id="NoTemplateHome">
+        <source>Neither DOTNET_CLI_HOME nor the home folder is set, so dotnet new keeps no templates to read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не заданы ни DOTNET_CLI_HOME, ни папка пользователя, поэтому у dotnet new нет сохранённых шаблонов для чтения</target>
+        <note>Why the templates could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NoTemplateCache">
+        <source>dotnet new keeps no templates at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet new не хранит шаблоны в {path}</target>
+        <note>Why the templates could not be read; {path} is where dotnet new would keep its cache.</note>
+      </trans-unit>
+      <trans-unit id="CacheListsNone">
+        <source>dotnet new's template cache {path} lists no templates</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кеш шаблонов dotnet new в {path} не содержит шаблонов</target>
+        <note>Why the templates could not be read.</note>
+      </trans-unit>
+      <trans-unit id="StageUnderWay">
+        <source>{stage}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}…</target>
+        <note>Under New Project's template list while a workload installs: the stage it is at.</note>
+      </trans-unit>
+      <trans-unit id="WinUIPackagingLabel">
+        <source>Packaging</source>
+        <target state="translated" state-qualifier="leveraged-mt">Упаковка</target>
+        <note>The label of the Packaging option of Passenger's own WinUI App template in New Project: how Windows runs the app.</note>
+      </trans-unit>
+      <trans-unit id="WinUIPackaged">
+        <source>Packaged (MSIX)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Упакованное (MSIX)</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app registered from its build as a development MSIX package; MSIX is the format's name.</note>
+      </trans-unit>
+      <trans-unit id="WinUIUnpackaged">
+        <source>Unpackaged</source>
+        <target state="translated" state-qualifier="leveraged-mt">Неупакованное</target>
+        <note>A choice of the Packaging option of Passenger's own WinUI App template: the app run as a plain program.</note>
+      </trans-unit>
+      <trans-unit id="WinUIPackagingDescription">
+        <source>How Windows runs the app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Как Windows запускает приложение</target>
+        <note>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</note>
+      </trans-unit>
+      <trans-unit id="ConfigureForHttps">
+        <source>Configure for HTTPS</source>
+        <target state="translated" state-qualifier="leveraged-mt">Настроить для HTTPS</target>
+        <note>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptDescription">
+        <source>{kind, select, MonoBehaviour {A MonoBehaviour, a component a GameObject runs} ScriptableObject {A ScriptableObject, data the project keeps as an asset} Editor {A custom Editor: the Inspector of the type the script's name gives without Editor} other {An EditorWindow, a window of the Unity editor's own opened from its Window menu}}, with its .meta, as Unity's own template writes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {MonoBehaviour — компонент, который выполняет GameObject} ScriptableObject {ScriptableObject — данные, которые проект хранит как ассет} Editor {Пользовательский Editor: инспектор типа, имя которого задаёт имя скрипта без Editor} other {EditorWindow — окно редактора Unity, открываемое из меню Window}}, вместе с .meta, как записывает собственный шаблон Unity</target>
+        <note>A Unity script template's description in New Item; MonoBehaviour, ScriptableObject, Editor, EditorWindow, GameObject and Inspector are Unity's own names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityScriptName">
+        <source>{kind, select, MonoBehaviour {MonoBehaviour Script} ScriptableObject {ScriptableObject Script} Editor {Custom Editor Script} other {Editor Window Script}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {Скрипт MonoBehaviour} ScriptableObject {Скрипт ScriptableObject} Editor {Скрипт Custom Editor} other {Скрипт EditorWindow}}</target>
+        <note>The name of a Unity script template, a title: in New Item's list and Add | New's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateLabel">
+        <source>Template</source>
+        <target state="translated" state-qualifier="leveraged-mt">Шаблон</target>
+        <note>The label of a Unity project's Template option in New Project: which of the Unity editor's own templates the project starts from.</note>
+      </trans-unit>
+      <trans-unit id="UnityEmptyTemplate">
+        <source>Empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пустой</target>
+        <note>The choice of a Unity project's Template option in New Project that starts from no template.</note>
+      </trans-unit>
+      <trans-unit id="UnityTemplateDescription">
+        <source>The Unity editor's own template the project starts from, if any</source>
+        <target state="translated" state-qualifier="leveraged-mt">Собственный шаблон редактора Unity, с которого начинается проект (если есть)</target>
+        <note>A Unity project's Template option in New Project, which offers the editor's templates and the choice of none.</note>
+      </trans-unit>
+      <trans-unit id="UnityProjectDescription">
+        <source>A Unity 7 project your Unity editor makes, with nothing shown, from one of its own templates, with Passenger's package for the editor and Unity's compilation through MSBuild</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проект Unity 7, который ваш редактор Unity создаёт без показа окна по одному из своих шаблонов, с пакетом Passenger для редактора и сборкой Unity через MSBuild</target>
+        <note>Passenger's own Unity project template's description in New Project.</note>
+      </trans-unit>
+      <trans-unit id="UnityFoundVersion">
+        <source>the Unity editor found</source>
+        <target state="translated" state-qualifier="leveraged-mt">(найденный редактор)</target>
+        <note>Stands for the Unity editor's version while it is still looked for.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesEmpty">
+        <source>Unity {editor} makes {name}, an empty project, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} создаёт {name} — пустой проект с пакетом Passenger в папке Packages</target>
+        <note>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</note>
+      </trans-unit>
+      <trans-unit id="UnityMakesFrom">
+        <source>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} создаёт {name} по шаблону {template} с пакетом Passenger в папке Packages</target>
+        <note>The line saying what Create does for a Unity project; {editor} the editor's version, {template} the template's archive.</note>
+      </trans-unit>
+      <trans-unit id="WritingUnityPackage">
+        <source>Writing Passenger's package into {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запись пакета Passenger в {name}…</target>
+        <note>Create's stage of a Unity project, once the editor made it.</note>
+      </trans-unit>
+      <trans-unit id="UnityMaking">
+        <source>Unity {editor} is making {name} with nothing shown: a template's packages come from Unity's registry first…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} создаёт {name} без показа окна: пакеты шаблона сначала загружаются из реестра Unity…</target>
+        <note>Create's stage of a Unity project while the editor makes it; {editor} its version.</note>
+      </trans-unit>
+      <trans-unit id="UnityNotMade">
+        <source>Unity made no project {name}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity не создал проект {name}: {why}</target>
+        <note>Why Create made no Unity project; {why} is Unity's own words.</note>
+      </trans-unit>
+      <trans-unit id="UnityTakingPackage">
+        <source>Unity {editor} is opening {name} with nothing shown, to take in Passenger's package…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {editor} открывает {name} без показа окна, чтобы подключить пакет Passenger…</target>
+        <note>Create's stage of a Unity project once Passenger's package is written into it; {editor} the editor's version.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

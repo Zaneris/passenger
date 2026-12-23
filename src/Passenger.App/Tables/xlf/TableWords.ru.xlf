@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../TableWords.resx">
+    <body>
+      <trans-unit id="Copy">
+        <source>Copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">Копировать</target>
+        <note>A table's menu item copying the chosen cells as Copy does.</note>
+      </trans-unit>
+      <trans-unit id="CopyAs">
+        <source>Copy As</source>
+        <target state="translated" state-qualifier="leveraged-mt">Копировать как</target>
+        <note>A table's submenu of the formats the chosen cells can be copied in.</note>
+      </trans-unit>
+      <trans-unit id="SelectAll">
+        <source>Select All</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выделить всё</target>
+        <note>A table's menu item choosing every cell.</note>
+      </trans-unit>
+      <trans-unit id="TabSeparated">
+        <source>Tab-Separated</source>
+        <target state="translated" state-qualifier="leveraged-mt">Через табуляцию</target>
+        <note>Copy As's format writing the cells apart by tabs, as Copy does.</note>
+      </trans-unit>
+      <trans-unit id="SqlInserts">
+        <source>SQL Inserts</source>
+        <target state="translated" state-qualifier="leveraged-mt">Инструкции SQL INSERT</target>
+        <note>Copy As's format writing the cells' rows as SQL inserts into their table.</note>
+      </trans-unit>
+      <trans-unit id="SortAscending">
+        <source>Sort Ascending</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сортировать по возрастанию</target>
+        <note>A table's menu choice sorting its rows by a column, smallest first.</note>
+      </trans-unit>
+      <trans-unit id="SortDescending">
+        <source>Sort Descending</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сортировать по убыванию</target>
+        <note>A table's menu choice sorting its rows by a column, largest first.</note>
+      </trans-unit>
+      <trans-unit id="SortedAscending">
+        <source>{column}, sorted ascending</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}, сортировка по возрастанию</target>
+        <note>What a screen reader hears of the title of the column a table's rows are sorted by, smallest first, where the title shows an arrow: {column} the title.</note>
+      </trans-unit>
+      <trans-unit id="SortedDescending">
+        <source>{column}, sorted descending</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}, сортировка по убыванию</target>
+        <note>What a screen reader hears of the title of the column a table's rows are sorted by, largest first, where the title shows an arrow: {column} the title.</note>
+      </trans-unit>
+      <trans-unit id="FileOrder">
+        <source>File Order</source>
+        <target state="translated" state-qualifier="leveraged-mt">Порядок в файле</target>
+        <note>A table's menu choice showing its rows in the file's own order.</note>
+      </trans-unit>
+      <trans-unit id="DeleteKeys">
+        <source>{count, plural, one {Delete Key} other {Delete Keys}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Удалить ключ} one {Удалить ключи} few {Удалить ключи} many {Удалить ключи} other {Удалить ключи}}</target>
+        <note>A resource table's menu item taking the chosen rows' keys out of the file; {count} counts them.</note>
+      </trans-unit>
+      <trans-unit id="KeyThere">
+        <source>''{key}'' is a key of {file} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ключ «{key}» уже есть в {file}</target>
+        <note>A key typed into a resource table that the file holds already.</note>
+      </trans-unit>
+      <trans-unit id="NoRoot">
+        <source>{file} has no &lt;root&gt; to hold ''{key}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {file} нет элемента &lt;root&gt; для ключа «{key}»</target>
+        <note>A key typed into a resource table whose file has no root element to hold it.</note>
+      </trans-unit>
+      <trans-unit id="KeyGone">
+        <source>''{key}'' is no longer in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ключа «{key}» больше нет в {file}</target>
+        <note>A resource table's row whose key was taken out of the file meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="KeyNeedsName">
+        <source>A key of {file} needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ключу в {file} нужно имя</target>
+        <note>A resource table's key written over with nothing.</note>
+      </trans-unit>
+      <trans-unit id="ChangedMeanwhile">
+        <source>{file} changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} изменился за это время</target>
+        <note>A resource table's rows not taken out because the file changed meanwhile.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>{file} could not be read as a table: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать {file} как таблицу: {why}</target>
+        <note>In a table's place, why its file could not be read as one.</note>
+      </trans-unit>
+      <trans-unit id="FirstRowHeader">
+        <source>First row is header</source>
+        <target state="translated" state-qualifier="leveraged-mt">Первая строка — заголовок</target>
+        <note>A CSV table's check box reading its first row as its columns' names.</note>
+      </trans-unit>
+      <trans-unit id="Reading">
+        <source>Reading…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение…</target>
+        <note>A table's place while its file is read.</note>
+      </trans-unit>
+      <trans-unit id="Size">
+        <source>{rows, plural, one {# row} other {# rows}} × {columns, plural, one {# column} other {# columns}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {# строка} few {# строки} many {# строк} other {# строки}} × {columns, plural, one {# столбец} few {# столбца} many {# столбцов} other {# столбца}}</target>
+        <note>Beside a table's bar: how many rows and columns it has.</note>
+      </trans-unit>
+      <trans-unit id="AsTable">
+        <source>Table</source>
+        <target state="translated" state-qualifier="leveraged-mt">Таблица</target>
+        <note>The bar's segment showing a CSV's or a resource's file as a table.</note>
+      </trans-unit>
+      <trans-unit id="AsText">
+        <source>Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">Текст</target>
+        <note>The bar's segment showing a CSV's or a resource's file as its text.</note>
+      </trans-unit>
+      <trans-unit id="RowNotObject">
+        <source>Row {row, number} is no object of names and values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Строка {row, number} не является объектом из имён и значений</target>
+        <note>Why a table file could not be read, said as a sentence of its own or after a colon. {row} the row's number in a JSON file of rows.</note>
+      </trans-unit>
+      <trans-unit id="NoWorkbookPart">
+        <source>{file} has no workbook part</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {file} нет компонента книги (workbook)</target>
+        <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; a part is a file inside it.</note>
+      </trans-unit>
+      <trans-unit id="NoPart">
+        <source>{file} has no part {part}</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {file} нет части {part}</target>
+        <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; {part} the part's path inside it.</note>
+      </trans-unit>
+      <trans-unit id="LargerThanOpened">
+        <source>{file} is larger than Passenger opens, its part {part} unpacking to more than {most}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} слишком велик для открытия в Passenger: его часть {part} в распакованном виде больше {most}</target>
+        <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; {part} the path inside it of a part (a file inside the workbook's zip) that is too large once unpacked; {most} the most a part may unpack to ("256 MB").</note>
+      </trans-unit>
+      <trans-unit id="HeaderTip">
+        <source>{column}: {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}: {type}</target>
+        <note>A table's column header's tip: {column} the column's name, {type} its type as its database names it (vector(3, float32), integer[]).</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
