@@ -12,8 +12,15 @@ public sealed class KeptPaths(string top)
     /// <summary>What begins a path written from the top.</summary>
     private const string Mark = "./";
 
+    /// <summary>Whether the top is a work tree by its .git file, as a linked worktree is, which goes first as Git removes it.</summary>
+    private readonly bool linked = File.Exists(Path.Join(top, ".git"));
+
     /// <summary>The folder the paths are written from, canonical.</summary>
     public string Top { get; } = top;
+
+    /// <summary>Whether the top was deleted, moved or removed as a worktree since it was opened: writing there would make it
+    /// again, or add to what is left of it.</summary>
+    public bool Gone => !Directory.Exists(Top) || (linked && !File.Exists(Path.Join(Top, ".git")));
 
     /// <summary>A document as its file keeps it: every path below the top written from it.</summary>
     public JsonObject ToDisk(JsonObject document) => (JsonObject)Mapped(document, Written)!;

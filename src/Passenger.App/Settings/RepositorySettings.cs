@@ -31,13 +31,14 @@ public sealed class RepositorySettings : IDisposable
 
     private readonly StateDocument<RepositorySettingsState> document;
     private readonly WatchedFile watched;
+    private readonly KeptPaths where;
 
-    private RepositorySettings(string top, bool writes)
+    private RepositorySettings(KeptPaths where, bool writes)
     {
-        Top = top;
+        this.where = where;
         Writes = writes;
-        File = Path.Join(top, PassengerFolder.Name, FileName);
-        document = new StateDocument<RepositorySettingsState>(File);
+        File = Path.Join(Top, PassengerFolder.Name, FileName);
+        document = new StateDocument<RepositorySettingsState>(File, gone: () => where.Gone);
         watched = new WatchedFile(File, "Repository settings", _ =>
         {
             UiThread.Post(ReadAgain);
@@ -54,14 +55,14 @@ public sealed class RepositorySettings : IDisposable
         {
             return null;
         }
-        string top = await BackgroundWork.Run(() => PassengerFolder.TopOf(folder));
-        RepositorySettings settings = new(top, writes);
+        KeptPaths where = await BackgroundWork.Run(() => new KeptPaths(PassengerFolder.TopOf(folder)));
+        RepositorySettings settings = new(where, writes);
         await settings.document.ValueAsync();
         return settings;
     }
 
     /// <summary>The top of the work tree whose .passenger holds the file.</summary>
-    public string Top { get; }
+    public string Top => where.Top;
 
     /// <summary>The file, there or not yet.</summary>
     public string File { get; }
@@ -156,8 +157,10 @@ public sealed class RepositorySettings : IDisposable
         {
             return;
         }
-        string top = Top;
-        await BackgroundWork.Run(() => PassengerFolder.Make(top));
+        if (!await BackgroundWork.Run(Make))
+        {
+            return;
+        }
         JsonObject values = new(Values.Select(v => KeyValuePair.Create(v.Key, JsonNode.Parse(v.Value.GetRawText()))));
         foreach ((string path, JsonNode? set) in changed)
         {
@@ -189,6 +192,16 @@ public sealed class RepositorySettings : IDisposable
         }
         document.Set(document.Value with { Values = values.ToDictionary(v => v.Key, v => JsonSerializer.SerializeToElement(v.Value), StringComparer.Ordinal) });
         Changed?.Invoke(this, EventArgs.Empty);
+
+        bool Make()
+        {
+            if (where.Gone)
+            {
+                return false;
+            }
+            PassengerFolder.Make(Top);
+            return true;
+        }
     }
 
     /// <summary>Looks again whether the file moved since it was last read, as a window comes in front.</summary>

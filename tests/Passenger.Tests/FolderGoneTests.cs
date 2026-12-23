@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
+using Passenger.App.State;
 using Passenger.App.Vcs;
 using Passenger.App.Welcome;
 using Passenger.App.Workspace;
@@ -47,6 +48,8 @@ public sealed class FolderGoneTests : IDisposable
             t => t.A_worktree_git_let_go_of_with_something_of_it_left_behind_is_gone_too());
         Flow.StepApart<FolderGoneTests>("a folder in no repository gone is named on the Welcome screen with nothing offered",
             t => t.A_folder_in_no_repository_gone_is_named_on_the_Welcome_screen_with_nothing_offered());
+        Flow.StepApart<FolderGoneTests>("a persons worktree removed is not made again to keep what the window had open there nor added to where something of it is left",
+            t => t.A_persons_worktree_removed_is_not_made_again_to_keep_what_the_window_had_open_there_nor_added_to_where_something_of_it_is_left());
     }
 
     internal void A_removed_worktrees_window_names_it_on_the_Welcome_screen_and_opens_its_solution_in_the_worktree_chosen_there()
@@ -277,8 +280,71 @@ public sealed class FolderGoneTests : IDisposable
         Assert.Equal(Refusals.NoFolder.Shown, window.Actions.WhyNot(AppActions.Worktrees, window.Actions.Context())?.Shown);
     }
 
+    /// <summary>A window on the person's own state keeps the folder's documents in its .passenger, which goes with the
+    /// worktree: none is written there as the window leaves, nor as it closes.</summary>
+    internal void A_persons_worktree_removed_is_not_made_again_to_keep_what_the_window_had_open_there_nor_added_to_where_something_of_it_is_left()
+    {
+        string settings = TestFolders.Create("folder-gone-state-");
+        using IDisposable persons = StateStore.TakeAsPersons(settings);
+        try
+        {
+            MakeWorktrees();
+            MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
+            window.Show();
+            window.KeepLayout();
+            window.OpenFolder(Gone);
+            Ui.WaitFor(() => window.Vcs.Branch == "orders", "the worktree's repository read");
+            string kept = Path.Combine(Gone, PassengerFolder.Name);
+            Ui.WaitFor(() => Directory.Exists(kept), "the worktree's .passenger made");
+            window.OpenFile(Path.Combine(Gone, "src", "Order.cs"));
+            Ui.Settle();
+            StateStore.LandWaiting();
+            Remove(Gone);
+            Ui.WaitFor(() => window.Folder is null, () => $"the window to leave the worktree gone: the status bar says \"{window.Status}\"");
+            StateStore.LandWaiting();
+            Assert.False(Directory.Exists(kept), $"The worktree removed was made again to keep the window's state in it: {string.Join(", ", Left(Gone))}");
+            TestFolders.Delete(Gone);
+            TestGit.Run(Main, "worktree", "add", "-q", Gone, "orders");
+
+            // Opened again, and removed with a file a program holds left behind.
+            window.OpenFolder(Gone);
+            Ui.WaitFor(() => window.Vcs.Branch == "orders" && Directory.Exists(kept), "the worktree made again open");
+            window.OpenFile(Path.Combine(Gone, "src", "Order.cs"));
+            Ui.Settle();
+            StateStore.LandWaiting();
+            TestFolders.Write(Gone, "bin/held.dll", "held");
+            Directory.Delete(Path.Combine(Main, ".git", "worktrees", Path.GetFileName(Gone)), recursive: true);
+            File.Delete(Path.Combine(Gone, ".git"));
+            Directory.Delete(kept, recursive: true);
+            Directory.Delete(Path.Combine(Gone, "src"), recursive: true);
+            foreach (string file in Directory.GetFiles(Gone))
+            {
+                File.Delete(file);
+            }
+            Ui.WaitFor(() => window.Folder is null, () => $"the window to leave the worktree let go of: the status bar says \"{window.Status}\"");
+            window.Close();
+            StateStore.LandWaiting();
+            Assert.False(Directory.Exists(kept), $"The window's state was written into what is left of the worktree: {string.Join(", ", Left(Gone))}");
+        }
+        finally
+        {
+            TestFolders.Delete(settings);
+        }
+
+        static string[] Left(string folder) => Directory.Exists(folder) ? Directory.GetFileSystemEntries(folder, "*", SearchOption.AllDirectories) : [];
+    }
+
     /// <summary>A window on the solution of the worktree that is to go, its repository read.</summary>
     private MainWindow OnWorktree()
+    {
+        MakeWorktrees();
+        MainWindow window = Ui.OpenFolder(Path.Combine(Gone, Below), languageServer: false);
+        Ui.WaitFor(() => window.Vcs.Branch == "orders", "the worktree's repository read");
+        return window;
+    }
+
+    /// <summary>The repository with its solution, and the two worktrees linked to it.</summary>
+    private void MakeWorktrees()
     {
         TestFolders.Write(Main, Below, "<Solution />\n");
         TestFolders.Write(Main, "src/Order.cs", "class Order;\n");
@@ -288,9 +354,6 @@ public sealed class FolderGoneTests : IDisposable
         TestGit.Init(Main);
         TestGit.Run(Main, "worktree", "add", "-q", "-b", "orders", Gone);
         TestGit.Run(Main, "worktree", "add", "-q", "-b", "prices", Other);
-        MainWindow window = Ui.OpenFolder(Path.Combine(Gone, Below), languageServer: false);
-        Ui.WaitFor(() => window.Vcs.Branch == "orders", "the worktree's repository read");
-        return window;
     }
 
     /// <summary>Git removes a worktree as a person's script has it do. Windows lets it delete no folder a program works in at

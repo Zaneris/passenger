@@ -43,7 +43,7 @@ public static class PassengerFolder
     /// its top may not or cannot have one. Off the window's thread.</summary>
     public static PassengerPlace? Placed(string root, string folder)
     {
-        if (Possible(root, folder) is not { } place)
+        if (Possible(root, folder) is not { } place || !Directory.Exists(place.Top))
         {
             return null;
         }
@@ -227,7 +227,6 @@ public static class PassengerFolder
         {
             return;
         }
-        KeptPaths paths = new(place.Top);
         foreach (string file in ProjectState.PlacedFiles)
         {
             string from = Path.Join(kept, file);
@@ -253,7 +252,7 @@ public static class PassengerFolder
                 {
                     document.Remove(StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(Endpoints.EndpointsState.Allowed)));
                 }
-                AtomicFile.Write(to, Encoding.UTF8.GetBytes(paths.ToDisk(document).ToJsonString(StateFile.Options) + "\n"));
+                AtomicFile.Write(to, Encoding.UTF8.GetBytes(place.Paths.ToDisk(document).ToJsonString(StateFile.Options) + "\n"));
             }
             catch (Exception unread) when (unread is IOException or UnauthorizedAccessException || StateFile.DoesNotRead(unread))
             {
@@ -273,5 +272,10 @@ public static class PassengerFolder
     }
 }
 
-/// <summary>A folder's .passenger: its work tree's top, and where the folder's documents are in it.</summary>
-public sealed record PassengerPlace(string Top, string Documents);
+/// <summary>A folder's .passenger: its work tree's top, and where the folder's documents are in it. Made off the window's
+/// thread, as its paths look at the top.</summary>
+public sealed record PassengerPlace(string Top, string Documents)
+{
+    /// <summary>How the documents there write their paths, and whether the top is gone.</summary>
+    public KeptPaths Paths { get; } = new(Top);
+}

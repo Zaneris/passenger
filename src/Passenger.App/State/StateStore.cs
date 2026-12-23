@@ -256,7 +256,7 @@ public sealed class StateStore
     {
         UiThread.Check();
         ProjectState documents = projects.TryGetValue(folder, out (ProjectState Documents, int Holds) held) ? held.Documents
-            : new ProjectState(Root, folder, place?.Documents, place?.Top);
+            : new ProjectState(Root, folder, place);
         projects[folder] = (documents, held.Holds + 1);
         return documents;
     }
@@ -367,16 +367,17 @@ public sealed class ProjectState
 
     private readonly KeptDocuments documents;
     private readonly KeptDocuments? placed;
+    private readonly KeptPaths? paths;
 
     /// <summary>A folder's documents, those it keeps in its .passenger at <paramref name="place"/> (null for none, all in the
-    /// state folder at <paramref name="root"/>), their paths written from <paramref name="top"/>.</summary>
-    internal ProjectState(string root, string folder, string? place = null, string? top = null)
+    /// state folder at <paramref name="root"/>), their paths written from its top.</summary>
+    internal ProjectState(string root, string folder, PassengerPlace? place = null)
     {
         Folder = FolderOf(root, folder);
-        Place = place ?? Folder;
-        Top = place is null ? null : top ?? folder;
+        Place = place?.Documents ?? Folder;
+        paths = place?.Paths;
         documents = new(Folder);
-        placed = place is null ? null : new(place, new KeptPaths(top ?? folder));
+        placed = place is null ? null : new(place.Documents, place.Paths);
         KeptDocuments arranged = placed ?? documents;
         ProjectModels = documents.Of<ProjectModelCache>(ModelsFile);
         ProjectBuilds = documents.Of<ProjectBuildCache>(BuildsFile);
@@ -414,7 +415,10 @@ public sealed class ProjectState
 
     /// <summary>The top the folder's .passenger is at, whose paths its documents are written from; null where it keeps them
     /// in the state folder.</summary>
-    public string? Top { get; }
+    public string? Top => paths?.Top;
+
+    /// <summary>Whether the folder's .passenger went with its top: nothing is written there, nor made again.</summary>
+    public bool Gone => paths?.Gone == true;
 
     /// <summary>Where a store keeps an open folder's own things, <c>workspaces/&lt;name&gt;-&lt;hash&gt;</c>: its
     /// documents, and the profiler's snapshots of its programs, which a window keeps whether or not it keeps state.</summary>
@@ -444,14 +448,14 @@ public sealed class ProjectState
     /// .passenger where a window on that store would read it there (<see cref="PassengerFolder.KeptIn"/>).</summary>
     public static KeptBuildChoice? ChoiceOf(string root, string folder) =>
         (PassengerFolder.KeptIn(root, folder) is { } kept
-            ? StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(kept.Documents, WorkspaceFile), new KeptPaths(kept.Top))
+            ? StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(kept.Documents, WorkspaceFile), kept.Paths)
             : StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(FolderOf(root, folder), WorkspaceFile)))?.Build;
 
     /// <summary>The file the store at <paramref name="root"/> keeps the folder's commits' state in (<see cref="Commit"/>), which
     /// a window keeping none of the folder's state reads the person's holds from, with how it writes its paths: in the
     /// folder's .passenger where a window on that store would read it there. On any thread, writing nothing.</summary>
     public static (string File, KeptPaths? Paths) CommitOf(string root, string folder) => PassengerFolder.KeptIn(root, folder) is { } kept
-        ? (Path.Combine(kept.Documents, CommitFile), new KeptPaths(kept.Top)) : (Path.Combine(FolderOf(root, folder), CommitFile), null);
+        ? (Path.Combine(kept.Documents, CommitFile), kept.Paths) : (Path.Combine(FolderOf(root, folder), CommitFile), null);
 
     /// <summary>The editors' splits, tabs and carets, the recent files and the projects unloaded.</summary>
     public StateDocument<WorkspaceState> Workspace { get; }

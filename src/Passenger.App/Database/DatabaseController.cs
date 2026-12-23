@@ -403,8 +403,13 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         if (fresh || !File.Exists(path))
         {
             HashSet<string> held = new(consoles.Keys, PathNames.Comparer);
-            path = await BackgroundWork.Run(() =>
+            ProjectState? state = current.State;
+            string? made = await BackgroundWork.Run(() =>
             {
+                if (state?.Gone == true)
+                {
+                    return null;
+                }
                 OwnFiles.Made(folder);
                 if (!fresh)
                 {
@@ -420,6 +425,12 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
                     }
                 }
             });
+            if (made is null)
+            {
+                // Its folder went from disk: a console made there would make it again.
+                return null;
+            }
+            path = made;
         }
         return session == current && Find(source.Id) is not null ? Bind(path, source) : null;
     }

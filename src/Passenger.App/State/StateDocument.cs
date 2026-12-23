@@ -62,6 +62,10 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
 
     /// <summary>How the file keeps the paths the value holds: from the folder's top in a folder's .passenger, whole elsewhere.</summary>
     private readonly KeptPaths? paths;
+
+    /// <summary>Whether the folder the file is kept in the .passenger of is gone, null for a file kept elsewhere: a change
+    /// then has nowhere to go and is let go.</summary>
+    private readonly Func<bool>? gone;
     private readonly object writing;
     private readonly object gate = new();
     private T? value;
@@ -91,12 +95,14 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     private bool landsAtEnd;
 
     /// <summary>A document at a path; <paramref name="formerly"/> is the file an older build kept the same value in, read
-    /// while this one does not exist yet and left where it is; <paramref name="paths"/>, how the file keeps paths.</summary>
-    internal StateDocument(string path, string? formerly = null, KeptPaths? paths = null)
+    /// while this one does not exist yet and left where it is; <paramref name="paths"/>, how the file keeps paths;
+    /// <paramref name="gone"/>, whether its folder is gone, asked of <paramref name="paths"/> where they are given.</summary>
+    internal StateDocument(string path, string? formerly = null, KeptPaths? paths = null, Func<bool>? gone = null)
     {
         Path = path;
         this.formerly = formerly;
         this.paths = paths;
+        this.gone = gone ?? (paths is null ? null : () => paths.Gone);
         writing = StateFile.Lock(path);
         landing = left => Write(heldFor: left);
     }
@@ -406,6 +412,16 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
             }
             if (change is null || readOnly)
             {
+                Landed();
+                return true;
+            }
+            if (gone?.Invoke() == true)
+            {
+                lock (gate)
+                {
+                    // Should the folder come back, what is set next is written, the same value too.
+                    latest = null;
+                }
                 Landed();
                 return true;
             }
