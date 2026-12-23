@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 
 namespace Passenger.App.Tables;
 
@@ -68,6 +69,9 @@ public sealed partial class CellGrid : Control, IOwnKeys
 
     /// <summary>A column being sized by its header's edge, or -1.</summary>
     private int sizing = -1;
+
+    /// <summary>The columns a person sized by their header's edge, which a change of language leaves as wide.</summary>
+    private readonly HashSet<int> sized = [];
 
     private bool choosing;
 
@@ -578,6 +582,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         }
         int columns = table?.ColumnCount ?? 0;
         widths = new double[columns];
+        sized.Clear();
         for (int column = 0; column < columns; column++)
         {
             widths[column] = FittedWidth(column);
@@ -587,6 +592,21 @@ public sealed partial class CellGrid : Control, IOwnKeys
         gutter = Math.Max(3, last.ToString(CultureInfo.InvariantCulture).Length) * charWidth + 2 * Pad;
     }
 
+    /// <summary>The columns fitted again to their cells as they now read, those a person sized left as wide.</summary>
+    private void FitAgain()
+    {
+        for (int column = 0; column < widths.Length; column++)
+        {
+            if (!sized.Contains(column))
+            {
+                widths[column] = FittedWidth(column);
+            }
+        }
+        Place();
+        scroll = ClampScroll(scroll);
+        InvalidateArrange();
+    }
+
     private double FittedWidth(int column)
     {
         if (table is null)
@@ -594,12 +614,12 @@ public sealed partial class CellGrid : Control, IOwnKeys
             return 0;
         }
         // The title leaves its sort's arrow room.
-        double title = Math.Min(Shown(table.Header(column)).Length, MostCharacters) * charWidth + ArrowRoom;
+        double title = CharactersWide(Shown(table.Header(column))) * charWidth + ArrowRoom;
         int longest = 0;
         int rows = Math.Min(table.RowCount, Math.Max(50, SampledCells / Math.Max(1, table.ColumnCount)));
         for (int row = 0; row < rows && longest < MostCharacters; row++)
         {
-            longest = Math.Max(longest, Shown(table.Cell(row, column)).Length);
+            longest = Math.Max(longest, CharactersWide(Shown(table.Cell(row, column))));
         }
         return Math.Max(Math.Clamp(longest, FewestCharacters, MostCharacters) * charWidth, title) + 2 * Pad;
     }
@@ -612,6 +632,11 @@ public sealed partial class CellGrid : Control, IOwnKeys
             lefts[column + 1] = lefts[column] + widths[column];
         }
     }
+
+    /// <summary>How many of the code font's characters a line takes across, a wide one (a Japanese date's) two, as far as the
+    /// most a column is fitted to.</summary>
+    private static int CharactersWide(string line) =>
+        Math.Min(MostCharacters, TextNavigation.ColumnAfter(line.AsSpan(0, Math.Min(line.Length, MostCharacters)), 0, tabWidth: 1));
 
     /// <summary>A cell's text as one line: its first, the rest marked as there.</summary>
     private static string Shown(string text)
@@ -692,6 +717,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
             if (e.ClickCount == 2)
             {
                 Resize(edge, FittedWidth(edge));
+                sized.Remove(edge);
                 return;
             }
             sizing = edge;
@@ -782,6 +808,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         if (sizing >= 0)
         {
             Resize(sizing, at.X - gutter + scroll.X - lefts[sizing]);
+            sized.Add(sizing);
             return;
         }
         if (choosing)

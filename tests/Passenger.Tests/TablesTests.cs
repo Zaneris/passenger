@@ -9,7 +9,10 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Database;
+using Passenger.App.Settings;
 using Passenger.App.Tables;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Xaml.Localization;
 
@@ -48,6 +51,46 @@ public sealed class TablesTests : IDisposable
         Flow.StepApart<TablesTests>("a workbook saved again by another program shows its new cells or why not alone and no text's storage in the status bar", t => t.A_workbook_saved_again_by_another_program_shows_its_new_cells_or_why_not_alone_and_no_texts_storage_in_the_status_bar());
         Flow.StepApart<TablesTests>("keys choose a range of cells that Copy writes as tab separated lines and a screen reader reads each row's cells", t => t.Keys_choose_a_range_of_cells_that_Copy_writes_as_tab_separated_lines_and_a_screen_reader_reads_each_rows_cells());
         Flow.StepApart<TablesTests>("Find searches the table's cells and enter walks them not the text under it", t => t.Find_searches_the_tables_cells_and_enter_walks_them_not_the_text_under_it());
+        Flow.StepApart<TablesTests>("a table's columns are fitted again to its dates as the language changes but one sized by its edge", t => t.A_tables_columns_are_fitted_again_to_its_dates_as_the_language_changes_but_one_sized_by_its_edge());
+    }
+
+    /// <summary>A database's dates read longer or shorter in another language: their column is as wide as in a table opened
+    /// in it, and a column a person sized is as they left it.</summary>
+    private void A_tables_columns_are_fitted_again_to_its_dates_as_the_language_changes_but_one_sized_by_its_edge()
+    {
+        DatabaseRows rows = new(["Due", "Paid"], [.. Enumerable.Range(5, 4).Select(day => new object?[] { new DateTime(2026, 10, day, 21, 12, 0), new DateTime(2026, 11, day, 21, 12, 0) })]);
+        CellGrid grid = new() { Table = rows };
+        Window window = new() { Width = 700, Height = 200, Content = grid };
+        window.Show();
+        Ui.Settle();
+        try
+        {
+            Point edge = grid.SortArrow(1).Center + new Vector(14, 0);
+            Ui.Drag(window, grid.TranslatePoint(edge, window)!.Value, grid.TranslatePoint(edge + new Vector(60, 0), window)!.Value);
+            double sized = Wide(grid, 1);
+            HashSet<double> fitted = [Wide(grid, 0)];
+            foreach (string tag in (string[])["hi", "tr", "ja", "de"])
+            {
+                UiLanguage.Put(UiLanguage.Of(tag, LanguageSetting.Carried)!);
+                Ui.Settle();
+                CellGrid opened = new() { Table = rows };
+                Window beside = new() { Width = 700, Height = 200, Content = opened };
+                beside.Show();
+                Ui.Settle();
+                fitted.Add(Wide(opened, 0));
+                Assert.True(Wide(grid, 0) == Wide(opened, 0) && Wide(grid, 1) == sized,
+                    $"In {tag} the dates' columns are {Wide(grid, 0):0} and, sized to {sized:0}, {Wide(grid, 1):0} wide, where a table opened in it fits them in {Wide(opened, 0):0}");
+                beside.Close();
+            }
+            Assert.True(fitted.Count > 1, "The dates read as long in every language, so no column was fitted anew");
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+            window.Close();
+        }
+
+        static double Wide(CellGrid grid, int column) => grid.SortArrow(column).X - (column == 0 ? 0 : grid.SortArrow(column - 1).X);
     }
 
     private void A_CSV_opens_as_its_table_under_its_first_rows_names_and_its_Text_edits_show_in_the_Table()

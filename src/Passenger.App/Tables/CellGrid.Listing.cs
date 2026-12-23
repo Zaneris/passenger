@@ -61,13 +61,14 @@ public sealed partial class CellGrid
         return grid;
     }
 
-    /// <summary>The cells' words laid out again in the language now in force, a tool window's columns fitted to them.</summary>
+    /// <summary>The cells' words laid out again in the language now in force, the columns fitted to them.</summary>
     private void SayAgain()
     {
         texts.Clear();
         ForgetRowTexts();
         fitted.Clear();
         FitColumns();
+        FitAgain();
         InvalidateVisual();
         accessibleText?.Follow(again: true);
     }
