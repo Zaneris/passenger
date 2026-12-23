@@ -86,6 +86,46 @@ public sealed class KeymapImportDialogTests : IDisposable
         }
     }
 
+    /// <summary>Import Keymap on Settings' Keymap page puts the plan over the working copy; Cancel discards it, OK keeps
+    /// it.</summary>
+    [AvaloniaFact]
+    public void Import_Keymap_on_Settings_puts_the_plan_over_the_working_copy_until_OK()
+    {
+        WriteKeymap("Rider2026.3", "IntelliJ copy", "Mac OS X 10.5+", ("GotoAction", "meta alt shift F24"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            SettingsDialog settings = Settings(window);
+            Ui.Click(settings.ImportKeymap);
+            KeymapImportSourceDialog source = Opened<KeymapImportSourceDialog>(settings);
+            Ui.Click(Default(source));
+            Ui.Click(Import(Opened<KeymapImportPreviewDialog>(settings)));
+            Ui.Settle();
+            Assert.Equal(KeymapPreset.IntelliJ, settings.Working.Keymap);
+            Assert.Equal(["meta alt shift F24"], settings.Working.IntelliJShortcuts[AppActions.FindAction]);
+            Assert.Equal(KeymapPreset.VisualStudio, window.Settings.Keymap);
+            Ui.Click(Cancel(settings));
+            Ui.Settle();
+            Assert.Equal(KeymapPreset.VisualStudio, window.Settings.Keymap);
+
+            settings = Settings(window);
+            Ui.Click(settings.ImportKeymap);
+            source = Opened<KeymapImportSourceDialog>(settings);
+            Ui.Click(Default(source));
+            Ui.Click(Import(Opened<KeymapImportPreviewDialog>(settings)));
+            Ui.Settle();
+            Ui.Click(Default(settings));
+            Ui.Settle();
+            Assert.Equal(KeymapPreset.IntelliJ, window.Settings.Keymap);
+            Assert.Equal(["meta alt shift F24"], window.Settings.IntelliJShortcuts[AppActions.FindAction]);
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
     /// <summary>A picked file that is no keymap is refused and the source dialog stays open.</summary>
     [AvaloniaFact]
     public void A_picked_file_that_is_no_keymap_is_refused()
@@ -140,4 +180,15 @@ public sealed class KeymapImportDialogTests : IDisposable
     private static Button Cancel(Window dialog) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.IsCancel);
 
     private static Button Import(Window dialog) => dialog.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ImportKeymap");
+
+    private static SettingsDialog Settings(MainWindow window)
+    {
+        Ui.Run(window, AppActions.ShowSettings);
+        Ui.WaitFor(() => window.OwnedWindows.OfType<SettingsDialog>().Any(), "Settings to open");
+        SettingsDialog dialog = window.OwnedWindows.OfType<SettingsDialog>().Single();
+        Ui.Settle();
+        dialog.Page = SettingsDialog.KeymapPage;
+        Ui.Settle();
+        return dialog;
+    }
 }

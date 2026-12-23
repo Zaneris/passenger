@@ -11,12 +11,12 @@ using Passenger.Editor;
 
 namespace Passenger.App.Settings;
 
-/// <summary>Settings' Keymap page: the keymap chosen at its top (Visual Studio's, VS Code's, IntelliJ IDEA's or Emacs's), then
-/// every action a list's row, its name cut short before its shortcuts, which stand in a column of their own at every width,
-/// each in a box (a chord as "⌘K, ⌘C"), an action the person changed in the modified colour, its mouse shortcuts after its
-/// keys ("⌥Click"). An action's Edit Shortcuts menu (a double click, Enter, a right-click or its button) has Add Keyboard
-/// Shortcut, Add Mouse Shortcut, a Remove for each shortcut and Reset Shortcuts; Find Actions by Shortcut keeps only the
-/// actions a keystroke or chord pressed into it starts.</summary>
+/// <summary>Settings' Keymap page: the keymap chosen at its top (Visual Studio's, VS Code's, IntelliJ IDEA's or Emacs's), Import
+/// Keymap… for a Rider or IntelliJ IDEA keymap, then every action a list's row, its name cut short before its shortcuts,
+/// which stand in a column of their own at every width, each in a box (a chord as "⌘K, ⌘C"), an action the person changed
+/// in the modified colour, its mouse shortcuts after its keys ("⌥Click"). An action's Edit Shortcuts menu (a double click,
+/// Enter, a right-click or its button) has Add Keyboard Shortcut, Add Mouse Shortcut, a Remove for each shortcut and Reset
+/// Shortcuts; Find Actions by Shortcut keeps only the actions a keystroke or chord pressed into it starts.</summary>
 public sealed partial class SettingsDialog
 {
     /// <summary>What the keymap in force does with a keystroke, as Settings names it beside Vim mode's Ctrl keys: the
@@ -61,6 +61,10 @@ public sealed partial class SettingsDialog
 
     /// <summary>Find Actions by Shortcut, the magnifier over a keyboard at the Keymap page's top.</summary>
     public Button FindByShortcut { get; } = ToolButtons.Give(new Button(), KeyboardSearch(), SettingsWords.FindActionsByShortcut, keys: true);
+
+    /// <summary>Import Keymap… at the Keymap page's top: a Rider or IntelliJ IDEA keymap, previewed, then put over the
+    /// working copy until OK or Apply.</summary>
+    public Button ImportKeymap { get; } = new() { Name = "ImportKeymap", [ShownWords.ContentProperty] = ImportWords.ImportKeymap };
 
     /// <summary>Find Actions by Shortcut's popup: the keystrokes the page is narrowed to.</summary>
     public ShortcutPanel FindShortcut => filterKeys;
@@ -290,6 +294,20 @@ public sealed partial class SettingsDialog
         }
     }
 
+    /// <summary>Import Keymap…: a found or picked Rider or IntelliJ IDEA keymap, previewed, then put over the working
+    /// copy. Cancel leaves the working copy as it was.</summary>
+    public async Task ImportKeymapAsync()
+    {
+        if (await KeymapImportAsk.AskAsync(this, TitleOf) is not { } plan)
+        {
+            return;
+        }
+        Change(s => KeymapImport.Applied(s, plan));
+        KeymapChoice.SelectedIndex = Array.IndexOf(KeymapChoices, Working.Keymap);
+        ShowShortcuts();
+        Filter();
+    }
+
     /// <summary>The keymap drop-down: another keymap shows its own shortcuts with the person's kept over it, and Reset
     /// Shortcuts gives back its own; what the person set over the one left stays, for when it is chosen
     /// again.</summary>
@@ -327,6 +345,7 @@ public sealed partial class SettingsDialog
     /// <summary>Whether a search's words find the keymap's choice at the Keymap page's top.</summary>
     private static bool FindsKeymapChoice(string[] words) => words.Length > 0
         && words.All(w => WordsMatch.Finds(SettingsWords.KeymapWords.English, w) || WordsMatch.Finds(SettingsWords.KeymapWords.Shown, w)
+            || WordsMatch.Finds(ImportWords.ImportKeymap.English, w) || WordsMatch.Finds(ImportWords.ImportKeymap.Shown, w)
             || KeymapChoices.Any(k => WordsMatch.Finds(DefaultKeymaps.NameOf(k), w)));
 
     /// <summary>What a search finds an action's row by beside its title: its group and shortcuts as shown.</summary>
@@ -342,6 +361,7 @@ public sealed partial class SettingsDialog
         KeymapChoice.SelectionChanged += (_, _) => ChooseKeymap(KeymapChoices[Math.Max(0, KeymapChoice.SelectedIndex)]);
 
         FindByShortcut.Click += (_, _) => findPopup.IsOpen = true;
+        ImportKeymap.Click += (_, _) => IdeErrors.Observe(ImportKeymapAsync());
         filterChip.Cleared += (_, _) => ClearShortcutFilter();
 
         TextBlock title = new() { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = SettingsWords.FindShortcut };
@@ -368,7 +388,8 @@ public sealed partial class SettingsDialog
         filterKeys.Changed += (_, _) => FilterByShortcut(filterKeys.Shortcut);
 
         ShrinkingRow.SetKeepsWidth(FindByShortcut, true);
-        ShrinkingRow tools = new() { Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Top, Children = { filterChip, FindByShortcut } };
+        ShrinkingRow.SetKeepsWidth(ImportKeymap, true);
+        ShrinkingRow tools = new() { Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Top, Children = { filterChip, ImportKeymap, FindByShortcut } };
         StackPanel named = new()
         {
             Spacing = Gaps.Tight,
