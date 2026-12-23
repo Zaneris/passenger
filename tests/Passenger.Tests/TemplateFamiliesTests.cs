@@ -541,13 +541,13 @@ public sealed class TemplateFamiliesTests : IDisposable
     private static void Pick(NewProjectDialog dialog, string option, string choice)
     {
         ComboBox editor = dialog.OptionEditor(option) as ComboBox ?? throw new InvalidOperationException($"{dialog.Chosen?.Name} shows no list for {option}: [{string.Join(", ", dialog.OptionLabels)}]");
-        editor.SelectedItem = choice;
+        Ui.Choose(editor, choice);
         Ui.Settle();
         Assert.Equal(choice, Value(dialog, option));
     }
 
     private static string? Value(NewProjectDialog dialog, string option) =>
-        dialog.OptionEditor(option) is ComboBox { SelectedItem: string chosen } ? chosen
+        dialog.OptionEditor(option) is ComboBox { SelectedItem: ComboBoxItem chosen } ? Ui.WordsOf(chosen)
         : throw new InvalidOperationException($"{dialog.Chosen?.Name} shows no list for {option}: [{string.Join(", ", dialog.OptionLabels)}]");
 
     /// <summary>Create, as its button does, failing with why when it made nothing.</summary>

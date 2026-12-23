@@ -472,7 +472,7 @@ public sealed class NewServiceSetupTests : IDisposable
         dialog.ProjectName = "Checks";
         dialog.Framework = TestProjects.Framework;
         ComboBox runner = dialog.OptionEditor("Test runner") as ComboBox ?? throw new InvalidOperationException($"MSTest shows no Test runner: [{string.Join(", ", dialog.OptionLabels)}]");
-        runner.SelectedItem = "Microsoft.Testing.Platform";
+        Ui.Choose(runner, "Microsoft.Testing.Platform");
         Ui.Settle();
         Assert.Contains("--test-runner Microsoft.Testing.Platform", dialog.Command, StringComparison.Ordinal);
         return dialog;

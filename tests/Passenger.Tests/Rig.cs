@@ -2516,6 +2516,9 @@ public static class Ui
         return point;
     }
 
+    /// <summary>Chooses a drop-down's choice given words (<see cref="DropDown.Choices"/>) by its English.</summary>
+    public static void Choose(ComboBox list, string choice) => list.SelectedItem = list.Items.OfType<ComboBoxItem>().Single(item => WordsOf(item) == choice);
+
     /// <summary>The words a control shows in English, the one way a test reads them: of <paramref name="property"/>, else its
     /// own (a button's Content, a menu item's or tab's Header, a text block's Text, a window's Title), the English of the words given
     /// it through ShownWords while it still shows them, else the text it was given; fails where it shows no words.</summary>

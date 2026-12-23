@@ -1432,7 +1432,7 @@ public sealed class DatabaseServersTests
     {
         Tab<ComboBox>(window, "DatabaseFilterColumn").SelectedItem = column;
         ComboBox comparisons = Tab<ComboBox>(window, "DatabaseFilterOperator");
-        comparisons.SelectedItem = comparisons.Items.OfType<ComboBoxItem>().Single(i => Ui.WordsOf(i) == comparison);
+        Ui.Choose(comparisons, comparison);
         TextBox value = Tab<TextBox>(window, "DatabaseFilterValue");
         value.Text = words;
         value.Focus();
