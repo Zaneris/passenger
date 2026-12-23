@@ -229,15 +229,24 @@ public sealed class SavedPasswordServerTests : IDisposable
                 Unasked(window, "Shop");
             });
 
-            Flow.Step("a teammate's connection the person has no password for connects unasked, never an agent first, and asks once its file changes", () =>
+            Flow.Step("a connection no password is kept for opens on this machine for an agent too, and elsewhere only once the person connected it", () =>
             {
+                const string Elsewhere = "db.example.invalid";
                 Reopen(ref window, connection => connection["id"] = "6f1c2d3e-0000-4000-8000-0000000000a1");
-                Assert.Equal(Refusals.SignInForNoServer(Words.Verbatim("Shop"), At(second)).English, Agents(window, "Shop"));
+                int came = second.Times;
+                string answered = Agents(window, "Shop");
+                Assert.True(second.Times > came, $"An agent could not open a server of this machine with no password: {answered}");
+                Reopen(ref window, connection => Written(connection, "Host=127.0.0.1", $"Host={Elsewhere}"));
+                Words there = Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{Elsewhere}:{second.Port}"));
+                Assert.Equal(Refusals.SignInForNoServer(Words.Verbatim("Shop"), there).English, Agents(window, "Shop"));
+                Reopen(ref window, connection => Written(connection, $"Host={Elsewhere}", "Host=127.0.0.1"));
                 Unasked(window, "Shop");
-                Assert.NotEqual(Refusals.SignInForNoServer(Words.Verbatim("Shop"), At(second)).English, Agents(window, "Shop"));
-                Reopen(ref window, connection => Moved(connection, second, first));
+                Answered(window);
+                Reopen(ref window, connection => Written(connection, "Host=127.0.0.1", $"Host={Elsewhere}"));
+                Assert.Equal(Refusals.SignInForAnotherServer(Words.Verbatim("Shop"), there, At(second)).English, Agents(window, "Shop"));
                 Ui.ClickButton(Question(window, "Shop"), "Cancel");
                 Answered(window);
+                Reopen(ref window, connection => Written(connection, $"Host={Elsewhere}", "Host=127.0.0.1"));
             });
 
             Flow.Step("a database file moved to another host's share asks before anything reaches the host", () =>

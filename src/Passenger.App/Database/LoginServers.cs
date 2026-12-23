@@ -303,12 +303,35 @@ public static class LoginServers
         (source.Found is null ? SystemCredentials.Read(DatabaseController.CredentialService, source.Account) : KeptConnection.Split(source.Kind, source.ConnectionString).Secret) is { Length: > 0 }
         || source.Tunnel is not null && SystemCredentials.Read(DatabaseController.CredentialService, source.TunnelAccount) is { Length: > 0 };
 
-    /// <summary>Whether a server is given a login no one kept, in the person's name: its driver's or system's own, an SSH
-    /// agent's or key's through a tunnel, or Windows' to the host of a share a file of the connection's lies on.</summary>
+    /// <summary>Whether another machine is given a login no one kept, in the person's name: its driver's or system's own, an
+    /// SSH agent's or key's through a tunnel, or Windows' to the host of a share a file of the connection's lies on. One that
+    /// stays on this machine needs no one's word, so an agent opens a local server that asks for no password.</summary>
     public static bool Lends(DatabaseKind kind, string whole, SshTunnel? through = null)
     {
         LoginServer now = Of(kind, whole);
-        return through is not null || kind.Engine.LendsLogin(whole) || now.Options.Values.Append(now.Authority).Append(kind.Engine.IsFile ? now.Server : string.Empty).Any(OnShare);
+        return through is not null || kind.Engine.LendsLogin(whole) && !StaysHere(now) || now.Options.Values.Append(now.Authority).Append(kind.Engine.IsFile ? now.Server : string.Empty).Any(OnShare);
+    }
+
+    /// <summary>Whether every server a login goes to is this machine by a name or address that always means it, a Unix
+    /// socket's path among them, and no option hands the connection on to another.</summary>
+    private static bool StaysHere(LoginServer now) => now.Server.Split(", ").All(IsHere)
+        && !now.Options.Keys.Any(o => Name(o) is var name && (name.Contains("proxy", StringComparison.Ordinal) || name.Contains("redirect", StringComparison.Ordinal)));
+
+    private static bool IsHere(string server)
+    {
+        if (server.StartsWith("(localdb)", StringComparison.Ordinal))
+        {
+            return true;
+        }
+        string host = server.StartsWith('[') ? server[1..Math.Max(1, server.IndexOf(']'))]
+            : server.LastIndexOf(':') is var port and > 1 ? server[..port] : server;
+        if (Path.IsPathFullyQualified(host) || host.StartsWith('@'))
+        {
+            return !OnShare(host);
+        }
+        // SQL Server's instance after its host.
+        host = host.IndexOf('\\') is var instance and > 0 ? host[..instance] : host;
+        return host is "localhost" or "." or "(local)" || System.Net.IPAddress.TryParse(host, out System.Net.IPAddress? address) && System.Net.IPAddress.IsLoopback(address);
     }
 
     private static bool OnShare(string value) => value.Length > 0 && FoundPaths.WhyNotAsked(value) is FoundPathRefusal.Share or FoundPathRefusal.Automounted;

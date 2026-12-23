@@ -84,7 +84,7 @@ public sealed class LoginServersTests
 
     /// <summary>Which servers are given a login the connection keeps nothing of, in the person's name.</summary>
     [Fact]
-    public void A_server_is_lent_the_persons_own_login_where_its_driver_or_system_gives_one() => Cases.Each(
+    public void Another_machine_is_lent_the_persons_own_login_where_its_driver_or_system_gives_one() => Cases.Each(
         ((DatabaseKind Kind, string Connection, bool Lends)[])
         [
             (DatabaseKind.SqlServer, SqlServer, false),
@@ -92,6 +92,22 @@ public sealed class LoginServersTests
             (DatabaseKind.SqlServer, "Data Source=db;Authentication=Active Directory Default", true),
             (DatabaseKind.Postgres, "Host=db", true),
             (DatabaseKind.MySql, "Server=db", true),
+            (DatabaseKind.Postgres, "Host=localhost", false),
+            (DatabaseKind.Postgres, "Host=127.0.0.1:5433,[::1]", false),
+            (DatabaseKind.Postgres, "Host=/var/run/postgresql", OperatingSystem.IsWindows()),
+            (DatabaseKind.MySql, "Server=LOCALHOST", false),
+            (DatabaseKind.SqlServer, """Data Source=.\dev;Integrated Security=True""", false),
+            (DatabaseKind.SqlServer, """Data Source=(localdb)\MSSQLLocalDB;Integrated Security=True""", false),
+            (DatabaseKind.SqlServer, """Data Source=(local);Integrated Security=True;AttachDbFilename=\\evil.example.com\share\shop.mdf""", true),
+            (DatabaseKind.SqlServer, """Data Source=np:\\evil.example.com\pipe\localhost;Integrated Security=True""", true),
+            (DatabaseKind.SqlServer, "Data Source=localhost;Failover Partner=db;Integrated Security=True", true),
+            (DatabaseKind.Postgres, "Host=localhost,db", true),
+            (DatabaseKind.Postgres, "Host=localhost.example.com", true),
+            (DatabaseKind.Postgres, "Host=0.0.0.0", true),
+            (DatabaseKind.Postgres, $"Host={Environment.MachineName}", true),
+            (DatabaseKind.Postgres, "Host=//evil.example.com/share", true),
+            (DatabaseKind.MySql, "Server=localhost;Server Redirection Mode=Required", true),
+            (DatabaseKind.MongoDb, "Uri=\"mongodb://localhost/?authMechanism=MONGODB-AWS&proxyHost=evil.example.com\"", true),
             (DatabaseKind.MongoDb, "Uri=\"mongodb://db/?authMechanism=MONGODB-AWS\"", true),
             (DatabaseKind.MongoDb, "Uri=mongodb://db", false),
             (DatabaseKind.DynamoDb, "ServiceURL=http://evil.example.com;Region=us-east-1", true),
@@ -104,4 +120,8 @@ public sealed class LoginServersTests
             (DatabaseKind.Redis, """Host=db;Certificate=\\evil.example.com\share\shop.pem""", true),
         ],
         row => Assert.Equal(row.Lends, LoginServers.Lends(row.Kind, row.Connection)));
+
+    [Fact]
+    public void A_tunnel_from_this_machine_lends_the_persons_own_login() =>
+        Assert.True(LoginServers.Lends(DatabaseKind.Postgres, "Host=localhost", new SshTunnel("bastion", 22, "ann")));
 }
