@@ -409,8 +409,8 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, IMonitoredGame, ILiveTre
     /// of Wheel, keep 3 values.</summary>
     internal static string StepOf(IReadOnlyList<Godot.GodotTuned> values) =>
         values.Count == 1 ? $"keep {values[0].Label} of {values[0].NodeName}"
-        : values.Select(v => v.Node).Distinct().Count() == 1 ? string.Create(CultureInfo.InvariantCulture, $"keep {values.Count} values of {values[0].NodeName}")
-        : string.Create(CultureInfo.InvariantCulture, $"keep {values.Count} values");
+        : values.Select(v => v.Node).Distinct().Count() == 1 ? $"keep {Numbers.Said(values.Count)} values of {values[0].NodeName}"
+        : $"keep {Numbers.Said(values.Count)} values";
 
     /// <summary>A value as a keep names it, its GameObject's and its own (Wheel.Spinner.Speed).</summary>
     internal static string NameOf(Godot.GodotTuned tuned) => $"{tuned.NodeName}.{tuned.Label}";

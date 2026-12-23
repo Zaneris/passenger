@@ -561,7 +561,7 @@ namespace Passenger.Unity
             {
                 1 => found[0],
                 0 => throw new PassengerRefused($"{name} is no component type of the project's or Unity's"),
-                _ => throw new PassengerRefused($"{name} names {found.Length} component types: name one by its full name ({string.Join(", ", found.Select(t => t.FullName))})"),
+                _ => throw new PassengerRefused($"{name} names {found.Length.ToString("#,0", CultureInfo.InvariantCulture)} component types: name one by its full name ({string.Join(", ", found.Select(t => t.FullName))})"),
             };
         }
 
@@ -788,9 +788,9 @@ namespace Passenger.Unity
         private static string TextOf(JsonNode value, string name) =>
             value is JsonValue given && given.TryGetValue(out string text) ? text : throw Misgiven(name, "text");
 
-        private static float[] Floats(JsonNode value, string name, params int[] lengths) =>
-            value is JsonArray numbers && lengths.Contains(numbers.Count) ? numbers.Select(n => (float)Number(n, name)).ToArray()
-                : throw Misgiven(name, $"{string.Join(" or ", lengths)} numbers, as [1, 2, 3]");
+        private static float[] Floats(JsonNode value, string name, int length, int? other = null) =>
+            value is JsonArray numbers && (numbers.Count == length || numbers.Count == other) ? numbers.Select(n => (float)Number(n, name)).ToArray()
+                : throw Misgiven(name, $"{(other is null ? $"{length}" : $"{length} or {other}")} numbers, as [1, 2, 3]");
 
         /// <summary>An enum's value by its name, as a read writes it or as the Inspector shows it, or by its place among them.</summary>
         private static int EnumIndex(SerializedProperty property, JsonNode value)
