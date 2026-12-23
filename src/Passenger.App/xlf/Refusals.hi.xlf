@@ -3322,6 +3322,21 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{connection} के साइन इन करने का तरीका बदल गया, इसलिए इसका साइन-इन नहीं भेजा गया: DB Deck में खुद बदलाव की पुष्टि करें</target>
         <note>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, "yourself" being the person.</note>
       </trans-unit>
+      <trans-unit id="NotSshHost">
+        <source>"{host}" can't be an SSH host, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">"{host}" SSH होस्ट नहीं हो सकता, इसलिए कुछ भी कनेक्ट नहीं किया गया: कनेक्शन की टनल संपादित करें</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {host} is the tunnel's host as a shared file gives it, holding characters no host has.</note>
+      </trans-unit>
+      <trans-unit id="NotSshPort">
+        <source>{port} can't be an SSH port, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">{port} SSH पोर्ट नहीं हो सकता, इसलिए कुछ भी कनेक्ट नहीं किया गया: कनेक्शन की टनल संपादित करें</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {port} is the tunnel's port as a shared file gives it, outside 1 to 65535.</note>
+      </trans-unit>
+      <trans-unit id="NotSshUser">
+        <source>"{user}" can't be an SSH user, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">"{user}" SSH उपयोगकर्ता नहीं हो सकता, इसलिए कुछ भी कनेक्ट नहीं किया गया: कनेक्शन की टनल संपादित करें</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

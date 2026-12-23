@@ -267,6 +267,36 @@ public sealed class SavedPasswordServerTests : IDisposable
                 Answered(window);
             });
 
+            Flow.Step("a tunnel's host, port or user that can be none is refused before ssh's configuration or a shell sees it", () =>
+            {
+                string made = Path.Combine(settings, "made");
+                string config = TestFolders.Write(Path.Combine(SshFiles.Home, ".ssh"), "config", "Host *\n  ProxyCommand echo %h %p\n");
+                string host = $"x;touch${{IFS}}{made};:";
+                Cases.Each(((JsonObject Tunnel, Words Why)[])
+                [
+                    (new JsonObject { ["host"] = host, ["port"] = 22, ["user"] = "" }, Refusals.NotSshHost(host)),
+                    (new JsonObject { ["host"] = "bastion", ["port"] = 99999, ["user"] = "" }, Refusals.NotSshPort("99999")),
+                    (new JsonObject { ["host"] = "bastion", ["port"] = 22, ["user"] = "$(touch made)" }, Refusals.NotSshUser("$(touch made)")),
+                ], row =>
+                {
+                    row.Tunnel["hostKeys"] = new JsonArray();
+                    Reopen(ref window, connection =>
+                    {
+                        connection["id"] = Guid.NewGuid().ToString();
+                        connection["kind"] = nameof(DatabaseKind.Postgres);
+                        connection["connectionString"] = $"Host=127.0.0.1;Port={second.Port.ToString(CultureInfo.InvariantCulture)};Username=ann";
+                        connection["tunnel"] = row.Tunnel;
+                    });
+                    int came = second.Times;
+                    Unasked(window, "Shop");
+                    Answered(window);
+                    Assert.Equal(row.Why.English, window.Database.Said.English);
+                    Assert.True(second.Times == came, "A connection whose tunnel was refused went without one");
+                }, row => row.Why.English);
+                Assert.False(File.Exists(made), "The tunnel's host ran a command of its own through ssh's configuration");
+                File.Delete(config);
+            });
+
             Flow.Step("a connection found in the folder's settings follows them unasked, and asks where the shared file sends its password another way", () =>
             {
                 const string Its = "in-the-settings";

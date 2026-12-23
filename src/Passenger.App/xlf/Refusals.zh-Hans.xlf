@@ -3322,6 +3322,21 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{connection} 的登录方式已更改，因此未发送其登录信息：请亲自在“数据库工作台”中确认该更改</target>
         <note>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, "yourself" being the person.</note>
       </trans-unit>
+      <trans-unit id="NotSshHost">
+        <source>"{host}" can't be an SSH host, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{host}”不能是 SSH 主机，因此未建立任何连接：请编辑该连接的隧道</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {host} is the tunnel's host as a shared file gives it, holding characters no host has.</note>
+      </trans-unit>
+      <trans-unit id="NotSshPort">
+        <source>{port} can't be an SSH port, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{port}”不能是 SSH 端口，因此未建立任何连接：请编辑该连接的隧道</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {port} is the tunnel's port as a shared file gives it, outside 1 to 65535.</note>
+      </trans-unit>
+      <trans-unit id="NotSshUser">
+        <source>"{user}" can't be an SSH user, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{user}”不能是 SSH 用户，因此未建立任何连接：请编辑该连接的隧道</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

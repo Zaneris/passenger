@@ -61,8 +61,9 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
-    /// <summary>Whether a kept tunnel names a host, a port in range (0 for ssh's configuration's) and its keys.</summary>
-    private static bool Usable(SshTunnel? tunnel) => tunnel is { Host.Length: > 0, Port: >= 0 and < 65536, User: not null, HostKeys: not null };
+    /// <summary>Whether a kept tunnel is whole; one whose host, port or user can be none is kept, and refused as it opens, never
+    /// left out for its connection to go without.</summary>
+    private static bool Usable(SshTunnel? tunnel) => tunnel is { Host: not null, User: not null, HostKeys: not null };
 
     /// <summary>The state in two, where the folder keeps its connections in its .passenger: those, its consoles, marks and
     /// diagrams for there, each tunnel's trusted host keys taken out; and for the state folder the person's trust and what

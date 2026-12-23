@@ -373,7 +373,7 @@ public sealed partial class Git
             return null;
         }
         GitResult url = await RunAsync(Root, ["remote", "get-url", "--push", "--end-of-options", remote], answers: [2, NotThere]);
-        return url.Succeeded ? AllowedSigners.HostOf(url.Output.Trim()) : null;
+        return url.Succeeded && AllowedSigners.HostOf(url.Output.Trim()) is { } host && SshNames.IsHost(host) ? host : null;
     }
 
     /// <summary>How the tree's git config has a commit signed, read by one git.</summary>

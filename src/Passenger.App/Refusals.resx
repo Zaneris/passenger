@@ -2661,4 +2661,16 @@ The databases its files name</value>
     <value>How {connection} signs in was changed, so its sign-in wasn't sent: confirm the change in DB Deck yourself</value>
     <comment>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, &quot;yourself&quot; being the person.</comment>
   </data>
+  <data name="NotSshHost" xml:space="preserve">
+    <value>"{host}" can't be an SSH host, so nothing was connected: edit the connection's tunnel</value>
+    <comment>A database connection's SSH tunnel refused before ssh sees it: {host} is the tunnel's host as a shared file gives it, holding characters no host has.</comment>
+  </data>
+  <data name="NotSshPort" xml:space="preserve">
+    <value>{port} can't be an SSH port, so nothing was connected: edit the connection's tunnel</value>
+    <comment>A database connection's SSH tunnel refused before ssh sees it: {port} is the tunnel's port as a shared file gives it, outside 1 to 65535.</comment>
+  </data>
+  <data name="NotSshUser" xml:space="preserve">
+    <value>"{user}" can't be an SSH user, so nothing was connected: edit the connection's tunnel</value>
+    <comment>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</comment>
+  </data>
 </root>

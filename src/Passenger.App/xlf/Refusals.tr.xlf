@@ -3322,6 +3322,21 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">{connection} bağlantısının oturum açma yolu değişti, bu yüzden oturum açma bilgisi gönderilmedi: değişikliği DB Güvertesi’nde kendiniz onaylayın</target>
         <note>A database connection refused, its server the same but its user, encryption or another setting changed in its shared file: {connection} is its name. Also what an AI agent is told, "yourself" being the person.</note>
       </trans-unit>
+      <trans-unit id="NotSshHost">
+        <source>"{host}" can't be an SSH host, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">"{host}" bir SSH ana bilgisayarı olamaz, bu yüzden hiçbir şeye bağlanılmadı: bağlantının tünelini düzenleyin</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {host} is the tunnel's host as a shared file gives it, holding characters no host has.</note>
+      </trans-unit>
+      <trans-unit id="NotSshPort">
+        <source>{port} can't be an SSH port, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">{port} bir SSH bağlantı noktası olamaz, bu yüzden hiçbir şeye bağlanılmadı: bağlantının tünelini düzenleyin</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {port} is the tunnel's port as a shared file gives it, outside 1 to 65535.</note>
+      </trans-unit>
+      <trans-unit id="NotSshUser">
+        <source>"{user}" can't be an SSH user, so nothing was connected: edit the connection's tunnel</source>
+        <target state="translated" state-qualifier="leveraged-mt">"{user}" bir SSH kullanıcısı olamaz, bu yüzden hiçbir şeye bağlanılmadı: bağlantının tünelini düzenleyin</target>
+        <note>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
