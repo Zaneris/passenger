@@ -36,7 +36,8 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
         Flow.StepApart("Run of a configuration that cannot build says why in the log and the window and runs nothing", () => new CommandLineRunTests(folders), t => t.Run_of_a_configuration_that_cannot_build_says_why_in_the_log_and_the_window_and_runs_nothing());
         Flow.StepApart("Run of a solution never opened before waits for its projects, the first start's question over it", () => new CommandLineRunTests(folders), t => t.Run_of_a_solution_never_opened_before_waits_for_its_projects_the_first_starts_question_over_it());
         Flow.StepApart("Debug naming a configuration a solution never opened before lacks is refused naming those it has", () => new CommandLineRunTests(folders), t => t.Debug_naming_a_configuration_a_solution_never_opened_before_lacks_is_refused_naming_those_it_has());
-        Flow.StepApart("Run in a folder not trusted waits for the answer and is refused for it, or runs once trusted", () => new CommandLineRunTests(folders), t => t.Run_in_a_folder_not_trusted_waits_for_the_answer_and_is_refused_for_it_or_runs_once_trusted());
+        Flow.StepApart("Run in a folder not trusted waits for the answer and runs once trusted, or stays open saying why not", () => new CommandLineRunTests(folders), t => t.Run_in_a_folder_not_trusted_waits_for_the_answer_and_runs_once_trusted_or_stays_open_saying_why_not());
+        Flow.StepApart("Run in a folder not trusted that nobody sees is refused for it", () => new CommandLineRunTests(folders), t => t.Run_in_a_folder_not_trusted_that_nobody_sees_is_refused_for_it());
     }
 
     private void A_folder_opened_with_run_builds_its_configuration_and_runs_it_in_the_Run_window()
@@ -145,9 +146,10 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
         }
     }
 
-    /// <summary>Asked whether the folder is trusted, a person has not yet said what --run waits for: a no refuses it for that
-    /// reason, never as a folder of no run configuration, and a yes reads the projects and runs.</summary>
-    private void Run_in_a_folder_not_trusted_waits_for_the_answer_and_is_refused_for_it_or_runs_once_trusted()
+    /// <summary>Asked whether the folder is trusted, a person has not yet said what --run waits for: a yes reads the projects
+    /// and runs; a no leaves the window they gave it in open, its status bar saying why nothing ran, where a refusal would
+    /// end Passenger.</summary>
+    private void Run_in_a_folder_not_trusted_waits_for_the_answer_and_runs_once_trusted_or_stays_open_saying_why_not()
     {
         WriteSolution();
         foreach (bool trusted in (bool[])[false, true])
@@ -160,12 +162,14 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
                 Assert.True(!window.StartedRun.IsCompleted, "--run gave its answer while the person was still asked whether the folder is trusted");
                 Ui.ClickButton(window.AskingTrust!, trusted ? WorkspaceTrustDialog.Trust : WorkspaceTrustDialog.Untrusted);
                 Words? refused = Ui.Await(window.StartedRun, "--run's answer, once the folder's trust was answered", TimeSpan.FromMinutes(2));
-                Words? expected = trusted ? null : new ConfigurationStart("Hello", Debug: false).Cannot("Hello", Refusals.Untrusted);
-                Assert.True(refused?.English == expected?.English, $"--run in a folder {(trusted ? "trusted as asked" : "not trusted")} was to come to {expected?.English ?? "a run"}; it came to: {refused?.English ?? "a run"}");
+                Assert.True(refused is null, $"--run ended Passenger on the person who had just answered whether the folder is trusted: {refused?.English}");
                 if (trusted)
                 {
                     Ui.WaitFor(() => Output(window).Contains("Process finished with exit code 0.", StringComparison.Ordinal), () => $"Hello's run to end: {Ui.Said(window)}\n{Output(window)}", TimeSpan.FromMinutes(1));
+                    continue;
                 }
+                Assert.True(window.Status == Refusals.Untrusted.Shown && window.NotStarted?.English == NotTrusted.English && window.IsVisible && Output(window).Length == 0,
+                    $"After a no the window was to stay, saying \"{Refusals.Untrusted.Shown}\"; it is {(window.IsVisible ? "open" : "closed")}, saying \"{window.Status}\", its Run window:\n{Output(window)}");
             }
             finally
             {
@@ -173,6 +177,27 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
             }
         }
     }
+
+    /// <summary>In a window nobody sees nobody answers whether the folder is trusted: --run is refused for that at once, never
+    /// as in a folder of no run configuration.</summary>
+    private void Run_in_a_folder_not_trusted_that_nobody_sees_is_refused_for_it()
+    {
+        WriteSolution();
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Start([folder, "--run", "Hello"]);
+        try
+        {
+            Words? refused = Ui.Await(window.StartedRun, "--run's answer in a folder not trusted that nobody sees", TimeSpan.FromMinutes(1));
+            Assert.True(refused?.English == NotTrusted.English, $"--run was to come to \"{NotTrusted.English}\"; it came to: {refused?.English ?? "a run"}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Why --run Hello runs nothing in a folder not trusted.</summary>
+    private static Words NotTrusted => new ConfigurationStart("Hello", Debug: false).Cannot("Hello", Refusals.Untrusted);
 
     private void WriteSolution() => TestFolders.Write(folder, "Hello.slnx", "<Solution>\n  <Project Path=\"Hello.csproj\" />\n</Solution>\n");
 

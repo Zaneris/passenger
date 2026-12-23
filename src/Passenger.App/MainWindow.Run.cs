@@ -484,8 +484,8 @@ public partial class MainWindow
     /// <summary>Runs or debugs a configuration through Run's or Debug's action, as the person's key runs it, once the person
     /// has said whether they trust the folder, where they are asked, and its projects are read: the one named chosen first,
     /// as the toolbar's menu chooses it. Null once the action ran and handed its start over, one that came to nothing said as
-    /// theirs is and in <see cref="NotStarted"/>; else why not: no folder open, one not trusted, a name none of the folder's
-    /// configurations has (those it has listed), or why the action is greyed.</summary>
+    /// theirs is and in <see cref="NotStarted"/>, as a no just given is; else why not: no folder open, one not trusted, a name
+    /// none of the folder's configurations has (those it has listed), or why the action is greyed.</summary>
     public async Task<Words?> StartConfigurationAsync(ConfigurationStart start)
     {
         UiThread.Check();
@@ -495,7 +495,7 @@ public partial class MainWindow
             return start.NoFolder;
         }
         string shown = PathNames.Shown(folder, folder);
-        await TrustAnsweredAsync();
+        bool answered = await TrustAnsweredAsync();
         // As an agent's open waits: its single-file AppHosts and Node packages, and its projects.
         await reading.AspireFilesRead;
         await reading.NodeFilesRead;
@@ -506,7 +506,16 @@ public partial class MainWindow
         }
         if (!reading.Trusted)
         {
-            return start.Cannot(start.Name ?? shown, Refusals.Untrusted);
+            Words untrusted = start.Cannot(start.Name ?? shown, Refusals.Untrusted);
+            if (!answered)
+            {
+                return untrusted;
+            }
+            // The person has just said so in this window, which stays, the folder open in it as any not trusted is.
+            NotStarted = untrusted;
+            Program.SayNotStarted(untrusted);
+            Refuse(Refusals.Untrusted);
+            return null;
         }
         RunConfigurations configurations = reading.Configurations;
         if (start.WhyNot(shown, [.. configurations.All.Select(c => c.Name)]) is { } unknown)

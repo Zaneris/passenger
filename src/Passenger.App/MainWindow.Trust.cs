@@ -224,17 +224,19 @@ public partial class MainWindow
     }
 
     /// <summary>Done once the person answered whether the open folder is trusted, or closed the question, and the session
-    /// follows the answer; at once where none shows, and in a window nobody sees, where nobody answers.</summary>
-    private async Task TrustAnsweredAsync()
+    /// follows the answer: whether it was asked; at once not where none shows, nor in a window nobody sees, where nobody
+    /// answers.</summary>
+    private async Task<bool> TrustAnsweredAsync()
     {
         if (AskingTrust is not { } asking || Unseen)
         {
-            return;
+            return false;
         }
         TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         asking.Closed += (_, _) => answered.TrySetResult();
         await answered.Task;
         FollowTrust();
+        return true;
     }
 
     /// <summary>Trusts a folder, with every folder under it, one in a Git repository with the whole repository
