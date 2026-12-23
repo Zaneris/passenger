@@ -21,7 +21,7 @@ internal static class DesignTimeBuilds
     /// <summary>The global properties of a design-time build that runs the compiler's task for its command line, alone.</summary>
     private static readonly Dictionary<string, string> Defaults = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["DesignTimeBuild"] = "true",
+        [MSBuildNames.DesignTimeBuild] = "true",
         ["NonExistentFile"] = "__NonExistentSubDir__\\__NonExistentFile__",
         ["BuildProjectReferences"] = "false",
         ["BuildingProject"] = "false",

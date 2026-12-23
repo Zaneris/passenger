@@ -41,6 +41,9 @@ public static class MSBuildNames
     /// <summary>The design-time targets Razor's generator runs in, which the design-time builds are given.</summary>
     public const string RazorDesignTimeTargets = "RazorDesignTimeTargets";
 
+    /// <summary>Set to "true", a build only reads a project: the targets that make its output pass their work over.</summary>
+    public const string DesignTimeBuild = "DesignTimeBuild";
+
     // The solution's, which a build of it gives every project.
     public const string SolutionDir = "SolutionDir";
     public const string SolutionPath = "SolutionPath";
