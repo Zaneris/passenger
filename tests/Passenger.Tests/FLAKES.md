@@ -36,6 +36,22 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   it. Linux gives a deleted folder's inode to the next one made, and a folder's time moves only with the kernel's
   clock tick, so two made within one tick are one in all the disk tells. The test makes the folder again until it
   differs. In the Ubuntu VM it failed 25 of 25 before and passed 12 of 12 after.
+- `ToolHeaderTests`' `A_tool_windows_header_keeps_its_parts_whole_and_its_options_open_their_menu`, step 1, CI
+  51353761857 (Linux report shard 2, Windows report shard 3), and on a Mac every time, at d9806fc25: "Properties's side,
+  127 wide, did not narrow as its divider was dragged to the stripe". **The test itself**: it asked every side to go below
+  120, and the Properties window has since c0dcb6d3d stopped where its title stands whole (8b4cb8836, #3517).
+- `McpReachTests`' `An_agent_reaches_the_open_folder_and_its_trusted_solutions_projects_alone_and_reads_elsewhere_only_where_its_places_lead`,
+  step 6, the same run (Linux report shard 1, Windows report shard 4): "Collections differ", `unityEditor` past the end.
+  **The test itself**: its list of the settings that name a program was written before Settings' Unity editor, which an
+  agent was refused all along (02cf4a68e).
+- `ToolWindowServesTests`' `Tool_windows_show_only_for_what_the_folder_holds_and_come_and_go_with_it`, step 1, the same run
+  (Linux report shard 4, Windows report shard 1): "Collections differ", `unityPackages` expected. **The test itself**: its
+  table of what each window serves lacked the Unity Packages window, which declares that it serves Unity projects
+  (02cf4a68e).
+- `SaidCountsTests` and `ListedNamesTests`, the same run (Linux report shard 3): "3 counts the window says beside words are
+  written as plain digits" and "1 joins offer a choice of names with " or " of their own". **The IDE**: two names of a
+  step in Unity's Undo and two refusals of Passenger's package in the Unity editor were worded by themselves
+  (81f800ef2).
 - `StopTests`' `Stop_lets_a_program_debugged_shut_down_and_ends_one_that_does_not`, step 4, CI 51235641663 (Windows
   report shard 4), at 111d4750e: "The program did not end by being asked: Ended". **A race in the IDE**: Ctrl+Break's
   own event from the runtime held the program by the time the debugger let it run on, which let it go in the event's
