@@ -112,14 +112,16 @@ holds a rule, its failure names the way through, so the line here says the rule 
   table). MIT first. The owner's exceptions: Visual Studio Telemetry and Utilities.Internal inside Roslyn's server, and
   the TextMate bundle licence.
 - **Every program Passenger starts goes through `ChildProcesses`** (`Command`, `DotnetCommand`, `HelperCommand`,
-  `DotnetQuestion`, `Kill`; `ConservingMemory` never for the debug adapter), so none outlives the IDE (`Lifeline`; an
-  end command `ChildProcesses.AtIdeEnd`). A .cmd or .bat runs through `WindowsCommandLine.ThroughCmd`, never a cmd.exe
-  line of a caller's own; a child is given its folder as the disk names it, PWD too, an SDK command for an untrusted
-  folder working outside it (`DotnetFolder`); a child is read through `Output`/`Errors`/`Hear`, never `Begin*ReadLine`
+  `DotnetQuestion`, `Kill`; `ConservingMemory` never for the debug adapter), so none outlives the IDE but what a
+  person's program left running as it ended by itself (started through `LaunchPlan.Leaving` or
+  `ChildProcesses.ThePersons`, let go of only by `ChildProcesses.Leave`) (`Lifeline`; an end command
+  `ChildProcesses.AtIdeEnd`). A .cmd or .bat runs through `WindowsCommandLine.ThroughCmd`, never a cmd.exe line of a
+  caller's own; a child is given its folder as the disk names it, PWD too, an SDK command for an untrusted folder
+  working outside it (`DotnetFolder`); a child is read through `Output`/`Errors`/`Hear`, never `Begin*ReadLine`
   (banned), its text decoded by `ChildEncoding` (UTF-8, a line that isn't in the system's ANSI code page; the debugged
   program too), what a person types into it written through `ChildEncoding.ForTyping` (as its output last came beyond
-  ASCII, UTF-8 before). Started elsewhere: the terminal's shell (Porta.Pty), vstest.console, Velopack's Update.exe, an agent's
-  `--mcp-attach` Passenger (`StartApart`), the web view's helpers.
+  ASCII, UTF-8 before). Started elsewhere: the terminal's shell (Porta.Pty), vstest.console, Velopack's Update.exe, an
+  agent's `--mcp-attach` Passenger (`StartApart`), the web view's helpers.
 - **A folder's code runs only once it is trusted** (`WorkspaceTrust.Trusts`; in a Git repository its top,
   `WorkspaceTrust.FolderToTrust`): until then the project host refuses it, git runs without the repository's programs,
   hooks or filters and reaches no remote (`UntrustedGit`: settings through GIT_CONFIG_COUNT, never `-c`; the working
@@ -805,15 +807,17 @@ Each names the class that handles it, whose own comments say more.
   restores with none); adb shell's exit status is the device command's own (`AndroidApp.PutIn`); the installer is given
   `AndroidFolders.Jdk`, never JAVA_HOME's; clear only an `am set-debug-app` of one's own. AndroidDeviceTests needs
   `platforms;android-37.0`, a JDK, an AVD and `just debug-relay android`.
-- **Windows.** A plain move over a file another program has open is refused (`AtomicFile.Move`), as is a replace over a
-  fresh file another program just opened; a write waits out a reader (`FileText.WhileHeldAsync`); a folder can't be
-  renamed while a file under it is open (`MovingFolders`; what holds a file `FileHolders`), nor deleted while a process
-  works in it (a worktree's Passenger ends as Git deletes its `.git`, `WorktreePassengers.Gone`), and MSBuild nodes outlive their launcher (`ChildProcesses.HoldFamily`). NTFS gives a file made again
-  within 15 s the old creation time, and a same-length write within a clock tick keeps its last-write time
-  (`FileSummaries.Rested`). Closing a socket with unread input resets it. Passenger.exe has no console, so
-  `Program.Start` sets UTF-8; a layered child window needs `src/Passenger.App/app.manifest`, the tests included; ConPTY
-  passes a key's modifiers only by the kitty protocol (`TerminalKeys`). WinGet's validation starts every program an
-  install leaves, so it carries only programs Passenger starts (`tools/package-win.sh`, #2989).
+- **Windows.** A plain move over a file another program has open is refused (`AtomicFile.Move`), as is a replace over
+  a fresh file another program just opened; a write waits out a reader (`FileText.WhileHeldAsync`); a folder can't be
+  renamed while a file under it is open (`MovingFolders`; what holds a file `FileHolders`), nor deleted while a
+  process works in it (a worktree's Passenger ends as Git deletes its `.git`, `WorktreePassengers.Gone`), and MSBuild
+  nodes outlive their launcher (`ChildProcesses.HoldFamily`). NTFS gives a file made again within 15 s the old
+  creation time, and a same-length write within a clock tick keeps its last-write time (`FileSummaries.Rested`).
+  Closing a socket with unread input resets it. `DotnetProcesses.Runs(id)` may say of a process just ended that it
+  still runs, while a handle to it is held. Passenger.exe has no console, so `Program.Start` sets UTF-8; a layered
+  child window needs `src/Passenger.App/app.manifest`, the tests included; ConPTY passes a key's modifiers only by the
+  kitty protocol (`TerminalKeys`). WinGet's validation starts every program an install leaves, so it carries only
+  programs Passenger starts (`tools/package-win.sh`, #2989).
 - **macOS.** Gatekeeper rejects a notarized app carrying another platform's Mach-O among its code: such files live in
   Resources (`CarriedFiles`, #1869), the web servers too; the "damaged" dialog is a broken seal, so tests never start a
   program inside an unsigned bundle. `hdiutil detach` goes by the disk, never the mount point
