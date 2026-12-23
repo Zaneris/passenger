@@ -240,21 +240,22 @@ holds a rule, its failure names the way through, so the line here says the rule 
   lies, open or not, `ReadOnlyFiles`): an action on it greys with `Refusals.ReadOnly`, an agent's change is refused up
   front, and why is said through `OpenDocument.Refused` and `CodeEditor.ReadOnlyWhy`.
 - **State is a `StateDocument`** in the one `StateStore` (versioned, `Clamped`, merged, locked across processes, read
-  off the UI thread), never a file of its own; a cache path is `StateStore.Cache`/`CacheIn`; a renamed key moves in
-  `IStateDocument.Renamed`. A new setting: an `AppSettings` property, its row and range in `Declared` at its place
-  among its page's rows, a line in `MainWindow.Follow` or `SettingsStore.InForce`, a look's in `SettingsPreview.Over`
-  and `MainWindow.OnPreviewChanged` instead; a row .editorconfig says over declares its keys (`SettingRow.Over`). A
-  Settings row is an `OptionRow`, never a fixed `Width`; a number box comes from `NumberBoxes`; a setting a theme may
-  default is a `ThemedChoiceSetting` (UiRulesTests). What a person arranged in a trusted folder is in its `.passenger`
-  (`ProjectState.Place`, `PassengerFolder`, paths through `KeptPaths`), written only by a window on the person's own
-  state (`StateStore.KeepsInFoldersAt`), made and moved into only by one the person sees
-  (`StateStore.MovesIntoFoldersAt`); consent, secrets, caches and what a program made stay in the state folder
-  (`RunSecretsState`, `DatabaseState.Split`, `EndpointDocuments`; the Commit window's holds wherever
-  `ProjectState.CommitOf` says). Every new setting is classified in `AppSettings.ByRepository` or `NotByRepository`,
-  one saying what Passenger keeps, sends or fetches declared `[KeepsOrSends]`; a repository's are read only through
-  `RepositorySettings` (after .editorconfig, before the person's) and let go by `MainWindow.LetGoOfRepository`; team
-  files only through `TeamFiles.Of`. On a Settings row a refusal is `OptionRow.Refusal`, its label's level
-  `OptionRow.FirstLine`, Restore Defaults through `SettingMembers`.
+  off the UI thread), never a file of its own, and opened `unwritten` in a window keeping no state; a cache path is
+  `StateStore.Cache`/`CacheIn`; a renamed key moves in `IStateDocument.Renamed`. A new setting: an `AppSettings`
+  property, its row and range in `Declared` at its place among its page's rows, a line in `MainWindow.Follow` or
+  `SettingsStore.InForce`, a look's in `SettingsPreview.Over` and `MainWindow.OnPreviewChanged` instead; a row
+  .editorconfig says over declares its keys (`SettingRow.Over`). A Settings row is an `OptionRow`, never a fixed
+  `Width`; a number box comes from `NumberBoxes`; a setting a theme may default is a `ThemedChoiceSetting`
+  (UiRulesTests). What a person arranged in a trusted folder is in its `.passenger` (`ProjectState.Place`,
+  `PassengerFolder`, paths through `KeptPaths`), written only by a window on the person's own state
+  (`StateStore.KeepsInFoldersAt`), made and moved into only by one the person sees (`StateStore.MovesIntoFoldersAt`);
+  consent, secrets, caches and what a program made stay in the state folder (`RunSecretsState`, `DatabaseState.Split`,
+  `EndpointDocuments`; the Commit window's holds wherever `ProjectState.CommitOf` says). Every new setting is
+  classified in `AppSettings.ByRepository` or `NotByRepository`, one saying what Passenger keeps, sends or fetches
+  declared `[KeepsOrSends]`; a repository's are read only through `RepositorySettings` (after .editorconfig, before
+  the person's) and let go by `MainWindow.LetGoOfRepository`; team files only through `TeamFiles.Of`. On a Settings
+  row a refusal is `OptionRow.Refusal`, its label's level `OptionRow.FirstLine`, Restore Defaults through
+  `SettingMembers`.
 - **Every action is an `IdeAction`** in the window's `ActionRegistry` (ids and keymaps in `AppActions.cs`): keys, menus,
   Find Action, context menus and MCP's `ide_action` all run it. `WhyNot` greys it with why, in `Refusals`' words
   (RefusalsTests fails a copy); titles come from the registry, one that asks more ending in "…", a menu item's keys only
@@ -434,30 +435,34 @@ pointer's "never" is a rule.
   column times the cell's width; Arabic joined by `Kashidas`, never a stretched glyph; a key's bytes `TerminalKeys`.
 
 `src/Passenger.App`, by area:
-- **Shell.** Every open goes through `PassengerApp.OpenProject` (a folder below a solution that names its project saying
-  so, `WorkspaceModel.SolutionAbove`), a worktree only through `MainWindow.OpenWorktree`,
-  trusted only through `MainWindow.TrustAsRepository`, removed only through `MainWindow.RemoveWorktreeAsync`; the open folder gone from disk is
-  `MainWindow.FolderGone.cs`'s alone, looked at twice and left through `CloseSolution`; a recent solution's row, its words
-  and whether it is missing come only through `RecentRow.Of`, the disk asked only through `RecentPlaces`; a
-  `.slnf`'s left-out projects are never saved as the person's; a handler acts only while its session is bound
-  (`MainWindow.WhileBound`); `KeepWorkspace` writes `WorkspaceState` whole, so a field added to it is added there too. A
-  Passenger nobody sees (`ShowsNoWindow`) shows no first start, runs Godot, browsers and desktop apps unseen
-  (`UnseenApps`) and plays no sound; a seen window draws on `DesktopPlatform`, an unseen one on `HeadlessPlatform`
-  (UiRulesTests); a crash is kept by `CrashFile`; the system's request to end (SIGTERM) is taken only
-  through `SystemEnd`, whose `Asked` means nothing is asked; a Linux display is taken by `NoDisplay`, never by unsetting
-  `WAYLAND_DISPLAY`. Anything new on the toolbar goes inside `ToolbarStart` or `ToolbarEnd`, or Windows takes a press
-  for the caption's, and into the toolbar's row (`MainWindow.FillTools`); what comes and goes with a run is a
-  `PassingTool`, so nothing before it moves. The `passenger-ide` command is `PassengerCommand` (on Windows in `bin\`, never inside `current\`);
-  the display scale is one `InterfaceScale` transform per window. The code a build writes is `BuiltProject.Made`, never
-  a walk of `obj`; an inspected app is waited for through `Looking`, never a fixed sleep. A window tells the person only
-  through its `Announcer` (live words a `LiveText`; what changes by itself `TellOnceStood`, a list open at the code
-  `ListHearing`, a list's choice moved from its field `ListKeys.ChosenSaid`; a dialog has its own), what takes the keys, a
-  press or a choice has a name (`HeardFaults`), a field's its `FormRows.Label`, a row's box is said by `RowPeer.Ticks`, a control drawing its own text through `AccessibleTextPeer`, a
-  peer's change through `PeerChanges.Tell`; every tree is a `TreeList` taken by `TreeKeys.Attach`; a row that matters stays in sight as its view shrinks by
-  `HeldInSight` (a list's by `ChosenInSight`), and a tree on the rows it shows as others come or go above (`TreeList`); what says a theme's default follows `Themes.FollowDefaults`; motion, contrast and
-  screen readers are read only through `SystemMotion`, `SystemContrast` and `ScreenReaders`; the person is called only
-through `MainWindow.CallPerson`. A recent one's menu is `RecentMenu.Of`, a filter's opened rows `FilterOpenings`, a
-menu row of a name and a muted detail `MenuChoice.Detailed`.
+- **Shell.** Every open goes through `PassengerApp.OpenProject` (a folder below a solution that names its project
+  saying so, `WorkspaceModel.SolutionAbove`), a worktree only through `MainWindow.OpenWorktree`, trusted only through
+  `MainWindow.TrustAsRepository`, removed only through `MainWindow.RemoveWorktreeAsync`; the open folder gone from
+  disk is `MainWindow.FolderGone.cs`'s alone, looked at twice and left through `CloseSolution`; a recent solution's
+  row, its words and whether it is missing come only through `RecentRow.Of`, the disk asked only through
+  `RecentPlaces`; a `.slnf`'s left-out projects are never saved as the person's; a handler acts only while its session
+  is bound (`MainWindow.WhileBound`); `KeepWorkspace` writes `WorkspaceState` whole, so a field added to it is added
+  there too. A Passenger nobody sees (`ShowsNoWindow`) shows no first start, runs Godot, browsers and desktop apps
+  unseen (`UnseenApps`) and plays no sound; a seen window draws on `DesktopPlatform`, an unseen one on
+  `HeadlessPlatform` (UiRulesTests); a crash is kept by `CrashFile`; the system's request to end (SIGTERM) is taken
+  only through `SystemEnd`, whose `Asked` means nothing is asked; a Linux display is taken by `NoDisplay`, never by
+  unsetting `WAYLAND_DISPLAY`. Anything new on the toolbar goes inside `ToolbarStart` or `ToolbarEnd`, or Windows
+  takes a press for the caption's, and into the toolbar's row (`MainWindow.FillTools`); what comes and goes with a run
+  is a `PassingTool`, so nothing before it moves. The `passenger-ide` command is `PassengerCommand` (on Windows in
+  `bin\`, never inside `current\`); the display scale is one `InterfaceScale` transform per window. The code a build
+  writes is `BuiltProject.Made`, never a walk of `obj`; an inspected app is waited for through `Looking`, never a
+  fixed sleep. A window tells the person only through its `Announcer` (live words a `LiveText`; what changes by itself
+  `TellOnceStood`, a list open at the code `ListHearing`, a list's choice moved from its field `ListKeys.ChosenSaid`;
+  a dialog has its own), what takes the keys, a press or a choice has a name (`HeardFaults`), a field's its
+  `FormRows.Label`, a row's box is said by `RowPeer.Ticks`, a control drawing its own text through
+  `AccessibleTextPeer`, a peer's change through `PeerChanges.Tell`; every tree is a `TreeList` taken by
+  `TreeKeys.Attach`; a row that matters stays in sight as its view shrinks by `HeldInSight` (a list's by
+  `ChosenInSight`), and a tree on the rows it shows as others come or go above (`TreeList`); what says a theme's
+  default follows `Themes.FollowDefaults`; motion, contrast and screen readers are read only through `SystemMotion`,
+  `SystemContrast` and `ScreenReaders`; the person is called only through `MainWindow.CallPerson`; a question
+  Passenger asks of its own accord goes only through `UnpromptedQuestion`, one at a time, in a `QuestionPlace` over
+  what it is about. A recent one's menu is `RecentMenu.Of`, a filter's opened rows `FilterOpenings`, a menu row of a
+  name and a muted detail `MenuChoice.Detailed`.
 - **Editors.** `EditorArea`: a file in two windows is one `OpenDocument`; one whose folder was removed under it is in
   `EditorArea.LeftBehind`, written only by its own Save, and holds back no build, run or commit; a file opens through
   `MainWindow.OpenFile(path, opened)`; a jump is `CodeEditor.GoTo`; every editor through `ForEachEditor`; the one
