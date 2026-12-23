@@ -32,10 +32,12 @@
 
   <!-- The server's files become this project's output items under fsautocomplete/, so every project that references this
        one gets them beside its own binaries: its assemblies and their configuration, never its symbols or the Windows
-       manifest a tool's apphost would take, as dotnet runs its assembly. -->
+       manifest a tool's apphost would take, as dotnet runs its assembly. What only Windows loads (runtimes/win/, whose
+       System.Management its .deps.json names for Windows alone) is carried in a build for Windows alone. -->
   <Target Name="IncludeFSharpServer" BeforeTargets="AssignTargetPaths" DependsOnTargets="FindFSharpServer">
     <ItemGroup>
       <FSharpServerFile Include="$(FSharpServerFolder)**/*" Exclude="$(FSharpServerFolder)**/*.pdb;$(FSharpServerFolder)default.win32manifest;$(FSharpServerFolder)DotnetToolSettings.xml" />
+      <FSharpServerFile Remove="$(FSharpServerFolder)runtimes/win/**/*" Condition="!$(RoslynServerRid.StartsWith('win-'))" />
       <None Include="@(FSharpServerFile)" Link="fsautocomplete/%(FSharpServerFile.RecursiveDir)%(FSharpServerFile.Filename)%(FSharpServerFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>

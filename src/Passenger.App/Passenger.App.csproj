@@ -55,6 +55,9 @@
     <None Include="Web/bunfig.toml" Link="web/passenger/bunfig.toml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- What the app carries is held to folders a Mac app's code may have. -->
+  <Import Project="../CarriedFolders.targets" />
+
   <!-- Precompiled (ReadyToRun) in a publish but for these, which only a feature a person turns to loads and no start does:
        DB Deck's drivers and clouds, the profiler's readers, VSTest's client, Aspire's gRPC, Gherkin and the sounds' decoders.
        Precompiled, each was about three times its size; compiled as it first runs, a first use is at most a tenth of a second
@@ -503,8 +506,7 @@
   <!-- Coverlet becomes this project's output under coverage/: its VSTest data collector (collector/, the .NET 8 build, which
        loads into a test host of .NET 8 on) and its console (console/, the .NET 10 build, run on Passenger's own runtime),
        which a run with coverage gives the tests (Testing/CoverageRun.cs), never their projects. Its documentation and the
-       tool's own settings are left out, and its Windows-only assemblies outside a Windows build, whose folder is dotted
-       (runtimes/win/lib/net8.0), which codesign takes for a bundle among a Mac app's code. -->
+       tool's own settings are left out, and in a build for another system what only Windows loads (runtimes/win/). -->
   <ItemGroup>
     <PackageDownload Include="coverlet.collector;coverlet.console" Version="[$(CoverletVersion)]" />
   </ItemGroup>
@@ -513,7 +515,6 @@
     <PropertyGroup>
       <CoverletCollector>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))coverlet.collector/$(CoverletVersion)/build/net8.0/</CoverletCollector>
       <CoverletConsole>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))coverlet.console/$(CoverletVersion)/tools/net10.0/any/</CoverletConsole>
-      <CoverletWindows Condition="'$(RuntimeIdentifier)' == '' Or $(RuntimeIdentifier.StartsWith('win'))">true</CoverletWindows>
     </PropertyGroup>
     <Error Condition="!Exists('$(CoverletCollector)coverlet.collector.dll') Or !Exists('$(CoverletConsole)coverlet.console.dll')"
            Text="Coverlet $(CoverletVersion) is not at $(CoverletCollector) and $(CoverletConsole), or its packages' layout has changed; restore first." />
@@ -523,7 +524,7 @@
     <ItemGroup>
       <CoverletFile Include="$(CoverletCollector)**/*" Exclude="$(CoverletCollector)**/*.xml;$(CoverletCollector)**/*.targets" Carried="collector/" />
       <CoverletFile Include="$(CoverletConsole)**/*" Exclude="$(CoverletConsole)**/*.xml" Carried="console/" />
-      <CoverletFile Remove="@(CoverletFile)" Condition="'$(CoverletWindows)' != 'true' And $([System.String]::Copy('%(RecursiveDir)').StartsWith('runtimes'))" />
+      <CoverletFile Remove="@(CoverletFile)" Condition="'$(CommandFor)' != 'windows' And $([System.String]::Copy('%(RecursiveDir)').Replace('\', '/').StartsWith('runtimes/win/'))" />
       <None Include="@(CoverletFile)" Link="coverage/%(CoverletFile.Carried)%(CoverletFile.RecursiveDir)%(CoverletFile.Filename)%(CoverletFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>

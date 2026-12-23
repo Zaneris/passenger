@@ -204,8 +204,9 @@ server never runs, and Razor's reporter, whose session nothing starts.
 ### Inside `fsautocomplete/`
 
 FsAutoComplete carries these packages' assemblies beside its own, at the versions its `.deps.json` names, one copy for
-every system, run by the dotnet the folder's projects take. What each package says of itself on nuget.org, or, where its
-package states no licence, its repository's licence:
+every system (but Windows' own `System.Management`, carried in Windows' packages alone), run by the dotnet the folder's
+projects take. What each package says of itself on nuget.org, or, where its package states no licence, its repository's
+licence:
 
 | Package | Licence | Copyright |
 |---|---|---|
