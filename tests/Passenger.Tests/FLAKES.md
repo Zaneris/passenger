@@ -30,6 +30,15 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-22
 
+- `MauiSimulatorTests`' `A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_page_and_its_xaml_steps_evaluates_and_takes_a_hot_reload_edit_its_update_handler_called`,
+  CI 49009087803 at dce36ba7c and 49635237319 at b0f506810 (macOS report shard 1), and, by its like alone, no report
+  having been kept, `DebuggerTests`' `Stop_and_the_windows_close_on_a_program_the_debugger_cannot_end_leave_no_failed_request_once_the_windows_loop_is_gone`,
+  CI 51193032695 at 466e6dce2 (macOS report shard 2): "Test process crashed with exit code 139", within some two seconds
+  of the test's start (xunit's adapter says so 60 s late). **A fault of the IDE that only the tests' process could die
+  of**: an editor whose window had closed still asked for a frame when its text or marks changed; the frame ran in the
+  next test's app, after the headless session had disposed the last one's fonts, and HarfBuzz was given a null one
+  (1b1018c39). With the click handler's test failed on purpose as it had failed in both Maui runs, it came in 3 rounds of
+  3 on CI's Mac (51224082748, 51226659760), each with that stack.
 - `VcsTests`' `Commits_and_branch_switches_made_outside_are_followed_by_the_bars_colours_log_and_branch`, step 6, CI
   51193032695 (Windows report shard 3), at 466e6dce2: "Waited 225 s for its end to be shown". **A race in the IDE**: a
   read took Git's state for known as it stood when it began, before the merge it then showed, so once that was aborted
