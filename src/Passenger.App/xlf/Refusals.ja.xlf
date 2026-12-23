@@ -3337,6 +3337,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">"{user}" は SSH ユーザーとして使えないため、何も接続されませんでした: 接続のトンネルを編集してください</target>
         <note>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</note>
       </trans-unit>
+      <trans-unit id="MarkByThePerson">
+        <source>Only the person marks a connection again or closes the notice that it's no longer marked, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">接続をもう一度マークしたり、マークが外れたことの通知を閉じたりするのはユーザーのみで、エージェントが行うことはありません</target>
+        <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

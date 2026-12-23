@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Passenger.App;
 using Passenger.App.Database;
+using Passenger.App.Mcp;
 using Passenger.App.State;
 using Passenger.Core;
 
@@ -134,6 +135,105 @@ public sealed class SharedConnectionsTests : IDisposable
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void A_mark_a_teammate_took_off_a_shared_connection_is_said_once_with_a_way_to_mark_it_again()
+    {
+        Write([Connection(1, "Orders", "orders", DatabaseMark.ReadOnly), Connection(2, "Stock", "archive", DatabaseMark.Production)]);
+        MainWindow window = Keeping();
+        try
+        {
+            Flow.Step("a mark taken off while Passenger was closed is said over DB Deck and the connection's console, and closed in one is closed in both", () =>
+            {
+                Assert.Null(Gone(window, "DatabaseMarkGone"));
+                window.Close();
+                Write([Connection(1, "Orders", "orders"), Connection(2, "Stock", "archive", DatabaseMark.Production)]);
+                window = Keeping();
+                Words said = DatabaseWords.NoLongerReadOnly(Words.Verbatim("Orders"));
+                Assert.Equal(said.Shown, Gone(window, "DatabaseMarkGone"));
+                Assert.Equal(DatabaseMark.None, Source(window, 1).Mark);
+                Choose(window, "Orders");
+                Assert.True(window.Perform(AppActions.DatabaseConsole), $"The console did not open: {window.Status}");
+                Ui.WaitFor(() => Gone(window, "ConsoleMarkGone") == said.Shown, "the notice over the connection's console");
+                DatabaseTests.Run(window, "SELECT Name FROM Items");
+                Assert.DoesNotContain(window.OwnedWindows, w => w.IsVisible);
+
+                Assert.True(ToldAgents(window, "Orders") is { } told && told.Contains(nameof(DatabaseMark.ReadOnly), StringComparison.Ordinal), "An agent reading the connection was not told that its mark went");
+                foreach (Words link in new[] { SharedWords.Close, DatabaseWords.MarkAgain })
+                {
+                    Assert.Equal(Refusals.MarkByThePerson.English, AgentAsks.Input(() => Link(window, "ConsoleMarkGone", link)));
+                    Assert.True(Gone(window, "ConsoleMarkGone") is not null && Source(window, 1).Mark == DatabaseMark.None, "An agent's input answered the notice");
+                }
+                Link(window, "ConsoleMarkGone", SharedWords.Close);
+                Assert.Null(ToldAgents(window, "Orders"));
+                Assert.Null(Gone(window, "ConsoleMarkGone"));
+                Assert.Null(Gone(window, "DatabaseMarkGone"));
+                window.Close();
+                window = Keeping();
+                Assert.Null(Gone(window, "DatabaseMarkGone"));
+            });
+
+            Flow.Step("one taken off as the connection was renamed, the folder open, is said of it by its new name, and marked again in the shared file", () =>
+            {
+                DatabaseTests.Open(window, "Stock");
+                DatabaseTests.Open(window, "Tables");
+                Choose(window, "Items");
+                Assert.True(window.Perform(AppActions.DatabaseOpenTable), $"Open Table did not run: {window.Status}");
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable?.Rows is { RowCount: 1 }, "the table's rows");
+                Write([Connection(1, "Orders", "orders"), Connection(2, "Warehouse", "archive")]);
+                Ui.WaitFor(() => Gone(window, "DatabaseMarkGone") == DatabaseWords.NoLongerProduction(Words.Verbatim("Warehouse")).Shown, "the notice over DB Deck");
+                Assert.Equal(DatabaseWords.NoLongerProduction(Words.Verbatim("Warehouse")).Shown, Gone(window, "DatabaseTabMarkGone"));
+                Link(window, "DatabaseMarkGone", DatabaseWords.MarkAgain);
+                Assert.Null(Gone(window, "DatabaseTabMarkGone"));
+                Assert.Null(Gone(window, "DatabaseMarkGone"));
+                Assert.Equal(DatabaseMark.Production, Source(window, 2).Mark);
+                Ui.WaitFor(() => File.ReadAllText(Shared).Contains(nameof(DatabaseMark.Production), StringComparison.Ordinal), "the mark in the shared file");
+            });
+
+            Flow.Step("a mark the file adds or the person takes off says nothing", () =>
+            {
+                Write([Connection(1, "Orders", "orders", DatabaseMark.ReadOnly), Connection(2, "Warehouse", "archive", DatabaseMark.Production)]);
+                Ui.WaitFor(() => Source(window, 1).Mark == DatabaseMark.ReadOnly, "the file's mark");
+                Assert.Null(Gone(window, "DatabaseMarkGone"));
+                Choose(window, "Orders");
+                Assert.True(window.Perform(AppActions.DatabaseReadOnly), $"Read-Only did not run: {window.Status}");
+                Assert.Equal(DatabaseMark.None, Source(window, 1).Mark);
+                Assert.Null(Gone(window, "DatabaseMarkGone"));
+                window.Close();
+                window = Keeping();
+                Assert.Null(Gone(window, "DatabaseMarkGone"));
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>What an agent's look at a connection has said after its answer, null for nothing.</summary>
+    private static string? ToldAgents(MainWindow window, string connection)
+    {
+        string? told = null;
+        ExecutionContext.Run(ExecutionContext.Capture()!, _ =>
+        {
+            AgentCall call = AgentCall.Begin(null, null, null, McpTools.Database, "DB Deck's databases", "a test's agent", "the test", traced: false);
+            Task<object> reading = new PassengerTools(window).Database(connection: connection);
+            Ui.WaitFor(() => reading.IsCompleted, $"the agent's look at {connection}");
+            told = call.ToldToo;
+            Ui.Await(call.DisposeAsync().AsTask().ContinueWith(_ => true, TaskScheduler.Default), "the agent's call to end");
+        }, null);
+        return told;
+    }
+
+    /// <summary>What a place's notice of a mark gone says, null while it is hidden.</summary>
+    private static string? Gone(MainWindow window, string name)
+    {
+        Ui.Settle();
+        return window.GetVisualDescendants().OfType<Banner>().SingleOrDefault(b => b.Name == name)?.Said;
+    }
+
+    private static void Link(MainWindow window, string name, Words words) =>
+        Ui.Click(window.GetVisualDescendants().OfType<Banner>().Single(b => b.Name == name).GetVisualDescendants().OfType<Button>().Single(b => Ui.WordsOf(b) == words.English));
 
     private MainWindow Keeping()
     {

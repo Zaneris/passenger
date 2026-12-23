@@ -133,6 +133,7 @@ public sealed partial class DatabaseController
             catalogs.Remove(id);
         }
         LetGoOf(moved);
+        SeeMarks();
         IdeErrors.Observe(JudgeAsync());
         Changed?.Invoke(this, EventArgs.Empty);
     }

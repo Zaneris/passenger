@@ -19,6 +19,10 @@ public sealed class Banner : Border
     private TextBlock words;
     private readonly Line line;
 
+    /// <summary>Why it says what it says, null for no more to say; and whether it is to be told aloud, null for always.</summary>
+    private Words? reason;
+    private Func<bool>? tells;
+
     /// <summary>Whether it says something no screen reader was told, as it stood in no window then.</summary>
     private bool untold;
 
@@ -111,12 +115,15 @@ public sealed class Banner : Border
     public string? Said => IsVisible ? words.Text : null;
 
     /// <summary>Shows the banner saying <paramref name="said"/>, or hides it for null. It comes by itself, so a screen reader
-    /// is told new words once they have stood where the person can see them, and each link says them as its help.</summary>
-    public void Say(Words? said)
+    /// is told new words once they have stood where the person can see them, and each link says them as its help. The reason
+    /// (<paramref name="why"/>) is its tip and told after them; <paramref name="tells"/>, asked as it would be told, says no
+    /// where another place told the same.</summary>
+    public void Say(Words? said, Words? why = null, Func<bool>? tells = null)
     {
+        (reason, this.tells) = (why, tells);
         string? before = Said;
         ShownWords.Set(words, TextBlock.TextProperty, said);
-        ShownWords.Set(words, ToolTip.TipProperty, words is WrappingWords ? null : said);
+        ShownWords.Set(words, ToolTip.TipProperty, said is null ? null : why ?? (words is WrappingWords ? null : said));
         foreach (Control link in line.Children.OfType<Button>())
         {
             ShownWords.Set(link, AutomationProperties.HelpTextProperty, said);
@@ -133,7 +140,8 @@ public sealed class Banner : Border
     {
         Announcer? announcer = Announcer.Of(TopLevel.GetTopLevel(this));
         untold = announcer is null;
-        announcer?.TellOnceStood(() => IsEffectivelyVisible ? ShownWords.Of(words, TextBlock.TextProperty) : null, this);
+        announcer?.TellOnceStood(() => IsEffectivelyVisible && ShownWords.Of(words, TextBlock.TextProperty) is { } said && tells?.Invoke() != false
+            ? reason is { } why ? SharedWords.Sentences(said, why) : said : null, this);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

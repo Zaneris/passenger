@@ -35,6 +35,7 @@ public sealed partial class PassengerTools
         string[] names = [.. DatabaseController.NamesApart(sources).Select(n => n.English)];
         if (connection is null)
         {
+            TellMarksGone(controller, sources);
             return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), s.Engine.Title.English, Masked(s.Database),
                 s.Found ?? "made by hand", s.Mark == DatabaseMark.None ? null : s.Mark.ToString()))]);
         }
@@ -42,6 +43,7 @@ public sealed partial class PassengerTools
         DatabaseSource named = chosen >= 0 ? sources[chosen]
             : sources.Where(s => s.Name == connection).ToArray() is [var only] ? only
             : throw new InvalidOperationException($"No connection {connection} in DB Deck: {McpTools.Database} with no connection lists them, each by a name of its own");
+        TellMarksGone(controller, [named]);
         if (window.WhyNotOpened(named) is { } why)
         {
             throw new InvalidOperationException(why.English);
@@ -67,6 +69,17 @@ public sealed partial class PassengerTools
             : table is not null ? await BackgroundWork.Unheld(() => DescribeAsync(reading, table, mask, cancel), cancel)
             : HeldHolds(await BackgroundWork.Unheld(() => HoldsAsync(reading, cancel), cancel));
     });
+
+    /// <summary>Has the answer say which of these connections the folder's shared file no longer marks as the person last saw
+    /// them, until they close the notice of it.</summary>
+    private void TellMarksGone(DatabaseController controller, IEnumerable<DatabaseSource> sources)
+    {
+        string[] gone = [.. sources.Where(s => controller.MarkGone(s) != DatabaseMark.None).Select(s => $"{Masked(s.Name)} was marked {controller.MarkGone(s)}")];
+        if (gone.Length > 0 && AgentCall.Current is { } told)
+        {
+            told.ToldToo = $"{string.Join("; ", gone)} until the folder's shared connections took it off: ask the person before anything is written there.";
+        }
+    }
 
     /// <summary>A connection's databases, and each schema of the one it opens with its tables (which of them are partitioned,
     /// a partition standing under its table as DB Deck's tree has it), views and routines, and the folder's files DuckDB

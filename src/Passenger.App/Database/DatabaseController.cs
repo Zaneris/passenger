@@ -173,7 +173,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             {
                 all[source.SettingsAccount] = server;
             }
-            document.Set(new LoginServersState { Servers = all }.Clamped());
+            document.Set((document.Value with { Servers = all }).Clamped());
         }
     }
 
@@ -388,6 +388,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         {
             LoginServers.Keep(account, server);
         }
+        SeeMarks();
         IdeErrors.Observe(JudgeAsync());
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -911,6 +912,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         {
             found = [.. found.Select(s => s.Id == source.Id ? s with { Mark = mark } : s)];
         }
+        SeeMark(source, mark);
         Keep();
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -1011,6 +1013,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         (DatabaseSource kept, bool lasting) = Kept(source with { FoundWhere = null }, keepsOld: false);
         made.Add(kept);
         found = GiveWay(found);
+        SeeMark(kept, kept.Mark);
         Keep();
         ChooseServer(null, kept, GivesSecret(source), agreed: false);
         TellWhereSecretsLast(kept, lasting);
@@ -1038,6 +1041,11 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         // The person's own edit stands over what the file changed meanwhile.
         waitingMade.Remove(original.Id);
         waitingFound.Remove(original.FoundKey);
+        if (MarkGone(original) != DatabaseMark.None && replacement.Mark != original.Mark && Agents())
+        {
+            replacement = replacement with { Mark = original.Mark };
+        }
+        SeeMark(original, replacement.Mark);
         if (original.Found is not null)
         {
             (DatabaseSource given, bool overLasting) = KeptOver(original with
@@ -1333,6 +1341,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         found = GiveWay([.. taken.Concat(asked.Where(a => !made.Concat(taken.Where(t => !t.IsFolderFile)).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString)))
             .Select(Marked)]);
         RestoreConsoles();
+        SeeMarks();
         IdeErrors.Observe(JudgeAsync());
         connected.RemoveWhere(id => moved.Contains(id) || Find(id) is null);
         LetGoOf([.. moved, .. listed.Select(old => old.Id).Where(id => Find(id) is null)]);

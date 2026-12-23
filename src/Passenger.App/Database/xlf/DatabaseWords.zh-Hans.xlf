@@ -3088,6 +3088,31 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">登录</target>
         <note>The label of a connection's cloud sign-in, in the question whether it is still sent, before its kind and what it names.</note>
       </trans-unit>
+      <trans-unit id="NoLongerReadOnly">
+        <source>{connection} is no longer read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 不再是只读</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Read-only mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerProduction">
+        <source>{connection} is no longer marked production</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 不再标记为生产</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Production mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="MarkGoneWhy">
+        <source>The folder's shared connections no longer mark it</source>
+        <target state="translated" state-qualifier="leveraged-mt">该文件夹的共享连接不再标记它</target>
+        <note>Why a connection is no longer marked read-only or production, after the line that says so: its tip, and told by a screen reader. "it" is the connection.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgain">
+        <source>Mark It Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新标记</target>
+        <note>The link that marks a connection read-only or production again, as it was, in the line that says it no longer is.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgainTip">
+        <source>Writes the mark to .passenger, so your team gets it with your next commit if you share that folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">将标记写入 .passenger；如果你共享该文件夹，团队会随你的下一次提交收到它</target>
+        <note>The tip of Mark It Again: .passenger is the folder the shared connections are kept in.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

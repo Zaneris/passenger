@@ -3337,6 +3337,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">"{user}" SSH उपयोगकर्ता नहीं हो सकता, इसलिए कुछ भी कनेक्ट नहीं किया गया: कनेक्शन की टनल संपादित करें</target>
         <note>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</note>
       </trans-unit>
+      <trans-unit id="MarkByThePerson">
+        <source>Only the person marks a connection again or closes the notice that it's no longer marked, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">कनेक्शन को फिर से चिह्नित करना या यह सूचना बंद करना कि वह अब चिह्नित नहीं है, केवल व्यक्ति करता है, कभी कोई एजेंट नहीं</target>
+        <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

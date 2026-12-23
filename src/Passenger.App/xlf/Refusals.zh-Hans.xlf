@@ -3337,6 +3337,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">“{user}”不能是 SSH 用户，因此未建立任何连接：请编辑该连接的隧道</target>
         <note>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</note>
       </trans-unit>
+      <trans-unit id="MarkByThePerson">
+        <source>Only the person marks a connection again or closes the notice that it's no longer marked, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能重新标记连接或关闭其不再被标记的提示，智能体永远不能</target>
+        <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -3337,6 +3337,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">«{user}» не может быть именем пользователя SSH. Подключение не выполнено: измените SSH-туннель в настройках подключения</target>
         <note>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</note>
       </trans-unit>
+      <trans-unit id="MarkByThePerson">
+        <source>Only the person marks a connection again or closes the notice that it's no longer marked, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Снова пометить подключение или закрыть уведомление о снятой пометке может только пользователь, но не агент</target>
+        <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

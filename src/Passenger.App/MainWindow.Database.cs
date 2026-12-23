@@ -65,7 +65,7 @@ public partial class MainWindow
         Editors.MakeConsoleView = () =>
         {
             SqlConsoleView view = new(() => controller.Sources, console => console.Connection is { } id && controller.Find(id) is { } source ? controller.HistoryOf(source) : [],
-                action => Request(action));
+                action => Request(action), new MarkNotice(controller, "ConsoleMarkGone"));
             view.HistoryChosen += (_, chosen) => WriteIntoConsole(chosen.Console, SqlConsole.Ended(chosen.Ran.Statement));
             view.ConnectionChosen += (_, chosen) =>
             {
@@ -339,7 +339,8 @@ public partial class MainWindow
                 }
             })
             {
-                WhyNot = _ => ChosenConnection() is null ? Refusals.NoDatabaseConnection : PersonsOwn(),
+                WhyNot = _ => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection
+                    : AgentActs && controller.MarkGone(chosen) != DatabaseMark.None ? Refusals.MarkByThePerson : PersonsOwn(),
                 IsChecked = _ => ChosenConnection()?.Mark == mark,
                 Menus = [new MenuPlace("Tools/Database", 3, mark == DatabaseMark.ReadOnly ? 0 : 1)],
             });

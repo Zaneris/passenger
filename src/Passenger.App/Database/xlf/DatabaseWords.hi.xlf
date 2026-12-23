@@ -3088,6 +3088,31 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">साइन-इन</target>
         <note>The label of a connection's cloud sign-in, in the question whether it is still sent, before its kind and what it names.</note>
       </trans-unit>
+      <trans-unit id="NoLongerReadOnly">
+        <source>{connection} is no longer read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} अब केवल-पठन नहीं है</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Read-only mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerProduction">
+        <source>{connection} is no longer marked production</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} अब प्रोडक्शन के रूप में चिह्नित नहीं है</target>
+        <note>A line over DB Deck, a console or a table as the folder's shared file took a connection's Production mark off: {connection} is its name. As short as it can be.</note>
+      </trans-unit>
+      <trans-unit id="MarkGoneWhy">
+        <source>The folder's shared connections no longer mark it</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर के साझा कनेक्शन अब इसे चिह्नित नहीं करते</target>
+        <note>Why a connection is no longer marked read-only or production, after the line that says so: its tip, and told by a screen reader. "it" is the connection.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgain">
+        <source>Mark It Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">फिर से चिह्नित करें</target>
+        <note>The link that marks a connection read-only or production again, as it was, in the line that says it no longer is.</note>
+      </trans-unit>
+      <trans-unit id="MarkAgainTip">
+        <source>Writes the mark to .passenger, so your team gets it with your next commit if you share that folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">चिह्न को .passenger में लिखता है, इसलिए यदि आप वह फ़ोल्डर साझा करते हैं तो आपकी टीम को यह आपके अगले कमिट के साथ मिलता है</target>
+        <note>The tip of Mark It Again: .passenger is the folder the shared connections are kept in.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

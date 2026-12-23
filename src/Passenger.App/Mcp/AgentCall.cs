@@ -96,6 +96,10 @@ public sealed class AgentCall : IAsyncDisposable
     /// agent works in, where it names none; null for one that leaves out nothing.</summary>
     public string? LeftOut { get; set; }
 
+    /// <summary>What the person was told of what it is about that its agent is to know too, said after its answer (a database
+    /// connection no longer marked read-only); null for nothing.</summary>
+    public string? ToldToo { get; set; }
+
     /// <summary>What the call does now, as the agent is told it: what it waits on, else what the window serving it said,
     /// else the stage of the work it follows, else what the tool said, else the tool's title.</summary>
     public string Doing => waitingOn ?? heard ?? stage ?? said ?? title;

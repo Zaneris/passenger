@@ -149,6 +149,7 @@ public sealed class SqlConsoleView : DockPanel
     private readonly Button commit;
     private readonly Button rollback;
     private readonly Banner marked = new() { Name = "ConsoleMark" };
+    private readonly MarkNotice markGone;
     private readonly ToolTabs.Strip<int> tabs = new() { Name = "ConsoleTabs" };
     private readonly TextBox filter = SearchBox.Of(DatabaseWords.FilterRows, DatabaseWords.FilterRows);
     private readonly Button export;
@@ -177,8 +178,9 @@ public sealed class SqlConsoleView : DockPanel
     public const int PlanTab = -2;
 
     /// <param name="ran">What ran on a console's connection, newest first.</param>
-    public SqlConsoleView(Func<IReadOnlyList<DatabaseSource>> sources, Func<SqlConsole, IReadOnlyList<SqlRan>> ran, Action<string> request)
+    public SqlConsoleView(Func<IReadOnlyList<DatabaseSource>> sources, Func<SqlConsole, IReadOnlyList<SqlRan>> ran, Action<string> request, MarkNotice markGone)
     {
+        this.markGone = markGone;
         this.sources = sources;
         this.ran = ran;
         ReusedRows.Use(history, HistoryRow);
@@ -247,7 +249,7 @@ public sealed class SqlConsoleView : DockPanel
         results = new PaneSplit(grid, null, "3*,1,2*");
         grid.CaretMoved += (_, _) => FollowDocument();
         grid.TableChanged += (_, _) => FollowDocument();
-        Children.Add(TablePage.Of(new Panel { Children = { results, outputPlace, historyPlace, plan } }, bar, marked, strip));
+        Children.Add(TablePage.Of(new Panel { Children = { results, outputPlace, historyPlace, plan } }, bar, marked, markGone.Banner, strip));
     }
 
     /// <summary>The result set shown sorted as its header asks, off the window's thread as a table file's is; dropped where
@@ -436,6 +438,7 @@ public sealed class SqlConsoleView : DockPanel
                 DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(ContainerSecrets.InSaid(source.Name)),
                 _ => null,
             });
+            markGone.Show(source);
             // What a run came to is the status bar's to say; before anything ran, the Output tab says what fills it.
             noOutput.Say(shown?.Running == true ? DatabaseWords.Running : DatabaseWords.ConsoleIdle);
             noOutput.IsVisible = shown is not { Results.Count: > 0 };

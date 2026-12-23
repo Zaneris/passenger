@@ -121,6 +121,7 @@ public sealed class DatabaseExplorer : DockPanel
     private readonly TreeRows<DatabaseNode> rows = [];
     private readonly EmptyState empty = new();
     private readonly Banner signingIn = new() { Name = "DatabaseSignInCode" };
+    private readonly MarkNotice markGone;
     private readonly CopyButton copyCode;
     private readonly Button stop;
     private readonly Func<string, MenuItem> item;
@@ -155,6 +156,8 @@ public sealed class DatabaseExplorer : DockPanel
         Children.Add(side);
         Children.Add(top);
         Children.Add(signingIn);
+        markGone = new MarkNotice(controller, "DatabaseMarkGone");
+        Children.Add(markGone.Banner);
         Children.Add(new Panel { Children = { list, empty } });
         empty.ActionRequested += (_, action) => Request(action);
         list.ItemsSource = rows;
@@ -549,6 +552,7 @@ public sealed class DatabaseExplorer : DockPanel
             roots = wanted;
             Filter();
         }
+        markGone.Show(controller.FirstMarkGone);
         GreyStop();
         SayEmpty();
     }

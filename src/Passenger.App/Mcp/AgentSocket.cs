@@ -643,12 +643,13 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
         }
     }
 
-    /// <summary>An answer, a refusal's too, with what it is not of said after it (<see cref="AgentCall.LeftOut"/>).</summary>
+    /// <summary>An answer, a refusal's too, with what it is not of said after it (<see cref="AgentCall.LeftOut"/>), then what
+    /// else its agent is to know (<see cref="AgentCall.ToldToo"/>).</summary>
     private static CallToolResult Whole(CallToolResult answer, AgentCall told)
     {
-        if (told.LeftOut is { } without)
+        foreach (string after in new[] { told.LeftOut, told.ToldToo }.OfType<string>())
         {
-            answer.Content = [.. answer.Content, new TextContentBlock { Text = without }];
+            answer.Content = [.. answer.Content, new TextContentBlock { Text = after }];
         }
         return answer;
     }

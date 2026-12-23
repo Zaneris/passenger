@@ -151,7 +151,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     };
 }
 
-/// <summary>Where each connection's login belongs (<see cref="LoginServers"/>), by <see cref="DatabaseSource.SettingsAccount"/>:
+/// <summary>Where each connection's login belongs (<see cref="LoginServers"/>), and how the person last saw it marked, by <see cref="DatabaseSource.SettingsAccount"/>:
 /// the person's alone, kept once for every folder in the state folder, as the system's store keeps their secrets.</summary>
 public sealed record LoginServersState : IStateDocument<LoginServersState>
 {
@@ -160,12 +160,16 @@ public sealed record LoginServersState : IStateDocument<LoginServersState>
 
     public Dictionary<string, LoginServer> Servers { get; init; } = [];
 
+    /// <summary>The mark the person last saw on each connection, none where they took it off or were told that it went.</summary>
+    public Dictionary<string, DatabaseMark> Marks { get; init; } = [];
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
     public LoginServersState Clamped() => this with
     {
         Servers = (Servers ?? []).Where(s => s.Key.Length > 0 && s.Value is { Server: not null, Through: not null, User: not null, Authority: not null, TunnelUser: not null, TunnelKey: not null, Options: not null })
             .TakeLast(Most).ToDictionary(StringComparer.Ordinal),
+        Marks = (Marks ?? []).Where(m => m.Key.Length > 0 && Enum.IsDefined(m.Value)).TakeLast(Most).ToDictionary(StringComparer.Ordinal),
     };
 }
 

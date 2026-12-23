@@ -2673,4 +2673,8 @@ The databases its files name</value>
     <value>"{user}" can't be an SSH user, so nothing was connected: edit the connection's tunnel</value>
     <comment>A database connection's SSH tunnel refused before ssh sees it: {user} is the tunnel's user as a shared file gives it, holding characters no user has.</comment>
   </data>
+  <data name="MarkByThePerson" xml:space="preserve">
+    <value>Only the person marks a connection again or closes the notice that it's no longer marked, never an agent</value>
+    <comment>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</comment>
+  </data>
 </root>

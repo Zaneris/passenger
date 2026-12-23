@@ -639,6 +639,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         TextBlock summary = MutedText.Summary();
         summary.Name = "DatabaseTabSummary";
         Banner marked = new() { Name = "DatabaseTabMark" };
+        MarkNotice markGone = new(owner, "DatabaseTabMarkGone");
         TextBlock header = MutedText.Wrapped(string.Empty);
         header.Name = "DatabaseTabHeader";
         header.Margin = new Thickness(Gaps.Normal, Gaps.Tight);
@@ -782,7 +783,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         chip.Cleared += (_, _) => request(AppActions.DatabaseTableClearFilter);
         DockPanel said = new() { Margin = summary.Margin, Children = { chip, summary } };
         summary.Margin = default;
-        DockPanel page = TablePage.Of(body, TablePage.Bar(bar), header, marked, said);
+        DockPanel page = TablePage.Of(body, TablePage.Bar(bar), header, marked, markGone.Banner, said);
         page.Children.Insert(0, filterPopup);
         EventHandler following = (_, _) => Paint();
         page.AttachedToVisualTree += (_, _) =>
@@ -877,6 +878,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 DatabaseMark.ReadOnly => Refusals.ReadOnlyConnection(now.Name),
                 _ => null,
             });
+            markGone.Show(now);
             MutedText.Say(summary, Summary);
             chip.Words = FilterSaid;
             said.IsVisible = chip.IsVisible || summary.IsVisible;
