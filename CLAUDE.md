@@ -375,20 +375,23 @@ pointer's "never" is a rule.
   only through `ProjectDiagnostic.Logged`/`Read`; `hold` keeps design-time builds off while Passenger builds; a stale
   analyzer project's build is offered, never run (`AnalyzerBuilds.Stale`); file-based programs `ProgramFiles`; whether
   MSBuild reaches its nodes is `ProjectHosts.Nodes`, a round's left nodes ended only by `SessionProcesses`.
-- `Passenger.Vcs`, `Passenger.Workspace`, `Passenger.Packages`: UI-free. Text edited in place: `JsonText`, `TomlTables`,
-  `YamlScalars`, `CSharpLiterals`. Every git call but a clone goes through `Git.RunAsync<T>`, paths on git's input,
-  never its command line; git in a folder that is gone answers `Git.Gone`, never "git is not installed"; git's questions
-  `GitAskPass`, GPG's `GpgLoopback`; a revision's bytes `Git.BytesAtAsync`, never `git show` decoded as UTF-8; whether
-  git stores line breaks alike `Git.BreaksStoredAlikeAsync`, never a rule of autocrlf; a write of the working tree tells
-  its files first (`Git.Writing`); whether Git's state moved is `Git.StateHeld` over `GitState`, by what its files
-  hold, never a time or a length; a commit's own index `Git.PrivateIndexAsync`, never a plain `read-tree`; Git's index moves no Commit window
-  file nor box, and a box never stages: a staged file is tagged (`ChangedFileRow.ShowStaged`) and goes in as staged
-  (`VcsController.GoesInAsStaged`, through `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach
-  the index through `VcsController.Moved`, never one git per file; an agent's commit lines `PartialCommit`; what the Commit window holds back
-  `HeldBack` (a change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for
-  the window, `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); a merge with
+- `Passenger.Vcs`, `Passenger.Workspace`, `Passenger.Packages`: UI-free. Text edited in place: `JsonText`,
+  `TomlTables`, `YamlScalars`, `CSharpLiterals`. Every git call but a clone goes through `Git.RunAsync<T>`, paths on
+  git's input, never its command line; git in a folder that is gone answers `Git.Gone`, never "git is not installed";
+  git's questions `GitAskPass`, GPG's `GpgLoopback`; a revision's bytes `Git.BytesAtAsync`, never `git show` decoded
+  as UTF-8; whether git stores line breaks alike `Git.BreaksStoredAlikeAsync`, never a rule of autocrlf; a write of
+  the working tree tells its files first (`Git.Writing`); whether Git's state moved is `Git.StateHeld` over
+  `GitState`, by what its files hold, never a time or a length; a commit's own index `Git.PrivateIndexAsync`, never a
+  plain `read-tree`; Git's index moves no Commit window file nor box, and a box never stages: a staged file is tagged
+  (`ChangedFileRow.ShowStaged`) and goes in as staged (`VcsController.GoesInAsStaged`, through
+  `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach the index through `VcsController.Moved`,
+  never one git per file; an agent's commit lines `PartialCommit`; what the Commit window holds back `HeldBack` (a
+  change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for the window,
+  `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); a merge with
   changes in its way `MainWindow.MergeWithChangesAsync`; a project holding a package of a family
-  `ProjectModel.InFamily`.
+  `ProjectModel.InFamily`. What git may not have is asked only through `GitAnswers.cs` (`Sure`, `EntryAtAsync`), never
+  read from an exit code or git's "missing" (GitAnswersRulesTests), and an action that asks git first is observed by
+  `MainWindow.ObserveGit`, never `IdeErrors.Observe`.
 - `Passenger.Dap`, `Passenger.Debugger`, `Passenger.DebugAdapter`: Passenger's own debugger behind its own DAP; a
   runtime's DBI or DAC that won't load said by `DebuggingLibraries`, never unloaded. On a device it runs through
   `Passenger.DebugRelay` (Rust), planned from the interop declarations in `Passenger.Debugger/Relay` (`RelaySession`);
@@ -723,7 +726,8 @@ Each names the class that handles it, whose own comments say more.
   code (#1503). With Just My Code the runtime sends no first-chance event (`ThrownIn`); under load breakpoints and an
   exception's events come late (`RanOnPast`, `CatchFrame`). `Task.NotifyDebuggerOfWaitCompletion`'s breakpoint is no
   GC-safe point. On Windows the runtime asks the debugger of a Ctrl+C the program didn't take: `ControlCTrap` answers
-  S_FALSE, or the key is swallowed. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log.
+  S_FALSE, or the key is swallowed. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log. A program asked to end is
+  continued only from a stop that is shown; else its event's own handling lets it go.
 - **The runtime under the debugger, recorder and profiler.** .NET 9 and 10's debugger reads the bytes before
   Thread.StartCallback's precode, a bus error at times: every program recorded or run with Hot Reload carries
   Passenger's startup hook first (`ThreadStartEntry`, `UpdateHandlerHook.Placing`). The DAC faults uncaught on a method
@@ -850,10 +854,12 @@ Each names the class that handles it, whose own comments say more.
 - **Build and tools.** `tests/BlazorGraphs`' lock files hold what the SDK implies, so a servicing SDK moves them
   (NU1004, #2671): never commit the two a build rewrites. Rust crates take cargo from CARGO_HOME, `~/.cargo`, else the
   PATH (`FindCargo`, CargoTargetsTests); cargo's `strip = true` can leave an Apple dylib dyld refuses
-  (`src/Cargo.targets`). dash gives a `&` command the null device for input (`tools/mcp.sh`). A Python tool runs on 3.9
-  and up, sets its output to UTF-8 by the two `reconfigure` lines, puts a module it loads from a file in `sys.modules`
-  first, and reads a file's name only from a list it made, a named folder through `tools/unlinked.py` (ToolsRulesTests).
-  The carried schemas hold Passenger's patches (`WebServers/schemas`, CarriedSchemasTests).
+  (`src/Cargo.targets`). dash gives a `&` command the null device for input (`tools/mcp.sh`). A Python tool runs on
+  3.9 and up, sets its output to UTF-8 by the two `reconfigure` lines, puts a module it loads from a file in
+  `sys.modules` first, and reads a file's name only from a list it made, a named folder through `tools/unlinked.py`
+  (ToolsRulesTests). The carried schemas hold Passenger's patches (`WebServers/schemas`, CarriedSchemasTests). A
+  question to MSBuild of what an Apple app needs is a design-time build, or MAUI draws the app's images into `obj`
+  beside a build.
 - **The terminal** reuses a line once it leaves the screen: nothing keeps a `TerminalLine` past its line number, and
   cells are written only through `TerminalLine.Writing()`. A pseudo-terminal's close on macOS waits 0.6 s for its output
   to be read, then drops it (`IPseudoTerminal.LetRun`, `TerminalSession.HungUp`).
