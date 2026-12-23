@@ -4,7 +4,6 @@ namespace Passenger.Tests;
 
 /// <summary>What changes where a connection's login goes, or how it is guarded on its way, by each driver's own options.</summary>
 [Collection(Beside.Name)]
-[SameOnEverySystem]
 public sealed class LoginServersTests
 {
     private const string Postgres = "Host=db.example.com;Username=ann;Database=shop;SSL Mode=VerifyFull;Root Certificate=/certs/shop.pem";
