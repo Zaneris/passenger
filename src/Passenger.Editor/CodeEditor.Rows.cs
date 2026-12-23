@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -105,10 +106,10 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>A frame, prepared before the next is rendered; none while the editor is in no window, whose showing it
-    /// asks for one (<see cref="OnAttachedToVisualTree"/>).</summary>
+    /// asks for one (<see cref="OnAttachedToVisualTree"/>). A closed window is still found above its editor.</summary>
     private void RequestFrame()
     {
-        if (framePending || TopLevel.GetTopLevel(this) is not { } top)
+        if (framePending || !this.IsAttachedToVisualTree() || TopLevel.GetTopLevel(this) is not { } top)
         {
             return;
         }
@@ -117,10 +118,15 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>The rows on screen given visuals, those that show what they showed kept where they stand now, the rest
-    /// drawn again or anew; the layers moved to the scroll, and what the frame's rows draw with worked out once.</summary>
+    /// drawn again or anew; the layers moved to the scroll, and what the frame's rows draw with worked out once. One asked
+    /// for before the editor left its window is let go: a closed window's fonts may be gone.</summary>
     private void PrepareFrame()
     {
         framePending = false;
+        if (!this.IsAttachedToVisualTree())
+        {
+            return;
+        }
         StepAutoscroll();
         WrapOnScreen();
         Size size = Bounds.Size;

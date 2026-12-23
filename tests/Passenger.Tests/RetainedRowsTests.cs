@@ -32,6 +32,7 @@ public sealed class RetainedRowsTests
         Flow.StepApart<RetainedRowsTests>("a key draws again only the rows it changed and those the caret left or entered", t => t.A_key_draws_again_only_the_rows_it_changed_and_those_the_caret_left_or_entered());
         Flow.StepApart<RetainedRowsTests>("rows above lines said again draw no row of text, and one come above a line draws only the rows it moved, their chips and annotations with them",
             t => t.Rows_above_lines_said_again_draw_no_row_of_text_and_one_come_draws_only_the_rows_it_moved());
+        Flow.StepApart<RetainedRowsTests>("an editor whose window closed lays out nothing, and one put in a window shows at once what came meanwhile", t => t.An_editor_whose_window_closed_lays_out_nothing_and_one_put_in_a_window_shows_at_once_what_came_meanwhile());
         Flow.StepApart<RetainedRowsTests>("relative line numbers count from the caret and a move draws again only the numbers it changed, laying out no line", t => t.Relative_line_numbers_count_from_the_caret_and_a_move_draws_again_only_the_numbers_it_changed_laying_out_no_line());
         Flow.StepApart<RetainedRowsTests>("a host's control standing in the gutter comes, moves, scrolls with its line and goes with no row drawn again", t => t.A_hosts_control_standing_in_the_gutter_comes_moves_scrolls_with_its_line_and_goes_with_no_row_drawn_again());
         Flow.StepApart<RetainedRowsTests>("rows where lines were deleted or put back show what an editor opened on the text shows", t => t.Rows_where_lines_were_deleted_or_put_back_show_what_an_editor_opened_on_the_text_shows());
@@ -41,6 +42,40 @@ public sealed class RetainedRowsTests
         Flow.StepApart<RetainedRowsTests>("deep in a long C# file each block's guide stands at its closing line's indent in its opening bracket's colour", t => t.Deep_in_a_long_file_each_blocks_guide_stands_at_its_closing_lines_indent_in_its_opening_brackets_colour());
         Flow.StepApart<RetainedRowsTests>("below a Python docstring longer than a reading looks back over the blocks keep their guides", t => t.Below_a_docstring_longer_than_a_reading_looks_back_over_the_blocks_keep_their_guides());
         Flow.StepApart<RetainedRowsTests>("Vim mode's caret takes Neovim's shape for each mode, a change of shape drawing the carets' layer alone", t => t.Vim_modes_caret_takes_neovims_shape_for_each_mode_drawing_the_carets_layer_alone());
+    }
+
+    /// <summary>An editor with a frame waiting as its window closes, and whose text goes on changing after (a console whose
+    /// program still writes), formats no line for a frame nobody sees, whose window's fonts may be gone; put in another
+    /// window, or moved to one with a frame waiting, it shows what an editor opened on the text shows.</summary>
+    private void An_editor_whose_window_closed_lays_out_nothing_and_one_put_in_a_window_shows_at_once_what_came_meanwhile()
+    {
+        EditorRig rig = Steady("the first line\n");
+        CodeEditor editor = rig.Editor;
+        editor.Document.Append("written as the window closed\n");
+        (long frames, long formatted) = (editor.Frames, editor.CharactersFormatted);
+        rig.Window.Close();
+        Ui.Draw();
+        editor.Document.Append("written once it had closed\n");
+        Ui.Settle();
+        Assert.True(editor.Frames == frames && editor.CharactersFormatted == formatted, $"With its window closed the editor prepared {editor.Frames - frames} frames, laying out "
+            + $"{editor.CharactersFormatted - formatted} characters that no one sees, by fonts that may have gone with the window");
+
+        rig.Window.Content = null;
+        ShownIn(editor, "put in a window after the one it stood in closed");
+        editor.Document.Append("written as it moved\n");
+        ((Window)TopLevel.GetTopLevel(editor)!).Content = null;
+        ShownIn(editor, "moved to another window with a frame waiting");
+    }
+
+    /// <summary>The editor put in a window of its own, the size of <see cref="EditorRig"/>'s, showing what an editor opened on
+    /// its text shows.</summary>
+    private static void ShownIn(CodeEditor editor, string how)
+    {
+        Window window = new() { Width = 900, Height = 700, Content = editor };
+        window.Show();
+        editor.Focus();
+        Ui.Settle();
+        AssertDrawnAsAfresh(new Seen($"An editor {how}", Pixels(window, editor), editor.Document.Snapshot.ToString(), editor.Selections, editor.ScrollOffset));
     }
 
     /// <summary>Vim mode's caret takes the shape Neovim's default 'guicursor' gives each mode: a block in normal mode, a
@@ -642,13 +677,15 @@ public sealed class RetainedRowsTests
     private static int PixelWidth(EditorRig rig, CodeEditor editor) => PixelSize.FromSize(new Size(editor.Bounds.Width - 40, 1), rig.Window.RenderScaling).Width;
 
     /// <summary>The editor's gutter and text as the compositor last drew them, short of the scroll bar and its stripe.</summary>
-    private static byte[] Pixels(EditorRig rig, CodeEditor editor)
+    private static byte[] Pixels(EditorRig rig, CodeEditor editor) => Pixels(rig.Window, editor);
+
+    private static byte[] Pixels(Window window, CodeEditor editor)
     {
-        using Avalonia.Media.Imaging.WriteableBitmap frame = rig.Window.CaptureRenderedFrame()
+        using Avalonia.Media.Imaging.WriteableBitmap frame = window.CaptureRenderedFrame()
             ?? throw new InvalidOperationException("The window has drawn no frame.");
-        Point from = editor.TranslatePoint(new Point(0, 0), rig.Window)!.Value;
-        PixelRect area = new(PixelPoint.FromPoint(from, rig.Window.RenderScaling),
-            PixelSize.FromSize(new Size(editor.Bounds.Width - 40, editor.Bounds.Height), rig.Window.RenderScaling));
+        Point from = editor.TranslatePoint(new Point(0, 0), window)!.Value;
+        PixelRect area = new(PixelPoint.FromPoint(from, window.RenderScaling),
+            PixelSize.FromSize(new Size(editor.Bounds.Width - 40, editor.Bounds.Height), window.RenderScaling));
         byte[] bytes = new byte[area.Width * area.Height * 4];
         System.Runtime.InteropServices.GCHandle pinned = System.Runtime.InteropServices.GCHandle.Alloc(bytes, System.Runtime.InteropServices.GCHandleType.Pinned);
         try
