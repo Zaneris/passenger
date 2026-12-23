@@ -393,13 +393,6 @@
       }
     },
     {
-      "pin": "nuget:Microsoft.Diagnostics.NETCore.Client",
-      "why": "0.2.756701, published on 2026-12-22 as 0.5.9 was being prepared, waits for the move right after 0.5.9, which needs nothing of it: the debugger's attach and the profiler's recording keep the 0.2.750501 their tests ran on; held below 0.3.0, so a later 0.2 build waits with it",
-      "reasoned": "2026-12-22",
-      "below": "0.3.0",
-      "after": "0.5.9"
-    },
-    {
       "pin": "nuget:Microsoft.Build",
       "why": "compiled against the oldest MSBuild an SDK the project host loads carries (8.0.4xx's 17.11)",
       "reasoned": "2026-12-12",
