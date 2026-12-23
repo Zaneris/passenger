@@ -70,6 +70,17 @@ public static class KeymapImport
         return new KeymapImportPlan(chosen, false, file.Parent, overrides, changes, leftOut, file.Unreadable);
     }
 
+    /// <summary>These settings with the plan's preset chosen and that preset's shortcuts replaced by the plan's overrides;
+    /// the other presets' shortcuts stay.</summary>
+    public static AppSettings Applied(AppSettings settings, KeymapImportPlan plan)
+    {
+        if (plan.Preset is not { } preset)
+        {
+            return settings;
+        }
+        return (settings with { Keymap = preset }).WithOwnShortcuts(new Dictionary<string, string[]>(plan.Overrides, StringComparer.Ordinal));
+    }
+
     /// <summary>The shortcuts the file gives a mapped row, the union of each listed Rider action's, or null where the file
     /// lists none of them.</summary>
     private static string[]? Imported(Dictionary<string, IntelliJKeymapAction> listed, string[] riders)

@@ -94,6 +94,27 @@ public sealed class KeymapImportTests
         Assert.False(plan.Overrides.ContainsKey("SomePluginAction"));
     }
 
+    /// <summary>Applying a plan chooses its preset and replaces that preset's shortcuts with the plan's overrides; another
+    /// preset's shortcuts stay.</summary>
+    [Fact]
+    public void Applying_a_plan_chooses_its_preset_and_replaces_that_presets_shortcuts()
+    {
+        AppSettings before = new AppSettings() with
+        {
+            Keymap = KeymapPreset.VisualStudio,
+            Shortcuts = new Dictionary<string, string[]> { [AppActions.FindAction] = ["meta alt shift F23"] },
+            IntelliJShortcuts = new Dictionary<string, string[]> { [AppActions.Save] = ["meta alt shift F22"] },
+        };
+        KeymapImportPlan plan = KeymapImport.Of(File("Changed", "Mac OS X 10.5+",
+            new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"])));
+        AppSettings after = KeymapImport.Applied(before, plan);
+        Assert.Equal(KeymapPreset.IntelliJ, after.Keymap);
+        Assert.Equal(["meta alt shift F24"], after.IntelliJShortcuts[AppActions.FindAction]);
+        Assert.False(after.IntelliJShortcuts.ContainsKey(AppActions.Save),
+            "A shortcut the IntelliJ IDEA keymap had before the import was kept");
+        Assert.Equal(["meta alt shift F23"], after.Shortcuts[AppActions.FindAction]);
+    }
+
     private static IntelliJKeymap File(string name, string parent, params IntelliJKeymapAction[] actions) =>
         new(name, parent, actions, []);
 

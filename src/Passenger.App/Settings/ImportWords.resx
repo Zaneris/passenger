@@ -24,4 +24,80 @@
     <value>This keymap file names no keymap</value>
     <comment>Why a keymap file was refused: its root names no keymap.</comment>
   </data>
+  <data name="ImportKeymap" xml:space="preserve">
+    <value>Import Keymap…</value>
+    <comment>The button on Settings' Keymap page, and the first start's import, that opens importing a Rider or IntelliJ IDEA keymap.</comment>
+  </data>
+  <data name="ImportKeymapTitle" xml:space="preserve">
+    <value>Import Keymap</value>
+    <comment>The dialog listing Rider and IntelliJ IDEA keymaps found on this machine, and offering a file to pick.</comment>
+  </data>
+  <data name="ImportKeymapAbout" xml:space="preserve">
+    <value>Rider's and IntelliJ IDEA's custom keymaps found on this machine, or a file you pick</value>
+    <comment>What the Import Keymap dialog is for, under its title.</comment>
+  </data>
+  <data name="ChooseKeymapFile" xml:space="preserve">
+    <value>Choose File…</value>
+    <comment>The button that picks a Rider or IntelliJ IDEA keymap file to import.</comment>
+  </data>
+  <data name="NoKeymapsFound" xml:space="preserve">
+    <value>No Rider or IntelliJ IDEA keymap was found</value>
+    <comment>What the Import Keymap dialog says in place of its list when none was found.</comment>
+  </data>
+  <data name="KeymapFileTypes" xml:space="preserve">
+    <value>Rider and IntelliJ IDEA keymaps</value>
+    <comment>The kind of file the panel picking a keymap to import offers.</comment>
+  </data>
+  <data name="KeymapActive" xml:space="preserve">
+    <value>Active</value>
+    <comment>Beside a found keymap that its IDE has active.</comment>
+  </data>
+  <data name="ChoosePresetTitle" xml:space="preserve">
+    <value>Choose a Keymap</value>
+    <comment>The dialog asking which of Passenger's keymaps to put an imported keymap's changes over.</comment>
+  </data>
+  <data name="ChoosePresetAbout" xml:space="preserve">
+    <value>This keymap takes {parent} as its parent, which Passenger has no keymap for. Choose which keymap to put its changes over.</value>
+    <comment>Why the person is asked which keymap to put an imported keymap's changes over; {parent} is the parent the file names.</comment>
+  </data>
+  <data name="PreviewKeymapTitle" xml:space="preserve">
+    <value>Import {name}</value>
+    <comment>The preview dialog's title; {name} is the imported keymap's name.</comment>
+  </data>
+  <data name="PreviewKeymapAbout" xml:space="preserve">
+    <value>These shortcuts would change over {preset}</value>
+    <comment>What the preview dialog is for; {preset} is the keymap the changes go over.</comment>
+  </data>
+  <data name="PreviewUnknownParent" xml:space="preserve">
+    <value>Its parent is {parent}, which Passenger has no keymap for; the changes go over {preset}</value>
+    <comment>On the preview, when the imported keymap's parent is none of Passenger's; {parent} is that parent, {preset} the keymap chosen.</comment>
+  </data>
+  <data name="PreviewChanges" xml:space="preserve">
+    <value>What will change</value>
+    <comment>The heading over the actions whose shortcuts an import would change.</comment>
+  </data>
+  <data name="PreviewLeftOut" xml:space="preserve">
+    <value>No counterpart</value>
+    <comment>The heading over Rider actions the imported keymap lists that Passenger has no action for.</comment>
+  </data>
+  <data name="PreviewUnreadable" xml:space="preserve">
+    <value>Shortcuts Passenger cannot read</value>
+    <comment>The heading over shortcuts the imported keymap wrote that Passenger has no notation for.</comment>
+  </data>
+  <data name="PreviewNoChanges" xml:space="preserve">
+    <value>No shortcut would change</value>
+    <comment>What the preview says when the imported keymap's listed shortcuts are the preset's.</comment>
+  </data>
+  <data name="PreviewUnbound" xml:space="preserve">
+    <value>None</value>
+    <comment>An action's shortcuts on the preview when it would have none.</comment>
+  </data>
+  <data name="PreviewChange" xml:space="preserve">
+    <value>{before} → {after}</value>
+    <comment>An action's shortcuts on the preview: what the preset gives it now, then what the import would give it.</comment>
+  </data>
+  <data name="Import" xml:space="preserve">
+    <value>Import</value>
+    <comment>The preview dialog's button that puts the imported keymap in force.</comment>
+  </data>
 </root>
