@@ -897,9 +897,10 @@ public sealed class DebugSession
                 return false;
             }
         }
-        catch (DapException)
+        catch (DapException refused)
         {
             // Refused, or the adapter gone, the program with it.
+            IdeLog.Write(IdeLog.Debugger, $"[{adapter.Name}] {Program} could not be let run to its end: {refused.Reason}");
             return false;
         }
         if (State == DebugState.Paused)

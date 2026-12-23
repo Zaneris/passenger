@@ -1041,6 +1041,10 @@ public partial class ManagedDebugger
     /// before it holds the program, so that end lies queued unread as the let-go begins, as one once came.</summary>
     public static bool HoldsLetGo { get; set; }
 
+    /// <summary>A test's hold: a program just asked to end (<see cref="AskToEnd"/>) is let run on only once the runtime's next
+    /// event of it has come and holds it, or it has ended, as either came at times.</summary>
+    public static bool HoldsAsked { get; set; }
+
     /// <summary>A test's hold: each catch the runtime finds of an exception comes as it gives some under load, in no frame
     /// and the thread's exception held by no object, as is a stop's at such a catch.</summary>
     public static bool UnplacesCatches { get; set; }

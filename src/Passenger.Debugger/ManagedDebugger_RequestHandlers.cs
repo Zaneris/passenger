@@ -1310,16 +1310,26 @@ public partial class ManagedDebugger
 
     /// <summary>Asks the program the session launched to end, as Ctrl+C in its console does, unless its client asks it itself
     /// (<paramref name="askedByClient"/>, one the client started), and lets it run to its end: on from the stop shown,
-    /// its breakpoints let go, no step, exception or Debugger.Break() stopping it again. Its end is told as any end is.
-    /// False, the program left as it is, where it cannot be asked.</summary>
+    /// its breakpoints let go, no step, exception or Debugger.Break() stopping it again. Its end is told as any end is, that
+    /// of one that has gone already or goes as it is asked among them. False, the program left as it is, where it cannot be
+    /// asked.</summary>
     public bool AskToEnd(bool askedByClient)
     {
-        if (_process is not { } process || _exited.IsSet || Failure is not null || !askedByClient && _launch?.AskToEnd() != true)
+        if (_exited.IsSet && Failure is null)
+        {
+            _logger?.Invoke("The program had ended before it was asked to");
+            return true;
+        }
+        if (_process is null || Failure is not null || !askedByClient && _launch?.AskToEnd() != true)
         {
             _logger?.Invoke("The program cannot be asked to end");
             return false;
         }
         _logger?.Invoke(askedByClient ? "Let run to its end, its client asking it to" : "Asked to end");
+        if (HoldsAsked)
+        {
+            SpinWait.SpinUntil(() => _runtimeEventChannel.Reader.Count > 0 || _exited.IsSet, TimeSpan.FromSeconds(5));
+        }
         _runsToItsEnd = true;
         _pauseRequested = false;
         EndStepForStop();
@@ -1328,7 +1338,8 @@ public partial class ManagedDebugger
         {
             LetGo(each);
         }
-        if (_stopShown || process.TryIsRunning(out bool isRunning) is Cor.S_OK && !isRunning)
+        // Held for an event of the runtime's (its word of the Ctrl+Break itself), it is that event's handling that lets it go.
+        if (_stopShown)
         {
             Continue(clearVariables: true, allowSuperfluous: true);
         }

@@ -77,6 +77,7 @@ public static class AdapterProgram
             Passenger.Debugger.ManagedDebugger.HoldsAsyncSteps = AdapterEnvironment.HoldAsyncStep;
             Passenger.Debugger.ManagedDebugger.HoldsFirstLambda = AdapterEnvironment.HoldLambda;
             Passenger.Debugger.ManagedDebugger.HoldsLetGo = AdapterEnvironment.HoldLetGo;
+            Passenger.Debugger.ManagedDebugger.HoldsAsked = AdapterEnvironment.HoldAsked;
             Passenger.Debugger.ManagedDebugger.FailsHandling = AdapterEnvironment.FailHandling;
             Passenger.Debugger.ManagedDebugger.UnplacesCatches = AdapterEnvironment.UnplaceCatches;
             Passenger.Debugger.ManagedDebugger.RecordedMethods = AdapterEnvironment.RecordedMethods ?? RecorderLayout.DefaultFunctions;

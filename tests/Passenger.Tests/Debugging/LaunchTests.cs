@@ -293,6 +293,30 @@ public class LaunchTests(ITestOutputHelper testOutputHelper)
         Assert.Contains("it ended before its runtime told the debugger it had started (the program had ended, with exit code 3)", failed.Reason, StringComparison.Ordinal);
     }
 
+    /// <summary>A program asked to end that the runtime holds for an event by the time the debugger lets it run on (on Windows
+    /// its word of the Ctrl+Break itself), or that has ended by then, is answered as asked and ends of itself: the debugger
+    /// once let it go in that event's place, which failed as the program went, so its client took it for one not asked.</summary>
+    [Fact]
+    public async Task A_program_held_for_an_event_or_gone_as_it_is_asked_to_end_was_asked()
+    {
+        for (int round = 1; round <= 6; round++)
+        {
+            await using DebugSession host = DebugSession.ForLaunch(testOutputHelper, environment: new Dictionary<string, string> { [AdapterEnvironment.HoldAskedVariable] = "1" });
+            await host
+                .InitializeAsync()
+                .LaunchAsync(Debuggees.Program("LoopingConsoleApp"), stopAtEntry: false, justMyCode: true, ["asleep"])
+                .WaitForInitializedEvent();
+            await host.ConfigurationDoneAsync();
+            await host.WaitForEvent<OutputEvent>(written => written.Category == DapOutputCategories.Stdout);
+
+            TerminateResponse answer = await host.RequestAsync<TerminateResponse>(DapCommands.Terminate, new TerminateArguments());
+            await host.WaitForEnd();
+            string log = host.EngineLog();
+            Assert.True(answer.Asked && !log.Contains("Error handling event", StringComparison.Ordinal),
+                $"Round {round}: the program asked to end was {(answer.Asked ? "let go by more than the event that held it" : "said not to be asked")}; the engine's log:\n{log}");
+        }
+    }
+
     /// <summary>The client's terminal, as the tests' client keeps one: it starts what runInTerminal asks for, with the
     /// variables asked for, its output read and dropped, and ends it with the test.</summary>
     private sealed class Terminal : IDisposable
