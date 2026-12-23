@@ -831,19 +831,20 @@ Each names the class that handles it, whose own comments say more.
   kitty protocol (`TerminalKeys`). WinGet's validation starts every program an install leaves, so it carries only
   programs Passenger starts (`tools/package-win.sh`, #2989).
 - **macOS.** Gatekeeper rejects a notarized app carrying another platform's Mach-O among its code: such files live in
-  Resources (`CarriedFiles`, #1869), the web servers too; the "damaged" dialog is a broken seal, so tests never start a
-  program inside an unsigned bundle. `hdiutil detach` goes by the disk, never the mount point
-  (`AttachedImages.DetachAsync`). Avalonia takes the application's menu once (App sets it in `Initialize`) and its
-  exporters refuse a second NativeMenu (`NativeMenus`). A `DispatcherTimer` or `Stopwatch` counts only time awake
-  (`MainWindow.UpdateClock`). An x64 Passenger under Rosetta loads MSBuild only from an x64 SDK (`DOTNET_ROOT_X64`). A
-  zombie gives no process info and KERN_PROCARGS2 withholds a system program's environment (`DotnetProcesses`); a
-  starting runtime's FIFO is opened first (`StartupPipe`); `execv` waits for every other thread to end, and FSEvents
-  leaves some of the lowest class, seconds late on a loaded Mac, so a process that becomes another (`McpProxy.Become`)
-  holds no watch; a variadic libc call through P/Invoke loses its arguments on
-  arm64; `poll` never says a named pipe's writer has gone; a Unix socket path holds 104 bytes; `Screen.Scaling` is 1 on
-  Retina (`RenderScaling`) and `PointToScreen` is in points; `TryGetGlyphTypeface` answers an unknown name with
-  Helvetica (`WindowFonts`); TMPDIR goes through the /var link, so a test's path is `PathNames.Canonical` and its
-  project built by its real path.
+  Resources (`CarriedFiles`, #1869), the web servers too, and codesign takes a carried folder with a dot in its name
+  for a bundle, so every build refuses one (`src/CarriedFolders.targets`; `CarriedForWindowsAlone` names what only
+  Windows loads); the "damaged" dialog is a broken seal, so tests never start a program inside an unsigned bundle.
+  `hdiutil detach` goes by the disk, never the mount point (`AttachedImages.DetachAsync`). Avalonia takes the
+  application's menu once (App sets it in `Initialize`) and its exporters refuse a second NativeMenu (`NativeMenus`).
+  A `DispatcherTimer` or `Stopwatch` counts only time awake (`MainWindow.UpdateClock`). An x64 Passenger under Rosetta
+  loads MSBuild only from an x64 SDK (`DOTNET_ROOT_X64`). A zombie gives no process info and KERN_PROCARGS2 withholds
+  a system program's environment (`DotnetProcesses`); a starting runtime's FIFO is opened first (`StartupPipe`);
+  `execv` waits for every other thread to end, and FSEvents leaves some of the lowest class, seconds late on a loaded
+  Mac, so a process that becomes another (`McpProxy.Become`) holds no watch; a variadic libc call through P/Invoke
+  loses its arguments on arm64; `poll` never says a named pipe's writer has gone; a Unix socket path holds 104 bytes;
+  `Screen.Scaling` is 1 on Retina (`RenderScaling`) and `PointToScreen` is in points; `TryGetGlyphTypeface` answers an
+  unknown name with Helvetica (`WindowFonts`); TMPDIR goes through the /var link, so a test's path is
+  `PathNames.Canonical` and its project built by its real path.
 - **Watchers.** .NET's watcher on macOS passes over FSEvents' dropped events and FSEvents falls minutes behind unsaid:
   a folder is watched only through `WatchedTree`, a lone file through `WatchedFile` (its owner says what it writes
   first, `WatchedFile.Writing`), never a bare `FileSystemWatcher` (WatcherRulesTests; a test holds the system's word
