@@ -826,6 +826,7 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Settings/IntelliJKeymapFile.cs" Link="App/IntelliJKeymapFile.cs" />
     <Compile Include="../../src/Passenger.App/Settings/JetBrainsKeymaps.cs" Link="App/JetBrainsKeymaps.cs" />
+    <Compile Include="../../src/Passenger.App/Settings/JetBrainsIdeKeymaps.cs" Link="App/JetBrainsIdeKeymaps.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Settings/ImportWords.resx" WordsNamespace="Passenger.App.Settings" />
     <EmbeddedResource Include="../../src/Passenger.App/Settings/ImportWords.resx" LogicalName="Passenger.App.Settings.ImportWords.resources" WordsNamespace="Passenger.App.Settings" />
   </ItemGroup>

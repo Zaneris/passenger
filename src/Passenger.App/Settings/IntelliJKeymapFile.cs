@@ -10,8 +10,16 @@ namespace Passenger.App.Settings;
 public sealed record IntelliJKeymapAction(string Id, IReadOnlyList<string> Shortcuts);
 
 /// <summary>A Rider or IntelliJ IDEA keymap as its file writes it: its name, the keymap it takes the rest from, the actions
-/// it lists, and each shortcut the file wrote that Passenger has no notation for.</summary>
-public sealed record IntelliJKeymap(string Name, string? Parent, IReadOnlyList<IntelliJKeymapAction> Actions, IReadOnlyList<string> Unreadable);
+/// it lists, and each shortcut the file wrote that Passenger has no notation for. <see cref="Effective"/> is those listed
+/// actions over the built-in parent, where that parent could be read; <see cref="BuiltInParents"/> is each built-in
+/// keymap's own parent, so a parent Passenger has no preset for can still name the closest one.</summary>
+public sealed record IntelliJKeymap(
+    string Name,
+    string? Parent,
+    IReadOnlyList<IntelliJKeymapAction> Actions,
+    IReadOnlyList<string> Unreadable,
+    IReadOnlyList<IntelliJKeymapAction>? Effective = null,
+    IReadOnlyDictionary<string, string>? BuiltInParents = null);
 
 /// <summary>A Rider or IntelliJ IDEA keymap file, read as the XML those IDEs write: a custom keymap holds only the actions
 /// whose shortcuts differ from its parent's. Shortcuts come out in Passenger's notation, which is theirs.</summary>

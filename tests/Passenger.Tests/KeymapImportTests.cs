@@ -7,7 +7,8 @@ namespace Passenger.Tests;
 /// <summary>A Rider or IntelliJ IDEA keymap as Passenger would take it: a known parent names the preset, an unknown one asks,
 /// a listed action's shortcuts become overrides where they differ from the preset, an action listed with none unbinds it,
 /// several Rider actions mapping to one of Passenger's take the union of those the file lists, one Rider action mapping to
-/// several of Passenger's gives each the same shortcuts, and a listed Rider action with no counterpart is left out.</summary>
+/// several of Passenger's gives each the same shortcuts, a listed Rider action with no counterpart is left out, a
+/// built-in parent still names the closest preset, and Rider's Build Solution is taken as Build.</summary>
 public sealed class KeymapImportTests
 {
     /// <summary>A parent Passenger has a preset for names that preset; one it has none for asks.</summary>
@@ -92,6 +93,37 @@ public sealed class KeymapImportTests
         Assert.Equal(["SomePluginAction"], plan.LeftOut);
         Assert.Equal(["GotoAction: odd"], plan.Unreadable);
         Assert.False(plan.Overrides.ContainsKey("SomePluginAction"));
+    }
+
+    /// <summary>Rider's Build Solution action is taken as Build, so a custom keymap that binds Cmd+Shift+B there puts it
+    /// over the preset.</summary>
+    [Fact]
+    public void Build_takes_Rider_Build_Solution_and_puts_its_shortcut_over_the_preset()
+    {
+        KeymapImportPlan plan = KeymapImport.Of(File("IntelliJ copy", "Mac OS X 10.5+",
+            new IntelliJKeymapAction("BuildWholeSolutionAction", ["meta shift B"])));
+        Assert.Equal(KeymapPreset.IntelliJ, plan.Preset);
+        Assert.Equal(["meta shift B"], plan.Overrides[AppActions.Build]);
+        Assert.DoesNotContain("BuildWholeSolutionAction", plan.LeftOut);
+    }
+
+    /// <summary>A built-in parent Passenger has no preset for still names the closest one, and the shortcuts that parent
+    /// gives an action the file does not list go over the preset the person puts them over.</summary>
+    [Fact]
+    public void A_built_in_parent_names_the_closest_preset_and_its_unlisted_shortcuts_go_over_the_chosen_one()
+    {
+        IntelliJKeymap file = new("ReSharper copy", "ReSharper OSX",
+            [new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"])], [],
+            Effective:
+            [
+                new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"]),
+                new IntelliJKeymapAction("BuildSolutionAction", ["meta shift B"]),
+            ],
+            BuiltInParents: new Dictionary<string, string> { ["ReSharper OSX"] = "Visual Studio OSX" });
+        Assert.Equal(KeymapPreset.VisualStudio, KeymapImport.Closest(file));
+        KeymapImportPlan overIntelliJ = KeymapImport.Of(file, KeymapPreset.IntelliJ);
+        Assert.Equal(["meta shift B"], overIntelliJ.Overrides[AppActions.Build]);
+        Assert.Equal(["meta alt shift F24"], overIntelliJ.Overrides[AppActions.FindAction]);
     }
 
     /// <summary>Applying a plan chooses its preset and replaces that preset's shortcuts with the plan's overrides; another

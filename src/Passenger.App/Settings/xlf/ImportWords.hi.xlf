@@ -4,112 +4,112 @@
     <body>
       <trans-unit id="KeymapFileUnread">
         <source>This file is not a Rider or IntelliJ IDEA keymap</source>
-        <target state="new">This file is not a Rider or IntelliJ IDEA keymap</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह फ़ाइल Rider या IntelliJ IDEA का कीमैप नहीं है</target>
         <note>Why a file picked to import a keymap was refused: its XML is not a keymap of Rider's or IntelliJ IDEA's.</note>
       </trans-unit>
       <trans-unit id="KeymapFileTooLarge">
         <source>This keymap file is too large to read</source>
-        <target state="new">This keymap file is too large to read</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह कीमैप फ़ाइल पढ़ने के लिए बहुत बड़ी है</target>
         <note>Why a keymap file was refused: it is past the size a keymap of Rider's or IntelliJ IDEA's reaches.</note>
       </trans-unit>
       <trans-unit id="KeymapFileNoName">
         <source>This keymap file names no keymap</source>
-        <target state="new">This keymap file names no keymap</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह कीमैप फ़ाइल किसी कीमैप का नाम नहीं देती</target>
         <note>Why a keymap file was refused: its root names no keymap.</note>
       </trans-unit>
       <trans-unit id="ImportKeymap">
         <source>Import Keymap…</source>
-        <target state="new">Import Keymap…</target>
+        <target state="translated" state-qualifier="leveraged-mt">कीमैप आयात करें…</target>
         <note>The button on Settings' Keymap page, and the first start's import, that opens importing a Rider or IntelliJ IDEA keymap.</note>
       </trans-unit>
       <trans-unit id="ImportKeymapTitle">
         <source>Import Keymap</source>
-        <target state="new">Import Keymap</target>
+        <target state="translated" state-qualifier="leveraged-mt">कीमैप आयात करें</target>
         <note>The dialog listing Rider and IntelliJ IDEA keymaps found on this machine, and offering a file to pick.</note>
       </trans-unit>
       <trans-unit id="ImportKeymapAbout">
         <source>Rider's and IntelliJ IDEA's custom keymaps found on this machine, or a file you pick</source>
-        <target state="new">Rider's and IntelliJ IDEA's custom keymaps found on this machine, or a file you pick</target>
+        <target state="translated" state-qualifier="leveraged-mt">इस मशीन पर मिली Rider और IntelliJ IDEA की कस्टम कीमैप, या आपके द्वारा चुनी गई फ़ाइल</target>
         <note>What the Import Keymap dialog is for, under its title.</note>
       </trans-unit>
       <trans-unit id="ChooseKeymapFile">
         <source>Choose File…</source>
-        <target state="new">Choose File…</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल चुनें…</target>
         <note>The button that picks a Rider or IntelliJ IDEA keymap file to import.</note>
       </trans-unit>
       <trans-unit id="NoKeymapsFound">
         <source>No Rider or IntelliJ IDEA keymap was found</source>
-        <target state="new">No Rider or IntelliJ IDEA keymap was found</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rider या IntelliJ IDEA का कोई कीमैप नहीं मिला</target>
         <note>What the Import Keymap dialog says in place of its list when none was found.</note>
       </trans-unit>
       <trans-unit id="KeymapFileTypes">
         <source>Rider and IntelliJ IDEA keymaps</source>
-        <target state="new">Rider and IntelliJ IDEA keymaps</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rider और IntelliJ IDEA कीमैप</target>
         <note>The kind of file the panel picking a keymap to import offers.</note>
       </trans-unit>
       <trans-unit id="KeymapActive">
         <source>Active</source>
-        <target state="new">Active</target>
+        <target state="translated" state-qualifier="leveraged-mt">सक्रिय</target>
         <note>Beside a found keymap that its IDE has active.</note>
       </trans-unit>
       <trans-unit id="ChoosePresetTitle">
         <source>Choose a Keymap</source>
-        <target state="new">Choose a Keymap</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक कीमैप चुनें</target>
         <note>The dialog asking which of Passenger's keymaps to put an imported keymap's changes over.</note>
       </trans-unit>
       <trans-unit id="ChoosePresetAbout">
         <source>This keymap takes {parent} as its parent, which Passenger has no keymap for. Choose which keymap to put its changes over.</source>
-        <target state="new">This keymap takes {parent} as its parent, which Passenger has no keymap for. Choose which keymap to put its changes over.</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह कीमैप {parent} को जनक मानती है, जिसके लिए Passenger के पास कोई कीमैप नहीं है। चुनें कि उसके बदलाव किस कीमैप पर रखे जाएँ।</target>
         <note>Why the person is asked which keymap to put an imported keymap's changes over; {parent} is the parent the file names.</note>
       </trans-unit>
       <trans-unit id="PreviewKeymapTitle">
         <source>Import {name}</source>
-        <target state="new">Import {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} आयात करें</target>
         <note>The preview dialog's title; {name} is the imported keymap's name.</note>
       </trans-unit>
       <trans-unit id="PreviewKeymapAbout">
         <source>These shortcuts would change over {preset}</source>
-        <target state="new">These shortcuts would change over {preset}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ये शॉर्टकट {preset} पर बदलेंगे</target>
         <note>What the preview dialog is for; {preset} is the keymap the changes go over.</note>
       </trans-unit>
       <trans-unit id="PreviewUnknownParent">
         <source>Its parent is {parent}, which Passenger has no keymap for; the changes go over {preset}</source>
-        <target state="new">Its parent is {parent}, which Passenger has no keymap for; the changes go over {preset}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका जनक {parent} है, जिसके लिए Passenger के पास कोई कीमैप नहीं है; बदलाव {preset} पर रखे जाते हैं</target>
         <note>On the preview, when the imported keymap's parent is none of Passenger's; {parent} is that parent, {preset} the keymap chosen.</note>
       </trans-unit>
       <trans-unit id="PreviewChanges">
         <source>What will change</source>
-        <target state="new">What will change</target>
+        <target state="translated" state-qualifier="leveraged-mt">क्या बदलेगा</target>
         <note>The heading over the actions whose shortcuts an import would change.</note>
       </trans-unit>
       <trans-unit id="PreviewLeftOut">
         <source>No counterpart</source>
-        <target state="new">No counterpart</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई समकक्ष नहीं</target>
         <note>The heading over Rider actions the imported keymap lists that Passenger has no action for.</note>
       </trans-unit>
       <trans-unit id="PreviewUnreadable">
         <source>Shortcuts Passenger cannot read</source>
-        <target state="new">Shortcuts Passenger cannot read</target>
+        <target state="translated" state-qualifier="leveraged-mt">वे शॉर्टकट जिन्हें Passenger नहीं पढ़ सकता</target>
         <note>The heading over shortcuts the imported keymap wrote that Passenger has no notation for.</note>
       </trans-unit>
       <trans-unit id="PreviewNoChanges">
         <source>No shortcut would change</source>
-        <target state="new">No shortcut would change</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई शॉर्टकट नहीं बदलेगा</target>
         <note>What the preview says when the imported keymap's listed shortcuts are the preset's.</note>
       </trans-unit>
       <trans-unit id="PreviewUnbound">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई नहीं</target>
         <note>An action's shortcuts on the preview when it would have none.</note>
       </trans-unit>
       <trans-unit id="PreviewChange">
         <source>{before} → {after}</source>
-        <target state="new">{before} → {after}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{before} → {after}</target>
         <note>An action's shortcuts on the preview: what the preset gives it now, then what the import would give it.</note>
       </trans-unit>
       <trans-unit id="Import">
         <source>Import</source>
-        <target state="new">Import</target>
+        <target state="translated" state-qualifier="leveraged-mt">आयात करें</target>
         <note>The preview dialog's button that puts the imported keymap in force.</note>
       </trans-unit>
     </body>

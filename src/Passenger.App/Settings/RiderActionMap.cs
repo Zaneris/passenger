@@ -96,7 +96,7 @@ public static class RiderActionMap
         ([AppActions.NewItem], ["NewElement"]), ([AppActions.CompareFiles], ["CompareTwoFiles"]),
         ([AppActions.CopyPath], ["CopyPaths"]), ([AppActions.RevealInFileManager], ["RevealIn"]),
         ([AppActions.OpenInTerminal], ["Terminal.OpenInTerminal"]), ([AppActions.OpenInBrowser], ["WebOpenInAction"]),
-        ([AppActions.Build], ["BuildSolutionAction"]), ([AppActions.RebuildSolution], ["RebuildSolutionAction"]),
+        ([AppActions.Build], ["BuildSolutionAction", "BuildWholeSolutionAction"]), ([AppActions.RebuildSolution], ["RebuildSolutionAction"]),
         ([AppActions.CleanSolution], ["CleanSolutionAction"]), ([AppActions.BuildSelected], ["BuildCurrentProject"]),
         ([AppActions.RunProgram], ["Run"]), ([AppActions.Debug], ["Debug"]), ([AppActions.Stop], ["Stop"]),
         ([AppActions.Rerun], ["Rerun"]), ([AppActions.EditConfigurations], ["editRunConfigurations"]),

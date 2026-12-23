@@ -33,11 +33,28 @@ public static class KeymapImport
         _ => null,
     };
 
+    /// <summary>The closest Passenger preset for <paramref name="file"/>: its parent's, or the first built-in parent of that
+    /// parent that is one of them; null where none is, so the person chooses.</summary>
+    public static KeymapPreset? Closest(IntelliJKeymap file)
+    {
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        string? at = file.Parent;
+        while (at is { Length: > 0 } && seen.Add(at))
+        {
+            if (PresetOf(at) is { } preset)
+            {
+                return preset;
+            }
+            at = file.BuiltInParents is { } parents && parents.TryGetValue(at, out string? next) ? next : null;
+        }
+        return null;
+    }
+
     /// <summary>The plan for <paramref name="file"/>, over <paramref name="over"/> where the person chose a preset, else over
     /// the one its parent is.</summary>
     public static KeymapImportPlan Of(IntelliJKeymap file, KeymapPreset? over = null)
     {
-        KeymapPreset? preset = over ?? PresetOf(file.Parent);
+        KeymapPreset? preset = over ?? Closest(file);
         IReadOnlyList<string> leftOut = LeftOut(file);
         if (preset is not { } chosen)
         {
@@ -45,7 +62,7 @@ public static class KeymapImport
         }
         Keymap defaults = AppActions.Keymap(chosen, new Dictionary<string, string[]>());
         Dictionary<string, IntelliJKeymapAction> listed = [];
-        foreach (IntelliJKeymapAction action in file.Actions)
+        foreach (IntelliJKeymapAction action in file.Effective ?? file.Actions)
         {
             listed[action.Id] = action;
         }

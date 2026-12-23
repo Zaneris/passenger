@@ -60,7 +60,8 @@ public sealed class KeymapImportSourceDialog : IdeWindow
     {
         try
         {
-            IntelliJKeymap keymap = await BackgroundWork.Run(() => JetBrainsKeymaps.Read(path));
+            IntelliJKeymap keymap = await BackgroundWork.Run(() =>
+                JetBrainsIdeKeymaps.Resolved(JetBrainsIdeKeymaps.ProductOf(path), JetBrainsKeymaps.Read(path)));
             Close(keymap);
         }
         catch (Exception error) when (error is MalformedException or IOException or UnauthorizedAccessException)
@@ -75,8 +76,16 @@ public sealed class KeymapImportSourceDialog : IdeWindow
     {
         if (list.SelectedItem is FoundKeymap chosen)
         {
-            Close(chosen.Keymap);
+            IdeErrors.Observe(ChooseListedAsync(chosen));
         }
+    }
+
+    /// <summary>Closes with the chosen keymap, its built-in parent read under the actions it lists where that parent can
+    /// be read from the install.</summary>
+    private async Task ChooseListedAsync(FoundKeymap chosen)
+    {
+        IntelliJKeymap keymap = await BackgroundWork.Run(() => JetBrainsIdeKeymaps.Resolved(chosen.Product, chosen.Keymap));
+        Close(keymap);
     }
 
     private async Task ChooseFileAsync()
