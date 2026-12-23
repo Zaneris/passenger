@@ -28,6 +28,8 @@ public sealed class LeftRunningTests : IClassFixture<LeftRunningTests.Launcher>
     private const string Leaves = "Leaves";
     private const string Holds = "Holds";
     private const string LeavesInTerminal = "Leaves in the terminal";
+    private const string LeavesDesktop = "Leaves a desktop program";
+    private const string HoldsDesktop = "Holds a desktop program";
 
     [AvaloniaFact]
     public void A_program_run_leaves_what_it_started()
@@ -41,6 +43,7 @@ public sealed class LeftRunningTests : IClassFixture<LeftRunningTests.Launcher>
             if (OperatingSystem.IsWindows())
             {
                 Flow.Step("a program in the terminal leaves the one it started, whose tab closes without it", () => In_the_terminal_leaves_it(window));
+                Flow.Step("a console program leaves the desktop program it had the system's shell start, which Stop ends with it", () => A_desktop_program_is_left_too(window));
             }
             Flow.Step("a program profiled leaves the one it started", () => Profiled_leaves_it(window));
             Flow.Step("a program left running runs on as its folder closes", () => A_folder_closed_leaves_it(window));
@@ -77,6 +80,8 @@ public sealed class LeftRunningTests : IClassFixture<LeftRunningTests.Launcher>
         [
             new RunConfiguration { Name = Leaves, Project = project, Arguments = "leave" },
             new RunConfiguration { Name = Holds, Project = project, Arguments = "hold" },
+            new RunConfiguration { Name = LeavesDesktop, Project = project, Arguments = "leave desktop" },
+            new RunConfiguration { Name = HoldsDesktop, Project = project, Arguments = "hold desktop" },
             new RunConfiguration { Name = LeavesInTerminal, Project = project, Arguments = "leave apart", Console = ConsoleKind.Terminal },
         ], Leaves);
         return window;
@@ -148,6 +153,21 @@ public sealed class LeftRunningTests : IClassFixture<LeftRunningTests.Launcher>
         Assert.True(window.TerminalPanel.CloseTab(), "The launcher's tab did not close");
         launcher.GoesOn(left);
         left.Kill();
+    }
+
+    /// <summary>A WinExe with a window, started by UseShellExecute, which hands it none of the starter's console.</summary>
+    private void A_desktop_program_is_left_too(MainWindow window)
+    {
+        OwnProcess left = Run(window, LeavesDesktop);
+        Ended(window);
+        Assert.Contains(Named(left, Launcher.Desktop), Shown(window), StringComparison.Ordinal);
+        launcher.GoesOn(left);
+        left.Kill();
+
+        OwnProcess held = Run(window, HoldsDesktop);
+        Ui.Run(window, AppActions.Stop);
+        Ended(window);
+        Assert.True(Processes.Gone(held.Id), $"Stop left running {Processes.Describe(held.Id)}");
     }
 
     private void Profiled_leaves_it(MainWindow window)
@@ -257,18 +277,21 @@ public sealed class LeftRunningTests : IClassFixture<LeftRunningTests.Launcher>
         }
     }
 
-    private static string Named(OwnProcess left) => WindowWords.HolderProgram(Launcher.Program, left.Id.ToString(CultureInfo.InvariantCulture)).Shown;
+    private static string Named(OwnProcess left, string? program = null) => WindowWords.HolderProgram(program ?? Launcher.Program, left.Id.ToString(CultureInfo.InvariantCulture)).Shown;
 
     private static string Shown(MainWindow window) => window.BottomPanel.Run.Document.Snapshot.ToString();
 
     private static string Debugged(MainWindow window, DebugSession session) => window.Debugger.Output(session).ToString()!;
 
     /// <summary>A program that starts itself again as another ("desk"), sharing its console, and then ends ("leave") or goes
-    /// on ("hold"). The other counts its beats in a file after writing each to its output, until told to go. Beside it a
-    /// stand-in for Passenger, which starts it as a person's program and ends.</summary>
+    /// on ("hold"). The other counts its beats in a file after writing each to its output, until told to go; on Windows it may
+    /// be the same code built as a desktop program ("desktop"), with a window. Beside it a stand-in for Passenger, which
+    /// starts it as a person's program and ends.</summary>
     public sealed class Launcher : SharedProject
     {
         public const string Beat = "desk beats";
+
+        public const string Desktop = "Desktop.exe";
 
         public static string Program => OperatingSystem.IsWindows() ? "Launcher.exe" : "Launcher";
 
@@ -278,13 +301,22 @@ public sealed class LeftRunningTests : IClassFixture<LeftRunningTests.Launcher>
             : base("left-")
         {
             TestFolders.Write(Folder, "Launcher.slnx", """<Solution><Project Path="Launcher/Launcher.csproj" /></Solution>""");
-            TestFolders.Write(Folder, "Launcher/Launcher.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>"));
+            TestFolders.Write(Folder, "Launcher/Launcher.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<AllowUnsafeBlocks>true</AllowUnsafeBlocks>")
+                .Replace("</Project>", "  <ItemGroup Condition=\"'$(OS)' == 'Windows_NT'\">\n    <ProjectReference Include=\"../Desktop/Desktop.csproj\" ReferenceOutputAssembly=\"false\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
+            TestFolders.Write(Folder, "Desktop/Desktop.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<AllowUnsafeBlocks>true</AllowUnsafeBlocks>")
+                .Replace("<OutputType>Exe</OutputType>", "<OutputType>WinExe</OutputType>", StringComparison.Ordinal)
+                .Replace("</Project>", "  <ItemGroup>\n    <Compile Include=\"../Launcher/Program.cs\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
             TestFolders.Write(Folder, "Launcher/Program.cs", $$"""
                 using System.Diagnostics;
 
-                string At(string name) => Path.Combine(AppContext.BaseDirectory, name);
-                if (args is ["desk"])
+                // The desktop program is given the launcher's folder, where the test looks.
+                string At(string name) => Path.Combine(args is ["desk", string folder] ? folder : AppContext.BaseDirectory, name);
+                if (args is ["desk", ..])
                 {
+                    if (args is [_, _])
+                    {
+                        new Thread(() => User32.MessageBox(0, "Left running", "Desktop", 0)) { IsBackground = true }.Start();
+                    }
                     string own = $"desk-{Environment.ProcessId}";
                     File.WriteAllText(At(own + ".up"), "");
                     File.WriteAllText(At("desk.new"), Environment.ProcessId.ToString());
@@ -316,17 +348,25 @@ public sealed class LeftRunningTests : IClassFixture<LeftRunningTests.Launcher>
                     }
                     return 0;
                 }
-                using Process desk = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["desk"]) { UseShellExecute = false, CreateNoWindow = args is [_, "apart"] })!;
+                using Process desk = Process.Start(args is [_, "desktop"]
+                    ? new ProcessStartInfo(Path.GetFullPath(At("../../../../Desktop/bin/Debug/{{TestProjects.Framework}}/{{Desktop}}")), ["desk", AppContext.BaseDirectory]) { UseShellExecute = true }
+                    : new ProcessStartInfo(Environment.ProcessPath!, ["desk"]) { UseShellExecute = false, CreateNoWindow = args is [_, "apart"] })!;
                 while (!File.Exists(At($"desk-{desk.Id}.up")))
                 {
                     Thread.Sleep(20);
                 }
                 Console.WriteLine("launched");
-                if (args is ["hold"])
+                if (args is ["hold", ..])
                 {
                     Thread.Sleep(Timeout.Infinite);
                 }
                 return 0;
+
+                static partial class User32
+                {
+                    [System.Runtime.InteropServices.LibraryImport("user32", EntryPoint = "MessageBoxW", StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf16)]
+                    public static partial int MessageBox(nint owner, string text, string caption, uint kind);
+                }
 
                 """);
             TestFolders.Write(Folder, "Keeper/Keeper.csproj", $"""
