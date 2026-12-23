@@ -25,6 +25,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -96,6 +97,17 @@ HANG_ARGUMENTS = ["--blame-hang-timeout", HANG, "--blame-hang-dump-type", "none"
 HANGS = "hangs"
 DUMPS_VARIABLE = "VSTEST_DUMP_PATH"
 REPORTS_VARIABLE = "PASSENGER_TEST_HANGS"
+# The folder within a run's results that keeps the reports macOS wrote of a crashed test process (keep_crashes); made only
+# then. The system writes each once the process has died, naming every thread's native frames.
+CRASHES = "crashes"
+SYSTEM_REPORTS = os.path.expanduser("~/Library/Logs/DiagnosticReports")
+# How long, in seconds, the system is given to write a crashed process's report once its dotnet test has ended.
+REPORT_WRITTEN = 60
+# The most reports kept of a run, the newest, and the most of each one's bytes, so no artifact grows by a crash loop.
+MOST_REPORTS = 10
+LARGEST_REPORT = 4 << 20
+# How xunit's adapter and VSTest each say that the process running the tests died.
+CRASHED = re.compile(r"Test process crashed with exit code (?P<code>\d+)|Test host process crashed")
 # What a shard's dotnet test of a project wrote to its console, kept beside its results as it came (`test`), so a shard
 # stopped partway leaves what it ran.
 CONSOLE_LOG = "console-{}.log"
@@ -853,9 +865,10 @@ def check(arguments):
 
 def run_shard(arguments):
     """A shard's tests (run_tests), then each class's time in the log and the job's summary (test-times.py), then, when a
-    dotnet test failed, its failed tests (tell_failed). The last failing exit code, else test-times.py's. The machine's
+    dotnet test failed, its failed tests (tell_failed) and what crashed (tell_crashes). The last failing exit code, else test-times.py's. The machine's
     memory is watched meanwhile, and how low it fell said after (Memory)."""
     memory = Memory()
+    began = time.time()
     code = run_tests(arguments)
     label = arguments.label or f"shard {arguments.shard}"
     memory.tell(label)
@@ -865,6 +878,7 @@ def run_shard(arguments):
     if code == 0:
         return timed
     tell_failed(arguments.results, arguments.lane, label)
+    tell_crashes(arguments.results, arguments.shard, arguments.lane, label, began)
     return code
 
 
@@ -883,6 +897,65 @@ def tell_failed(results, lane, label):
         first = message.split("\n", 1)[0].strip()
         lines.append(f"- `{name}` ({outcome}): {first}")
     summarize(lines)
+
+
+def tell_crashes(results, shard, lane, label, began):
+    """Each run of a shard whose test process died, as the log's last words, an annotation and in the job's summary: how it
+    died, the tests blame's sequence says were running, and on macOS the system's reports of it, kept in CRASHES beside the
+    results for the artifact to carry. Nothing, and no folder made, where none died."""
+    died, last = [], 0
+    for run in (run for step in steps_of(os.path.join(results, "shards"), shard) for run in step):
+        log = os.path.join(results, CONSOLE_LOG.format(run["name"]))
+        if os.path.exists(log) and (crash := CRASHED.search(read(log))):
+            died.append((run["name"], f"exit code {crash['code']}" if crash["code"] else "no exit code told"))
+            last = max(last, os.path.getmtime(log))
+    if not died:
+        return
+    kept = keep_crashes(results, began, last) if platform.system() == "Darwin" else []
+    running = tests_running(results)
+    heading = (f"The test process died on {label}: {', '.join(f'{name} ({how})' for name, how in died)}; running: "
+               f"{'; '.join(running) or 'no test, as far as blame tells'}")
+    reports = (f"The system's reports, in {CRASHES}/ of its results' artifact: {', '.join(kept)}" if kept
+               else "The system left no report of it")
+    write("")
+    say("warning" if lane == "report" else "error", "A test process died", f"{heading}. {reports}")
+    summarize([f"### {heading}", "", reports])
+
+
+def keep_crashes(results, began, died):
+    """The reports macOS wrote since the tests began of programs named as a test process is (dotnet, or its own name),
+    copied into CRASHES, the newest first; one of the last death is waited for, since the system may write it after the
+    process is gone. A program a test crashed on purpose may be among them: each names its process and what started it."""
+    until = time.monotonic() + REPORT_WRITTEN
+    while not reports_since(max(began, died - 2 * REPORT_WRITTEN)) and time.monotonic() < until:
+        time.sleep(1)
+    written = reports_since(began)
+    kept = []
+    for path in written[:MOST_REPORTS]:
+        folder = os.path.join(results, CRASHES)
+        os.makedirs(folder, exist_ok=True)
+        with open(path, "rb") as report, open(os.path.join(folder, os.path.basename(path)), "wb") as copy:
+            copy.write(report.read(LARGEST_REPORT))
+        kept.append(f"{os.path.basename(path)} ({sized(os.path.getsize(path))})")
+    return kept
+
+
+def reports_since(began):
+    """The system's crash reports of dotnet and of Passenger's own programs written since a time, the newest first."""
+    named = [os.path.join(SYSTEM_REPORTS, name) for name in (os.listdir(SYSTEM_REPORTS) if os.path.isdir(SYSTEM_REPORTS) else [])
+             if name.endswith(".ips") and name.startswith(("dotnet-", "Passenger"))]
+    return sorted((path for path in named if os.path.getmtime(path) >= began), key=os.path.getmtime, reverse=True)
+
+
+def tests_running(results):
+    """The tests begun and never ended, by the sequence files blame leaves in a run's results as its process dies."""
+    found = []
+    for folder, _, files in os.walk(results):
+        for name in files:
+            if name.startswith("Sequence_") and name.endswith(".xml"):
+                tests = ElementTree.parse(os.path.join(folder, name)).getroot().iter("Test")
+                found += [test.get("Name") for test in tests if test.get("Completed") == "False"]
+    return sorted(set(found))
 
 
 def hang_environment(results):

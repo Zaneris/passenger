@@ -547,10 +547,10 @@ jobs:
         run: echo "TESTS_BEGAN=$(date +%s)" >> "$GITHUB_ENV"
 
       # The hand's runs of dotnet test as the deal wrote them (the window and Beside classes of several processes at once,
-      # then the Alone classes in one), what each prints kept beside the results as it comes, so a shard stopped partway
-      # leaves what it ran. A test hung for 10 minutes is stopped and named, what it left kept in the results' hangs/: the
-      # test host's report of a minute before and blame's mini dumps, none on macOS, where blame dumps each program whole.
-      # Each class's time, how low the free memory fell and the failed tests, as annotations too, go in the job's summary.
+      # then the Alone classes in one), each one's console kept beside the results as it comes. A test hung for 10 minutes is
+      # stopped and named, what it left kept in hangs/: the test host's report of a minute before and blame's mini dumps, none
+      # on macOS, where blame dumps each program whole. A test process that dies on macOS leaves the system's reports of it in
+      # crashes/. Each class's time, how low the free memory fell and the failed tests go in the job's summary.
       - name: Test
         shell: pwsh
         timeout-minutes: ${{ fromJSON(env.TEST_MINUTES) }}
