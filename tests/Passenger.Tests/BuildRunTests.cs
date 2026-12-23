@@ -11,6 +11,7 @@ using Passenger.App.Explorer;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
+using Passenger.App.Welcome;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -2489,15 +2490,19 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         TestFolders.Delete(Folder);
         try
         {
-            // Read before Build is pressed: the watcher's notice of its root going is not always given.
             window.ReloadSolution();
             Assert.Empty(window.Configurations);
             Task<BuildOutcome> built = window.BuildAsync();
+            // Read as the build ends, by when a window on a slow machine may have left the folder, saying so in the build's place.
+            Ui.PumpUntil(() => built.IsCompleted, "the build to end");
+            (string said, string told) = (window.Status ?? string.Empty, window.BottomPanel.Build.Document.Snapshot.ToString());
+            Assert.False(window.IsBuilding);
+            // As the program's name is followed, whatever file dotnet is started by.
+            string why = LaunchWords.ProgramFolderGone("dotnet", Folder).English.Split("dotnet", 2)[1];
+            Assert.True(said.Contains(why, StringComparison.Ordinal) ? told.Contains(why, StringComparison.Ordinal) : said == WindowWords.RecentGone(RecentRow.Home(Folder)).English,
+                $"Neither the build nor the window said that the folder is gone: the status bar says \"{said}\", the Build window \"{told}\"");
             // Landing fails if the build left background work held.
             Assert.Equal(BuildStatus.NotStarted, Ui.Landed(built, "the build's outcome, told to its caller").Status);
-            Assert.False(window.IsBuilding);
-            Assert.Contains("is gone", window.Status, StringComparison.Ordinal);
-            Assert.Contains("is gone", window.BottomPanel.Build.Document.Snapshot.ToString(), StringComparison.Ordinal);
         }
         finally
         {

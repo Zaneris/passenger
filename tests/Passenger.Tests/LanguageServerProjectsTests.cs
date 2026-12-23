@@ -1130,7 +1130,7 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
     }
 
     /// <summary>A folder deleted while the project host builds its project at design time, its window left open: the
-    /// window sees the folder go and ends the host, which every window shares, so another window's round, waiting in that
+    /// window leaves the folder as it sees it go and ends the host, which every window shares, so another window's round, waiting in that
     /// host behind the first, is built by a host started anew and its project loads. Windows will not delete a folder a
     /// process works in.</summary>
     private void A_folder_deleted_under_its_design_time_build_never_holds_another_windows_project_while_its_window_stays_open((string Gone, string Kept)? preRestored = null)
@@ -1142,7 +1142,7 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
             Assert.True(Ui.Pumped(() => other.Session.DesignTimeBuilds.Builds == 1, TimeSpan.FromMinutes(1)),
                 $"The other window's project was not built at design time while the window whose folder was deleted under its build stayed open:\n{HostLines()}");
             Ui.WaitFor(() => other.CSharpService?.Session is { IsLoaded: true }, "the other window's language server to load its project");
-            Assert.True(first.Session.Folder == gone, $"The window whose folder was deleted no longer has it open, but {first.Session.Folder ?? "none"}");
+            Ui.WaitFor(() => first.IsVisible && first.Session.Folder is null, "the window whose folder was deleted to stay open, on no folder");
             Assert.DoesNotContain("problems loading", Ui.ServerLogTail(), StringComparison.Ordinal);
         }, preRestored);
     }
