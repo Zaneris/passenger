@@ -844,6 +844,8 @@ public static class OpenWindows
             ChildProcesses.Started += Heard;
             Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
             {
+                // Once, though it was hidden and is shown again: its close takes one away.
+                Open.Remove(window);
                 Open.Add(window);
                 if (window is Passenger.App.MainWindow ide && Following)
                 {
