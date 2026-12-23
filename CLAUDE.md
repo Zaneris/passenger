@@ -206,7 +206,7 @@ holds a rule, its failure names the way through, so the line here says the rule 
   asked of the disk only where `FoundPaths.Askable` lets it (never a share's, a device's or one under an automount
   root; what a project's files name held too, `ProjectInputs`), and opened only through `FoundPaths.FileAsync`, off
   the window's thread, never `Askable` and `File.Exists` apart; made canonical by `FoundPaths.Canonical`, one of a
-  shared `.passenger` too.
+  shared `.passenger` too, a share's among those asked of its host only where the person opened it (`ShareFiles`).
 - **Paths are canonical** (`PathNames.Canonical`, symlinks resolved): compare with
   `PathNames.Comparer`/`Same`/`IsUnder`, never `Comparison`; walk with `FoldersUnder`/`FilesUnder`; show with
   `PathNames.Shown`; a path below a folder is `PathNames.Relative`, never `GetRelativePath(…).Replace`; where one is
