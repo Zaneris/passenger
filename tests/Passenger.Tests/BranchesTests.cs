@@ -658,7 +658,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Ui.Press(window, "ENTER");
         DiffWindow shown = Assert.IsType<DiffWindow>(OpenDiffs.Landed(window, "Shop.cs as feature has it, in a window of its own"));
         Assert.Same(shown, window.Frontmost);
-        Assert.Equal(Shop, shown.View.Left.Document.Snapshot.ToString());
+        Assert.Equal(Shop, OpenDiffs.ViewOf(shown).Left.Document.Snapshot.ToString());
         Assert.True(window.GitWindow.Shown == changes, "The diff's window opened, the Git window no longer showed the branch's files");
         shown.Close();
         Ui.Settle();

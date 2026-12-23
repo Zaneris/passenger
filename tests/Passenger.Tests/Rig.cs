@@ -2611,6 +2611,13 @@ public static class Ui
     /// a drag's press there before them, so neither is counted a third.</summary>
     public static void DoubleClick(Control control, Point? at = null)
     {
+        DoubleClickUnsettled(control, at);
+        Settle();
+    }
+
+    /// <summary><see cref="DoubleClick"/> with none of what it began waited for, for a check of what shows at once.</summary>
+    public static void DoubleClickUnsettled(Control control, Point? at = null)
+    {
         (TopLevel top, Point point) = Aim(control, at);
         (top, point) = Apart(control, at, top, point);
         for (int i = 0; i < 2; i++)
@@ -2619,7 +2626,6 @@ public static class Ui
             RawMouseUp(top, point, MouseButton.Left);
         }
         Clicked(top, point);
-        Settle();
     }
 
     /// <summary>A drag with the left button from one point of a window to another (its units), through ten moves between,
@@ -3431,8 +3437,29 @@ public static class OpenDiffs
     /// fails saying <paramref name="what"/> never showed.</summary>
     public static Passenger.App.Vcs.IDiffHost Landed(Passenger.App.MainWindow window, string what)
     {
-        Ui.Landed(() => Shown(window) is not null, $"{what}, where the status bar says \"{window.Status}\"");
-        return Shown(window)!;
+        Ui.Settle();
+        Passenger.App.Vcs.IDiffHost? shown = Shown(window);
+        Assert.True(shown is { View: not null },
+            $"Once its background work had landed the window still lacked {what}, where its place says \"{(shown is null ? null : NoticeOf(window, shown)?.Said.Shown)}\" and the status bar \"{window.Status}\"");
+        return shown!;
+    }
+
+    /// <summary>What a diff's place shows in place of a diff, in the group showing its tab or in its window; null for a diff.</summary>
+    public static Passenger.App.Vcs.DiffNotice? NoticeOf(Passenger.App.MainWindow window, Passenger.App.Vcs.IDiffHost diff)
+    {
+        Visual? place = diff is Passenger.App.Vcs.DiffTab tab ? window.EditorArea.Groups.FirstOrDefault(g => g.Active == tab.Document) : (Visual)diff;
+        return place is null ? null : Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(place).OfType<Passenger.App.Vcs.DiffNotice>().FirstOrDefault();
+    }
+
+    /// <summary>Waits for the diff shown to say <paramref name="words"/> in its place, having no lines to show, and gives it.</summary>
+    public static Passenger.App.Vcs.IDiffHost Saying(Passenger.App.MainWindow window, Passenger.Core.Words words, string what)
+    {
+        Ui.Settle();
+        Passenger.App.Vcs.IDiffHost? shown = Shown(window);
+        Passenger.App.Vcs.DiffNotice? notice = shown is null ? null : NoticeOf(window, shown);
+        Assert.True(notice is { Says: true } && notice.Said.Shown == words.Shown,
+            $"{what} does not say \"{words.Shown}\" in the diff's place, but \"{notice?.Said.Shown}\", the status bar \"{window.Status}\"");
+        return shown!;
     }
 
     /// <summary>Its view, as its window or the group showing its tab has it; fails where none shows it.</summary>

@@ -214,8 +214,7 @@ public sealed class HistoryTests : IDisposable
         window.KeyTextInput("side");
         Ui.Settle();
         Ui.Press(window, "ENTER");
-        Ui.Landed(() => window.Status == "New.cs is not in side", "the status bar saying side has no New.cs");
-        OpenDiffs.None(window, "Compare with Branch opened a diff of a file the branch lacks");
+        OpenDiffs.Saying(window, VcsWords.NotInVersion("New.cs", "side"), "Compare with Branch of a file the branch lacks");
         window.Close();
     }
 

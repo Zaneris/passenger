@@ -877,6 +877,19 @@ public sealed class VcsController : IDisposable
         return begun.Task;
     }
 
+    /// <summary>What the next file's text in the last commit waits for (<see cref="HoldNextHead"/>).</summary>
+    private Task? headHeld;
+
+    /// <summary>Holds what git answers the next time it is asked for one file as the last commit has it until
+    /// <paramref name="until"/> ends, for a test of what a diff shows meanwhile.</summary>
+    public void HoldNextHead(Task until) => headHeld = until;
+
+    private static async Task<StoredBytes?> HeldAsync(Task<StoredBytes?> answer, Task until)
+    {
+        await until;
+        return await answer;
+    }
+
     /// <summary>Looks for the open folder's working tree again, taking what is found where it is not what the window holds (a
     /// repository made, removed or put in another's place by another program): whether it took another.</summary>
     private async Task<bool> LookAgainAsync()
@@ -3134,7 +3147,10 @@ public sealed class VcsController : IDisposable
         {
             HeadReads++;
             string revision = textsOf ?? "HEAD";
-            head = new HeadBytes(repository.StoredAtAsync(revision, [path, Origin(path)]));
+            // What the status found renamed is at its old name in the commit, asked for first.
+            Task<StoredBytes?> stored = repository.StoredAtAsync(revision, renamed.ContainsKey(path) ? [Origin(path), path] : [path, Origin(path)]);
+            head = new HeadBytes(headHeld is { } until ? HeldAsync(stored, until) : stored);
+            headHeld = null;
             heads[path] = head;
         }
         System.Text.Encoding? encoding = EncodingOf(path);

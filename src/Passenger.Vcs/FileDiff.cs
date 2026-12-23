@@ -57,24 +57,18 @@ public sealed class FileDiff
     /// <summary>The change bars for the file's side: lines added, lines modified, and a mark where lines went.</summary>
     public IReadOnlyList<ChangeMark> Marks { get; }
 
-    /// <summary>Whether git stores the file's lines alike whichever of LF and CRLF ends them, as it stores the last
-    /// commit's (<see cref="Git.BreaksStoredAlikeAsync"/>): then a line's separator changing between the two is nothing git
-    /// keeps, and <see cref="SeparatorChanges"/> says none.</summary>
-    public bool BreaksStoredAlike { get; private init; }
-
     public static FileDiff Compare(string head, TextSnapshot text) =>
-        Compare(head, LineDiff.Lines(head), new LineStarts(head), text, LineDiff.Lines(text.ToString()), breaksAlike: false);
+        Compare(head, LineDiff.Lines(head), new LineStarts(head), text, LineDiff.Lines(text.ToString()));
 
-    /// <summary>Another text of the file compared with the same last commit, whose lines are split already, its separators
-    /// stored as this one's are: only the lines between what the two texts begin and end alike with are read from it, so a
+    /// <summary>Another text of the file compared with the same last commit, whose lines are split already: only the lines between what the two texts begin and end alike with are read from it, so a
     /// key costs a reference a line and the lines it changed, never a copy of the file.</summary>
-    public FileDiff Compare(TextSnapshot text) => Compare(Head, headLines, headStarts, text, LinesOf(text), BreaksStoredAlike);
+    public FileDiff Compare(TextSnapshot text) => Compare(Head, headLines, headStarts, text, LinesOf(text));
 
-    private static FileDiff Compare(string head, string[] headLines, LineStarts headStarts, TextSnapshot text, string[] lines, bool breaksAlike)
+    private static FileDiff Compare(string head, string[] headLines, LineStarts headStarts, TextSnapshot text, string[] lines)
     {
         IReadOnlyList<DiffHunk> hunks = LineDiff.Hunks(headLines, lines);
         Share(headLines, lines, hunks);
-        return new(head, headLines, headStarts, text, lines, hunks) { BreaksStoredAlike = breaksAlike };
+        return new(head, headLines, headStarts, text, lines, hunks);
     }
 
     /// <summary>The lines of another text of the file, as <see cref="LineDiff.Lines"/> splits them: those wholly inside
@@ -124,14 +118,10 @@ public sealed class FileDiff
         }
     }
 
-    /// <summary>This comparison with git's answer for whether it stores the file's lines alike whichever of LF and CRLF ends
-    /// them (<see cref="BreaksStoredAlike"/>).</summary>
-    public FileDiff StoringBreaksAlike(bool alike) =>
-        alike == BreaksStoredAlike ? this : new(Head, headLines, headStarts, Text, textLines, Hunks) { BreaksStoredAlike = alike };
-
     /// <summary>How the lines alike on both sides changed their separators, in words, which the hunks never show (a file
-    /// turned from LF to CRLF); null where none did, or none git keeps.</summary>
-    public Words? SeparatorChanges()
+    /// turned from LF to CRLF); null where none did. With <paramref name="storedAlike"/>, git storing the file's lines alike
+    /// whichever of LF and CRLF ends them (<see cref="Git.BreaksStoredAlikeAsync"/>), one turned into the other is none.</summary>
+    public Words? SeparatorChanges(bool storedAlike)
     {
         TextSnapshot text = Text;
         int lines = text.Length == 0 ? 0 : text.LineCount - (text[text.Length - 1] == '\n' ? 1 : 0);
@@ -140,7 +130,7 @@ public sealed class FileDiff
             0 => string.Empty,
             1 => "LF",
             _ => "CRLF",
-        }, BreaksStoredAlike);
+        }, storedAlike);
     }
 
     /// <summary>A line of the last commit's text's separator: "LF", "CRLF", or empty for a last line that ends with none.</summary>

@@ -24,11 +24,12 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
     /// <summary>A file's diff: <paramref name="diff"/>'s other text on the left in <paramref name="leftPath"/>'s colours,
     /// <paramref name="mine"/> on the right in <paramref name="rightPath"/>'s, editable while it is <paramref name="open"/>'s
     /// own text; <paramref name="noFile"/> the side whose version has no such file, shown saying so; <paramref name="places"/>
-    /// where each side's lines are (<see cref="DiffView.Places"/>).</summary>
+    /// where each side's lines are (<see cref="DiffView.Places"/>); <paramref name="breaksAlike"/> asks git whether a line's
+    /// separator changing is nothing it keeps.</summary>
     public DiffView ForFile(Words name, FileDiff diff, TextDocument mine, OpenDocument? open, (Words Left, Words Right) titles,
-        string leftPath, string rightPath, (string? Left, string? Right) places, MergeSide? noFile = null)
+        string leftPath, string rightPath, (string? Left, string? Right) places, MergeSide? noFile = null, Func<Task<bool>>? breaksAlike = null)
     {
-        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath, Places = places };
+        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile, breaksAlike) { Source = rightPath, Places = places };
         foreach (CodeEditor side in (CodeEditor[])[view.Left, view.Right])
         {
             side.ContextMenuRequested += (_, at) => sideMenu(side, at);

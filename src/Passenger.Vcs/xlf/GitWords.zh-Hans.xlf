@@ -5,22 +5,22 @@
       <trans-unit id="BinarySame">
         <source>{name} is binary, and as the last commit has it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 是二进制文件，与上次提交中的相同</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name; it is as the last commit has it.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name; it is as the last commit has it.</note>
       </trans-unit>
       <trans-unit id="BinaryNew">
         <source>{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 是新的二进制文件，大小为 {bytes, plural, other {# 字节}}</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size; the last commit has none.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size; the last commit has none.</note>
       </trans-unit>
       <trans-unit id="BinaryDeleted">
         <source>{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}（上次提交中大小为 {bytes, plural, other {# 字节}}的二进制文件）已删除</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size in the last commit.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size in the last commit.</note>
       </trans-unit>
       <trans-unit id="BinaryDiffers">
         <source>Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</source>
         <target state="translated" state-qualifier="leveraged-mt">二进制文件不同：{name} 现在为 {now, plural, other {# 字节}}，上次提交中为 {before, plural, other {# 字节}}</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {now} and {before} its sizes.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {now} and {before} its sizes.</note>
       </trans-unit>
       <trans-unit id="NotCommittedYet">
         <source>Not committed yet</source>

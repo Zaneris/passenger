@@ -2099,11 +2099,11 @@ Save changes and mark the conflict resolved anyway?</value>
   </data>
   <data name="NotInVersion" xml:space="preserve">
     <value>{file} is not in {version}</value>
-    <comment>The status bar as Compare with a branch, tag or revision finds no such file in it.</comment>
+    <comment>In a diff's place, as Compare with a branch, tag or revision finds no such file in it.</comment>
   </data>
   <data name="BinaryInVersion" xml:space="preserve">
     <value>{file} is binary in {version}, so it has no lines to compare</value>
-    <comment>The status bar as Compare with a branch, tag or revision finds the file binary there.</comment>
+    <comment>In a diff's place, as the file is binary in the branch, tag, revision or commit compared.</comment>
   </data>
   <data name="LinkHere" xml:space="preserve">
     <value>{file} is a symbolic link here: Get from Branch takes a text file's version alone</value>
@@ -2462,7 +2462,7 @@ Click to compare {branch} with {upstream} in the Git window</value>
   </data>
   <data name="StashBinary" xml:space="preserve">
     <value>{file} is binary in the stash, so it has no lines to compare</value>
-    <comment>The status bar as a stash's binary file is chosen to compare.</comment>
+    <comment>In a diff's place, as a stash's binary file is chosen to compare.</comment>
   </data>
   <data name="NotThereBefore" xml:space="preserve">
     <value>Not there before</value>
@@ -2635,6 +2635,14 @@ Click to compare {branch} with {upstream} in the Git window</value>
   <data name="VersionAndYours" xml:space="preserve">
     <value>{file}: {version} and your version</value>
     <comment>The title of a diff of a file against a branch, tag or revision.</comment>
+  </data>
+  <data name="WaitingForGit" xml:space="preserve">
+    <value>Waiting for Git…</value>
+    <comment>In a diff's place while git reads the versions it compares, where that takes a moment.</comment>
+  </data>
+  <data name="DiffNotRead" xml:space="preserve">
+    <value>The diff could not be read: {why}</value>
+    <comment>In a diff's place where the versions it compares could not be read; {why} git's own words, or why it did not run.</comment>
   </data>
   <data name="FilesCompared" xml:space="preserve">
     <value>{left} vs {right}</value>

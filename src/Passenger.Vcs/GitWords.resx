@@ -14,19 +14,19 @@
   </resheader>
   <data name="BinarySame" xml:space="preserve">
     <value>{name} is binary, and as the last commit has it</value>
-    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name; it is as the last commit has it.</comment>
+    <comment>A binary file's change, said in its diff's place; {name} the file's name; it is as the last commit has it.</comment>
   </data>
   <data name="BinaryNew" xml:space="preserve">
     <value>{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</value>
-    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size; the last commit has none.</comment>
+    <comment>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size; the last commit has none.</comment>
   </data>
   <data name="BinaryDeleted" xml:space="preserve">
     <value>{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</value>
-    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size in the last commit.</comment>
+    <comment>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size in the last commit.</comment>
   </data>
   <data name="BinaryDiffers" xml:space="preserve">
     <value>Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</value>
-    <comment>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {now} and {before} its sizes.</comment>
+    <comment>A binary file's change, said in its diff's place; {name} the file's name, {now} and {before} its sizes.</comment>
   </data>
   <data name="NotCommittedYet" xml:space="preserve">
     <value>Not committed yet</value>

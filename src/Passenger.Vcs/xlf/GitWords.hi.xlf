@@ -5,22 +5,22 @@
       <trans-unit id="BinarySame">
         <source>{name} is binary, and as the last commit has it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} बाइनरी है, और पिछले कमिट जैसी है</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name; it is as the last commit has it.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name; it is as the last commit has it.</note>
       </trans-unit>
       <trans-unit id="BinaryNew">
         <source>{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} {bytes, plural, one {# बाइट} other {# बाइट}} की नई बाइनरी फ़ाइल है</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size; the last commit has none.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size; the last commit has none.</note>
       </trans-unit>
       <trans-unit id="BinaryDeleted">
         <source>{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}, पिछले कमिट में {bytes, plural, one {# बाइट} other {# बाइट}} की बाइनरी फ़ाइल, हटाई गई है</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size in the last commit.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size in the last commit.</note>
       </trans-unit>
       <trans-unit id="BinaryDiffers">
         <source>Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</source>
         <target state="translated" state-qualifier="leveraged-mt">बाइनरी फ़ाइलें अलग हैं: {name} अब {now, plural, one {# बाइट} other {# बाइट}} की है और पिछले कमिट में {before, plural, one {# बाइट} other {# बाइट}} की थी</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {now} and {before} its sizes.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {now} and {before} its sizes.</note>
       </trans-unit>
       <trans-unit id="NotCommittedYet">
         <source>Not committed yet</source>

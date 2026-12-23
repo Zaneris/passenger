@@ -242,25 +242,30 @@ public partial class MainWindow
             status.Text = session.Vcs.NoRepository;
             return null;
         }
-        FileVersion? was = await session.Vcs.VersionAsync(revision, then, path);
-        if (was is null && origin is not null && !PathNames.Same(origin, then))
+        VcsController vcs = session.Vcs;
+        Func<Task<IDiffHost?>> again = () => CompareWithAsync(path, revision, version, then, origin, added);
+        DiffContent waiting = DiffContent.Waiting(VcsWords.VersionAndYours(Path.GetFileName(path), version), DiffKey(version, path, path), path, again);
+        return await ReadDiffAsync(waiting, follows: false, async show =>
         {
-            was = await session.Vcs.VersionAsync(revision, origin, path);
-            then = origin;
-        }
-        if ((was is null && added ? string.Empty : was?.Text) is not { } theirs)
-        {
-            status.Text = (was is null ? VcsWords.NotInVersion(Path.GetFileName(then), version) : VcsWords.BinaryInVersion(Path.GetFileName(then), version));
-            return null;
-        }
-        (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
-        using IDisposable? lending = lent;
-        TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
-        TextSnapshot text = mine.Snapshot;
-        Task<bool> breaksAlike = was is null ? Task.FromResult(false) : session.Vcs.BreaksStoredAlikeAsync(revision, then, was, path);
-        FileDiff diff = (await ComparedAsync(theirs, text)).StoringBreaksAlike(await breaksAlike);
-        MergeSide? noFile = was is null ? MergeSide.Left : open is null && !File.Exists(path) ? MergeSide.Right : null;
-        return OpenLocalDiff(path, open, mine, diff, version, again: () => CompareWithAsync(path, revision, version, then, origin, added), noFile: noFile,
-            leftPlace: was is null ? null : VersionPlace(version, then));
+            string at = then;
+            FileVersion? was = await vcs.VersionAsync(revision, at, path);
+            if (was is null && origin is not null && !PathNames.Same(origin, at))
+            {
+                at = origin;
+                was = await vcs.VersionAsync(revision, at, path);
+            }
+            if ((was is null && added ? string.Empty : was?.Text) is not { } theirs)
+            {
+                show(waiting.Saying(was is null ? VcsWords.NotInVersion(Path.GetFileName(at), version) : VcsWords.BinaryInVersion(Path.GetFileName(at), version)));
+                return;
+            }
+            (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
+            using IDisposable? lending = lent;
+            TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
+            FileDiff diff = await ComparedAsync(theirs, mine.Snapshot);
+            MergeSide? noFile = was is null ? MergeSide.Left : open is null && !File.Exists(path) ? MergeSide.Right : null;
+            show(LocalDiff(path, open, mine, diff, version, again: again, noFile: noFile, leftPlace: was is null ? null : VersionPlace(version, at),
+                breaksAlike: was is null ? null : () => vcs.BreaksStoredAlikeAsync(revision, at, was, path)));
+        });
     }
 }

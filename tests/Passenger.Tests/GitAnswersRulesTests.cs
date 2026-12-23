@@ -48,6 +48,7 @@ public sealed class GitAnswersRulesTests
         ["Git.cs: BranchesNamedAsync"] = Tried,
         ["Git.cs: BreaksStoredAlikeAsync"] = "none says a file's separators are not known to be stored alike, which says their change",
         ["Git.cs: ComposedAsync"] = "a name looked for in a tree or the index asks it through the one way",
+        ["Git.cs: StoredAsync"] = "a file its one git did not give is asked for through the one way",
         ["Git.cs: FilterAsync"] = "a file its batch did not give is read on its own through the one way",
         ["Git.cs: BytesAsync"] = "what it reads is a blob git has, and none refuses what asked",
         ["Git.cs: CommitOfAsync"] = "null says git finds no commit it can read by that name, which its own command then refuses, or the rebase says",

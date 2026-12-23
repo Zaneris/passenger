@@ -2615,12 +2615,12 @@ Save changes and mark the conflict resolved anyway?</source>
       <trans-unit id="NotInVersion">
         <source>{file} is not in {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} {version} में नहीं है</target>
-        <note>The status bar as Compare with a branch, tag or revision finds no such file in it.</note>
+        <note>In a diff's place, as Compare with a branch, tag or revision finds no such file in it.</note>
       </trans-unit>
       <trans-unit id="BinaryInVersion">
         <source>{file} is binary in {version}, so it has no lines to compare</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} {version} में बाइनरी है, इसलिए इसमें तुलना के लिए कोई पंक्ति नहीं है</target>
-        <note>The status bar as Compare with a branch, tag or revision finds the file binary there.</note>
+        <note>In a diff's place, as the file is binary in the branch, tag, revision or commit compared.</note>
       </trans-unit>
       <trans-unit id="LinkHere">
         <source>{file} is a symbolic link here: Get from Branch takes a text file's version alone</source>
@@ -3077,7 +3077,7 @@ Git विंडो में {branch} की {upstream} से तुलना 
       <trans-unit id="StashBinary">
         <source>{file} is binary in the stash, so it has no lines to compare</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} स्टैश में बाइनरी है, इसलिए इसमें तुलना के लिए कोई पंक्ति नहीं है</target>
-        <note>The status bar as a stash's binary file is chosen to compare.</note>
+        <note>In a diff's place, as a stash's binary file is chosen to compare.</note>
       </trans-unit>
       <trans-unit id="NotThereBefore">
         <source>Not there before</source>
@@ -3293,6 +3293,16 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <source>{file}: {version} and your version</source>
         <target state="translated" state-qualifier="leveraged-mt">{file}: {version} और आपका संस्करण</target>
         <note>The title of a diff of a file against a branch, tag or revision.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForGit">
+        <source>Waiting for Git…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git की प्रतीक्षा…</target>
+        <note>In a diff's place while git reads the versions it compares, where that takes a moment.</note>
+      </trans-unit>
+      <trans-unit id="DiffNotRead">
+        <source>The diff could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">डिफ़ पढ़ा नहीं जा सका: {why}</target>
+        <note>In a diff's place where the versions it compares could not be read; {why} git's own words, or why it did not run.</note>
       </trans-unit>
       <trans-unit id="FilesCompared">
         <source>{left} vs {right}</source>

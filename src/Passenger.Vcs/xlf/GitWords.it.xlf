@@ -5,22 +5,22 @@
       <trans-unit id="BinarySame">
         <source>{name} is binary, and as the last commit has it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} è binario, ed è come nell’ultimo commit</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name; it is as the last commit has it.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name; it is as the last commit has it.</note>
       </trans-unit>
       <trans-unit id="BinaryNew">
         <source>{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} è un nuovo file binario di {bytes, plural, one {# byte} many {# di byte} other {# byte}}</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size; the last commit has none.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size; the last commit has none.</note>
       </trans-unit>
       <trans-unit id="BinaryDeleted">
         <source>{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}, un file binario di {bytes, plural, one {# byte} many {# di byte} other {# byte}} nell’ultimo commit, è stato eliminato</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size in the last commit.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {bytes} its size in the last commit.</note>
       </trans-unit>
       <trans-unit id="BinaryDiffers">
         <source>Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</source>
         <target state="translated" state-qualifier="leveraged-mt">I file binari sono diversi: {name} occupa ora {now, plural, one {# byte} many {# di byte} other {# byte}} e {before, plural, one {# byte} many {# di byte} other {# byte}} nell’ultimo commit</target>
-        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {now} and {before} its sizes.</note>
+        <note>A binary file's change, said in its diff's place; {name} the file's name, {now} and {before} its sizes.</note>
       </trans-unit>
       <trans-unit id="NotCommittedYet">
         <source>Not committed yet</source>

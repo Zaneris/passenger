@@ -60,6 +60,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private CodeEditor leader;
     private bool softWrap;
     private Words? separators;
+    private readonly Func<Task<bool>>? breaksAlike;
     private Words? note;
 
     /// <summary>What each side is, above it.</summary>
@@ -72,10 +73,11 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <param name="mine">The file's text now: the open file's document, or a copy when it is not open.</param>
     /// <param name="editable">Whether the right side is the open file, which can be edited and have changes put back.</param>
     /// <param name="titles">What the sides are, above them: the last commit and the file by default.</param>
-    /// <param name="highlighting">How differences inside changed lines are marked: words by default.</param>
+    /// <param name="breaksAlike">Asks git, once a separator differs, whether it stores LF and CRLF alike; null: it does not.</param>
     public DiffView(Words name, FileDiff diff, TextDocument mine, bool editable, (Words Left, Words Right)? titles = null,
-        DiffHighlighting highlighting = DiffHighlighting.Words, MergeSide? noFile = null)
+        DiffHighlighting highlighting = DiffHighlighting.Words, MergeSide? noFile = null, Func<Task<bool>>? breaksAlike = null)
     {
+        this.breaksAlike = breaksAlike;
         Subject = name;
         shown = diff;
         this.highlighting = highlighting;
@@ -772,7 +774,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
             return;
         }
         FileDiff from = shown;
-        FileDiff diff = await BackgroundWork.Run(() => taking is null ? from.Compare(text) : FileDiff.Compare(taking, text).StoringBreaksAlike(from.BreaksStoredAlike));
+        FileDiff diff = await BackgroundWork.Run(() => taking is null ? from.Compare(text) : FileDiff.Compare(taking, text));
         if (generation == comparing)
         {
             headTaking = null;
@@ -856,12 +858,16 @@ public sealed class DiffView : DockPanel, IOwnKeys
         ShownWords.Set(count, TextBlock.TextProperty, said.Aggregate((first, then) => Clauses.Then(first, then)));
     }
 
-    /// <summary>Says how the lines alike on both sides changed their separators, worked out off the window's thread; a
-    /// newer comparison's answer wins.</summary>
+    /// <summary>Says how the lines alike on both sides changed their separators, worked out off the window's thread, once git
+    /// said whether it keeps such a change where one changed; a newer comparison's answer wins.</summary>
     private async Task ShowSeparatorsAsync(FileDiff diff)
     {
         int generation = ++separating;
-        Words? changed = await BackgroundWork.Run(() => diff.SeparatorChanges());
+        (Words? changed, Words? kept) = await BackgroundWork.Run(() => (diff.SeparatorChanges(storedAlike: false), diff.SeparatorChanges(storedAlike: true)));
+        if (generation == separating && changed?.English != kept?.English && breaksAlike is { } ask && await ask())
+        {
+            changed = kept;
+        }
         if (generation == separating)
         {
             separators = changed;

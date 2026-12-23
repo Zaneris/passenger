@@ -1934,6 +1934,14 @@ public sealed partial class Git
         foreach (string path in paths.Distinct().Where(IsInside))
         {
             string name = Relative(path);
+            string asked = $"{revision}:{GitForm(name, await KnownComposesAsync(name))}";
+            // One git names the blob and writes it, where the name fits a batch's line, parted at its first space; what it doesn't find goes the sure way.
+            if (asked.AsSpan().IndexOfAny(" \t\r\n") < 0
+                && await RunAsync(Root, ["cat-file", "--batch", "--filters"], output => StoredRead.OneOfBatchAsync(output, read), Encoding.UTF8.GetBytes($"{asked} {asked[(revision.Length + 1)..]}\n"), answers: [NotThere])
+                    is ({ Succeeded: true }, { There: true } one))
+            {
+                return (true, one.Answer!);
+            }
             if ((revision.Length == 0 ? await StagedBlobAsync(name) : (await EntryAtAsync(revision, path))?.Blob) is { } blob)
             {
                 return (true, await BlobReadAsync(blob, name, read));

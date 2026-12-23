@@ -52,13 +52,11 @@ public sealed class GitFileFormsBytesTests : IDisposable
         Avalonia.Controls.ListBox changes = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(commit).OfType<Avalonia.Controls.ListBox>().First(l => ReferenceEquals(l.ItemsSource, commit.Rows));
         Ui.Click(Ui.Row(changes, commit.Rows.OfType<Passenger.App.ToolWindows.CommitRow>().First(r => r.Change.Name == "asset.bin")));
         Ui.Press(window, $"{cmd} D");
-        string said = $"Binary files differ: asset.bin is {Numbers.Said(Size + 1024)} bytes now and {Numbers.Said(Size)} bytes in the last commit";
-        Ui.WaitFor(() => window.Status == said, () => $"the Commit window's Show Diff saying \"{said}\", where the status says \"{window.Status}\"");
+        OpenDiffs.Saying(window, new BinaryChange(Size, Size + 1024, Same: false).Said("asset.bin"), "the Commit window's Show Diff of asset.bin");
         long allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
 
         Assert.Equal(["asset.bin modified"], status.Changes.Select(c => $"{c.Path} {c.Kind}"));
         Assert.Equal("Binary files a/asset.bin and b/asset.bin differ", diff);
-        OpenDiffs.None(window, "Show Diff on a binary file opened a diff");
         Assert.True(allocated < Size / 8, $"Reading Git's state of a changed {Size}-byte binary file allocated {allocated} bytes, so a large asset costs memory as its size, not its probe");
         window.Close();
     }

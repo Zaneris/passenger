@@ -136,6 +136,16 @@ public static class DiffLines
         return ToolBars.OverEditor(row);
     }
 
+    /// <summary>The bar where a diff has none to step through: the file's name alone.</summary>
+    public static Border Bar(Words name) => ToolBars.OverEditor(new TextBlock
+    {
+        Classes = { StyleClasses.Strong },
+        [ShownWords.TextProperty] = name,
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = new Thickness(Gaps.Wide, 0),
+        TextTrimming = TextTrimming.CharacterEllipsis,
+    });
+
     /// <summary>What a pane shows, over it in its column, ending in an ellipsis where it has no room, which the pane is named
     /// by to a screen reader.</summary>
     public static Control Title(Words text, int column, CodeEditor pane)

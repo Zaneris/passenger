@@ -1340,7 +1340,7 @@ public sealed partial class VcsTests : IDisposable
         editor.GoTo(new TextPosition(0, 0));
         Task<IDiffHost?> opening = window.ShowDiffAsync(window.EditorArea.Active!.Path);
         DiffWindow diff = Assert.IsType<DiffWindow>(Ui.Landed(opening, "the diff open"));
-        DiffView view = diff.View;
+        DiffView view = OpenDiffs.ViewOf(diff);
         Ui.Landed(() => view.Right.IsFocused, "the diff's side of the file to have the keys");
 
         Ui.Run(diff, AppActions.FindAction);
@@ -1456,7 +1456,7 @@ public sealed partial class VcsTests : IDisposable
         window.Perform(AppActions.CloseTab);
         Ui.Settle();
         Assert.Null(window.EditorArea.Active);
-        CodeEditor right = diff.View.Right;
+        CodeEditor right = OpenDiffs.ViewOf(diff).Right;
         right.Focus();
         right.GoTo(new TextPosition(4, 4));
         diff.KeyTextInput("public ");
@@ -3770,7 +3770,7 @@ public sealed partial class VcsTests : IDisposable
         log.Select(notes);
         Ui.Landed(() => log.Files is [{ Kind: ChangeKind.Added }], "the file the Notes commit added");
         DiffWindow added = Assert.IsType<DiffWindow>(Ui.Landed(window.ShowCommitDiffAsync(notes, log.Files[0]), "the added file's diff"));
-        OpenDiffs.ShowsNoFile(added.View, MergeSide.Left);
+        OpenDiffs.ShowsNoFile(OpenDiffs.ViewOf(added), MergeSide.Left);
         added.Close();
     }
 

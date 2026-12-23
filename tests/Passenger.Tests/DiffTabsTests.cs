@@ -96,6 +96,7 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         {
             scope.Step("show Diff from the Commit window opens a tab of the editors titled as its window and no window", t => t.Show_Diff_from_the_Commit_window_opens_a_tab_of_the_editors_titled_as_its_window_and_no_window(scope));
             scope.Step("the Commit windows diff tab follows the file chosen there until it is kept", t => t.The_Commit_windows_diff_tab_follows_the_file_chosen_there_until_it_is_kept(scope));
+            scope.Step("a diff git is slow over answers in its place at once and what was asked last is what comes there", t => t.A_diff_git_is_slow_over_answers_in_its_place_at_once_and_what_was_asked_last_is_what_comes_there(scope));
             scope.Step("Problems lists the problems of a diffs file whether a tab shows the file or none does and follows the file the diffs tab takes", t => t.Problems_lists_the_problems_of_a_diffs_file_whether_a_tab_shows_the_file_or_none_does_and_follows_the_file_the_diffs_tab_takes(scope));
             scope.Step("a step past the Commit windows diffs last change goes on into the next changed file there", t => t.A_step_past_the_Commit_windows_diffs_last_change_goes_on_into_the_next_changed_file_there(scope));
             scope.Step("a diff opens at its first change far down keeps its place as its tab comes back and a step arrives at the other files change", t => t.A_diff_opens_at_its_first_change_far_down_keeps_its_place_as_its_tab_comes_back_and_a_step_arrives_at_the_other_files_change(scope));
@@ -230,6 +231,70 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         Assert.True(window.OwnedWindows.Count == windows, "Show Diff from the editor opened a window with diffs set to open as tabs");
     }
 
+    /// <summary>A double-click on a changed file while git is slow to answer: its tab opens at once with the keys, says it
+    /// waits, and shows the diff there as git answers; the same file asked for again meanwhile is the one tab, answered
+    /// once; another file's diff takes the tab at once saying so, and the first's answer, coming after it, shows nowhere; a
+    /// tab closed while it waits stays closed. A version git can't read says why there, and is read anew when asked again.</summary>
+    private void A_diff_git_is_slow_over_answers_in_its_place_at_once_and_what_was_asked_last_is_what_comes_there(SharedScope scope)
+    {
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes, edited\n");
+        MainWindow window = Open(scope);
+        window.Perform(AppActions.CloseAllTabs);
+        window.Perform(AppActions.ShowCommit);
+        Ui.Landed(() => window.CommitView.Rows.OfType<CommitRow>().Count(r => r.Change.Name is "Shop.cs" or "Notes.txt") == 2, "Shop.cs and Notes.txt listed as changed");
+        VcsController vcs = window.Vcs;
+
+        // HEAD moved, so what the window read of the last commit is asked of git again.
+        TestGit.Run(folder, "commit", "-q", "--allow-empty", "-m", "Moved");
+        window.Perform(AppActions.CommitRefresh);
+        Ui.Settle();
+        TaskCompletionSource shop = new();
+        vcs.HoldNextHead(shop.Task);
+        Ui.DoubleClickUnsettled(CommitRowOf(window, "Shop.cs"));
+        DiffTab tab = Assert.IsType<DiffTab>(OpenDiffs.Shown(window));
+        Assert.True(tab is { View: null, Coming: not null } && tab.Shown.Path.EndsWith("Shop.cs", StringComparison.Ordinal), "A double-click opened no tab for the diff before git answered");
+        Ui.PumpUntil(() => OpenDiffs.NoticeOf(window, tab) is { Says: true }, "the diff's place saying it waits for git");
+        Assert.Equal(VcsWords.WaitingForGit.Shown, OpenDiffs.NoticeOf(window, tab)?.Said.Shown);
+        Assert.True(OpenDiffs.NoticeOf(window, tab)!.IsKeyboardFocusWithin, "The keys are not in the diff's place while it waits");
+        int reads = vcs.HeadReads;
+        Task<IDiffHost?> again = window.ShowDiffAsync(tab.Shown.Path);
+        Assert.True(OpenDiffs.In(window).Count == 1 && vcs.HeadReads == reads, "Asked for again while it waits, the diff was read or shown a second time");
+
+        TaskCompletionSource notes = new();
+        vcs.HoldNextHead(notes.Task);
+        Ui.DoubleClickUnsettled(CommitRowOf(window, "Notes.txt"));
+        Ui.PumpUntil(() => tab.Shown.Path.EndsWith("Notes.txt", StringComparison.Ordinal), "the tab taking the file asked for last");
+        shop.SetResult();
+        Ui.PumpUntil(() => again.IsCompleted, "Shop.cs's answer from git");
+        Assert.True(Ui.Await(again, "Shop.cs's answer") is null && tab is { View: null } && tab.Shown.Path.EndsWith("Notes.txt", StringComparison.Ordinal), "The answer asked for first took the place of the file asked for last");
+        notes.SetResult();
+        Ui.Landed(() => tab.View is { Hunks.Count: 1 }, "Notes.txt's diff in the tab that waited for it");
+        Assert.True(OpenDiffs.ViewOf(tab).Right.IsKeyboardFocusWithin, "The diff that came did not take the keys its place had");
+        tab.Close();
+
+        TaskCompletionSource closed = new();
+        TestGit.Run(folder, "commit", "-q", "--allow-empty", "-m", "HEAD moved, so the file is read again");
+        window.Perform(AppActions.CommitRefresh);
+        Ui.Settle();
+        vcs.HoldNextHead(closed.Task);
+        Task<IDiffHost?> gone = window.ShowDiffAsync(PathNames.Canonical(Path.Combine(folder, "Shop.cs")));
+        OpenDiffs.Shown(window)!.Close();
+        closed.SetResult();
+        Assert.Null(Ui.Landed(gone, "the diff whose tab closed"));
+        OpenDiffs.None(window, "A diff whose tab was closed while it waited came back");
+
+        // With no HEAD the folder is no repository to git, which then answers nothing of it.
+        string head = Path.Combine(folder, ".git", "HEAD");
+        string aside = Path.Combine(folder, ".git", "HEAD-aside");
+        File.Move(head, aside);
+        IDiffHost failed = Ui.Landed(window.ShowDiffAsync(PathNames.Canonical(Path.Combine(folder, "Notes.txt"))), "the diff git could not be asked for")!;
+        File.Move(aside, head);
+        string unread = VcsWords.DiffNotRead(Words.Verbatim(string.Empty)).Shown;
+        Assert.True(failed.View is null && OpenDiffs.NoticeOf(window, failed)?.Said.Shown.StartsWith(unread, StringComparison.Ordinal) == true,
+            $"A version git could not read shows as {(failed.View is null ? OpenDiffs.NoticeOf(window, failed)?.Said.Shown : "a diff")}, not as why");
+        failed.Close();
+    }
+
     /// <summary>Next Difference past the last change of the Commit window's diff, or Previous Difference before its first,
     /// goes on into the changed file after or before it there: the tab takes that file's diff, its caret at the change the
     /// step comes to first.</summary>
@@ -309,8 +374,9 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         // In a window of its own, a diff opens as its tab does.
         window.ApplySettings(window.Settings with { OpenDiffsIn = DiffPlace.Window });
         DiffWindow own = Assert.IsType<DiffWindow>(Ui.Landed(window.ShowDiffAsync(PathNames.Canonical(Path.Combine(folder, "Longer.txt"))), "Longer.txt's diff in a window"));
-        Ui.WaitFor(() => own.View.Right.CaretPosition.Line == 89 && InSight(own.View.Right, 89) && InSight(own.View.Left, 89),
-            () => $"Longer.txt's diff window to open at its first change on line 90, where its caret is on line {own.View.Right.CaretPosition.Line + 1}");
+        DiffView apart = OpenDiffs.ViewOf(own);
+        Ui.WaitFor(() => apart.Right.CaretPosition.Line == 89 && InSight(apart.Right, 89) && InSight(apart.Left, 89),
+            () => $"Longer.txt's diff window to open at its first change on line 90, where its caret is on line {apart.Right.CaretPosition.Line + 1}");
         own.Close();
 
         static bool InSight(CodeEditor side, int line) => side.HeightOf(line) - side.ScrollOffset.Y is double top && top >= 0 && top + side.LineHeight <= side.Bounds.Height;
@@ -592,7 +658,7 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         Assert.Empty(window.EditorArea.Diffs);
         DiffWindow back = Assert.Single(window.OwnedWindows.OfType<DiffWindow>());
         Assert.Equal("Shop.cs: HEAD and your version", back.Title);
-        Assert.Same(window.EditorArea.Active!.Text, back.View.Right.Document);
+        Assert.Same(window.EditorArea.Active!.Text, OpenDiffs.ViewOf(back).Right.Document);
         back.Close();
     }
 

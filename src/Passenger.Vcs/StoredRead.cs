@@ -66,6 +66,101 @@ internal static class StoredRead
         }
     }
 
+    /// <summary>The one answer of a <c>git cat-file --batch</c> asked for one object: whether it is a file's, whose bytes,
+    /// after its line and without the line break that ends them, go to <paramref name="read"/> as they come; not there where
+    /// git says the revision has no such object, or one that is no file's; null where git wrote no answer.</summary>
+    public static async Task<BatchAnswer<T>?> OneOfBatchAsync<T>(Stream output, Func<Stream, Task<T>> read)
+    {
+        using PooledBytes begun = new();
+        int line;
+        while ((line = begun.Written.IndexOf((byte)'\n')) < 0)
+        {
+            int more = await output.ReadAsync(begun.GetMemory());
+            if (more == 0)
+            {
+                return null;
+            }
+            begun.Advance(more);
+        }
+        // "<object> blob <size as stored>", another kind of object's, or "<name> missing".
+        if (System.Text.Encoding.UTF8.GetString(begun.Written[..line]).Split(' ') is not [{ } id, "blob", _] || !id.All(char.IsAsciiHexDigit))
+        {
+            await RestAsync(output, begun.GetMemory());
+            return new BatchAnswer<T>(false, default);
+        }
+        using AllButLast bytes = new(output, begun.Written[(line + 1)..].ToArray());
+        return new BatchAnswer<T>(true, await read(bytes));
+    }
+
+    /// <summary>A stream's bytes but the last, after those of it read already.</summary>
+    private sealed class AllButLast(Stream rest, ReadOnlyMemory<byte> begun) : Stream
+    {
+        private ReadOnlyMemory<byte> begun = begun;
+
+        /// <summary>The last byte read, given out once another comes after it.</summary>
+        private byte? last;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            while (!buffer.IsEmpty)
+            {
+                int read = Math.Min(begun.Length, buffer.Length);
+                if (read > 0)
+                {
+                    begun[..read].CopyTo(buffer);
+                    begun = begun[read..];
+                }
+                else if ((read = await rest.ReadAsync(buffer, cancellationToken)) == 0)
+                {
+                    return 0;
+                }
+                byte newest = buffer.Span[read - 1];
+                if (last is { } before)
+                {
+                    buffer.Span[..(read - 1)].CopyTo(buffer.Span[1..]);
+                    buffer.Span[0] = before;
+                    last = newest;
+                    return read;
+                }
+                last = newest;
+                if (read > 1)
+                {
+                    return read - 1;
+                }
+            }
+            return 0;
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
     /// <summary>Reads into <paramref name="into"/> until it is full or the stream ends, giving how much it read.</summary>
     private static async Task<int> FillAsync(Stream stream, Memory<byte> into)
     {
@@ -106,3 +201,6 @@ public sealed record StoredBytes(byte[]? Text, long Length)
     /// <summary>Bytes read whole, kept only where they are text.</summary>
     public static StoredBytes Of(byte[] bytes) => new(FileText.LooksBinary(bytes) ? null : bytes, bytes.Length);
 }
+
+/// <summary>A batch's answer for one object: whether the revision has it as a file, and what was read of its bytes.</summary>
+internal sealed record BatchAnswer<T>(bool There, T? Answer);

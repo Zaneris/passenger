@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
 
@@ -36,11 +37,16 @@ public sealed class DiffTab : IDiffHost
 
     public DiffContent Shown { get; private set; }
 
+    public ComingDiff? Coming { get; set; }
+
     /// <summary>The tab's document, which every group showing the diff has a tab of.</summary>
     public OpenDocument Document { get; }
 
     public DiffView? View => editors.ActiveGroup.Active == Document ? editors.ActiveGroup.Diff
         : editors.Groups.FirstOrDefault(g => g.Active == Document)?.Diff;
+
+    /// <summary>Whether a group shows the tab in front.</summary>
+    public bool IsInFront => editors.Groups.Any(g => g.Active == Document);
 
     /// <summary>Where the next view of a diff new to the tab arrives (<see cref="DiffView.Arrive"/>): the step that brought
     /// the tab to its file from the Commit window's last or next one; 0 for the first change, as every diff opens.</summary>
@@ -48,10 +54,14 @@ public sealed class DiffTab : IDiffHost
 
     /// <summary>A view for a group that shows the tab: where the tab's last view of the same diff stood, so coming back to
     /// the tab finds its place, else at the diff's first change, or the end a step came in by.</summary>
-    public DiffView Make()
+    public Control Make()
     {
         DiffContent made = Shown;
-        DiffView view = made.Make();
+        Control shown = made.Make();
+        if (shown is not DiffView view)
+        {
+            return shown;
+        }
         wire(view, this);
         view.SoftWrap = wraps ??= view.SoftWrap;
         view.SoftWrapChanged += (_, on) => Wrap(on);
@@ -95,6 +105,11 @@ public sealed class DiffTab : IDiffHost
         if (Follows)
         {
             Follows = false;
+            // It keeps the file it shows, not the one it was about to follow to.
+            if (Coming is { } coming && coming.Waiting.Key != Shown.Key)
+            {
+                Coming = null;
+            }
             Document.FollowsChanged();
         }
     }
@@ -108,6 +123,10 @@ public sealed class DiffTab : IDiffHost
         IDisposable? letGo = hold;
         hold = shown.File is { } file ? editors.Hold(file) : null;
         Shown = shown;
+        if (!ReferenceEquals(shown, Coming?.Waiting))
+        {
+            Coming = null;
+        }
         Document.DiffChanged();
         // Let go of once shown no more, as the file it held, closing with no tab, would close this tab.
         letGo?.Dispose();
@@ -122,6 +141,7 @@ public sealed class DiffTab : IDiffHost
     /// <summary>The tab closed: its file is let go, which closes once no tab has it.</summary>
     internal void LetGo()
     {
+        Coming = null;
         editors.Closed -= OnFileGone;
         editors.TabsGone -= OnFileGone;
         hold?.Dispose();

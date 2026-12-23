@@ -21,23 +21,28 @@ public partial class MainWindow
             return null;
         }
         bool untracked = file.Kind is ChangeKind.Unversioned;
-        FileVersion? before = untracked || file.Kind is ChangeKind.Added ? null : await vcs.VersionAsync($"{stash.Commit}^1", file.From ?? file.Path, file.Path);
-        FileVersion? after = file.Kind is ChangeKind.Deleted ? null : await vcs.VersionAsync(untracked ? $"{stash.Commit}^3" : stash.Commit, file.Path, file.Path);
-        if (before is { IsBinary: true } || after is { IsBinary: true })
-        {
-            status.Text = VcsWords.StashBinary(file.Name);
-            return null;
-        }
+        string from = file.From ?? file.Path;
         StashSaid said = StashSaid.Of(stash.Message);
-        TextDocument stashed = new(after?.Text ?? string.Empty);
-        TextSnapshot text = stashed.Snapshot;
-        string head = before?.Text ?? string.Empty;
-        FileDiff diff = await BackgroundWork.Run(() => FileDiff.Compare(head, text));
-        Words left = untracked || file.Kind is ChangeKind.Added ? VcsWords.NotThereBefore : said.Branch is { } branch ? VcsWords.BranchAsItWas(branch) : VcsWords.BeforeTheStash;
-        return ShowDiff(new DiffContent(VcsWords.StashDiffTitle(file.Name, said.Message), $"{stash.Commit}\n{file.From ?? file.Path}\n{file.Path}", file.Path, null,
-            () => Diffs.ForFile(file.Name, diff, stashed, null, (left, VcsWords.Stashed), file.From ?? file.Path, file.Path,
-                (before is null ? null : VersionPlace($"{GitHashes.Short(stash.Commit)}^1", file.From ?? file.Path),
-                    after is null ? null : VersionPlace(untracked ? $"{GitHashes.Short(stash.Commit)}^3" : GitHashes.Short(stash.Commit)!, file.Path)))));
+        Words title = VcsWords.StashDiffTitle(file.Name, said.Message);
+        DiffContent waiting = DiffContent.Waiting(title, DiffKey(stash.Commit, from, file.Path), file.Path, () => ShowStashDiffAsync(stash, file));
+        return await ReadDiffAsync(waiting, follows: false, async show =>
+        {
+            Task<FileVersion?> was = untracked || file.Kind is ChangeKind.Added ? Task.FromResult<FileVersion?>(null) : vcs.VersionAsync($"{stash.Commit}^1", from, file.Path);
+            Task<FileVersion?> put = file.Kind is ChangeKind.Deleted ? Task.FromResult<FileVersion?>(null) : vcs.VersionAsync(untracked ? $"{stash.Commit}^3" : stash.Commit, file.Path, file.Path);
+            (FileVersion? before, FileVersion? after) = (await was, await put);
+            if (before is { IsBinary: true } || after is { IsBinary: true })
+            {
+                show(waiting.Saying(VcsWords.StashBinary(file.Name)));
+                return;
+            }
+            TextDocument stashed = new(after?.Text ?? string.Empty);
+            FileDiff diff = await ComparedAsync(before?.Text ?? string.Empty, stashed.Snapshot);
+            Words left = untracked || file.Kind is ChangeKind.Added ? VcsWords.NotThereBefore : said.Branch is { } branch ? VcsWords.BranchAsItWas(branch) : VcsWords.BeforeTheStash;
+            show(new DiffContent(title, waiting.Key, file.Path, null,
+                () => Diffs.ForFile(file.Name, diff, stashed, null, (left, VcsWords.Stashed), from, file.Path,
+                    (before is null ? null : VersionPlace($"{GitHashes.Short(stash.Commit)}^1", from),
+                        after is null ? null : VersionPlace(untracked ? $"{GitHashes.Short(stash.Commit)}^3" : GitHashes.Short(stash.Commit)!, file.Path)))));
+        });
     }
 
     /// <summary>Drop… of a stash in the Commit window: dropped once the person agrees (<see cref="DropStashAsync"/>).</summary>

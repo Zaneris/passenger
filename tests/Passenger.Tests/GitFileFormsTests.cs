@@ -101,8 +101,8 @@ public sealed class GitFileFormsTests : IDisposable
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         Ui.Landed(() => window.Vcs.Changes.Any(c => c.Name == "image.png"), "image.png listed as changed");
         IDiffHost? diff = Ui.Landed(window.ShowDiffAsync(window.Vcs.Changes.Single(c => c.Name == "image.png").Path), "Show Diff on image.png");
-        Assert.True(diff is null, $"Show Diff on a binary file opened a diff of {diff?.View?.Left.Document.Snapshot.Length} and {diff?.View?.Right.Document.Snapshot.Length} characters");
-        Assert.Equal("Binary files differ: image.png is 10 bytes now and 8 bytes in the last commit", window.Status);
+        Assert.True(diff is { View: null }, $"Show Diff on a binary file opened a diff of {diff?.View?.Left.Document.Snapshot.Length} and {diff?.View?.Right.Document.Snapshot.Length} characters");
+        OpenDiffs.Saying(window, new BinaryChange(8, 10, Same: false).Said("image.png"), "Show Diff on image.png");
         window.Close();
     }
 

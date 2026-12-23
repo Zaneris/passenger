@@ -568,20 +568,19 @@ public partial class MainWindow
         popups.Show(popup, _ => { });
     }
 
-    /// <summary>Show Diff: the last commit's text beside the file's, where Settings opens diffs (<see cref="ShowDiff"/>).
+    /// <summary>Show Diff: the last commit's text beside the file's, where Settings opens diffs (<see cref="ReadDiffAsync"/>).
     /// The right side is the file's own text, open in a tab or not (<see cref="WorkingFile"/>), so an edit or a change put
     /// back there is the file's, in the file's colours as they change; a change of the file's encoding, byte order mark or
-    /// mode is said over them. A binary file has no lines to compare: the status bar says how it differs.</summary>
-    public Task<IDiffHost?> ShowDiffAsync(string path) => HeadDiffAsync(path, shown => ShowDiff(shown));
+    /// mode is said over them. A binary file has no lines to compare: its diff's place says how it differs.</summary>
+    public Task<IDiffHost?> ShowDiffAsync(string path) => HeadDiffAsync(path, follows: false);
 
     /// <summary>Show Diff from the Commit window: the file's diff in the tab that follows the Commit window's choice, made
     /// where none does (<see cref="DiffTab.Follows"/>), unless a tab the person kept shows that diff already.</summary>
-    public Task<IDiffHost?> ShowChosenDiffAsync(string path) => HeadDiffAsync(path, shown => ShowDiff(shown, follows: true));
+    public Task<IDiffHost?> ShowChosenDiffAsync(string path) => HeadDiffAsync(path, follows: true);
 
-    /// <summary>The last commit's text beside the file's, as Show Diff shows it, given to <paramref name="show"/> while the
-    /// file borrowed for it is still held; null, said in the status bar, where the folder is in no working tree or the file
-    /// is binary.</summary>
-    private async Task<IDiffHost?> HeadDiffAsync(string path, Func<DiffContent, IDiffHost?> show)
+    /// <summary>The last commit's text beside the file's, as Show Diff shows it, in <paramref name="following"/> where it is
+    /// given; null, said in the status bar, where the folder is in no working tree.</summary>
+    private async Task<IDiffHost?> HeadDiffAsync(string path, bool follows, DiffTab? following = null)
     {
         VcsController vcs = session.VcsFor(path);
         if (vcs.Repository is null)
@@ -589,35 +588,137 @@ public partial class MainWindow
             status.Text = vcs.NoRepository;
             return null;
         }
-        if (vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Moved is { } moved)
+        string name = Path.GetFileName(path);
+        FileChange? change = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path));
+        if (change?.Moved is { } moved)
         {
-            return show(SubmoduleDiff(path, moved, "HEAD", VcsWords.HeadAndYours(Path.GetFileName(path)), (Words.Verbatim("HEAD"), VcsWords.YourVersionReadOnly)));
+            DiffContent submodule = SubmoduleDiff(path, moved, "HEAD", VcsWords.HeadAndYours(name), (Words.Verbatim("HEAD"), VcsWords.YourVersionReadOnly));
+            following?.Take(submodule);
+            return following ?? ShowDiff(submodule, follows);
         }
-        ModeChange? mode = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Mode;
-        await vcs.KnownHeadAsync(path);
-        if (await vcs.BinaryChangeAsync(path) is { } binary)
+        ModeChange? mode = change?.Mode;
+        DiffContent waiting = DiffContent.Waiting(VcsWords.VersionAndYours(name, Words.Verbatim("HEAD")), DiffKey("HEAD", path, path), path, AskedAgain(path));
+        return await ReadDiffAsync(waiting, follows, async show =>
         {
-            status.Text = (mode is null ? binary.Said(Path.GetFileName(path)) : Clauses.Then(binary.Said(Path.GetFileName(path)), mode.Said));
-            return null;
-        }
-        (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
-        using IDisposable? lending = lent;
-        Task<Words?> encoding = vcs.EncodingChangeAsync(path);
-        Task<bool> breaksAlike = vcs.BreaksStoredAlikeAsync(path);
-        TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
-        MergeSide? noFile = open is null && !File.Exists(path) ? MergeSide.Right : null;
-        // An open file's differences are its change bars' own when they are of its text now.
-        if (open is null || await vcs.DiffAsync(open) is not { } diff)
+            await vcs.KnownHeadAsync(path);
+            if (await vcs.BinaryChangeAsync(path) is { } binary)
+            {
+                show(waiting.Saying(mode is null ? binary.Said(name) : Clauses.Then(binary.Said(name), mode.Said)));
+                return;
+            }
+            (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
+            using IDisposable? lending = lent;
+            Task<Words?> encoding = vcs.EncodingChangeAsync(path);
+            TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
+            MergeSide? noFile = open is null && !File.Exists(path) ? MergeSide.Right : null;
+            // An open file's differences are its change bars' own when they are of its text now.
+            if (open is null || await vcs.DiffAsync(open) is not { } diff)
+            {
+                string? head = await vcs.HeadTextAsync(path);
+                noFile = head is null ? MergeSide.Left : noFile;
+                diff = await ComparedAsync(head ?? string.Empty, mine.Snapshot);
+            }
+            Words[] besides = [.. new[] { await encoding, mode?.Said }.OfType<Words>()];
+            show(LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : besides.Aggregate((first, then) => Clauses.Then(first, then)),
+                again: AskedAgain(path), noFile: noFile, leftPlace: noFile == MergeSide.Left ? null : VersionPlace("HEAD", path),
+                breaksAlike: () => vcs.BreaksStoredAlikeAsync(path)));
+        }, following);
+    }
+
+    /// <summary>Show Diff of a file asked again, in a closure of its own, so a tab kept to open again holds the path alone.</summary>
+    private Func<Task<IDiffHost?>> AskedAgain(string path) => () => ShowDiffAsync(path);
+
+    /// <summary>What makes two diffs the same: the version compared with, and each side's file.</summary>
+    private static string DiffKey(string version, string left, string right) => $"{version}\n{left}\n{right}";
+
+    /// <summary>A diff whose versions are read first, its place answering at once: a tab or window opens on
+    /// <paramref name="waiting"/>, a tab showing it already comes to the front as it is, one showing another file's gives way
+    /// after a <see cref="DiffNotice.Moment"/>. What <paramref name="read"/> shows, or why it failed, lands there while its
+    /// place waits for it; asked for again meanwhile, it is the same read. Where it was shown, null for nowhere.</summary>
+    /// <param name="following">The tab to show it in, left where it is; none to bring it to the front.</param>
+    private async Task<IDiffHost?> ReadDiffAsync(DiffContent waiting, bool follows, Func<Action<DiffContent>, Task> read, DiffTab? following = null)
+    {
+        UiThread.Check();
+        if ((following is null ? DiffHosts : [following]).FirstOrDefault(h => h.Coming?.Waiting.Key == waiting.Key) is { Coming: { } asked } waits)
         {
-            string? head = await vcs.HeadTextAsync(path);
-            noFile = head is null ? MergeSide.Left : noFile;
-            TextSnapshot text = mine.Snapshot;
-            diff = await BackgroundWork.Run(() => FileDiff.Compare(head ?? string.Empty, text));
+            if (following is null)
+            {
+                BringForward(waits);
+            }
+            return await asked.Landed;
         }
-        diff = diff.StoringBreaksAlike(await breaksAlike);
-        Words[] besides = [.. new[] { await encoding, mode?.Said }.OfType<Words>()];
-        return show(LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : besides.Aggregate((first, then) => Clauses.Then(first, then)), again: () => ShowDiffAsync(path), noFile: noFile,
-            leftPlace: noFile == MergeSide.Left ? null : VersionPlace("HEAD", path)));
+        IDiffHost? host = following ?? DiffTabFor(waiting.Key, follows);
+        if (host is null)
+        {
+            host = OpenDiff(waiting, follows);
+        }
+        else if (following is null)
+        {
+            if (host.View is null)
+            {
+                host.Take(waiting);
+            }
+            BringForward(host);
+        }
+        ComingDiff coming = new(waiting);
+        host.Coming = coming;
+        IDiffHost? Place() => DiffHosts.FirstOrDefault(h => h.Coming == coming);
+        Debounce late = new(DiffNotice.Moment, () =>
+        {
+            if (Place() is { } place && place.Shown.Key != waiting.Key)
+            {
+                place.Take(waiting);
+            }
+            return Task.CompletedTask;
+        }, unheld: "the read it waits for is held itself");
+        late.Restart();
+        IDiffHost? landed = null;
+        void Show(DiffContent shown)
+        {
+            if (Place() is { } place)
+            {
+                place.Take(shown);
+                landed = place;
+            }
+        }
+        try
+        {
+            await read(Show);
+        }
+        catch (GitUnreadException unread)
+        {
+            Show(waiting.Saying(VcsWords.DiffNotRead(unread.Why)));
+        }
+        catch (Exception failed) when (failed is not OperationCanceledException)
+        {
+            IdeErrors.Report(failed);
+            Show(waiting.Saying(VcsWords.DiffNotRead(RefusedException.Of(failed))));
+        }
+        finally
+        {
+            late.Stop();
+            if (Place() is { } left)
+            {
+                left.Coming = null;
+            }
+            coming.Land(landed);
+        }
+        return landed;
+    }
+
+    /// <summary>Every diff open, in a tab of the editors or in a window of its own.</summary>
+    private IEnumerable<IDiffHost> DiffHosts => [.. Editors.Diffs.Select(d => d.Diff!), .. OwnedWindows.OfType<DiffWindow>()];
+
+    private void BringForward(IDiffHost host)
+    {
+        if (host is DiffTab tab)
+        {
+            Editors.Activate(tab.Document);
+        }
+        else if (host is DiffWindow window && !AgentAsks.Beside)
+        {
+            window.Activate();
+        }
     }
 
     /// <summary>The file a diff's right side shows as it is now, so that what is typed or put back there is the file's own
@@ -641,9 +742,9 @@ public partial class MainWindow
     /// <summary>A version's text beside the file's, the right side the open file's own text when it is still open,
     /// <paramref name="note"/> said after the differences, <paramref name="again"/> how it is asked for afresh,
     /// <paramref name="noFile"/> the side whose version has no such file, <paramref name="leftPlace"/> where the left
-    /// side's lines are (<see cref="DiffView.Places"/>).</summary>
+    /// side's lines are (<see cref="DiffView.Places"/>), <paramref name="breaksAlike"/> whether git keeps a separator's change.</summary>
     private DiffContent LocalDiff(string path, OpenDocument? open, TextDocument mine, FileDiff diff, string version, string? other = null, Words? note = null,
-        Func<Task<IDiffHost?>>? again = null, MergeSide? noFile = null, string? leftPlace = null)
+        Func<Task<IDiffHost?>>? again = null, MergeSide? noFile = null, string? leftPlace = null, Func<Task<bool>>? breaksAlike = null)
     {
         // Closed while the differences were read, the file's text is one nothing would save: it is shown, not edited.
         if (open is not null && !Editors.Documents.Contains(open))
@@ -653,10 +754,10 @@ public partial class MainWindow
         Words mineTitle = other is null ? VcsWords.YourVersion : Words.Verbatim(InFolder(path));
         Words title = other is null ? VcsWords.VersionAndYours(Path.GetFileName(path), version) : VcsWords.FilesCompared(Path.GetFileName(other), Path.GetFileName(path));
         (Words Left, Words Right) titles = (Words.Verbatim(version), open is not null ? mineTitle : VcsWords.ReadOnlySide(mineTitle));
-        return new DiffContent(title, $"{version}\n{other ?? path}\n{path}", path, open, () =>
+        return new DiffContent(title, DiffKey(version, other ?? path, path), path, open, () =>
         {
             DiffView view = Diffs.ForFile(other is null ? Path.GetFileName(path) : title, diff, mine, open, titles, other ?? path, path,
-                (leftPlace, noFile == MergeSide.Right ? null : FilePlace(path)), noFile);
+                (leftPlace, noFile == MergeSide.Right ? null : FilePlace(path)), noFile, breaksAlike);
             view.Note = note;
             if (open is null)
             {
@@ -687,7 +788,7 @@ public partial class MainWindow
         FileDiff diff = FileDiff.Compare(before, mine.Snapshot);
         string name = Path.GetFileName(path);
         MergeSide? noFile = moved.From is null ? MergeSide.Left : moved.To is null ? MergeSide.Right : null;
-        return new DiffContent(title, $"{version}\n{path}\n{path}", path, null, () => Diffs.ForFile(name, diff, mine, null, titles, path, path, (null, null), noFile));
+        return new DiffContent(title, DiffKey(version, path, path), path, null, () => Diffs.ForFile(name, diff, mine, null, titles, path, path, (null, null), noFile));
     }
 
     /// <summary>A text's differences from another, worked out off the window's thread in a closure of their own, so a way of
@@ -719,59 +820,60 @@ public partial class MainWindow
             return ShowDiff(SubmoduleDiff(file.Path, moved, commit.Hash, VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject),
                 (parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent), commit.Short)));
         }
-        string before = parent is null || file.Kind is ChangeKind.Added ? string.Empty : (await session.Vcs.VersionAsync(parent, file.From ?? file.Path, file.Path))?.Text ?? string.Empty;
-        string after = file.Kind is ChangeKind.Deleted ? string.Empty : (await session.Vcs.VersionAsync(commit.Hash, file.Path, file.Path))?.Text ?? string.Empty;
-        Words leftTitle = parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent);
-        MergeSide? noFile = parent is null || file.Kind is ChangeKind.Added ? MergeSide.Left : file.Kind is ChangeKind.Deleted ? MergeSide.Right : null;
-        TextDocument mine = new(after);
-        TextSnapshot text = mine.Snapshot;
-        FileDiff diff = await BackgroundWork.Run(() => FileDiff.Compare(before, text));
-        return ShowDiff(new DiffContent(VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject), $"{commit.Hash}\n{file.From ?? file.Path}\n{file.Path}", file.Path, null,
-            () => Diffs.ForFile(file.Name, diff, mine, null, (leftTitle, commit.Short), file.From ?? file.Path, file.Path,
-                (noFile == MergeSide.Left ? null : VersionPlace(GitHashes.Short(parent)!, file.From ?? file.Path), noFile == MergeSide.Right ? null : VersionPlace(commit.Short, file.Path)),
-                noFile)));
+        VcsController vcs = session.Vcs;
+        string from = file.From ?? file.Path;
+        Words title = VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject);
+        DiffContent waiting = DiffContent.Waiting(title, DiffKey(commit.Hash, from, file.Path), file.Path, () => ShowCommitDiffAsync(commit, file));
+        return await ReadDiffAsync(waiting, follows: false, async show =>
+        {
+            Task<FileVersion?> was = parent is null || file.Kind is ChangeKind.Added ? Task.FromResult<FileVersion?>(null) : vcs.VersionAsync(parent, from, file.Path);
+            Task<FileVersion?> made = file.Kind is ChangeKind.Deleted ? Task.FromResult<FileVersion?>(null) : vcs.VersionAsync(commit.Hash, file.Path, file.Path);
+            (FileVersion? before, FileVersion? after) = (await was, await made);
+            if (before is { IsBinary: true } || after is { IsBinary: true })
+            {
+                show(waiting.Saying(VcsWords.BinaryInVersion(file.Name, commit.Short)));
+                return;
+            }
+            Words leftTitle = parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent);
+            MergeSide? noFile = parent is null || file.Kind is ChangeKind.Added ? MergeSide.Left : file.Kind is ChangeKind.Deleted ? MergeSide.Right : null;
+            TextDocument mine = new(after?.Text ?? string.Empty);
+            FileDiff diff = await ComparedAsync(before?.Text ?? string.Empty, mine.Snapshot);
+            show(new DiffContent(title, waiting.Key, file.Path, null,
+                () => Diffs.ForFile(file.Name, diff, mine, null, (leftTitle, commit.Short), from, file.Path,
+                    (noFile == MergeSide.Left ? null : VersionPlace(GitHashes.Short(parent)!, from), noFile == MergeSide.Right ? null : VersionPlace(commit.Short, file.Path)),
+                    noFile)));
+        });
     }
 
     /// <summary>Shows a diff where Settings opens them (Open diffs in): in a window of its own over this one, or in a tab of
-    /// the active group, the tab open for the same versions taking it afresh (<see cref="DiffTab.Take"/>), one the person
-    /// kept before one that follows; one the Commit window <paramref name="follows"/> with takes the following tab's place
-    /// where no tab shows it.</summary>
+    /// the active group, the tab open for the same versions taking it afresh (<see cref="DiffTabFor"/>).</summary>
     private IDiffHost ShowDiff(DiffContent shown, bool follows = false)
+    {
+        if (DiffTabFor(shown.Key, follows) is not { } open)
+        {
+            return OpenDiff(shown, follows);
+        }
+        open.Take(shown);
+        Editors.Activate(open.Document);
+        return open;
+    }
+
+    /// <summary>The tab a diff goes in: one open for the same versions, one the person kept before one that follows; for one
+    /// the Commit window <paramref name="follows"/> with, the following tab where no tab shows it. Null where there is none,
+    /// or Settings opens diffs in windows.</summary>
+    private DiffTab? DiffTabFor(string key, bool follows) => settings.OpenDiffsIn != DiffPlace.Tab ? null
+        : Editors.Diffs.Select(d => d.Diff!).Where(d => d.Shown.Key == key).OrderBy(d => d.Follows).FirstOrDefault() ?? (follows ? FollowingDiff : null);
+
+    /// <summary>A diff in a tab or a window made for it, as Settings opens them.</summary>
+    private IDiffHost OpenDiff(DiffContent shown, bool follows)
     {
         if (settings.OpenDiffsIn == DiffPlace.Tab)
         {
-            if ((Editors.Diffs.Select(d => d.Diff!).Where(d => d.Shown.Key == shown.Key).OrderBy(d => d.Follows).FirstOrDefault()
-                ?? (follows ? FollowingDiff : null)) is { } open)
-            {
-                open.Take(shown);
-                Editors.Activate(open.Document);
-                return open;
-            }
             DiffTab tab = new(Editors, shown, WireDiff, follows);
             Editors.Activate(tab.Document);
             return tab;
         }
-        DiffView view = shown.Make();
-        DiffWindow window = new(shown, view);
-        WireDiff(view, window);
-        if (shown.File is { } file)
-        {
-            // The file stays open while the diff edits it, so what is typed there is saved; closed for good, the diff goes too.
-            IDisposable hold = Editors.Hold(file);
-            void OnFileClosed(object? sender, OpenDocument closed)
-            {
-                if (closed == file)
-                {
-                    window.Close();
-                }
-            }
-            Editors.Closed += OnFileClosed;
-            window.Closed += (_, _) =>
-            {
-                Editors.Closed -= OnFileClosed;
-                hold.Dispose();
-            };
-        }
+        DiffWindow window = new(Editors, shown, WireDiff);
         ShowOwn(window);
         return window;
     }
@@ -779,7 +881,7 @@ public partial class MainWindow
     /// <summary>The diff tab that follows the file chosen in the Commit window, while one does.</summary>
     public DiffTab? FollowingDiff => Editors.Diffs.Select(d => d.Diff!).FirstOrDefault(d => d.Follows);
 
-    /// <summary>The file chosen in the Commit window that the following diff tab is to show next; null once it does.</summary>
+    /// <summary>The file chosen in the Commit window that the following diff tab is to show next, once the choice rests.</summary>
     private string? diffChosen;
 
     /// <summary>How long the Commit window's choice rests before the following diff tab takes its file, so keys held down
@@ -792,7 +894,7 @@ public partial class MainWindow
     /// diff once the choice rests, the keys left in the list.</summary>
     private void FollowCommitChoice(string path)
     {
-        if (FollowingDiff is not { View: not null } following || PathNames.Same(following.Shown.Path, path))
+        if (FollowingDiff is not { IsInFront: true } following || PathNames.Same((following.Coming?.Waiting ?? following.Shown).Path, path))
         {
             diffChosen = null;
             return;
@@ -803,21 +905,12 @@ public partial class MainWindow
 
     private async Task FollowChoiceAsync()
     {
-        if (diffChosen is not { } path)
+        (string? chosen, diffChosen) = (diffChosen, null);
+        // Kept, closed or asked for the file by a double-click meanwhile, there is nothing to follow with.
+        if (chosen is { } path && FollowingDiff is { } following && !PathNames.Same((following.Coming?.Waiting ?? following.Shown).Path, path))
         {
-            return;
+            await HeadDiffAsync(path, follows: true, following);
         }
-        await HeadDiffAsync(path, shown =>
-        {
-            // Chosen again meanwhile, or the tab kept or closed: the later choice, or none, is followed.
-            if (diffChosen is { } now && PathNames.Same(now, path) && FollowingDiff is { } following)
-            {
-                diffChosen = null;
-                following.Take(shown);
-                return following;
-            }
-            return null;
-        });
     }
 
     /// <summary>A diff's view as its host shows it: its Jump to Source opens the file here (<see cref="JumpToSource"/>), and
@@ -871,7 +964,8 @@ public partial class MainWindow
         List<IDiffHost> moving = to == DiffPlace.Tab ? [.. OwnedWindows.OfType<DiffWindow>()] : [.. Editors.Diffs.Select(d => d.Diff!)];
         foreach (IDiffHost host in moving)
         {
-            ShowDiff(host.Shown);
+            ComingDiff? coming = host.Coming;
+            ShowDiff(host.Shown).Coming = coming;
             host.Close();
         }
     }
@@ -1495,8 +1589,7 @@ public partial class MainWindow
             return null;
         }
         TextSnapshot text = diff.Text;
-        bool alike = diff.BreaksStoredAlike;
-        return await BackgroundWork.Run(() => diff.HeldIn(FileDiff.Compare(index, text).StoringBreaksAlike(alike)));
+        return await BackgroundWork.Run(() => diff.HeldIn(FileDiff.Compare(index, text)));
     }
 
     /// <summary>Stage or Unstage: in a diff that stages, the changes at its carets; in the Commit window, the files chosen
