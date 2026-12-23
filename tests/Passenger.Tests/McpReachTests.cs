@@ -43,6 +43,7 @@ public sealed class McpReachTests : McpRig
         await Flow.StepApartAsync("an agent is refused a file outside the open folder by its path or by dots and the file is left as it was", () => new McpReachTests(), t => t.An_agent_is_refused_a_file_outside_the_open_folder_by_its_path_or_by_dots_and_the_file_is_left_as_it_was());
         await Flow.StepApartAsync("an agent is refused a file outside the open folder through a link in it and finds or replaces nothing there", () => new McpReachTests(), t => t.An_agent_is_refused_a_file_outside_the_open_folder_through_a_link_in_it_and_finds_or_replaces_nothing_there());
         await Flow.StepApartAsync("an agent reads and edits a project its trusted solution names beside the folder and nothing else there", () => new McpReachTests(), t => t.An_agent_reads_and_edits_a_project_its_trusted_solution_names_beside_the_folder_and_nothing_else_there());
+        await Flow.StepApartAsync("an agent asking git of a file in another repository than the folders is told of that files own", () => new McpReachTests(), t => t.An_agent_asking_git_of_a_file_in_another_repository_than_the_folders_is_told_of_that_files_own());
         await Flow.StepApartAsync("an agent reads a packages file and a generators code outside the folder where its places lead and changes neither", () => new McpReachTests(), t => t.An_agent_reads_a_packages_file_and_a_generators_code_outside_the_folder_where_its_places_lead_and_changes_neither());
         await Flow.StepApartAsync("an agent reads the language servers library code only where its folder is the persons own", () => new McpReachTests(), t => t.An_agent_reads_the_language_servers_library_code_only_where_its_folder_is_the_persons_own());
         await Flow.StepApartAsync("settings naming a program passenger runs, a server it asks or whether it checks for updates are refused to an agent and kept as the person set them", () => new McpReachTests(), t => t.Settings_naming_a_program_passenger_runs_a_server_it_asks_or_whether_it_checks_for_updates_are_refused_to_an_agent_and_kept_as_the_person_set_them());
@@ -367,6 +368,54 @@ public sealed class McpReachTests : McpRig
         CallToolResult refused = await Result(client, McpTools.EditorText, new() { ["path"] = Path.Combine("..", "Notes", "notes.txt") });
         Assert.True(refused.IsError == true && Text(refused).Contains(Refusals.OutOfReach(beside, folder, changes: false).English, StringComparison.Ordinal),
             $"editor_text of a file beside the solution's projects that none holds answered: {Text(refused)}");
+    }
+
+    /// <summary>Git asked of a file whose repository is another than the open folder's, one beside it that its solution names
+    /// a project of or one inside it, answers as that repository has it: nothing for a clean file, a changed one's own diff,
+    /// its folder's changes and its commits, each said to be of that repository; a commit or a resolution, which is the
+    /// folder's repository's alone, is refused naming the other, and a file in no repository is said to be in none.</summary>
+    private async Task An_agent_asking_git_of_a_file_in_another_repository_than_the_folders_is_told_of_that_files_own()
+    {
+        (string folder, string library, _) = SolutionBeside();
+        string beside = Path.GetDirectoryName(library)!;
+        string inside = Path.Combine(folder, "tools");
+        TestFolders.Write(inside, "Tool.txt", "a tool\n");
+        await TestGit.InitAsync(inside);
+        TestFolders.Write(folder, ".gitignore", "tools/\n");
+        await TestGit.InitAsync(folder);
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
+        string greeter = Path.Combine("..", "Lib", "Greeter.cs");
+        CallToolResult none = await Result(client, McpTools.VcsStatus, new() { ["path"] = greeter });
+        Assert.True(none.IsError == true && !Text(none).Contains("+++", StringComparison.Ordinal) && Text(none).Contains(library, StringComparison.Ordinal),
+            $"vcs_status of a file in no repository, rather than saying so, answered: {Text(none)}");
+
+        await TestGit.InitAsync(beside);
+        foreach ((string path, string file, string repository) in new[] { (greeter, library, beside), (Path.Combine("tools", "Tool.txt"), Path.Combine(inside, "Tool.txt"), inside) })
+        {
+            string clean = Text(await Call(client, McpTools.VcsStatus, new() { ["path"] = path }));
+            Assert.True(!clean.Contains("+++", StringComparison.Ordinal) && clean.Contains(repository, StringComparison.Ordinal),
+                $"vcs_status of {path}, clean in its own repository, answered: {clean}");
+            CallToolResult uncommitted = await Result(client, McpTools.VcsCommit, new() { ["message"] = "None", ["paths"] = new[] { path } });
+            Assert.True(uncommitted.IsError == true && Text(uncommitted).Contains(repository, StringComparison.Ordinal), $"vcs_commit of {path} did not name its repository: {Text(uncommitted)}");
+            CallToolResult unresolved = await Result(client, McpTools.VcsResolve, new() { ["path"] = path, ["take"] = "yours" });
+            Assert.True(unresolved.IsError == true && Text(unresolved).Contains(repository, StringComparison.Ordinal), $"vcs_resolve of {path} did not name its repository: {Text(unresolved)}");
+
+            string first = File.ReadAllText(file);
+            File.WriteAllText(file, $"{first}// more\n");
+            string changed = Text(await Call(client, McpTools.VcsStatus, new() { ["path"] = path }));
+            Assert.True(changed.Contains("\n+// more\n", StringComparison.Ordinal) && !changed.Contains("/dev/null", StringComparison.Ordinal) && changed.Contains(repository, StringComparison.Ordinal),
+                $"vcs_status of {path}, one line more than its last commit, answered: {changed}");
+            JsonElement status = await Call(client, McpTools.VcsStatus, new() { ["path"] = Path.GetDirectoryName(path)! });
+            Assert.Equal(repository, status.GetProperty("repository").GetString());
+            Assert.Equal("modified", Assert.Single(status.GetProperty("changes").EnumerateArray()).GetProperty("kind").GetString());
+            string log = Text(await Result(client, McpTools.VcsLog, new() { ["path"] = path }));
+            Assert.True(log.Contains(await HeadAsync(repository), StringComparison.Ordinal), $"vcs_log of {path} lists other than its own repository's commit: {log}");
+        }
+        // The open folder's own is as before, named nowhere.
+        Assert.False((await Call(client, McpTools.VcsStatus)).TryGetProperty("repository", out _), "vcs_status of the open folder names its repository as another's");
+        Assert.Equal("No changes", Text(await Call(client, McpTools.VcsStatus, new() { ["path"] = "Program.cs" })));
+
+        static async Task<string> HeadAsync(string repository) => (await TestGit.RunAsync(repository, "rev-parse", "--short", "HEAD")).Trim();
     }
 
     /// <summary>A folder the person opened without trusting it lends an agent nothing beside it: the project its solution names

@@ -2558,7 +2558,26 @@ public sealed partial class VcsTests : IDisposable
         Ui.ClickButton(pushing, "Push");
         Ui.Landed(() => window.Status == "Pushed main to origin/main, which it tracks from now on", $"lib pushed from its tab's menu, where the status bar says \"{window.Status}\"");
         Assert.Equal(TestGit.Run(lib, "rev-parse", "main").Trim(), TestGit.Run(libOrigin, "rev-parse", "main").Trim());
+
+        // A file of lib is blamed by lib, and its history, which the folder's repository has none of, is not shown empty.
+        string libFile = PathNames.Canonical(Path.Combine(lib, "Lib.cs"));
+        window.OpenFile(libFile);
+        Ui.Settle();
+        Ui.AwaitPumped(window.ToggleAnnotationsAsync(window.EditorArea.Active!), "the annotations of lib's file");
+        Assert.True(window.Session.VcsFor(libFile).IsAnnotated(window.EditorArea.Active!), $"lib's file shows no annotations: {window.Status}");
+        Assert.Null(Ui.Await(window.ShowHistoryAsync(libFile), "the history of lib's file"));
+        Assert.Equal(VcsWords.NotInRepository("Lib.cs").Shown, window.Status);
+
+        // One of a repository the folder does not hold is never compared with the folder's, as a file wholly new.
+        string beside = TestFolders.Create("git-beside-");
+        string besideFile = PathNames.Canonical(TestFolders.Write(beside, "Beside.cs", "class Beside { }\n"));
+        TestGit.Init(beside);
+        window.OpenFile(besideFile);
+        Ui.Settle();
+        Ui.Await(window.ShowDiffAsync(besideFile), "the diff of a file beside the folder");
+        OpenDiffs.Saying(window, VcsWords.NotInRepository("Beside.cs"), "The diff of a file of a repository beside the folder");
         window.Close();
+        TestFolders.Delete(beside);
     }
 
     private void Stashing_a_change_and_a_new_file_leaves_the_git_log_as_it_was(SharedScope scope)

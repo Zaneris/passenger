@@ -81,7 +81,7 @@ public sealed class HistoryTests : IDisposable
 
         window.GitWindow.ShowLog();
         Assert.True(window.Perform(AppActions.ShowHistory), window.Status);
-        Assert.Same(history, window.GitWindow.Shown);
+        Ui.Landed(() => window.GitWindow.Shown == history, "the history open for the file shown again");
         Assert.Equal(["Log", "Store.cs"], window.GitWindow.Titles);
         window.Close();
     }

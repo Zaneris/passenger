@@ -600,6 +600,12 @@ public partial class MainWindow
         DiffContent waiting = DiffContent.Waiting(VcsWords.VersionAndYours(name, Words.Verbatim("HEAD")), DiffKey("HEAD", path, path), path, AskedAgain(path));
         return await ReadDiffAsync(waiting, follows, async show =>
         {
+            if (change is null && !await session.IsFollowedAsync(path))
+            {
+                // One of another repository than those followed here has no last commit of theirs to stand beside.
+                show(waiting.Saying(VcsWords.NotInRepository(name)));
+                return;
+            }
             await vcs.KnownHeadAsync(path);
             if (await vcs.BinaryChangeAsync(path) is { } binary)
             {
@@ -995,7 +1001,7 @@ public partial class MainWindow
         FileDiff? diff;
         using (BackgroundWork.Scope())
         {
-            diff = await session.Vcs.DiffAsync(document);
+            diff = await session.VcsFor(document.Path).DiffAsync(document);
         }
         if (diff is null || Editors.Active != document)
         {
@@ -1059,27 +1065,33 @@ public partial class MainWindow
     /// <summary>Annotate with Git Blame, or Close Annotations when the file shows them or is about to.</summary>
     public async Task ToggleAnnotationsAsync(OpenDocument document)
     {
-        if (session.Vcs.IsAnnotated(document))
+        VcsController vcs = session.VcsFor(document.Path);
+        if (vcs.IsAnnotated(document))
         {
-            session.Vcs.CloseAnnotations(document);
+            vcs.CloseAnnotations(document);
             return;
         }
-        if (!await session.Vcs.AnnotateAsync(document))
+        if (!await vcs.AnnotateAsync(document))
         {
-            status.Text = VcsWords.NotTracked(document.Name);
+            status.Text = await session.IsFollowedAsync(document.Path) ? VcsWords.NotTracked(document.Name) : VcsWords.NotInRepository(document.Name);
         }
     }
 
     /// <summary>A click on a line's annotation: its commit, chosen in the Git window's log.</summary>
     private async Task ShowBlamedCommitAsync(OpenDocument document, int line)
     {
-        if (session.Vcs.BlameOf(document) is not { } lines || line >= lines.Count || !lines[line].IsCommitted)
+        VcsController vcs = session.VcsFor(document.Path);
+        if (vcs.BlameOf(document) is not { } lines || line >= lines.Count || !lines[line].IsCommitted)
         {
             return;
         }
-        ShowToolWindow(ToolWindowIds.Git);
-        GitWindow.ShowLog();
-        await GitLog.SelectHashAsync(lines[line].Hash);
+        // The log is the folder's repository's: a line of another's is said alone.
+        if (vcs == session.Vcs)
+        {
+            ShowToolWindow(ToolWindowIds.Git);
+            GitWindow.ShowLog();
+            await GitLog.SelectHashAsync(lines[line].Hash);
+        }
         status.Text = Clauses.Then(Words.Verbatim($"{lines[line].Short} {lines[line].Summary}"), Clauses.Beside(Words.Verbatim(lines[line].Author), Moments.Words(lines[line].Time, MomentParts.Long)));
     }
 
@@ -1097,8 +1109,8 @@ public partial class MainWindow
             menu.Items.Add(ToolWindows.ListMenus.Item(VcsWords.AddSnapshotPoint, () => session.Debug.Breakpoints.ToggleSnapshot(document.Path, line)));
         }
         menu.Items.Add(new Separator());
-        menu.Items.Add(ToolWindows.ListMenus.Item(session.Vcs.IsAnnotated(document) ? VcsWords.CloseAnnotations : VcsWords.AnnotateWithBlame,
-            () => ObserveGit(ToggleAnnotationsAsync(document)), session.Vcs.Repository is null ? Refusals.NoRepository : null));
+        menu.Items.Add(ToolWindows.ListMenus.Item(session.VcsFor(document.Path).IsAnnotated(document) ? VcsWords.CloseAnnotations : VcsWords.AnnotateWithBlame,
+            () => ObserveGit(ToggleAnnotationsAsync(document)), session.VcsFor(document.Path).Repository is null ? Refusals.NoRepository : null));
         Open(menu, editor);
     }
 
@@ -1498,7 +1510,7 @@ public partial class MainWindow
             // A comparison of a text edited while it ran says nothing of where the change is now: the newer is compared.
             do
             {
-                diff = await session.Vcs.DiffAsync(document);
+                diff = await session.VcsFor(document.Path).DiffAsync(document);
             }
             while (diff is not null && !ReferenceEquals(diff.Text, document.Text.Snapshot) && Editors.Active == document);
         }
@@ -1668,7 +1680,8 @@ public partial class MainWindow
         {
             return;
         }
-        if (session.Vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path)) is not { } change)
+        VcsController vcs = session.VcsFor(path);
+        if (vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path)) is not { } change)
         {
             Words none = stage ? VcsWords.FileNoChangeToStage(Path.GetFileName(path)) : VcsWords.FileNoChangeToUnstage(Path.GetFileName(path));
             status.Text = none;
@@ -1679,7 +1692,7 @@ public partial class MainWindow
         string[] paths = change.From is { } from ? [path, from] : [path];
         Words said = VcsController.Said(diff, changes);
         VcsOutcome outcome = await IndexChangedAsync(stage ? VcsWords.StageChangesOf(said, Words.Verbatim(change.Name)) : VcsWords.UnstageChangesOf(said, Words.Verbatim(change.Name)), paths,
-            () => stage ? session.Vcs.StageChangesAsync(path, new PartialCommit(diff, changes, change.From)) : session.Vcs.UnstageChangesAsync(change, diff, changes));
+            () => stage ? vcs.StageChangesAsync(path, new PartialCommit(diff, changes, change.From)) : vcs.UnstageChangesAsync(change, diff, changes));
         work.Tell(outcome.Succeeded, outcome.Message);
         view.RefreshStaged();
     }

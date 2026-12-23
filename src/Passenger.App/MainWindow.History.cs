@@ -110,7 +110,8 @@ public partial class MainWindow
     {
         try
         {
-            return await HistoryScopeAsync(path, lines);
+            await RefuseElsewhereAsync(path);
+            return await HistoryScopeAsync(session.Vcs, path, lines);
         }
         catch (InvalidOperationException none)
         {
@@ -119,14 +120,30 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Refuses, with a <see cref="RefusedException"/> saying so, a path that lies in another repository than the
+    /// folder's own, or in none: the Git window's history and the branches and revisions a file is compared with are the
+    /// folder's repository's, which has nothing of it.</summary>
+    private async Task RefuseElsewhereAsync(string path)
+    {
+        if (session.Vcs.Repository is null)
+        {
+            throw new RefusedException(session.Vcs.NoRepository);
+        }
+        path = PathNames.Canonical(path);
+        if (!await session.InOwnRepositoryAsync(path))
+        {
+            throw new RefusedException(VcsWords.NotInRepository(Path.GetFileName(path)));
+        }
+    }
+
     /// <summary>What Show History reads for a path, the window's and an agent's alike: a file or a folder, or a file's
     /// lines (from 0, in its text as the editor has it, unsaved changes and all) as the last commit numbers them. Where
     /// Git has no history to show, an <see cref="InvalidOperationException"/> says why.</summary>
-    public async Task<HistoryScope> HistoryScopeAsync(string path, (int First, int Last)? lines = null)
+    public async Task<HistoryScope> HistoryScopeAsync(VcsController vcs, string path, (int First, int Last)? lines = null)
     {
-        if (session.Vcs.Repository is not { } repository)
+        if (vcs.Repository is not { } repository)
         {
-            throw new RefusedException(session.Vcs.NoRepository);
+            throw new RefusedException(vcs.NoRepository);
         }
         path = PathNames.Canonical(path);
         if (!repository.IsInside(path))
@@ -135,7 +152,7 @@ public partial class MainWindow
         }
         bool folder = Directory.Exists(path);
         // A file renamed or moved since the last commit has its history where that commit has it.
-        string? from = !folder && session.Vcs.Origin(path) is { } origin && !PathNames.Same(origin, path) ? origin : null;
+        string? from = !folder && vcs.Origin(path) is { } origin && !PathNames.Same(origin, path) ? origin : null;
         if (lines is not { } chosen)
         {
             return new HistoryScope(path, IsFolder: folder, From: from);
@@ -146,8 +163,8 @@ public partial class MainWindow
         }
         // The editor's lines are the last commit's once the changes above them are taken back.
         OpenDocument? open = Editors.Find(path) is { HoldsText: true } held ? held : null;
-        FileDiff? diff = open is not null ? await session.Vcs.DiffAsync(open) : null;
-        if (diff is null && open is null && await session.Vcs.HeadTextAsync(path) is { } head && EditorArea.ReadText(path) is { } saved)
+        FileDiff? diff = open is not null ? await vcs.DiffAsync(open) : null;
+        if (diff is null && open is null && await vcs.HeadTextAsync(path) is { } head && EditorArea.ReadText(path) is { } saved)
         {
             TextSnapshot text = new TextDocument(saved).Snapshot;
             diff = await BackgroundWork.Run(() => FileDiff.Compare(head, text));
@@ -163,19 +180,19 @@ public partial class MainWindow
     /// <summary>Compare with Branch or Tag: the branches and tags to choose from, the current branch first; the one chosen
     /// opens its text of the file beside the file's.</summary>
     public Task<ChoicePopup?> ShowCompareWithBranchAsync(string path) =>
-        ShowBranchesAndTagsAsync(AppActions.CompareWithBranch, VcsWords.CompareWithBranchTitle(Path.GetFileName(path)), current: true,
+        ShowBranchesAndTagsAsync(path, AppActions.CompareWithBranch, VcsWords.CompareWithBranchTitle(Path.GetFileName(path)), current: true,
             named => ObserveGit(CompareWithAsync(path, named.FullName, named.Name, path, session.Vcs.Origin(PathNames.Canonical(path)))));
 
     /// <summary>Get from Branch or Tag: the branches and tags to choose from, as Compare with Branch or Tag lists them; the
     /// file takes the one chosen's version (<see cref="GetFromAsync"/>).</summary>
     public Task<ChoicePopup?> ShowGetFromBranchAsync(string path) =>
-        ShowBranchesAndTagsAsync(AppActions.GetFromBranch, VcsWords.GetFromBranchTitle(Path.GetFileName(path)), current: false,
+        ShowBranchesAndTagsAsync(path, AppActions.GetFromBranch, VcsWords.GetFromBranchTitle(Path.GetFileName(path)), current: false,
             named => ObserveGit(GetFromAsync(named.FullName, named.Name, [(path, path, session.Vcs.Origin(PathNames.Canonical(path)))])));
 
     /// <summary>The repository's branches and tags to choose from in a popup titled <paramref name="title"/>, each by its kind,
     /// the current branch named so, or left out without <paramref name="current"/>; the one chosen given to
-    /// <paramref name="take"/>. Null, said, with no repository or the action under way.</summary>
-    private async Task<ChoicePopup?> ShowBranchesAndTagsAsync(string action, Words title, bool current, Action<GitRef> take)
+    /// <paramref name="take"/>. Null, said, where the file is not in the repository or with the action under way.</summary>
+    private async Task<ChoicePopup?> ShowBranchesAndTagsAsync(string path, string action, Words title, bool current, Action<GitRef> take)
     {
         if (session.Vcs.Repository is not { } repository)
         {
@@ -185,6 +202,13 @@ public partial class MainWindow
         using Working? reading = BeginWork(action, VcsWords.ReadingBranchesAndTags);
         if (reading is null)
         {
+            return null;
+        }
+        if (!await session.InOwnRepositoryAsync(PathNames.Canonical(path)))
+        {
+            Words elsewhere = VcsWords.NotInRepository(Path.GetFileName(path));
+            status.Text = elsewhere;
+            reading.Tell(false, elsewhere);
             return null;
         }
         IReadOnlyList<GitRef> refs = await repository.RefNamesAsync();
