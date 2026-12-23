@@ -930,14 +930,15 @@ or it fails a later test once its dispatcher stopped; a test holding a server to
 limits, never the run's. `FLAKES.md` records each CI failure's cause.
 
 **Isolation.** A run keeps to its own folder (`TestRun`): state, logs, sockets, Git configuration, NuGet's home, user
-secrets, templates, themes, Godot's user folders (`PersonsGodot` fails a run that writes the person's). It never reaches
-nuget.org (local feeds, `TestRun.Feedless`, the restore-only `tests/*Graphs`, which name every package their test apps
-resolve: a CI cache restored by key prefix hides one missing), GitHub, Open VSX, registries, symbol servers or the
-person's Passenger (`PASSENGER_START=headless`). After each window test its windows close, what they started is
-waited out (`TestsLeaveNothingBehind`) and the settings it left in force are put back (`ProcessSettings`); on macOS its builds use no compiler server, which locks in TMPDIR
-and listens in /tmp (`TestRun.SharedCompilationVariable`); each takes its own dispatcher (`UiThread.Own`). A plain `[Fact]` using
-`HeadlessUnitTestSession.Dispatch` must not end on the session's thread (`await Task.Yield()` before throwing).
-Unity's preferences are under `PASSENGER_UNITY_HOME`, its registry `PASSENGER_UNITY_REGISTRY`.
+secrets, templates, themes, Godot's user folders (`PersonsGodot` fails a run that writes the person's). It never
+reaches nuget.org (local feeds, `TestRun.Feedless`, the restore-only `tests/*Graphs`, which name every package their
+test apps resolve: a CI cache restored by key prefix hides one missing), GitHub, Open VSX, registries, symbol servers
+or the person's Passenger (`PASSENGER_START=headless`). After each window test its windows close, what they started is
+waited out (`TestsLeaveNothingBehind`) and the settings it left in force are put back (`ProcessSettings`); on macOS
+its builds use no compiler server, which locks in TMPDIR and listens in /tmp (`TestRun.SharedCompilationVariable`);
+each takes its own dispatcher (`UiThread.Own`). A plain `[Fact]` that needs a window goes through
+`OpenWindows.InAppApartAsync`, never a `HeadlessUnitTestSession.Dispatch` of its own; a window left open fails the
+test that left it. Unity's preferences are under `PASSENGER_UNITY_HOME`, its registry `PASSENGER_UNITY_REGISTRY`.
 
 **Collections** (`Collections.cs`). Window tests run one at a time on the session's thread; beside them only
 `DebugSession.Collection` and `Beside` classes. A class with a test held to a time, or one that cannot share the
