@@ -14,9 +14,10 @@
   checked by `SshNames` before its configuration is read; a DuckDB path made the folder's by `SqlText.Rooted`, a
   read-only connection through `DatabaseClient.BeginReadOnlyAsync`, never ACCESS_MODE; an agent reads only through
   `database`, read-only (`SqlText.EffectOf`, `SqlText.ReadSurely`, `HeldReads`), connecting only where
-  `MainWindow.WhyNotAgentsConnection` lets it; a database file in the folder `DatabaseFiles`; a cloud sign-in is kept
-  only in `SystemCredentials`, joined in `CloudSignIns.SignedInAsync`, any login (a kept secret, a cloud's, one the
-  system lends) read or sent only past `LoginServers.Check`, which holds it to the server the person saved it for
-  (#3181), its SSL `DatabaseSsl.ForSignIn`, Azure SQL's token `SqlEntra.OpenAsync`; an IBM Netezza connection is made
-  only by `NetezzaTransfers.Connection`, which refuses its server this machine's files, its driver moved only once
+  `MainWindow.WhyNotAgentsConnection` lets it; a condition a person writes for a table's filter goes into a query only
+  past `SqlText.ReadCondition`; a database file in the folder `DatabaseFiles`; a cloud sign-in is kept only in
+  `SystemCredentials`, joined in `CloudSignIns.SignedInAsync`, any login (a kept secret, a cloud's, one the system
+  lends) read or sent only past `LoginServers.Check`, which holds it to the server the person saved it for (#3181),
+  its SSL `DatabaseSsl.ForSignIn`, Azure SQL's token `SqlEntra.OpenAsync`; an IBM Netezza connection is made only by
+  `NetezzaTransfers.Connection`, which refuses its server this machine's files, its driver moved only once
   NetezzaTransfersTests pass on every system.

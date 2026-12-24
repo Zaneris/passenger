@@ -69,7 +69,7 @@ internal sealed class TableFilterFields : Panel
         };
         field.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
-            if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.Control)
+            if (AppActions.Presses(AppActions.Complete, e))
             {
                 Offer(true);
                 e.Handled = true;

@@ -317,6 +317,12 @@ public sealed partial class DatabaseTests
                 Ui.Settle();
                 Ui.Press(window, "TAB");
                 Assert.Equal("Name", condition.Text);
+                // Completion's own keys list every column where nothing is typed yet.
+                condition.Text = string.Empty;
+                Ui.Settle();
+                Ui.Press(window, Ui.Shortcut(AppActions.Complete));
+                Ui.Press(window, "TAB");
+                Assert.Equal("Id", condition.Text);
                 condition.Text = "Id > 2 AND (Note IS NULL OR Id = 5)";
                 Ui.Settle();
                 Assert.Equal(100, Data(window)!.Rows!.RowCount);
