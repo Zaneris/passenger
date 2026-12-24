@@ -19,6 +19,34 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
     /// <summary>A SQL file's database and what its connection holds, where it is a console; null for a file of none.</summary>
     public Func<OpenDocument, (DatabaseKind Kind, Task<SqlCatalog?> Catalog)?>? Live { get; set; }
 
+    /// <summary>The console's or definition's connection without asking for its catalog. Holding the navigation gesture never connects.</summary>
+    public Func<OpenDocument, DatabaseSource?>? Connection { get; set; }
+
+    public Func<OpenDocument, DatabaseSource, SqlChecks.ObjectName, Task>? ShowDefinition { get; set; }
+
+    public DatabaseSource? SourceOf(OpenDocument document) => document.Language == Language.Sql
+        && Connection?.Invoke(document) is { Engine.SpeaksSql: true } source ? source : null;
+
+    public Action? DeclarationAt(OpenDocument document, int offset)
+    {
+        if (SourceOf(document) is not { } source || ShowDefinition is not { } show)
+        {
+            return null;
+        }
+        (int from, string text) = Around(document, offset, source.Kind);
+        return SqlChecks.ObjectAt(text, offset - from, source.Kind) is { } name
+            ? () => IdeErrors.Observe(show(document, source, name)) : null;
+    }
+
+    public override Task<Action?> DefinitionAsync(int offset)
+    {
+        if (context.Editors.ActiveFile is not { } file || SourceOf(file) is null)
+        {
+            return NowhereToGo;
+        }
+        return Task.FromResult<Action?>(DeclarationAt(file, offset) ?? (() => context.Say(Refusals.NoDeclaration)));
+    }
+
     /// <summary>How Reformat Code writes keywords, as Settings leaves it.</summary>
     public SqlKeywordCase Keywords { get; set; }
 

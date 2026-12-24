@@ -308,7 +308,8 @@ internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, Http
     {
         try
         {
-            return await DeclaredAsync(document, offset) is { Places.Count: > 0 } or { Page: not null };
+            return sql.DeclarationAt(document, offset) is not null
+                || await DeclaredAsync(document, offset) is { Places.Count: > 0 } or { Page: not null };
         }
         catch (LanguageServerFailed)
         {

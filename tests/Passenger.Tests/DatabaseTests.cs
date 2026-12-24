@@ -1276,6 +1276,60 @@ public sealed partial class DatabaseTests
                 Assert.Equal("Shop 3.sql", Path.GetFileName(last.Path));
                 Assert.Equal("SELECT 73", window.EditorArea.Active!.Text.Snapshot.ToString());
             });
+            Flow.Step("Go to Declaration follows a view to its table, Back keeps both places and the results, and Generate Alter Script opens a separate console", () =>
+            {
+                const string query = "SELECT p.Name FROM Products p JOIN main.[Cheap] c ON p.Id = c.Id";
+                SqlConsole console = ConsoleOn(window, "Shop");
+                Passenger.App.Workspace.OpenDocument original = window.EditorArea.Active!;
+                Run(window, query);
+                SqlResult result = Assert.Single(console.Results);
+                Assert.Null(result.Error);
+                int at = query.IndexOf("Cheap", StringComparison.Ordinal) + 1;
+                string go = window.Actions.Keymap.ShortcutsFor(AppActions.GoToDeclaration)[0].First.Notation();
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                editor.Focus();
+                editor.Selections = SelectionSet.Single(at);
+                Ui.Press(window, go);
+                Ui.WaitFor(() => window.EditorArea.Active?.Name == "Cheap.sql" && !window.Database.Busy, () => window.Database.Said.English);
+                OpenDocument definition = window.EditorArea.Active!;
+                Assert.True(definition.IsReadOnly);
+                int table = definition.Text.Snapshot.ToString().IndexOf("Products", StringComparison.Ordinal);
+                Assert.True(table >= 0, "The view's definition did not name Products");
+                editor.Selections = SelectionSet.Single(table);
+                Ui.Press(window, go);
+                Ui.WaitFor(() => window.EditorArea.Active?.Name == "Products.sql" && !window.Database.Busy,
+                    () => $"Go to Declaration from Cheap to Products, showing {window.EditorArea.Active?.Name} ({window.Database.Said})");
+                Assert.True(window.EditorArea.Active!.IsReadOnly);
+                Assert.Contains("CREATE TABLE Products", window.EditorArea.Active.Text.Snapshot.ToString(), StringComparison.Ordinal);
+                Ui.Run(window, AppActions.Back);
+                Ui.WaitFor(() => window.EditorArea.Active == definition, "Back to the view's definition");
+                Assert.Equal(table, editor.Selections.Primary.Caret);
+                Ui.Run(window, AppActions.Back);
+                Ui.WaitFor(() => window.EditorArea.Active == original, "Back to the original console");
+                Assert.Equal(at, editor.Selections.Primary.Caret);
+                Assert.Same(result, Assert.Single(console.Results));
+                Assert.Null(window.EditorArea.ActiveGroup.BannerLink);
+                Avalonia.Point view = editor.PointOf(at);
+                Ui.Click(editor, view + new Avalonia.Point(1, editor.LineHeight / 2), OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control);
+                Ui.WaitFor(() => window.EditorArea.Active?.Name == "Cheap.sql" && !window.Database.Busy, () => window.Database.Said.English);
+                Assert.Same(definition, window.EditorArea.Active);
+                Assert.Equal(ActionTitles.DatabaseScriptAlter.Shown, window.EditorArea.ActiveGroup.BannerLink);
+                Ui.Click(window.EditorArea.ActiveGroup.BannerLinkControl);
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } fresh && fresh != console && !window.Database.Busy,
+                    "the view's script in a fresh console");
+                SqlConsole script = window.EditorArea.ActiveGroup.Console!.Console!;
+                Assert.Equal(console.Connection, script.Connection);
+                Assert.Empty(script.Results);
+                Assert.True(definition.IsReadOnly);
+                Assert.Null(window.EditorArea.ActiveGroup.BannerLink);
+                Assert.Contains("CREATE VIEW Cheap", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+                Assert.Equal(query, original.Text.Snapshot.ToString());
+                Replace(window, "SELECT * FROM [MissingTable]");
+                editor.Selections = SelectionSet.Single("SELECT * FROM [M".Length);
+                Ui.Run(window, AppActions.GoToDeclaration);
+                Ui.WaitFor(() => window.Status == Refusals.NoDefinition("MissingTable").Shown, () => window.Status ?? string.Empty);
+                Assert.Same(script, window.EditorArea.ActiveGroup.Console!.Console);
+            });
             Flow.Step("connections of one name are told apart, each run and given a console as its own; an edited one's held session opened again; and a failed commit keeps the folder", () =>
             {
                 foreach ((string file, string value) in (ReadOnlySpan<(string, string)>)[("a.db", "a"), ("b.db", "b")])
@@ -1379,7 +1433,8 @@ public sealed partial class DatabaseTests
                 {
                     duck.Open();
                     using DuckDB.NET.Data.DuckDBCommand made = duck.CreateCommand();
-                    made.CommandText = "CREATE TABLE stock (id INTEGER PRIMARY KEY, item VARCHAR NOT NULL, count INTEGER); INSERT INTO stock VALUES (1, 'bolt', 40), (2, 'nut', 12);";
+                    made.CommandText = "CREATE TABLE stock (id INTEGER PRIMARY KEY, item VARCHAR NOT NULL, count INTEGER); INSERT INTO stock VALUES (1, 'bolt', 40), (2, 'nut', 12);"
+                        + " CREATE SCHEMA north; CREATE SCHEMA south; CREATE TABLE north.prices (n INTEGER); CREATE TABLE south.prices (s INTEGER);";
                     made.ExecuteNonQuery();
                 }
                 TestFolders.Write(folder, "data/sales.csv", "item,sold\nbolt,3\nnut,5\nwasher,7\n");
@@ -1422,6 +1477,20 @@ public sealed partial class DatabaseTests
                 Assert.Equal(("tags,sizes,fit" + Environment.NewLine + "\"[steel, m 6, 'a,b']\",\"[1, NULL]\",{'size': 6}" + Environment.NewLine,
                     "[" + Environment.NewLine + "  {\"tags\":[\"steel\",\"m 6\",\"a,b\"],\"sizes\":[1,null],\"fit\":{\"size\":6}}" + Environment.NewLine + "]" + Environment.NewLine),
                     (lists.CopiedAs(AppActions.CopyAsCsv), lists.CopiedAs(AppActions.CopyAsJson)));
+
+                // A bare table name in two schemas leaves the choice with the person.
+                window.EditorArea.CodeEditor.Focus();
+                Replace(window, "SELECT * FROM prices");
+                window.EditorArea.CodeEditor.Selections = SelectionSet.Single("SELECT * FROM p".Length);
+                Ui.Run(window, AppActions.GoToDeclaration);
+                Ui.WaitFor(() => window.Popup is Passenger.App.Vcs.ChoicePopup, "the two declarations of prices");
+                Passenger.App.Vcs.ChoicePopup choices = (Passenger.App.Vcs.ChoicePopup)window.Popup!;
+                Assert.Equal(["north.prices", "south.prices"], choices.Rows.Select(r => r.Label.English).Order(StringComparer.Ordinal));
+                choices.Query = "south";
+                Ui.WaitFor(() => choices.Rows.Count == 1, "the south schema alone");
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => window.EditorArea.Active?.Name == "south.prices.sql" && !window.Database.Busy, () => window.Database.Said.English);
+                Assert.True(window.EditorArea.Active!.IsReadOnly);
 
                 // DuckDB binds an import's values, and a filtered table's export its filter, at its own $name places.
                 string duckFiles = TestFolders.Create("database-duck-");

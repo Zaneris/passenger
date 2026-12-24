@@ -297,6 +297,29 @@ public sealed class SqlTextTests
             ("a schema's table named whole, quoted", DatabaseKind.Postgres,
                 "ALTER TABLE \"public\".\"products\" ADD COLUMN \"price\" numeric(6,2);\nCREATE VIEW \"public\".\"cheap\" AS SELECT products.id FROM products WHERE products.price < 3 AND price > 1", []),
         }, row => Assert.Equal(row.Marked, SqlChecks.Of(row.Sql, row.Kind, row.Kind == DatabaseKind.Postgres ? served : shop).Select(p => row.Sql[p.Start..p.End])), row => row.Holds);
+        Cases.Each(new (DatabaseKind Kind, string Sql, string At, SqlChecks.ObjectName? Target)[]
+        {
+            (DatabaseKind.SqlServer, "EXEC [dbo].[Get Items] @id = 2", "Get Items", new(null, "dbo", "Get Items", true)),
+            (DatabaseKind.SqlServer, "EXECUTE @result = sales.SubmitOrder", "SubmitOrder", new(null, "SALES", "SUBMITORDER", true)),
+            (DatabaseKind.SqlServer, "SELECT dbo.GetBalance(c.Id) FROM Customers c", "GetBalance", new(null, "DBO", "GETBALANCE", true)),
+            (DatabaseKind.SqlServer, "CREATE VIEW [dbo].[OpenInvoices] AS\nSELECT * FROM dbo.GetInvoices(NULL)\nGO", "GetInvoices", new(null, "DBO", "GETINVOICES", true)),
+            (DatabaseKind.SqlServer, "SELECT * FROM [Shop].[dbo].[Order Details]", "Order Details", new("Shop", "dbo", "Order Details", false)),
+            (DatabaseKind.Postgres, "SELECT * FROM Sales.\"Mixed Case\" AS m", "Mixed Case", new(null, "sales", "Mixed Case", false)),
+            (DatabaseKind.MySql, "CALL `shop`.`rebuild`()", "rebuild", new(null, "shop", "rebuild", true)),
+            (DatabaseKind.Sqlite, "SELECT * FROM products p JOIN cheap c ON p.Id=c.Id", "cheap", new(null, null, "CHEAP", false)),
+            (DatabaseKind.DuckDb, "SELECT * FROM main.sales", "sales", new(null, "MAIN", "SALES", false)),
+            (DatabaseKind.ClickHouse, "SELECT * FROM shop.OpenOrders", "OpenOrders", new(null, "shop", "OpenOrders", false)),
+            (DatabaseKind.Netezza, "SELECT * FROM MYDB..ORDERS", "ORDERS", new("MYDB", null, "ORDERS", false)),
+            (DatabaseKind.Redshift, "SELECT * FROM Sales.Orders", "Orders", new(null, "sales", "orders", false)),
+            (DatabaseKind.Snowflake, "SELECT * FROM sales.orders", "orders", new(null, "SALES", "ORDERS", false)),
+            (DatabaseKind.Sqlite, "WITH active AS (SELECT * FROM products) SELECT * FROM active a", "active a", null),
+            (DatabaseKind.SqlServer, "SELECT c.Balance FROM Customers c", "Balance", null),
+            (DatabaseKind.SqlServer, "EXEC @command", "command", null),
+            (DatabaseKind.SqlServer, "SELECT * FROM products WHERE (id > 1)", "WHERE", null),
+            (DatabaseKind.SqlServer, "SELECT 'EXEC dbo.Fake' -- FROM Ghost", "Fake", null),
+            (DatabaseKind.SqlServer, "SELECT 1 -- FROM Ghost", "Ghost", null),
+        }, row => Assert.Equal(row.Target, SqlChecks.ObjectAt(row.Sql, row.Sql.IndexOf(row.At, StringComparison.Ordinal) + 1, row.Kind)),
+            row => $"{row.Kind} declaration of {row.At} in {row.Sql}");
         SqlCatalog schemas = new([new SqlTableInfo("other", "orders", [("id", "integer")]), new SqlTableInfo("other", "items", [("id", "integer")]),
             new SqlTableInfo("public", "orders", [("id", "integer")]), new SqlTableInfo("public", "orders_2026", [("id", "integer")]) { IsPartition = true }]);
         Cases.Each(new (string Holds, string? Default, string[] Inserts)[]

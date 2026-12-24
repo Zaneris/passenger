@@ -29,6 +29,73 @@ public static class SqlChecks
         "LOCALTIMESTAMP", "ROWID", "_ROWID_", "OID", "ROWNUM", "NOT", "DISTINCT", "ALL", "CASE", "EXISTS", "INTERVAL", "DATE", "TIME", "TIMESTAMP", "ARRAY", "ROW",
     ];
 
+    /// <summary>A table or view named in a query, or a routine it calls. Unqualified names leave the choice of schema
+    /// to the lookup, which can offer more than one match.</summary>
+    public sealed record ObjectName(string? Database, string? Schema, string Name, bool Routine)
+    {
+        public bool InDatabase(string database, DatabaseKind kind) => Database is null || Same(Database, database, kind);
+
+        public bool Matches(string schema, string name, DatabaseKind kind) =>
+            Same(Name, name, kind) && (Schema is null || Same(Schema, schema, kind));
+    }
+
+    /// <summary>The object referred to at the caret, read locally even when the editor asks for a link on hover.
+    /// Only the last part of a qualified name leads to the object. Aliases, CTEs and columns are local to the query.</summary>
+    public static ObjectName? ObjectAt(string text, int caret, DatabaseKind kind)
+    {
+        if (!kind.Engine.SpeaksSql || SqlText.At(text, kind, caret) is not (int start, int end) || caret < start || caret > end)
+        {
+            return null;
+        }
+        string sql = text[start..end];
+        List<SqlText.Token> tokens = SqlText.Tokens(sql, kind);
+        int at = tokens.FindIndex(t => t.Start <= caret - start && caret - start < t.End);
+        if (at < 0 || !IsName(sql, tokens, at))
+        {
+            at = tokens.FindIndex(t => t.End == caret - start);
+        }
+        if (at < 0 || !IsName(sql, tokens, at) || Word(at + 1) == ".")
+        {
+            return null;
+        }
+        int first = at;
+        string? schema = Qualifier();
+        // A database followed by two dots leaves the schema unspecified.
+        if (schema is null && (kind.Engine.QualifiesByDatabase || kind.Engine.TransactSql) && Word(first - 1) == "." && Word(first - 2) == ".")
+        {
+            first--;
+        }
+        string? database = Qualifier();
+        if (Prefixed(sql, tokens, first) || Word(first - 1) == ".")
+        {
+            return null;
+        }
+        string before = Word(first - 1);
+        bool table = before is "FROM" or "JOIN" or "UPDATE" or "INTO" && QueryDepths(tokens)[first - 1];
+        bool called = before is "CALL" or "EXEC" or "EXECUTE" || kind.Engine.TransactSql && before == "=" && Word(first - 3) == "@"
+            && Word(first - 4) is "EXEC" or "EXECUTE";
+        bool routine = called || before != "INTO" && Word(at + 1) == "("
+            && (schema is not null || tokens[at].Quoted || !SqlCompletions.Keywords(kind).Contains(tokens[at].Word));
+        string name = Folded(sql, tokens[at], kind);
+        if (!table && !routine || schema is null && Ctes(sql, tokens, kind).Contains(name))
+        {
+            return null;
+        }
+        return new ObjectName(database, schema, name, routine);
+
+        string Word(int index) => index >= 0 && index < tokens.Count && !tokens[index].Quoted ? tokens[index].Word : string.Empty;
+
+        string? Qualifier()
+        {
+            if (first < 2 || Word(first - 1) != "." || !IsName(sql, tokens, first - 2))
+            {
+                return null;
+            }
+            first -= 2;
+            return Folded(sql, tokens[first], kind);
+        }
+    }
+
     public static List<SqlProblem> Of(string text, DatabaseKind kind, SqlCatalog catalog)
     {
         List<SqlProblem> found = [];

@@ -831,7 +831,7 @@ public sealed class EditorGroup : DockPanel
         Words[] said = [.. new[] { document.IsReadOnly && file ? document.Origin : null, conflicted ? EditorWords.Conflicted : null,
             left is null ? null : EditorWords.UnsavedHere(Moments.Words(left.Time, MomentParts.InSentence)), document.Notice, document.EncodingWarning }.OfType<Words>()];
         banner.Say(said.Length > 0 ? said.Skip(1).Aggregate(said[0], EditorWords.BannerApart) : null);
-        bannerLink.IsVisible = document.Notice is not null && document.NoticeAction is not null;
+        bannerLink.IsVisible = document.NoticeAction is not null;
         ShownWords.Set(bannerLink, ContentControl.ContentProperty, document.NoticeAction?.Text);
         mergeLink.IsVisible = conflicted;
         // Over a file changed since, here or by another program, the text would take away what came after it.

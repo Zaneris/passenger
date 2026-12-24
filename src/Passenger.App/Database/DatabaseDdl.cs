@@ -35,6 +35,32 @@ internal static class DatabaseDdl
     /// <summary>Whether a file is a definition's copy, which the editor shows read-only.</summary>
     public static bool IsCopy(string path) => PathNames.IsUnder(path, Folder);
 
+    /// <summary>The explorer objects a console's name can denote. A partition has its own definition even though the
+    /// explorer lists it under its parent. Overloads share the definition tab their engine makes for the routine.</summary>
+    internal static async Task<IReadOnlyList<DatabaseObjectRef>> MatchesAsync(DatabaseSource source, SqlChecks.ObjectName name, CancellationToken cancel)
+    {
+        IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)> schemas = await DatabaseClient.ObjectsAsync(source, cancel);
+        return [.. schemas.SelectMany(s => Under(s.Objects))
+            .Where(o => (name.Routine ? o.Kind == DatabaseObjectKind.Routine : o.Kind is DatabaseObjectKind.Table or DatabaseObjectKind.View)
+                && name.Matches(source.Engine.NamesSchemas ? o.Schema : source.Engine.UsualSchema, o.Name, source.Kind))
+            .Select(o => new DatabaseObjectRef(o.Kind, o.Schema, o.Name, Detail: o.Detail)).Distinct()];
+
+        static IEnumerable<DatabaseObject> Under(IReadOnlyList<DatabaseObject> objects)
+        {
+            foreach (DatabaseObject item in objects)
+            {
+                yield return item;
+                if (item.Partitions is { } parts)
+                {
+                    foreach (DatabaseObject part in Under(parts))
+                    {
+                        yield return part;
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>Where an object's definition is copied for its tab, named by the object.</summary>
     public static string CopyOf(DatabaseSource source, string database, DatabaseObjectRef target) => Path.Combine(Folder,
         FileNames.Safe($"{source.Name}-{source.Account[..8]}"), FileNames.Safe(database), target.Kind.ToString().ToLowerInvariant(),

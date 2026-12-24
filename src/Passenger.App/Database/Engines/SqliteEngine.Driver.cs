@@ -119,6 +119,8 @@ public sealed partial class SqliteEngine
 
     public override string? SchemaOf(string database) => string.Empty;
 
+    public override string UsualSchema => "main";
+
     internal override int? Claims(FoundConnection found) => found.NamesFile ? 52 : null;
 
     /// <summary>The file it names made whole; none for a database in memory.</summary>
