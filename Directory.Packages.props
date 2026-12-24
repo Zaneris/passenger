@@ -145,6 +145,15 @@
     <NetFrameworkUnsafeVersion>6.0.0</NetFrameworkUnsafeVersion>
     <NetFrameworkTaskExtensionsVersion>4.5.4</NetFrameworkTaskExtensionsVersion>
     <NetFrameworkValueTupleVersion>4.5.0</NetFrameworkValueTupleVersion>
+    <!-- What a project Convert to .NET SDK Format wrote resolves for the pictures in its resources, for ConvertToSdkTests: the
+         package that builds them, at the version it writes (ClassicConversion.PicturesVersion), and what that brings. -->
+    <NetFrameworkPicturesVersion>11.0.1</NetFrameworkPicturesVersion>
+    <NetFrameworkPicturesMemoryVersion>4.6.3</NetFrameworkPicturesMemoryVersion>
+    <NetFrameworkPicturesBuffersVersion>4.6.1</NetFrameworkPicturesBuffersVersion>
+    <NetFrameworkPicturesVectorsVersion>4.6.1</NetFrameworkPicturesVectorsVersion>
+    <NetFrameworkPicturesUnsafeVersion>6.1.2</NetFrameworkPicturesUnsafeVersion>
+    <NetFrameworkPicturesHashCodeVersion>6.0.0</NetFrameworkPicturesHashCodeVersion>
+    <NetFrameworkPicturesValueTupleVersion>4.6.2</NetFrameworkPicturesValueTupleVersion>
     <FixieVersion>4.2.0</FixieVersion>
     <FixieMonoCecilVersion>0.11.5</FixieMonoCecilVersion>
     <!-- Reqnroll on xunit v3 for the BDD tests' Reqnroll projects (tests/UnitTestGraphs/Reqnroll), with what it depends on

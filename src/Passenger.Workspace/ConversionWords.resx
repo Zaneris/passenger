@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ProjectRewritten" xml:space="preserve">
+    <value>{file} in the .NET SDK''s format, {before, plural, one {# line} other {# lines}} become {after, number}</value>
+    <comment>A change listed before a project is converted: its project file in the new format, with its lines before and after. No ending period.</comment>
+  </data>
+  <data name="PackagesMoved" xml:space="preserve">
+    <value>{count, plural, one {# package} other {# packages}} of packages.config moved into the project file, at the same {count, plural, one {version} other {versions}}</value>
+    <comment>A change listed before a project is converted: what packages.config lists moves into the project file, and packages.config is deleted.</comment>
+  </data>
+  <data name="PicturesPackage" xml:space="preserve">
+    <value>{package} {version} added</value>
+    <comment>A change listed before a project is converted: a NuGet package the project needs from then on.</comment>
+  </data>
+  <data name="PicturesPackageWhy" xml:space="preserve">
+    <value>The .NET SDK needs it to build the pictures in {count, plural, one {# .resx file} other {# .resx files}}</value>
+    <comment>Why a package is added.</comment>
+  </data>
+  <data name="PackageRaised" xml:space="preserve">
+    <value>{package} {to} instead of {from}</value>
+    <comment>A change listed before a project is converted: a NuGet package the project has, at a newer version.</comment>
+  </data>
+  <data name="PackageRaisedWhy" xml:space="preserve">
+    <value>{package} needs it</value>
+    <comment>Why a package's version is raised: another package's name.</comment>
+  </data>
+  <data name="FrameworkRaised" xml:space="preserve">
+    <value>.NET Framework {to} instead of {from}</value>
+    <comment>A change listed before a project is converted: the .NET Framework version it targets. The versions are numbers such as 4.0.</comment>
+  </data>
+  <data name="FrameworkForPictures" xml:space="preserve">
+    <value>Without Visual Studio, pictures in .resx files build only for 4.6.1 or later</value>
+    <comment>Why a project's .NET Framework version is raised.</comment>
+  </data>
+  <data name="FrameworkForResources" xml:space="preserve">
+    <value>Without Visual Studio, .resx files build only for 4.0 or later</value>
+    <comment>Why a project's .NET Framework version is raised.</comment>
+  </data>
+  <data name="FrameworkForReference" xml:space="preserve">
+    <value>{project}, which it references, moves to {version}</value>
+    <comment>Why a project's .NET Framework version is raised: a project it uses is raised too.</comment>
+  </data>
+  <data name="FrameworkWithout" xml:space="preserve">
+    <value>{version} can''t be built without Visual Studio</value>
+    <comment>Why a project's .NET Framework version is raised: nothing carries version 3.0's reference assemblies.</comment>
+  </data>
+  <data name="RuntimeWritten" xml:space="preserve">
+    <value>{file} starts the program on .NET Framework {version}</value>
+    <comment>A change listed before a project is converted: its app.config names the .NET Framework version it moves to.</comment>
+  </data>
+  <data name="FilesLeftOut" xml:space="preserve">
+    <value>{count, plural, one {# file in its folder stays} other {# files in its folder stay}} out of it, as now</value>
+    <comment>A change listed before a project is converted: code and resource files on disk the project never listed, which the new format would otherwise take in.</comment>
+  </data>
+  <data name="PublishSettings" xml:space="preserve">
+    <value>ClickOnce''s settings go, all as Visual Studio first wrote them</value>
+    <comment>A change listed before a project is converted: publish settings nobody changed are removed. ClickOnce is Visual Studio's way of publishing.</comment>
+  </data>
+  <data name="ManifestsOff" xml:space="preserve">
+    <value>The build no longer makes ClickOnce manifests</value>
+    <comment>A change listed before a project is converted, which may be left out. ClickOnce is Visual Studio's way of publishing.</comment>
+  </data>
+  <data name="ManifestsOffWhy" xml:space="preserve">
+    <value>They need Windows and the signing certificate Visual Studio made</value>
+    <comment>Why the build no longer makes ClickOnce manifests.</comment>
+  </data>
+  <data name="FileMissing" xml:space="preserve">
+    <value>{file} is in the project but not on disk</value>
+    <comment>Something to look at in a project being converted, at its line.</comment>
+  </data>
+  <data name="AssemblyMissing" xml:space="preserve">
+    <value>{assembly} isn''t at {path}: the project can''t build until it is</value>
+    <comment>Something to look at in a project being converted, at its line.</comment>
+  </data>
+  <data name="ClickOnceKept" xml:space="preserve">
+    <value>ClickOnce publishing works only in Visual Studio: its settings stay, unused here</value>
+    <comment>Something to look at in a project being converted, at its line.</comment>
+  </data>
+  <data name="EventForWindows" xml:space="preserve">
+    <value>This build event is written for Windows, so the project builds only there</value>
+    <comment>Something to look at in a project being converted, at the line of its pre-build or post-build event.</comment>
+  </data>
+  <data name="LeftWeb" xml:space="preserve">
+    <value>It''s a web project for IIS, which only Visual Studio builds</value>
+    <comment>Why a project isn't converted.</comment>
+  </data>
+  <data name="LeftWpf" xml:space="preserve">
+    <value>It''s a WPF project; for now only Windows Forms apps and class libraries are converted</value>
+    <comment>Why a project isn't converted.</comment>
+  </data>
+  <data name="LeftImport" xml:space="preserve">
+    <value>{import} builds it, which comes only with Visual Studio</value>
+    <comment>Why a project isn't converted: the MSBuild file it depends on.</comment>
+  </data>
+  <data name="LeftKind" xml:space="preserve">
+    <value>It''s a kind of project only Visual Studio builds</value>
+    <comment>Why a project isn't converted: its project type is another tool's.</comment>
+  </data>
+  <data name="LeftCom" xml:space="preserve">
+    <value>It uses the COM component {name}, which only Visual Studio''s build can reference</value>
+    <comment>Why a project isn't converted.</comment>
+  </data>
+  <data name="LeftComRegistration" xml:space="preserve">
+    <value>It registers itself for COM as it builds, which only Visual Studio''s build does</value>
+    <comment>Why a project isn't converted.</comment>
+  </data>
+  <data name="LeftLicenses" xml:space="preserve">
+    <value>{file} lists licensed controls, which only Visual Studio''s build can compile</value>
+    <comment>Why a project isn't converted: its licenses.licx.</comment>
+  </data>
+  <data name="LeftModel" xml:space="preserve">
+    <value>{file} is an Entity Framework model, which only Visual Studio''s build can compile</value>
+    <comment>Why a project isn't converted: its .edmx file.</comment>
+  </data>
+  <data name="LeftKey" xml:space="preserve">
+    <value>It is signed with {file}, and the .NET SDK can''t sign with a .pfx</value>
+    <comment>Why a project isn't converted: its signing key's file.</comment>
+  </data>
+  <data name="LeftAssembly" xml:space="preserve">
+    <value>It references {name}, which isn''t part of .NET Framework, and doesn''t say which file it is</value>
+    <comment>Why a project isn't converted: an assembly Visual Studio finds elsewhere on the machine.</comment>
+  </data>
+  <data name="LeftPackagePath" xml:space="preserve">
+    <value>It uses the packages folder itself ({path}), which goes with packages.config</value>
+    <comment>Why a project isn't converted: a build step or import names a path in the packages folder.</comment>
+  </data>
+  <data name="LeftShares" xml:space="preserve">
+    <value>{project} is in the same folder, and two projects of the .NET SDK can''t share one</value>
+    <comment>Why a project isn't converted.</comment>
+  </data>
+  <data name="LeftReferences" xml:space="preserve">
+    <value>It references {project}, which stays as it is</value>
+    <comment>Why a project isn't converted: one it uses isn't either.</comment>
+  </data>
+  <data name="LeftFramework" xml:space="preserve">
+    <value>It has to move to .NET Framework {version} for that, which you left out</value>
+    <comment>Why a project isn't converted: the change it needs was unticked.</comment>
+  </data>
+  <data name="LeftVersion" xml:space="preserve">
+    <value>It doesn''t say plainly which .NET Framework it targets</value>
+    <comment>Why a project isn't converted.</comment>
+  </data>
+  <data name="LeftTarget" xml:space="preserve">
+    <value>Its own build step {target} takes the place of one of the .NET SDK''s</value>
+    <comment>Why a project isn't converted: an MSBuild target's name.</comment>
+  </data>
+  <data name="LeftDiffers" xml:space="preserve">
+    <value>Converted, it would build with another {name} than now</value>
+    <comment>Why a project isn't converted: the MSBuild property or item that would change, such as OutputPath.</comment>
+  </data>
+  <data name="LeftUnread" xml:space="preserve">
+    <value>MSBuild can''t read it: {problem}</value>
+    <comment>Why a project isn't converted: MSBuild's own words follow.</comment>
+  </data>
+</root>

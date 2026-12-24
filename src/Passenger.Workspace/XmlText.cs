@@ -296,6 +296,13 @@ internal sealed class XmlText
     /// too for <paramref name="spaced"/> where one stands before it as well.</summary>
     public void Remove(XElement element, bool spaced = false)
     {
+        (int start, int length, string with) = Removing(element, spaced);
+        Splice(start, length, with);
+    }
+
+    /// <summary>The change <see cref="Remove"/> makes, one of several made at once (<see cref="Apply"/>).</summary>
+    public (int Start, int Length, string With) Removing(XElement element, bool spaced = false)
+    {
         (int start, int end) = Span(element);
         int from = start;
         while (from > 0 && Text[from - 1] is ' ' or '\t')
@@ -307,23 +314,31 @@ internal sealed class XmlText
         {
             to++;
         }
-        if ((from == 0 || Text[from - 1] == '\n') && (to == Text.Length || Text[to] is '\r' or '\n'))
+        if ((from != 0 && Text[from - 1] != '\n') || (to != Text.Length && Text[to] is not ('\r' or '\n')))
         {
-            to += to < Text.Length && Text[to] == '\r' ? 1 : 0;
-            to += to < Text.Length && Text[to] == '\n' ? 1 : 0;
-            int previous = from > 0 ? TextNavigation.LineStart(Text, from - 1) : -1;
-            int blank = Text.IndexOf('\n', to);
-            if (spaced && previous >= 0 && Text[previous..(from - 1)].Trim().Length == 0 && blank >= 0 && Text[to..blank].Trim().Length == 0)
-            {
-                to = blank + 1;
-            }
-            Splice(from, to - from, string.Empty);
+            return (start, end - start, string.Empty);
         }
-        else
+        to += to < Text.Length && Text[to] == '\r' ? 1 : 0;
+        to += to < Text.Length && Text[to] == '\n' ? 1 : 0;
+        int previous = from > 0 ? TextNavigation.LineStart(Text, from - 1) : -1;
+        int blank = Text.IndexOf('\n', to);
+        if (spaced && previous >= 0 && Text[previous..(from - 1)].Trim().Length == 0 && blank >= 0 && Text[to..blank].Trim().Length == 0)
         {
-            Splice(start, end - start, string.Empty);
+            to = blank + 1;
         }
+        return (from, to - from, string.Empty);
     }
+
+    /// <summary>The change writing an element anew where it stands, one of several made at once (<see cref="Apply"/>).</summary>
+    public (int Start, int Length, string With) Replacing(XElement element, string with)
+    {
+        (int start, int end) = Span(element);
+        return (start, end - start, with);
+    }
+
+    /// <summary>The change <see cref="RenameAttribute"/> makes, one of several made at once (<see cref="Apply"/>).</summary>
+    public (int Start, int Length, string With) Renaming(XElement element, string name, string to) =>
+        AttributeAt(element, name) is { } at ? (at.Start, name.Length, to) : (Span(element).Start, 0, string.Empty);
 
     /// <summary>Writes an element as a parent's last child, on a line of its own at the indent given.</summary>
     private void Insert(XElement parent, string element, string indent)

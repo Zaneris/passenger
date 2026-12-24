@@ -1,0 +1,226 @@
+using System.Xml.Linq;
+using Passenger.Core;
+using Passenger.Host;
+using Passenger.Workspace;
+
+namespace Passenger.UnitTests.Workspace;
+
+/// <summary>A classic project's text written in the SDK's format (<see cref="ClassicConversion"/>), over what evaluations of it
+/// and of an empty SDK project in its place would say, given here: what the SDK gives by itself goes, everything else stays as
+/// a person wrote it, what a build would take differently is written, and what isn't sure leaves the project whole.</summary>
+public class ClassicConversionTests
+{
+    private static readonly string Folder = Path.GetFullPath(OperatingSystem.IsWindows() ? @"C:\work\Shop" : "/work/Shop");
+
+    private const string Head = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<Project ToolsVersion=\"15.0\" DefaultTargets=\"Build\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\r\n"
+        + "  <Import Project=\"$(MSBuildExtensionsPath)\\$(MSBuildToolsVersion)\\Microsoft.Common.props\" Condition=\"Exists('$(MSBuildExtensionsPath)\\$(MSBuildToolsVersion)\\Microsoft.Common.props')\" />\r\n"
+        + "  <PropertyGroup>\r\n    <Configuration Condition=\" '$(Configuration)' == '' \">Debug</Configuration>\r\n    <Platform Condition=\" '$(Platform)' == '' \">AnyCPU</Platform>\r\n"
+        + "    <ProjectGuid>{0B6E1E4B-29E5-4D2A-9B0C-2B1F0E7C6D11}</ProjectGuid>\r\n    <OutputType>WinExe</OutputType>\r\n    <RootNamespace>Shop</RootNamespace>\r\n"
+        + "    <AssemblyName>Shop</AssemblyName>\r\n    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>\r\n    <FileAlignment>512</FileAlignment>\r\n  </PropertyGroup>\r\n";
+
+    private const string Builds = "  <PropertyGroup Condition=\" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' \">\r\n    <DebugSymbols>true</DebugSymbols>\r\n    <DebugType>full</DebugType>\r\n"
+        + "    <Optimize>false</Optimize>\r\n    <OutputPath>bin\\Debug\\</OutputPath>\r\n    <DefineConstants>DEBUG;TRACE</DefineConstants>\r\n    <WarningLevel>4</WarningLevel>\r\n  </PropertyGroup>\r\n"
+        + "  <PropertyGroup Condition=\" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' \">\r\n    <DebugType>pdbonly</DebugType>\r\n    <Optimize>true</Optimize>\r\n"
+        + "    <OutputPath>bin\\Release\\</OutputPath>\r\n    <DefineConstants>TRACE</DefineConstants>\r\n    <WarningLevel>4</WarningLevel>\r\n  </PropertyGroup>\r\n";
+
+    private const string End = "  <Import Project=\"$(MSBuildToolsPath)\\Microsoft.CSharp.targets\" />\r\n</Project>";
+
+    /// <summary>The properties a converted project always gives itself, after its framework.</summary>
+    private const string Given = "    <UseWindowsForms>true</UseWindowsForms>\r\n    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>\r\n    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>\r\n";
+
+    private const string Forms = "    <Reference Include=\"System.Windows.Forms\" />\r\n";
+
+    [Fact]
+    public void A_project_visual_studio_made_keeps_only_what_the_sdk_does_not_give()
+    {
+        Project made = new(Head + Builds + "  <ItemGroup>\r\n    <Reference Include=\"System\" />\r\n    <Reference Include=\"System.Deployment\" />\r\n" + Forms + "  </ItemGroup>\r\n"
+            + "  <ItemGroup>\r\n    <Compile Include=\"Form1.cs\">\r\n      <SubType>Form</SubType>\r\n    </Compile>\r\n    <Compile Include=\"Form1.Designer.cs\">\r\n      <DependentUpon>Form1.cs</DependentUpon>\r\n    </Compile>\r\n"
+            + "    <EmbeddedResource Include=\"Form1.resx\">\r\n      <DependentUpon>Form1.cs</DependentUpon>\r\n    </EmbeddedResource>\r\n"
+            + "    <EmbeddedResource Include=\"Properties\\Resources.resx\">\r\n      <Generator>ResXFileCodeGenerator</Generator>\r\n      <SubType>Designer</SubType>\r\n    </EmbeddedResource>\r\n"
+            + "    <None Include=\"App.config\" />\r\n    <None Include=\"packages.config\" />\r\n  </ItemGroup>\r\n"
+            + "  <ItemGroup>\r\n    <Reference Include=\"Newtonsoft.Json, Version=13.0.0.0\">\r\n      <HintPath>..\\packages\\Newtonsoft.Json.13.0.4\\lib\\net45\\Newtonsoft.Json.dll</HintPath>\r\n    </Reference>\r\n"
+            + "    <ProjectReference Include=\"..\\Core\\Core.csproj\">\r\n      <Project>{5a}</Project>\r\n      <Name>Core</Name>\r\n    </ProjectReference>\r\n  </ItemGroup>\r\n" + End)
+        {
+            Files =
+            {
+                ["Form1.cs"] = "class Form1 { }", ["Form1.Designer.cs"] = "", ["Form1.resx"] = "<root />", ["Properties/Resources.resx"] = "<root />", ["App.config"] = "<configuration />",
+                ["packages.config"] = "<packages><package id=\"Newtonsoft.Json\" version=\"13.0.4\" targetFramework=\"net48\" /></packages>",
+            },
+        };
+        Converted converted = made.Convert();
+        Assert.Null(converted.Left?.Why.English);
+        Assert.Equal("<Project Sdk=\"Microsoft.NET.Sdk\">\r\n  <PropertyGroup>\r\n    <OutputType>WinExe</OutputType>\r\n    <TargetFramework>net48</TargetFramework>\r\n" + Given
+            + "    <EmbeddedResourceUseDependentUponConvention>true</EmbeddedResourceUseDependentUponConvention>\r\n    <DebugType>full</DebugType>\r\n  </PropertyGroup>\r\n"
+            + "  <ItemGroup>\r\n    <PackageReference Include=\"Newtonsoft.Json\" Version=\"13.0.4\" />\r\n  </ItemGroup>\r\n"
+            + "  <ItemGroup>\r\n    <Reference Include=\"System.Deployment\" />\r\n  </ItemGroup>\r\n"
+            + "  <ItemGroup>\r\n    <EmbeddedResource Update=\"Properties\\Resources.resx\">\r\n      <Generator>ResXFileCodeGenerator</Generator>\r\n    </EmbeddedResource>\r\n  </ItemGroup>\r\n"
+            + "  <ItemGroup>\r\n    <ProjectReference Include=\"..\\Core\\Core.csproj\" />\r\n  </ItemGroup>\r\n</Project>", converted.Text);
+        Assert.True(converted.TakesPackages, "packages.config would stay beside the package references made of it");
+        Assert.Empty(converted.Notes);
+    }
+
+    [Fact]
+    public void What_a_build_would_take_differently_is_written_and_what_a_person_wrote_stays() => Cases.All(
+        ("a build event stays where it reads what the build's import set, the SDK imported around it by name", () =>
+        {
+            string text = new Project(Head + Builds + Items(Forms) + End.Replace("</Project>", "  <PropertyGroup>\r\n    <PostBuildEvent>copy \"$(TargetPath)\" ..\\out</PostBuildEvent>\r\n  </PropertyGroup>\r\n</Project>", StringComparison.Ordinal)).Text();
+            Assert.StartsWith("<Project>\r\n  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" />\r\n", text, StringComparison.Ordinal);
+            Assert.EndsWith("  <Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk\" />\r\n  <PropertyGroup>\r\n    <PostBuildEvent>copy \"$(TargetPath)\" ..\\out</PostBuildEvent>\r\n  </PropertyGroup>\r\n</Project>", text, StringComparison.Ordinal);
+        }),
+        ("files on disk the project left out stay out, a folder of nothing else as one", () =>
+        {
+            Project project = new(Head + Items(Forms + "    <Compile Include=\"Form1.cs\" />\r\n    <Compile Include=\"A.cs\" />\r\n    <Compile Include=\"B.cs\" />\r\n    <Compile Include=\"C.cs\" />\r\n") + End)
+                { Files = { ["Form1.cs"] = "", ["A.cs"] = "", ["B.cs"] = "", ["C.cs"] = "", ["Form1 - Copy.cs"] = "", ["Old/One.cs"] = "", ["Old/Deep/Two.cs"] = "" } };
+            Assert.Contains("<DefaultItemExcludes>$(DefaultItemExcludes);Form1 - Copy.cs;Old\\**</DefaultItemExcludes>", project.Text(), StringComparison.Ordinal);
+        }),
+        ("a file from elsewhere and one under a condition stay as written", () =>
+        {
+            const string linked = "    <Compile Include=\"..\\Shared\\Tools.cs\">\r\n      <Link>Tools.cs</Link>\r\n    </Compile>\r\n";
+            Project project = new(Head + Items(Forms + linked) + End) { Files = { ["../Shared/Tools.cs"] = "" } };
+            Assert.Contains(linked, project.Text(), StringComparison.Ordinal);
+        }),
+        ("a comment, a property and a condition of the person's own stay, in their order", () =>
+        {
+            const string own = "  <!-- Ours: the build server sets Channel. -->\r\n  <PropertyGroup Condition=\"'$(Channel)' == 'beta'\">\r\n    <DefineConstants>$(DefineConstants);BETA</DefineConstants>\r\n    <Ours>1</Ours>\r\n  </PropertyGroup>\r\n";
+            Assert.Contains(own, new Project(Head + own + Items(Forms) + End).Text(), StringComparison.Ordinal);
+        }),
+        ("a platform of its own is the one taken where none is given, and is declared", () =>
+        {
+            string text = new Project((Head + Builds + Items(Forms) + End).Replace("AnyCPU", "x86", StringComparison.Ordinal)).Text();
+            Assert.Contains("<Platform Condition=\"'$(Platform)' == '' Or '$(Platform)' == 'AnyCPU'\">x86</Platform>", text, StringComparison.Ordinal);
+            Assert.Contains("<Platforms>x86</Platforms>", text, StringComparison.Ordinal);
+        }),
+        ("code asking for a symbol the SDK would define keeps it undefined", () =>
+        {
+            Project project = new(Head + Items(Forms + "    <Compile Include=\"Form1.cs\" />\r\n") + End) { Files = { ["Form1.cs"] = "#if NET48 && !DEBUG\r\nclass New { }\r\n#endif" } };
+            Assert.Contains("<DisableImplicitFrameworkDefines>true</DisableImplicitFrameworkDefines>", project.Text(), StringComparison.Ordinal);
+        }),
+        ("a version numbered by the build keeps its build from being deterministic", () =>
+        {
+            Project project = new(Head + Items(Forms + "    <Compile Include=\"Info.cs\" />\r\n") + End) { Files = { ["Info.cs"] = "[assembly: AssemblyVersion(\"1.0.*\")]" } };
+            Assert.Contains("<Deterministic>false</Deterministic>", project.Text(), StringComparison.Ordinal);
+        }),
+        ("pictures bring the package that builds them, and raise the packages it needs newer", () =>
+        {
+            Project project = new(Head + Items(Forms + "    <EmbeddedResource Include=\"Form1.resx\" />\r\n") + End)
+            {
+                Files =
+                {
+                    ["Form1.resx"] = "<root><data name=\"p.Image\" type=\"System.Drawing.Bitmap, System.Drawing\" mimetype=\"application/x-microsoft.net.object.bytearray.base64\"><value>AA==</value></data></root>",
+                    ["packages.config"] = "<packages><package id=\"System.Memory\" version=\"4.5.4\" /><package id=\"Tool\" version=\"1.0.0\" developmentDependency=\"true\" /></packages>",
+                },
+            };
+            Converted converted = project.Convert();
+            Assert.Contains("    <PackageReference Include=\"System.Memory\" Version=\"4.6.3\" />\r\n    <PackageReference Include=\"Tool\" Version=\"1.0.0\" PrivateAssets=\"all\" />\r\n"
+                + $"    <PackageReference Include=\"{ClassicConversion.PicturesPackage}\" Version=\"{ClassicConversion.PicturesVersion}\" />\r\n", converted.Text, StringComparison.Ordinal);
+            Assert.Contains(converted.Changes, c => c.What == ConversionWords.PackageRaised(package: "System.Memory", from: "4.5.4", to: "4.6.3"));
+        }),
+        ("ClickOnce's settings go where nobody changed them, unless left out, and stay with a note where somebody did", () =>
+        {
+            string untouched = Head.Replace("  </PropertyGroup>\r\n", "    <PublishUrl>publish\\</PublishUrl>\r\n    <Install>true</Install>\r\n  </PropertyGroup>\r\n", StringComparison.Ordinal) + Items(Forms) + End;
+            Assert.DoesNotContain("PublishUrl", new Project(untouched).Text(), StringComparison.Ordinal);
+            PlanChoices kept = PlanChoices.Proposed with { Changes = new Dictionary<(string, string), bool> { [(Path.Combine(Folder, "Shop.csproj"), ClassicConversion.ClickOnceChange)] = false } };
+            Assert.Contains("<PublishUrl>publish\\</PublishUrl>", new Project(untouched).Convert(kept).Text, StringComparison.Ordinal);
+            Converted own = new Project(untouched.Replace("publish\\<", "\\\\server\\apps\\<", StringComparison.Ordinal)).Convert();
+            Assert.Contains("<PublishUrl>\\\\server\\apps\\</PublishUrl>", own.Text, StringComparison.Ordinal);
+            Assert.Equal([ConversionWords.ClickOnceKept], own.Notes.Select(n => n.What));
+        }));
+
+    [Fact]
+    public void What_only_visual_studio_builds_or_nothing_says_leaves_the_project_whole() => Cases.All(
+        ("a COM reference, at its line", () => Left(Items("    <COMReference Include=\"WMPLib\" />\r\n"), ConversionWords.LeftCom("WMPLib"), 15)),
+        ("a WPF page", () => Left(Items("    <Page Include=\"Main.xaml\" />\r\n"), ConversionWords.LeftWpf, 15)),
+        ("a web project's targets", () => Left("  <Import Project=\"$(VSToolsPath)\\WebApplications\\Microsoft.WebApplication.targets\" />\r\n", ConversionWords.LeftWeb, 14)),
+        ("an assembly nothing says the file of", () => Left(Items("    <Reference Include=\"CrystalDecisions.Shared, Version=13.0\" />\r\n"), ConversionWords.LeftAssembly("CrystalDecisions.Shared"), 15)),
+        ("a .pfx it is signed with", () => Left("  <PropertyGroup>\r\n    <SignAssembly>true</SignAssembly>\r\n    <AssemblyOriginatorKeyFile>shop.pfx</AssemblyOriginatorKeyFile>\r\n  </PropertyGroup>\r\n", ConversionWords.LeftKey("shop.pfx"), 16)),
+        ("licensed controls, where an empty list goes", () =>
+        {
+            Project project = new(Head + Items(Forms + "    <EmbeddedResource Include=\"licenses.licx\" />\r\n") + End) { Files = { ["licenses.licx"] = "\r\n" } };
+            Assert.DoesNotContain("licx", project.Text(), StringComparison.Ordinal);
+            project.Files["licenses.licx"] = "Vendor.Grid, Vendor";
+            Assert.Equal(ConversionWords.LeftLicenses("licenses.licx"), project.Convert().Left?.Why);
+        }),
+        ("a target taking one of the SDK's places", () => Left("  <Target Name=\"CoreCompile\" />\r\n", ConversionWords.LeftTarget("CoreCompile"), 14)));
+
+    [Fact]
+    public void A_converted_build_that_would_differ_is_told_with_what_mends_it()
+    {
+        Project project = new(Head + Builds + Items(Forms) + End);
+        ConversionInput input = project.Input();
+        Assert.Null(ClassicConversion.Differs(input, input.Now, out _));
+        IReadOnlyList<ProjectMakes> prefers = [.. input.Now.Select((n, i) => n with { Properties = new Dictionary<string, string>(n.Properties) { ["Prefer32Bit"] = i == 0 ? "true" : "false" } })];
+        Assert.Equal("Prefer32Bit", ClassicConversion.Differs(input with { Now = prefers }, input.Now, out IReadOnlyList<(string Name, string Value, string? Condition)> wanted));
+        Assert.Equal([("Prefer32Bit", "true", "'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'")], wanted);
+        IReadOnlyList<ProjectMakes> more = [.. input.Now.Select(n => n with { Items = [.. n.Items, new MadeItem(MSBuildNames.Compile, "Stray.cs", Path.Combine(Folder, "Stray.cs"), new Dictionary<string, string>(), true)] })];
+        Assert.Equal(MSBuildNames.Compile, ClassicConversion.Differs(input, more, out wanted));
+        Assert.Empty(wanted);
+    }
+
+    [Fact]
+    public void An_app_configs_one_runtime_follows_the_framework_and_its_other_words_stay()
+    {
+        const string config = "<configuration>\r\n  <!-- ours -->\r\n  <startup><supportedRuntime version=\"v2.0.50727\"/></startup>\r\n</configuration>";
+        Assert.Equal("<configuration>\r\n  <!-- ours -->\r\n  <startup><supportedRuntime version=\"v4.0\" sku=\".NETFramework,Version=v4.6.2\"/></startup>\r\n</configuration>", StartupRuntime.Written(config, "4.6.2"));
+        Assert.Null(StartupRuntime.Written("<configuration />", "4.6.2"));
+    }
+
+    private static string Items(string items) => "  <ItemGroup>\r\n" + items + "  </ItemGroup>\r\n";
+
+    private static void Left(string part, Words why, int line)
+    {
+        Converted converted = new Project(Head + part + End).Convert();
+        Assert.Equal((why, line), (converted.Left?.Why, converted.Left?.Line));
+        Assert.Null(converted.Text);
+    }
+
+    /// <summary>A classic project's text with its folder's files, evaluated as MSBuild would evaluate it and an empty project of
+    /// the SDK's in its place.</summary>
+    private sealed class Project(string text)
+    {
+        private static string PathOf(string relative) => Path.GetFullPath(Path.Combine(Folder, relative.Replace('\\', '/')));
+
+        public Dictionary<string, string> Files { get; } = [];
+
+        public Converted Convert(PlanChoices? choices = null) => ClassicConversion.Of(Input(), choices ?? PlanChoices.Proposed);
+
+        public string Text() => Convert() is { Text: { } converted } ? converted : throw new InvalidOperationException(Convert().Left?.Why.English);
+
+        public ConversionInput Input()
+        {
+            Dictionary<string, string> files = Files.ToDictionary(f => PathOf(f.Key), f => f.Value, PathNames.Comparer);
+            XElement root = XDocument.Parse(text).Root!;
+            List<MadeItem> items = [.. root.Elements().Where(e => e.Name.LocalName == "ItemGroup").Elements().Select(i => new MadeItem(i.Name.LocalName, (string)i.Attribute("Include")!,
+                PathOf((string)i.Attribute("Include")!), i.Elements().ToDictionary(m => m.Name.LocalName, m => m.Value), true))];
+            List<MadeItem> given = [new(MSBuildNames.Reference, "System", string.Empty, new Dictionary<string, string>(), false), new(MSBuildNames.Reference, "System.Windows.Forms", string.Empty, new Dictionary<string, string>(), false),
+                .. files.Keys.Where(f => PathNames.IsUnder(f, Folder)).Select(f => new MadeItem(Path.GetExtension(f) switch { ".cs" => MSBuildNames.Compile, ".resx" => MSBuildNames.EmbeddedResource, _ => MSBuildNames.None },
+                    Path.GetRelativePath(Folder, f), f, new Dictionary<string, string>(), false))];
+            string platform = text.Contains("|x86'", StringComparison.Ordinal) ? "x86" : "AnyCPU";
+            return new ConversionInput(Path.Combine(Folder, "Shop.csproj"), text,
+                [new ProjectMakes(Properties("Debug", platform, "full"), items, []), new ProjectMakes(Properties("Release", platform, "pdbonly"), items, [])],
+                [new ProjectMakes(Properties("Debug", platform, "portable"), given, ["CoreCompile", "AfterBuild"]), new ProjectMakes(Properties("Release", platform, "portable"), given, ["CoreCompile", "AfterBuild"])])
+            {
+                Framework = "4.8",
+                Read = files.GetValueOrDefault,
+                Exists = files.ContainsKey,
+            };
+        }
+
+        private static Dictionary<string, string> Properties(string configuration, string platform, string symbols)
+        {
+            Dictionary<string, string> properties = ClassicConversion.Asked.ToDictionary(n => n, _ => string.Empty);
+            bool debug = configuration == "Debug";
+            properties[MSBuildNames.AssemblyName] = properties["RootNamespace"] = "Shop";
+            properties[MSBuildNames.OutputType] = "WinExe";
+            properties[MSBuildNames.OutputPath] = $"bin\\{configuration}\\";
+            properties["DebugSymbols"] = debug ? "true" : "false";
+            properties["DebugType"] = symbols;
+            properties["Optimize"] = debug ? "false" : "true";
+            properties[MSBuildNames.DefineConstants] = debug ? "DEBUG;TRACE" : "TRACE";
+            properties["WarningLevel"] = "4";
+            properties["FileAlignment"] = "512";
+            properties["Prefer32Bit"] = "false";
+            properties[MSBuildNames.PlatformTarget] = platform == "x86" ? "x86" : string.Empty;
+            return properties;
+        }
+    }
+}

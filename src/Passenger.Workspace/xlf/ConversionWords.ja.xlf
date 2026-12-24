@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ja" original="../ConversionWords.resx">
+    <body>
+      <trans-unit id="ProjectRewritten">
+        <source>{file} in the .NET SDK''s format, {before, plural, one {# line} other {# lines}} become {after, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} を .NET SDK の形式に ({before, plural, other {# 行}} から {after, number} 行へ)</target>
+        <note>A change listed before a project is converted: its project file in the new format, with its lines before and after. No ending period.</note>
+      </trans-unit>
+      <trans-unit id="PackagesMoved">
+        <source>{count, plural, one {# package} other {# packages}} of packages.config moved into the project file, at the same {count, plural, one {version} other {versions}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">packages.config の {count, plural, other {# 個のパッケージ}}を同じバージョンのままプロジェクト ファイルへ移動</target>
+        <note>A change listed before a project is converted: what packages.config lists moves into the project file, and packages.config is deleted.</note>
+      </trans-unit>
+      <trans-unit id="PicturesPackage">
+        <source>{package} {version} added</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} を追加</target>
+        <note>A change listed before a project is converted: a NuGet package the project needs from then on.</note>
+      </trans-unit>
+      <trans-unit id="PicturesPackageWhy">
+        <source>The .NET SDK needs it to build the pictures in {count, plural, one {# .resx file} other {# .resx files}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 個の .resx ファイル}}にある画像をビルドするために .NET SDK が必要とします</target>
+        <note>Why a package is added.</note>
+      </trans-unit>
+      <trans-unit id="PackageRaised">
+        <source>{package} {to} instead of {from}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} を {from} から {to} へ</target>
+        <note>A change listed before a project is converted: a NuGet package the project has, at a newer version.</note>
+      </trans-unit>
+      <trans-unit id="PackageRaisedWhy">
+        <source>{package} needs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} が必要とします</target>
+        <note>Why a package's version is raised: another package's name.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkRaised">
+        <source>.NET Framework {to} instead of {from}</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework を {from} から {to} へ</target>
+        <note>A change listed before a project is converted: the .NET Framework version it targets. The versions are numbers such as 4.0.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForPictures">
+        <source>Without Visual Studio, pictures in .resx files build only for 4.6.1 or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio なしでは、.resx ファイルの画像は 4.6.1 以降でのみビルドできます</target>
+        <note>Why a project's .NET Framework version is raised.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForResources">
+        <source>Without Visual Studio, .resx files build only for 4.0 or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio なしでは、.resx ファイルは 4.0 以降でのみビルドできます</target>
+        <note>Why a project's .NET Framework version is raised.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForReference">
+        <source>{project}, which it references, moves to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">参照している {project} が {version} に移ります</target>
+        <note>Why a project's .NET Framework version is raised: a project it uses is raised too.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkWithout">
+        <source>{version} can''t be built without Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} は Visual Studio なしではビルドできません</target>
+        <note>Why a project's .NET Framework version is raised: nothing carries version 3.0's reference assemblies.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeWritten">
+        <source>{file} starts the program on .NET Framework {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} がプログラムを .NET Framework {version} で開始</target>
+        <note>A change listed before a project is converted: its app.config names the .NET Framework version it moves to.</note>
+      </trans-unit>
+      <trans-unit id="FilesLeftOut">
+        <source>{count, plural, one {# file in its folder stays} other {# files in its folder stay}} out of it, as now</source>
+        <target state="translated" state-qualifier="leveraged-mt">フォルダー内の {count, plural, other {# 個のファイル}}は今と同じくプロジェクトに含めません</target>
+        <note>A change listed before a project is converted: code and resource files on disk the project never listed, which the new format would otherwise take in.</note>
+      </trans-unit>
+      <trans-unit id="PublishSettings">
+        <source>ClickOnce''s settings go, all as Visual Studio first wrote them</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce の設定を削除 (すべて Visual Studio が最初に書いたまま)</target>
+        <note>A change listed before a project is converted: publish settings nobody changed are removed. ClickOnce is Visual Studio's way of publishing.</note>
+      </trans-unit>
+      <trans-unit id="ManifestsOff">
+        <source>The build no longer makes ClickOnce manifests</source>
+        <target state="translated" state-qualifier="leveraged-mt">ビルドで ClickOnce マニフェストを作成しない</target>
+        <note>A change listed before a project is converted, which may be left out. ClickOnce is Visual Studio's way of publishing.</note>
+      </trans-unit>
+      <trans-unit id="ManifestsOffWhy">
+        <source>They need Windows and the signing certificate Visual Studio made</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows と、Visual Studio が作成した署名証明書が必要です</target>
+        <note>Why the build no longer makes ClickOnce manifests.</note>
+      </trans-unit>
+      <trans-unit id="FileMissing">
+        <source>{file} is in the project but not on disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} はプロジェクトにありますが、ディスクにありません</target>
+        <note>Something to look at in a project being converted, at its line.</note>
+      </trans-unit>
+      <trans-unit id="AssemblyMissing">
+        <source>{assembly} isn''t at {path}: the project can''t build until it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} が {path} にありません。そこに置かれるまでプロジェクトはビルドできません</target>
+        <note>Something to look at in a project being converted, at its line.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceKept">
+        <source>ClickOnce publishing works only in Visual Studio: its settings stay, unused here</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce の発行は Visual Studio でのみ動作します。設定は残りますが、ここでは使われません</target>
+        <note>Something to look at in a project being converted, at its line.</note>
+      </trans-unit>
+      <trans-unit id="EventForWindows">
+        <source>This build event is written for Windows, so the project builds only there</source>
+        <target state="translated" state-qualifier="leveraged-mt">このビルド イベントは Windows 用に書かれているため、プロジェクトは Windows でのみビルドできます</target>
+        <note>Something to look at in a project being converted, at the line of its pre-build or post-build event.</note>
+      </trans-unit>
+      <trans-unit id="LeftWeb">
+        <source>It''s a web project for IIS, which only Visual Studio builds</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio だけがビルドする IIS 用の Web プロジェクトです</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftWpf">
+        <source>It''s a WPF project; for now only Windows Forms apps and class libraries are converted</source>
+        <target state="translated" state-qualifier="leveraged-mt">WPF プロジェクトです。今のところ変換できるのは Windows Forms アプリとクラス ライブラリだけです</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftImport">
+        <source>{import} builds it, which comes only with Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio にのみ付属する {import} がビルドします</target>
+        <note>Why a project isn't converted: the MSBuild file it depends on.</note>
+      </trans-unit>
+      <trans-unit id="LeftKind">
+        <source>It''s a kind of project only Visual Studio builds</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio だけがビルドする種類のプロジェクトです</target>
+        <note>Why a project isn't converted: its project type is another tool's.</note>
+      </trans-unit>
+      <trans-unit id="LeftCom">
+        <source>It uses the COM component {name}, which only Visual Studio''s build can reference</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio のビルドだけが参照できる COM コンポーネント {name} を使っています</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftComRegistration">
+        <source>It registers itself for COM as it builds, which only Visual Studio''s build does</source>
+        <target state="translated" state-qualifier="leveraged-mt">ビルド時に COM へ登録します。これは Visual Studio のビルドだけが行います</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftLicenses">
+        <source>{file} lists licensed controls, which only Visual Studio''s build can compile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} にライセンス付きコントロールがあり、Visual Studio のビルドだけがコンパイルできます</target>
+        <note>Why a project isn't converted: its licenses.licx.</note>
+      </trans-unit>
+      <trans-unit id="LeftModel">
+        <source>{file} is an Entity Framework model, which only Visual Studio''s build can compile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は Entity Framework モデルで、Visual Studio のビルドだけがコンパイルできます</target>
+        <note>Why a project isn't converted: its .edmx file.</note>
+      </trans-unit>
+      <trans-unit id="LeftKey">
+        <source>It is signed with {file}, and the .NET SDK can''t sign with a .pfx</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} で署名されていますが、.NET SDK は .pfx で署名できません</target>
+        <note>Why a project isn't converted: its signing key's file.</note>
+      </trans-unit>
+      <trans-unit id="LeftAssembly">
+        <source>It references {name}, which isn''t part of .NET Framework, and doesn''t say which file it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} を参照していますが、.NET Framework の一部ではなく、どのファイルかも書かれていません</target>
+        <note>Why a project isn't converted: an assembly Visual Studio finds elsewhere on the machine.</note>
+      </trans-unit>
+      <trans-unit id="LeftPackagePath">
+        <source>It uses the packages folder itself ({path}), which goes with packages.config</source>
+        <target state="translated" state-qualifier="leveraged-mt">packages.config とともになくなるパッケージ フォルダー自体を使っています ({path})</target>
+        <note>Why a project isn't converted: a build step or import names a path in the packages folder.</note>
+      </trans-unit>
+      <trans-unit id="LeftShares">
+        <source>{project} is in the same folder, and two projects of the .NET SDK can''t share one</source>
+        <target state="translated" state-qualifier="leveraged-mt">同じフォルダーに {project} があり、.NET SDK の 2 つのプロジェクトは 1 つのフォルダーを共有できません</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftReferences">
+        <source>It references {project}, which stays as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">そのまま残る {project} を参照しています</target>
+        <note>Why a project isn't converted: one it uses isn't either.</note>
+      </trans-unit>
+      <trans-unit id="LeftFramework">
+        <source>It has to move to .NET Framework {version} for that, which you left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">そのためには .NET Framework {version} へ移る必要がありますが、対象外にされています</target>
+        <note>Why a project isn't converted: the change it needs was unticked.</note>
+      </trans-unit>
+      <trans-unit id="LeftVersion">
+        <source>It doesn''t say plainly which .NET Framework it targets</source>
+        <target state="translated" state-qualifier="leveraged-mt">どの .NET Framework を対象とするかが明確に書かれていません</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftTarget">
+        <source>Its own build step {target} takes the place of one of the .NET SDK''s</source>
+        <target state="translated" state-qualifier="leveraged-mt">独自のビルド手順 {target} が .NET SDK の手順に取って代わります</target>
+        <note>Why a project isn't converted: an MSBuild target's name.</note>
+      </trans-unit>
+      <trans-unit id="LeftDiffers">
+        <source>Converted, it would build with another {name} than now</source>
+        <target state="translated" state-qualifier="leveraged-mt">変換すると、今とは違う {name} でビルドされます</target>
+        <note>Why a project isn't converted: the MSBuild property or item that would change, such as OutputPath.</note>
+      </trans-unit>
+      <trans-unit id="LeftUnread">
+        <source>MSBuild can''t read it: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild が読み取れません: {problem}</target>
+        <note>Why a project isn't converted: MSBuild's own words follow.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

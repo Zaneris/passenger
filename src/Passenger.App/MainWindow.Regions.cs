@@ -56,7 +56,7 @@ public partial class MainWindow
         {
             regions.Add(new(WindowWords.ToolbarRegion, ToolRow, () => FirstTaking(ToolRow)));
         }
-        regions.AddRange(((Banner[])[TrustBanner, DotnetBanner, MobileBanner, SolutionBanner])
+        regions.AddRange(((Banner[])[TrustBanner, DotnetBanner, MobileBanner, SolutionBanner, ClassicBanner])
             .Where(banner => banner.Said is not null).Select(banner => new Region(Words.Verbatim(banner.Said!), banner, () => FirstTaking(banner))));
         regions.AddRange(Edge(ToolAnchor.LeftTop));
         regions.AddRange(Dock.ShownAt(LeftPlaces).Where(shown => Laid(shown.Place)).Select(ToolRegion));

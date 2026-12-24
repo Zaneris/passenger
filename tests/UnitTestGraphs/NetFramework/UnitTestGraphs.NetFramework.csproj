@@ -1,19 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- What a net48 program, library and test projects of xunit v2 and NUnit 4 beside VSTest's SDK resolve at .NET Framework
        beyond what the other graphs bring: the reference assemblies every .NET Framework target takes, and what the test
-       frameworks' adapters and the Testing Platform take there. -->
+       frameworks' adapters and the Testing Platform take there; and what the pictures of a converted project's resources
+       bring (ConvertToSdkTests). -->
   <ItemGroup>
     <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
     <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
+    <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies.net462" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
     <PackageDownload Include="Microsoft.TestPlatform.ObjectModel" Version="[$(NetFrameworkTestObjectModelVersion)]" />
-    <PackageDownload Include="System.Buffers" Version="[$(NetFrameworkBuffersVersion)]" />
-    <PackageDownload Include="System.Collections.Immutable" Version="[$(NetFrameworkImmutableVersion)]" />
+    <PackageDownload Include="System.Buffers" Version="[$(NetFrameworkBuffersVersion)];[$(NetFrameworkPicturesBuffersVersion)]" />
+    <PackageDownload Include="System.Collections.Immutable" Version="[$(NetFrameworkImmutableVersion)];[$(NetFrameworkPicturesVersion)]" />
     <PackageDownload Include="System.Diagnostics.DiagnosticSource" Version="[$(NetFrameworkDiagnosticSourceVersion)]" />
-    <PackageDownload Include="System.Memory" Version="[$(NetFrameworkMemoryVersion)]" />
-    <PackageDownload Include="System.Numerics.Vectors" Version="[$(NetFrameworkVectorsVersion)]" />
-    <PackageDownload Include="System.Reflection.Metadata" Version="[$(NetFrameworkMetadataVersion)]" />
-    <PackageDownload Include="System.Runtime.CompilerServices.Unsafe" Version="[$(NetFrameworkUnsafeVersion)]" />
+    <PackageDownload Include="System.Memory" Version="[$(NetFrameworkMemoryVersion)];[$(NetFrameworkPicturesMemoryVersion)]" />
+    <PackageDownload Include="System.Numerics.Vectors" Version="[$(NetFrameworkVectorsVersion)];[$(NetFrameworkPicturesVectorsVersion)]" />
+    <PackageDownload Include="System.Reflection.Metadata" Version="[$(NetFrameworkMetadataVersion)];[$(NetFrameworkPicturesVersion)]" />
+    <PackageDownload Include="System.Runtime.CompilerServices.Unsafe" Version="[$(NetFrameworkUnsafeVersion)];[$(NetFrameworkPicturesUnsafeVersion)]" />
     <PackageDownload Include="System.Threading.Tasks.Extensions" Version="[$(NetFrameworkTaskExtensionsVersion)]" />
-    <PackageDownload Include="System.ValueTuple" Version="[$(NetFrameworkValueTupleVersion)]" />
+    <PackageDownload Include="System.ValueTuple" Version="[$(NetFrameworkValueTupleVersion)];[$(NetFrameworkPicturesValueTupleVersion)]" />
+    <PackageDownload Include="System.Resources.Extensions" Version="[$(NetFrameworkPicturesVersion)]" />
+    <PackageDownload Include="System.Formats.Nrbf" Version="[$(NetFrameworkPicturesVersion)]" />
+    <PackageDownload Include="Microsoft.Bcl.HashCode" Version="[$(NetFrameworkPicturesHashCodeVersion)]" />
   </ItemGroup>
 </Project>

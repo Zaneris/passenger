@@ -106,6 +106,8 @@ public static class MSBuildNames
     public const string Resource = "Resource";
     public const string ApplicationDefinition = "ApplicationDefinition";
     public const string Folder = "Folder";
+    public const string COMReference = "COMReference";
+    public const string EntityDeploy = "EntityDeploy";
 
     /// <summary>The item types that are files: those a project's folder views list.</summary>
     public static IReadOnlyList<string> FileItemTypes { get; } =
@@ -174,6 +176,7 @@ public static class MSBuildNames
     public const string ProjectDir = "ProjectDir";
     public const string AssemblyName = "AssemblyName";
     public const string OutputType = "OutputType";
+    public const string UseWindowsForms = "UseWindowsForms";
     public const string UseArtifactsOutput = "UseArtifactsOutput";
     public const string ArtifactsPath = "ArtifactsPath";
     public const string OutputPath = "OutputPath";

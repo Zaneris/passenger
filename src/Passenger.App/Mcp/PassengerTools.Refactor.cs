@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
 using ModelContextProtocol.Server;
+using Passenger.App.Conversion;
 using Passenger.App.CSharp;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -22,23 +23,24 @@ public sealed partial class PassengerTools
     private static readonly JsonSerializerOptions DialogJson = new(JsonSerializerDefaults.Web);
 
     private const string RefactorKinds = "change_signature, safe_delete, move, extract_interface, pull_members_up, push_members_down, introduce_field, "
-        + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup";
+        + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup, convert_to_sdk";
 
     [McpServerTool(Name = McpTools.Refactor, Title = "Refactor across the solution", Destructive = true), Description(
         "Runs one of the IDE's C# refactorings (kind) at path, line, column (a selection to endLine:endColumn). " +
         "options is one JSON object, by kind:\nchange_signature (a method or constructor): {name, returnType, parameters: " +
         "[{from: \"oldName\", name?, type?, modifier?, defaultValue?} for each kept, in the new order; {type, name, callValue " +
         "(what every call passes), modifier?, defaultValue?} for a new one]}; a parameter left out is removed.\nmove (a type): " +
-        "{file: \"Circle.cs\"}, a new file beside its own, or {namespace: \"Shop.Sales\"}.\nextract_interface (a class, struct " +
-        "or record): {name, file, members: [...]}, all public members by default.\npull_members_up: {target: a base type, " +
+        "{file: \"Circle.cs\"}, a new file beside its own, or {namespace: \"Shop.Sales\"}.\nextract_interface: " +
+        "{name, file, members: [...]}, all public members by default.\npull_members_up: {target: a base type, " +
         "members: [...], abstract: [...]}; push_members_down: {targets: [derived classes], members, abstract}; a member by its " +
-        "text as described (\"Add(int): void\"), its name when that is one member, or its id.\nsafe_delete (a declaration or " +
-        "use): refused, listing the usages that would break, unless {deleteAnyway: true}.\nintroduce_field, " +
+        "text as described (\"Add(int): void\"), its name when that is one member, or its id.\nsafe_delete: refused, " +
+        "listing the usages that would break, unless {deleteAnyway: true}.\nintroduce_field, " +
         "introduce_parameter (an expression selected), encapsulate_field (a field): the language server's, {action, choice} " +
         "naming one where it offers several.\noptimize_imports, code_cleanup: {scope: file, project or solution}, by default " +
-        "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats XAML too.\nWithout " +
-        "options, a kind with a dialog (change_signature, move, extract_interface, pull_members_up, push_members_down) " +
-        "answers as describe true does for any. Applied, it answers each file created, changed, moved or deleted, the lines its edits start on, and what it " +
+        "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats XAML too.\n" +
+        "convert_to_sdk (path's old-format .NET Framework project, or all): {leaveOut: [project or project:change], take}.\nWithout " +
+        "options, change_signature, move, extract_interface, pull_members_up and push_members_down " +
+        "answer as describe true does for any. Applied, it answers each file changed, the lines its edits start on, and what it " +
         "left alone.\nIn a GDScript: extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
         "safe_delete, change_signature of a function or signal ({name, parameters: [{from, name?, type?, defaultValue?} | " +
         "{name, type?, defaultValue?, callValue}]}) and move ({script}), scenes' connections and C# followed, refused naming any " +
@@ -73,6 +75,8 @@ public sealed partial class PassengerTools
         }
         switch (named)
         {
+            case ConvertToSdk:
+                return await ConvertToSdkAsync(path, given, describe, cancel);
             case "optimize_imports" or "code_cleanup":
                 return await TidyAsync(named, path, given, describe, cancel);
             case "change_signature" or "safe_delete" or "move" or "extract_interface" or "pull_members_up" or "push_members_down"
@@ -130,6 +134,7 @@ public sealed partial class PassengerTools
             "extract_function" or "extract_method" => ("Extract Function", null),
             "optimize_imports" => ("Optimize Imports", null),
             "code_cleanup" => ("Code Cleanup", null),
+            ConvertToSdk => (StepWords.ConvertCommand.English, null),
             _ => (kind, null),
         };
         return on is not null && subject is not null ? title + on + subject : title;

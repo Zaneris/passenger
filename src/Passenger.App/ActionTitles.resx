@@ -844,6 +844,10 @@
     <value>Add Docker Support…</value>
     <comment>The title of the action app.explorer.addDockerSupport, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="ConvertToSdk" xml:space="preserve">
+    <value>Convert to .NET SDK Format…</value>
+    <comment>The title of the action app.explorer.convertToSdk, as the menus, Find Action and its tips show it: .NET Framework projects written in the project format of today's .NET SDK.</comment>
+  </data>
   <data name="AddDockerCompose" xml:space="preserve">
     <value>Add Docker Compose…</value>
     <comment>The title of the action app.explorer.addDockerCompose, as the menus, Find Action and its tips show it.</comment>

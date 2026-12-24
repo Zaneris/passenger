@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConvertAbout" xml:space="preserve">
+    <value>{projects, plural, one {# project changes} other {# projects change}}{left, plural, =0 {} one {, # stays as it is} other {, # stay as they are}}. Nothing is written until you choose Convert, and one Undo takes it all back.</value>
+    <comment>Over the list of projects in Convert to .NET SDK Format: how many it converts and how many it can't.</comment>
+  </data>
+  <data name="ConvertNone" xml:space="preserve">
+    <value>None of these projects can be converted; each says why.</value>
+    <comment>Over the list of projects in Convert to .NET SDK Format, where it can convert none.</comment>
+  </data>
+  <data name="Looking" xml:space="preserve">
+    <value>Looking at the projects…</value>
+    <comment>In Convert to .NET SDK Format, while the projects are read.</comment>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Convert</value>
+    <comment>The button that converts the projects ticked.</comment>
+  </data>
+  <data name="ConvertCommand" xml:space="preserve">
+    <value>Convert to .NET SDK Format</value>
+    <comment>What Undo and Local History name the conversion of projects.</comment>
+  </data>
+  <data name="NothingTicked" xml:space="preserve">
+    <value>No project is ticked</value>
+    <comment>Why Convert is greyed: every project is left out.</comment>
+  </data>
+  <data name="NoClassic" xml:space="preserve">
+    <value>Every project is in the .NET SDK''s format already</value>
+    <comment>Why Convert to .NET SDK Format is greyed.</comment>
+  </data>
+  <data name="SdkAlready" xml:space="preserve">
+    <value>{project} is in the .NET SDK''s format already</value>
+    <comment>Why Convert to .NET SDK Format is greyed on a project.</comment>
+  </data>
+  <data name="AtLine" xml:space="preserve">
+    <value>Line {line, number}: {what}</value>
+    <comment>Something to look at in a project, or why it stays as it is, with the line of its project file.</comment>
+  </data>
+  <data name="ShowDiffOf" xml:space="preserve">
+    <value>Show what changes in {file}</value>
+    <comment>The tip of a link naming a file the conversion writes.</comment>
+  </data>
+  <data name="DiffTitle" xml:space="preserve">
+    <value>{file} converted</value>
+    <comment>The title of the diff of a file the conversion would write.</comment>
+  </data>
+  <data name="DiffNow" xml:space="preserve">
+    <value>Now</value>
+    <comment>The left side of a diff of a file the conversion would write: as it is.</comment>
+  </data>
+  <data name="DiffThen" xml:space="preserve">
+    <value>Converted</value>
+    <comment>The right side of a diff of a file the conversion would write: as it would be.</comment>
+  </data>
+  <data name="ChangedSince" xml:space="preserve">
+    <value>{file} changed since it was looked at: look again</value>
+    <comment>Why the conversion wrote nothing.</comment>
+  </data>
+  <data name="NotConverted" xml:space="preserve">
+    <value>Nothing was converted: {problem}</value>
+    <comment>The status bar, where a conversion was refused or failed and was taken back.</comment>
+  </data>
+  <data name="Converted" xml:space="preserve">
+    <value>{count, plural, one {# project} other {# projects}} converted, building…</value>
+    <comment>The status bar once the projects are converted and their build starts.</comment>
+  </data>
+  <data name="ConvertedBuilt" xml:space="preserve">
+    <value>{count, plural, one {# project converts and builds} other {# projects convert and build}}</value>
+    <comment>The status bar once the converted projects have built.</comment>
+  </data>
+  <data name="ConvertedNotBuilt" xml:space="preserve">
+    <value>{count, plural, one {# project} other {# projects}} converted, but the build failed: see the Build window, or Undo to go back</value>
+    <comment>The status bar once the converted projects failed to build.</comment>
+  </data>
+  <data name="ClassicBanner" xml:space="preserve">
+    <value>{count, plural, one {{project} is} other {# projects are}} in the format from before .NET''s SDK, which only Visual Studio builds.</value>
+    <comment>A banner over the editor on a solution with such projects; a link after it converts them.</comment>
+  </data>
+</root>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../StepWords.resx">
+    <body>
+      <trans-unit id="ConvertAbout">
+        <source>{projects, plural, one {# project changes} other {# projects change}}{left, plural, =0 {} one {, # stays as it is} other {, # stay as they are}}. Nothing is written until you choose Convert, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects, plural, other {# 个项目}}将更改{left, plural, =0 {} other {，# 个保持原样}}。在你选择“转换”之前不会写入任何内容，一次撤消即可全部还原。</target>
+        <note>Over the list of projects in Convert to .NET SDK Format: how many it converts and how many it can't.</note>
+      </trans-unit>
+      <trans-unit id="ConvertNone">
+        <source>None of these projects can be converted; each says why.</source>
+        <target state="translated" state-qualifier="leveraged-mt">这些项目都无法转换；每个项目都说明了原因。</target>
+        <note>Over the list of projects in Convert to .NET SDK Format, where it can convert none.</note>
+      </trans-unit>
+      <trans-unit id="Looking">
+        <source>Looking at the projects…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在读取项目…</target>
+        <note>In Convert to .NET SDK Format, while the projects are read.</note>
+      </trans-unit>
+      <trans-unit id="Convert">
+        <source>Convert</source>
+        <target state="translated" state-qualifier="leveraged-mt">转换</target>
+        <note>The button that converts the projects ticked.</note>
+      </trans-unit>
+      <trans-unit id="ConvertCommand">
+        <source>Convert to .NET SDK Format</source>
+        <target state="translated" state-qualifier="leveraged-mt">转换为 .NET SDK 格式</target>
+        <note>What Undo and Local History name the conversion of projects.</note>
+      </trans-unit>
+      <trans-unit id="NothingTicked">
+        <source>No project is ticked</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有选中任何项目</target>
+        <note>Why Convert is greyed: every project is left out.</note>
+      </trans-unit>
+      <trans-unit id="NoClassic">
+        <source>Every project is in the .NET SDK''s format already</source>
+        <target state="translated" state-qualifier="leveraged-mt">所有项目都已是 .NET SDK 格式</target>
+        <note>Why Convert to .NET SDK Format is greyed.</note>
+      </trans-unit>
+      <trans-unit id="SdkAlready">
+        <source>{project} is in the .NET SDK''s format already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 已是 .NET SDK 格式</target>
+        <note>Why Convert to .NET SDK Format is greyed on a project.</note>
+      </trans-unit>
+      <trans-unit id="AtLine">
+        <source>Line {line, number}: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {line, number} 行：{what}</target>
+        <note>Something to look at in a project, or why it stays as it is, with the line of its project file.</note>
+      </trans-unit>
+      <trans-unit id="ShowDiffOf">
+        <source>Show what changes in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示 {file} 中的更改</target>
+        <note>The tip of a link naming a file the conversion writes.</note>
+      </trans-unit>
+      <trans-unit id="DiffTitle">
+        <source>{file} converted</source>
+        <target state="translated" state-qualifier="leveraged-mt">转换后的 {file}</target>
+        <note>The title of the diff of a file the conversion would write.</note>
+      </trans-unit>
+      <trans-unit id="DiffNow">
+        <source>Now</source>
+        <target state="translated" state-qualifier="leveraged-mt">现在</target>
+        <note>The left side of a diff of a file the conversion would write: as it is.</note>
+      </trans-unit>
+      <trans-unit id="DiffThen">
+        <source>Converted</source>
+        <target state="translated" state-qualifier="leveraged-mt">转换后</target>
+        <note>The right side of a diff of a file the conversion would write: as it would be.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSince">
+        <source>{file} changed since it was looked at: look again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 在查看后已更改：请重新查看</target>
+        <note>Why the conversion wrote nothing.</note>
+      </trans-unit>
+      <trans-unit id="NotConverted">
+        <source>Nothing was converted: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">未转换任何内容：{problem}</target>
+        <note>The status bar, where a conversion was refused or failed and was taken back.</note>
+      </trans-unit>
+      <trans-unit id="Converted">
+        <source>{count, plural, one {# project} other {# projects}} converted, building…</source>
+        <target state="translated" state-qualifier="leveraged-mt">已转换 {count, plural, other {# 个项目}}，正在生成…</target>
+        <note>The status bar once the projects are converted and their build starts.</note>
+      </trans-unit>
+      <trans-unit id="ConvertedBuilt">
+        <source>{count, plural, one {# project converts and builds} other {# projects convert and build}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已转换并生成 {count, plural, other {# 个项目}}</target>
+        <note>The status bar once the converted projects have built.</note>
+      </trans-unit>
+      <trans-unit id="ConvertedNotBuilt">
+        <source>{count, plural, one {# project} other {# projects}} converted, but the build failed: see the Build window, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">已转换 {count, plural, other {# 个项目}}，但生成失败：请查看“生成”窗口，或撤消以恢复原状</target>
+        <note>The status bar once the converted projects failed to build.</note>
+      </trans-unit>
+      <trans-unit id="ClassicBanner">
+        <source>{count, plural, one {{project} is} other {# projects are}} in the format from before .NET''s SDK, which only Visual Studio builds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {{project} 采用} other {# 个项目采用}} .NET SDK 之前的格式，只有 Visual Studio 能生成。</target>
+        <note>A banner over the editor on a solution with such projects; a link after it converts them.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

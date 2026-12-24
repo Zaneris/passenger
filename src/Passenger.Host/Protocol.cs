@@ -68,6 +68,10 @@ public static class HostMethods
     /// <summary><see cref="SolutionParams"/> to <see cref="SolutionBuild"/>: the configuration and platform a build of a
     /// solution gives each project it builds, as MSBuild reads the solution.</summary>
     public const string Solution = "solution";
+
+    /// <summary><see cref="MakesParams"/> to <see cref="MakesAnswer"/>: what builds of one project in each of its
+    /// configurations would work from, its text on disk or one given in its place.</summary>
+    public const string Makes = "makes";
 }
 
 public static class HostJson
@@ -151,6 +155,9 @@ public sealed record EvaluatedProject
     /// <summary>Whether a web SDK builds it (Microsoft.NET.Sdk.Web, .Razor, .BlazorWebAssembly or .StaticWebAssets), whose
     /// static web assets are the files of the wwwroot at its top.</summary>
     public bool IsWeb { get; init; }
+
+    /// <summary>Whether it is a .NET Framework project of the format from before the SDK, whose build is Visual Studio's.</summary>
+    public bool IsClassic { get; init; }
 
     /// <summary>Its packages and project references, a target framework each, or one with none for a project with one.</summary>
     public IReadOnlyList<FrameworkDependencies> Dependencies { get; init; } = [];
@@ -579,6 +586,25 @@ public sealed record PropertiesParams(string Project, IReadOnlyDictionary<string
 
 /// <summary>Each property asked for that has a value, as evaluated, or why the project did not evaluate.</summary>
 public sealed record PropertiesAnswer(IReadOnlyDictionary<string, string> Values, string? Problem);
+
+/// <summary>A project to evaluate once for each of these sets of global properties, its text (<see cref="Text"/>) read in
+/// place of the disk's where given: the properties and the item types wanted of it.</summary>
+public sealed record MakesParams(string Project, string? Text, IReadOnlyList<IReadOnlyDictionary<string, string>> Each, IReadOnlyList<string> Names, IReadOnlyList<string> Types);
+
+/// <summary>An item of a project's evaluation: its include as evaluated, the file it names, its metadata and whether the
+/// project's own file wrote it rather than an import.</summary>
+public sealed record MadeItem(string Type, string Include, string Path, IReadOnlyDictionary<string, string> Metadata, bool Own)
+{
+    /// <summary>A metadata's value, empty where the item has none.</summary>
+    public string this[string name] => Metadata.GetValueOrDefault(name, string.Empty);
+}
+
+/// <summary>What one evaluation of a project makes: the properties asked for (empty where unset), the items, and the names of
+/// the targets its imports define.</summary>
+public sealed record ProjectMakes(IReadOnlyDictionary<string, string> Properties, IReadOnlyList<MadeItem> Items, IReadOnlyList<string> Targets);
+
+/// <summary>An evaluation for each set of properties asked, in their order, or why the project did not evaluate.</summary>
+public sealed record MakesAnswer(IReadOnlyList<ProjectMakes> Each, string? Problem);
 
 /// <summary>A solution (.sln, .slnx) whose build is asked about, under the solution configuration and platform named, or
 /// what MSBuild takes given none.</summary>

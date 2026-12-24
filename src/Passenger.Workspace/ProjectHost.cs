@@ -399,6 +399,11 @@ public sealed class ProjectHost : IAsyncDisposable
             ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerProperties);
     }
 
+    /// <summary>What builds of one project with each of these sets of global properties would work from, its text read in place
+    /// of the disk's where given (<see cref="MakesParams"/>); or why the project did not evaluate.</summary>
+    public async Task<MakesAnswer> MakesAsync(MakesParams asked, CancellationToken cancel = default) =>
+        await AskAsync<MakesAnswer>(HostMethods.Makes, asked, null, cancel).ConfigureAwait(false) ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerProjectEvaluation);
+
     /// <summary>Each project a build of a solution builds under the solution configuration named (else the one a build given
     /// none takes), with the configuration and platform it gives it, and the configurations the solution declares; or why
     /// MSBuild could not read the solution.</summary>

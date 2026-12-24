@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../ConversionWords.resx">
+    <body>
+      <trans-unit id="ProjectRewritten">
+        <source>{file} in the .NET SDK''s format, {before, plural, one {# line} other {# lines}} become {after, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} .NET SDK ਦੇ ਫਾਰਮੈਟ ਵਿੱਚ, {before, plural, one {# ਲਾਈਨ} other {# ਲਾਈਨਾਂ}} ਦੀ ਥਾਂ {after, number}</target>
+        <note>A change listed before a project is converted: its project file in the new format, with its lines before and after. No ending period.</note>
+      </trans-unit>
+      <trans-unit id="PackagesMoved">
+        <source>{count, plural, one {# package} other {# packages}} of packages.config moved into the project file, at the same {count, plural, one {version} other {versions}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">packages.config ਦੇ {count, plural, one {# ਪੈਕੇਜ ਉਸੇ ਸੰਸਕਰਣ} other {# ਪੈਕੇਜ ਉਹਨਾਂ ਹੀ ਸੰਸਕਰਣਾਂ}} ’ਤੇ ਪ੍ਰੋਜੈਕਟ ਫ਼ਾਈਲ ਵਿੱਚ</target>
+        <note>A change listed before a project is converted: what packages.config lists moves into the project file, and packages.config is deleted.</note>
+      </trans-unit>
+      <trans-unit id="PicturesPackage">
+        <source>{package} {version} added</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} ਜੋੜਿਆ ਜਾਵੇਗਾ</target>
+        <note>A change listed before a project is converted: a NuGet package the project needs from then on.</note>
+      </trans-unit>
+      <trans-unit id="PicturesPackageWhy">
+        <source>The .NET SDK needs it to build the pictures in {count, plural, one {# .resx file} other {# .resx files}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# .resx ਫ਼ਾਈਲ} other {# .resx ਫ਼ਾਈਲਾਂ}} ਦੀਆਂ ਤਸਵੀਰਾਂ ਬਿਲਡ ਕਰਨ ਲਈ .NET SDK ਨੂੰ ਇਸ ਦੀ ਲੋੜ ਹੈ</target>
+        <note>Why a package is added.</note>
+      </trans-unit>
+      <trans-unit id="PackageRaised">
+        <source>{package} {to} instead of {from}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from} ਦੀ ਥਾਂ {package} {to}</target>
+        <note>A change listed before a project is converted: a NuGet package the project has, at a newer version.</note>
+      </trans-unit>
+      <trans-unit id="PackageRaisedWhy">
+        <source>{package} needs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} ਨੂੰ ਇਸ ਦੀ ਲੋੜ ਹੈ</target>
+        <note>Why a package's version is raised: another package's name.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkRaised">
+        <source>.NET Framework {to} instead of {from}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from} ਦੀ ਥਾਂ .NET Framework {to}</target>
+        <note>A change listed before a project is converted: the .NET Framework version it targets. The versions are numbers such as 4.0.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForPictures">
+        <source>Without Visual Studio, pictures in .resx files build only for 4.6.1 or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio ਤੋਂ ਬਿਨਾਂ .resx ਫ਼ਾਈਲਾਂ ਦੀਆਂ ਤਸਵੀਰਾਂ ਸਿਰਫ਼ 4.6.1 ਜਾਂ ਬਾਅਦ ਲਈ ਬਿਲਡ ਹੁੰਦੀਆਂ ਹਨ</target>
+        <note>Why a project's .NET Framework version is raised.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForResources">
+        <source>Without Visual Studio, .resx files build only for 4.0 or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio ਤੋਂ ਬਿਨਾਂ .resx ਫ਼ਾਈਲਾਂ ਸਿਰਫ਼ 4.0 ਜਾਂ ਬਾਅਦ ਲਈ ਬਿਲਡ ਹੁੰਦੀਆਂ ਹਨ</target>
+        <note>Why a project's .NET Framework version is raised.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkForReference">
+        <source>{project}, which it references, moves to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}, ਜਿਸ ਦਾ ਇਹ ਸੰਦਰਭ ਲੈਂਦਾ ਹੈ, {version} ’ਤੇ ਜਾਂਦਾ ਹੈ</target>
+        <note>Why a project's .NET Framework version is raised: a project it uses is raised too.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkWithout">
+        <source>{version} can''t be built without Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version} Visual Studio ਤੋਂ ਬਿਨਾਂ ਬਿਲਡ ਨਹੀਂ ਹੋ ਸਕਦਾ</target>
+        <note>Why a project's .NET Framework version is raised: nothing carries version 3.0's reference assemblies.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeWritten">
+        <source>{file} starts the program on .NET Framework {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਪ੍ਰੋਗਰਾਮ ਨੂੰ .NET Framework {version} ’ਤੇ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ</target>
+        <note>A change listed before a project is converted: its app.config names the .NET Framework version it moves to.</note>
+      </trans-unit>
+      <trans-unit id="FilesLeftOut">
+        <source>{count, plural, one {# file in its folder stays} other {# files in its folder stay}} out of it, as now</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੇ ਫੋਲਡਰ ਦੀਆਂ {count, plural, one {# ਫ਼ਾਈਲ} other {# ਫ਼ਾਈਲਾਂ}} ਹੁਣ ਵਾਂਗ ਪ੍ਰੋਜੈਕਟ ਤੋਂ ਬਾਹਰ</target>
+        <note>A change listed before a project is converted: code and resource files on disk the project never listed, which the new format would otherwise take in.</note>
+      </trans-unit>
+      <trans-unit id="PublishSettings">
+        <source>ClickOnce''s settings go, all as Visual Studio first wrote them</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਹਟਣਗੀਆਂ, ਸਭ ਉਵੇਂ ਹੀ ਜਿਵੇਂ Visual Studio ਨੇ ਪਹਿਲਾਂ ਲਿਖੀਆਂ ਸਨ</target>
+        <note>A change listed before a project is converted: publish settings nobody changed are removed. ClickOnce is Visual Studio's way of publishing.</note>
+      </trans-unit>
+      <trans-unit id="ManifestsOff">
+        <source>The build no longer makes ClickOnce manifests</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਿਲਡ ਹੁਣ ClickOnce ਮੈਨੀਫੈਸਟ ਨਹੀਂ ਬਣਾਏਗਾ</target>
+        <note>A change listed before a project is converted, which may be left out. ClickOnce is Visual Studio's way of publishing.</note>
+      </trans-unit>
+      <trans-unit id="ManifestsOffWhy">
+        <source>They need Windows and the signing certificate Visual Studio made</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹਨਾਂ ਲਈ Windows ਅਤੇ Visual Studio ਦਾ ਬਣਾਇਆ ਸਾਈਨਿੰਗ ਸਰਟੀਫਿਕੇਟ ਚਾਹੀਦਾ ਹੈ</target>
+        <note>Why the build no longer makes ClickOnce manifests.</note>
+      </trans-unit>
+      <trans-unit id="FileMissing">
+        <source>{file} is in the project but not on disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਹੈ ਪਰ ਡਿਸਕ ’ਤੇ ਨਹੀਂ</target>
+        <note>Something to look at in a project being converted, at its line.</note>
+      </trans-unit>
+      <trans-unit id="AssemblyMissing">
+        <source>{assembly} isn''t at {path}: the project can''t build until it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} ਇੱਥੇ ਨਹੀਂ ਹੈ: {path}। ਉਦੋਂ ਤੱਕ ਪ੍ਰੋਜੈਕਟ ਬਿਲਡ ਨਹੀਂ ਹੋ ਸਕਦਾ</target>
+        <note>Something to look at in a project being converted, at its line.</note>
+      </trans-unit>
+      <trans-unit id="ClickOnceKept">
+        <source>ClickOnce publishing works only in Visual Studio: its settings stay, unused here</source>
+        <target state="translated" state-qualifier="leveraged-mt">ClickOnce ਨਾਲ ਪ੍ਰਕਾਸ਼ਨ ਸਿਰਫ਼ Visual Studio ਵਿੱਚ ਹੁੰਦਾ ਹੈ: ਇਸ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਰਹਿਣਗੀਆਂ, ਇੱਥੇ ਵਰਤੀਆਂ ਨਹੀਂ ਜਾਣਗੀਆਂ</target>
+        <note>Something to look at in a project being converted, at its line.</note>
+      </trans-unit>
+      <trans-unit id="EventForWindows">
+        <source>This build event is written for Windows, so the project builds only there</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਬਿਲਡ ਇਵੈਂਟ Windows ਲਈ ਲਿਖਿਆ ਹੈ, ਇਸ ਲਈ ਪ੍ਰੋਜੈਕਟ ਸਿਰਫ਼ ਉੱਥੇ ਹੀ ਬਿਲਡ ਹੁੰਦਾ ਹੈ</target>
+        <note>Something to look at in a project being converted, at the line of its pre-build or post-build event.</note>
+      </trans-unit>
+      <trans-unit id="LeftWeb">
+        <source>It''s a web project for IIS, which only Visual Studio builds</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ IIS ਦਾ ਵੈੱਬ ਪ੍ਰੋਜੈਕਟ ਹੈ, ਜਿਸ ਨੂੰ ਸਿਰਫ਼ Visual Studio ਬਿਲਡ ਕਰਦਾ ਹੈ</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftWpf">
+        <source>It''s a WPF project; for now only Windows Forms apps and class libraries are converted</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ WPF ਪ੍ਰੋਜੈਕਟ ਹੈ; ਫਿਲਹਾਲ ਸਿਰਫ਼ Windows Forms ਐਪਾਂ ਅਤੇ ਕਲਾਸ ਲਾਇਬ੍ਰੇਰੀਆਂ ਬਦਲੀਆਂ ਜਾਂਦੀਆਂ ਹਨ</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftImport">
+        <source>{import} builds it, which comes only with Visual Studio</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨੂੰ {import} ਬਿਲਡ ਕਰਦੀ ਹੈ, ਜੋ ਸਿਰਫ਼ Visual Studio ਨਾਲ ਆਉਂਦੀ ਹੈ</target>
+        <note>Why a project isn't converted: the MSBuild file it depends on.</note>
+      </trans-unit>
+      <trans-unit id="LeftKind">
+        <source>It''s a kind of project only Visual Studio builds</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਕਿਸਮ ਦਾ ਪ੍ਰੋਜੈਕਟ ਸਿਰਫ਼ Visual Studio ਬਿਲਡ ਕਰਦਾ ਹੈ</target>
+        <note>Why a project isn't converted: its project type is another tool's.</note>
+      </trans-unit>
+      <trans-unit id="LeftCom">
+        <source>It uses the COM component {name}, which only Visual Studio''s build can reference</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ COM ਕੰਪੋਨੈਂਟ {name} ਵਰਤਦਾ ਹੈ, ਜਿਸ ਦਾ ਸੰਦਰਭ ਸਿਰਫ਼ Visual Studio ਦਾ ਬਿਲਡ ਲੈ ਸਕਦਾ ਹੈ</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftComRegistration">
+        <source>It registers itself for COM as it builds, which only Visual Studio''s build does</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਬਿਲਡ ਹੋਣ ਵੇਲੇ ਆਪਣੇ ਆਪ ਨੂੰ COM ਲਈ ਰਜਿਸਟਰ ਕਰਦਾ ਹੈ, ਜੋ ਸਿਰਫ਼ Visual Studio ਦਾ ਬਿਲਡ ਕਰਦਾ ਹੈ</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftLicenses">
+        <source>{file} lists licensed controls, which only Visual Studio''s build can compile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਲਾਇਸੈਂਸ ਵਾਲੇ ਕੰਟਰੋਲ ਹਨ, ਜਿਹਨਾਂ ਨੂੰ ਸਿਰਫ਼ Visual Studio ਦਾ ਬਿਲਡ ਕੰਪਾਈਲ ਕਰ ਸਕਦਾ ਹੈ</target>
+        <note>Why a project isn't converted: its licenses.licx.</note>
+      </trans-unit>
+      <trans-unit id="LeftModel">
+        <source>{file} is an Entity Framework model, which only Visual Studio''s build can compile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} Entity Framework ਦਾ ਮਾਡਲ ਹੈ, ਜਿਸ ਨੂੰ ਸਿਰਫ਼ Visual Studio ਦਾ ਬਿਲਡ ਕੰਪਾਈਲ ਕਰ ਸਕਦਾ ਹੈ</target>
+        <note>Why a project isn't converted: its .edmx file.</note>
+      </trans-unit>
+      <trans-unit id="LeftKey">
+        <source>It is signed with {file}, and the .NET SDK can''t sign with a .pfx</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ {file} ਨਾਲ ਸਾਈਨ ਹੁੰਦਾ ਹੈ, ਅਤੇ .NET SDK .pfx ਨਾਲ ਸਾਈਨ ਨਹੀਂ ਕਰ ਸਕਦਾ</target>
+        <note>Why a project isn't converted: its signing key's file.</note>
+      </trans-unit>
+      <trans-unit id="LeftAssembly">
+        <source>It references {name}, which isn''t part of .NET Framework, and doesn''t say which file it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ {name} ਦਾ ਸੰਦਰਭ ਲੈਂਦਾ ਹੈ, ਜੋ .NET Framework ਦਾ ਹਿੱਸਾ ਨਹੀਂ ਹੈ, ਅਤੇ ਇਹ ਨਹੀਂ ਦੱਸਦਾ ਕਿ ਉਹ ਕਿਹੜੀ ਫ਼ਾਈਲ ਹੈ</target>
+        <note>Why a project isn't converted: an assembly Visual Studio finds elsewhere on the machine.</note>
+      </trans-unit>
+      <trans-unit id="LeftPackagePath">
+        <source>It uses the packages folder itself ({path}), which goes with packages.config</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਪੈਕੇਜ ਫੋਲਡਰ ਨੂੰ ਹੀ ਵਰਤਦਾ ਹੈ ({path}), ਜੋ packages.config ਦੇ ਨਾਲ ਚਲਾ ਜਾਂਦਾ ਹੈ</target>
+        <note>Why a project isn't converted: a build step or import names a path in the packages folder.</note>
+      </trans-unit>
+      <trans-unit id="LeftShares">
+        <source>{project} is in the same folder, and two projects of the .NET SDK can''t share one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਇਸੇ ਫੋਲਡਰ ਵਿੱਚ ਹੈ, ਅਤੇ .NET SDK ਦੇ ਦੋ ਪ੍ਰੋਜੈਕਟ ਇੱਕ ਫੋਲਡਰ ਸਾਂਝਾ ਨਹੀਂ ਕਰ ਸਕਦੇ</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftReferences">
+        <source>It references {project}, which stays as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ {project} ਦਾ ਸੰਦਰਭ ਲੈਂਦਾ ਹੈ, ਜੋ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਰਹਿੰਦਾ ਹੈ</target>
+        <note>Why a project isn't converted: one it uses isn't either.</note>
+      </trans-unit>
+      <trans-unit id="LeftFramework">
+        <source>It has to move to .NET Framework {version} for that, which you left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਲਈ ਇਸ ਨੂੰ .NET Framework {version} ’ਤੇ ਜਾਣਾ ਪਵੇਗਾ, ਜਿਸ ਨੂੰ ਤੁਸੀਂ ਛੱਡ ਦਿੱਤਾ</target>
+        <note>Why a project isn't converted: the change it needs was unticked.</note>
+      </trans-unit>
+      <trans-unit id="LeftVersion">
+        <source>It doesn''t say plainly which .NET Framework it targets</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਸਾਫ਼ ਨਹੀਂ ਦੱਸਦਾ ਕਿ ਇਹ ਕਿਸ .NET Framework ਲਈ ਹੈ</target>
+        <note>Why a project isn't converted.</note>
+      </trans-unit>
+      <trans-unit id="LeftTarget">
+        <source>Its own build step {target} takes the place of one of the .NET SDK''s</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ ਆਪਣਾ ਬਿਲਡ ਪੜਾਅ {target} .NET SDK ਦੇ ਇੱਕ ਪੜਾਅ ਦੀ ਥਾਂ ਲੈ ਲੈਂਦਾ ਹੈ</target>
+        <note>Why a project isn't converted: an MSBuild target's name.</note>
+      </trans-unit>
+      <trans-unit id="LeftDiffers">
+        <source>Converted, it would build with another {name} than now</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਦਲਣ ’ਤੇ ਇਹ ਹੁਣ ਨਾਲੋਂ ਵੱਖਰੇ {name} ਨਾਲ ਬਿਲਡ ਹੁੰਦਾ</target>
+        <note>Why a project isn't converted: the MSBuild property or item that would change, such as OutputPath.</note>
+      </trans-unit>
+      <trans-unit id="LeftUnread">
+        <source>MSBuild can''t read it: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild ਇਸ ਨੂੰ ਪੜ੍ਹ ਨਹੀਂ ਸਕਦਾ: {problem}</target>
+        <note>Why a project isn't converted: MSBuild's own words follow.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

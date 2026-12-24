@@ -75,6 +75,7 @@ public partial class MainWindow
         {
             WhyNot = _ => Solution is null ? Refusals.NoSolution : null,
         });
+        AddSolutionSteps();
         Row(A.UnloadProject, ActionTitles.UnloadProject, row => SetUnloaded(row.Path!, true),
             row => row is not { Kind: NodeKind.Project, Path: { } project } ? Refusals.NotAProject(row.Name) : row.IsShared ? Refusals.SharedProject(row.Name)
                 : Explorer.Tree.Unloaded.Contains(project) ? WindowWords.IsUnloaded(row.Name) : null);
@@ -407,7 +408,7 @@ public partial class MainWindow
         }
         if (node.Kind == NodeKind.Solution)
         {
-            entries.AddRange([Item(A.ManageNuGetForSolution), Item(A.EditSolutionFile), separator]);
+            entries.AddRange([Item(A.ManageNuGetForSolution), Item(A.EditSolutionFile), .. ClassicIn(null) ? [Item(A.ConvertToSdk)] : (MenuEntry[])[], separator]);
         }
         // A Godot project's page, from its project's row, its project.godot's or its folder's.
         if (GodotProjectOfRow(node) is not null)
@@ -435,7 +436,8 @@ public partial class MainWindow
         {
             bool unloaded = node.Path is { } project && Explorer.Tree.Unloaded.Contains(project);
             entries.AddRange([new MenuEntry(null, MainMenu.TargetFrameworks), separator]);
-            entries.AddRange([Item(A.ManageNuGet), Item(A.ManageUserSecrets), Item(A.EditProjectFile), Item(unloaded ? A.ReloadProject : A.UnloadProject), separator]);
+            entries.AddRange([Item(A.ManageNuGet), Item(A.ManageUserSecrets), Item(A.EditProjectFile), .. ClassicIn(node.Path) ? [Item(A.ConvertToSdk)] : (MenuEntry[])[],
+                Item(unloaded ? A.ReloadProject : A.UnloadProject), separator]);
         }
         if (node is { Kind: NodeKind.File, Shared: not null })
         {
