@@ -197,6 +197,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
                 Misread = request.ReadingResources ? [.. request.Cultures.Keys.Prepend(string.Empty).Where(resources.Misread)] : null,
                 Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
                 Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
+                EventOrder = inspected is null ? null : Inspecting.EventOrder(inspected),
             };
         }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
@@ -214,6 +215,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
             Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
             Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
+            EventOrder = inspected is null ? null : Inspecting.EventOrder(inspected),
             Written = asked?.Lines,
             WrittenFields = asked?.Fields,
             WrittenResources = asked?.Resources,

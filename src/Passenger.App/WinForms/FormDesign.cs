@@ -116,6 +116,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>The inspected component's events as the designer last listed them.</summary>
     public IReadOnlyList<DesignEvent> Events { get; private set; } = [];
 
+    /// <summary>The order Windows Forms writes the inspected component's events in, as last listed.</summary>
+    private IReadOnlyList<string>? eventOrder;
+
     /// <summary>Lists a component's properties and events from the next frame on (none: none's), asking for one now.</summary>
     public void Inspect(string? field)
     {
@@ -640,7 +643,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         FormFiles files = Files;
         IReadOnlyList<DesignedBox> drawn = Components;
         FormScale scale = Scale;
-        Inspection? listed = inspected is { } field ? new Inspection(field, Properties, Events) : null;
+        Inspection? listed = inspected is { } field ? new Inspection(field, Properties, Events) { EventOrder = eventOrder } : null;
         string? code = PathNames.Same(files.Code, files.Designer) ? null : texts(files.Code)?.ToString();
         FormProject now = project();
         IReadOnlyCollection<string> usings = await BackgroundWork.Run(() => UsingsOf(now, files, was));
@@ -652,7 +655,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             {
                 return answered;
             }
-            listed = await TrialAsync(was, describing: hooked) is { Events: { } events } described ? new Inspection(hooked, described.Properties ?? [], events) : listed;
+            listed = await TrialAsync(was, describing: hooked) is { Events: { } events } described ? new Inspection(hooked, described.Properties ?? [], events) { EventOrder = described.EventOrder } : listed;
         }
         // A kind or an item the model knows only as Windows Forms makes one is asked of the drawing as it is first added.
         if (edit is { Kind: DesignEditKinds.Add, Type: { } typed } && FormKinds.Named(typed) is null && !templates.ContainsKey(typed) && await TrialAsync(was, typed) is { } asked)
@@ -1260,7 +1263,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         string owner = component.Length == 0 ? cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] : component[(component.LastIndexOf('.') + 1)..];
         string method = edit.Text is { Length: > 0 } named ? named : FormEdits.HandlerOf(model, component, raised) ?? $"{owner}_{raised}";
         handler = (method, $"private {returns} {method}({parameters})");
-        return FormEdits.Hook(model, component, raised, method, hooked.Delegate);
+        return FormEdits.Hook(model, component, raised, method, hooked.Delegate, listed.EventOrder);
     }
 
     /// <summary>A hook of an event the code hooks already, answered from the code alone: its handler, nothing changed, where no
@@ -1427,6 +1430,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Properties = read?.Sizes is { } sizes
                     ? sizes.Listed(answer.Properties ?? [], Components.FirstOrDefault(c => c.Field == sizes.Component), Scale, CultureInfo.CurrentCulture) : answer.Properties ?? [];
                 Events = answer.Events ?? [];
+                eventOrder = answer.EventOrder;
                 Notes = [.. (answer.Notes ?? []).Select(n => Placed(n, read))];
                 told = read is { } said ? (said.Text.ToString(), Undrawn(answer), answer.Names ?? []) : told;
                 // Statements not drawn are counted; a note of the form as a whole (its base drawn as a Form) is none.
@@ -1542,7 +1546,11 @@ public sealed record ModelEdit(DesignerSource Source, IReadOnlyList<DesignerChan
 }
 
 /// <summary>The component inspected, with its properties and events as listed, which an edit of one of them reads.</summary>
-public sealed record Inspection(string Field, IReadOnlyList<DesignProperty> Properties, IReadOnlyList<DesignEvent> Events);
+public sealed record Inspection(string Field, IReadOnlyList<DesignProperty> Properties, IReadOnlyList<DesignEvent> Events)
+{
+    /// <summary>Its events by name in the order Windows Forms writes them hooked; none where it is not known.</summary>
+    public IReadOnlyList<string>? EventOrder { get; init; }
+}
 
 /// <summary>What an edit of a design came to: why it was not made (null once written), the component to choose after it, and
 /// the handler a hook hooked.</summary>

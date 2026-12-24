@@ -1084,8 +1084,9 @@ public static partial class FormEdits
     }
 
     /// <summary>A handler hooked to a component's event, made in a qualified file as a delegate of the event's type; the one
-    /// hooked there written again only where it is another. None where the code hooks it so already.</summary>
-    public static IReadOnlyList<DesignerChange> Hook(FormModel model, string component, string raised, string handler, string? delegated)
+    /// hooked there written again only where it is another. None where the code hooks it so already. A new one stands among
+    /// the component's others as its events are in <paramref name="order"/>, by name where that is not known.</summary>
+    public static IReadOnlyList<DesignerChange> Hook(FormModel model, string component, string raised, string handler, string? delegated, IReadOnlyList<string>? order = null)
     {
         int dot = component.IndexOf('.');
         DesignerValue method = new(DesignerValueKinds.Name) { Name = handler };
@@ -1098,7 +1099,7 @@ public static partial class FormEdits
         {
             return model.Code.Statement(model.Statements[at]) == text ? [] : [new DesignerChange(DesignerChangeKinds.Replace, at) { Text = text }];
         }
-        return [Placed(model, component, raised, text, hook: true)];
+        return [Placed(model, component, raised, text, hook: true, order)];
     }
 
     /// <summary>A component's event's handler taken off it: its line taken out.</summary>
@@ -1154,13 +1155,15 @@ public static partial class FormEdits
     }
 
     /// <summary>A new statement of a component's placed as the designer orders its section: a property or a collection's
-    /// call before the first of them it sorts before, else after the last of them; an event among its events likewise,
-    /// after the properties; a section begun under its comment after the sections of the components made before it.</summary>
-    private static DesignerChange Placed(FormModel model, string component, string key, string text, bool hook)
+    /// call before the first of them it sorts before, else after the last of them; an event among its events likewise, in
+    /// <paramref name="order"/> where that names both, after the properties; a section begun under its comment after the sections of the components made before it.</summary>
+    private static DesignerChange Placed(FormModel model, string component, string key, string text, bool hook, IReadOnlyList<string>? order = null)
     {
+        int Before(string one, string other) => order?.ToList() is { } events && events.IndexOf(one) is >= 0 and var first && events.IndexOf(other) is >= 0 and var second
+            ? first.CompareTo(second) : FormModel.Compare(one, other);
         IReadOnlyList<int> section = model.SectionOf(component);
         List<int> kind = [.. section.Where(i => (model.Statements[i].Act == DesignerAct.Hook) == hook)];
-        if (kind.FirstOrDefault(i => FormModel.Compare(hook ? model.MemberOf(i) : model.KeyOf(i), key) > 0, -1) is int later and >= 0)
+        if (kind.FirstOrDefault(i => Before(hook ? model.MemberOf(i) : model.KeyOf(i), key) > 0, -1) is int later and >= 0)
         {
             return new DesignerChange(DesignerChangeKinds.Insert, later) { Text = text, Before = true };
         }

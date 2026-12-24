@@ -485,6 +485,9 @@ public sealed record FormDesignReply
     /// the note says so of the one that makes it, once, and what these set or fill is not drawn as the code has it.</summary>
     public IReadOnlyList<int>? Passed { get; init; }
 
+    /// <summary>The events of the component inspected in the order Windows Forms writes them hooked, its types' own.</summary>
+    public IReadOnlyList<string>? EventOrder { get; init; }
+
     /// <summary>How many types' names it looked for in the assemblies, which a drawing after another asks again of none.</summary>
     public int Looked { get; init; }
 

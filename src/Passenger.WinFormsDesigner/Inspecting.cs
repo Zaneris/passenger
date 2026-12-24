@@ -124,6 +124,9 @@ internal static class Inspecting
         [.. kind.Assembly.GetExportedTypes().Where(t => kind.IsAssignableFrom(t) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) is not null && OwnForms.Has(t) && offered(t))
             .OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => t.AssemblyQualifiedName ?? t.FullName!)];
 
+    /// <summary>A component's events by name in the order its serializer writes them hooked.</summary>
+    public static List<string> EventOrder(IComponent component) => [.. TypeDescriptor.GetEvents(component).Sort().Cast<EventDescriptor>().Select(e => e.Name)];
+
     /// <summary>A component's events; <paramref name="spell"/> names a type as the designer file does, <paramref name="declare"/>
     /// as the form's code declares a handler.</summary>
     public static List<DesignEvent> Events(IComponent component, IEventBindingService events, Func<Type, string> spell, Func<Type, string> declare, bool nullable) =>
