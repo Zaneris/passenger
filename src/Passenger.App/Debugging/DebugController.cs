@@ -1419,7 +1419,12 @@ public sealed partial class DebugController : IDisposable
         string name = plan.Name;
         DebugTab? companion = view.Sessions.FirstOrDefault(t => t.Name == name && t.IsLive);
         InProcessEnd end = new($"WebAssembly adapter of {name}");
-        WebAssemblyAdapter adapter = new(browser, BrowserProfiles, name, end, OwnOf(plan), () => StopAsync(name));
+        // Asked from the adapter's own thread, which answers its session once the server has ended.
+        WebAssemblyAdapter adapter = new(browser, BrowserProfiles, name, end, OwnOf(plan), () => UiThread.InvokeAsync(async () =>
+        {
+            await StopAsync(name);
+            return true;
+        }));
         adapter.Start();
         return OpenAsync((built, log, output, starting) => DebugSession.AttachInProcessAsync(end, DebugEngine.WebAssembly, BrowserTab(name), Breakpoints, built, log, output,
             ColumnOf, starting), BrowserTab(name), launched: false, companion: companion, inBrowser: (browser.Projects, plan.Project!),

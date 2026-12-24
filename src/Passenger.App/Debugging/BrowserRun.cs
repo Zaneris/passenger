@@ -25,6 +25,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
     private readonly Process browser;
     private readonly Process proxy;
     private readonly string? apart;
+    private int ended;
 
     private BrowserRun(Process browser, Process proxy, CdpConnection page, string? apart)
     {
@@ -317,11 +318,22 @@ public sealed partial class BrowserRun : IAsyncDisposable
             : throw new RefusedException(DebuggingWords.BrowserNoPage);
     }
 
+    /// <summary>Ends the browser and the proxy, however the page's conversation ends; again, nothing.</summary>
     public async ValueTask DisposeAsync()
     {
-        await Page.DisposeAsync();
-        ChildProcesses.Kill(proxy);
-        ChildProcesses.Kill(browser);
+        if (Interlocked.Exchange(ref ended, 1) != 0)
+        {
+            return;
+        }
+        try
+        {
+            await Page.DisposeAsync();
+        }
+        finally
+        {
+            ChildProcesses.Kill(proxy);
+            ChildProcesses.Kill(browser);
+        }
         // The browser lets go of its profile as it ends.
         await Task.WhenAny(browser.WaitForExitAsync(), Task.Delay(TimeSpan.FromSeconds(5)));
         Delete(apart);

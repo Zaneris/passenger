@@ -206,6 +206,12 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
             throw new DapException(command, RefusedException.Of(failed));
         }
         browser = run;
+        if (ending.IsCancellationRequested)
+        {
+            // Let go as the browser came up: the disconnect may have found none to end.
+            await run.DisposeAsync();
+            throw new DapException(command, DebugSession.StoppedStarting);
+        }
         run.Page.Events = HeardAsync;
         IdeErrors.Observe(BackgroundWork.Unheld(() => BrowserEndedAsync(run)));
         // First: the browser runs the proxy's script for each new document, which readies .NET's debugging, only once Page is on.
@@ -514,17 +520,23 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     private async Task<bool> DisconnectAsync(DisconnectArguments arguments)
     {
         await ending.CancelAsync();
-        if (browser is { } run)
+        try
         {
-            await run.DisposeAsync();
+            if (browser is { } run)
+            {
+                await run.DisposeAsync();
+            }
         }
-        if (Launched is { } launched)
+        finally
         {
-            ChildProcesses.Kill(launched);
-        }
-        else if (arguments.TerminateDebuggee == true && terminate is not null)
-        {
-            await terminate();
+            if (Launched is { } launched)
+            {
+                ChildProcesses.Kill(launched);
+            }
+            else if (arguments.TerminateDebuggee == true && terminate is not null)
+            {
+                await terminate();
+            }
         }
         return true;
     }

@@ -121,6 +121,14 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
                 () => $"the page's component to stop in the browser ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
             Assert.Contains(window.Debugger.Tabs, t => t.Name == tab && t.Companion?.Name == "Bwa: http");
             SteppedWithItsField(window, counter, set);
+
+            // Stop in the page's tab ends the app whole: its server, the browser and the proxy.
+            int[] programs = [.. DotnetProcesses.StartedBy(Environment.ProcessId).Where(id => DotnetProcesses.Describe(id)?.CommandLine is { } line
+                && (line.Contains("--remote-debugging-port=", StringComparison.Ordinal) || line.Contains(BrowserProxy.FileName, StringComparison.Ordinal)))];
+            Assert.True(programs.Length == 2, $"The page is debugged by a browser and a proxy, where these are its programs: {string.Join(", ", programs.Select(id => DotnetProcesses.Describe(id)?.CommandLine))}");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"Stop in the page's tab to end the server too ({Sessions(window)}; {Ui.Shared(IdeLog.PathOf(IdeLog.Debugger))})", TimeSpan.FromMinutes(1));
+            Ui.WaitFor(() => !programs.Any(DotnetProcesses.Runs), "the browser and the proxy to end with the app", TimeSpan.FromSeconds(30));
         }
         finally
         {
