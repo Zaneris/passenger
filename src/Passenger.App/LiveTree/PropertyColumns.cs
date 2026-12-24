@@ -29,6 +29,11 @@ public sealed class PropertyColumns
     private IReadOnlyList<(string Name, double Before)> names = [];
     private double widest;
 
+    /// <summary>The name the column and the list's least are held to whatever the rows' own, with what stands before it, so the
+    /// list keeps its width and its column as other rows come: a longer name has its value under it; none for a list as wide
+    /// as its rows.</summary>
+    public (string Name, double Before)? Steady { get; init; }
+
     /// <summary>The columns of the rows <paramref name="list"/> shows, followed as it is resized and as its font changes.</summary>
     public PropertyColumns(Control list)
     {
@@ -117,7 +122,7 @@ public sealed class PropertyColumns
     {
         double was = widest;
         widest = 0;
-        foreach ((string name, double before) in names)
+        foreach ((string name, double before) in Steady is { } steady ? [steady] : names)
         {
             widest = Math.Max(widest, Measured(name, before));
         }

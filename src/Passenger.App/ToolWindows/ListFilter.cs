@@ -14,6 +14,9 @@ namespace Passenger.App.ToolWindows;
 /// empty state says nothing fits.</summary>
 public static class ListFilter
 {
+    /// <summary>How near a name comes to a filter's words, the nearest first: the name itself, one beginning with them, any other.</summary>
+    public static int Rank(string name, string typed) => name.Equals(typed, StringComparison.OrdinalIgnoreCase) ? 0 : name.StartsWith(typed, StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+
     /// <summary>Gives <paramref name="filter"/> its keys over <paramref name="list"/>: <paramref name="first"/> the row the
     /// keys go to where none is chosen (else the first row), <paramref name="landing"/>, where the list follows the filter
     /// later than its text, runs what comes next once it has (at once where it already has).</summary>

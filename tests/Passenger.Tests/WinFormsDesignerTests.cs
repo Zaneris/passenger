@@ -1388,6 +1388,25 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.Equal(["        Count.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;", "        Count.BackColor = Color.FromArgb(255, 128, 1);",
             "        Count.Location = new Point(20, 36);", "        Count.UseVisualStyleBackColor = false;"],
             File.ReadAllText(file).ReplaceLineEndings("\n").Split('\n').Except(before.ReplaceLineEndings("\n").Split('\n')));
+        // What the filter's words name whole comes first, whatever its place by name.
+        properties.List.Filter.Text = "text";
+        Ui.WaitFor(() => properties.Rows.Count > 1 && properties.Rows[0].Name == "Text", () => $"Text to be the first the filter finds of text, not {string.Join(", ", properties.Rows.Take(3).Select(r => r.Name))}");
+        properties.List.Filter.Text = string.Empty;
+        // The filter and the rows stand where they stood, and the window as wide, whichever component is chosen.
+        Rect Standing(string field)
+        {
+            pane.Choose(field);
+            pane.Design.Inspect(field);
+            Ui.WaitFor(() => pane.Design.Inspected == field && properties.Rows.Count > 5, () => $"\"{field}\"'s properties to be listed");
+            Ui.Settle();
+            return new Rect(properties.List.Filter.TranslatePoint(default, window)!.Value, new Size(properties.Bounds.Width, properties.List.Columns.NameColumn));
+        }
+        Rect standing = Standing("Count");
+        foreach (string other in pane.Design.Components.Where(c => c.Control && c.Width > 0).Select(c => c.Field).Append(string.Empty))
+        {
+            Assert.True(Standing(other) == standing, $"The Properties window's filter or rows move from {standing} to {Standing(other)} as \"{other}\" is chosen after Count");
+        }
+        Standing("Count");
         // A row the filter finds opens to all its parts, a size's across before down as its value reads.
         properties.List.Filter.Text = "Size";
         Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "Size") && properties.Rows.All(r => r.Name != "Text"), "the properties to be filtered by Size");
@@ -1623,6 +1642,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         ToolboxRow Common() => tools.Rows.First(r => r.Entry is null && r.Group == "Common Controls");
         tools.Toggle(Common());
         Assert.True(!Common().IsExpanded && tools.Rows.All(r => r.Entry?.Name != "Button"), "Common Controls did not close at its chevron");
+        tools.Filter = "menustrip";
+        Ui.Settle();
+        Assert.Equal("MenuStrip", tools.Rows.First(r => r.Entry is not null).Entry!.Name);
         tools.Filter = "date";
         Ui.Settle();
         Assert.True(tools.Rows.Any(r => r.Entry?.Name == "DateTimePicker"), $"A filter over a closed group lists none of its matches: {string.Join(", ", tools.Rows.Select(r => r.Entry?.Name ?? r.Group))}");

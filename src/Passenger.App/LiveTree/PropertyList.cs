@@ -80,13 +80,13 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     /// <summary>The filter, what leaves the rest of its line to the Defaults toggle, and the toggle.</summary>
     private readonly Control[] filtering;
 
-    /// <summary>A list of rows in <paramref name="list"/> (a <see cref="TreeList"/> where a value opens to its parts), each
-    /// known by its property's name (<paramref name="nameOf"/>), shown as <paramref name="shownOf"/> says where that differs;
-    /// <paramref name="atDefault"/> the rows Defaults hides, <paramref name="before"/> the width before a row's name (an indent,
-    /// a chevron, a breakpoint's dot), <paramref name="acts"/> what a row offers; <paramref name="titled"/> where the list says
-    /// whose properties it shows; <paramref name="depthOf"/> how deep a row lies in the value it is a part of.</summary>
+    /// <summary>A list of rows in <paramref name="list"/> (a <see cref="TreeList"/> where a value opens to its parts, a row
+    /// <paramref name="depthOf"/> deep), each known by <paramref name="nameOf"/>, shown as <paramref name="shownOf"/> says;
+    /// <paramref name="atDefault"/> the rows Defaults hides, <paramref name="before"/> the width before a row's name, <paramref name="acts"/>
+    /// what a row offers, <paramref name="titled"/> where the list says whose properties it shows, <paramref name="steady"/> the name
+    /// its width is held to (<see cref="PropertyColumns.Steady"/>).</summary>
     public PropertyList(ListBox list, Func<T, string> nameOf, Func<T, bool> atDefault, Func<T, double> before, Func<T, PropertyActs> acts, bool titled = true,
-        Func<T, string>? shownOf = null, Func<T, int>? depthOf = null)
+        Func<T, string>? shownOf = null, Func<T, int>? depthOf = null, string? steady = null)
     {
         List = list;
         this.nameOf = nameOf;
@@ -95,7 +95,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         this.before = before;
         this.acts = acts;
         this.depthOf = depthOf ?? (_ => 0);
-        Columns = new PropertyColumns(list);
+        Columns = new PropertyColumns(list) { Steady = steady is null ? null : (steady, ListRow.Indent(0).Left + RowExpander.Column) };
         list.Classes.Add(StyleClasses.Tree);
         list.ItemsSource = Rows;
         this.titled = titled;
@@ -153,13 +153,15 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     /// <summary>The rows shown: those the filter and the Defaults toggle leave of the rows handed in.</summary>
     public ObservableCollection<T> Rows { get; } = [];
 
-    /// <summary>The line of the title, which takes what the list puts beside it (<see cref="BesideTitle"/>) and, unless its
+    /// <summary>The line of the title, which takes what the list puts beside it (<see cref="UnderTitle"/>) and, unless its
     /// owner puts them elsewhere, the filter and the Defaults toggle.</summary>
     public ToolFlow Top { get; }
 
-    /// <summary>Puts a part on the title's line, after the title and ahead of the filter (a form's Properties and Events).</summary>
-    public void BesideTitle(Control part)
+    /// <summary>Puts a part on a line under the title, however short that is, ahead of the filter (a form's Properties and
+    /// Events), so the rows stand still from one title to the next.</summary>
+    public void UnderTitle(Control part)
     {
+        ToolFlow.SetBreaksUnder(part, double.PositiveInfinity);
         int at = Top.Children.IndexOf(filter);
         Top.Children.Insert(at < 0 ? Top.Children.Count : at, part);
     }
@@ -239,7 +241,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         bool all = ShowsDefaults;
         List<T> shown = [];
         int? matched = null;
-        foreach (T row in this.all)
+        foreach (T row in typed.Length == 0 ? this.all : Ranked(typed))
         {
             // The parts of a value whose own name matches show with it.
             matched = matched < depthOf(row) ? matched : shownOf(row).Contains(typed, StringComparison.OrdinalIgnoreCase) ? depthOf(row) : null;
@@ -277,6 +279,19 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         placeholder.IsVisible = placeholder.Text is { Length: > 0 };
         List.IsVisible = !placeholder.IsVisible;
         return kept;
+    }
+
+    /// <summary>The rows with those the filter's words name nearest first (<see cref="ListFilter.Rank"/>), a value's parts with it.</summary>
+    private IEnumerable<T> Ranked(string typed)
+    {
+        List<(T Row, int Rank)> ranked = [];
+        int rank = 0;
+        foreach (T row in all)
+        {
+            rank = depthOf(row) == 0 ? ListFilter.Rank(shownOf(row), typed) : rank;
+            ranked.Add((row, rank));
+        }
+        return ranked.OrderBy(r => r.Rank).Select(r => r.Row);
     }
 
     private void Chosen(Action<PropertyActs> run)

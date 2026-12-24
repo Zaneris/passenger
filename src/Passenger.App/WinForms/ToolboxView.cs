@@ -240,9 +240,9 @@ public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
     /// <summary>The groups the filter opened, closed again as it is cleared, as every filtered tree's are.</summary>
     private readonly FilterOpenings<ToolboxRow, string> openings = new(r => r.Group, r => r.IsExpanded, (r, open) => r.IsExpanded = open);
 
-    /// <summary>A group's items the filter keeps.</summary>
-    private List<ToolboxRow> Matching(ToolboxRow group) =>
-        [.. group.Below.Where(r => Filter.Length == 0 || r.Entry!.Name.Contains(Filter.Trim(), StringComparison.OrdinalIgnoreCase))];
+    /// <summary>A group's items the filter keeps, those its words name nearest first.</summary>
+    private List<ToolboxRow> Matching(ToolboxRow group) => Filter.Trim() is not { Length: > 0 } typed ? [.. group.Below]
+        : [.. group.Below.Where(r => r.Entry!.Name.Contains(typed, StringComparison.OrdinalIgnoreCase)).OrderBy(r => ListFilter.Rank(r.Entry!.Name, typed))];
 
     /// <summary>The rows listed again, the one chosen (or another design's row of its item) chosen still, with the keys
     /// where the list had them.</summary>
@@ -251,7 +251,8 @@ public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
         ToolboxRow? chosen = list.SelectedItem as ToolboxRow;
         bool held = list.IsKeyboardFocusWithin;
         rows.Clear();
-        List<ToolboxRow> shown = [.. top.Where(g => Filter.Length == 0 || Matching(g).Count > 0)];
+        List<ToolboxRow> shown = [.. top.Where(g => Filter.Length == 0 || Matching(g).Count > 0)
+            .OrderBy(g => Filter.Length == 0 ? 0 : ListFilter.Rank(Matching(g)[0].Entry!.Name, Filter.Trim()))];
         if (Filter.Length > 0)
         {
             openings.Filter(top, shown);

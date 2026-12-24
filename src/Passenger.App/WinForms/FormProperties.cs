@@ -85,13 +85,12 @@ public sealed class FormProperties : DockPanel
         kinds.Choice = PropertiesKey;
         kinds.Chosen += (_, _) => Fill();
         properties = new PropertyList<FormPropertyRow>(list, r => r.Name, r => r.Property is { Set: false } || r.Event is { Handler: null },
-            r => ListRow.Indent(r.Depth).Left + RowExpander.Column, Acts, shownOf: r => r.Shown, depthOf: r => r.Depth)
+            r => ListRow.Indent(r.Depth).Left + RowExpander.Column, Acts, shownOf: r => r.Shown, depthOf: r => r.Depth, steady: "AutoCompleteCustomSource")
         {
             // A form is designed: every property it can be given shows until the person hides the defaults.
             ShowsDefaults = true,
         };
-        // In a narrow window the choice goes under the component's name rather than cut it short.
-        properties.BesideTitle(kinds);
+        properties.UnderTitle(kinds);
         columns = properties.Columns;
         ReusedRows.Use(list, Row);
         TreeKeys.Attach<FormPropertyRow>(list, Toggle, row =>
