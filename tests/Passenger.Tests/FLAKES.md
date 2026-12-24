@@ -28,6 +28,20 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-24
+
+- `McpWorkspaceTests`' `An_agents_workspace_names_what_each_project_builds_as_written_and_finds_what_the_watcher_did_not_hear`,
+  step 3, CI 51572358454 at ad5f96d42 (Linux report shard 6): `find_in_files` found `Shop.cs:1` alone, not `Unheard.cs`.
+  **A race in the IDE**: an agent's call waits until the folder was looked at again, but what the look found has gone to
+  the window's thread below input since 7e35a121f, and the call's own work, asked above it, ran first where that thread
+  was busy. The look is done now once the window took in what was handed over (53c6a9148). **Proven** on the Ubuntu VM: a
+  step keeping the thread busy fails with only the mend taken out, and passes with it.
+- `MauiSimulatorTests`' `A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_page_and_its_xaml_steps_evaluates_and_takes_a_hot_reload_edit_its_update_handler_called`,
+  the same run (macOS report shard 1): out of its 7.5 minutes. **The test, on a slow runner**: it first stopped a start
+  whose simulator was booting, then booted it again for the debugging: 2.6 minutes to shut down, 1.7 to boot, 3.2 to
+  build. The stopped start is a test of its own (df8185516), not run on CI yet. The class's other failure there, at
+  "Applying Hot Reload changes…", is not explained by this (#3014).
+
 ## 2026-12-23
 
 - `FSharpTests`' `An_FSharp_solution_is_coloured_and_served_by_FsAutoComplete_once_its_folder_is_trusted`, CI
