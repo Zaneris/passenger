@@ -64,12 +64,12 @@
       </trans-unit>
       <trans-unit id="SearchCopied">
         <source>Search copied texts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kopierte Texte durchsuchen</target>
+        <target state="translated">Kopierte Texte durchsuchen</target>
         <note>Paste from History's search field.</note>
       </trans-unit>
       <trans-unit id="Copied">
         <source>Copied {text}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{text} kopiert</target>
+        <target state="translated">Kopiert: {text}</target>
         <note>The status bar once a text is put on the clipboard: the text itself.</note>
       </trans-unit>
       <trans-unit id="NoSdkTip">
@@ -108,17 +108,17 @@
       </trans-unit>
       <trans-unit id="SelectFileToCompare">
         <source>Select File to Compare</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datei zum Vergleichen auswählen</target>
+        <target state="translated">Datei zum Vergleichen auswählen</target>
         <note>The title of the system's dialog that picks a file to compare the chosen one with.</note>
       </trans-unit>
       <trans-unit id="GodotExportTemplates">
         <source>Godot Export Templates</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot-Exportvorlagen</target>
+        <target state="translated">Godot-Exportvorlagen</target>
         <note>The title of the system's dialog that picks a Godot export templates archive (.tpz) to install.</note>
       </trans-unit>
       <trans-unit id="GodotExportTemplatesKind">
         <source>Godot export templates</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot-Exportvorlagen</target>
+        <target state="translated">Godot-Exportvorlagen</target>
         <note>The kind of file the system's dialog offers when it picks a Godot export templates archive (.tpz).</note>
       </trans-unit>
       <trans-unit id="OccurrenceStepped">
@@ -217,17 +217,17 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="FontLargest">
         <source>The editor's font is as large as it goes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Schrift des Editors ist so groß wie möglich</target>
+        <target state="translated">Die Schrift im Editor hat bereits die maximale Größe</target>
         <note>Why Increase Font Size is greyed: the code's size is the largest Settings allows.</note>
       </trans-unit>
       <trans-unit id="FontSmallest">
         <source>The editor's font is as small as it goes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Schrift des Editors ist so klein wie möglich</target>
+        <target state="translated">Die Schrift im Editor hat bereits die minimale Größe</target>
         <note>Why Decrease Font Size is greyed: the code's size is the smallest Settings allows.</note>
       </trans-unit>
       <trans-unit id="PrefixPressed">
         <source>Prefix key pressed: {actions}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Präfixtaste gedrückt: {actions}</target>
+        <target state="translated">Erste Taste gedrückt, zweite Taste für: {actions}</target>
         <note>The status bar while a chord's first key waits for its second: {actions} lists each action the second key runs, with that key (Comment (C), Uncomment (U)).</note>
       </trans-unit>
       <trans-unit id="QuitAsked">
@@ -282,7 +282,7 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="LinkNamesMissing">
         <source>The program's link names {path}, which is not there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Link des Programms nennt {path}, das nicht vorhanden ist</target>
+        <target state="translated">Der Link in der Programmausgabe verweist auf {path}, aber dieser Pfad ist nicht vorhanden</target>
         <note>The status bar as a link a program wrote in its output (OSC 8) is clicked and names a file that is not there.</note>
       </trans-unit>
       <trans-unit id="FileClean">
@@ -327,62 +327,62 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="OneTargetFramework">
         <source>{file} is compiled for one target framework only</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wird nur für ein Zielframework kompiliert</target>
+        <target state="translated">{file} wird nur für ein Zielframework kompiliert</target>
         <note>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as; on a project's row in the Explorer, {file} is the project's file.</note>
       </trans-unit>
       <trans-unit id="Restore">
         <source>Restore</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wiederherstellen</target>
+        <target state="translated">Wiederherstellen</target>
         <note>The accessible name of the window's maximize button while the window is maximized, where a click restores it.</note>
       </trans-unit>
       <trans-unit id="Maximize">
         <source>Maximize</source>
-        <target state="translated" state-qualifier="leveraged-mt">Maximieren</target>
+        <target state="translated">Maximieren</target>
         <note>The accessible name of the window's maximize button while the window is not maximized.</note>
       </trans-unit>
       <trans-unit id="Minimize">
         <source>Minimize</source>
-        <target state="translated" state-qualifier="leveraged-mt">Minimieren</target>
+        <target state="translated">Minimieren</target>
         <note>The tip and accessible name of the window's minimize button, on the toolbar where it is the window's title bar (Windows, Linux).</note>
       </trans-unit>
       <trans-unit id="Close">
         <source>Close</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schließen</target>
+        <target state="translated">Schließen</target>
         <note>The tip and accessible name of the window's close button, on the toolbar where it is the window's title bar (Windows, Linux).</note>
       </trans-unit>
       <trans-unit id="BuildConfiguration">
         <source>Build configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Buildkonfiguration</target>
+        <target state="translated">Buildkonfiguration</target>
         <note>The tip of the toolbar's build configuration widget until it names the configuration chosen.</note>
       </trans-unit>
       <trans-unit id="ProjectWidgetTip">
         <source>Open a solution, project or folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappe, Projekt oder Ordner öffnen</target>
+        <target state="translated">Projektmappe, Projekt oder Ordner öffnen</target>
         <note>The tip of the toolbar's solution widget, a click on which offers the recent solutions and folders and the ways to open one.</note>
       </trans-unit>
       <trans-unit id="IdeErrorsTip">
         <source>IDE Internal Errors: Passenger caught these and kept running</source>
-        <target state="translated" state-qualifier="leveraged-mt">Interne IDE-Fehler: Passenger hat diese abgefangen und lief weiter</target>
+        <target state="translated">Interne IDE-Fehler: Passenger hat sie abgefangen und läuft weiter</target>
         <note>The tip of the status bar's red count of the errors Passenger caught of its own, a click on which lists them (IDE Internal Errors).</note>
       </trans-unit>
       <trans-unit id="NoToolTabChosen">
         <source>No tool window's tab is chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Registerkarte eines Toolfensters ist ausgewählt</target>
+        <target state="translated">Keine Registerkarte eines Toolfensters ist ausgewählt</target>
         <note>Why Dock Tool Window is greyed: no tool window shown as an editor tab is chosen.</note>
       </trans-unit>
       <trans-unit id="VimMappingsPassedOver">
         <source>Vim mode passed over {count, plural, one {# line} other {# lines}} of {file}, {first}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Vim-Modus hat {count, plural, one {# Zeile} other {# Zeilen}} von {file} übergangen, {first}</target>
+        <target state="translated">Der Vim-Modus hat {count, plural, one {# Zeile} other {# Zeilen}} in {file} übersprungen ({first})</target>
         <note>The status bar once Vim mode read its mappings file and could not take every line: how many, the file's name, and the first line's number and why (line 3: no such option).</note>
       </trans-unit>
       <trans-unit id="VimMappingsPassedOverMore">
         <source>Vim mode passed over {count, plural, one {# line} other {# lines}} of {file}, {first} (and more: see the IDE log)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Vim-Modus hat {count, plural, one {# Zeile} other {# Zeilen}} von {file} übergangen, {first} (und weitere: siehe IDE-Protokoll)</target>
+        <target state="translated">Der Vim-Modus hat {count, plural, one {# Zeile} other {# Zeilen}} in {file} übersprungen ({first}; weitere im IDE-Protokoll)</target>
         <note>The status bar once Vim mode read its mappings file and could not take several lines: how many, the file's name, the first line's number and why, and that the log has the rest.</note>
       </trans-unit>
       <trans-unit id="VimMappingLine">
         <source>line {line}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeile {line}: {why}</target>
+        <target state="translated">Zeile {line}: {why}</target>
         <note>One line of Vim mode's mappings file it passed over: its number and why.</note>
       </trans-unit>
       <trans-unit id="ClosesOnceLetGoAnswered">
@@ -500,7 +500,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="WorkingTip">
         <source>{tip}: {stage}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tip}: {stage}</target>
+        <target state="translated">{tip}: {stage}</target>
         <note>The tip of a toolbar's or tool window's button while its action works: the button's own tip, then the stage the work is at.</note>
       </trans-unit>
       <trans-unit id="IdeInternalErrors">
@@ -560,52 +560,52 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="Browse">
         <source>Browse…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Durchsuchen…</target>
+        <target state="translated">Durchsuchen…</target>
         <note>The button after a form's field of a folder or file that opens the system's dialog to pick one.</note>
       </trans-unit>
       <trans-unit id="CopyAll">
         <source>Copy All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alles kopieren</target>
+        <target state="translated">Alles kopieren</target>
         <note>The button of Read as Text that puts its whole text on the clipboard.</note>
       </trans-unit>
       <trans-unit id="OpenSolutionAsked">
         <source>Open Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappe öffnen</target>
+        <target state="translated">Projektmappe öffnen</target>
         <note>The title of the question of where to open a solution while another is open.</note>
       </trans-unit>
       <trans-unit id="WhereToOpen">
         <source>Where would you like to open the solution ''{name}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo möchtest du die Projektmappe „{name}“ öffnen?</target>
+        <target state="translated">Wo möchtest du die Projektmappe „{name}“ öffnen?</target>
         <note>The question of where to open a solution while another is open; {name} is the solution's.</note>
       </trans-unit>
       <trans-unit id="OpenProjectAsked">
         <source>Open Project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekt öffnen</target>
+        <target state="translated">Projekt öffnen</target>
         <note>The title of the question of where to open a C# project (a .csproj opened alone) while another is open.</note>
       </trans-unit>
       <trans-unit id="WhereToOpenProject">
         <source>Where would you like to open the project ''{name}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo möchtest du das Projekt „{name}“ öffnen?</target>
+        <target state="translated">Wo möchtest du das Projekt „{name}“ öffnen?</target>
         <note>The question of where to open a C# project while another is open; {name} is the project's.</note>
       </trans-unit>
       <trans-unit id="OpenFolderAsked">
         <source>Open Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ordner öffnen</target>
+        <target state="translated">Ordner öffnen</target>
         <note>The title of the question of where to open a folder (one with no solution named) while another is open.</note>
       </trans-unit>
       <trans-unit id="WhereToOpenFolder">
         <source>Where would you like to open the folder ''{name}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo möchtest du den Ordner „{name}“ öffnen?</target>
+        <target state="translated">Wo möchtest du den Ordner „{name}“ öffnen?</target>
         <note>The question of where to open a folder while another is open; {name} is the folder's.</note>
       </trans-unit>
       <trans-unit id="ThisWindow">
         <source>This Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieses Fenster</target>
+        <target state="translated">In diesem Fenster</target>
         <note>The answer that opens a solution, project or folder in the window asking, in place of the one open there.</note>
       </trans-unit>
       <trans-unit id="NewWindow">
         <source>New Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neues Fenster</target>
+        <target state="translated">In neuem Fenster</target>
         <note>The answer that opens a solution, project or folder in a new window.</note>
       </trans-unit>
       <trans-unit id="FrameworkForEditorAlone">
@@ -740,97 +740,97 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="AboutVersion">
         <source>Passenger {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger {version}</target>
+        <target state="translated">Passenger {version}</target>
         <note>About's first line: Passenger's version.</note>
       </trans-unit>
       <trans-unit id="AboutCommit">
         <source>Commit {hash}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commit {hash}</target>
+        <target state="translated">Commit {hash}</target>
         <note>About's line naming the commit Passenger was built from, its first characters.</note>
       </trans-unit>
       <trans-unit id="AboutOutsideGit">
         <source>Built outside a Git repository</source>
-        <target state="translated" state-qualifier="leveraged-mt">Außerhalb eines Git-Repositorys erstellt</target>
+        <target state="translated">Außerhalb eines Git-Repositorys erstellt</target>
         <note>About's line where Passenger was built from no Git repository, so no commit is known.</note>
       </trans-unit>
       <trans-unit id="AboutRuntime">
         <source>Runtime version: {runtime}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Runtimeversion: {runtime}</target>
+        <target state="translated">Runtime-Version: {runtime}</target>
         <note>About's line naming the .NET runtime Passenger runs on (.NET 11.0.0).</note>
       </trans-unit>
       <trans-unit id="PoweredBy">
         <source>Powered by {software}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Basiert auf {software}</target>
+        <target state="translated">Basiert auf {software}</target>
         <note>About's line linking to the notices of the open-source software Passenger carries; {software} is the link, whose words are OpenSourceSoftware's.</note>
       </trans-unit>
       <trans-unit id="OpenSourceSoftware">
         <source>open-source software</source>
-        <target state="translated" state-qualifier="leveraged-mt">Open-Source-Software</target>
+        <target state="translated">Open-Source-Software</target>
         <note>The link in About's Powered by line that opens the notices of the open-source software Passenger carries.</note>
       </trans-unit>
       <trans-unit id="LicensedUnder">
         <source>Licensed under the {license}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lizenziert unter der {license}</target>
+        <target state="translated">Lizenziert unter der {license}</target>
         <note>About's line linking to Passenger's licence; {license} is the link, the licence's name (MIT License).</note>
       </trans-unit>
       <trans-unit id="CopyAndClose">
         <source>Copy and Close</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kopieren und schließen</target>
+        <target state="translated">Kopieren und schließen</target>
         <note>About's button that copies its facts for a bug report and closes it.</note>
       </trans-unit>
       <trans-unit id="SearchField">
         <source>Search</source>
-        <target state="translated" state-qualifier="leveraged-mt">Suchen</target>
+        <target state="translated">Suchen</target>
         <note>The title bar's search field's words, a click on it opening Search Everywhere, which its tip names with its keys. A verb, as in every other search field.</note>
       </trans-unit>
       <trans-unit id="BuildConfigurationTip">
         <source>Build configuration: {configuration}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Buildkonfiguration: {configuration}</target>
+        <target state="translated">Buildkonfiguration: {configuration}</target>
         <note>The tip of the toolbar's build configuration widget: the configuration chosen and its platform (Release (Any CPU)).</note>
       </trans-unit>
       <trans-unit id="ReadingBuildsAs">
         <source>Reading what {solution} builds as {configuration}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lesen, was {solution} als {configuration} erstellt…</target>
+        <target state="translated">{solution} wird als {configuration} neu gelesen…</target>
         <note>Choose Build Configuration's work while the projects are read again as the configuration chosen.</note>
       </trans-unit>
       <trans-unit id="BuildsAs">
         <source>Builds, runs and tests build as {configuration} from the next build on; the editor and Problems follow it as the projects are read again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Builds, Ausführungen und Tests verwenden ab dem nächsten Build {configuration}; Editor und „Probleme“ folgen, während die Projekte neu gelesen werden</target>
+        <target state="translated">Builds, Ausführungen und Tests verwenden ab dem nächsten Build {configuration}; der Editor und „Probleme“ werden angepasst, während die Projekte neu gelesen werden</target>
         <note>What Choose Build Configuration came to: the configuration chosen and its platform (Release (Any CPU)).</note>
       </trans-unit>
       <trans-unit id="InNoProject">
         <source>{file} is in no project</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} gehört zu keinem Projekt</target>
+        <target state="translated">{file} gehört zu keinem Projekt</target>
         <note>Why Manage User Secrets is greyed: the file shown is of no project of the folder's.</note>
       </trans-unit>
       <trans-unit id="SecretsUnmade">
         <source>{project}'s user secrets could not be made: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Benutzergeheimnisse von {project} konnten nicht erstellt werden: {why}</target>
+        <target state="translated">Die Benutzergeheimnisse von {project} konnten nicht erstellt werden: {why}</target>
         <note>The status bar as Manage User Secrets could not make the project's secrets.json or give it a UserSecretsId: why, as the system or the command words it.</note>
       </trans-unit>
       <trans-unit id="SecretsGiven">
         <source>Gave {project} the UserSecretsId {id}; its secrets.json is open, kept out of its files</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} hat die UserSecretsId {id} erhalten; seine secrets.json ist geöffnet, außerhalb seiner Dateien gehalten</target>
+        <target state="translated">Die secrets.json von {project} ist geöffnet, sie liegt außerhalb des Projekts. Neue UserSecretsId: {id}</target>
         <note>What Manage User Secrets came to where it gave the project a UserSecretsId first.</note>
       </trans-unit>
       <trans-unit id="SecretsOpen">
         <source>{project}'s secrets.json is open, kept out of its files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die secrets.json von {project} ist geöffnet, außerhalb seiner Dateien gehalten</target>
+        <target state="translated">Die secrets.json von {project} ist geöffnet, sie liegt außerhalb des Projekts</target>
         <note>What Manage User Secrets came to.</note>
       </trans-unit>
       <trans-unit id="BuildingForNoPlatform">
         <source>Building {project} for no platform, which its preview draws…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} wird für keine Plattform erstellt, wie seine Vorschau es darstellt…</target>
+        <target state="translated">{project} wird ohne Zielplattform erstellt, wie es die Vorschau braucht…</target>
         <note>Build for Preview's work on a .NET MAUI project of platforms alone, built for none, as its preview draws it.</note>
       </trans-unit>
       <trans-unit id="BuildingForPreview">
         <source>Building {project} for its preview…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} wird für seine Vorschau erstellt…</target>
+        <target state="translated">{project} wird für die Vorschau erstellt…</target>
         <note>Build for Preview's work.</note>
       </trans-unit>
       <trans-unit id="BuildingForFramework">
         <source>Building {project} for {framework}, which its preview draws…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} wird für {framework} erstellt, das seine Vorschau darstellt…</target>
+        <target state="translated">{project} wird für {framework} erstellt, das Zielframework der Vorschau…</target>
         <note>Build for Preview's work on a project of several target frameworks: the one its preview draws.</note>
       </trans-unit>
       <trans-unit id="UnwrapNamed">
@@ -860,7 +860,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="WaitingToLoadSolution">
         <source>Waiting for the C# language server to load the solution…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warten, bis der C#-Sprachserver die Projektmappe geladen hat…</target>
+        <target state="translated">Warten, bis der C#-Sprachserver die Projektmappe geladen hat…</target>
         <note>Find Code Clones' and Calculate Code Metrics' work, and the Code Metrics window meanwhile, while the C# language server loads the solution.</note>
       </trans-unit>
       <trans-unit id="FindingClones">
@@ -925,17 +925,17 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="SetAnswer">
         <source>Set</source>
-        <target state="translated" state-qualifier="leveraged-mt">Festlegen</target>
+        <target state="translated">Festlegen</target>
         <note>The answer of the question asking a value a fix sets (an AppHost parameter's) that sets it.</note>
       </trans-unit>
       <trans-unit id="ColourNotSet">
         <source>The color could not be set: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Farbe konnte nicht festgelegt werden: {why}</target>
+        <target state="translated">Die Farbe konnte nicht festgelegt werden: {why}</target>
         <note>The status bar as a colour picked in the editor could not be written: why.</note>
       </trans-unit>
       <trans-unit id="NoReleaseNotes">
         <source>Passenger {version} carries no release notes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} enthält keine Versionshinweise</target>
+        <target state="translated">Passenger {version} enthält keine Versionshinweise</target>
         <note>Why What's New is greyed, or what it says: this Passenger has no release notes.</note>
       </trans-unit>
       <trans-unit id="OpenSolutions">
@@ -945,17 +945,17 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="ChooseColour">
         <source>Choose Color…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Farbe wählen…</target>
+        <target state="translated">Farbe wählen…</target>
         <note>Show Fixes and Refactorings' row where the caret stands on a color a file writes: it opens the color picker for that color.</note>
       </trans-unit>
       <trans-unit id="BrushColourFixed">
         <source>A brush's own color cannot be changed here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die eigene Farbe eines Pinsels kann hier nicht geändert werden</target>
+        <target state="translated">Die eigene Farbe eines Pinsels kann hier nicht geändert werden</target>
         <note>The status bar as a colour picked in the editor belongs to a brush whose colour its text does not write.</note>
       </trans-unit>
       <trans-unit id="ColourEditedMeanwhile">
         <source>The color was edited meanwhile: choose it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Farbe wurde inzwischen bearbeitet: Wähle sie erneut aus</target>
+        <target state="translated">Die Farbe wurde inzwischen bearbeitet: Wähle sie erneut aus</target>
         <note>The status bar as a colour picked in the editor could not be written: its text changed while the picker was open.</note>
       </trans-unit>
       <trans-unit id="ClearReadOnlyTitle">
@@ -1059,62 +1059,62 @@ Schreibschutz aufheben?</target>
       </trans-unit>
       <trans-unit id="TooManyCarets">
         <source>Cannot create more than {count, number, integer} carets</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mehr als {count, number, integer} Cursor können nicht erstellt werden</target>
+        <target state="translated">Mehr als {count, number, integer} Cursor können nicht erstellt werden</target>
         <note>The status bar once a caret more than the editor keeps was asked for: the most it keeps.</note>
       </trans-unit>
       <trans-unit id="RunOutputShowsHere">
         <source>A program's output shows here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier wird die Ausgabe eines Programms angezeigt</target>
+        <target state="translated">Hier wird die Ausgabe eines Programms angezeigt</target>
         <note>The Run window's console while it is empty, over the link that runs the program chosen.</note>
       </trans-unit>
       <trans-unit id="BuildOutputShowsHere">
         <source>The build's output shows here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier wird die Ausgabe des Builds angezeigt</target>
+        <target state="translated">Hier wird die Ausgabe des Builds angezeigt</target>
         <note>The Build window's console while it is empty, over the link that builds the solution.</note>
       </trans-unit>
       <trans-unit id="ProjectUnloaded">
         <source>{project} unloaded</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} entladen</target>
+        <target state="translated">{project} entladen</target>
         <note>The status bar once Unload Project took a project out of the solution's loaded ones.</note>
       </trans-unit>
       <trans-unit id="ProjectReloaded">
         <source>{project} reloaded</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} neu geladen</target>
+        <target state="translated">{project} neu geladen</target>
         <note>The status bar once Reload Project loaded a project again.</note>
       </trans-unit>
       <trans-unit id="UnloadingProject">
         <source>Unloading {project}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} wird entladen</target>
+        <target state="translated">{project} wird entladen</target>
         <note>What Unload Project is doing while the C# language server lets go of the project.</note>
       </trans-unit>
       <trans-unit id="LineBreakpointChoice">
         <source>Line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeile</target>
+        <target state="translated">Zeile</target>
         <note>The gutter menu's choice of a breakpoint on the line itself, beside one in each lambda on it.</note>
       </trans-unit>
       <trans-unit id="LineBreakpointNamed">
         <source>Line Breakpoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilenhaltepunkt</target>
+        <target state="translated">Zeilenhaltepunkt</target>
         <note>The line's own breakpoint, named in the gutter menu's Edit item where the line holds others in its lambdas.</note>
       </trans-unit>
       <trans-unit id="BreakpointIn">
         <source>Breakpoint in {lambda}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Haltepunkt in {lambda}</target>
+        <target state="translated">Haltepunkt in {lambda}</target>
         <note>A lambda's breakpoint, named in the gutter menu's Edit item: the lambda's code.</note>
       </trans-unit>
       <trans-unit id="EditNamedBreakpoint">
         <source>Edit {breakpoint}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{breakpoint} bearbeiten…</target>
+        <target state="translated">{breakpoint} bearbeiten…</target>
         <note>The gutter menu's item editing one of the breakpoints set on a line holding several: Line Breakpoint or Breakpoint in a lambda.</note>
       </trans-unit>
       <trans-unit id="TitleWithFile">
         <source>{solution} – {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{solution} – {file}</target>
+        <target state="translated">{solution} – {file}</target>
         <note>The window's title: the solution, project or folder open, and the file its editors show.</note>
       </trans-unit>
       <trans-unit id="LanguageSaying">
         <source>{language} · {state}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{language} · {state}</target>
+        <target state="translated">{language} · {state}</target>
         <note>The status bar's language, with what its server is doing beside it (loading projects, starting).</note>
       </trans-unit>
       <trans-unit id="NoRowsTo">
@@ -1259,7 +1259,7 @@ Schreibschutz aufheben?</target>
       </trans-unit>
       <trans-unit id="NameNeeded">
         <source>A name is needed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Name ist erforderlich</target>
+        <target state="translated">Ein Name ist erforderlich</target>
         <note>Why a name box refused what was typed: nothing.</note>
       </trans-unit>
       <trans-unit id="NotACSharpName">
@@ -1399,7 +1399,7 @@ Schreibschutz aufheben?</target>
       </trans-unit>
       <trans-unit id="TwoAndMore">
         <source>{first}, {second} and {count, plural, other {#}} more</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first}, {second} und {count, plural, one {# weitere} other {# weitere}}</target>
+        <target state="translated">{first}, {second} und {count, plural, one {# weitere} other {# weitere}}</target>
         <note>Names where there are more than three (the files a program holds, a stash's files, a feed's package patterns): the first two and how many more.</note>
       </trans-unit>
       <trans-unit id="CouldNotFollowMoved">
@@ -1474,7 +1474,7 @@ Schreibschutz aufheben?</target>
       </trans-unit>
       <trans-unit id="CarryingFromTrash">
         <source>Putting {name} back from the Trash: copying it from another disk…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wird aus dem Papierkorb zurückgelegt: Es wird von einem anderen Datenträger kopiert…</target>
+        <target state="translated">{name} wird aus dem Papierkorb wiederhergestellt und dafür von einem anderen Datenträger kopiert…</target>
         <note>The status bar while Undo of a delete copies a folder back from the Trash of another disk; Stop leaves it in the Trash.</note>
       </trans-unit>
       <trans-unit id="StoppedToTrash">
@@ -1484,7 +1484,7 @@ Schreibschutz aufheben?</target>
       </trans-unit>
       <trans-unit id="StoppedFromTrash">
         <source>Stopped putting {name} back: it stays in the Trash</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zurücklegen von {name} gestoppt: Es bleibt im Papierkorb</target>
+        <target state="translated">Wiederherstellen von {name} abgebrochen: Der Ordner bleibt im Papierkorb</target>
         <note>Why Undo of a delete did not bring a folder back: Stop ended its copy from another disk's Trash (CarryingFromTrash).</note>
       </trans-unit>
       <trans-unit id="NotDeleted">
@@ -2064,7 +2064,7 @@ Schreibschutz aufheben?</target>
       </trans-unit>
       <trans-unit id="SolutionNotChanged">
         <source>{solution} could not be changed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{solution} konnte nicht geändert werden: {why}</target>
+        <target state="translated">{solution} konnte nicht geändert werden: {why}</target>
         <note>Why the solution's file (or its filter) was not changed.</note>
       </trans-unit>
       <trans-unit id="AddedTo">
@@ -2211,32 +2211,32 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="AlreadyInOpened">
         <source>{name} is already in {folder}: opened it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist bereits in {folder} vorhanden: geöffnet</target>
+        <target state="translated">{name} ist bereits in {folder} vorhanden und wurde geöffnet</target>
         <note>The status bar once New .editorconfig (or .gitignore, .gitattributes) found one there and opened it.</note>
       </trans-unit>
       <trans-unit id="MakingIn">
         <source>Making {name} in {folder}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wird in {folder} erstellt…</target>
+        <target state="translated">{name} wird in {folder} erstellt…</target>
         <note>What New .editorconfig (or .gitignore, .gitattributes) is doing.</note>
       </trans-unit>
       <trans-unit id="NotMadeWhy">
         <source>{name} was not made: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde nicht erstellt: {why}</target>
+        <target state="translated">{name} wurde nicht erstellt: {why}</target>
         <note>Why New .editorconfig (or .gitignore, .gitattributes) made nothing.</note>
       </trans-unit>
       <trans-unit id="NewRepositoryFileCommand">
         <source>New {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neu: {name}</target>
+        <target state="translated">Neue {name}-Datei</target>
         <note>The name Undo gives New .editorconfig (or .gitignore, .gitattributes).</note>
       </trans-unit>
       <trans-unit id="CameMeanwhileOpened">
         <source>{name} came in {folder} meanwhile: opened it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist inzwischen in {folder} entstanden: geöffnet</target>
+        <target state="translated">{name} ist inzwischen in {folder} vorhanden und wurde geöffnet</target>
         <note>The status bar once a repository file came there while it was being made.</note>
       </trans-unit>
       <trans-unit id="NewFileIn">
         <source>New {name} in {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neu: {name} in {folder}</target>
+        <target state="translated">Neue {name}-Datei in {folder}</target>
         <note>The status bar once a repository file was made.</note>
       </trans-unit>
       <trans-unit id="NoRequestChosen">
@@ -2376,17 +2376,17 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="NotOpened">
         <source>{what} could not be opened: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} konnte nicht geöffnet werden: {why}</target>
+        <target state="translated">{what} konnte nicht geöffnet werden: {why}</target>
         <note>Why a command's or a query's SQL was not opened in a tab.</note>
       </trans-unit>
       <trans-unit id="NewProjectCommand">
         <source>New Project {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neues Projekt {name}</target>
+        <target state="translated">Neues Projekt {name}</target>
         <note>The name Undo gives New Project's change.</note>
       </trans-unit>
       <trans-unit id="SetUpCommand">
         <source>Set Up {name} with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} einrichten</target>
+        <target state="translated">{name} mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} einrichten</target>
         <note>The name Undo gives a new service's set-up to run in a container or under Aspire.</note>
       </trans-unit>
       <trans-unit id="NotMadeWritable">
@@ -2438,77 +2438,77 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="VimRunsOneAtATime">
         <source>{command} runs inside another command line: Vim mode runs one at a time</source>
-        <target state="translated" state-qualifier="leveraged-mt">{command} läuft innerhalb einer anderen Befehlszeile: Der Vim-Modus führt jeweils nur eine aus</target>
+        <target state="translated">{command} kann nicht innerhalb einer anderen Befehlszeile ausgeführt werden: Der Vim-Modus führt immer nur eine aus</target>
         <note>Why a Vim command running in each file or place (:bufdo, :cdo) did not run: another runs.</note>
       </trans-unit>
       <trans-unit id="VimNoPlaces">
         <source>{command} has no places to run at: the Find window shows no search, and Problems lists none</source>
-        <target state="translated" state-qualifier="leveraged-mt">{command} hat keine Stellen, an denen es ausgeführt werden kann: Das Fenster „Suchen“ zeigt keine Suche, und „Probleme“ listet keine auf</target>
+        <target state="translated">Für {command} gibt es keine Stellen: Das Fenster „Suchen“ zeigt keine Suche, und „Probleme“ listet nichts auf</target>
         <note>Why :cdo or :cfdo did not run.</note>
       </trans-unit>
       <trans-unit id="VimPassedReadOnly">
         <source>{command} passed over {count, plural, one {# read-only file} other {# read-only files}}: {files}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{command} hat {count, plural, one {# schreibgeschützte Datei} other {# schreibgeschützte Dateien}} übergangen: {files}</target>
+        <target state="translated">{command} hat {count, plural, one {# schreibgeschützte Datei} other {# schreibgeschützte Dateien}} übersprungen: {files}</target>
         <note>What a Vim command run in each file came to where some were read-only.</note>
       </trans-unit>
       <trans-unit id="OpensScriptsFromGodot">
         <source>{action} opens its scripts here from Godot's editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">{action} öffnet die Skripts des Spiels hier aus dem Godot-Editor</target>
+        <target state="translated">Mit „{action}“ werden die Skripts des Spiels aus dem Godot-Editor heraus hier geöffnet</target>
         <note>The status bar once a new Godot game opened: the action that makes Passenger Godot's script editor, a click on the words running it.</note>
       </trans-unit>
       <trans-unit id="IsRunningTitle">
         <source>{configuration} Is Running</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} wird ausgeführt</target>
+        <target state="translated">{configuration} wird ausgeführt</target>
         <note>The title of the question before Run, Debug or Profile starts a run configuration that runs already.</note>
       </trans-unit>
       <trans-unit id="IsRunningAsked">
         <source>{configuration} runs now. Stop it and {doing, select, debug {debug} profile {profile} other {run}} it again, only stop it, or leave it running?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} wird gerade ausgeführt. Beenden und erneut {doing, select, debug {debuggen} profile {ein Profil erstellen} other {ausführen}}, nur beenden oder weiterlaufen lassen?</target>
+        <target state="translated">{configuration} wird gerade ausgeführt. Möchtest du die Ausführung beenden und erneut {doing, select, debug {debuggen} profile {ein Profil erstellen} other {ausführen}}, nur beenden oder weiterlaufen lassen?</target>
         <note>The question before Run, Debug or Profile starts a run configuration that runs already.</note>
       </trans-unit>
       <trans-unit id="StopAndRerunAnswer">
         <source>Stop and Rerun</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neu starten</target>
+        <target state="translated">Neu starten</target>
         <note>The button stopping the running program and starting it again.</note>
       </trans-unit>
       <trans-unit id="StopAnswer">
         <source>Stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beenden</target>
+        <target state="translated">Beenden</target>
         <note>The button only stopping the running program.</note>
       </trans-unit>
       <trans-unit id="ColourLeftAsItWas">
         <source>{why}: the color is left as it was</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}: Die Farbe bleibt unverändert</target>
+        <target state="translated">{why}: Die Farbe bleibt unverändert</target>
         <note>The status bar as a colour picked in the editor was not written: why (the file is shown read-only).</note>
       </trans-unit>
       <trans-unit id="ColourFileUnread">
         <source>{file} could not be read</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht gelesen werden</target>
+        <target state="translated">{file} konnte nicht gelesen werden</target>
         <note>The status bar as a colour picked in the editor was not written: the file holding it could not be read.</note>
       </trans-unit>
       <trans-unit id="SetColourCommand">
         <source>Set color to {colour}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Farbe auf {colour} festlegen</target>
+        <target state="translated">Farbe auf {colour} festlegen</target>
         <note>The command of global Undo writing a colour picked in the editor into a file not open: the colour as written (#RRGGBB).</note>
       </trans-unit>
       <trans-unit id="ColourSet">
         <source>Color set to {colour}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Farbe auf {colour} festgelegt</target>
+        <target state="translated">Farbe auf {colour} festgelegt</target>
         <note>The status bar once a colour picked in the editor was written: the colour (#RRGGBB).</note>
       </trans-unit>
       <trans-unit id="ColourSetIn">
         <source>Color set to {colour} in {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Farbe in {file} auf {colour} festgelegt</target>
+        <target state="translated">Farbe in {file} auf {colour} festgelegt</target>
         <note>The status bar once a colour picked in the editor was written into another file (a resource the editor's file uses): the colour (#RRGGBB) and that file.</note>
       </trans-unit>
       <trans-unit id="PreviewLinkNeverOpened">
         <source>{path} is another machine's or a device's, which is never opened</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} gehört zu einem anderen Computer oder einem Gerät und wird nie geöffnet</target>
+        <target state="translated">{path} liegt auf einem anderen Computer oder einem Gerät und wird grundsätzlich nicht geöffnet</target>
         <note>The status bar as a link in a preview (Markdown, HTML) names a file on a share, a device or a folder mounted from another machine, which is never asked of the disk.</note>
       </trans-unit>
       <trans-unit id="PreviewLinkMissing">
         <source>{path} is not there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} ist nicht vorhanden</target>
+        <target state="translated">{path} ist nicht vorhanden</target>
         <note>The status bar as a link in a preview (Markdown, HTML) names a file that is not there.</note>
       </trans-unit>
       <trans-unit id="OpeningFolder">
@@ -2533,7 +2533,7 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="NoLongerConfiguration">
         <source>{configuration} is no longer one of the folder's run configurations</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} gehört nicht mehr zu den Ausführungskonfigurationen des Ordners</target>
+        <target state="translated">{configuration} gehört nicht mehr zu den Ausführungskonfigurationen des Ordners</target>
         <note>Why Run or Debug in the Terminal did nothing: the run configuration has gone from the folder.</note>
       </trans-unit>
       <trans-unit id="FirstAndMore">
@@ -2553,12 +2553,12 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="RecentMissing">
         <source>{name} (missing)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} (fehlt)</target>
+        <target state="translated">{name} (fehlt)</target>
         <note>A recent solution's line in a menu where its file or folder is no longer there: its name, with the folder that tells it from another of its name where there is one (RecentApart), marked as the Welcome screen's rows are (Missing).</note>
       </trans-unit>
       <trans-unit id="RecentApart">
         <source>{name} – {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} – {where}</target>
+        <target state="translated">{name} – {where}</target>
         <note>A recent solution in a list of them (the Welcome screen, a menu, the Windows taskbar's list, the macOS Dock's) where another has its name: its name, then the last names of the folder it is in, as many as tell the two apart (Shop – orders/src).</note>
       </trans-unit>
       <trans-unit id="NotReopened">
@@ -2593,37 +2593,37 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="SoundUnread">
         <source>{file} could not be read as {kind}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht als {kind} gelesen werden: {why}</target>
+        <target state="translated">{file} konnte nicht als {kind} gelesen werden: {why}</target>
         <note>Why a sound file did not play: it could not be decoded; {kind} is its format (Ogg Vorbis, MP3), {why} the decoder's words.</note>
       </trans-unit>
       <trans-unit id="SoundStreamOdd">
         <source>its stream says {channels, number} channels at {rate, number} Hz</source>
-        <target state="translated" state-qualifier="leveraged-mt">sein Stream gibt {channels, number} Kanäle bei {rate, number} Hz an</target>
+        <target state="translated">sein Stream gibt {channels, number} Kanäle bei {rate, number} Hz an</target>
         <note>Why a sound file could not be decoded (after SoundUnread's colon): the channels and sample rate it claims are none a WAV takes.</note>
       </trans-unit>
       <trans-unit id="SoundMacPlaysNone">
         <source>macOS's player plays no {extension} file: open it in Godot's editor to hear it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Audioplayer von macOS spielt keine {extension}-Dateien ab: Öffne die Datei im Godot-Editor, um sie anzuhören</target>
+        <target state="translated">Der Audioplayer von macOS spielt keine {extension}-Dateien ab: Öffne die Datei im Godot-Editor, um sie anzuhören</target>
         <note>Why a sound file did not play on macOS: its player takes no file of that kind.</note>
       </trans-unit>
       <trans-unit id="SoundWindowsPlaysWav">
         <source>Windows' player plays WAV files alone, not {extension}: open it in Godot's editor to hear it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Audioplayer von Windows spielt nur WAV-Dateien ab, keine {extension}-Dateien: Öffne die Datei im Godot-Editor, um sie anzuhören</target>
+        <target state="translated">Der Audioplayer von Windows spielt nur WAV-Dateien ab, keine {extension}-Dateien: Öffne die Datei im Godot-Editor, um sie anzuhören</target>
         <note>Why a sound file did not play on Windows: its player takes only WAV files.</note>
       </trans-unit>
       <trans-unit id="SoundNoPlayer">
         <source>No sound player was found (pw-play, paplay or aplay): install PipeWire's or PulseAudio's tools to hear it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Audioplayer gefunden (pw-play, paplay oder aplay): Installiere die Tools von PipeWire oder PulseAudio, um die Datei anzuhören</target>
+        <target state="translated">Kein Audioplayer gefunden (pw-play, paplay oder aplay): Installiere die Tools von PipeWire oder PulseAudio, um die Datei anzuhören</target>
         <note>Why a sound file did not play on Linux: none of the players Passenger hands sounds to is installed.</note>
       </trans-unit>
       <trans-unit id="SoundPlayerUnstarted">
         <source>The sound player could not start: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Audioplayer konnte nicht gestartet werden: {why}</target>
+        <target state="translated">Der Audioplayer konnte nicht gestartet werden: {why}</target>
         <note>Why a sound file did not play: the system's player did not start, with the system's words.</note>
       </trans-unit>
       <trans-unit id="SoundWindowsUnplayed">
         <source>Windows could not play {file}: no sound device took it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows konnte {file} nicht abspielen: Kein Audiogerät hat die Wiedergabe übernommen</target>
+        <target state="translated">Windows konnte {file} nicht abspielen: Kein Audiogerät konnte die Datei wiedergeben</target>
         <note>Why a sound file did not play on Windows: no sound device took it.</note>
       </trans-unit>
       <trans-unit id="UsagesFound">
@@ -2638,92 +2638,92 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="NotTextFile">
         <source>{file} is not a text file</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ist keine Textdatei</target>
+        <target state="translated">{file} ist keine Textdatei</target>
         <note>Why a change of files the window writes itself did not end as asked: a file it changes is not text.</note>
       </trans-unit>
       <trans-unit id="SettingUp">
         <source>Setting {name} up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wird für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet…</target>
+        <target state="translated">{name} wird für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet…</target>
         <note>The status bar while a new service is set up to run in a container or under Aspire.</note>
       </trans-unit>
       <trans-unit id="NotSetUpUnread">
         <source>{name} was not set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: it was not read within {while}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde nicht für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet: Es wurde nicht innerhalb von {while} gelesen</target>
+        <target state="translated">{name} wurde nicht für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet: Das Projekt wurde nicht innerhalb von {while} gelesen</target>
         <note>Why a new service was not set up: MSBuild did not read the project in time.</note>
       </trans-unit>
       <trans-unit id="NotSetUpNoProgram">
         <source>{name} was not set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: it makes no program to run</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde nicht für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet: Es erzeugt kein ausführbares Programm</target>
+        <target state="translated">{name} wurde nicht für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet: Das Projekt erzeugt kein ausführbares Programm</target>
         <note>Why a new service was not set up: the project makes no program.</note>
       </trans-unit>
       <trans-unit id="NotSetUpBecause">
         <source>{name} was not set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde nicht für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet: {why}</target>
+        <target state="translated">{name} wurde nicht für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet: {why}</target>
         <note>Why a new service was not set up: what refused it.</note>
       </trans-unit>
       <trans-unit id="SetUpUnchosen">
         <source>{name} was set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}, but no run configuration runs it so</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet, aber keine Ausführungskonfiguration führt es so aus</target>
+        <target state="translated">{name} wurde für die Ausführung mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} eingerichtet, aber es gibt dafür keine Ausführungskonfiguration</target>
         <note>A new service set up whose run configuration was not found to choose.</note>
       </trans-unit>
       <trans-unit id="SetUpRuns">
         <source>{name} runs with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: Run and Debug launch {configuration}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wird mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} ausgeführt: „Ausführen“ und „Debuggen“ starten {configuration}</target>
+        <target state="translated">{name} wird mit {setup, select, dockerfile {einem Dockerfile} sdk {dem Container des .NET SDK} compose {Docker Compose} other {Aspire}} ausgeführt: „Ausführen“ und „Debuggen“ starten {configuration}</target>
         <note>The status bar once a new service was set up and its run configuration chosen.</note>
       </trans-unit>
       <trans-unit id="FileNotChanged">
         <source>{file} could not be changed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht geändert werden: {why}</target>
+        <target state="translated">{file} konnte nicht geändert werden: {why}</target>
         <note>Why a file the window changes (a launchSettings.json, a solution) did not change.</note>
       </trans-unit>
       <trans-unit id="AppHostNotRead">
         <source>its AppHost {host} was not read as one within {while}</source>
-        <target state="translated" state-qualifier="leveraged-mt">sein AppHost {host} wurde nicht innerhalb von {while} als solcher gelesen</target>
+        <target state="translated">sein AppHost {host} wurde innerhalb von {while} nicht als AppHost erkannt</target>
         <note>Why a new service was not set up under Aspire (after NotSetUpBecause's colon): the AppHost was not read in time.</note>
       </trans-unit>
       <trans-unit id="CouldNotSetUp">
         <source>{name} could not be set up: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht eingerichtet werden: {why}</target>
+        <target state="translated">{name} konnte nicht eingerichtet werden: {why}</target>
         <note>Why a new project's set-up did not end as asked: its files did not land.</note>
       </trans-unit>
       <trans-unit id="IsGodotGame">
         <source>{name} is a Godot game</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist ein Godot-Spiel</target>
+        <target state="translated">{name} ist ein Godot-Spiel</target>
         <note>The status bar once New Project made a Godot game, before the offer of Passenger as its script editor.</note>
       </trans-unit>
       <trans-unit id="TemplateMade">
         <source>its template made {files}</source>
-        <target state="translated" state-qualifier="leveraged-mt">seine Vorlage hat {files} erstellt</target>
+        <target state="translated">seine Vorlage hat {files} erstellt</target>
         <note>What a new project's template wrote outside its folder (a test template's global.json), after what was said of the project.</note>
       </trans-unit>
       <trans-unit id="TemplateChanged">
         <source>its template changed {files}</source>
-        <target state="translated" state-qualifier="leveraged-mt">seine Vorlage hat {files} geändert</target>
+        <target state="translated">seine Vorlage hat {files} geändert</target>
         <note>What a new project's template changed outside its folder, after what was said of the project.</note>
       </trans-unit>
       <trans-unit id="TemplateMadeAndChanged">
         <source>its template made {made} and changed {changed}</source>
-        <target state="translated" state-qualifier="leveraged-mt">seine Vorlage hat {made} erstellt und {changed} geändert</target>
+        <target state="translated">seine Vorlage hat {made} erstellt und {changed} geändert</target>
         <note>What a new project's template made and changed outside its folder, after what was said of the project.</note>
       </trans-unit>
       <trans-unit id="NotCentralized">
         <source>{name} did not take central package management's form: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde nicht auf die zentrale Paketverwaltung umgestellt: {why}</target>
+        <target state="translated">{name} wurde nicht auf die zentrale Paketverwaltung umgestellt: {why}</target>
         <note>Why a new project's package versions were not moved into the Directory.Packages.props that manages them.</note>
       </trans-unit>
       <trans-unit id="Restoring">
         <source>Restoring {project}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} wird wiederhergestellt…</target>
+        <target state="translated">{project} wird wiederhergestellt…</target>
         <note>The status bar while a new project is restored.</note>
       </trans-unit>
       <trans-unit id="NotRestored">
         <source>{project} did not restore: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} wurde nicht wiederhergestellt: {why}</target>
+        <target state="translated">{project} konnte nicht wiederhergestellt werden: {why}</target>
         <note>Why a new project did not restore.</note>
       </trans-unit>
       <trans-unit id="NoDockerCommand">
         <source>No container engine's docker command is installed here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier ist kein docker-Befehl einer Container-Engine installiert</target>
+        <target state="translated">Auf diesem Computer ist keine Container-Engine mit docker-Befehl installiert</target>
         <note>Why New Project offers no container set-up: no container engine's command is installed.</note>
       </trans-unit>
       <trans-unit id="VimNormal">
@@ -2813,37 +2813,37 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="OptionMatchCase">
         <source>Match case</source>
-        <target state="translated" state-qualifier="leveraged-mt">Groß-/Kleinschreibung beachten</target>
+        <target state="translated">Groß-/Kleinschreibung beachten</target>
         <note>A search option's toggle (Find, Find in Files), its tip with its key.</note>
       </trans-unit>
       <trans-unit id="OptionWords">
         <source>Words</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ganze Wörter</target>
+        <target state="translated">Ganze Wörter</target>
         <note>A search option's toggle: whole words only, its tip with its key.</note>
       </trans-unit>
       <trans-unit id="OptionRegex">
         <source>Regex</source>
-        <target state="translated" state-qualifier="leveraged-mt">Regex</target>
+        <target state="translated">Regex</target>
         <note>A search option's toggle: the search is a regular expression, its tip with its key.</note>
       </trans-unit>
       <trans-unit id="OptionInSelection">
         <source>In selection</source>
-        <target state="translated" state-qualifier="leveraged-mt">In Auswahl</target>
+        <target state="translated">In Auswahl</target>
         <note>A search option's toggle: Find within the selection, its tip with its key.</note>
       </trans-unit>
       <trans-unit id="OptionRecursively">
         <source>Recursively</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rekursiv</target>
+        <target state="translated">Rekursiv</target>
         <note>A search option's toggle: a directory's subdirectories searched too, its tip with its key.</note>
       </trans-unit>
       <trans-unit id="SearchHoldsNothing">
         <source>Nothing holds “{typed}”</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts enthält „{typed}“</target>
+        <target state="translated">Nichts enthält „{typed}“</target>
         <note>What a drop-down's or menu's search says over its list where no item holds what is typed ({typed}, as typed).</note>
       </trans-unit>
       <trans-unit id="SearchMatches">
         <source>“{typed}”: {count, plural, one {# match} other {# matches}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">„{typed}“: {count, plural, one {# Treffer} other {# Treffer}}</target>
+        <target state="translated">„{typed}“: {count, plural, one {# Treffer} other {# Treffer}}</target>
         <note>What a drop-down's or menu's search says over its list: what is typed ({typed}) and how many items hold it.</note>
       </trans-unit>
       <trans-unit id="CountAndMore">
