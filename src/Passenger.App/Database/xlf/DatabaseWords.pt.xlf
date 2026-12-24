@@ -2728,6 +2728,11 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <target state="translated" state-qualifier="leveraged-mt">{table}, {type}</target>
         <note>A console's completion item's detail, beside its name: a column of a table the statement reads, with its type as the database names it.</note>
       </trans-unit>
+      <trans-unit id="CompletionColumnOfMore">
+        <source>{table} and {count, plural, one {# more table} other {# more tables}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} e {count, plural, one {mais # tabela} many {mais # de tabelas} other {mais # tabelas}}</target>
+        <note>A console's completion item's detail, beside its name: a column that several tables have, offered before the statement names a table: one of them, and how many more have it.</note>
+      </trans-unit>
       <trans-unit id="CompletionOption">
         <source>option</source>
         <target state="translated" state-qualifier="leveraged-mt">opção</target>

@@ -1038,7 +1038,7 @@ public sealed class CodeAssist
         context.Work = registry.Work;
         WebAssist web = context.Languages.Web;
         Code(AppActions.Complete, ActionTitles.Complete, context => IdeErrors.Observe(completion.Start(null)), new("Code/Code Completion", 0, 0), xaml: true, msbuild: true,
-            godot: true, shader: true, writes: true, config: true, shaderLab: true);
+            http: true, godot: true, shader: true, gherkin: true, writes: true, config: true, shaderLab: true, query: true);
         Code(AppActions.SmartTypeCompletion, ActionTitles.SmartTypeCompletion, _ => IdeErrors.Observe(context.Current?.Lsp is { } lsp ? completion.FittingAsync(lsp) : Task.CompletedTask),
             new("Code/Code Completion", 0, 1), writes: true, csharp: true);
         Code(AppActions.CompleteStatement, ActionTitles.CompleteStatement, _ => completion.CompleteStatement(), new("Code/Code Completion", 1, 0), server: false, syntax: true, writes: true);
@@ -1153,9 +1153,9 @@ public sealed class CodeAssist
         // One that edits the file shown (writes) greys on a read-only one, a file the language server serves too.
         void Code(string id, Words title, Action<ActionContext> run, MenuPlace menu, bool server = true, bool syntax = false, bool xaml = false, bool markup = false, bool msbuild = false,
             bool http = false, bool godot = false, bool shader = false, bool gdscript = false, bool gherkin = false, bool writes = false, bool link = false, bool config = false,
-            bool csharp = false, bool refactors = false, bool unity = false, bool shaderLab = false, bool generated = false) =>
+            bool csharp = false, bool refactors = false, bool unity = false, bool shaderLab = false, bool generated = false, bool query = false) =>
             registry.Add(CodeAction(id, title, run, menu, server, syntax, xaml, markup, msbuild, http, godot, shader, gdscript, gherkin, writes, link, config, csharp, refactors, unity,
-                shaderLab, generated));
+                shaderLab, generated, query));
 
         // A refactoring of both GDScript's reading and C#'s server (csharp: of C#'s alone among the server's languages), else a web server's.
         void Refactoring(string id, Words title, GDScriptRefactoring script, Func<Task> inCSharp, MenuPlace menu, bool csharp = false) =>
@@ -1185,14 +1185,15 @@ public sealed class CodeAssist
         // One of C#'s own refactorings (csharp) works in a C# file alone, or a GDScript where it has a GDScript path; a server's (refactors) where it has some.
         IdeAction CodeAction(string id, Words title, Action<ActionContext> run, MenuPlace menu, bool server = true, bool syntax = false, bool xaml = false, bool markup = false,
             bool msbuild = false, bool http = false, bool godot = false, bool shader = false, bool gdscript = false, bool gherkin = false, bool writes = false, bool link = false,
-            bool config = false, bool csharp = false, bool refactors = false, bool unity = false, bool shaderLab = false, bool generated = false) =>
+            bool config = false, bool csharp = false, bool refactors = false, bool unity = false, bool shaderLab = false, bool generated = false, bool query = false) =>
             new(id, title, ActionGroups.Code, run)
             {
-                // No server's document is asked for .http requests, Godot scenes' paths, Unity assets' references, shaders' names, ShaderLab's commands, features' steps, an .editorconfig's keys, or (generated) a generator's code copied.
+                // No server's document is asked for .http requests, Godot scenes' paths, Unity assets' references, shaders' names, ShaderLab's commands, features' steps, an .editorconfig's keys, a database's queries, or (generated) a generator's code copied.
                 WhyNot = action => (http && this.context.Languages.Http.IsHttpFile(action.File) || godot && IsGodotScene(action.File) || unity && IsUnityAsset(action.File)
                     || config && action.File is { } own && IsConfigFile(own)
                     || shader && action.File is { } file && GodotFileKinds.IsShader(file.Path)
                     || shaderLab && action.File?.Language == Passenger.Languages.Language.ShaderLab
+                    || query && action.File is { } asks && Database.SqlConsole.Speaks(asks.Language)
                     || gherkin && action.File is { } feature && Passenger.App.Bdd.FeatureChecks.IsFeature(feature.Path)
                     || id == AppActions.GoToDeclaration && action.File is { } sql && Sql.SourceOf(sql) is not null
                     || generated && this.context.CSharp is not null && action.File is { } made && GeneratedCode.IsCopy(made.Path) ? null

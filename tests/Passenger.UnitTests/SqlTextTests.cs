@@ -373,6 +373,17 @@ public sealed class SqlTextTests
             ("where the session says no schema of several, each table written with its own", null, ["other.orders", "public.orders"]),
         }, row => Assert.Equal(row.Inserts, SqlCompletions.At("SELECT * FROM ord", 17, DatabaseKind.Postgres, schemas with { Default = row.Default }).Items
             .Where(i => i.Kind == SqlCompletions.Kind.Table && i.Label.StartsWith("orders", StringComparison.Ordinal)).Select(i => i.Insert)), row => row.Holds);
+        SqlCatalog garden = new([new SqlTableInfo("main", "Trees", [("Id", "INTEGER"), ("Label", "TEXT")]), new SqlTableInfo("main", "Plots", [("Id", "INTEGER"), ("Length", "REAL")])]);
+        Cases.Each(new (string Holds, string Sql, string[] Columns)[]
+        {
+            ("a SELECT with no table yet offers every table's columns that begin as typed", "SELECT Name, L", ["Label", "Length"]),
+            ("a name two tables have is offered once", "SELECT i", ["Id"]),
+            ("nothing typed offers no column", "SELECT ", []),
+            ("no column stands after a star", "SELECT * L", []),
+            ("a statement that is no SELECT offers none", "DROP L", []),
+            ("a table named after FROM offers its own alone", "SELECT * FROM Trees WHERE L", ["Id", "Label"]),
+        }, row => Assert.Equal(row.Columns, SqlCompletions.At(row.Sql, row.Sql.Length, DatabaseKind.Sqlite, garden).Items
+            .Where(i => i.Kind == SqlCompletions.Kind.Column).Select(i => i.Label)), row => row.Holds);
         SqlCatalog netezza = new([new SqlTableInfo("ADMIN", "ORDERS", [("ID", "INTEGER"), ("TOTAL", "NUMERIC(10,2)")]),
             new SqlTableInfo("SALES", "CUSTOMERS", [("ID", "INTEGER")]), new SqlTableInfo("SALES", "ORDERS", [("ID", "INTEGER")])],
             Default: "SALES", Database: "MYDB", DatabaseDefaultSchema: "ADMIN");

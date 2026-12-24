@@ -2188,6 +2188,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>{table}, {type}</value>
     <comment>A console's completion item's detail, beside its name: a column of a table the statement reads, with its type as the database names it.</comment>
   </data>
+  <data name="CompletionColumnOfMore" xml:space="preserve">
+    <value>{table} and {count, plural, one {# more table} other {# more tables}}</value>
+    <comment>A console's completion item's detail, beside its name: a column that several tables have, offered before the statement names a table: one of them, and how many more have it.</comment>
+  </data>
   <data name="CompletionOption" xml:space="preserve">
     <value>option</value>
     <comment>A console's completion item's detail, beside its name: an option of a Redis command (EX, NX…).</comment>

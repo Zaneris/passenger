@@ -2728,6 +2728,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">{table}，{type}</target>
         <note>A console's completion item's detail, beside its name: a column of a table the statement reads, with its type as the database names it.</note>
       </trans-unit>
+      <trans-unit id="CompletionColumnOfMore">
+        <source>{table} and {count, plural, one {# more table} other {# more tables}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} 和另外 {count, plural, other {# 个表}}</target>
+        <note>A console's completion item's detail, beside its name: a column that several tables have, offered before the statement names a table: one of them, and how many more have it.</note>
+      </trans-unit>
       <trans-unit id="CompletionOption">
         <source>option</source>
         <target state="translated" state-qualifier="leveraged-mt">选项</target>

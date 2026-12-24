@@ -650,6 +650,10 @@ public sealed partial class DatabaseTests
                 window.KeyTextInput("O");
                 Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Orders"), () => $"the tables, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
                 Ui.Press(window, "ESCAPE");
+                // Asked for by its action too, whatever language the file is in.
+                Ui.Run(window, AppActions.Complete);
+                Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Orders"), () => $"the tables asked for by the keys, where the status bar says {window.Status}");
+                Ui.Press(window, "ESCAPE");
                 // Typed on before the schema came, the name has its list all the same: no later letter asks for one.
                 Func<OpenDocument, (DatabaseKind Kind, Task<SqlCatalog?> Catalog)?>? live = window.Assist.SqlLive;
                 TaskCompletionSource read = new(TaskCreationOptions.RunContinuationsAsynchronously);

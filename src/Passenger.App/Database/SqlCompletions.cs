@@ -25,8 +25,8 @@ public sealed record SqlCatalog(IReadOnlyList<SqlTableInfo> Tables, string? Defa
 }
 
 /// <summary>What completion offers at a caret in a console's SQL, from the live schema: after a name and a dot, a table's
-/// (or an alias's) columns or a schema's tables; else the columns of the tables the statement names, every table and
-/// view, the schemas, and the database's keywords. Each name is written as the database reads it, quoted where it must be.</summary>
+/// (or an alias's) columns or a schema's tables; else the columns of the tables the statement names, or, for a SELECT that
+/// names none yet, every table's that begin as typed, every table and view, the schemas, and the database's keywords. Each name is written as the database reads it, quoted where it must be.</summary>
 public static class SqlCompletions
 {
     public enum Kind
@@ -131,6 +131,10 @@ public static class SqlCompletions
         {
             items.AddRange(table.Columns.Select(c => new Candidate(c.Name, Quoted(c.Name, kind), Kind.Column, DatabaseWords.CompletionColumnOf(table.Name, c.Type))));
         }
+        if (named.Count == 0 && start < caret && BeforeFrom(text[..start], kind))
+        {
+            items.AddRange(ColumnsLike(text[start..caret], kind, catalog));
+        }
         string? usual = catalog.Usual;
         items.AddRange(catalog.Listed.Select(t => new Candidate(t.Name, t.Schema == usual ? Quoted(t.Name, kind) : $"{Quoted(t.Schema, kind)}.{Quoted(t.Name, kind)}",
             Kind.Table, t.Schema.Length > 0 ? Words.Verbatim(t.Schema) : DatabaseWords.CompletionTable)));
@@ -140,6 +144,18 @@ public static class SqlCompletions
         // Two schemas' tables of one name are two choices, each written as it reaches its own.
         return (start, [.. items.DistinctBy(i => (i.Label, i.Kind, i.Insert))]);
     }
+
+    /// <summary>Whether a column may stand after <paramref name="before"/>, a SELECT that names no table yet.</summary>
+    private static bool BeforeFrom(string before, DatabaseKind kind) => SqlText.Tokens(before, kind) is [.., { Quoted: false, Word: var last }] tokens
+        && tokens.Any(t => t is { Quoted: false, Word: "SELECT" }) && last is "SELECT" or "DISTINCT" or "ALL" or "," or "(" or "CASE" or "WHEN" or "THEN" or "ELSE";
+
+    /// <summary>The columns of every table that begin with <paramref name="typed"/>, for a SELECT that names no table yet: each
+    /// name once, the tables it stands in beside it.</summary>
+    private static IEnumerable<Candidate> ColumnsLike(string typed, DatabaseKind kind, SqlCatalog catalog) => catalog.Listed
+        .SelectMany(t => t.Columns.Where(c => c.Name.StartsWith(typed, StringComparison.OrdinalIgnoreCase)).Select(c => (Table: t.Name, Column: c)))
+        .GroupBy(c => c.Column.Name)
+        .Select(same => new Candidate(same.Key, Quoted(same.Key, kind), Kind.Column, same.Select(c => c.Table).Distinct().ToArray() is [string only]
+            ? DatabaseWords.CompletionColumnOf(only, same.First().Column.Type) : DatabaseWords.CompletionColumnOfMore(same.First().Table, same.Select(c => c.Table).Distinct().Count() - 1)));
 
     /// <summary>A name as the database reads it: as written where it is a plain name (lower case alone for PostgreSQL, which
     /// folds the rest, upper case alone for Snowflake, which folds it the other way), else in the database's quotes.</summary>
