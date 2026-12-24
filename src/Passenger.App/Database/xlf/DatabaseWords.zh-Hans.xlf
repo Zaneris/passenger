@@ -435,6 +435,31 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
 {statements}</target>
         <note>The question before statements that change data run on a connection marked production; {statements} are the statements themselves.</note>
       </trans-unit>
+      <trans-unit id="EveryRowTitle">
+        <source>{deletes, select, true {Delete Every Row} other {Change Every Row}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{deletes, select, true {删除所有行} other {更改所有行}}</target>
+        <note>The title of the question before a query console's UPDATE or DELETE with no WHERE runs; {deletes} is true where every such statement of the run deletes.</note>
+      </trans-unit>
+      <trans-unit id="EveryRow">
+        <source>{deletes, select, true {This deletes} other {This changes}} {rows, plural, one {the only row} other {all # rows}} of {table}, as it has no WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">由于没有 WHERE，这将{deletes, select, true {删除} other {更改}} {table} 的{rows, plural, =1 {唯一一行} other {全部 # 行}}。</target>
+        <note>A statement of a query console that reaches every row of a table, its number of rows known; WHERE is SQL's word.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowUncounted">
+        <source>{deletes, select, true {This deletes} other {This changes}} every row of {table}, as it has no WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">由于没有 WHERE，这将{deletes, select, true {删除} other {更改}} {table} 的每一行。</target>
+        <note>As EveryRow, the number of rows not known: in the question, and the tip of the quiet mark under the statement while it is written.</note>
+      </trans-unit>
+      <trans-unit id="EveryRowAsked">
+        <source>{said} Once run, it can't be taken back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}运行后无法撤回。</target>
+        <note>The question before such a statement runs; {said} is EveryRow's or EveryRowUncounted's sentence, or a line of them for each statement.</note>
+      </trans-unit>
+      <trans-unit id="NotAgainInConsole">
+        <source>Don't ask again in this console</source>
+        <target state="translated" state-qualifier="leveraged-mt">在此控制台中不再询问</target>
+        <note>A question's check box: the answer holds for this query console alone, until it is closed.</note>
+      </trans-unit>
       <trans-unit id="Run">
         <source>Run</source>
         <target state="translated" state-qualifier="leveraged-mt">运行</target>
@@ -1026,6 +1051,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">{statement}
 -- {outcome}，用时 {while}</target>
         <note>One statement's place in a console's output: the statement, then as a SQL comment what it came to and how long it took.</note>
+      </trans-unit>
+      <trans-unit id="OutputRollsBack">
+        <source>{ran}. Until it is committed, {rollback} takes it back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{ran}。提交之前可用“{rollback}”撤回</target>
+        <note>A statement's place in a console's output (OutputRan's words, {ran}) where it changed rows in manual commit and its transaction is still open; {rollback} is the title of the console's button Roll Back.</note>
       </trans-unit>
       <trans-unit id="OutputFailed">
         <source>{statement}

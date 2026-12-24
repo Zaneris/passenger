@@ -584,6 +584,46 @@ public sealed class SqlTextTests
         // Sent as written, never taken for the console's own COMMIT.
         Assert.True(SqlText.Prepares("prepare transaction 'x'", DatabaseKind.Postgres) && SqlText.TransactionOf("PREPARE TRANSACTION 'x'", DatabaseKind.Postgres) is null);
         Assert.False(SqlText.Prepares("PREPARE transactions AS SELECT 1", DatabaseKind.Postgres));
+        // The tables whose every row a text's statements reach, each named as written, one read beside others in brackets.
+        Cases.Each(new (DatabaseKind Kind, string Sql, string Tables)[]
+        {
+            (DatabaseKind.Sqlite, "update Trees set Name = 'where'", "Trees"),
+            (DatabaseKind.Sqlite, "UPDATE Trees SET Name = 'Oak' -- WHERE Id = 1", "Trees"),
+            (DatabaseKind.Sqlite, "UPDATE Trees SET Name = 'Oak' WHERE Id = 1; DELETE FROM main.\"Old trees\"", "main.\"Old trees\""),
+            (DatabaseKind.Sqlite, "UPDATE Trees SET Height = (SELECT max(h) FROM Seen WHERE Id = 1)", "Trees"),
+            (DatabaseKind.Sqlite, "UPDATE OR IGNORE Trees SET Name = 'Oak'", "Trees"),
+            (DatabaseKind.Sqlite, "INSERT INTO Trees VALUES (1) ON CONFLICT DO UPDATE SET Name = 'Oak'", ""),
+            (DatabaseKind.Sqlite, "CREATE TRIGGER t AFTER UPDATE ON Trees BEGIN DELETE FROM Seen; END", ""),
+            (DatabaseKind.Sqlite, "UPDATE Trees", ""),
+            (DatabaseKind.Sqlite, "SELECT 'DELETE FROM Trees'", ""),
+            (DatabaseKind.Postgres, "WITH gone AS (DELETE FROM trees RETURNING *) SELECT * FROM gone WHERE id = 1", "trees"),
+            (DatabaseKind.Postgres, "WITH old AS (SELECT id FROM trees WHERE id < 3) UPDATE trees SET name = 'oak'", "trees"),
+            (DatabaseKind.Postgres, "UPDATE ONLY public.trees SET name = s.name FROM seen s", "[public.trees]"),
+            (DatabaseKind.Postgres, "EXPLAIN UPDATE trees SET name = 'oak'", ""),
+            (DatabaseKind.Postgres, "EXPLAIN ANALYZE UPDATE trees SET name = 'oak'", "trees"),
+            (DatabaseKind.Postgres, "SELECT * FROM trees FOR UPDATE", ""),
+            (DatabaseKind.MySql, "DELETE FROM trees LIMIT 10", ""),
+            (DatabaseKind.MySql, "UPDATE trees t JOIN seen s ON s.id = t.id SET t.name = s.name", ""),
+            (DatabaseKind.MySql, "UPDATE `trees` SET name = 'oak' # WHERE id = 1", "`trees`"),
+            (DatabaseKind.MySql, "INSERT INTO trees VALUES (1) ON DUPLICATE KEY UPDATE name = 'oak'", ""),
+            (DatabaseKind.SqlServer, "UPDATE Trees SET Name = CASE WHEN Id = 1 THEN 'a' ELSE 'b' END WHERE Id < 3", ""),
+            (DatabaseKind.SqlServer, "DELETE FROM dbo.Trees SELECT * FROM Seen WHERE Id = 1", "dbo.Trees"),
+            (DatabaseKind.SqlServer, "DECLARE @n int SET @n = 1 UPDATE [Trees] SET Name = 'a' SET @n = 2", "[Trees]"),
+            (DatabaseKind.SqlServer, "WITH d AS (SELECT * FROM Trees WHERE Id > 3) DELETE FROM d", ""),
+            (DatabaseKind.SqlServer, "DELETE TOP (10) FROM Trees", ""),
+            (DatabaseKind.SqlServer, "DELETE FROM @seen", ""),
+            (DatabaseKind.SqlServer, "UPDATE STATISTICS Trees", ""),
+            (DatabaseKind.SqlServer, "MERGE Trees t USING Seen s ON t.Id = s.Id WHEN MATCHED THEN UPDATE SET Name = s.Name WHEN NOT MATCHED BY SOURCE THEN DELETE;", ""),
+            (DatabaseKind.MongoDb, "db.trees.deleteMany({})", ""),
+        }, row => Assert.Equal(row.Tables, string.Join(", ", SqlWholeTables.Of(row.Sql, row.Kind).Select(w => w.Alone ? w.Named : $"[{w.Named}]"))), row => $"{row.Kind}: {row.Sql}");
+        Cases.Each(new (DatabaseKind Kind, string Sql, bool Commits)[]
+        {
+            (DatabaseKind.Postgres, "COMMIT", true),
+            (DatabaseKind.Postgres, "CREATE TABLE seen (id int)", false),
+            (DatabaseKind.MySql, "CREATE TABLE seen (id int)", true),
+            (DatabaseKind.SqlServer, "DELETE FROM Trees COMMIT", true),
+            (DatabaseKind.SqlServer, "DELETE FROM Trees -- COMMIT", false),
+        }, row => Assert.Equal(row.Commits, SqlText.Commits(row.Sql, row.Kind)), row => $"{row.Kind}: {row.Sql}");
         // Only what is surely no value of the type doesn't fit: what a server may read, or a type unknown, is left to the database.
         Cases.Each(new (DatabaseKind Kind, string Type, string[] Fit, string[] Unfit)[]
         {

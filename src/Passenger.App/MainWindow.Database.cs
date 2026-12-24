@@ -1007,8 +1007,18 @@ public partial class MainWindow
             Refuse(Refusals.ReadOnlyConnection(source.Named));
             return;
         }
-        if (changing.Length > 0 && source.Mark == DatabaseMark.Production && !await AskProductionAsync(DatabaseWords.RunOnProduction,
-            DatabaseWords.RunOnProductionAsked(source.Named, changing.Length, string.Join("\n\n", changing.Select(Shortened))), DatabaseWords.Run))
+        bool production = source.Mark == DatabaseMark.Production;
+        (Words Said, bool Deletes)? every = changing.Length > 0 && (production || !console.ReachesEveryRow) ? await EveryRowSaidAsync(console, source, controller, runs) : null;
+        if (changing.Length > 0 && production)
+        {
+            Words asked = DatabaseWords.RunOnProductionAsked(source.Named, changing.Length, string.Join("\n\n", changing.Select(Shortened)));
+            if (!await AskProductionAsync(DatabaseWords.RunOnProduction, every is null ? asked : Words.Joined("\n\n", asked, every.Value.Said), DatabaseWords.Run))
+            {
+                console.Ran(console.Results, DatabaseWords.NotRun);
+                return;
+            }
+        }
+        else if (every is { } reached && !await AskEveryRowAsync(console, reached.Said, reached.Deletes))
         {
             console.Ran(console.Results, DatabaseWords.NotRun);
             return;
@@ -1030,6 +1040,38 @@ public partial class MainWindow
         await controller.RunAsync(console, source, runs, values.Count == 0 ? null : values);
 
         static string Shortened(string statement) => Containers.ContainerSecrets.InSaid(TextCuts.To(statement, 401));
+    }
+
+    /// <summary>The most tables a question names whose every row a run reaches.</summary>
+    private const int MostTablesNamed = 5;
+
+    /// <summary>What of a run's statements reaches every row of a table and lasts as it runs, a line each, with the number of
+    /// rows where one alone is asked about and it is known at once; null for none: a table with no rows, or a console in manual
+    /// commit whose run doesn't commit, which Rollback takes back.</summary>
+    private async Task<(Words Said, bool Deletes)?> EveryRowSaidAsync(SqlConsole console, DatabaseSource source, DatabaseController controller, IReadOnlyList<string> runs)
+    {
+        if (console.Manual && !runs.Any(run => SqlText.Commits(run, source.Kind)))
+        {
+            return null;
+        }
+        SqlWholeTable[] whole = [.. runs.SelectMany(run => SqlWholeTables.Of(run, source.Kind))];
+        // What runs before a statement may change its table, or which one its name means.
+        long? rows = whole is [{ Alone: true } one] && runs.Count == 1 && !console.InTransaction ? await controller.RowsAtOnceAsync(source, one.Named) : null;
+        return whole.Length == 0 || rows == 0 ? null : (Words.Joined("\n", [.. whole.Take(MostTablesNamed).Select(w => w.Said(rows))]), whole.All(w => w.Deletes));
+    }
+
+    /// <summary>Asks before a console's run reaches every row of a table, Cancel the default; never for an agent. An answer that
+    /// is to hold does for the console.</summary>
+    private async Task<bool> AskEveryRowAsync(SqlConsole console, Words said, bool deletes)
+    {
+        if (AgentsOwn || Mcp.AgentCall.Current is not null)
+        {
+            return false;
+        }
+        ConfirmDialog dialog = new(DatabaseWords.EveryRowTitle(deletes ? "true" : "false"), DatabaseWords.EveryRowAsked(said), DatabaseWords.Run, notAgainHere: DatabaseWords.NotAgainInConsole) { Lasting = true };
+        bool agreed = await dialog.ShowDialog<bool>(this);
+        console.ReachesEveryRow |= agreed && dialog.NotAgain;
+        return agreed;
     }
 
     /// <summary>The SQL file Run SQL File runs where it is asked: the Explorer's row (its menu's, or the row chosen while it

@@ -129,6 +129,7 @@
     <Compile Include="../../src/Passenger.App/Database/DatabaseComposite.cs" Link="App/DatabaseComposite.cs" />
     <Compile Include="../../src/Passenger.App/Database/ImportTypes.cs" Link="App/ImportTypes.cs" />
     <Compile Include="../../src/Passenger.App/Database/ColumnFit.cs" Link="App/ColumnFit.cs" />
+    <Compile Include="../../src/Passenger.App/Database/SqlWholeTables.cs" Link="App/SqlWholeTables.cs" />
     <Compile Include="../../src/Passenger.App/Database/SshConfig.cs" Link="App/SshConfig.cs" />
     <Compile Include="../../src/Passenger.App/Database/KnownHosts.cs" Link="App/KnownHosts.cs" />
     <Compile Include="../../src/Passenger.App/Database/SchemaCompare.cs" Link="App/SchemaCompare.cs" />

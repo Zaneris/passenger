@@ -289,6 +289,15 @@ internal static partial class DatabaseClient
         return Convert.ToInt64(result.Rows[0][0], CultureInfo.InvariantCulture);
     }
 
+    /// <summary>How many rows a table holds, named as a statement on the connection names it.</summary>
+    internal static async Task<long> CountAsync(DatabaseSource source, string table, CancellationToken cancel)
+    {
+        await using DbConnection connection = await OpenAsync(source, cancel);
+        using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
+        DatabaseRows result = await ReadAsync(connection, $"SELECT {source.Sql.CountAll} FROM {table}", [], cancel, limit: 1);
+        return Convert.ToInt64(result.Rows[0][0], CultureInfo.InvariantCulture);
+    }
+
     private static (string From, List<(string Name, object? Value)> Parameters) Filtered(DatabaseSource source, DatabaseSchema schema, DatabaseFilter? filter)
     {
         DatabaseKind kind = source.Kind;

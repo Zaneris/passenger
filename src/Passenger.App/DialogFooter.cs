@@ -161,7 +161,7 @@ public static class DialogFooter
 
     /// <summary>A question's Don't ask again, which goes beside its answers (<see cref="Question"/>'s left): ticked as the
     /// person agrees, the asker keeps the answer in Settings.</summary>
-    public static CheckBox DontAskAgain() => new() { [ShownWords.ContentProperty] = SharedWords.DontAskAgain };
+    public static CheckBox DontAskAgain(Words? of = null) => new() { [ShownWords.ContentProperty] = of ?? SharedWords.DontAskAgain };
 
     /// <summary>A question's paragraph of words, wrapping to its width.</summary>
     public static TextBlock Paragraph(Words text) => new WrappingWords { [ShownWords.TextProperty] = text };

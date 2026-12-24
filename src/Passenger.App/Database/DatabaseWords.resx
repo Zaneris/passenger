@@ -356,6 +356,26 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
 {statements}</value>
     <comment>The question before statements that change data run on a connection marked production; {statements} are the statements themselves.</comment>
   </data>
+  <data name="EveryRowTitle" xml:space="preserve">
+    <value>{deletes, select, true {Delete Every Row} other {Change Every Row}}</value>
+    <comment>The title of the question before a query console's UPDATE or DELETE with no WHERE runs; {deletes} is true where every such statement of the run deletes.</comment>
+  </data>
+  <data name="EveryRow" xml:space="preserve">
+    <value>{deletes, select, true {This deletes} other {This changes}} {rows, plural, one {the only row} other {all # rows}} of {table}, as it has no WHERE.</value>
+    <comment>A statement of a query console that reaches every row of a table, its number of rows known; WHERE is SQL's word.</comment>
+  </data>
+  <data name="EveryRowUncounted" xml:space="preserve">
+    <value>{deletes, select, true {This deletes} other {This changes}} every row of {table}, as it has no WHERE.</value>
+    <comment>As EveryRow, the number of rows not known: in the question, and the tip of the quiet mark under the statement while it is written.</comment>
+  </data>
+  <data name="EveryRowAsked" xml:space="preserve">
+    <value>{said} Once run, it can't be taken back.</value>
+    <comment>The question before such a statement runs; {said} is EveryRow's or EveryRowUncounted's sentence, or a line of them for each statement.</comment>
+  </data>
+  <data name="NotAgainInConsole" xml:space="preserve">
+    <value>Don't ask again in this console</value>
+    <comment>A question's check box: the answer holds for this query console alone, until it is closed.</comment>
+  </data>
   <data name="Run" xml:space="preserve">
     <value>Run</value>
     <comment>The answer that runs statements on a connection marked production, or with the parameters given.</comment>
@@ -828,6 +848,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>{statement}
 -- {outcome} in {while}</value>
     <comment>One statement's place in a console's output: the statement, then as a SQL comment what it came to and how long it took.</comment>
+  </data>
+  <data name="OutputRollsBack" xml:space="preserve">
+    <value>{ran}. Until it is committed, {rollback} takes it back</value>
+    <comment>A statement's place in a console's output (OutputRan's words, {ran}) where it changed rows in manual commit and its transaction is still open; {rollback} is the title of the console's button Roll Back.</comment>
   </data>
   <data name="OutputFailed" xml:space="preserve">
     <value>{statement}

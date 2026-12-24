@@ -16,12 +16,13 @@ public sealed class ConfirmDialog : IdeWindow
     private bool lasting;
     private bool enterAgrees = true;
 
-    public ConfirmDialog(Words title, Words text, Words yes, Words? no = null, Control? detail = null, bool offersNotAgain = false)
+    /// <param name="notAgainHere">Don't ask again's words where the answer holds for less than Settings keeps (a console).</param>
+    public ConfirmDialog(Words title, Words text, Words yes, Words? no = null, Control? detail = null, bool offersNotAgain = false, Words? notAgainHere = null)
     {
         confirm = DialogFooter.Default(yes);
         confirm.Click += (_, _) => Answer(true);
         cancel = DialogFooter.Cancel(() => Answer(false), no);
-        notAgain = offersNotAgain ? DialogFooter.DontAskAgain() : null;
+        notAgain = offersNotAgain || notAgainHere is not null ? DialogFooter.DontAskAgain(notAgainHere) : null;
         TextBlock words = DialogFooter.Paragraph(text);
         if (detail is TextBox box)
         {

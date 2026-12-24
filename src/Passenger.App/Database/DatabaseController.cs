@@ -95,6 +95,34 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     /// <summary>Whether a connection has been opened this session, its explorer read.</summary>
     public bool IsConnected(DatabaseSource source) => connected.Contains(source.Id);
 
+    /// <summary>How long a question waits for the number of rows it says.</summary>
+    private static readonly TimeSpan CountedWithin = TimeSpan.FromSeconds(1);
+
+    /// <summary>How many rows a table holds, named as a statement names it, counted on a connection of its own that only
+    /// reads, under Run Statement's work; null where that isn't known at once (<see cref="CountedWithin"/>), Stop ended it or
+    /// the connection isn't open yet.</summary>
+    public async Task<long?> RowsAtOnceAsync(DatabaseSource source, string table)
+    {
+        if (!IsConnected(source) || work.Begin(AppActions.DatabaseRun, DatabaseWords.CountingRows(ContainerSecrets.InSaid(table))) is not { } started)
+        {
+            return null;
+        }
+        using Working working = started;
+        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, working.Stopping);
+        Task<long> counting = BackgroundWork.Run(() => DatabaseClient.CountAsync(source with { Mark = DatabaseMark.ReadOnly }, table, stop.Token), stop.Token);
+        try
+        {
+            return await counting.WaitAsync(Waits.Of(CountedWithin), stop.Token);
+        }
+        catch (Exception uncounted) when (uncounted is DbException or IOException or InvalidOperationException or OperationCanceledException or TimeoutException
+            or System.Net.Sockets.SocketException or UnauthorizedAccessException)
+        {
+            stop.Cancel();
+            UnawaitedWork.Dismiss(counting);
+            return null;
+        }
+    }
+
     /// <summary>Whether the work in this flow is an agent's (its tool, its action, its input into the window), whose opening of
     /// a connection is no person's (<see cref="PersonConnected"/>); none by default.</summary>
     public Func<bool> ByAgent { get; init; } = () => false;
@@ -565,6 +593,8 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             console.Raise();
             return null;
         }
+        // What the person agreed to was said of the database it ran against.
+        console.ReachesEveryRow &= console.Connection == source.Id;
         console.Connection = source.Id;
         UsedConsole(path);
         console.Raise();
@@ -1031,6 +1061,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     {
         UiThread.Check();
         console.Stop();
+        console.ReachesEveryRow = false;
         LetGo(console, "its tab closed");
         console.Raise();
         TakeFile();

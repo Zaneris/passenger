@@ -1299,6 +1299,52 @@ public sealed partial class DatabaseTests
                 Sql(folder, "DROP TABLE Held");
                 window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
             });
+            Flow.Step("an UPDATE that reaches every row is marked as it is written and asked about with its table's rows, once where the answer is to hold, and not in manual commit", () =>
+            {
+                Sql(folder, "CREATE TABLE Bulk (Id INTEGER PRIMARY KEY, Note TEXT); INSERT INTO Bulk VALUES (1, 'a'), (2, 'b'), (3, 'c')");
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                const string Every = "UPDATE Bulk SET Note = 'x where'";
+                Replace(window, Every);
+                Words said = new SqlWholeTable(0, 0, Deletes: false, "Bulk", Alone: true).Said(rows: null);
+                Passenger.App.Workspace.OpenDocument console = window.EditorArea.Active!;
+                Ui.WaitFor(() => console.Markers.Any(m => m.Kind == MarkerKind.Info && m.Worded == said), () => $"the UPDATE's quiet mark: {string.Join("; ", console.Markers.Select(m => m.Message))}");
+                ConfirmDialog Asked()
+                {
+                    Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                    return Confirm(window);
+                }
+                ConfirmDialog asked = DialogButtonsTests.Check(Asked());
+                Assert.Equal(DatabaseWords.EveryRowTitle("false").Shown, asked.Title);
+                Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == DatabaseWords.EveryRowAsked(DatabaseWords.EveryRow("false", 3, "Bulk")).Shown);
+                Ui.Press(asked, "ENTER");
+                Ui.WaitFor(() => sql.Said == DatabaseWords.NotRun, () => sql.Said.English);
+                Assert.Equal("a", Scalar(folder, "SELECT Note FROM Bulk WHERE Id = 1"));
+                Replace(window, "DELETE FROM Bulk");
+                asked = Asked();
+                Assert.Equal(DatabaseWords.EveryRowTitle("true").Shown, asked.Title);
+                Ui.Press(asked, "ENTER");
+                Ui.WaitFor(() => sql.Said == DatabaseWords.NotRun && !asked.IsVisible, () => sql.Said.English);
+                // In manual commit Roll Back takes it back, so nothing is asked.
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Run(window, "UPDATE Products SET Note = 'all'");
+                Assert.True(sql.InTransaction, sql.Said.English);
+                // Its output offers the rollback while there is one, and no longer.
+                Assert.Contains(ActionTitles.DatabaseRollback.Shown, Tab<SelectableWords>(window, "ConsoleOutput").Text!, StringComparison.Ordinal);
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !sql.InTransaction && !sql.Running, () => sql.Said.English);
+                Assert.DoesNotContain(ActionTitles.DatabaseRollback.Shown, Tab<SelectableWords>(window, "ConsoleOutput").Text!, StringComparison.Ordinal);
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                Replace(window, Every);
+                asked = Asked();
+                asked.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked = true;
+                Ui.ClickButton(asked, DatabaseWords.Run.Shown);
+                Ui.WaitFor(() => !sql.Running && sql.Results is [{ Error: null, Affected: 3 }], () => sql.Said.English);
+                Run(window, "DELETE FROM Bulk");
+                Assert.True(sql.Results is [{ Error: null, Affected: 3 }], $"A statement the console's answer holds for came to {sql.Said.English}");
+                Sql(folder, "DROP TABLE Bulk");
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console);
+            });
             Flow.Step("a connection marked production asks before a statement that changes data, and one marked read-only refuses it", () =>
             {
                 ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");

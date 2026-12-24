@@ -594,6 +594,11 @@ public static class SqlText
     public static bool Prepares(string run, DatabaseKind kind) => kind.Engine.SpeaksPostgres
         && Tokens(run, kind) is [{ Quoted: false, Word: "PREPARE" }, { Quoted: false, Word: "TRANSACTION" }, ..];
 
+    /// <summary>Whether a run commits the transaction open as it runs: by a COMMIT, one standing among a SQL Server batch's
+    /// statements too, or as it may where the database commits by itself (<see cref="MayCommit"/>).</summary>
+    public static bool Commits(string run, DatabaseKind kind) => TransactionOf(run, kind) == SqlTransaction.Commit
+        || HoldsCommit(run, kind) || MayCommit(run, kind);
+
     /// <summary>Whether a run's quotes, comments and numbers are surely read here as its server reads them, so that none hides a
     /// statement: each quote and comment closed, no comment in another or ended by a lone '\r', nothing run by some versions only,
     /// no letters run onto a number in SQL Server's, and no backslash before a string's quote where a mode says whether it escapes

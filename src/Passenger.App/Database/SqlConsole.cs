@@ -49,12 +49,20 @@ public sealed class SqlConsole(string path)
     /// <summary>Whether it runs in manual commit: its statements in a transaction left open until Commit or Rollback.</summary>
     public bool Manual { get; internal set; }
 
+    /// <summary>Whether the person agreed that its statements reaching every row of a table run unasked, until its file closes.</summary>
+    public bool ReachesEveryRow { get; internal set; }
+
     /// <summary>Its connection held open in manual commit, with the transaction open on it; null in automatic commit and
     /// until its first statement runs.</summary>
     internal SqlSession? Session { get; set; }
 
     /// <summary>Whether a transaction its statements began is open.</summary>
     public bool InTransaction => Session is { InTransaction: true };
+
+    /// <summary>The place among the last run's statements of the first its open transaction still holds: past the last that ended
+    /// one, as a schema change does where its database commits by it; past them all while none is open.</summary>
+    internal int FirstOpen(DatabaseKind kind) => !InTransaction ? Results.Count
+        : 1 + Results.ToList().FindLastIndex(r => SqlText.TransactionOf(r.Statement, kind) is not null || SqlText.Commits(r.Statement, kind));
 
     public event EventHandler? Changed;
 
@@ -466,7 +474,7 @@ public sealed class SqlConsoleView : DockPanel
             }
             tabs.Choice = planned ? PlanTab : keepTab && tabs.Keys.Contains(before) ? before
                 : sets.Count > 0 && shown?.Results is not [.., { Error: not null }] ? 1 : OutputTab;
-            ShownWords.Set(output, TextBlock.TextProperty, Output());
+            ShownWords.Set(output, TextBlock.TextProperty, Output(source));
         }
         finally
         {
@@ -508,8 +516,26 @@ public sealed class SqlConsoleView : DockPanel
         }
     }
 
-    /// <summary>Each statement run, with what it came to and how long it took.</summary>
-    private Words Output() => shown is not { Results.Count: > 0 } console ? Words.Verbatim(string.Empty) : console.Results.Select(r => r.Error is null
-        ? DatabaseWords.OutputRan(ContainerSecrets.InSaid(r.Statement), SqlConsole.Outcome(r), Durations.Words(r.Took)) : DatabaseWords.OutputFailed(ContainerSecrets.InSaid(r.Statement), SqlConsole.Outcome(r)))
-        .Aggregate(DatabaseWords.Paragraphs);
+    /// <summary>Each statement run, with what it came to and how long it took, one whose changed rows a rollback still gives
+    /// back saying so.</summary>
+    private Words Output(DatabaseSource? source)
+    {
+        if (shown is not { Results.Count: > 0 } console)
+        {
+            return Words.Verbatim(string.Empty);
+        }
+        int open = source is null ? console.Results.Count : console.FirstOpen(source.Kind);
+        return console.Results.Select((result, at) => Came(result, rollsBack: at >= open && result.Affected > 0)).Aggregate(DatabaseWords.Paragraphs);
+
+        static Words Came(SqlResult result, bool rollsBack)
+        {
+            string statement = ContainerSecrets.InSaid(result.Statement);
+            if (result.Error is not null)
+            {
+                return DatabaseWords.OutputFailed(statement, SqlConsole.Outcome(result));
+            }
+            Words ran = DatabaseWords.OutputRan(statement, SqlConsole.Outcome(result), Durations.Words(result.Took));
+            return rollsBack ? DatabaseWords.OutputRollsBack(ran, ActionTitles.DatabaseRollback) : ran;
+        }
+    }
 }
