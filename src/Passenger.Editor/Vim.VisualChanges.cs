@@ -158,7 +158,7 @@ public sealed partial class Vim
             if (op is VimKeys.CtrlA or VimKeys.CtrlX or "g" + VimKeys.CtrlA or "g" + VimKeys.CtrlX)
             {
                 Remember(acting);
-                return VisualAdded(op, text, stretches, carets, Math.Max(1, command.Count));
+                return VisualAdded(op, text, stretches, carets, Math.Max(1, command.Count), (replaying ? againAtEnd : toEnd) && mode == VimMode.Visual);
             }
             blockChange = block && !lines && basic == "c" && stretches.Count > 0;
             if (stretches.Count == 0)
@@ -387,10 +387,11 @@ public sealed partial class Vim
     }
 
     /// <summary>Visual CTRL-A and CTRL-X: on each line of the stretches the first number within its part, a minus sign
-    /// before it only where taken in too, added to by the count, g's adding one more count on each line it changes; the
-    /// caret where the stretch began, [ where the first number began, ] on the last one's last character, . at the first
-    /// one's line's start.</summary>
-    private VimResult VisualAdded(string op, TextSnapshot text, List<Stretch> stretches, SelectionSet carets, int count)
+    /// before it only where taken in too, added to by the count, g's adding one more count on each line it changes. A stretch
+    /// aimed at its line's end by $ (<paramref name="toEnd"/>) reaches its last line's, though the $ was cut short or the
+    /// cursor stands on a line above. The caret goes where the stretch began, [ where the first number began, ] on the last
+    /// one's last character, . to the first one's line's start.</summary>
+    private VimResult VisualAdded(string op, TextSnapshot text, List<Stretch> stretches, SelectionSet carets, int count, bool toEnd)
     {
         long step = op.EndsWith(VimKeys.CtrlA, StringComparison.Ordinal) ? count : -count;
         bool rising = op.StartsWith('g');
@@ -401,7 +402,7 @@ public sealed partial class Vim
             {
                 LineSpan span = text.GetLine(line);
                 int from = stretch.Lines ? 0 : Math.Max(stretch.Start, span.Start) - span.Start;
-                int to = stretch.Lines ? span.Length : Math.Min(stretch.End, span.End) - span.Start;
+                int to = stretch.Lines || toEnd ? span.Length : Math.Min(stretch.End, span.End) - span.Start;
                 string written = text.GetText(span.Start, span.Length);
                 if (from < to && VimNumbers.FirstIn(written, from, to) is { } number && (edits.Count == 0 || edits[^1].End <= span.Start + number.Start))
                 {

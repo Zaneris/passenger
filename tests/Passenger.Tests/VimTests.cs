@@ -697,6 +697,14 @@ public sealed partial class VimTests
         Pressing(["one", "", "two"], 2, 1, "maox<Esc>`a"),
         // Seed 121075: a yank over _ forced characterwise ends at the column j and k aim for, a $ cut short aiming at the end.
         Pressing([" e"], 1, 1, "\"b3Dyv_"),
+        // Seed 1886439842: $ with a count past the last line takes Ctrl-A and Ctrl-X to the line's end, k and a j or h that fail after it too, o not.
+        .. new[] { "vG3$g<C-x>", "vG3$<C-x>", "vG3$", "vG3$y", "vG3$og<C-x>", "vG3$hg<C-x>", "vG3$kg<C-x>", "vG3$jg<C-x>", "v3$g<C-x>", "VG3$g<C-x>", "<C-v>G3$g<C-x>" }
+            .Select(keys => Pressing(["|", "01"], 1, 1, keys)),
+        .. new[]
+        {
+            "v9$<C-a>", "v9$<C-a>.", "v9$<C-a>k.", "v9$<C-a>kk3|.", "v9$oo<C-a>", "v9$ho<C-a>", "v9$h<C-a>", "v9$gv<C-a>", "v9$<Esc>gv<C-a>", "v9$<Esc>gvk<C-a>", "vk$<Esc>gvjd", "vk$<Esc>gvoy", "v$h<Esc>gvk<C-a>", "v$y0vgv<C-a>", "v9$d", "v9$r1",
+            "vk$<C-a>", "vk$h<C-a>", "vk9$<C-a>", "vkk$g<C-a>",
+        }.Select(keys => Pressing(["a 01 02", "b 03 04", "c 05 06"], 3, 3, keys)),
         // Seed 131024: a quote taking all to its line's end ends on its last character, which the force leaves.
         Pressing(["'e'"], 1, 2, "dva'"),
         Pressing(["'e'  "], 1, 2, "dva'"),

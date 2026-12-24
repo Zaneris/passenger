@@ -2287,6 +2287,7 @@ public sealed partial class Vim(VimRegisters registers)
                 regions = [.. from.Select(c => FromExtent(text, c.Caret, extent, view))];
                 visualPrimary = extent.Mode == VimMode.VisualBlock ? 0 : carets.PrimaryIndex;
                 visualAims = [.. regions.Select(_ => -1)];
+                againAtEnd = extent.ToEnd;
                 againAims = [.. from.Select(c => AimOf(text, c.Caret, view.Indent.TabWidth))];
                 carets = ShowVisual(text, view).Selections!;
             }

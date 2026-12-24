@@ -20,6 +20,10 @@ public sealed partial class Vim
     /// for I or A over characters or lines, where . types again (<see cref="InsertAgain"/>).</summary>
     private readonly record struct VisualExtent(VimMode Mode, int Lines, int Columns, bool ToEnd, InsertAgain Again = InsertAgain.None);
 
+    /// <summary>A visual stretch let go of, as gv shows it again between its marks: its cursor first or last, a block's
+    /// columns, and whether $ aimed it at its line's end.</summary>
+    private readonly record struct LastVisual(VimMode Mode, bool CursorFirst, (int Anchor, int Cursor, bool ToEnd) Block, bool ToEnd);
+
     /// <summary>Where . types again what I or A over characters or lines typed: at the caret, as I did; else as many
     /// lines below as the stretch had, at the caret's place in its line or, as A after $ did (its cursor above where the
     /// stretch began too), that line's last character, past it where the columns the last visual change kept
@@ -78,7 +82,7 @@ public sealed partial class Vim
 
     /// <summary>The last visual stretch, for gv: its mode, whether its cursor stood first, and a block's columns; its
     /// ends are the marks &lt; and &gt;.</summary>
-    private (VimMode Mode, bool CursorFirst, (int Anchor, int Cursor, bool ToEnd) Block)? lastVisual;
+    private LastVisual? lastVisual;
 
     /// <summary>Where a block's insert session goes back to as it ends, its one cursor at the block's top left; null for
     /// any other session.</summary>
@@ -630,7 +634,8 @@ public sealed partial class Vim
         Region r = regions[Math.Clamp(visualPrimary, 0, regions.Count - 1)];
         view.SetMark('<', Math.Min(r.Low, text.Length), text);
         view.SetMark('>', Math.Min(r.High, text.Length), text);
-        lastVisual = (Mode, r.Cursor < r.Anchor, blockColumns);
+        lastVisual = new LastVisual(Mode, r.Cursor < r.Anchor, blockColumns, Mode != VimMode.VisualBlock && visualAims.Length == regions.Count
+            && visualAims[Math.Clamp(visualPrimary, 0, regions.Count - 1)] == int.MaxValue);
     }
 
     /// <summary>gv in normal mode: the last visual stretch again, between the marks &lt; and &gt;.</summary>
@@ -640,30 +645,27 @@ public sealed partial class Vim
         {
             return VimResult.Held;
         }
-        Mode = last.Mode;
-        regions = [last.CursorFirst ? new Region(high, low) : new Region(low, high)];
-        visualPrimary = 0;
-        visualAims = [-1];
-        blockColumns = last.Block;
-        return ShowVisual(text, view);
+        return ShowAgain(last, low, high, text, view);
     }
 
     /// <summary>gv in visual mode: the last visual stretch shown, and this one kept for the next gv.</summary>
     private VimResult SwapLastVisual(TextSnapshot text, IVimView view)
     {
-        (VimMode, bool, (int, int, bool))? before = lastVisual;
+        LastVisual? before = lastVisual;
         int? low = view.Mark('<', text);
         int? high = view.Mark('>', text);
         RememberVisual(text, view);
-        if (before is not { } last || low is null || high is null)
-        {
-            return ShowVisual(text, view);
-        }
-        Mode = last.Item1;
-        regions = [last.Item2 ? new Region(high.Value, low.Value) : new Region(low.Value, high.Value)];
+        return before is { } last && low is { } from && high is { } to ? ShowAgain(last, from, to, text, view) : ShowVisual(text, view);
+    }
+
+    /// <summary>A stretch let go of shown again between its marks, aimed at its line's end where $ had aimed it there.</summary>
+    private VimResult ShowAgain(LastVisual last, int low, int high, TextSnapshot text, IVimView view)
+    {
+        Mode = last.Mode;
+        regions = [last.CursorFirst ? new Region(high, low) : new Region(low, high)];
         visualPrimary = 0;
-        visualAims = [-1];
-        blockColumns = last.Item3;
+        visualAims = [last.ToEnd ? int.MaxValue : -1];
+        blockColumns = last.Block;
         return ShowVisual(text, view);
     }
 

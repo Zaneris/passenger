@@ -23,6 +23,9 @@ public sealed partial class Vim
     /// <summary>Set for a . pressed where j and k aim at the line's end, which takes a block made again to each line's end.</summary>
     private bool againToEnd;
 
+    /// <summary>Whether the visual change . makes again took its stretch to its line's end by $, as Ctrl-A and Ctrl-X take it.</summary>
+    private bool againAtEnd;
+
     /// <summary>The column the caret's j and k aimed at as . was pressed, which the change it makes again aims its j or k at.</summary>
     private int? againAim;
 
