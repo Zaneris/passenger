@@ -1,0 +1,53 @@
+using Passenger.Win32;
+using SkiaSharp;
+
+namespace Passenger.UnitTests.Forms;
+
+/// <summary>Letters a Windows Forms program's font hasn't got, as Chinese and Japanese ones in Windows' own: another font draws them, and
+/// they stand beside each other as any do.</summary>
+public sealed class LentLettersTests
+{
+    private const int Wide = 400, High = 60, Left = 4, Base = 45;
+
+    [Theory]
+    [InlineData("日本語")]
+    [InlineData("中文字")]
+    [InlineData("한국어")]
+    [InlineData("Ab日本cd語")]
+    public void Letters_another_font_draws_stand_beside_each_other(string text)
+    {
+        string[] lenders = [.. text.Where(letter => letter > 'z').Select(letter => SKFontManager.Default.MatchCharacter(letter)?.FamilyName ?? string.Empty).Distinct()];
+        Assert.SkipWhen(lenders.Contains(string.Empty), $"No font here has all of {text}");
+        TestContext.Current.TestOutputHelper?.WriteLine($"{text} is drawn by {string.Join(", ", lenders)}");
+        foreach (int pixels in new[] { 12, 15, 32 })
+        {
+            Face face = Face.Of("Segoe UI", -pixels, 400, italic: false);
+            Assert.True(face.Lacks(text), "the font has these letters itself, so nothing is lent");
+            Assert.Equal(text.Sum(letter => face.Advance(letter)), face.Width(text, kerned: false));
+            Apart("GDI", text, drawn => InkOf((surface, paint) => face.Draw(surface.Canvas, drawn, Left, Base, paint, kerned: false, SKFontEdging.Antialias)));
+            GpFont font = new(new GpFamily("Segoe UI"), pixels, 0, Unit: 2);
+            Apart("GDI+", text, drawn => InkOf((surface, paint) => new Words(font, drawn, new RectF(Left, 0, 0, 0), new GpFormat(), GpGraphics.Dpi).Draw(new GpGraphics(surface, 0, 0, null), paint)));
+        }
+    }
+
+    /// <summary>Each letter is one of its own, no empty box for all, and together they have the ink they have alone: over each other it is
+    /// less, but for a column two that touch share.</summary>
+    private static void Apart(string by, string text, Func<string, bool[]> ink)
+    {
+        bool[][] alone = [.. text.Select(letter => ink(letter.ToString()))];
+        Assert.False(alone[0].SequenceEqual(alone[1]) || alone[0].All(each => !each), $"{by} draws no letter, or the same for each");
+        int apart = alone.Sum(Columns), together = Columns(ink(text));
+        Assert.True(together > apart - text.Length, $"{by} draws letters over each other: {together} columns of ink, {apart} alone");
+    }
+
+    private static int Columns(bool[] ink) => Enumerable.Range(0, Wide).Count(x => Enumerable.Range(0, High).Any(y => ink[(y * Wide) + x]));
+
+    private static bool[] InkOf(Action<Surface, SKPaint> draw)
+    {
+        using Surface surface = Surface.Of(Wide, High, scale: 1, opaque: true);
+        using SKPaint paint = new() { Color = SKColors.Black };
+        surface.Canvas.Clear(SKColors.White);
+        draw(surface, paint);
+        return [.. surface.Bitmap.Pixels.Select(pixel => pixel != SKColors.White)];
+    }
+}

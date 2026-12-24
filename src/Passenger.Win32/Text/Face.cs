@@ -22,6 +22,7 @@ internal sealed class Face
 
     private readonly Dictionary<(char, char), int> kerning = [];
     private readonly ConcurrentDictionary<char, int> advances = new();
+    private readonly ConcurrentDictionary<char, Shaped> lent = new();
     private readonly Measured? measured;
     private readonly Metrics? metrics;
 
@@ -109,8 +110,27 @@ internal sealed class Face
         {
             return advance;
         }
-        return advances.GetOrAdd(character, static (asked, font) => char.IsLowSurrogate(asked) || char.IsControl(asked) ? 0 : (int)MathF.Round(font.MeasureText(asked.ToString())), Font);
+        return advances.GetOrAdd(character, static (asked, face) => char.IsLowSurrogate(asked) || char.IsControl(asked) ? 0
+            : (int)MathF.Round(face.Lacks(asked) ? face.Lent(asked).Width : face.Font.MeasureText(asked.ToString())), this);
     }
+
+    /// <summary>Whether another face has to draw a character for this one, as with Chinese and Japanese in most.</summary>
+    private bool Lacks(char character) => !char.IsWhiteSpace(character) && !char.IsControl(character) && !Font.ContainsGlyph(character);
+
+    public bool Lacks(ReadOnlySpan<char> text)
+    {
+        foreach (char character in text)
+        {
+            if (Lacks(character))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>A character this face lacks, as the one that has it draws it.</summary>
+    private Shaped Lent(char character) => lent.GetOrAdd(character, static (asked, face) => Shaped.Of([asked], face), this);
 
     /// <summary>How much nearer (or further) two characters stand than their advances say.</summary>
     private int Kern(char before, char after) => kerning.GetValueOrDefault((before, after));
@@ -158,7 +178,7 @@ internal sealed class Face
                 }
                 else
                 {
-                    Shaped.Of(text.Slice(i, 1), this).Draw(canvas, x, baseline, paint, edging);
+                    Lent(text[i]).Draw(canvas, x, baseline, paint, edging);
                 }
             }
             x += Advance(text[i]);

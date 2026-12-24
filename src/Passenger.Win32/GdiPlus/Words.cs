@@ -94,7 +94,10 @@ internal sealed class Words
         return at + Plain(last);
     }
 
-    private float Plain(string text) => (Shaped.Needs(text) ? Shaped.Of(text, shaped).Width : metrics is null ? font.MeasureText(text) : text.Sum(Advance)) * apart;
+    /// <summary>Whether a text is shaped: its letters join, or another face has to draw one of them.</summary>
+    private bool IsShaped(string text) => Shaped.Needs(text) || shaped.Lacks(text);
+
+    private float Plain(string text) => (IsShaped(text) ? Shaped.Of(text, shaped, hinted: false).Width : metrics is null ? font.MeasureText(text) : text.Sum(Advance)) * apart;
 
     /// <summary>A character's width in pixels, as Windows has it where it was asked of the face.</summary>
     private float Advance(char character) => metrics?.WidthOf(character) is int width ? width * font.Size / metrics.Design.Em : font.MeasureText(character.ToString());
@@ -238,9 +241,9 @@ internal sealed class Words
                 float baseline = turned ? y : MathF.Round(y);
                 foreach ((string piece, float at) in Pieces(line.Text))
                 {
-                    if (Shaped.Needs(piece))
+                    if (IsShaped(piece))
                     {
-                        Shaped.Of(piece, shaped).Draw(canvas, left + at, baseline, paint, edging);
+                        Shaped.Of(piece, shaped, hinted: false).Draw(canvas, left + at, baseline, paint, edging);
                     }
                     else
                     {

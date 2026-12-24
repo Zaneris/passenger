@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using HarfBuzzSharp;
 using SkiaSharp;
@@ -27,13 +28,14 @@ internal sealed class Shaped
     public static bool Needs(ReadOnlySpan<char> text) => text.ContainsAnyInRange('֐', 'ࣿ') || text.ContainsAnyInRange('ऀ', '႟') || text.ContainsAnyInRange('ក', '៿')
         || text.ContainsAnyInRange('\uD800', '\uDFFF') || text.ContainsAnyInRange('יִ', 'ﻼ') || text.ContainsAnyInRange('̀', 'ͯ');
 
-    public static Shaped Of(ReadOnlySpan<char> text, Face face)
+    /// <summary>A text in a face, as heavy as GDI draws it, or as GDI+ does, whose letters are not hinted.</summary>
+    public static Shaped Of(ReadOnlySpan<char> text, Face face, bool hinted = true)
     {
         Shaped shaped = new();
         string whole = text.ToString();
         foreach (Stretch stretch in InOrder(Cut(whole, face)))
         {
-            shaped.Add(whole, stretch, face);
+            shaped.Add(whole, stretch, face, hinted);
         }
         return shaped;
     }
@@ -125,7 +127,7 @@ internal sealed class Shaped
         }
     }
 
-    private void Add(string text, Stretch stretch, Face face)
+    private void Add(string text, Stretch stretch, Face face, bool hinted)
     {
         using Buffer buffer = new();
         buffer.AddUtf16(text.AsSpan(), stretch.Start, stretch.Length);
@@ -144,21 +146,29 @@ internal sealed class Shaped
             places[i] = new SKPoint(x + (positions[i].XOffset / (float)Units), -positions[i].YOffset / (float)Units);
             x += positions[i].XAdvance / (float)Units;
         }
-        runs.Add(new Run(Face.FontOf(stretch.Typeface, face.Pixels, face.IsBold, face.IsItalic, hinted: true), glyphs, places, x));
+        runs.Add(new Run(Face.FontOf(stretch.Typeface, face.Pixels, face.IsBold, face.IsItalic, hinted), glyphs, places, x));
         Width += x;
     }
 
     private static Font ShaperOf(SKTypeface typeface, int pixels)
+    {
+        Font font = new(Read.GetOrAdd(typeface.Handle, static (_, asked) => (ReadOf(asked), asked), typeface).Face);
+        font.SetScale(pixels * Units, pixels * Units);
+        font.SetFunctionsOpenType();
+        return font;
+    }
+
+    /// <summary>Each typeface as HarfBuzz reads it, kept with it: a Chinese or Japanese one is tens of megabytes, too many to read at
+    /// each drawing.</summary>
+    private static readonly ConcurrentDictionary<nint, (HarfBuzzSharp.Face Face, SKTypeface Typeface)> Read = new();
+
+    private static HarfBuzzSharp.Face ReadOf(SKTypeface typeface)
     {
         using SKStreamAsset stream = typeface.OpenStream(out int index);
         byte[] data = new byte[stream.Length];
         stream.Read(data, data.Length);
         GCHandle held = GCHandle.Alloc(data, GCHandleType.Pinned);
         using Blob blob = new(held.AddrOfPinnedObject(), data.Length, MemoryMode.ReadOnly, held.Free);
-        using HarfBuzzSharp.Face face = new(blob, index);
-        Font font = new(face);
-        font.SetScale(pixels * Units, pixels * Units);
-        font.SetFunctionsOpenType();
-        return font;
+        return new HarfBuzzSharp.Face(blob, index);
     }
 }
