@@ -1406,7 +1406,7 @@ public sealed partial class DatabaseTests
                 Assert.Same(result, Assert.Single(console.Results));
                 Assert.Null(window.EditorArea.ActiveGroup.BannerLink);
                 Avalonia.Point view = editor.PointOf(at);
-                Ui.Click(editor, view + new Avalonia.Point(1, editor.LineHeight / 2), OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control);
+                Ui.Click(editor, view + new Avalonia.Point(1, editor.LineHeight / 2), (RawInputModifiers)Keystroke.Command);
                 Ui.WaitFor(() => window.EditorArea.Active?.Name == "Cheap.sql" && !window.Database.Busy, () => window.Database.Said.English);
                 Assert.Same(definition, window.EditorArea.Active);
                 Assert.Equal(ActionTitles.DatabaseScriptAlter.Shown, window.EditorArea.ActiveGroup.BannerLink);
