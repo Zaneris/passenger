@@ -26,9 +26,11 @@ Each name is the one way for its thing.
   (PSG0008); a compiler-made name `CompilerNames`; a path in a project file `ItemPaths`, its items `ProjectItems`;
   work begun once however many ask `SharedWork`; the command key `CommandKey`, never `OperatingSystem.IsMacOS()` for
   it; a walk up parents `FoldersUp.From`/`Found`; a shell's kind `ShellKinds.Of` (`QuotedAsSh`), the login shell's
-  environment `ShellEnvironment.OfAsync`; a name written in C# `CSharpNames.Written`; a text cut short `TextCuts`
-  (PSG0021); requests answered by number `PendingRequests`; a helper's memory bound `HelperMemory`; a library taken
-  from a Linux system is listed in `tools/linux/libraries`. A path cut in words is `TextCuts.PathTo`.
+  environment `ShellEnvironment.OfAsync` (what it is asked to run is one line PowerShell and Nushell read as sh does: no
+  `$` outside single quotes, no double quote), a program not found because it could not be read `Refusals.OrInShell`;
+  a name written in C# `CSharpNames.Written`; a text cut short `TextCuts` (PSG0021); requests answered by number
+  `PendingRequests`; a helper's memory bound `HelperMemory`; a library taken from a Linux system is listed in
+  `tools/linux/libraries`. A path cut in words is `TextCuts.PathTo`.
 - **Windows.** A plain move over a file another program has open is refused (`AtomicFile.Move`), as is a replace over
   a fresh file another program just opened; a write waits out a reader (`FileText.WhileHeldAsync`); a folder can't be
   renamed while a file under it is open (`MovingFolders`; what holds a file `FileHolders`), nor deleted while a

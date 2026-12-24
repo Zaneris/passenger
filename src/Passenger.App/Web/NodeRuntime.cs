@@ -48,13 +48,13 @@ public sealed partial record NodeRuntime(string? Path, Version? Version, Words? 
             : configured is { Length: > 0 } named ? named : Programs.Node();
         if (path is null)
         {
-            return new NodeRuntime(null, null, (kind, chosen) switch
+            return new NodeRuntime(null, null, Refusals.OrInShell((kind, chosen) switch
             {
                 (ScriptRuntime.Node, null) => WebWords.NodeNotFound(SettingsPlace),
                 (ScriptRuntime.Node, { } said) => WebWords.NodeNotFoundChosen(said, SettingsPlace),
                 (_, null) => WebWords.RuntimeNotFound(name, SettingsPlace),
                 (_, { } said) => WebWords.RuntimeNotFoundChosen(name, said, SettingsPlace),
-            }) { Kind = kind };
+            })) { Kind = kind };
         }
         if (!FileLinks.LeadsToFile(path))
         {

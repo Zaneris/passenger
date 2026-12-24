@@ -163,6 +163,10 @@ public static partial class Refusals
     /// (<see cref="ShellEnvironment.Unread"/>), which may name one.</summary>
     public static Words DotnetNotFound => ShellEnvironment.Unread ? SdkNotFoundShellUnread : NoDotnet;
 
+    /// <summary>A program not found, in the words of the search for it, and that the login shell's environment, which may
+    /// name it, could not be read where it was not (<see cref="ShellEnvironment.Unread"/>).</summary>
+    public static Words OrInShell(Words notFound) => ShellEnvironment.Unread ? NotFoundShellUnread(notFound) : notFound;
+
     /// <summary>What .NET the machine or the folder lacks, as the banner, an action's refusal and an agent say it; null with
     /// nothing lacking.</summary>
     public static Words? Dotnet(DotnetWant want, string? folder) => want.Lack switch

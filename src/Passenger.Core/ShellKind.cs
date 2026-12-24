@@ -12,6 +12,9 @@ public enum ShellKind
     /// <summary>bash, which quotes as sh does.</summary>
     Bash,
 
+    /// <summary>csh and tcsh, which quote as sh does, and are login shells only where told nothing else.</summary>
+    Csh,
+
     /// <summary>PowerShell (pwsh, powershell): nothing in single quotes is expanded, each single quote in them doubled.</summary>
     PowerShell,
 
@@ -41,6 +44,7 @@ public static class ShellKinds
         {
             "zsh" => ShellKind.Zsh,
             "bash" => ShellKind.Bash,
+            "csh" or "tcsh" => ShellKind.Csh,
             "pwsh" or "powershell" => ShellKind.PowerShell,
             "cmd" => ShellKind.Cmd,
             "fish" => ShellKind.Fish,
@@ -49,8 +53,8 @@ public static class ShellKinds
         };
     }
 
-    /// <summary>Whether a shell reads quotes as sh does: sh, zsh and bash.</summary>
-    public static bool QuotesAsSh(this ShellKind shell) => shell is ShellKind.Posix or ShellKind.Zsh or ShellKind.Bash;
+    /// <summary>Whether a shell reads quotes as sh does: sh, zsh, bash and csh.</summary>
+    public static bool QuotesAsSh(this ShellKind shell) => shell is ShellKind.Posix or ShellKind.Zsh or ShellKind.Bash or ShellKind.Csh;
 
     /// <summary>A word as sh takes it whole, nothing in it expanded: in single quotes, each single quote in it closing them,
     /// escaped and opening them again.</summary>

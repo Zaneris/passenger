@@ -541,6 +541,10 @@ The databases its files name</value>
     <value>No .NET SDK was found, and your shell's settings couldn't be read. Quit Passenger and start it from a terminal to use them.</value>
     <comment>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</comment>
   </data>
+  <data name="NotFoundShellUnread" xml:space="preserve">
+    <value>Your shell's settings, which may say where it is, couldn't be read: quit Passenger and start it from a terminal to use them. {notFound}</value>
+    <comment>A program ({notFound}: a sentence such as "Git is not installed" or "Node.js was not found on the PATH: …") was not found where Passenger, started from the desktop, could not read the environment the person's login shell sets up. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</comment>
+  </data>
   <data name="NoEarlierLines" xml:space="preserve">
     <value>No old line of Passenger's in your shell's startup files stands in the way of another .NET</value>
     <comment>Take Old .NET Lines out of the Shell's Startup File greyed: there is nothing to take out.</comment>

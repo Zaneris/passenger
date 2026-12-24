@@ -672,6 +672,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">未找到 .NET SDK，也无法读取 shell 的设置。要使用这些设置，请退出 Passenger，然后从终端启动它。</target>
         <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
       </trans-unit>
+      <trans-unit id="NotFoundShellUnread">
+        <source>Your shell's settings, which may say where it is, couldn't be read: quit Passenger and start it from a terminal to use them. {notFound}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法读取 shell 的设置，其中可能指明了它的位置：要使用这些设置，请退出 Passenger，然后从终端启动它。{notFound}</target>
+        <note>A program ({notFound}: a sentence such as "Git is not installed" or "Node.js was not found on the PATH: …") was not found where Passenger, started from the desktop, could not read the environment the person's login shell sets up. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
       <trans-unit id="NoEarlierLines">
         <source>No old line of Passenger's in your shell's startup files stands in the way of another .NET</source>
         <target state="translated" state-qualifier="leveraged-mt">您的 Shell 启动文件中没有 Passenger 的旧行妨碍其他 .NET</target>

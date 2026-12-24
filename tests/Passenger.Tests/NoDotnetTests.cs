@@ -9,6 +9,7 @@ using Passenger.App;
 using Passenger.App.Explorer;
 using Passenger.App.Templates;
 using Passenger.App.Testing;
+using Passenger.App.Web;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -181,6 +182,17 @@ public sealed class NoDotnetTests : IAsyncDisposable
             Assert.True(window.GetVisualDescendants().OfType<Button>().Any(b => b.IsEffectivelyVisible && Equals(b.Content, ActionTitles.ShowLog(FileManager.Name).Shown)),
                 "The window has no link to the log over it, which alone says why the shell's environment could not be read");
             window.Close();
+            string? had = Environment.GetEnvironmentVariable("PATH");
+            OwnEnvironment.Set("PATH", folder);
+            try
+            {
+                Assert.Equal(Refusals.NotFoundShellUnread(WebWords.RuntimeNotFound("Bun", NodeRuntime.SettingsPlace)).Shown,
+                    Ui.Await(NodeRuntime.FindAsync(ScriptRuntime.Bun, null, null), "Bun looked for").Problem?.Shown);
+            }
+            finally
+            {
+                OwnEnvironment.Set("PATH", had);
+            }
         }
         finally
         {

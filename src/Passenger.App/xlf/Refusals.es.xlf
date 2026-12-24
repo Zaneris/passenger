@@ -672,6 +672,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">No se encontró ningún SDK de .NET y no se pudo leer la configuración de su shell. Salga de Passenger e inícielo desde un terminal para usarla.</target>
         <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
       </trans-unit>
+      <trans-unit id="NotFoundShellUnread">
+        <source>Your shell's settings, which may say where it is, couldn't be read: quit Passenger and start it from a terminal to use them. {notFound}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer la configuración de su shell, que puede indicar dónde está: salga de Passenger e inícielo desde un terminal para usarla. {notFound}</target>
+        <note>A program ({notFound}: a sentence such as "Git is not installed" or "Node.js was not found on the PATH: …") was not found where Passenger, started from the desktop, could not read the environment the person's login shell sets up. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
       <trans-unit id="NoEarlierLines">
         <source>No old line of Passenger's in your shell's startup files stands in the way of another .NET</source>
         <target state="translated" state-qualifier="leveraged-mt">Ninguna línea antigua de Passenger en los archivos de inicio de su shell estorba a otro .NET</target>

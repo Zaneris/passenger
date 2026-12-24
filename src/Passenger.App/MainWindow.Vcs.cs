@@ -297,7 +297,7 @@ public partial class MainWindow
             if (session.Vcs.Refused is { } refused)
             {
                 // Git's reason names what lets it in, or installs it; a new repository in the folder would not.
-                status.Text = refused;
+                status.Text = session.Vcs.GitMissing ? Refusals.OrInShell(refused) : refused;
                 menu.Items.Add(ToolWindows.ListMenus.Notice(session.Vcs.GitMissing ? VcsWords.GitNotInstalled : VcsWords.GitRefusesRepository));
             }
             else if (Folder is not null)

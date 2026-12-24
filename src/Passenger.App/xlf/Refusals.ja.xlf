@@ -672,6 +672,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">.NET SDK が見つからず、シェルの設定も読み取れませんでした。設定を使うには、Passenger を終了してターミナルから起動してください。</target>
         <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
       </trans-unit>
+      <trans-unit id="NotFoundShellUnread">
+        <source>Your shell's settings, which may say where it is, couldn't be read: quit Passenger and start it from a terminal to use them. {notFound}</source>
+        <target state="translated" state-qualifier="leveraged-mt">場所を示している可能性のあるシェルの設定を読み取れませんでした。設定を使うには、Passenger を終了してターミナルから起動してください。{notFound}</target>
+        <note>A program ({notFound}: a sentence such as "Git is not installed" or "Node.js was not found on the PATH: …") was not found where Passenger, started from the desktop, could not read the environment the person's login shell sets up. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
       <trans-unit id="NoEarlierLines">
         <source>No old line of Passenger's in your shell's startup files stands in the way of another .NET</source>
         <target state="translated" state-qualifier="leveraged-mt">シェルの起動ファイルに、別の .NET の妨げになる Passenger の古い行はありません</target>

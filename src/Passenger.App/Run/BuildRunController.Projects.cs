@@ -385,7 +385,7 @@ public sealed partial class BuildRunController
             string? program = named.IndexOfAny(['/', '\\']) >= 0 ? Path.GetFullPath(named, folder) : Programs.Command(named);
             if (program is null || !FileLinks.LeadsToFile(program))
             {
-                return (null, [], named.IndexOfAny(['/', '\\']) >= 0 ? LaunchWords.ProgramNotFound(named) : LaunchWords.ProgramNotOnPath(named));
+                return (null, [], named.IndexOfAny(['/', '\\']) >= 0 ? LaunchWords.ProgramNotFound(named) : Refusals.OrInShell(LaunchWords.ProgramNotOnPath(named)));
             }
             return (ChildProcesses.ThePersons(ChildProcesses.TakesAsking(ChildProcesses.Command(program, words.Skip(1), folder)), parts.Unseen), [], null);
         }

@@ -26,7 +26,7 @@ public sealed class AspireClient(string? program = null)
     {
         if (Executable() is null)
         {
-            return new(false, AspireWords.CliNotFound(AspireVersions.Supported));
+            return new(false, Refusals.OrInShell(AspireWords.CliNotFound(AspireVersions.Supported)));
         }
         try
         {

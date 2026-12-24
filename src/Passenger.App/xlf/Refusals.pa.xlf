@@ -672,6 +672,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ .NET SDK ਨਹੀਂ ਮਿਲਿਆ, ਅਤੇ ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਪੜ੍ਹੀਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ। ਉਨ੍ਹਾਂ ਨੂੰ ਵਰਤਣ ਲਈ Passenger ਬੰਦ ਕਰੋ ਅਤੇ ਉਸਨੂੰ ਟਰਮੀਨਲ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ।</target>
         <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
       </trans-unit>
+      <trans-unit id="NotFoundShellUnread">
+        <source>Your shell's settings, which may say where it is, couldn't be read: quit Passenger and start it from a terminal to use them. {notFound}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦੀਆਂ ਸੈਟਿੰਗਾਂ, ਜੋ ਦੱਸ ਸਕਦੀਆਂ ਹਨ ਕਿ ਇਹ ਕਿੱਥੇ ਹੈ, ਪੜ੍ਹੀਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ: ਉਨ੍ਹਾਂ ਨੂੰ ਵਰਤਣ ਲਈ Passenger ਬੰਦ ਕਰੋ ਅਤੇ ਉਸਨੂੰ ਟਰਮੀਨਲ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ। {notFound}</target>
+        <note>A program ({notFound}: a sentence such as "Git is not installed" or "Node.js was not found on the PATH: …") was not found where Passenger, started from the desktop, could not read the environment the person's login shell sets up. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
+      </trans-unit>
       <trans-unit id="NoEarlierLines">
         <source>No old line of Passenger's in your shell's startup files stands in the way of another .NET</source>
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦੀਆਂ ਸਟਾਰਟਅੱਪ ਫ਼ਾਈਲਾਂ ਵਿੱਚ Passenger ਦੀ ਕੋਈ ਪੁਰਾਣੀ ਲਾਈਨ ਕਿਸੇ ਹੋਰ .NET ਦੇ ਰਾਹ ਵਿੱਚ ਨਹੀਂ ਹੈ</target>
