@@ -2,6 +2,8 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Settings;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Xaml.Features;
 
 namespace Passenger.Tests;
@@ -72,6 +74,14 @@ public sealed class EditorConfigSettingsTests
             Ui.WaitFor(() => settings.SaidOver(LineLength) is null,
                 () => $"Line length still says \"{settings.SaidOver(LineLength)}\" once the .editorconfig setting it was deleted");
             Assert.NotNull(settings.SaidOver("Trailing comma in multi-line arrays, dictionaries and enums"));
+
+            // The line leads to the file it names, at the key, Settings closed as nothing in it waits for Apply.
+            settings.Page = SettingsDialog.GDScriptCodeStylePage;
+            Ui.Settle();
+            Ui.Click(Assert.Single(RowOf(settings, "Trailing comma in multi-line arrays, dictionaries and enums").SaidOver!.Links));
+            Ui.WaitFor(() => !settings.IsVisible, "the line to close Settings");
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Assert.Equal((Path.Combine("scripts", ".editorconfig"), 1), (PathNames.Relative(window.EditorArea.Active!.Path, PathNames.Canonical(folder))?.Replace('/', Path.DirectorySeparatorChar), editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)));
         }
         finally
         {

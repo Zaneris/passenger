@@ -335,9 +335,21 @@ public partial class MainWindow
     {
         SettingsDialog dialog = new(settingsStore.Value, actions!, (from, to) => settingsStore.Apply(from, to), Mcp.AgentSetup.Here(Folder, settings.TerminalShell), settingsStore.BeginPreview(),
             session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector, repository, session.Workspace?.Unity,
-            (VimMappingsPath, () => IdeErrors.Observe(OpenVimrcAsync())), AllowedToolsForSettings());
+            (VimMappingsPath, () => IdeErrors.Observe(OpenVimrcAsync())), AllowedToolsForSettings(), GoToSetPlace);
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
+    }
+
+    /// <summary>Goes to where a file sets a value a dialog shows (<see cref="SaidOver"/>), the editor taking the keys where the
+    /// dialog closed for it (<paramref name="keys"/>).</summary>
+    private void GoToSetPlace(SetPlace place, bool keys)
+    {
+        int line = place.Member is { } member && TextNow(place.Path) is { } text ? Passenger.Workspace.JsonText.LineOf(text, member.Split('.')) : place.Line;
+        NavigateTo(place.Path, new Passenger.Text.TextPosition(line - 1, 0));
+        if (keys)
+        {
+            FocusEditor();
+        }
     }
 
     /// <summary>Vim mode's mappings file in an editor tab, made empty first where there is none; Vim mode reads it again as

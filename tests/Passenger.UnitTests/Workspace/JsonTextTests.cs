@@ -13,6 +13,14 @@ public class JsonTextTests
     private static readonly string[] Projects = ["solution", "projects"];
 
     [Fact]
+    public void A_members_line_in_a_settings_file_is_found_by_its_path()
+    {
+        const string Json = "{\n  \"theme\": \"Dark\",\n  \"xamlFormat\": {\n    // its own\n    \"theme\": 1,\n    \"indentText\": true\n  }\n}\n";
+        Cases.Each<(string Path, int Line)>([("theme", 2), ("xamlFormat.theme", 5), ("xamlFormat.indentText", 6), ("xamlFormat.gone", 3), ("gone", 1)],
+            row => Assert.Equal(row.Line, JsonText.LineOf(Json, row.Path.Split('.'))));
+    }
+
+    [Fact]
     public void An_item_or_member_written_into_json_keeps_the_layout_and_comments_around_it() => Cases.All(
         ("An item goes after the arrays last as its items are laid out and an array missing is made", An_item_goes_after_the_arrays_last_as_its_items_are_laid_out_and_an_array_missing_is_made),
         ("A path through a value that is no object or to one that is no array says so and changes nothing", A_path_through_a_value_that_is_no_object_or_to_one_that_is_no_array_says_so_and_changes_nothing),

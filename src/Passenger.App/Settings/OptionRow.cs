@@ -6,8 +6,8 @@ using Avalonia.VisualTree;
 
 namespace Passenger.App.Settings;
 
-/// <summary>An option's row in Settings: its label, what edits it, a note under the editor, and under that what the open
-/// folder's .editorconfig files set over it, where they do. On a page with room for the labels' column beside the widest
+/// <summary>An option's row in Settings: its label, what edits it, a note under the editor, and under that what files
+/// set over it (the open folder's .editorconfig), where they do. On a page with room for the labels' column beside the widest
 /// editor, the label stands at the left, its first line level with the editor beside it and the lines under the editor
 /// right under it, however far the label runs on; on a narrower page, as every row of it does, the label stands above the
 /// editor, and a lone check box before its label, level with its first line, the lines under it right under the label. An
@@ -31,10 +31,10 @@ public sealed class OptionRow : Panel
     /// <summary>Between a check box and the label after it.</summary>
     private const double BoxGap = Gaps.Normal;
 
-    /// <param name="saidOver">Where what the folder's .editorconfig files set over the option is said, for a row they may
-    /// set; shown only while it says something.</param>
+    /// <param name="saidOver">Where what files set over the option is said, for a row they may set; shown only while it says
+    /// something.</param>
     /// <param name="refusal">Where why Settings refuses its value is said, first under the editor, while it does.</param>
-    public OptionRow(TextBlock label, Control editor, TextBlock? note, TextBlock? saidOver = null, TextBlock? refusal = null)
+    public OptionRow(TextBlock label, Control editor, TextBlock? note, SaidOver? saidOver = null, TextBlock? refusal = null)
     {
         Label = label;
         Editor = editor;
@@ -43,7 +43,7 @@ public sealed class OptionRow : Panel
         Refusal = refusal;
         Children.Add(label);
         Children.Add(editor);
-        foreach (TextBlock under in ((TextBlock?[])[refusal, note, saidOver]).OfType<TextBlock>())
+        foreach (Control under in ((Control?[])[refusal, note, saidOver]).OfType<Control>())
         {
             Children.Add(under);
         }
@@ -58,8 +58,8 @@ public sealed class OptionRow : Panel
     /// <summary>Why Settings refuses the option's value, under the editor before its note, while it does.</summary>
     public TextBlock? Refusal { get; }
 
-    /// <summary>What the open folder's .editorconfig files set over the option, under the note.</summary>
-    public TextBlock? SaidOver { get; }
+    /// <summary>What files set over the option, under the note.</summary>
+    public SaidOver? SaidOver { get; }
 
     /// <summary>Whether the label stands above the editor (or after its check box), as laid out last.</summary>
     public bool IsStacked { get; private set; }
@@ -132,11 +132,11 @@ public sealed class OptionRow : Panel
     }
 
     /// <summary>Why the value is refused, the note and what is said over the option, those shown, one under the other.</summary>
-    private IEnumerable<TextBlock> Under() => ((TextBlock?[])[Refusal, Note, SaidOver]).OfType<TextBlock>().Where(t => t.IsVisible);
+    private IEnumerable<Control> Under() => ((Control?[])[Refusal, Note, SaidOver]).OfType<Control>().Where(t => t.IsVisible);
 
     private void MeasureUnder(double room)
     {
-        foreach (TextBlock under in Under())
+        foreach (Control under in Under())
         {
             under.Measure(new Size(room, double.PositiveInfinity));
         }
@@ -149,7 +149,7 @@ public sealed class OptionRow : Panel
     private void ArrangeUnder(double left, double top, double room)
     {
         bool first = !Editor.IsVisible;
-        foreach (TextBlock under in Under())
+        foreach (Control under in Under())
         {
             top += first ? 0 : Gap;
             first = false;

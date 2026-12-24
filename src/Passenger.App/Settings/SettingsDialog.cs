@@ -164,6 +164,10 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>Vim mode's mappings file and what opens it in the window's editor, where the dialog has a window's.</summary>
     private readonly (string Path, Action Open)? vimrc;
 
+    /// <summary>Goes to the place a file sets a row's value at in the window's editor, which takes the keys where the dialog
+    /// closed for it; null where the dialog has no window's.</summary>
+    private readonly Action<SetPlace, bool>? goTo;
+
     /// <summary>The button that opens Vim mode's mappings file.</summary>
     public const string OpenVimrcName = "OpenVimrc";
     private readonly SettingsPreview? preview;
@@ -231,8 +235,10 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <param name="questions">The window's first-time questions, whose answers their rows show and change; <paramref name="unityProject"/> the window's Unity project, whose package the Unity page tells of.</param>
     public SettingsDialog(AppSettings current, ActionRegistry actions, Action<AppSettings, AppSettings> apply, Mcp.AgentSetup? agents = null, SettingsPreview? preview = null,
         FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null,
-        RepositorySettings? repository = null, string? unityProject = null, (string Path, Action Open)? vimrc = null, AllowedAgentTools? allowedTools = null)
+        RepositorySettings? repository = null, string? unityProject = null, (string Path, Action Open)? vimrc = null, AllowedAgentTools? allowedTools = null,
+        Action<SetPlace, bool>? goTo = null)
     {
+        this.goTo = goTo;
         this.repository = repository;
         this.unityProject = unityProject;
         repositoryApplied = repository?.Over(current) ?? current;
@@ -456,13 +462,17 @@ public sealed partial class SettingsDialog : IdeWindow
             : kept.Said(path, kept.Top);
     }
 
+    /// <summary>Where the repository's file sets a row's member; null while what is said of it isn't in the file yet.</summary>
+    private SetPlace? RepositoryPlace(string path) =>
+        repository is { } kept && !repositoryPending.ContainsKey(RepositoryKey(path.Split('.'))) ? new SetPlace(kept.File, 1, path) : null;
+
     /// <summary>The repository's file changed: the footer, Restore Defaults and each row follow it.</summary>
     private void RepositoryChanged(object? sender, EventArgs e) => FollowAnswers();
 
     /// <summary>Each row says again what the repository's file sets of it, as it will stand once applied.</summary>
     private void SayRepositoryAgain()
     {
-        foreach ((_, EditorConfigOver? over, string? path, TextBlock said) in saidOver)
+        foreach ((_, EditorConfigOver? over, string? path, SaidOver said) in saidOver)
         {
             SayOver(over, path, said);
         }
@@ -1180,7 +1190,7 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>Each row the folder's .editorconfig files or its repository's settings may set, by its label, with the keys
     /// and the settings.json member saying over it and what says so under it.</summary>
-    private readonly List<(string Label, EditorConfigOver? Over, string? Path, TextBlock Said)> saidOver = [];
+    private readonly List<(string Label, EditorConfigOver? Over, string? Path, SaidOver Said)> saidOver = [];
 
     /// <summary>Reads of what the .editorconfig files set, the last asked alone landing.</summary>
     private int saidAsked;
@@ -1204,19 +1214,27 @@ public sealed partial class SettingsDialog : IdeWindow
             return;
         }
         saidRead = read;
-        foreach ((_, EditorConfigOver? over, string? path, TextBlock said) in saidOver)
+        foreach ((_, EditorConfigOver? over, string? path, SaidOver said) in saidOver)
         {
             SayOver(over, path, said);
         }
     }
 
     /// <summary>What the .editorconfig files and the repository's settings set over a row, as last read, said under it.</summary>
-    private void SayOver(EditorConfigOver? over, string? path, TextBlock said)
+    private void SayOver(EditorConfigOver? over, string? path, SaidOver said) =>
+        said.Lines = [.. over is not null && saidRead is { } read ? read.Shortly(over) : [],
+            .. path is not null && RepositorySaid(path) is { } set ? [new SaidLine(set, RepositoryPlace(path))] : Array.Empty<SaidLine>()];
+
+    /// <summary>Goes to the place that sets a row's value: the dialog closed first, or kept open over it where a change waits
+    /// for Apply, so none is lost.</summary>
+    private void GoTo(SetPlace place)
     {
-        IReadOnlyList<Words> lines = [.. over is not null && saidRead is { } read ? read.Shortly(over) : [],
-            .. path is not null && RepositorySaid(path) is { } set ? [set] : Array.Empty<Words>()];
-        ShownWords.Set(said, TextBlock.TextProperty, lines.Count > 0 ? Words.Joined("\n", lines) : null);
-        said.IsVisible = lines.Count > 0;
+        bool leaves = !Waiting;
+        if (leaves)
+        {
+            Close(false);
+        }
+        goTo!(place, leaves);
     }
 
     /// <summary>A page that is one control of its own (the live templates' list and editor), the whole of its width, made
@@ -1301,10 +1319,10 @@ public sealed partial class SettingsDialog : IdeWindow
         FormRows.Label(editor, name);
         TextBlock? said = note is null ? null
             : new WrappingWords { [ShownWords.TextProperty] = note, HorizontalAlignment = HorizontalAlignment.Left, Classes = { StyleClasses.Muted } };
-        TextBlock? setOver = null;
+        SaidOver? setOver = null;
         if (over is not null || (path is not null && repository is not null))
         {
-            setOver = new WrappingWords { HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false, Classes = { StyleClasses.SaidOver } };
+            setOver = new SaidOver(goTo is null ? null : GoTo);
             saidOver.Add((label.English, over, path, setOver));
             SayOver(over, path, setOver);
         }

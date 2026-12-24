@@ -85,11 +85,11 @@ public sealed class EditorConfigLines
     /// <summary>The most lines said of a row, the last of them saying how many more there are where there are more.</summary>
     public const int Most = 4;
 
-    public static readonly EditorConfigLines None = new(new Dictionary<EditorConfigOver, IReadOnlyList<Words>>(), []);
+    public static readonly EditorConfigLines None = new(new Dictionary<EditorConfigOver, IReadOnlyList<SaidLine>>(), []);
 
-    private readonly IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<Words>> said;
+    private readonly IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<SaidLine>> said;
 
-    private EditorConfigLines(IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<Words>> said, IReadOnlyList<EditorConfig.Place> above)
+    private EditorConfigLines(IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<SaidLine>> said, IReadOnlyList<EditorConfig.Place> above)
     {
         this.said = said;
         Above = above;
@@ -105,15 +105,15 @@ public sealed class EditorConfigLines
         string[] configs = [.. files.Where(f => Path.GetFileName(f) == EditorConfig.FileName).Select(f => Path.Join(folder, f))];
         EditorConfigFolder read = EditorConfigFolder.Read(folder, configs);
         Dictionary<Language, string[]> filesOf = [];
-        Dictionary<EditorConfigOver, IReadOnlyList<Words>> said = [];
+        Dictionary<EditorConfigOver, IReadOnlyList<SaidLine>> said = [];
         foreach (EditorConfigOver over in Declared.All.Select(s => s.Row?.Over).OfType<EditorConfigOver>())
         {
-            List<Words> lines = [];
+            List<SaidLine> lines = [];
             foreach (SetKey key in read.Keys.Where(k => over.Names(k.Key)))
             {
                 if (over.Files is not { } language || key.Concerns(Names(language), FilesOf(language)))
                 {
-                    lines.Add(key.Said(folder));
+                    lines.Add(new SaidLine(key.Said(folder), new SetPlace(key.File, key.Line)));
                 }
             }
             said[over] = lines;
@@ -131,15 +131,16 @@ public sealed class EditorConfigLines
         }
     }
 
-    /// <summary>What is set over a row, every key in full, each a line ("./.editorconfig sets max_line_length = 120 for *.gd").</summary>
-    public IReadOnlyList<Words> Of(EditorConfigOver over) => said.TryGetValue(over, out IReadOnlyList<Words>? lines) ? lines : [];
+    /// <summary>What is set over a row, every key in full, each a line ("./.editorconfig sets
+    /// max_line_length = 120 for *.gd") and its place.</summary>
+    public IReadOnlyList<SaidLine> Of(EditorConfigOver over) => said.TryGetValue(over, out IReadOnlyList<SaidLine>? lines) ? lines : [];
 
     /// <summary>What is set over a row as a short list: at most <see cref="Most"/> lines, the last of them saying how many
     /// more there are where there are more; none where nothing is.</summary>
-    public IReadOnlyList<Words> Shortly(EditorConfigOver over)
+    public IReadOnlyList<SaidLine> Shortly(EditorConfigOver over)
     {
-        IReadOnlyList<Words> lines = Of(over);
-        return lines.Count <= Most ? lines : [.. lines.Take(Most - 1), SettingsWords.AndMoreSet(lines.Count - (Most - 1))];
+        IReadOnlyList<SaidLine> lines = Of(over);
+        return lines.Count <= Most ? lines : [.. lines.Take(Most - 1), new SaidLine(SettingsWords.AndMoreSet(lines.Count - (Most - 1)))];
     }
 
     /// <summary>A file name of each of a language's patterns, standing for its files in a folder with none of them yet.</summary>

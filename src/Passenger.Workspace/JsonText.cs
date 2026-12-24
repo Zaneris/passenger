@@ -41,6 +41,23 @@ public static partial class JsonText
     /// <summary>A text's document; null where it does not read as JSON.</summary>
     internal static Node? Read(string text) => TryRead(text, out Node? root, out _) ? root : null;
 
+    /// <summary>The line (from 1) a member stands on, at its path from the root, or the nearest member holding it that the
+    /// text has; the first where the text does not read as JSON or has none.</summary>
+    public static int LineOf(string text, IReadOnlyList<string> path)
+    {
+        int at = 0;
+        Node? holder = Read(text);
+        foreach (string name in path)
+        {
+            if (holder?.Member(name) is not { } member)
+            {
+                break;
+            }
+            (at, holder) = (member.Start, member.Value);
+        }
+        return new LineStarts(text).LineOf(at) + 1;
+    }
+
     /// <summary>The text with an entry of an object member of its root set (appsettings.json's <c>Parameters</c>'
     /// <c>password</c>), the member made when the root has none, or with a member of the root set when no entry is given;
     /// null with why when the text does not read as JSON or its root is no object.</summary>
