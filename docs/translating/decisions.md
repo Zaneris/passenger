@@ -24,7 +24,7 @@ it reaches, in the same change.
    DB डेक (hi), DB ਡੈੱਕ (pa), DB デッキ (ja), DB Güvertesi (tr, DB as Turkish developers write it). Chinese and Russian
    take another picture. Chinese's is 数据库工作台 (zh-Hans), a workbench: its 甲板 is a ship's or a tank's deck and nothing
    more, so 数据库甲板 reads as a ship rather than a window, where a bench that lists schemas, tables and rows and runs
-   queries beside them is what the window is. Russian's is Панель БД (ru), a panel, as its палуба too is a ship's deck
+   queries beside them is what the window is. Russian's and Ukrainian's are Панель БД (ru, uk), a panel, as палуба too is a ship's deck
    alone. The same words wherever DB Deck is named.
 6. **Step back debugging**, what Record Calls and Step Back make, is never called historical debugging in any
    language: never *verlaufsbezogenes Debuggen* or *Verlaufsdebugging* (de), *débogage historique* (fr), *depuración

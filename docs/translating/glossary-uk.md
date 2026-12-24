@@ -22,7 +22,7 @@ window, a page or a debugger's step (*Стек викликів*, *Локаль�
 lower case) stays a clause.
 
 **Capitals:** sentence case everywhere. A title, a button and a heading capitalize their first word and names alone
-(*Знайти у файлах*, *Перейти до оголошення*, *Палуба БД*), never each word as English Title Case does; a word after a
+(*Знайти у файлах*, *Перейти до оголошення*, *Панель БД*), never each word as English Title Case does; a word after a
 colon is lowercase unless it is a name.
 
 **Spelling** is the current orthography (2019): *проєкт*, *проєктний*. The apostrophe is a letter's mark in Ukrainian
@@ -115,7 +115,7 @@ every exact case the English has is kept (`=0 {Файлів не знайден�
 | template | шаблон |  | a project or item template |
 | workload | робоче навантаження |  | a .NET workload (Android, iOS); close call: developers may keep workload |
 | SDK | SDK | keep | the .NET SDK |
-| runtime | середовище виконання |  | the .NET runtime |
+| runtime | середовище виконання .NET |  | the .NET runtime |
 
 ### Build and run
 
@@ -132,7 +132,7 @@ every exact case the English has is kept (`=0 {Файлів не знайден�
 | Debug, Release | Debug, Release | keep | the configurations' own names |
 | publish | опублікувати |  |  |
 | deploy | розгорнути |  | to a device or a host (розгортання, the noun); expand is розгорнути too, which its place tells apart |
-| output | виведення |  | a build's or a program's; the Output window (Виведення), as Ukrainian's введення/виведення for input and output |
+| output | виведення |  | a build's or a program's; the Output window (Вікно виводу), as Ukrainian's введення/виведення for input and output |
 | console | консоль |  |  |
 | terminal | термінал |  | also the Terminal window |
 | process | процес |  | a running program's |
@@ -172,7 +172,7 @@ every exact case the English has is kept (`=0 {Файлів не знайден�
 | run to cursor | Виконати до курсора |  |  |
 | set next statement | Задати наступну інструкцію |  |  |
 | Just My Code | Лише мій код |  |  |
-| attach to process | Під’єднатися до процесу |  |  |
+| attach to process | Приєднатися до процесу |  |  |
 | detach | від’єднатися |  |  |
 | pause | призупинити |  | Pause Program |
 | resume | продовжити |  | Resume Program |
@@ -187,7 +187,7 @@ every exact case the English has is kept (`=0 {Файлів не знайден�
 | Compiled Code | Скомпільований код |  | tool window: IL and decompiled C# |
 | module | модуль |  | a loaded assembly (Модулі) |
 | symbol | символ |  | a code symbol; debug symbols |
-| Live Visual Tree | Живе візуальне дерево |  | tool window: a running app's elements |
+| Live Visual Tree | Динамічне візуальне дерево |  | tool window: a running app's elements |
 | Select Element | Вибрати елемент |  | picks an element in the running app |
 | inspector | інспектор |  | Passenger's part inside a running app |
 
@@ -198,12 +198,12 @@ every exact case the English has is kept (`=0 {Файлів не знайден�
 | code | код |  |  |
 | refactor | рефакторинг |  | Refactor This…: Рефакторинг…; the word Ukrainian developers write |
 | rename | перейменувати |  |  |
-| extract method | Виокремити метод |  |  |
+| extract method | Винести в окремий метод |  | or "Виділити метод" if the string has to be shorter |
 | inline | вбудувати |  |  |
 | change signature | Змінити сигнатуру |  |  |
 | safe delete | Безпечне видалення |  |  |
 | move | перемістити |  | Move… (a type, a file) |
-| pull members up / push members down | Підняти члени / Опустити члени |  |  |
+| pull members up / push members down | Перенести члени до базового класу / Перенести члени до похідних класів |  |  |
 | optimize imports | Оптимізувати імпорти |  | removes and sorts the usings |
 | code cleanup | очищення коду |  |  |
 | reformat code | Переформатувати код |  |  |
@@ -449,7 +449,7 @@ every exact case the English has is kept (`=0 {Файлів не знайден�
 | English | Українська | Keep | Note |
 |---|---|---|---|
 | database | база даних |  |  |
-| DB Deck | Палуба БД |  | Passenger's database tool window: БД, the language's short form for database, and a ship's deck (decision 5) |
+| DB Deck | Панель БД |  | Passenger's database tool window: БД, the language's short form for database, and a panel, as палуба is only a ship's deck (decision 5) |
 | connection | підключення |  | a database connection |
 | connection string | рядок підключення |  |  |
 | table, row | таблиця, рядок |  |  |
