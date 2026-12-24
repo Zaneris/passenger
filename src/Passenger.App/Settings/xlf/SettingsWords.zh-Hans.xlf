@@ -597,6 +597,26 @@
         <target state="translated" state-qualifier="leveraged-mt">换行片段使用原始行的缩进</target>
         <note>Settings row label: SoftWrapIndent.</note>
       </trans-unit>
+      <trans-unit id="ShowCodeMapLabel">
+        <source>Show code map</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示代码地图</target>
+        <note>Settings row label: ShowCodeMap, the wider scroll bar drawing the file's lines as coloured blocks.</note>
+      </trans-unit>
+      <trans-unit id="ShowCodeMapNote">
+        <source>The file's lines drawn as colored blocks beside the scroll bar: a click takes the editor there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在滚动条旁以彩色块绘制文件的各行：单击即可让编辑器跳到那里。</target>
+        <note>Settings: the note under Show code map.</note>
+      </trans-unit>
+      <trans-unit id="CodeMapWidthLabel">
+        <source>Code map width</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码地图宽度</target>
+        <note>Settings row label: CodeMapWidth.</note>
+      </trans-unit>
+      <trans-unit id="CodeMapOff">
+        <source>The code map is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码地图已关闭</target>
+        <note>Why a code map row is greyed.</note>
+      </trans-unit>
       <trans-unit id="ShowWhitespacesLabel">
         <source>Show whitespaces</source>
         <target state="translated" state-qualifier="leveraged-mt">显示空白</target>
@@ -1901,6 +1921,16 @@
         <source>soft wrap wrapped indent indentation fragments</source>
         <target state="translated" state-qualifier="leveraged-mt">自动换行 换行 缩进 片段</target>
         <note>Settings' search: the words that find the row “Use the original line's indent for wrapped fragments”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowCodeMapWords">
+        <source>code map minimap overview scroll bar scrollbar blocks</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码地图 缩略图 概览 滚动条 色块</target>
+        <note>Settings' search: the words that find the row “Show code map”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="CodeMapWidthWords">
+        <source>code map minimap width size pixels</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码地图 缩略图 宽度 大小 像素</target>
+        <note>Settings' search: the words that find the row “Code map width”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowWhitespacesWords">
         <source>whitespace spaces tabs dots arrows invisible characters appearance</source>

@@ -40,7 +40,9 @@ public sealed partial class CodeEditor
     /// draws, with the buffers the formatter splits for it.</summary>
     public long RunsFormatted { get; private set; }
 
-    /// <summary>How many characters the editor has read to place a long line's columns: what a key costs to measure.</summary>
+    /// <summary>How many characters the editor has read to place a long line's columns, and every view drawn beside it from the
+    /// text (the code map) to draw them: what a key costs to measure. A view reading the text adds what it reads here, held to
+    /// a short line's cost in a long one by LongTextTests.</summary>
     public long CharactersMeasured { get; private set; }
 
     /// <summary>How many frames the editor has drawn: what a key costs to draw.</summary>

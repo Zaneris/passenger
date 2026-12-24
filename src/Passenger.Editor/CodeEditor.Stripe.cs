@@ -629,7 +629,7 @@ public sealed partial class CodeEditor
             return (built, track, scale);
         }
 
-        private static IBrush BrushOf(Palette palette, StripeMark mark) =>
+        public static IBrush BrushOf(Palette palette, StripeMark mark) =>
             mark.Kind switch
             {
                 StripeMarkKind.Error => palette.Error,

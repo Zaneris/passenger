@@ -17,6 +17,9 @@ public sealed partial class CodeEditor
 {
     /// <summary>The layer the scroll moves, the rows standing in it where the text puts them.</summary>
     private readonly Layer rowsLayer = new();
+
+    /// <summary>Holds the rows, cut at the code map's left edge: no letter or line's ground shows past it.</summary>
+    private readonly Layer rowsClip = new() { ClipToBounds = true };
     private readonly Painted overlay;
 
     private readonly List<RowSlot> slots = [];
@@ -65,11 +68,12 @@ public sealed partial class CodeEditor
     /// the host stands in the gutter, under the scroll bars and the stripe.</summary>
     private void AddLayers()
     {
-        VisualChildren.Insert(0, rowsLayer);
-        VisualChildren.Insert(1, rulerBelow);
-        VisualChildren.Insert(2, activeGuide);
-        VisualChildren.Insert(3, overlay);
-        VisualChildren.Insert(4, standing);
+        rowsClip.Add(rowsLayer);
+        rowsClip.Add(rulerBelow);
+        rowsClip.Add(activeGuide);
+        VisualChildren.Insert(0, rowsClip);
+        VisualChildren.Insert(1, overlay);
+        VisualChildren.Insert(2, standing);
         LogicalChildren.Add(standing);
     }
 
@@ -211,6 +215,7 @@ public sealed partial class CodeEditor
         ReadGuides(text, shown);
         PlaceRows(shown, lineViews, rowsShownAt, stale, now);
         PlaceAbove(text, aboveShown, stale, now);
+        rowsClip.Place(new Rect(0, 0, Math.Max(0, size.Width - MapRoom), size.Height));
         rowsLayer.Place(new Rect(0, -scroll.Y, size.Width, size.Height));
         PlaceGuides(stale);
         overlay.Place(new Rect(size));
@@ -219,7 +224,7 @@ public sealed partial class CodeEditor
 
         views.EndFrame();
         // The widest line drawn since the text changed, so a long line deleted gives its width back, but the view stays.
-        widestLine = widestStale ? Math.Max(widest, scroll.X + Viewport.Width - TextPadLeft - (metrics.CharWidth * 4)) : Math.Max(widestLine, widest);
+        widestLine = widestStale ? Math.Max(widest, scroll.X + Viewport.Width - MapRoom - TextPadLeft - (metrics.CharWidth * 4)) : Math.Max(widestLine, widest);
         widestStale = false;
         if (widestLine != measuredWidth)
         {
@@ -228,6 +233,7 @@ public sealed partial class CodeEditor
             Avalonia.Threading.Dispatcher.UIThread.Post(UpdateScrollBars);
         }
         RefreshStripe();
+        RefreshMap();
     }
 
     /// <summary>Gives each row shown a slot: the one that drew it, if all need not be drawn again, which draws it again only
@@ -436,7 +442,7 @@ public sealed partial class CodeEditor
         double gutter = frameGutter;
         Size size = frameSize;
         double left = TextLeft - scroll.X;
-        using (context.PushClip(new Rect(gutter, 0, Math.Max(0, size.Width - gutter), size.Height)))
+        using (context.PushClip(new Rect(gutter, 0, Math.Max(0, size.Width - MapRoom - gutter), size.Height)))
         {
             if (frameFocused && caretOn)
             {

@@ -246,6 +246,14 @@ public static class Declared
             Over = new(["max_line_length"]),
         }, SettingsWords.UnitColumns);
 
+    public static readonly ToggleSetting ShowCodeMap = new(s => s.ShowCodeMap, (s, v) => s with { ShowCodeMap = v },
+        new(D.EditorPage, SettingsWords.ShowCodeMapLabel, SettingsWords.ShowCodeMapWords, SettingsWords.ShowCodeMapNote));
+
+    public static readonly NumberSetting CodeMapWidth = new(s => s.CodeMapWidth, (s, v) => s with { CodeMapWidth = v },
+        Passenger.Editor.CodeEditor.LeastCodeMapWidth, Passenger.Editor.CodeEditor.MostCodeMapWidth, 10,
+        new(D.EditorPage, SettingsWords.CodeMapWidthLabel, SettingsWords.CodeMapWidthWords) { When = new(s => s.ShowCodeMap, SettingsWords.CodeMapOff) },
+        SettingsWords.UnitPixels);
+
     public static readonly ToggleSetting RainbowBraces = new(s => s.RainbowBraces, (s, v) => s with { RainbowBraces = v },
         new(D.EditorPage, SettingsWords.RainbowBracesLabel, SettingsWords.RainbowBracesWords));
 

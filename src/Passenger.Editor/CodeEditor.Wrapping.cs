@@ -273,7 +273,7 @@ public sealed partial class CodeEditor
             {
                 return 0;
             }
-            double width = Bounds.Width - GutterWidth - TextPadLeft - vertical.DesiredSize.Width - (2 * metrics.CharWidth);
+            double width = Bounds.Width - GutterWidth - TextPadLeft - RightRoom - (2 * metrics.CharWidth);
             return Math.Max(metrics.CharWidth, width - Math.Min(foldLabelRoom, width / 2));
         }
     }

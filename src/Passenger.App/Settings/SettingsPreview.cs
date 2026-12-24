@@ -106,6 +106,8 @@ public sealed class SettingsPreview : IDisposable
         ShowRuler = Shown(from.ShowRuler, to.ShowRuler, saved.ShowRuler),
         RulerColumn = Shown(from.RulerColumn, to.RulerColumn, saved.RulerColumn),
         ShowWhitespaces = Shown(from.ShowWhitespaces, to.ShowWhitespaces, saved.ShowWhitespaces),
+        ShowCodeMap = Shown(from.ShowCodeMap, to.ShowCodeMap, saved.ShowCodeMap),
+        CodeMapWidth = Shown(from.CodeMapWidth, to.CodeMapWidth, saved.CodeMapWidth),
         TerminalFontSize = Shown(from.TerminalFontSize, to.TerminalFontSize, saved.TerminalFontSize),
         ConsoleFontSize = Shown(from.ConsoleFontSize, to.ConsoleFontSize, saved.ConsoleFontSize),
         TerminalFontFamily = Shown(from.TerminalFontFamily, to.TerminalFontFamily, saved.TerminalFontFamily),

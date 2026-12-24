@@ -50,7 +50,7 @@ public sealed class SystemMotionTests
     }
 
     /// <summary>With less motion asked a fling stops where the finger lets go, the working ring stands still (one put back
-    /// in its window turning again with full motion) and the editor lands a fling or a page at once, a window standing still
+    /// in its window turning again with full motion), the editor lands a fling or a page and the code map its fade at once, a window standing still
     /// as one nobody sees does draws no frame at rest, and a longer wait holds a chord's first key, as one flow, each step in
     /// an instance of its own.</summary>
     [AvaloniaFact]
@@ -59,6 +59,7 @@ public sealed class SystemMotionTests
         Flow.StepApart<SystemMotionTests>("with less motion a touchs fling stops where the finger lets go", t => t.With_less_motion_a_touchs_fling_stops_where_the_finger_lets_go());
         Flow.StepApart<SystemMotionTests>("a working ring put back in its window turns again and with less motion stands still", t => t.A_working_ring_put_back_in_its_window_turns_again_and_with_less_motion_stands_still());
         Flow.StepApart<SystemMotionTests>("with less motion the editor lands a fling and a page in the frame they come in", t => t.With_less_motion_the_editor_lands_a_fling_and_a_page_in_the_frame_they_come_in());
+        Flow.StepApart<SystemMotionTests>("with less motion the code map takes its strength under the pointer at once", t => t.With_less_motion_the_code_map_takes_its_strength_under_the_pointer_at_once());
         Flow.StepApart<SystemMotionTests>("a window standing still as one nobody sees draws no frame at rest and its picture whole", t => t.A_window_standing_still_as_one_nobody_sees_draws_no_frame_at_rest_and_its_picture_whole());
         Flow.StepApart<SystemMotionTests>("a longer wait for a shortcuts second key holds its first past two seconds", t => t.A_longer_wait_for_a_shortcuts_second_key_holds_its_first_past_two_seconds());
     }
@@ -236,6 +237,24 @@ public sealed class SystemMotionTests
         Ui.Hold(TimeSpan.FromMilliseconds(300), "frames after the fling");
         Ui.Draw();
         Assert.True(flung.Y > paged.Y && editor.ScrollOffset == flung, $"A fling from {paged.Y:0} stood at {flung.Y:0} in its frame and at {editor.ScrollOffset.Y:0} after");
+        rig.Window.Close();
+    }
+
+    private void With_less_motion_the_code_map_takes_its_strength_under_the_pointer_at_once()
+    {
+        using IDisposable still = SystemMotion.StandIn(Still);
+        EditorRig rig = new(string.Concat(Enumerable.Range(0, 40).Select(i => $"int line{i} = {i};\n")));
+        CodeEditor editor = rig.Editor;
+        editor.ShowCodeMap = true;
+        Ui.Settle();
+        double rest = editor.CodeMapStrength;
+        Rect map = editor.CodeMapArea;
+        rig.Window.MouseMove(editor.TranslatePoint(new Point(map.Center.X, map.Bottom - 4), rig.Window)!.Value);
+        Ui.Draw();
+        double over = editor.CodeMapStrength;
+        Ui.Hold(TimeSpan.FromMilliseconds(400), "what would be the ease");
+        Ui.Draw();
+        Assert.True(over > rest && editor.CodeMapStrength == over, $"With less motion the map went from {rest} to {over} in the pointer's frame and {editor.CodeMapStrength} after");
         rig.Window.Close();
     }
 
