@@ -30,7 +30,7 @@ public partial class MainWindow
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.CommandIsThePersons
                 : Refusals.CommandMadeElsewhere ?? (macCommand is { } read ? NotAdded(read) : Refusals.CommandStillRead),
-            Menus = Tools(4),
+            Menus = Tools(6),
             Words = words,
             Works = AppActions.AddCommand,
         });
@@ -38,7 +38,7 @@ public partial class MainWindow
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.CommandIsThePersons
                 : Refusals.CommandMadeElsewhere ?? (macCommand is { } read ? NotRemoved(read) : Refusals.CommandStillRead),
-            Menus = Tools(5),
+            Menus = Tools(7),
             Words = words,
             Works = AppActions.RemoveCommand,
         });

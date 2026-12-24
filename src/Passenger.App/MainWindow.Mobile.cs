@@ -61,7 +61,7 @@ public partial class MainWindow
             _ => IdeErrors.Observe(OnceAnsweredAsync(AppActions.InstallWorkloads, NoWorkloadLacking, InstallWorkloadsAsync, Refusals.AgentInstallsMobile)))
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.AgentInstallsMobile : OnceKnown(NoWorkloadLacking),
-            Menus = [new MenuPlace("Tools", 1, 2)],
+            Menus = [new MenuPlace("Tools", 1, 4)],
             Words = ["dotnet workload", "MAUI", "Android", "iOS"],
             Works = AppActions.InstallWorkloads,
         });
@@ -69,7 +69,7 @@ public partial class MainWindow
             _ => IdeErrors.Observe(OnceAnsweredAsync(AppActions.InstallAndroidDependencies, NothingAndroidLacking, InstallAndroidAsync, Refusals.AgentInstallsMobile)))
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.AgentInstallsMobile : Untrusted() ?? OnceKnown(NothingAndroidLacking),
-            Menus = [new MenuPlace("Tools", 1, 3)],
+            Menus = [new MenuPlace("Tools", 1, 5)],
             Words = ["Android SDK", "JDK", "Java", "sdkmanager", MSBuildNames.InstallAndroidDependencies],
             Works = AppActions.InstallAndroidDependencies,
         });

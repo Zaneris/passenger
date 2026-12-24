@@ -25,7 +25,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.ConvertToSdk, ActionTitles.ConvertToSdk, ActionGroups.Explorer, c => ShowConvertToSdk(ConvertedFrom(c)))
         {
             WhyNot = c => WhyNotConvert(ConvertedFrom(c)),
-            Menus = [new MenuPlace("Tools", 1, 1)],
+            Menus = [new MenuPlace("Tools", 1, 3)],
             Words = ["SDK-style", ".NET Framework", "csproj", "packages.config", "Upgrade Project", "Migrate"],
         });
         ClassicBanner.Link(ActionTitles.ConvertToSdk, () => Request(AppActions.ConvertToSdk));

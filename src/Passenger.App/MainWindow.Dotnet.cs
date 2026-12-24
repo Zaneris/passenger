@@ -80,14 +80,14 @@ public partial class MainWindow
         actions.Add(new IdeAction(AppActions.TakeOutDotnetLines, ActionTitles.TakeOutDotnetLines, ActionGroups.Ide, _ => IdeErrors.Observe(TakeOutLinesAsync()))
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.AgentTakesOutLines : earlierLines is null ? Refusals.NoEarlierLines : null,
-            Menus = [new MenuPlace("Tools", 1, 4)],
+            Menus = [new MenuPlace("Tools", 1, 1)],
             Words = ["dotnet", RuntimeVariables.Root, "PATH"],
             Works = AppActions.TakeOutDotnetLines,
         });
         actions.Add(new IdeAction(AppActions.DotnetInUse, ActionTitles.DotnetInUse, ActionGroups.Ide, _ => status.Say(DotnetUsed()!, null))
         {
             WhyNot = _ => DotnetUsed() is null ? WithoutSdk() ?? Refusals.DotnetNotFound : null,
-            Menus = [new MenuPlace("Tools", 1, 5)],
+            Menus = [new MenuPlace("Tools", 1, 2)],
             Words = ["dotnet", RuntimeVariables.Root, "PATH", "SDK"],
         });
         systemsOwnLink = DotnetBanner.Link(OperatingSystem.IsMacOS() ? MachineWords.DownloadForAppleSilicon : MachineWords.DownloadForArm64, () => SystemsOwnPlace.Go());
