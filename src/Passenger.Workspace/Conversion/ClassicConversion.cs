@@ -20,7 +20,10 @@ public sealed partial class ClassicConversion
     public const string PicturesVersion = "11.0.1";
 
     /// <summary>Its last version for .NET Framework 4.6.1.</summary>
-    private const string PicturesVersionBefore = "6.0.0";
+    internal const string PicturesVersionBefore = "6.0.0";
+
+    /// <summary>The id of the change that adds the package pictures are built with.</summary>
+    internal const string PicturesChange = "pictures";
 
     private static readonly Version CurrentPictures = new(4, 6, 2);
 
@@ -124,7 +127,7 @@ public sealed partial class ClassicConversion
         }
         if (Pictures > 0)
         {
-            changes.Add(new PlannedChange("pictures", ConversionWords.PicturesPackage(package: PicturesPackage, version: Extensions), Clauses.Then(ConversionWords.PicturesPackageWhy(Pictures), ConversionWords.PicturesPackageFiles)));
+            changes.Add(new PlannedChange(PicturesChange, ConversionWords.PicturesPackage(package: PicturesPackage, version: Extensions), Clauses.Then(ConversionWords.PicturesPackageWhy(Pictures), ConversionWords.PicturesPackageFiles)));
         }
         changes.Insert(0, new PlannedChange("project", ConversionWords.ProjectRewritten(before: before, file: Path.GetFileName(input.Project), after: text.AsSpan().TrimEnd().Count('\n') + 1)));
         return new Converted(text, changes, notes, packages.Count > 0);
@@ -278,10 +281,7 @@ public sealed partial class ClassicConversion
         {
             References();
         }
-        while (project.Root.Elements().Where(e => e.Name.LocalName is "ItemGroup" or "PropertyGroup" && !e.HasElements && !e.Nodes().OfType<XComment>().Any()).ToList() is { Count: > 0 } empty)
-        {
-            xml.Apply(empty.Select(e => xml.Removing(e, spaced: true)));
-        }
+        xml.RemoveEmptyGroups();
         if (ownSteps)
         {
             xml.Before(project.Root.Elements().First(), $"<Import Project=\"Sdk.props\" Sdk=\"{sdk}\" />");

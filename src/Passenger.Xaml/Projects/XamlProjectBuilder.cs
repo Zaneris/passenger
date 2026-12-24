@@ -133,7 +133,7 @@ public sealed class XamlProjectBuilder
             return WinUIDialect.Instance;
         }
         bool wpf = FrameworkNames.UsesWpf(inputs.FrameworkReferences)
-            || string.Equals(inputs.PropertyValue("UseWPF"), "true", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(inputs.PropertyValue(MSBuildNames.UseWPF), "true", StringComparison.OrdinalIgnoreCase);
         return wpf ? WpfDialect.Instance : null;
     }
 

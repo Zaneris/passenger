@@ -35,6 +35,9 @@ public enum ProblemsTab
 
     /// <summary>The places the rule Run Inspection by Name ran last reports, by file, under what it ran.</summary>
     Inspection,
+
+    /// <summary>What a look at upgrading the solution from .NET Framework left for a person, by project and file.</summary>
+    Upgrade,
 }
 
 /// <summary>A row of Problems: a group (a project or a file, with its count, open or closed) or a problem, at its depth. A
@@ -148,6 +151,7 @@ public sealed class ProblemsModel
 
     /// <summary>The places the rule run by name last reports, and what that run came to; null before one.</summary>
     private IReadOnlyList<Problem>? inspection;
+    private IReadOnlyList<Problem> upgrade = [];
     private Words inspectionSaid = Words.Verbatim(string.Empty);
 
     /// <summary>What the Godot game launched last has raised, those not yet shown among them (<see cref="RaiseGodot"/>).</summary>
@@ -314,6 +318,7 @@ public sealed class ProblemsModel
         ProblemsTab.Godot => godot ?? [],
         ProblemsTab.Breakpoints => breakpoints,
         ProblemsTab.Inspection => inspection ?? [],
+        ProblemsTab.Upgrade => upgrade,
         _ => Problems,
     };
 
@@ -372,6 +377,7 @@ public sealed class ProblemsModel
         ProblemsTab.Godot => ToolWindowWords.GodotTab,
         ProblemsTab.Breakpoints => ToolWindowWords.BreakpointsTab,
         ProblemsTab.Inspection => ToolWindowWords.InspectionTab,
+        ProblemsTab.Upgrade => ToolWindowWords.UpgradeTab,
         _ => ToolWindowWords.BuildTab,
     };
 
@@ -389,6 +395,7 @@ public sealed class ProblemsModel
             ProblemsTab.Godot => (TitleOf(tab), godot?.Count ?? 0),
             ProblemsTab.Breakpoints => (TitleOf(tab), breakpoints.Count),
             ProblemsTab.Inspection => (TitleOf(tab), inspection?.Count ?? 0),
+            ProblemsTab.Upgrade => (TitleOf(tab), upgrade.Count),
             _ => (TitleOf(tab), Problems.Count),
         };
         // A filter counts what it shows.
@@ -397,7 +404,8 @@ public sealed class ProblemsModel
     }
 
     /// <summary>Whether a tab's button shows: the Solution tab with solution-wide analysis on, Hot Reload's after one, the
-    /// Containers tab while it has problems or is shown, Godot's once a Godot game was launched, Inspection's once a rule ran.</summary>
+    /// Containers tab while it has problems or is shown, Godot's once a Godot game was launched, Inspection's once a rule ran,
+    /// Upgrade's while it has something left to see to.</summary>
     internal bool HasTab(ProblemsTab tab) => tab switch
     {
         ProblemsTab.Solution => solution is not null,
@@ -406,6 +414,7 @@ public sealed class ProblemsModel
         ProblemsTab.Godot => godot is not null,
         ProblemsTab.Breakpoints => breakpoints.Count > 0 || Shown == ProblemsTab.Breakpoints,
         ProblemsTab.Inspection => inspection is not null,
+        ProblemsTab.Upgrade => upgrade.Count > 0 || Shown == ProblemsTab.Upgrade,
         _ => true,
     };
 
@@ -414,6 +423,7 @@ public sealed class ProblemsModel
     internal Words? WhyNotFix(Problem problem) =>
         problem.Path is null ? Refusals.ProblemNamesNoFile
         : Shown == ProblemsTab.Toolset ? Refusals.ToolsetUnfixed
+        : Shown == ProblemsTab.Upgrade ? Refusals.UpgradeUnfixed
         : Shown == ProblemsTab.Bindings && !bindings.Any(b => b.Problem == problem && b.Failure.Nearest.Count > 0) ? Refusals.BindingUnfixed
         : null;
 
@@ -944,6 +954,21 @@ public sealed class ProblemsModel
         Shown = ProblemsTab.Inspection;
     }
 
+    /// <summary>What a look at upgrading left for a person, in the Upgrade tab, the tab shown as it was.</summary>
+    public void ShowUpgrade(IReadOnlyList<Problem> problems)
+    {
+        upgrade = Ordered(problems);
+        Refresh();
+    }
+
+    /// <summary>What the Upgrade tab lists.</summary>
+    public IReadOnlyList<Problem> UpgradeProblems => upgrade;
+
+    /// <summary>A row of the Upgrade tab the person has seen to, which leaves the list.</summary>
+    public event EventHandler<Problem>? Done;
+
+    internal void SeenTo(Problem problem) => Done?.Invoke(this, problem);
+
     /// <summary>The places the rule run by name last reports, in their order; null before one ran.</summary>
     public IReadOnlyList<Problem>? InspectionProblems => inspection;
 
@@ -1147,6 +1172,10 @@ public sealed class ProblemsModel
                 made.Add(new ProblemRow(0, inspectionSaid, null, null));
                 Grouped(made, (inspection ?? []).Where(Filter.Passes));
                 EmptyText = ToolWindowWords.RuleReportsNothing;
+                break;
+            case ProblemsTab.Upgrade:
+                Grouped(made, upgrade.Where(Filter.Passes));
+                EmptyText = ToolWindowWords.UpgradeLeftNothing;
                 break;
             default:
                 Grouped(made, Problems.Where(Filter.Passes));

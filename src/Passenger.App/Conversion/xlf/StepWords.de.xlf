@@ -2,29 +2,29 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="de" original="../StepWords.resx">
     <body>
-      <trans-unit id="ConvertAbout">
-        <source>{projects, plural, one {# project changes} other {# projects change}}{left, plural, =0 {} one {, # stays as it is} other {, # stay as they are}}. Nothing is written until you choose Convert, and one Undo takes it all back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{projects, plural, one {# Projekt ändert sich} other {# Projekte ändern sich}}{left, plural, =0 {} one {, # bleibt, wie es ist} other {, # bleiben, wie sie sind}}. Geschrieben wird erst, wenn du „Konvertieren“ wählst, und einmal Rückgängig nimmt alles zurück.</target>
-        <note>Over the list of projects in Convert to .NET SDK Format: how many it converts and how many it can't.</note>
+      <trans-unit id="UpgradeAbout">
+        <source>{projects, plural, one {# project changes} other {# projects change}}{left, plural, =0 {} one {, # stays as it is} other {, # stay as they are}}. Nothing is written until you choose Upgrade, and one Undo takes it all back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects, plural, one {# Projekt ändert sich} other {# Projekte ändern sich}}{left, plural, =0 {} one {, # bleibt, wie es ist} other {, # bleiben, wie sie sind}}. Geschrieben wird erst, wenn du „Aktualisieren“ wählst, und einmal Rückgängig nimmt alles zurück.</target>
+        <note>Over the list of projects in Upgrade .NET Framework Projects: how many it converts and how many it can't.</note>
       </trans-unit>
-      <trans-unit id="ConvertNone">
-        <source>None of these projects can be converted; each says why.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keines dieser Projekte lässt sich konvertieren; jedes sagt, warum.</target>
-        <note>Over the list of projects in Convert to .NET SDK Format, where it can convert none.</note>
+      <trans-unit id="UpgradeNone">
+        <source>None of these projects can be upgraded; each says why.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Keines dieser Projekte lässt sich aktualisieren; jedes sagt, warum.</target>
+        <note>Over the list of projects in Upgrade .NET Framework Projects, where it can convert none.</note>
       </trans-unit>
       <trans-unit id="Looking">
         <source>Looking at the projects…</source>
         <target state="translated" state-qualifier="leveraged-mt">Projekte werden gelesen…</target>
-        <note>In Convert to .NET SDK Format, while the projects are read.</note>
+        <note>In Upgrade .NET Framework Projects, while the projects are read.</note>
       </trans-unit>
-      <trans-unit id="Convert">
-        <source>Convert</source>
-        <target state="translated" state-qualifier="leveraged-mt">Konvertieren</target>
+      <trans-unit id="Upgrade">
+        <source>Upgrade</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aktualisieren</target>
         <note>The button that converts the projects ticked.</note>
       </trans-unit>
-      <trans-unit id="ConvertCommand">
-        <source>Convert to .NET SDK Format</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ins Format des .NET SDK konvertieren</target>
+      <trans-unit id="UpgradeCommand">
+        <source>Upgrade from .NET Framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">Von .NET Framework aktualisieren</target>
         <note>What Undo and Local History name the conversion of projects.</note>
       </trans-unit>
       <trans-unit id="NothingTicked">
@@ -33,19 +33,39 @@
         <note>Why Convert is greyed: every project is left out.</note>
       </trans-unit>
       <trans-unit id="NoClassic">
-        <source>Every project is in the .NET SDK''s format already</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Projekte haben bereits das Format des .NET SDK</target>
-        <note>Why Convert to .NET SDK Format is greyed.</note>
+        <source>No project is on .NET Framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Projekt nutzt .NET Framework</target>
+        <note>Why Upgrade .NET Framework Projects is greyed.</note>
       </trans-unit>
       <trans-unit id="SdkAlready">
-        <source>{project} is in the .NET SDK''s format already</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} hat bereits das Format des .NET SDK</target>
-        <note>Why Convert to .NET SDK Format is greyed on a project.</note>
+        <source>{project} isn''t on .NET Framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} nutzt .NET Framework nicht</target>
+        <note>Why Upgrade .NET Framework Projects is greyed on a project.</note>
       </trans-unit>
       <trans-unit id="AtLine">
         <source>Line {line, number}: {what}</source>
         <target state="translated" state-qualifier="leveraged-mt">Zeile {line, number}: {what}</target>
         <note>Something to look at in a project, or why it stays as it is, with the line of its project file.</note>
+      </trans-unit>
+      <trans-unit id="AtFileLine">
+        <source>{file}, line {line, number}: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, Zeile {line, number}: {what}</target>
+        <note>Something to look at in a project's code, with its file and line.</note>
+      </trans-unit>
+      <trans-unit id="MoreInProblems">
+        <source>{count, plural, one {# more} other {# more}}, all listed in Problems once this closes</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# weiterer Punkt} other {# weitere Punkte}}, alle unter „Probleme“ aufgeführt, sobald dieses Fenster geschlossen ist</target>
+        <note>After the first few things to look at in a project. Problems is Passenger's window of that name.</note>
+      </trans-unit>
+      <trans-unit id="ReleaseLabel">
+        <source>Move to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wechseln zu</target>
+        <note>The label of the choice between .NET 10 and later, over the projects being upgraded.</note>
+      </trans-unit>
+      <trans-unit id="ReleaseLongTerm">
+        <source>{release} (long-term support)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{release} (langfristig unterstützt)</target>
+        <note>A .NET release offered to move projects to, such as .NET 10.</note>
       </trans-unit>
       <trans-unit id="ShowDiffOf">
         <source>Show what changes in {file}</source>
@@ -53,8 +73,8 @@
         <note>The tip of a link naming a file the conversion writes.</note>
       </trans-unit>
       <trans-unit id="DiffTitle">
-        <source>{file} converted</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}, konvertiert</target>
+        <source>{file} upgraded</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, aktualisiert</target>
         <note>The title of the diff of a file the conversion would write.</note>
       </trans-unit>
       <trans-unit id="DiffNow">
@@ -63,8 +83,8 @@
         <note>The left side of a diff of a file the conversion would write: as it is.</note>
       </trans-unit>
       <trans-unit id="DiffThen">
-        <source>Converted</source>
-        <target state="translated" state-qualifier="leveraged-mt">Konvertiert</target>
+        <source>Upgraded</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aktualisiert</target>
         <note>The right side of a diff of a file the conversion would write: as it would be.</note>
       </trans-unit>
       <trans-unit id="ChangedSince">
@@ -73,23 +93,23 @@
         <note>Why the conversion wrote nothing.</note>
       </trans-unit>
       <trans-unit id="NotConverted">
-        <source>Nothing was converted: {problem}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts wurde konvertiert: {problem}</target>
+        <source>Nothing was upgraded: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts wurde aktualisiert: {problem}</target>
         <note>The status bar, where a conversion was refused or failed and was taken back.</note>
       </trans-unit>
       <trans-unit id="Converted">
-        <source>{count, plural, one {# project} other {# projects}} converted, building…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Projekt} other {# Projekte}} konvertiert, wird erstellt…</target>
+        <source>{count, plural, one {# project} other {# projects}} upgraded, building…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Projekt} other {# Projekte}} aktualisiert, wird erstellt…</target>
         <note>The status bar once the projects are converted and their build starts.</note>
       </trans-unit>
       <trans-unit id="ConvertedBuilt">
-        <source>{count, plural, one {# project converts and builds} other {# projects convert and build}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Projekt konvertiert und erstellt} other {# Projekte konvertiert und erstellt}}</target>
+        <source>{count, plural, one {# project upgraded and built} other {# projects upgraded and built}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Projekt aktualisiert und erstellt} other {# Projekte aktualisiert und erstellt}}</target>
         <note>The status bar once the converted projects have built.</note>
       </trans-unit>
       <trans-unit id="ConvertedNotBuilt">
-        <source>{count, plural, one {# project} other {# projects}} converted, but the build failed: see the Build window, or Undo to go back</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Projekt} other {# Projekte}} konvertiert, aber der Build ist fehlgeschlagen: Sieh im Buildfenster nach, oder nimm es mit Rückgängig zurück</target>
+        <source>{count, plural, one {# project} other {# projects}} upgraded, but the build failed: see the Build window, or Undo to go back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Projekt} other {# Projekte}} aktualisiert, aber der Build ist fehlgeschlagen: Sieh im Buildfenster nach, oder nimm es mit Rückgängig zurück</target>
         <note>The status bar once the converted projects failed to build.</note>
       </trans-unit>
       <trans-unit id="ClassicBanner">

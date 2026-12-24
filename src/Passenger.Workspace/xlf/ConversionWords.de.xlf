@@ -92,6 +92,151 @@
         <target state="translated" state-qualifier="leveraged-mt">Sie brauchen Windows und das Signaturzertifikat, das Visual Studio angelegt hat</target>
         <note>Why the build no longer makes ClickOnce manifests.</note>
       </trans-unit>
+      <trans-unit id="ModernTarget">
+        <source>{framework} instead of .NET Framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} statt .NET Framework</target>
+        <note>A change listed before a project is upgraded, which may be left out: the project moves to modern .NET. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="ModernBreaks">
+        <source>Left out for now: {count, plural, one {# place} other {# places}} in its code won''t work there, listed below</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vorerst ausgelassen: {count, plural, one {# Stelle} other {# Stellen}} im Code {count, plural, one {funktioniert} other {funktionieren}} dort nicht, siehe unten</target>
+        <note>Why a project's move to modern .NET isn't ticked.</note>
+      </trans-unit>
+      <trans-unit id="ModernTogether">
+        <source>Together with the {count, plural, one {project it uses or is used by} other {# projects it uses or is used by}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zusammen mit {count, plural, one {dem Projekt, das es nutzt oder das es nutzt} other {den # Projekten, die es nutzt oder die es nutzen}}</target>
+        <note>Why a project's move to modern .NET is one choice with other projects'.</note>
+      </trans-unit>
+      <trans-unit id="ModernStays">
+        <source>It stays on .NET Framework: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Es bleibt bei .NET Framework: {why}</target>
+        <note>Something to look at in a project being upgraded: why it can't move to modern .NET. {why} is a clause or a sentence.</note>
+      </trans-unit>
+      <trans-unit id="ModernHeldBy">
+        <source>{project}, which uses it or which it uses, isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project}, das es nutzt oder das von ihm genutzt wird, wechselt nicht</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="ModernNamedAgain">
+        <source>line {line, number} of {file} names the framework too, and only you know what it should say</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zeile {line, number} von {file} nennt das Framework ebenfalls, und nur du weißt, was dort stehen soll</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="PackageGoes">
+        <source>{package} goes</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} entfällt</target>
+        <note>A change listed before a project is upgraded: a NuGet package reference is removed.</note>
+      </trans-unit>
+      <trans-unit id="PackageGoesWhy">
+        <source>{framework} has it already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} enthält es bereits</target>
+        <note>Why a package reference is removed. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="PackageAddedWhy">
+        <source>The code uses it, and {framework} has it only as a package</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Code nutzt es, und {framework} hat es nur als Paket</target>
+        <note>Why a package is added. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="PackageServesNone">
+        <source>{package} has no version for {framework}: look for another package, or try it as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} hat keine Version für {framework}: Such ein anderes Paket, oder probiere es so, wie es ist</target>
+        <note>Something to look at in a project being upgraded, at a package reference's line.</note>
+      </trans-unit>
+      <trans-unit id="PackageUnread">
+        <source>Passenger couldn''t tell whether {package} works on modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger konnte nicht feststellen, ob {package} mit modernem .NET funktioniert</target>
+        <note>Something to look at in a project being upgraded, at a package reference's line.</note>
+      </trans-unit>
+      <trans-unit id="TypeGone">
+        <source>{type} isn''t in modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} gibt es in modernem .NET nicht</target>
+        <note>Something to look at in code being upgraded, at the line that uses a type of .NET Framework's.</note>
+      </trans-unit>
+      <trans-unit id="TypeReplaced">
+        <source>{type} doesn''t work on modern .NET; {by} takes its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} funktioniert in modernem .NET nicht; {by} tritt an seine Stelle</target>
+        <note>Something to look at in code being upgraded, at the line that uses an old control.</note>
+      </trans-unit>
+      <trans-unit id="NamespaceGone">
+        <source>{namespace} isn''t in modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{namespace} gibt es in modernem .NET nicht</target>
+        <note>Something to look at in code being upgraded, at its using line.</note>
+      </trans-unit>
+      <trans-unit id="CodeThrows">
+        <source>{call} always fails on modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} schlägt unter modernem .NET immer fehl</target>
+        <note>Something to look at in code being upgraded: a method or a class whose use throws an exception.</note>
+      </trans-unit>
+      <trans-unit id="CodeProcessStart">
+        <source>On modern .NET this opens a page or a document only with UseShellExecute set to true</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unter modernem .NET öffnet das eine Seite oder ein Dokument nur, wenn UseShellExecute auf true steht</target>
+        <note>Something to look at in code being upgraded, where a program is started.</note>
+      </trans-unit>
+      <trans-unit id="CodeEncodingDefault">
+        <source>Encoding.Default is UTF-8 on modern .NET, and was Windows'' own code page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Encoding.Default ist in modernem .NET UTF-8, vorher war es die Codepage von Windows</target>
+        <note>Something to look at in code being upgraded.</note>
+      </trans-unit>
+      <trans-unit id="FixProcessStart">
+        <source>{count, plural, one {# start} other {# starts}} of a program, page or document set to go through Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Start} other {# Starts}} von Programmen, Seiten oder Dokumenten {count, plural, one {läuft} other {laufen}} ausdrücklich über Windows</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixProcessStartWhy">
+        <source>As .NET Framework did by itself; modern .NET would open no page or document</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wie bei .NET Framework von selbst; modernes .NET würde keine Seite und kein Dokument öffnen</target>
+        <note>Why the starts of programs are changed.</note>
+      </trans-unit>
+      <trans-unit id="FixUsings">
+        <source>{count, plural, one {# using} other {# usings}} of what modern .NET hasn''t, and the code doesn''t use, removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# using} other {# usings}} entfernt, für die es in modernem .NET nichts gibt und die der Code nicht nutzt</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixDesignerSaves">
+        <source>{count, plural, one {# property} other {# properties}} of its forms and controls marked as saved by the designer</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Eigenschaft} other {# Eigenschaften}} der eigenen Formulare und Steuerelemente als vom Designer gespeichert markiert</target>
+        <note>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</note>
+      </trans-unit>
+      <trans-unit id="FixDesignerSavesWhy">
+        <source>As .NET Framework took for granted; Windows Forms on {framework} won''t build without it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wie .NET Framework es voraussetzte; Windows Forms lässt sich unter {framework} ohne das nicht erstellen</target>
+        <note>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="DesignerSavesDone">
+        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as .NET Framework took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Eigenschaft} other {# Eigenschaften}} hier als vom Designer gespeichert markiert, wie .NET Framework es voraussetzte und Windows Forms unter {framework} es verlangt: Ändere die, die er nicht speichern soll</target>
+        <note>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</note>
+      </trans-unit>
+      <trans-unit id="FixDefaultFont">
+        <source>Forms keep their font, Microsoft Sans Serif</source>
+        <target state="translated" state-qualifier="leveraged-mt">Formulare behalten ihre Schriftart, Microsoft Sans Serif</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixDefaultFontWhy">
+        <source>Modern .NET''s is Segoe UI, wider, which would move what was laid out</source>
+        <target state="translated" state-qualifier="leveraged-mt">In modernem .NET ist es Segoe UI, breiter, und das Layout würde sich verschieben</target>
+        <note>Why the program sets its default font.</note>
+      </trans-unit>
+      <trans-unit id="NoStartFont">
+        <source>Its forms will be laid out in Segoe UI, wider than before: Passenger found no one place where the program starts, to keep Microsoft Sans Serif</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seine Formulare werden in Segoe UI dargestellt, breiter als bisher: Passenger hat keine eindeutige Stelle gefunden, an der das Programm startet, um Microsoft Sans Serif beizubehalten</target>
+        <note>Something to look at in a project being upgraded, where the change FixDefaultFont can't be made.</note>
+      </trans-unit>
+      <trans-unit id="NoStartCodePages">
+        <source>It asks for Windows'' code pages: register CodePagesEncodingProvider where the program starts, a place Passenger couldn''t tell</source>
+        <target state="translated" state-qualifier="leveraged-mt">Es verlangt Codepages von Windows: Registriere CodePagesEncodingProvider dort, wo das Programm startet; diese Stelle konnte Passenger nicht bestimmen</target>
+        <note>Something to look at in a project being upgraded, where the change FixCodePages can't be made.</note>
+      </trans-unit>
+      <trans-unit id="FixCodePages">
+        <source>Windows'' code pages registered as the program begins</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Codepages von Windows werden beim Programmstart registriert</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixCodePagesWhy">
+        <source>The code asks for an encoding modern .NET has only once they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Code verlangt eine Codierung, die modernes .NET erst danach hat</target>
+        <note>Why the program registers the code pages.</note>
+      </trans-unit>
       <trans-unit id="FileMissing">
         <source>{file} is in the project but not on disk</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} steht im Projekt, fehlt aber auf dem Datenträger</target>

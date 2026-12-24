@@ -1942,6 +1942,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਸਮੱਸਿਆ ਕੋਈ ਲਿੰਕ ਨਹੀਂ ਦਿੰਦੀ</target>
         <note>A problem's Open Link where it gives none.</note>
       </trans-unit>
+      <trans-unit id="UpgradeUnfixed">
+        <source>What an upgrade left for you has no fix to offer</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅੱਪਗ੍ਰੇਡ ਨੇ ਜੋ ਤੁਹਾਡੇ ਲਈ ਛੱਡਿਆ, ਉਸ ਲਈ ਕੋਈ ਸੁਧਾਰ ਨਹੀਂ ਹੈ</target>
+        <note>Why Show Fixes is greyed on a row of Problems' Upgrade tab.</note>
+      </trans-unit>
       <trans-unit id="ToolsetUnfixed">
         <source>No fix is offered for a problem of the toolset or the environment</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟੂਲਸੈੱਟ ਜਾਂ ਇਨਵਾਇਰਨਮੈਂਟ ਦੀ ਸਮੱਸਿਆ ਲਈ ਕੋਈ ਫਿਕਸ ਉਪਲਬਧ ਨਹੀਂ ਹੈ</target>

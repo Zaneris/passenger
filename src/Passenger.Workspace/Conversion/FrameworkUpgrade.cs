@@ -1,0 +1,318 @@
+using System.Collections.Concurrent;
+using Passenger.Core;
+using Passenger.Host;
+
+namespace Passenger.Workspace;
+
+/// <summary>The step that takes a solution on from .NET Framework: its classic projects in the SDK's format
+/// (<see cref="ClassicProjects"/>), then each project on modern .NET, those that use each other together. What a project uses that
+/// modern .NET hasn't is found first, so the move is proposed only where nothing of it surely fails to compile, and what is
+/// left for a person is listed with its place whether the project moves or not.</summary>
+public sealed class FrameworkUpgrade : ISolutionStep
+{
+    /// <summary>The id of the change to modern .NET, which may be left out.</summary>
+    public const string ModernChange = "modern";
+
+    /// <summary>The builds looked at in a project of the SDK's format.</summary>
+    private static readonly IReadOnlyList<(string Configuration, string Platform)> Builds = [("Debug", "AnyCPU"), ("Release", "AnyCPU")];
+
+    private readonly ClassicProjects classic = new();
+
+    /// <summary>What was found of each project, by its text and the .NET it would move to, as the person's choices change neither.</summary>
+    private readonly ConcurrentDictionary<(string Project, string Text, int Major), Task<Found>> found = new();
+
+    public async Task<SolutionPlan> LookAsync(SolutionLook look, PlanChoices choices, CancellationToken cancel = default)
+    {
+        Dictionary<string, ProjectPlan> plans = (await classic.LookAsync(look, choices, cancel).ConfigureAwait(false)).Projects.ToDictionary(p => p.Project, PathNames.Comparer);
+        // One that stays only for want of a later .NET Framework, which its move to modern .NET makes no question of.
+        Dictionary<string, (ProjectPlan Stays, ProjectPlan Raised)> staying = new(PathNames.Comparer);
+        List<string> waiting = [.. plans.Values.Where(p => p.Left is not null && p.Changes.Any(c => c.Id == ClassicProjects.FrameworkChange) && !choices.Changes.ContainsKey((p.Project, ClassicProjects.FrameworkChange))).Select(p => p.Project)];
+        if (waiting.Count > 0)
+        {
+            PlanChoices raised = choices with { Changes = new Dictionary<(string, string), bool>([.. choices.Changes, .. waiting.Select(p => KeyValuePair.Create((p, ClassicProjects.FrameworkChange), true))]) };
+            foreach (ProjectPlan plan in (await classic.LookAsync(look, raised, cancel).ConfigureAwait(false)).Projects.Where(p => p.Left is null && plans[p.Project].Left is not null))
+            {
+                staying[plan.Project] = (plans[plan.Project], plan);
+                plans[plan.Project] = plan;
+            }
+        }
+        List<ProjectModel> ordered = ClassicProjects.InOrder(look.Projects);
+        List<(ProjectModel Model, string Text)> movable = [];
+        foreach (ProjectModel project in ordered)
+        {
+            ProjectPlan? plan = plans.GetValueOrDefault(project.Path);
+            string? text = plan?.Writes.FirstOrDefault(w => PathNames.Same(w.Path, project.Path))?.After ?? (plan is null ? look.Read(project.Path) : null);
+            if (text is not null && !choices.LeftOut.Contains(project.Path) && ModernProject.Read(text) is not null)
+            {
+                movable.Add((project, text));
+            }
+            else if (plan is null && choices.LeftOut.Contains(project.Path))
+            {
+                plans[project.Path] = new ProjectPlan(project.Path);
+            }
+        }
+        if (movable.Count == 0)
+        {
+            return Of(null, []);
+        }
+        ProjectHost host = await look.HostOf(movable[0].Model.Folder, cancel).ConfigureAwait(false);
+        IReadOnlyList<int> offered = ModernProject.Offered(VersionOrder.Major(host.Version) ?? 0, DateTime.Today);
+        if (offered.Count == 0)
+        {
+            return Of(null, []);
+        }
+        int major = choices.Major is { } chosen && offered.Contains(chosen) ? chosen : offered[0];
+        ModernTypes there = ModernTypes.For(major);
+        (IReadOnlySet<string> declared, IReadOnlySet<string> components) = await DeclaredAsync(look, there, cancel).ConfigureAwait(false);
+        Dictionary<string, Found> each = new(PathNames.Comparer);
+        foreach ((ProjectModel model, string text) in movable)
+        {
+            each[model.Path] = await found.GetOrAdd((model.Path, text, major), _ => FindAsync(look, model, text, major, host.Sdk, new CodeContext(there, [], declared, components), cancel)).ConfigureAwait(false);
+        }
+        foreach (List<string> group in Groups(look, [.. movable.Select(m => m.Model)]))
+        {
+            Words? stays = Held(look, group, each);
+            bool proposed = stays is null && group.All(p => !each[p].Notes.Any(n => n.Breaks));
+            // Whichever of them it was decided on.
+            string decided = group.FirstOrDefault(p => choices.Changes.ContainsKey((p, ModernChange))) ?? group[0];
+            bool takes = stays is null && choices.Takes(decided, ModernChange, proposed);
+            foreach (string project in group)
+            {
+                ProjectPlan plan = plans.GetValueOrDefault(project) ?? new ProjectPlan(project);
+                plans[project] = await PlanAsync(look, takes ? OnModern(plan) : staying.GetValueOrDefault(project).Stays ?? plan, each[project], group, each, takes, stays, major, choices, cancel).ConfigureAwait(false);
+            }
+        }
+        return Of(major, offered);
+
+        SolutionPlan Of(int? moved, IReadOnlyList<int> releases) =>
+            new([.. ordered.Select(p => plans.GetValueOrDefault(p.Path) is { } plan ? staying.TryGetValue(p.Path, out (ProjectPlan Stays, ProjectPlan Raised) asked) && ReferenceEquals(plan, asked.Raised) ? asked.Stays : plan : null)
+                .OfType<ProjectPlan>()]) { Major = moved, Offered = releases };
+    }
+
+    /// <summary>A conversion's plan without what it does for a program staying on .NET Framework alone: a later version of it, its
+    /// app.config naming that, and the package its pictures needed.</summary>
+    private static ProjectPlan OnModern(ProjectPlan plan) => plan with
+    {
+        Changes = [.. plan.Changes.Where(c => c.Id is not (ClassicProjects.FrameworkChange or ClassicProjects.RuntimeChange or ClassicConversion.PicturesChange))],
+        Writes = [.. plan.Writes.Where(w => w.After is null || PathNames.Same(w.Path, plan.Project))],
+    };
+
+    /// <summary>What one project uses that modern .NET hasn't, and what it takes to move.</summary>
+    private sealed record Found(string Text, IReadOnlyList<CodeRead> Code, bool Forms, bool Wpf, bool Runs, IReadOnlyList<MovedPackage> Moves, IReadOnlyList<(string Id, string Version)> Added,
+        IReadOnlyList<PlannedNote> Notes, IReadOnlyList<MadeItem> Items, int? NamedAgain);
+
+    /// <summary>The names of every type the solution's own code declares, and those of its components.</summary>
+    private static async Task<(IReadOnlySet<string> Declared, IReadOnlySet<string> Components)> DeclaredAsync(SolutionLook look, ModernTypes there, CancellationToken cancel)
+    {
+        ConcurrentBag<DeclaredType> declared = [];
+        IEnumerable<string> files = look.All.SelectMany(p => p.Evaluated?.Items ?? []).Where(i => i.Type == MSBuildNames.Compile && i.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Select(i => i.Path).Distinct(PathNames.Comparer);
+        await Parallel.ForEachAsync(files, cancel, (file, _) =>
+        {
+            foreach (DeclaredType type in look.Read(file) is { } text ? look.Code.Declared(text, [], there) : [])
+            {
+                declared.Add(type);
+            }
+            return ValueTask.CompletedTask;
+        }).ConfigureAwait(false);
+        return CodeContext.Of(declared);
+    }
+
+    /// <summary>The projects that move together or not at all: those that use each other, a program on .NET Framework running no
+    /// library of modern .NET.</summary>
+    private static List<List<string>> Groups(SolutionLook look, IReadOnlyList<ProjectModel> movable)
+    {
+        List<List<string>> groups = [];
+        foreach (ProjectModel project in movable)
+        {
+            List<List<string>> joined = [.. groups.Where(g => g.Any(p => References(look, project.Path, p) || References(look, p, project.Path)))];
+            groups.RemoveAll(joined.Contains);
+            groups.Add([.. joined.SelectMany(g => g), project.Path]);
+        }
+        List<string> order = [.. movable.Select(m => m.Path)];
+        return [.. groups.Select(g => g.OrderBy(order.IndexOf).ToList())];
+    }
+
+    private static bool References(SolutionLook look, string project, string other) =>
+        look.All.FirstOrDefault(p => PathNames.Same(p.Path, project))?.ProjectReferences.Any(r => PathNames.Same(r, other)) == true;
+
+    /// <summary>Why a group stays on .NET Framework whatever the person chooses: a project it uses, or that uses it, stays; or one of
+    /// it names its framework where only a person knows what to say instead.</summary>
+    private static Words? Held(SolutionLook look, List<string> group, Dictionary<string, Found> each)
+    {
+        foreach (ProjectModel other in look.All.Where(p => !group.Contains(p.Path, PathNames.Comparer) && p.TargetFrameworks.Count > 0 && p.TargetFrameworks.All(FrameworkNames.IsNetFramework)))
+        {
+            if (group.Any(p => References(look, p, other.Path) || References(look, other.Path, p)))
+            {
+                return ConversionWords.ModernHeldBy(other.Name);
+            }
+        }
+        return group.Select(p => (Project: p, Line: each[p].NamedAgain)).FirstOrDefault(p => p.Line is not null) is { Line: { } line } named
+            ? ConversionWords.ModernNamedAgain(file: Path.GetFileName(named.Project), line: line) : null;
+    }
+
+    private async Task<Found> FindAsync(SolutionLook look, ProjectModel model, string text, int major, string sdk, CodeContext solution, CancellationToken cancel)
+    {
+        MakesAnswer now = await classic.MakesAsync(look, model.Path, Builds, text, cancel).ConfigureAwait(false);
+        IReadOnlyList<MadeItem> items = now.Each.Count > 0 ? now.Each[0].Items : [];
+        string[] symbols = [.. now.Each.Count > 0 ? now.Each[0].Properties[MSBuildNames.DefineConstants].Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [],
+            .. text.Contains("DisableImplicitFrameworkDefines", StringComparison.Ordinal) ? (string[])[] : ["NET", "NETCOREAPP", $"NET{ModernProject.Said(major)}_0", .. Enumerable.Range(5, major - 4).Select(m => $"NET{ModernProject.Said(m)}_0_OR_GREATER")]];
+        ModernTypes there = solution.There;
+        CodeContext context = solution with
+        {
+            Symbols = symbols,
+            Wpf = text.Contains($"<{MSBuildNames.UseWPF}>true", StringComparison.OrdinalIgnoreCase) || items.Any(i => i.Type == MSBuildNames.Reference && i.Include.Split(',', 2)[0].Trim() is "PresentationCore" or "PresentationFramework" or "WindowsBase" or "System.Xaml"),
+        };
+        List<CodeRead> code = [.. items.Where(i => i.Type == MSBuildNames.Compile && i.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).DistinctBy(i => i.Path, PathNames.Comparer)
+            .AsParallel().AsOrdered().WithCancellation(cancel).Select(i => look.Read(i.Path) is { } file ? look.Code.Read(i.Path, file, context) : null).OfType<CodeRead>()];
+        List<FrameworkUse> uses = [.. code.SelectMany(c => c.Uses)];
+        bool forms = text.Contains($"<{MSBuildNames.UseWindowsForms}>true", StringComparison.OrdinalIgnoreCase) || uses.Any(u => u.Place is { Desktop: TypePlace.Forms, Package: null, Hollow: false });
+        bool wpf = uses.Any(u => u.Place is { Desktop: TypePlace.Wpf, Package: null });
+        List<PlannedNote> notes = [];
+        IReadOnlyList<(string Id, string Version, int Line)> packages = ModernProject.Packages(text);
+        IReadOnlyDictionary<string, string> inFramework = ModernPackages.InFramework(sdk, major, forms);
+        List<MovedPackage> moves = [];
+        foreach ((string id, string version, int line) in packages)
+        {
+            ModernPackages.Outcome outcome = await ModernPackages.OfAsync(id, ByPictures(id, version) && inFramework.ContainsKey(id) ? string.Empty : version, major, inFramework, look.Packages, cancel).ConfigureAwait(false);
+            if (outcome.Move is { } move)
+            {
+                moves.Add(move);
+            }
+            if (outcome.Note is { } note)
+            {
+                notes.Add(new PlannedNote(model.Path, line, note) { Named = id });
+            }
+        }
+        List<(string, string)> added = [];
+        foreach (string id in uses.Where(u => !(forms && u.Place.Desktop == TypePlace.Forms)).Select(u => u.Place.Package).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(p => !packages.Any(had => had.Id.Equals(p, StringComparison.OrdinalIgnoreCase))))
+        {
+            IReadOnlyList<string> versions = [.. (await look.Packages.VersionsAsync(id, cancel).ConfigureAwait(false)).Where(v => !VersionOrder.IsPrerelease(v))];
+            added.Add((id, versions.FirstOrDefault(v => VersionOrder.Major(v) == major) ?? versions.FirstOrDefault(v => VersionOrder.Major(v) < major) ?? $"{ModernProject.Said(major)}.0.0"));
+        }
+        foreach (CodeRead file in code)
+        {
+            foreach (FrameworkUse use in file.Uses.Where(u => u.Place.IsGone).DistinctBy(u => (u.Namespace, u.Name)))
+            {
+                notes.Add(new PlannedNote(file.Path, use.Line, Gone(use)) { Column = use.Column, Named = use.Name, Breaks = true });
+            }
+            foreach (AbsentUsing gone in file.Usings.Where(u => u.Named && !Brings(u.Namespace) && !file.Uses.Any(use => use.Namespace == u.Namespace)))
+            {
+                notes.Add(new PlannedNote(file.Path, gone.Line, ConversionWords.NamespaceGone(gone.Namespace)) { Named = gone.Namespace, Breaks = true });
+            }
+            notes.AddRange(file.Notes.DistinctBy(n => (n.Named, n.What.English)).Select(n => new PlannedNote(file.Path, n.Line, n.What) { Column = n.Column, Named = n.Named, Breaks = n.Breaks }));
+        }
+        // Windows Forms alone checks what its designer saves.
+        code = forms ? code : [.. code.Select(c => c with { Fixes = [.. c.Fixes.Where(f => f.Kind != CodeFixes.DesignerSaves)] })];
+        // A using of what nothing brings goes where the file takes nothing from it.
+        code = [.. code.Select(c => c with { Fixes = [.. c.Fixes, .. c.Usings.Where(u => !u.Named && !Brings(u.Namespace)).Select(u => new CodeFix(CodeFixes.Usings, u.Start, u.Length, string.Empty))] })];
+        bool runs = now.Each.Count > 0 && now.Each[0].Properties[MSBuildNames.OutputType] is { } output && output.EndsWith("exe", StringComparison.OrdinalIgnoreCase);
+        return new Found(text, code, forms, wpf, runs, moves, added, notes, items, ModernProject.NamedAgain(text));
+
+        bool Brings(string space) => there.In(space).Values.Any(p => (forms && p.Desktop == TypePlace.Forms) || (wpf && p.Desktop == TypePlace.Wpf)
+            || (p.Package is { } package && (added.Any(a => a.Item1 == package) || packages.Any(had => had.Id.Equals(package, StringComparison.OrdinalIgnoreCase)))));
+    }
+
+    /// <summary>Whether the conversion itself added a package for the pictures .NET Framework's build couldn't make.</summary>
+    private static bool ByPictures(string id, string version) => id == ClassicConversion.PicturesPackage && version is ClassicConversion.PicturesVersion or ClassicConversion.PicturesVersionBefore;
+
+    /// <summary>What a type modern .NET hasn't is said to be, with the control that took its place where Windows Forms has one.</summary>
+    private static Words Gone(FrameworkUse use) => use.Namespace == "System.Windows.Forms" && Replaced.TryGetValue(use.Name, out string? by)
+        ? ConversionWords.TypeReplaced(type: use.Name, by: by) : ConversionWords.TypeGone(use.Name);
+
+    private static readonly Dictionary<string, string> Replaced = new(StringComparer.Ordinal)
+    {
+        ["DataGrid"] = "DataGridView", ["MainMenu"] = "MenuStrip", ["MenuItem"] = "ToolStripMenuItem", ["ContextMenu"] = "ContextMenuStrip", ["StatusBar"] = "StatusStrip",
+        ["StatusBarPanel"] = "ToolStripStatusLabel", ["ToolBar"] = "ToolStrip", ["ToolBarButton"] = "ToolStripButton",
+    };
+
+    private async Task<ProjectPlan> PlanAsync(SolutionLook look, ProjectPlan plan, Found of, List<string> group, Dictionary<string, Found> each, bool takes, Words? stays, int major, PlanChoices choices,
+        CancellationToken cancel)
+    {
+        string project = plan.Project;
+        int breaks = of.Notes.Count(n => n.Breaks);
+        string target = ModernProject.TargetOf(major, of.Forms || of.Wpf);
+        Words what = ConversionWords.ModernTarget(ModernProject.Release(major));
+        IReadOnlyList<string> others = [.. group.Where(p => p != project).Select(Path.GetFileNameWithoutExtension).OfType<string>()];
+        Words? why = stays ?? (breaks > 0 ? ConversionWords.ModernBreaks(breaks) : others.Count > 0 ? ConversionWords.ModernTogether(others.Count) : null);
+        PlannedChange modern = new(ModernChange, what, why, Optional: stays is null, Chosen: takes) { With = group[0] };
+        if (stays is not null)
+        {
+            return plan with { Notes = [.. plan.Notes, .. of.Notes, new PlannedNote(project, 1, ConversionWords.ModernStays(stays))] };
+        }
+        if (!takes)
+        {
+            return plan with { Changes = [.. plan.Changes, modern], Notes = [.. plan.Notes, .. of.Notes] };
+        }
+        string text = ModernProject.Written(of.Text, target, of.Forms, of.Wpf, of.Moves, of.Added);
+        MakesAnswer then = await classic.MakesAsync(look, project, Builds, text, cancel).ConfigureAwait(false);
+        if (then.Problem is { } problem || !ClassicConversion.Alike(new ProjectMakes(new Dictionary<string, string>(), of.Items, []), then.Each[0], MSBuildNames.Compile)
+            || !ClassicConversion.Alike(new ProjectMakes(new Dictionary<string, string>(), of.Items, []), then.Each[0], MSBuildNames.EmbeddedResource))
+        {
+            Words unlike = then.Problem is { } said ? ConversionWords.LeftUnread(Words.Verbatim(said)) : ConversionWords.LeftDiffers(MSBuildNames.Compile);
+            return plan with { Notes = [.. plan.Notes, .. of.Notes, new PlannedNote(project, 1, ConversionWords.ModernStays(unlike))] };
+        }
+        List<PlannedChange> changes = [.. plan.Changes, modern];
+        changes.AddRange(of.Moves.Where(m => m.To is not null || m.Id != ClassicConversion.PicturesPackage).Select(m => m.To is { } to ? new PlannedChange($"package {m.Id}", ConversionWords.PackageRaised(package: m.Id, from: m.From, to: to))
+            : new PlannedChange($"package {m.Id}", ConversionWords.PackageGoes(m.Id), ConversionWords.PackageGoesWhy(ModernProject.Release(major)))));
+        changes.AddRange(of.Added.Select(a => new PlannedChange($"package {a.Id}", ConversionWords.PicturesPackage(package: a.Id, version: a.Version), ConversionWords.PackageAddedWhy(ModernProject.Release(major)))));
+        Dictionary<string, List<CodeFix>> edits = new(PathNames.Comparer);
+        foreach (IGrouping<string, (string Path, CodeFix Fix)> kind in of.Code.SelectMany(c => c.Fixes.Select(f => (c.Path, Fix: f))).GroupBy(f => f.Fix.Kind))
+        {
+(Words said, Words? because) = kind.Key switch
+            {
+                CodeFixes.Usings => (ConversionWords.FixUsings(kind.Count()), (Words?)null),
+                CodeFixes.DesignerSaves => (ConversionWords.FixDesignerSaves(kind.Count()), ConversionWords.FixDesignerSavesWhy(ModernProject.Release(major))),
+                _ => (ConversionWords.FixProcessStart(kind.Count()), ConversionWords.FixProcessStartWhy),
+            };
+            Offer(kind.Key, said, because, kind);
+        }
+        // What the program has to say as it begins, for its own code and that of the projects it uses.
+        bool asksCodePages = group.Any(p => each[p].Code.Any(c => c.AsksCodePage));
+        List<PlannedNote> unplaced = [];
+        if (of.Runs && of.Code.Where(c => c.Entry is not null).ToList() is [{ Entry: { } entry } main])
+        {
+            if (of.Forms)
+            {
+                Offer(CodeFixes.DefaultFont, ConversionWords.FixDefaultFont, ConversionWords.FixDefaultFontWhy, [(main.Path, Begin(entry, CodeFixes.DefaultFont,
+                    "System.Windows.Forms.Application.SetDefaultFont(new System.Drawing.Font(\"Microsoft Sans Serif\", 8.25F));"))]);
+            }
+            if (asksCodePages)
+            {
+                Offer(CodeFixes.CodePages, ConversionWords.FixCodePages, ConversionWords.FixCodePagesWhy, [(main.Path, Begin(entry, CodeFixes.CodePages,
+                    "System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);"))]);
+            }
+        }
+        else if (of.Runs)
+        {
+            unplaced.AddRange([.. of.Forms ? [new PlannedNote(project, 1, ConversionWords.NoStartFont)] : (PlannedNote[])[], .. asksCodePages ? [new PlannedNote(project, 1, ConversionWords.NoStartCodePages)] : (PlannedNote[])[]]);
+        }
+        // Every property is marked as it was taken before; which of them a designer should save is the person's to say.
+        List<PlannedNote> done = !choices.Takes(project, CodeFixes.DesignerSaves, true) ? [] : [.. of.Code.Select(c => (c.Path, Marked: c.Fixes.Where(f => f.Kind == CodeFixes.DesignerSaves).ToList())).Where(c => c.Marked.Count > 0)
+            .Select(c => new PlannedNote(c.Path, look.Read(c.Path)!.AsSpan(0, c.Marked.Min(f => f.Start)).Count('\n') + 1, ConversionWords.DesignerSavesDone(count: c.Marked.Count, framework: ModernProject.Release(major))) { Named = CodeFixes.DesignerSavesMark })];
+        List<PlannedWrite> writes = [.. plan.Writes.Where(w => !PathNames.Same(w.Path, project)),
+            new PlannedWrite(project, plan.Writes.FirstOrDefault(w => PathNames.Same(w.Path, project))?.Before ?? of.Text, text)];
+        foreach ((string path, List<CodeFix> fixes) in edits)
+        {
+            string code = look.Read(path)!;
+            writes.Add(new PlannedWrite(path, code, fixes.OrderByDescending(f => f.Start).Aggregate(code, (made, fix) => made.Remove(fix.Start, fix.Length).Insert(fix.Start, fix.With))));
+        }
+        return plan with { Changes = changes, Notes = [.. plan.Notes, .. of.Notes, .. unplaced], Done = done, Writes = [writes.First(w => PathNames.Same(w.Path, project)), .. writes.Where(w => !PathNames.Same(w.Path, project))], Target = target };
+
+        void Offer(string id, Words said, Words? reason, IEnumerable<(string Path, CodeFix Fix)> of)
+        {
+            bool chosen = choices.Takes(project, id, true);
+            changes.Add(new PlannedChange(id, said, reason, Optional: true, Chosen: chosen));
+            foreach ((string path, CodeFix fix) in chosen ? of : [])
+            {
+                (edits.TryGetValue(path, out List<CodeFix>? had) ? had : edits[path] = []).Add(fix);
+            }
+        }
+
+        CodeFix Begin((int At, string Indent) entry, string kind, string statement)
+        {
+            string line = look.Read(of.Code.First(c => c.Entry is not null).Path)!.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            return new CodeFix(kind, entry.At, 0, statement + line + entry.Indent);
+        }
+    }
+}

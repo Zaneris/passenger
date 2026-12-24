@@ -145,7 +145,7 @@
     <NetFrameworkUnsafeVersion>6.0.0</NetFrameworkUnsafeVersion>
     <NetFrameworkTaskExtensionsVersion>4.5.4</NetFrameworkTaskExtensionsVersion>
     <NetFrameworkValueTupleVersion>4.5.0</NetFrameworkValueTupleVersion>
-    <!-- What a project Convert to .NET SDK Format wrote resolves for the pictures in its resources, for ConvertToSdkTests: the
+    <!-- What a project Upgrade .NET Framework Projects wrote resolves for the pictures in its resources, for UpgradeFrameworkTests: the
          package that builds them, at the version it writes (ClassicConversion.PicturesVersion), and what that brings. -->
     <NetFrameworkPicturesVersion>11.0.1</NetFrameworkPicturesVersion>
     <NetFrameworkPicturesMemoryVersion>4.6.3</NetFrameworkPicturesMemoryVersion>

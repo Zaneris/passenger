@@ -1942,6 +1942,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">समस्या कोई लिंक नहीं देती</target>
         <note>A problem's Open Link where it gives none.</note>
       </trans-unit>
+      <trans-unit id="UpgradeUnfixed">
+        <source>What an upgrade left for you has no fix to offer</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपग्रेड ने जो आपके लिए छोड़ा है, उसके लिए कोई सुधार उपलब्ध नहीं है</target>
+        <note>Why Show Fixes is greyed on a row of Problems' Upgrade tab.</note>
+      </trans-unit>
       <trans-unit id="ToolsetUnfixed">
         <source>No fix is offered for a problem of the toolset or the environment</source>
         <target state="translated" state-qualifier="leveraged-mt">टूलसेट या एनवायरनमेंट की समस्या के लिए कोई फ़िक्स उपलब्ध नहीं है</target>

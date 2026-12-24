@@ -1557,6 +1557,10 @@ The databases its files name</value>
     <value>The problem gives no link</value>
     <comment>A problem's Open Link where it gives none.</comment>
   </data>
+  <data name="UpgradeUnfixed" xml:space="preserve">
+    <value>What an upgrade left for you has no fix to offer</value>
+    <comment>Why Show Fixes is greyed on a row of Problems' Upgrade tab.</comment>
+  </data>
   <data name="ToolsetUnfixed" xml:space="preserve">
     <value>No fix is offered for a problem of the toolset or the environment</value>
     <comment>Show Fixes and Refactorings on a problem of the toolset or the environment, which no code action fixes.</comment>

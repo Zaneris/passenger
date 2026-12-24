@@ -10,7 +10,7 @@ using Passenger.Workspace;
 namespace Passenger.App.Conversion;
 
 /// <summary>What a step's dialog says beside its look: its title, its button, and how a look sums up.</summary>
-public sealed record StepWording(Words Title, Words Make, Func<IReadOnlyList<ProjectPlan>, Words> About);
+public sealed record StepWording(Words Title, Words Make, Func<SolutionPlan, Words> About);
 
 /// <summary>The look at a step of moving a solution on (<see cref="ISolutionStep"/>), before anything is written: each project
 /// with a box to leave it out, under it what would change and why, with a box where a change may be left out, and what a
@@ -19,16 +19,23 @@ public sealed record StepWording(Words Title, Words Make, Func<IReadOnlyList<Pro
 public sealed class SolutionStepDialog : IdeWindow
 {
     private readonly StepWording wording;
-    private readonly Func<PlanChoices, CancellationToken, Task<IReadOnlyList<ProjectPlan>>> look;
+    private readonly Func<PlanChoices, CancellationToken, Task<SolutionPlan>> look;
     private readonly Action<Window, PlannedWrite> showDiff;
     private readonly TextBlock about = new WrappingWords { Classes = { StyleClasses.Muted } };
     private readonly StackPanel rows = new() { Spacing = Gaps.Group, Margin = new Thickness(0, 0, Gaps.Wide, 0) };
     private readonly CancellationTokenSource closed = new();
     private readonly HashSet<string> leftOut = new(PathNames.Comparer);
     private readonly Dictionary<(string Project, string Change), bool> taken = [];
+    private readonly FormDropDown release = new();
+    private readonly Control releaseRow;
+    private IReadOnlyList<int> offered = [];
+    private int? major;
     private int looks;
 
-    public SolutionStepDialog(StepWording wording, Func<PlanChoices, CancellationToken, Task<IReadOnlyList<ProjectPlan>>> look, Action<Window, PlannedWrite> showDiff)
+    /// <summary>The most notes of a project's shown here; Problems lists them all.</summary>
+    private const int NotesShown = 6;
+
+    public SolutionStepDialog(StepWording wording, Func<PlanChoices, CancellationToken, Task<SolutionPlan>> look, Action<Window, PlannedWrite> showDiff)
     {
         this.wording = wording;
         this.look = look;
@@ -43,8 +50,21 @@ public sealed class SolutionStepDialog : IdeWindow
         Make.Click += (_, _) => Close(Agreed);
         about[ShownWords.TextProperty] = StepWords.Looking;
         ToolButtons.Grey(Make, StepWords.Looking);
+        FormRows.Scope(this);
+        releaseRow = FormRows.Of(StepWords.ReleaseLabel, release);
+        releaseRow.IsVisible = false;
+        releaseRow.Margin = new Thickness(0, 0, 0, Gaps.Group);
+        DockPanel.SetDock(releaseRow, Dock.Top);
+        release.SelectionChanged += (_, _) =>
+        {
+            if (release.SelectedIndex >= 0 && release.SelectedIndex < offered.Count && offered[release.SelectedIndex] != major)
+            {
+                major = offered[release.SelectedIndex];
+                IdeErrors.Observe(LookAsync());
+            }
+        };
         Content = DialogFooter.Headed(wording.Title, about,
-            new ScrollViewer { Content = rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled },
+            new DockPanel { Children = { releaseRow, new ScrollViewer { Content = rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled } } },
             DialogFooter.OkCancel(Make, () => Close(null)));
         Opened += (_, _) => IdeErrors.Observe(LookAsync());
         Closed += (_, _) => closed.Cancel();
@@ -52,8 +72,14 @@ public sealed class SolutionStepDialog : IdeWindow
 
     public Button Make { get; }
 
+    /// <summary>The .NET the projects move to, where the step moves any.</summary>
+    public ComboBox Release => release;
+
     /// <summary>What the last look made of each project; none until the first has ended.</summary>
-    public IReadOnlyList<ProjectPlan> Plans { get; private set; } = [];
+    public IReadOnlyList<ProjectPlan> Plans => Looked.Projects;
+
+    /// <summary>The last look whole.</summary>
+    public SolutionPlan Looked { get; private set; } = new([]);
 
     /// <summary>The projects it would write, as agreed to.</summary>
     public IReadOnlyList<ProjectPlan> Agreed => [.. Plans.Where(p => p.Writes.Count > 0)];
@@ -65,10 +91,10 @@ public sealed class SolutionStepDialog : IdeWindow
     {
         int asked = ++looks;
         ToolButtons.Grey(Make, StepWords.Looking);
-        IReadOnlyList<ProjectPlan> plans;
+        SolutionPlan looked;
         try
         {
-            plans = await look(new PlanChoices(leftOut.ToHashSet(PathNames.Comparer), new Dictionary<(string, string), bool>(taken)), closed.Token);
+            looked = await look(new PlanChoices(leftOut.ToHashSet(PathNames.Comparer), new Dictionary<(string, string), bool>(taken)) { Major = major }, closed.Token);
         }
         catch (OperationCanceledException) when (closed.IsCancellationRequested)
         {
@@ -84,14 +110,21 @@ public sealed class SolutionStepDialog : IdeWindow
         {
             return;
         }
-        Plans = plans;
+        Looked = looked;
+        if (!offered.SequenceEqual(looked.Offered))
+        {
+            (offered, major) = (looked.Offered, looked.Major);
+            release.ItemsSource = DropDown.Choices([.. offered.Select(m => ModernProject.IsLongTerm(m) ? StepWords.ReleaseLongTerm(ModernProject.Release(m)) : ModernProject.Release(m))]);
+            release.SelectedIndex = major is { } chosen ? offered.ToList().IndexOf(chosen) : -1;
+        }
+        releaseRow.IsVisible = offered.Count > 0;
         Lay();
     }
 
     private void Lay()
     {
         object? keyed = (FocusManager?.GetFocusedElement() as Control)?.Tag;
-        ShownWords.Set(about, TextBlock.TextProperty, wording.About(Plans));
+        ShownWords.Set(about, TextBlock.TextProperty, wording.About(Looked));
         rows.Children.Clear();
         rows.Children.AddRange(Plans.Select(Row));
         ToolButtons.Grey(Make, Agreed.Count > 0 ? null : StepWords.NothingTicked);
@@ -126,7 +159,7 @@ public sealed class SolutionStepDialog : IdeWindow
         }
         foreach (PlannedChange change in plan.Changes)
         {
-            row.Children.Add(change.Optional ? In(Box(plan.Project, change.Id, change.What, change.Chosen)) : Said(change.What));
+            row.Children.Add(change.Optional ? In(Box(change.With ?? plan.Project, change.Id, change.What, change.Chosen)) : Said(change.What));
             if (change.Why is { } reason)
             {
                 TextBlock because = MutedText.CaptionWrapped(reason);
@@ -134,17 +167,28 @@ public sealed class SolutionStepDialog : IdeWindow
                 row.Children.Add(because);
             }
         }
-        foreach (PlannedNote note in plan.Notes)
+        // What surely fails first, the rest left to Problems.
+        List<PlannedNote> notes = [.. plan.Notes.OrderByDescending(n => n.Breaks)];
+        foreach (PlannedNote note in notes.Take(notes.Count > NotesShown ? NotesShown - 1 : NotesShown))
         {
             DockPanel noted = new() { Margin = ListRow.Indent(1) };
             Avalonia.Controls.PathIcon mark = Banner.WarningMark();
             DockPanel.SetDock(mark, Dock.Left);
             noted.Children.Add(mark);
-            noted.Children.Add(new WrappingWords { [ShownWords.TextProperty] = StepWords.AtLine(line: note.Line, what: note.What) });
+            noted.Children.Add(new WrappingWords { [ShownWords.TextProperty] = Placed(plan, note) });
             row.Children.Add(noted);
+        }
+        if (notes.Count > NotesShown)
+        {
+            row.Children.Add(Said(StepWords.MoreInProblems(notes.Count - NotesShown + 1), muted: true));
         }
         return row;
     }
+
+    /// <summary>A note after its line, and its file where that isn't the project's own.</summary>
+    private static Words Placed(ProjectPlan plan, PlannedNote note) => note.Line <= 0 ? note.What
+        : PathNames.Same(note.Path, plan.Project) ? StepWords.AtLine(line: note.Line, what: note.What)
+        : StepWords.AtFileLine(file: Path.GetFileName(note.Path), line: note.Line, what: note.What);
 
     private static T In<T>(T said) where T : Control
     {

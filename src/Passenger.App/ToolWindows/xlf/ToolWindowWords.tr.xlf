@@ -317,6 +317,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Her kesme noktası bağlanıyor ya da kodu yüklendikçe bağlanabilir</target>
         <note>Problems' Breakpoints tab's words while no breakpoint fails to bind.</note>
       </trans-unit>
+      <trans-unit id="UpgradeTab">
+        <source>Upgrade</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yükseltme</target>
+        <note>Problems' tab listing what a look at upgrading a solution from .NET Framework left for a person to see to.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeLeftNothing">
+        <source>Nothing left to see to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapılacak bir şey kalmadı</target>
+        <note>Problems' Upgrade tab's words once everything it listed was seen to.</note>
+      </trans-unit>
+      <trans-unit id="MarkAsDone">
+        <source>Mark as Done</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapıldı Olarak İşaretle</target>
+        <note>The item of a row's menu in Problems' Upgrade tab that takes the row off the list.</note>
+      </trans-unit>
       <trans-unit id="RuleReportsNothing">
         <source>The rule reports no place in the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">Kural çözümde hiçbir yer bildirmiyor</target>

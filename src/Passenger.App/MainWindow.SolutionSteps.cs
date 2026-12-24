@@ -6,6 +6,7 @@ using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.App.Vcs;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Vcs;
 using Passenger.Workspace;
@@ -13,22 +14,35 @@ using Passenger.Workspace;
 namespace Passenger.App;
 
 /// <summary>The steps that move a solution on (<see cref="ISolutionStep"/>), one way for each: the look in a dialog that writes
-/// nothing, what is agreed to written as one command Undo takes back whole, then the projects built. The first is Convert to
-/// .NET SDK Format, on a classic project, on the solution, and from the banner over one that holds any.</summary>
+/// nothing, what is agreed to written as one command Undo takes back whole, then the projects built, and what is left for the
+/// person listed in Problems. The first is Upgrade .NET Framework Projects, on a project, on the solution, and from the banner
+/// over one that holds any of the classic format.</summary>
 public partial class MainWindow
 {
     /// <summary>The last step made, done once its projects have built: what the status bar then says.</summary>
     public Task<Words?>? StepResult { get; private set; }
 
+    /// <summary>What looks at a step left for the person, in Problems' Upgrade tab.</summary>
+    private readonly UpgradeNotes upgradeNotes = new();
+
+    /// <summary>The files written since the notes were last found in them, until the pause after ends.</summary>
+    private readonly HashSet<string> notesWritten = new(PathNames.Comparer);
+    private Debounce? notesFinding;
+
     private void AddSolutionSteps()
     {
-        actions!.Add(new IdeAction(AppActions.ConvertToSdk, ActionTitles.ConvertToSdk, ActionGroups.Explorer, c => ShowConvertToSdk(ConvertedFrom(c)))
+        actions!.Add(new IdeAction(AppActions.UpgradeFramework, ActionTitles.UpgradeFramework, ActionGroups.Explorer, c => ShowUpgrade(UpgradedFrom(c)))
         {
-            WhyNot = c => WhyNotConvert(ConvertedFrom(c)),
+            WhyNot = c => WhyNotUpgrade(UpgradedFrom(c)),
             Menus = [new MenuPlace("Tools", 1, 3)],
             Words = ["SDK-style", ".NET Framework", "csproj", "packages.config", "Upgrade Project", "Migrate"],
         });
-        ClassicBanner.Link(ActionTitles.ConvertToSdk, () => Request(AppActions.ConvertToSdk));
+        ClassicBanner.Link(ActionTitles.UpgradeFramework, () => Request(AppActions.UpgradeFramework));
+        upgradeNotes.Changed += (_, _) => Bottom.Problems.ShowUpgrade(upgradeNotes.Problems);
+        Bottom.Problems.Done += (_, done) => upgradeNotes.Remove(done);
+        notesFinding = new Debounce(TypingPauses.GitNames, FindNotesAsync);
+        FileText.Wrote += OnNotedWritten;
+        Closed += (_, _) => FileText.Wrote -= OnNotedWritten;
         HideLink(ClassicBanner, () => ClassicKey(), ShowClassicBanner);
     }
 
@@ -38,13 +52,42 @@ public partial class MainWindow
         next.ProjectsEvaluated += (_, _) => WhileBound(next, ShowClassicBanner);
     }
 
+    /// <summary>A file written, in whichever window: the notes about it are found in it again.</summary>
+    private void OnNotedWritten(string path, byte[]? before, byte[]? after) => UiThread.Post(() =>
+    {
+        if (upgradeNotes.All.Any(n => PathNames.Same(n.Path, path)))
+        {
+            notesWritten.Add(path);
+            notesFinding!.Restart();
+        }
+    });
+
+    /// <summary>What an agent's look left, listed as a person's is.</summary>
+    internal void KeepNotes(IReadOnlyList<ProjectPlan> plans)
+    {
+        upgradeNotes.Keep(plans);
+        IdeErrors.Observe(upgradeNotes.LocateAsync(TextOnDisk));
+    }
+
+    private Task FindNotesAsync()
+    {
+        string[] written = [.. notesWritten];
+        notesWritten.Clear();
+        return upgradeNotes.LocateAsync(TextOnDisk, written);
+    }
+
+    /// <summary>Whether a project is upgraded by <see cref="FrameworkUpgrade"/>: a classic one, or one of the SDK's on .NET Framework
+    /// alone.</summary>
+    private bool OnFramework(ProjectModel project) => session.Workspace?.IsUnitys(project) != true
+        && (project.IsClassic || (WorkspaceModel.IsProject(project.Path) && project.TargetFrameworks is [{ } only] && FrameworkNames.IsNetFramework(only)));
+
     /// <summary>The solution's projects of the classic format, but Unity's, which Unity writes.</summary>
     private IEnumerable<ProjectModel> Classic => session.Projects.Where(p => p.IsClassic && session.Workspace?.IsUnitys(p) != true);
 
-    /// <summary>Whether a project is classic, or, for none, whether the solution holds one that is.</summary>
-    private bool ClassicIn(string? project) => Classic.Any(p => project is null || PathNames.Same(p.Path, project));
+    /// <summary>Whether a project is on .NET Framework, or, for none, whether the solution holds one that is.</summary>
+    private bool FrameworkIn(string? project) => session.Projects.Any(p => (project is null || PathNames.Same(p.Path, project)) && OnFramework(p));
 
-    private string? ConvertedFrom(ActionContext context) => RowOf(context) is { Kind: NodeKind.Project, Path: { } project } ? project : null;
+    private string? UpgradedFrom(ActionContext context) => RowOf(context) is { Kind: NodeKind.Project, Path: { } project } ? project : null;
 
     private string ClassicKey() => HiddenBanner.Key(HiddenBanner.Classic, Solution?.Path ?? Folder ?? string.Empty);
 
@@ -54,26 +97,26 @@ public partial class MainWindow
         ClassicBanner.Say(classic.Count == 0 || BannerHidden(ClassicKey()) ? null : StepWords.ClassicBanner(count: classic.Count, project: classic[0].Name));
     }
 
-    internal Words? WhyNotConvert(string? project) =>
+    internal Words? WhyNotUpgrade(string? project) =>
         Folder is null ? Refusals.NoFolder
-        : Untrusted() ?? (ClassicIn(project) ? project is null ? null : Refusals.ReadOnlyProject(project) : project is null ? StepWords.NoClassic : StepWords.SdkAlready(Path.GetFileNameWithoutExtension(project)));
+        : Untrusted() ?? (FrameworkIn(project) ? project is null ? null : Refusals.ReadOnlyProject(project) : project is null ? StepWords.NoClassic : StepWords.SdkAlready(Path.GetFileNameWithoutExtension(project)));
 
-    /// <summary>Convert to .NET SDK Format on a project and the classic ones it references, or on every one of the solution's:
-    /// the look, then what is agreed to. Null, saying why, where there is nothing to convert.</summary>
-    public SolutionStepDialog? ShowConvertToSdk(string? project)
+    /// <summary>Upgrade .NET Framework Projects on a project and those it references, or on every one of the solution's: the look,
+    /// then what is agreed to. Null, saying why, where there is nothing to upgrade.</summary>
+    public SolutionStepDialog? ShowUpgrade(string? project)
     {
-        if (WhyNotConvert(project) is { } refused)
+        if (WhyNotUpgrade(project) is { } refused)
         {
             Refuse(refused);
             return null;
         }
-        StepWording wording = new(ActionTitles.ConvertToSdk.TrimmedEnd('…'), StepWords.Convert,
-            plans => plans.Count(p => p.Writes.Count > 0) is > 0 and int projects ? StepWords.ConvertAbout(projects: projects, left: plans.Count(p => p.Left is not null)) : StepWords.ConvertNone);
-        return ShowStep(new ClassicProjects(), ConvertScope(project), wording, StepWords.ConvertCommand);
+        StepWording wording = new(ActionTitles.UpgradeFramework.TrimmedEnd('…'), StepWords.Upgrade,
+            looked => looked.Projects.Count(p => p.Writes.Count > 0) is > 0 and int projects ? StepWords.UpgradeAbout(projects: projects, left: looked.Projects.Count(p => p.Left is not null)) : StepWords.UpgradeNone);
+        return ShowStep(new FrameworkUpgrade(), UpgradeScope(project), wording, StepWords.UpgradeCommand);
     }
 
-    /// <summary>The projects a conversion takes: a project's with those it references, or all the solution's.</summary>
-    internal IReadOnlyList<ProjectModel> ConvertScope(string? project) =>
+    /// <summary>The projects an upgrade takes: a project's with those it references, or all the solution's.</summary>
+    internal IReadOnlyList<ProjectModel> UpgradeScope(string? project) =>
         project is not null && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { } one ? ClassicProjects.With(one, session.Projects) : session.Projects;
 
     private SolutionStepDialog ShowStep(ISolutionStep step, IReadOnlyList<ProjectModel> projects, StepWording wording, Words command)
@@ -84,7 +127,10 @@ public partial class MainWindow
 
         async Task ApplyAsync()
         {
-            if (await dialog.ShowDialog<IReadOnlyList<ProjectPlan>?>(this) is { Count: > 0 } agreed)
+            IReadOnlyList<ProjectPlan>? agreed = await dialog.ShowDialog<IReadOnlyList<ProjectPlan>?>(this);
+            // What was found stays listed whether or not anything is written, to be worked through before or after.
+            upgradeNotes.Keep(dialog.Plans);
+            if (agreed is { Count: > 0 })
             {
                 StepResult = MakeStepAsync(agreed, command);
                 await StepResult;
@@ -92,13 +138,17 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>What the feeds said of packages since the window opened.</summary>
+    private PackageLook? packageLook;
+
     /// <summary>What a step makes of projects now, off the window's thread: their files as the editors hold them, else as the
     /// disk does. It writes nothing.</summary>
-    internal Task<IReadOnlyList<ProjectPlan>> LookAsync(ISolutionStep step, IReadOnlyList<ProjectModel> projects, PlanChoices choices, CancellationToken cancel = default)
+    internal Task<SolutionPlan> LookAsync(ISolutionStep step, IReadOnlyList<ProjectModel> projects, PlanChoices choices, CancellationToken cancel = default)
     {
         Dictionary<string, string> open = Editors.Documents.Where(d => !d.OfNoFile && d.IsModified).ToDictionary(d => PathNames.Canonical(d.Path), d => d.Text.Snapshot.ToString(), PathNames.Comparer);
         WorkspaceModel workspace = session.Workspace!;
-        SolutionLook look = new(projects, workspace.BuildPropertiesOf, ProjectHosts.ForAsync, path => open.GetValueOrDefault(PathNames.Canonical(path)) ?? TextOnDisk(path));
+        SolutionLook look = new(projects, session.Projects, workspace.BuildPropertiesOf, ProjectHosts.ForAsync, path => open.GetValueOrDefault(PathNames.Canonical(path)) ?? TextOnDisk(path),
+            new Languages.CSharp.FrameworkUses(), packageLook ??= new PackageLook(() => session.Packages.FeedAsync(null)));
         return BackgroundWork.Run(() => step.LookAsync(look, choices, cancel));
     }
 
@@ -169,6 +219,8 @@ public partial class MainWindow
             }
         }
         ReloadSolution();
+        upgradeNotes.Add(agreed);
+        IdeErrors.Observe(upgradeNotes.LocateAsync(TextOnDisk));
         status.Text = StepWords.Converted(agreed.Count);
         TaskCompletionSource<BuildOutcome> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Build(BuildKind.Build, [.. agreed.Select(p => p.Project)], ended.SetResult);

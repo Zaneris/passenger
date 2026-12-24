@@ -329,6 +329,15 @@ internal sealed class XmlText
         return (from, to - from, string.Empty);
     }
 
+    /// <summary>Takes out a project's item and property groups that hold nothing any more, not even a comment.</summary>
+    public void RemoveEmptyGroups()
+    {
+        if (root.Elements().Where(e => e.Name.LocalName is "ItemGroup" or "PropertyGroup" && !e.HasElements && !e.Nodes().OfType<XComment>().Any()).ToList() is { Count: > 0 } empty)
+        {
+            Apply(empty.Select(e => Removing(e, spaced: true)));
+        }
+    }
+
     /// <summary>The change writing an element anew where it stands, one of several made at once (<see cref="Apply"/>).</summary>
     public (int Start, int Length, string With) Replacing(XElement element, string with)
     {

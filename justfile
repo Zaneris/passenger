@@ -184,6 +184,10 @@ win32-facts folder:
 versions *args:
     python3 -I tools/versions.py {{args}}
 
+# Rewrite where modern .NET has each type of .NET Framework's, from both's reference assemblies (tools/framework-types.py).
+framework-types:
+    python3 -I tools/framework-types.py
+
 # Rewrite the terminal's table of wide characters from the Unicode Character Database (tools/unicode-widths.py).
 unicode-widths:
     python3 -I tools/unicode-widths.py

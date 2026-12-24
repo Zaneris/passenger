@@ -23,7 +23,7 @@ public sealed partial class PassengerTools
     private static readonly JsonSerializerOptions DialogJson = new(JsonSerializerDefaults.Web);
 
     private const string RefactorKinds = "change_signature, safe_delete, move, extract_interface, pull_members_up, push_members_down, introduce_field, "
-        + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup, convert_to_sdk";
+        + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup, upgrade_net_framework";
 
     [McpServerTool(Name = McpTools.Refactor, Title = "Refactor across the solution", Destructive = true), Description(
         "Runs one of the IDE's C# refactorings (kind) at path, line, column (a selection to endLine:endColumn). " +
@@ -38,7 +38,7 @@ public sealed partial class PassengerTools
         "introduce_parameter (an expression selected), encapsulate_field (a field): the language server's, {action, choice} " +
         "naming one where it offers several.\noptimize_imports, code_cleanup: {scope: file, project or solution}, by default " +
         "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats XAML too.\n" +
-        "convert_to_sdk (path's old-format .NET Framework project, or all): {leaveOut: [project or project:change], take}.\nWithout " +
+        "upgrade_net_framework (path's .NET Framework project, or all): {leaveOut: [project or project:change], take, release: 10}.\nWithout " +
         "options, change_signature, move, extract_interface, pull_members_up and push_members_down " +
         "answer as describe true does for any. Applied, it answers each file changed, the lines its edits start on, and what it " +
         "left alone.\nIn a GDScript: extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
@@ -75,8 +75,8 @@ public sealed partial class PassengerTools
         }
         switch (named)
         {
-            case ConvertToSdk:
-                return await ConvertToSdkAsync(path, given, describe, cancel);
+            case UpgradeFramework:
+                return await UpgradeFrameworkAsync(path, given, describe, cancel);
             case "optimize_imports" or "code_cleanup":
                 return await TidyAsync(named, path, given, describe, cancel);
             case "change_signature" or "safe_delete" or "move" or "extract_interface" or "pull_members_up" or "push_members_down"
@@ -134,7 +134,7 @@ public sealed partial class PassengerTools
             "extract_function" or "extract_method" => ("Extract Function", null),
             "optimize_imports" => ("Optimize Imports", null),
             "code_cleanup" => ("Code Cleanup", null),
-            ConvertToSdk => (StepWords.ConvertCommand.English, null),
+            UpgradeFramework => (StepWords.UpgradeCommand.English, null),
             _ => (kind, null),
         };
         return on is not null && subject is not null ? title + on + subject : title;

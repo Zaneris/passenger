@@ -12,24 +12,24 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="ConvertAbout" xml:space="preserve">
-    <value>{projects, plural, one {# project changes} other {# projects change}}{left, plural, =0 {} one {, # stays as it is} other {, # stay as they are}}. Nothing is written until you choose Convert, and one Undo takes it all back.</value>
-    <comment>Over the list of projects in Convert to .NET SDK Format: how many it converts and how many it can't.</comment>
+  <data name="UpgradeAbout" xml:space="preserve">
+    <value>{projects, plural, one {# project changes} other {# projects change}}{left, plural, =0 {} one {, # stays as it is} other {, # stay as they are}}. Nothing is written until you choose Upgrade, and one Undo takes it all back.</value>
+    <comment>Over the list of projects in Upgrade .NET Framework Projects: how many it converts and how many it can't.</comment>
   </data>
-  <data name="ConvertNone" xml:space="preserve">
-    <value>None of these projects can be converted; each says why.</value>
-    <comment>Over the list of projects in Convert to .NET SDK Format, where it can convert none.</comment>
+  <data name="UpgradeNone" xml:space="preserve">
+    <value>None of these projects can be upgraded; each says why.</value>
+    <comment>Over the list of projects in Upgrade .NET Framework Projects, where it can convert none.</comment>
   </data>
   <data name="Looking" xml:space="preserve">
     <value>Looking at the projects…</value>
-    <comment>In Convert to .NET SDK Format, while the projects are read.</comment>
+    <comment>In Upgrade .NET Framework Projects, while the projects are read.</comment>
   </data>
-  <data name="Convert" xml:space="preserve">
-    <value>Convert</value>
+  <data name="Upgrade" xml:space="preserve">
+    <value>Upgrade</value>
     <comment>The button that converts the projects ticked.</comment>
   </data>
-  <data name="ConvertCommand" xml:space="preserve">
-    <value>Convert to .NET SDK Format</value>
+  <data name="UpgradeCommand" xml:space="preserve">
+    <value>Upgrade from .NET Framework</value>
     <comment>What Undo and Local History name the conversion of projects.</comment>
   </data>
   <data name="NothingTicked" xml:space="preserve">
@@ -37,23 +37,39 @@
     <comment>Why Convert is greyed: every project is left out.</comment>
   </data>
   <data name="NoClassic" xml:space="preserve">
-    <value>Every project is in the .NET SDK''s format already</value>
-    <comment>Why Convert to .NET SDK Format is greyed.</comment>
+    <value>No project is on .NET Framework</value>
+    <comment>Why Upgrade .NET Framework Projects is greyed.</comment>
   </data>
   <data name="SdkAlready" xml:space="preserve">
-    <value>{project} is in the .NET SDK''s format already</value>
-    <comment>Why Convert to .NET SDK Format is greyed on a project.</comment>
+    <value>{project} isn''t on .NET Framework</value>
+    <comment>Why Upgrade .NET Framework Projects is greyed on a project.</comment>
   </data>
   <data name="AtLine" xml:space="preserve">
     <value>Line {line, number}: {what}</value>
     <comment>Something to look at in a project, or why it stays as it is, with the line of its project file.</comment>
+  </data>
+  <data name="AtFileLine" xml:space="preserve">
+    <value>{file}, line {line, number}: {what}</value>
+    <comment>Something to look at in a project's code, with its file and line.</comment>
+  </data>
+  <data name="MoreInProblems" xml:space="preserve">
+    <value>{count, plural, one {# more} other {# more}}, all listed in Problems once this closes</value>
+    <comment>After the first few things to look at in a project. Problems is Passenger's window of that name.</comment>
+  </data>
+  <data name="ReleaseLabel" xml:space="preserve">
+    <value>Move to</value>
+    <comment>The label of the choice between .NET 10 and later, over the projects being upgraded.</comment>
+  </data>
+  <data name="ReleaseLongTerm" xml:space="preserve">
+    <value>{release} (long-term support)</value>
+    <comment>A .NET release offered to move projects to, such as .NET 10.</comment>
   </data>
   <data name="ShowDiffOf" xml:space="preserve">
     <value>Show what changes in {file}</value>
     <comment>The tip of a link naming a file the conversion writes.</comment>
   </data>
   <data name="DiffTitle" xml:space="preserve">
-    <value>{file} converted</value>
+    <value>{file} upgraded</value>
     <comment>The title of the diff of a file the conversion would write.</comment>
   </data>
   <data name="DiffNow" xml:space="preserve">
@@ -61,7 +77,7 @@
     <comment>The left side of a diff of a file the conversion would write: as it is.</comment>
   </data>
   <data name="DiffThen" xml:space="preserve">
-    <value>Converted</value>
+    <value>Upgraded</value>
     <comment>The right side of a diff of a file the conversion would write: as it would be.</comment>
   </data>
   <data name="ChangedSince" xml:space="preserve">
@@ -69,19 +85,19 @@
     <comment>Why the conversion wrote nothing.</comment>
   </data>
   <data name="NotConverted" xml:space="preserve">
-    <value>Nothing was converted: {problem}</value>
+    <value>Nothing was upgraded: {problem}</value>
     <comment>The status bar, where a conversion was refused or failed and was taken back.</comment>
   </data>
   <data name="Converted" xml:space="preserve">
-    <value>{count, plural, one {# project} other {# projects}} converted, building…</value>
+    <value>{count, plural, one {# project} other {# projects}} upgraded, building…</value>
     <comment>The status bar once the projects are converted and their build starts.</comment>
   </data>
   <data name="ConvertedBuilt" xml:space="preserve">
-    <value>{count, plural, one {# project converts and builds} other {# projects convert and build}}</value>
+    <value>{count, plural, one {# project upgraded and built} other {# projects upgraded and built}}</value>
     <comment>The status bar once the converted projects have built.</comment>
   </data>
   <data name="ConvertedNotBuilt" xml:space="preserve">
-    <value>{count, plural, one {# project} other {# projects}} converted, but the build failed: see the Build window, or Undo to go back</value>
+    <value>{count, plural, one {# project} other {# projects}} upgraded, but the build failed: see the Build window, or Undo to go back</value>
     <comment>The status bar once the converted projects failed to build.</comment>
   </data>
   <data name="ClassicBanner" xml:space="preserve">

@@ -88,6 +88,7 @@ public sealed class ProblemsView : DockPanel
             ListMenus.Item(ToolWindowWords.OpenLink, () => model.Open(problem.Link!), problem.Link is null ? Refusals.ProblemHasNoLink : null),
             new Separator(),
             ListMenus.Item(ActionTitles.QuickFix, () => model.Fix(problem), model.WhyNotFix(problem)),
+            .. model.Shown == ProblemsTab.Upgrade ? [ListMenus.Item(ToolWindowWords.MarkAsDone, () => model.SeenTo(problem))] : (Control[])[],
         ]);
         model.TabsChanged += (_, _) => Titles();
         model.ChosenRowChanged += (_, reveal) => Follow(reveal);

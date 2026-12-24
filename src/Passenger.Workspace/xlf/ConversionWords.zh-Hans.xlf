@@ -92,6 +92,151 @@
         <target state="translated" state-qualifier="leveraged-mt">它们需要 Windows 和 Visual Studio 创建的签名证书</target>
         <note>Why the build no longer makes ClickOnce manifests.</note>
       </trans-unit>
+      <trans-unit id="ModernTarget">
+        <source>{framework} instead of .NET Framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">改用 {framework}，不再使用 .NET Framework</target>
+        <note>A change listed before a project is upgraded, which may be left out: the project moves to modern .NET. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="ModernBreaks">
+        <source>Left out for now: {count, plural, one {# place} other {# places}} in its code won''t work there, listed below</source>
+        <target state="translated" state-qualifier="leveraged-mt">暂不包括：代码中有 {count, plural, other {# 处}}在那里无法工作，列在下方</target>
+        <note>Why a project's move to modern .NET isn't ticked.</note>
+      </trans-unit>
+      <trans-unit id="ModernTogether">
+        <source>Together with the {count, plural, one {project it uses or is used by} other {# projects it uses or is used by}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">与它使用或使用它的 {count, plural, other {# 个项目}}一起</target>
+        <note>Why a project's move to modern .NET is one choice with other projects'.</note>
+      </trans-unit>
+      <trans-unit id="ModernStays">
+        <source>It stays on .NET Framework: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">它仍使用 .NET Framework：{why}</target>
+        <note>Something to look at in a project being upgraded: why it can't move to modern .NET. {why} is a clause or a sentence.</note>
+      </trans-unit>
+      <trans-unit id="ModernHeldBy">
+        <source>{project}, which uses it or which it uses, isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">使用它或被它使用的 {project} 不迁移</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="ModernNamedAgain">
+        <source>line {line, number} of {file} names the framework too, and only you know what it should say</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 第 {line, number} 行也写明了框架，只有你知道那里该写什么</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="PackageGoes">
+        <source>{package} goes</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除 {package}</target>
+        <note>A change listed before a project is upgraded: a NuGet package reference is removed.</note>
+      </trans-unit>
+      <trans-unit id="PackageGoesWhy">
+        <source>{framework} has it already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} 已自带</target>
+        <note>Why a package reference is removed. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="PackageAddedWhy">
+        <source>The code uses it, and {framework} has it only as a package</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码使用它，而 {framework} 仅以包的形式提供</target>
+        <note>Why a package is added. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="PackageServesNone">
+        <source>{package} has no version for {framework}: look for another package, or try it as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} 没有适用于 {framework} 的版本：请另找一个包，或按原样试试</target>
+        <note>Something to look at in a project being upgraded, at a package reference's line.</note>
+      </trans-unit>
+      <trans-unit id="PackageUnread">
+        <source>Passenger couldn''t tell whether {package} works on modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 无法判断 {package} 能否在新版 .NET 上使用</target>
+        <note>Something to look at in a project being upgraded, at a package reference's line.</note>
+      </trans-unit>
+      <trans-unit id="TypeGone">
+        <source>{type} isn''t in modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">新版 .NET 中没有 {type}</target>
+        <note>Something to look at in code being upgraded, at the line that uses a type of .NET Framework's.</note>
+      </trans-unit>
+      <trans-unit id="TypeReplaced">
+        <source>{type} doesn''t work on modern .NET; {by} takes its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 在新版 .NET 上无法工作；由 {by} 取代</target>
+        <note>Something to look at in code being upgraded, at the line that uses an old control.</note>
+      </trans-unit>
+      <trans-unit id="NamespaceGone">
+        <source>{namespace} isn''t in modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">新版 .NET 中没有 {namespace}</target>
+        <note>Something to look at in code being upgraded, at its using line.</note>
+      </trans-unit>
+      <trans-unit id="CodeThrows">
+        <source>{call} always fails on modern .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} 在新版 .NET 上总会失败</target>
+        <note>Something to look at in code being upgraded: a method or a class whose use throws an exception.</note>
+      </trans-unit>
+      <trans-unit id="CodeProcessStart">
+        <source>On modern .NET this opens a page or a document only with UseShellExecute set to true</source>
+        <target state="translated" state-qualifier="leveraged-mt">在新版 .NET 上，只有将 UseShellExecute 设为 true，这里才能打开网页或文档</target>
+        <note>Something to look at in code being upgraded, where a program is started.</note>
+      </trans-unit>
+      <trans-unit id="CodeEncodingDefault">
+        <source>Encoding.Default is UTF-8 on modern .NET, and was Windows'' own code page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Encoding.Default 在新版 .NET 中是 UTF-8，以前是 Windows 自己的代码页</target>
+        <note>Something to look at in code being upgraded.</note>
+      </trans-unit>
+      <trans-unit id="FixProcessStart">
+        <source>{count, plural, one {# start} other {# starts}} of a program, page or document set to go through Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 处}}启动程序、网页或文档的代码改为通过 Windows</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixProcessStartWhy">
+        <source>As .NET Framework did by itself; modern .NET would open no page or document</source>
+        <target state="translated" state-qualifier="leveraged-mt">与 .NET Framework 的默认做法一致；新版 .NET 不会打开网页或文档</target>
+        <note>Why the starts of programs are changed.</note>
+      </trans-unit>
+      <trans-unit id="FixUsings">
+        <source>{count, plural, one {# using} other {# usings}} of what modern .NET hasn''t, and the code doesn''t use, removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除 {count, plural, other {# 个 using}}：新版 .NET 没有这些内容，代码也未使用</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixDesignerSaves">
+        <source>{count, plural, one {# property} other {# properties}} of its forms and controls marked as saved by the designer</source>
+        <target state="translated" state-qualifier="leveraged-mt">将其窗体和控件的{count, plural, other { # 个属性}}标记为由设计器保存</target>
+        <note>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</note>
+      </trans-unit>
+      <trans-unit id="FixDesignerSavesWhy">
+        <source>As .NET Framework took for granted; Windows Forms on {framework} won''t build without it</source>
+        <target state="translated" state-qualifier="leveraged-mt">这是 .NET Framework 默认的做法；没有它，{framework} 上的 Windows Forms 无法生成</target>
+        <note>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</note>
+      </trans-unit>
+      <trans-unit id="DesignerSavesDone">
+        <source>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as .NET Framework took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处{count, plural, other { # 个属性}}已标记为由设计器保存，这是 .NET Framework 默认的做法，也是 {framework} 上 Windows Forms 的要求：不应保存的请自行更改</target>
+        <note>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</note>
+      </trans-unit>
+      <trans-unit id="FixDefaultFont">
+        <source>Forms keep their font, Microsoft Sans Serif</source>
+        <target state="translated" state-qualifier="leveraged-mt">窗体保留原字体 Microsoft Sans Serif</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixDefaultFontWhy">
+        <source>Modern .NET''s is Segoe UI, wider, which would move what was laid out</source>
+        <target state="translated" state-qualifier="leveraged-mt">新版 .NET 的字体是更宽的 Segoe UI，会使已有布局移位</target>
+        <note>Why the program sets its default font.</note>
+      </trans-unit>
+      <trans-unit id="NoStartFont">
+        <source>Its forms will be laid out in Segoe UI, wider than before: Passenger found no one place where the program starts, to keep Microsoft Sans Serif</source>
+        <target state="translated" state-qualifier="leveraged-mt">其窗体将以比原来更宽的 Segoe UI 显示：Passenger 未找到程序唯一的启动位置，无法保留 Microsoft Sans Serif</target>
+        <note>Something to look at in a project being upgraded, where the change FixDefaultFont can't be made.</note>
+      </trans-unit>
+      <trans-unit id="NoStartCodePages">
+        <source>It asks for Windows'' code pages: register CodePagesEncodingProvider where the program starts, a place Passenger couldn''t tell</source>
+        <target state="translated" state-qualifier="leveraged-mt">它需要 Windows 的代码页：请在程序启动处注册 CodePagesEncodingProvider，Passenger 无法确定该位置</target>
+        <note>Something to look at in a project being upgraded, where the change FixCodePages can't be made.</note>
+      </trans-unit>
+      <trans-unit id="FixCodePages">
+        <source>Windows'' code pages registered as the program begins</source>
+        <target state="translated" state-qualifier="leveraged-mt">程序启动时注册 Windows 的代码页</target>
+        <note>A change of code listed before a project is upgraded, which may be left out.</note>
+      </trans-unit>
+      <trans-unit id="FixCodePagesWhy">
+        <source>The code asks for an encoding modern .NET has only once they are</source>
+        <target state="translated" state-qualifier="leveraged-mt">代码请求的编码在新版 .NET 中只有注册后才可用</target>
+        <note>Why the program registers the code pages.</note>
+      </trans-unit>
       <trans-unit id="FileMissing">
         <source>{file} is in the project but not on disk</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} 在项目中，但不在磁盘上</target>

@@ -84,6 +84,122 @@
     <value>They need Windows and the signing certificate Visual Studio made</value>
     <comment>Why the build no longer makes ClickOnce manifests.</comment>
   </data>
+  <data name="ModernTarget" xml:space="preserve">
+    <value>{framework} instead of .NET Framework</value>
+    <comment>A change listed before a project is upgraded, which may be left out: the project moves to modern .NET. {framework} is such as .NET 10.</comment>
+  </data>
+  <data name="ModernBreaks" xml:space="preserve">
+    <value>Left out for now: {count, plural, one {# place} other {# places}} in its code won''t work there, listed below</value>
+    <comment>Why a project's move to modern .NET isn't ticked.</comment>
+  </data>
+  <data name="ModernTogether" xml:space="preserve">
+    <value>Together with the {count, plural, one {project it uses or is used by} other {# projects it uses or is used by}}</value>
+    <comment>Why a project's move to modern .NET is one choice with other projects'.</comment>
+  </data>
+  <data name="ModernStays" xml:space="preserve">
+    <value>It stays on .NET Framework: {why}</value>
+    <comment>Something to look at in a project being upgraded: why it can't move to modern .NET. {why} is a clause or a sentence.</comment>
+  </data>
+  <data name="ModernHeldBy" xml:space="preserve">
+    <value>{project}, which uses it or which it uses, isn''t moving</value>
+    <comment>Why a project can't move to modern .NET, after It stays on .NET Framework.</comment>
+  </data>
+  <data name="ModernNamedAgain" xml:space="preserve">
+    <value>line {line, number} of {file} names the framework too, and only you know what it should say</value>
+    <comment>Why a project can't move to modern .NET, after It stays on .NET Framework.</comment>
+  </data>
+  <data name="PackageGoes" xml:space="preserve">
+    <value>{package} goes</value>
+    <comment>A change listed before a project is upgraded: a NuGet package reference is removed.</comment>
+  </data>
+  <data name="PackageGoesWhy" xml:space="preserve">
+    <value>{framework} has it already</value>
+    <comment>Why a package reference is removed. {framework} is such as .NET 10.</comment>
+  </data>
+  <data name="PackageAddedWhy" xml:space="preserve">
+    <value>The code uses it, and {framework} has it only as a package</value>
+    <comment>Why a package is added. {framework} is such as .NET 10.</comment>
+  </data>
+  <data name="PackageServesNone" xml:space="preserve">
+    <value>{package} has no version for {framework}: look for another package, or try it as it is</value>
+    <comment>Something to look at in a project being upgraded, at a package reference's line.</comment>
+  </data>
+  <data name="PackageUnread" xml:space="preserve">
+    <value>Passenger couldn''t tell whether {package} works on modern .NET</value>
+    <comment>Something to look at in a project being upgraded, at a package reference's line.</comment>
+  </data>
+  <data name="TypeGone" xml:space="preserve">
+    <value>{type} isn''t in modern .NET</value>
+    <comment>Something to look at in code being upgraded, at the line that uses a type of .NET Framework's.</comment>
+  </data>
+  <data name="TypeReplaced" xml:space="preserve">
+    <value>{type} doesn''t work on modern .NET; {by} takes its place</value>
+    <comment>Something to look at in code being upgraded, at the line that uses an old control.</comment>
+  </data>
+  <data name="NamespaceGone" xml:space="preserve">
+    <value>{namespace} isn''t in modern .NET</value>
+    <comment>Something to look at in code being upgraded, at its using line.</comment>
+  </data>
+  <data name="CodeThrows" xml:space="preserve">
+    <value>{call} always fails on modern .NET</value>
+    <comment>Something to look at in code being upgraded: a method or a class whose use throws an exception.</comment>
+  </data>
+  <data name="CodeProcessStart" xml:space="preserve">
+    <value>On modern .NET this opens a page or a document only with UseShellExecute set to true</value>
+    <comment>Something to look at in code being upgraded, where a program is started.</comment>
+  </data>
+  <data name="CodeEncodingDefault" xml:space="preserve">
+    <value>Encoding.Default is UTF-8 on modern .NET, and was Windows'' own code page</value>
+    <comment>Something to look at in code being upgraded.</comment>
+  </data>
+  <data name="FixProcessStart" xml:space="preserve">
+    <value>{count, plural, one {# start} other {# starts}} of a program, page or document set to go through Windows</value>
+    <comment>A change of code listed before a project is upgraded, which may be left out.</comment>
+  </data>
+  <data name="FixProcessStartWhy" xml:space="preserve">
+    <value>As .NET Framework did by itself; modern .NET would open no page or document</value>
+    <comment>Why the starts of programs are changed.</comment>
+  </data>
+  <data name="FixUsings" xml:space="preserve">
+    <value>{count, plural, one {# using} other {# usings}} of what modern .NET hasn''t, and the code doesn''t use, removed</value>
+    <comment>A change of code listed before a project is upgraded, which may be left out.</comment>
+  </data>
+  <data name="FixDesignerSaves" xml:space="preserve">
+    <value>{count, plural, one {# property} other {# properties}} of its forms and controls marked as saved by the designer</value>
+    <comment>A change of code listed before a project is upgraded, which may be left out: an attribute is written on properties of the project's own controls. The designer is the Windows Forms designer, where forms are laid out.</comment>
+  </data>
+  <data name="FixDesignerSavesWhy" xml:space="preserve">
+    <value>As .NET Framework took for granted; Windows Forms on {framework} won''t build without it</value>
+    <comment>Why properties are marked as saved by the designer. {framework} is such as .NET 10.</comment>
+  </data>
+  <data name="DesignerSavesDone" xml:space="preserve">
+    <value>{count, plural, one {# property} other {# properties}} here marked as saved by the designer, as .NET Framework took for granted and Windows Forms on {framework} asks: change any it shouldn''t save</value>
+    <comment>Listed after an upgrade at a file whose controls' properties got an attribute, for a person to look over. The designer is the Windows Forms designer.</comment>
+  </data>
+  <data name="FixDefaultFont" xml:space="preserve">
+    <value>Forms keep their font, Microsoft Sans Serif</value>
+    <comment>A change of code listed before a project is upgraded, which may be left out.</comment>
+  </data>
+  <data name="FixDefaultFontWhy" xml:space="preserve">
+    <value>Modern .NET''s is Segoe UI, wider, which would move what was laid out</value>
+    <comment>Why the program sets its default font.</comment>
+  </data>
+  <data name="NoStartFont" xml:space="preserve">
+    <value>Its forms will be laid out in Segoe UI, wider than before: Passenger found no one place where the program starts, to keep Microsoft Sans Serif</value>
+    <comment>Something to look at in a project being upgraded, where the change FixDefaultFont can't be made.</comment>
+  </data>
+  <data name="NoStartCodePages" xml:space="preserve">
+    <value>It asks for Windows'' code pages: register CodePagesEncodingProvider where the program starts, a place Passenger couldn''t tell</value>
+    <comment>Something to look at in a project being upgraded, where the change FixCodePages can't be made.</comment>
+  </data>
+  <data name="FixCodePages" xml:space="preserve">
+    <value>Windows'' code pages registered as the program begins</value>
+    <comment>A change of code listed before a project is upgraded, which may be left out.</comment>
+  </data>
+  <data name="FixCodePagesWhy" xml:space="preserve">
+    <value>The code asks for an encoding modern .NET has only once they are</value>
+    <comment>Why the program registers the code pages.</comment>
+  </data>
   <data name="FileMissing" xml:space="preserve">
     <value>{file} is in the project but not on disk</value>
     <comment>Something to look at in a project being converted, at its line.</comment>

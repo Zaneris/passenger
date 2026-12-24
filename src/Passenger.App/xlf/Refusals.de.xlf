@@ -1942,6 +1942,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Das Problem liefert keinen Link</target>
         <note>A problem's Open Link where it gives none.</note>
       </trans-unit>
+      <trans-unit id="UpgradeUnfixed">
+        <source>What an upgrade left for you has no fix to offer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Für das, was eine Aktualisierung dir überlassen hat, gibt es keine Korrektur</target>
+        <note>Why Show Fixes is greyed on a row of Problems' Upgrade tab.</note>
+      </trans-unit>
       <trans-unit id="ToolsetUnfixed">
         <source>No fix is offered for a problem of the toolset or the environment</source>
         <target state="translated" state-qualifier="leveraged-mt">Für ein Problem des Toolsets oder der Umgebung wird keine Korrektur angeboten</target>

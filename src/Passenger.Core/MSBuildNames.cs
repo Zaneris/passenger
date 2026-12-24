@@ -177,6 +177,7 @@ public static class MSBuildNames
     public const string AssemblyName = "AssemblyName";
     public const string OutputType = "OutputType";
     public const string UseWindowsForms = "UseWindowsForms";
+    public const string UseWPF = "UseWPF";
     public const string UseArtifactsOutput = "UseArtifactsOutput";
     public const string ArtifactsPath = "ArtifactsPath";
     public const string OutputPath = "OutputPath";

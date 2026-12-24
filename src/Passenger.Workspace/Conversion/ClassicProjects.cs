@@ -19,7 +19,7 @@ public sealed class ClassicProjects : ISolutionStep
     /// <summary>The evaluations made since the look opened, by project and text, as the person's choices change neither.</summary>
     private readonly ConcurrentDictionary<(string Project, string? Text), Task<MakesAnswer>> evaluated = new();
 
-    public async Task<IReadOnlyList<ProjectPlan>> LookAsync(SolutionLook look, PlanChoices choices, CancellationToken cancel = default)
+    public async Task<SolutionPlan> LookAsync(SolutionLook look, PlanChoices choices, CancellationToken cancel = default)
     {
         List<(ProjectModel Model, ClassicProject Classic, string Text)> classic = [];
         foreach (ProjectModel project in InOrder(look.Projects))
@@ -36,7 +36,7 @@ public sealed class ClassicProjects : ISolutionStep
             await room.WaitAsync(cancel).ConfigureAwait(false);
             try
             {
-                await MakesAsync(look, c.Model.Path, c.Classic, null, cancel).ConfigureAwait(false);
+                await MakesAsync(look, c.Model.Path, c.Classic.Builds, null, cancel).ConfigureAwait(false);
             }
             finally
             {
@@ -58,14 +58,14 @@ public sealed class ClassicProjects : ISolutionStep
             frameworks[model.Path] = plan.Left is null ? framework : null;
             plans.Add(plan);
         }
-        return plans;
+        return new SolutionPlan(plans);
     }
 
     /// <summary>The projects a conversion of one takes with it: itself and those it references, whose build would else fail
     /// its own.</summary>
     public static IReadOnlyList<ProjectModel> With(ProjectModel project, IReadOnlyList<ProjectModel> all) => project.WithReferenced(all);
 
-    private static List<ProjectModel> InOrder(IReadOnlyList<ProjectModel> projects)
+    internal static List<ProjectModel> InOrder(IReadOnlyList<ProjectModel> projects)
     {
         List<ProjectModel> ordered = [];
         HashSet<string> seen = new(PathNames.Comparer);
@@ -92,6 +92,9 @@ public sealed class ClassicProjects : ISolutionStep
         }
     }
 
+    /// <summary>The id of the change that has app.config name the runtime the project now builds for.</summary>
+    internal const string RuntimeChange = "runtime";
+
     private async Task<(ProjectPlan Plan, string? Framework)> PlanAsync(SolutionLook look, ProjectModel model, ClassicProject classic, string text, Dictionary<string, string?> frameworks,
         PlanChoices choices, CancellationToken cancel)
     {
@@ -112,7 +115,7 @@ public sealed class ClassicProjects : ISolutionStep
         {
             return (ProjectPlan.LeftWhole(project, ConversionWords.LeftVersion), null);
         }
-        MakesAnswer now = await MakesAsync(look, project, classic, null, cancel).ConfigureAwait(false);
+        MakesAnswer now = await MakesAsync(look, project, classic.Builds, null, cancel).ConfigureAwait(false);
         if (now.Problem is { } unread)
         {
             return (ProjectPlan.LeftWhole(project, ConversionWords.LeftUnread(Words.Verbatim(unread))), null);
@@ -129,7 +132,7 @@ public sealed class ClassicProjects : ISolutionStep
         }
         string target = raised?.Version ?? framework;
         string bareText = ClassicConversion.Bare(target, now.Each[0].Properties[MSBuildNames.OutputType], ClassicConversion.UsesForms(target, now.Each[0]));
-        MakesAnswer bare = await MakesAsync(look, project, classic, bareText, cancel).ConfigureAwait(false);
+        MakesAnswer bare = await MakesAsync(look, project, classic.Builds, bareText, cancel).ConfigureAwait(false);
         if (bare.Problem is { } unbuilt)
         {
             return (ProjectPlan.LeftWhole(project, ConversionWords.LeftUnread(Words.Verbatim(unbuilt))), null);
@@ -140,7 +143,7 @@ public sealed class ClassicProjects : ISolutionStep
         // What Visual Studio's defaults gave is written once it is seen missing, then all looked at again.
         for (int round = 0; round < 3 && converted.Left is null; round++)
         {
-            MakesAnswer then = await MakesAsync(look, project, classic, converted.Text, cancel).ConfigureAwait(false);
+            MakesAnswer then = await MakesAsync(look, project, classic.Builds, converted.Text, cancel).ConfigureAwait(false);
             if (then.Problem is { } broken)
             {
                 return (ProjectPlan.LeftWhole(project, ConversionWords.LeftUnread(Words.Verbatim(broken))), null);
@@ -174,7 +177,7 @@ public sealed class ClassicProjects : ISolutionStep
         if (raised is not null && RuntimeWritten(look, model.Folder, target) is { } configured)
         {
             writes.Add(configured);
-            changes.Add(new PlannedChange("runtime", ConversionWords.RuntimeWritten(file: Path.GetFileName(configured.Path), version: target)));
+            changes.Add(new PlannedChange(RuntimeChange, ConversionWords.RuntimeWritten(file: Path.GetFileName(configured.Path), version: target)));
         }
         return (new ProjectPlan(project) { Changes = [.. converted.Changes.Take(1), .. changes, .. converted.Changes.Skip(1)], Notes = converted.Notes, Writes = writes }, target);
     }
@@ -222,7 +225,7 @@ public sealed class ClassicProjects : ISolutionStep
     }
 
     /// <summary>What a project's builds work from, its text on disk or the one given, for each of its configurations.</summary>
-    private Task<MakesAnswer> MakesAsync(SolutionLook look, string project, ClassicProject classic, string? text, CancellationToken cancel)
+    internal Task<MakesAnswer> MakesAsync(SolutionLook look, string project, IReadOnlyList<(string Configuration, string Platform)> builds, string? text, CancellationToken cancel)
     {
         if (evaluated.TryGetValue((project, text), out Task<MakesAnswer>? had) && (had.IsCompletedSuccessfully || !had.IsCompleted))
         {
@@ -233,7 +236,7 @@ public sealed class ClassicProjects : ISolutionStep
         async Task<MakesAnswer> AskAsync()
         {
             IReadOnlyDictionary<string, string> given = look.PropertiesOf(project);
-            List<IReadOnlyDictionary<string, string>> each = [.. classic.Builds.Select(b => new Dictionary<string, string>(given, StringComparer.OrdinalIgnoreCase)
+            List<IReadOnlyDictionary<string, string>> each = [.. builds.Select(b => new Dictionary<string, string>(given, StringComparer.OrdinalIgnoreCase)
             {
                 [MSBuildNames.Configuration] = b.Configuration,
                 [MSBuildNames.Platform] = b.Platform,

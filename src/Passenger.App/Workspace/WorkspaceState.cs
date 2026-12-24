@@ -57,6 +57,9 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     /// as a first look at it does (<see cref="Explorer.ExplorerTree.OpenFirstLook"/>).</summary>
     public Dictionary<string, List<string>> ExplorerRows { get; init; } = [];
 
+    /// <summary>What the folder's last looks at upgrading from .NET Framework left for the person (<see cref="Conversion.UpgradeNotes"/>).</summary>
+    public List<Conversion.KeptUpgradeNote> UpgradeNotes { get; init; } = [];
+
     /// <summary>Where the programs Attach to Process lists run, as the person last chose; null for anywhere.</summary>
     public Debugging.AttachScope? AttachScope { get; init; }
 
@@ -87,6 +90,7 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
             Editors = Clamp(w.Editors!),
             Bounds = w.Bounds is [_, _, > 0, > 0] ? w.Bounds : null,
         })],
+        UpgradeNotes = [.. (UpgradeNotes ?? []).Where(n => n is { Path.Length: > 0, Said: not null, Project: not null, Line: >= 0 }).Take(Conversion.UpgradeNotes.Limit)],
         RecentFiles = [.. (RecentFiles ?? []).Where(f => !string.IsNullOrEmpty(f))],
         UnloadedProjects = [.. (UnloadedProjects ?? []).Where(p => !string.IsNullOrEmpty(p))],
         TargetFrameworks = (TargetFrameworks ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 })

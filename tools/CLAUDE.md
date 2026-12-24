@@ -23,7 +23,7 @@
 Each recipe's comment in the `justfile` says what it does and takes. What it doesn't say:
 
 - `just icons`, `file-icons`, `themes`, `cldr`, the `unicode-` ones, `aspire-protocol`, `godot-shader-types`,
-  `godot-theme`, `win32-facts` and `app-icon` regenerate: what each makes comes only from its recipe, never by hand.
+  `godot-theme`, `win32-facts`, `framework-types` (a new .NET is a line of its `RELEASES`) and `app-icon` regenerate: what each makes comes only from its recipe, never by hand.
 - `just words --check` is a release's gate: it fails on any unfinished word, on a unit an agent marked as a person's
   review, and on one left in English. `just notices` and `just versions --check` are gates too.
 - `just first-start-shots` is retaken in a version bump's commit (FirstStartPicturesTests); `just test-times` deals CI's shards.

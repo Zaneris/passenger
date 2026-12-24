@@ -1259,6 +1259,7 @@ public partial class MainWindow : IdeWindow
         GodotTemplatesStyle = godotTemplatesStyle,
         ExplorerView = explorerView,
         ExplorerRows = Explorer.OpenRows(),
+        UpgradeNotes = [.. upgradeNotes.All],
         AttachScope = attachScope.Where == Debugging.AttachWhere.Anywhere ? null : attachScope,
     };
 
@@ -1302,6 +1303,7 @@ public partial class MainWindow : IdeWindow
         // A folder open before the window kept state comes back to its view here; one just begun shows it already.
         explorerView = kept.ExplorerView;
         Explorer.ShowView(explorerView);
+        upgradeNotes.Restore(kept.UpgradeNotes);
         attachScope = kept.AttachScope ?? Debugging.AttachScope.Anywhere;
         TakeShares(opening, kept);
         Editors.Restore(kept.Editors, kept.EditorWindows, sharesOpened.Contains);

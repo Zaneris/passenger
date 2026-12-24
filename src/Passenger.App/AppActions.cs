@@ -440,7 +440,7 @@ public static class AppActions
     public const string AddExistingItem = "app.explorer.addExistingItem";
     public const string AddReference = "app.explorer.addReference";
     public const string AddDockerSupport = "app.explorer.addDockerSupport";
-    public const string ConvertToSdk = "app.explorer.convertToSdk";
+    public const string UpgradeFramework = "app.explorer.upgradeFramework";
     public const string AddDockerCompose = "app.explorer.addDockerCompose";
     public const string AddAspireOrchestration = "app.explorer.addAspireOrchestration";
     public const string ManageNuGet = "app.explorer.manageNuGet";

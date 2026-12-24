@@ -2,7 +2,7 @@
   <!-- What a net48 program, library and test projects of xunit v2 and NUnit 4 beside VSTest's SDK resolve at .NET Framework
        beyond what the other graphs bring: the reference assemblies every .NET Framework target takes, and what the test
        frameworks' adapters and the Testing Platform take there; and what the pictures of a converted project's resources
-       bring (ConvertToSdkTests). -->
+       bring (UpgradeFrameworkTests). -->
   <ItemGroup>
     <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
     <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />

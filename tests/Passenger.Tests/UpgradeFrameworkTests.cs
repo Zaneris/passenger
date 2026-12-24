@@ -3,24 +3,27 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Conversion;
 using Passenger.App.Mcp;
 using Passenger.App.Run;
 using Passenger.App.Settings;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
-/// <summary>Convert to .NET SDK Format over a solution Visual Studio made: a Windows Forms app with a picture, an icon, a
+/// <summary>Upgrade .NET Framework Projects over a solution Visual Studio made: a Windows Forms app with a picture, an icon, a
 /// manifest and a build event, a library of its own with a NuGet package and a text resource, a second app on 4.5 that has to
 /// move for its picture, a WPF app and one that uses it, which both stay, as does one on an assembly nothing says the file of.
-/// The look writes nothing; the conversion is one command Undo takes back byte for byte; what builds then is the program there
-/// was.</summary>
+/// The look writes nothing; the upgrade is one command Undo takes back byte for byte; what builds then is the program there
+/// was. The move to modern .NET, a choice of its own, is left out there and made over a solution without Windows Forms, whose
+/// references no test has.</summary>
 [AboutMacOS("builds .NET Framework projects off Windows, as on macOS")]
-public sealed class ConvertToSdkTests
+public sealed class UpgradeFrameworkTests
 {
     [AvaloniaFact]
     public void A_visual_studio_solution_converts_in_one_step_builds_the_same_programs_and_undo_puts_it_back()
@@ -37,6 +40,7 @@ public sealed class ConvertToSdkTests
             Assert.Equal(StepWords.ClassicBanner(count: 6, project: window.Session.Projects.First(p => p.IsClassic).Name).Shown, banner.Said);
 
             SolutionStepDialog dialog = Opened(window, null);
+            StayOnFramework(dialog);
             ProjectPlan Plan(string name) => dialog.Plans.Single(p => p.Name == name);
             Assert.Equal((ConversionWords.LeftWpf, ConversionWords.LeftReferences("Kiosk")), (Plan("Kiosk").Left, Plan("Signs").Left));
             // Moving on from 2.0 would not be enough for it, so it isn't asked.
@@ -54,7 +58,7 @@ public sealed class ConvertToSdkTests
             Ui.WaitFor(() => Plan("Shop").Left == ConversionWords.LeftReferences("Core"), () => $"Shop to stay with Core: {Plan("Shop").Left?.English}");
             Tick(dialog, "Till", ClassicProjects.FrameworkChange, false);
             Ui.WaitFor(() => Plan("Till").Left == ConversionWords.LeftFramework("4.6.2"), () => $"Till to stay on 4.5: {Plan("Till").Left?.English}");
-            Assert.False(dialog.Make.IsEnabled, "Convert stays lit with every project left out");
+            Assert.False(dialog.Make.IsEnabled, "Upgrade stays lit with every project left out");
             Tick(dialog, "Till", ClassicProjects.FrameworkChange, true);
             Tick(dialog, "Core", null, true);
             Ui.WaitFor(() => dialog.Agreed.Count == 3, () => $"the three projects to be converted again: {string.Join("; ", dialog.Plans.Select(p => $"{p.Name}: {p.Left?.English}"))}");
@@ -112,6 +116,7 @@ public sealed class ConvertToSdkTests
         {
             Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 6, "the solution's classic projects to be evaluated");
             SolutionStepDialog dialog = Opened(window, project);
+            StayOnFramework(dialog);
             Assert.Equal(["Till"], dialog.Plans.Select(p => p.Name));
             Ui.Click(dialog.Make);
             Ui.WaitFor(() => window.StepResult is not null, "the conversion to begin");
@@ -142,13 +147,20 @@ public sealed class ConvertToSdkTests
             Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 6, "the solution's classic projects to be evaluated");
             Dictionary<string, byte[]> before = Files(folder);
             PassengerTools tools = new(window);
-            RefactorAnswer looked = Ui.Await(tools.Refactor("convert_to_sdk", describe: true), "the look for an agent", TimeSpan.FromMinutes(3));
+            RefactorAnswer looked = Ui.Await(tools.Refactor("upgrade_net_framework", describe: true, options: Options("Shop:modern", "Till:modern")), "the look for an agent", TimeSpan.FromMinutes(3));
             Assert.Equal(["Core/Core.csproj", "Core/packages.config", "Shop/Shop.csproj", "Till/App.config", "Till/Till.csproj"], looked.Files.Select(f => f.Path.Replace('\\', '/')).Order(StringComparer.Ordinal));
             Assert.Contains(looked.NotApplied, n => n.Contains("Kiosk.csproj", StringComparison.Ordinal) && n.Contains(ConversionWords.LeftWpf.English, StringComparison.Ordinal));
             Same(before, folder, "An agent's look changed");
-            RefactorAnswer made = Ui.Await(tools.Refactor("convert_to_sdk", options: System.Text.Json.JsonSerializer.SerializeToElement(new { leaveOut = new[] { "Till" } })), "an agent's conversion", TimeSpan.FromMinutes(6));
+            RefactorAnswer made = Ui.Await(tools.Refactor("upgrade_net_framework", options: Options("Till", "Core:modern")), "an agent's conversion", TimeSpan.FromMinutes(6));
             Assert.Equal(StepWords.ConvertedBuilt(2).English, made.Said);
             Assert.DoesNotContain(made.Files, f => f.Path.Contains("Till", StringComparison.Ordinal));
+
+            // Whether it builds isn't asked: Windows Forms' references are in no test's reach.
+            string form = Path.Combine(folder, "Till", "MainForm.cs");
+            Ui.Await(tools.Refactor("upgrade_net_framework", path: "Till/Till.csproj", options: System.Text.Json.JsonSerializer.SerializeToElement(new { release = 11 })), "an agent's move to .NET 11", TimeSpan.FromMinutes(6));
+            Assert.Contains(CodeFixes.DesignerSavesMark, File.ReadAllText(form), StringComparison.Ordinal);
+            Words done = ConversionWords.DesignerSavesDone(count: 1, framework: ModernProject.Release(11));
+            Ui.WaitFor(() => window.BottomPanel.Problems.UpgradeProblems.Any(p => p.Path == form && p.Worded?.English == done.English), "the Upgrade tab to say what was marked in the form");
         }
         finally
         {
@@ -156,13 +168,110 @@ public sealed class ConvertToSdkTests
         }
     }
 
+    /// <summary>What an agent leaves out, one project of several that move together naming the choice of them all.</summary>
+    private static System.Text.Json.JsonElement Options(params string[] leaveOut) => System.Text.Json.JsonSerializer.SerializeToElement(new { leaveOut });
+
     private static SolutionStepDialog Opened(MainWindow window, string? project)
     {
-        Assert.True(window.ShowConvertToSdk(project) is not null, $"Convert to .NET SDK Format did not open: {window.Status}");
+        Assert.True(window.ShowUpgrade(project) is not null, $"Upgrade .NET Framework Projects did not open: {window.Status}");
         SolutionStepDialog dialog = Assert.Single(window.OwnedWindows.OfType<SolutionStepDialog>());
         Ui.WaitFor(() => dialog.Plans.Count > 0, "the look at the projects", TimeSpan.FromMinutes(3));
         return DialogButtonsTests.Check(dialog);
     }
+
+    /// <summary>Every project left on .NET Framework, its format alone taken on.</summary>
+    private static void StayOnFramework(SolutionStepDialog dialog)
+    {
+        while (dialog.Plans.FirstOrDefault(p => p.Changes.Any(c => c is { Id: FrameworkUpgrade.ModernChange, Chosen: true })) is { } moving)
+        {
+            Tick(dialog, moving.Name, FrameworkUpgrade.ModernChange, false);
+            Ui.WaitFor(() => dialog.Plans.Single(p => p.Project == moving.Project).Target is null, $"{moving.Name} to stay on .NET Framework");
+        }
+    }
+
+    /// <summary>What modern .NET hasn't is found with nothing written: the project using it is left out of the move by itself and its
+    /// note stays in Problems until seen to; the others move together, their code's sure changes made, and build.</summary>
+    [AvaloniaFact]
+    public void What_modern_net_has_moves_to_it_and_what_it_has_not_is_listed_until_seen_to()
+    {
+        string folder = Tools();
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Dictionary<string, byte[]> before = Files(folder);
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 3, "the solution's classic projects to be evaluated");
+            SolutionStepDialog dialog = Opened(window, null);
+            ProjectPlan Plan(string name) => dialog.Plans.Single(p => p.Name == name);
+            PlannedChange Modern(string name) => Plan(name).Changes.Single(c => c.Id == FrameworkUpgrade.ModernChange);
+            Assert.True(dialog.Release.SelectedIndex == 0 && dialog.Looked.Offered[0] == ModernProject.Offered(11, DateTime.Today)[0], $"another .NET than the one supported long is proposed: {string.Join(", ", dialog.Looked.Offered)}");
+            Assert.Equal((false, true, true), (Modern("Remote").Chosen, Modern("Stats").Chosen, Modern("Report").Chosen));
+            PlannedNote gone = Assert.Single(Plan("Remote").Notes, n => n.Breaks);
+            Assert.Equal((Path.Combine(folder, "Remote", "Server.cs"), 5), (gone.Path, gone.Line));
+
+            // Its references come with the SDK the tests run on, 10's only from a feed.
+            dialog.Release.SelectedIndex = dialog.Looked.Offered.ToList().IndexOf(11);
+            Ui.WaitFor(() => Plan("Report").Target == "net11.0", () => $"the look at .NET 11: {Plan("Report").Target}");
+            Tick(dialog, "Stats", FrameworkUpgrade.ModernChange, false);
+            Ui.WaitFor(() => Plan("Report").Target is null, "Report to stay with the library it uses");
+            Tick(dialog, "Stats", FrameworkUpgrade.ModernChange, true);
+            Ui.WaitFor(() => Plan("Report").Target == "net11.0", "Report to move with the library it uses");
+            Same(before, folder, "The look alone changed");
+
+            Ui.Click(dialog.Make);
+            Ui.WaitFor(() => window.StepResult is not null, "the upgrade to begin");
+            Words? said = Ui.Await(window.StepResult!, "the upgrade and its build", TimeSpan.FromMinutes(6));
+            Assert.True(said == StepWords.ConvertedBuilt(3), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}\n{File.ReadAllText(Path.Combine(folder, "Report", "Report.csproj"))}");
+            string program = File.ReadAllText(Path.Combine(folder, "Report", "Program.cs"));
+            Assert.Contains("CodePagesEncodingProvider.Instance", program, StringComparison.Ordinal);
+            Assert.Contains("new ProcessStartInfo(page) { UseShellExecute = true }", program, StringComparison.Ordinal);
+
+            Problem kept = Assert.Single(window.BottomPanel.Problems.UpgradeProblems, p => p.Path == gone.Path);
+            Assert.Equal(gone.What.English, kept.Worded?.English);
+            window.ShowToolWindow(ToolWindowIds.Problems);
+            window.BottomPanel.Problems.Shown = ProblemsTab.Upgrade;
+            ListBox rows = window.ProblemsWindow.GetVisualDescendants().OfType<ListBox>().First();
+            ProblemRow row = window.BottomPanel.Problems.Rows.Single(r => r.Problem == kept);
+            Ui.RightClick(Ui.Row(rows, row));
+            Ui.Choose(rows.ContextMenu, ToolWindowWords.MarkAsDone.Shown);
+            Assert.DoesNotContain(window.BottomPanel.Problems.UpgradeProblems, p => p.Path == gone.Path);
+
+            Ui.Run(window, AppActions.FocusExplorer);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => !File.ReadAllText(Path.Combine(folder, "Report", "Program.cs")).Contains("UseShellExecute", StringComparison.Ordinal), () => $"Undo to bring the program back: {window.Status}");
+            Ui.Await(window.EditorArea.Commands.WrittenAsync(), "Undo's writes");
+            Same(before, folder, "Undo did not put back");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A program, the library it uses, and a library of .NET Remoting's, as Visual Studio writes them.</summary>
+    private static string Tools()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("tools-"));
+        void Write(string path, string text)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(folder, path))!);
+            File.WriteAllText(Path.Combine(folder, path), text.ReplaceLineEndings("\r\n"), new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        }
+        Write("Tools.sln", SolutionFile("Stats", "Report", "Remote"));
+        Write("Stats/Stats.csproj", Project("Library", "Stats", "v4.8", 1, Item("Reference", "System") + Item("Compile", "Counts.cs")));
+        Write("Stats/Counts.cs", "using System.Text;\n\nnamespace Stats\n{\n    public class Counts\n    {\n        public int Bytes(string text) { return Encoding.GetEncoding(1252).GetByteCount(text); }\n    }\n}\n");
+        Write("Report/Report.csproj", Project("Exe", "Report", "v4.8", 2, Item("Reference", "System") + Item("Compile", "Program.cs") + Item("ProjectReference", @"..\Stats\Stats.csproj", ("Project", Guid(1)), ("Name", "Stats"))));
+        Write("Report/Program.cs", "using System.Diagnostics;\n\nnamespace Report\n{\n    internal static class Program\n    {\n        private static void Main(string[] args)\n        {\n            string page = \"report.html\";\n"
+            + "            if (new Stats.Counts().Bytes(page) > 100)\n            {\n                Process.Start(page);\n            }\n        }\n    }\n}\n");
+        Write("Remote/Remote.csproj", Project("Library", "Remote", "v4.8", 3, Item("Reference", "System") + Item("Reference", "System.Runtime.Remoting") + Item("Compile", "Server.cs")));
+        Write("Remote/Server.cs", "namespace Remote\n{\n    public class Server\n    {\n        private System.Runtime.Remoting.Channels.Tcp.TcpChannel channel;\n\n        public bool Runs { get { return channel != null; } set { channel = null; } }\n    }\n}\n");
+        Write("Directory.Build.targets", "<Project />");
+        File.WriteAllText(Path.Combine(folder, "nuget.config"), TestRun.Feedless);
+        return folder;
+    }
+
+    private static string SolutionFile(params string[] projects) => "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 14\n"
+        + string.Concat(projects.Select((p, i) => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{Guid(i + 1)}\"\nEndProject\n")) + "Global\nEndGlobal\n";
 
     private static void Tick(SolutionStepDialog dialog, string project, string? change, bool ticked)
     {
@@ -229,8 +338,7 @@ public sealed class ConvertToSdkTests
             Directory.CreateDirectory(Path.GetDirectoryName(whole)!);
             return whole;
         }
-        Write("Shop.sln", "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 14\n" + string.Concat(new (string Name, int Id)[] { ("Core", 1), ("Shop", 2), ("Till", 3), ("Kiosk", 4), ("Signs", 5), ("Grids", 6) }
-            .Select(p => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p.Name}\", \"{p.Name}\\{p.Name}.csproj\", \"{Guid(p.Id)}\"\nEndProject\n")) + "Global\nEndGlobal\n");
+        Write("Shop.sln", SolutionFile("Core", "Shop", "Till", "Kiosk", "Signs", "Grids"));
         Write("Core/Core.csproj", Project("Library", "Core", "v4.8", 1,
             Item("Reference", "Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed", ("HintPath", @"..\packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll"))
             + Item("Reference", "System") + Item("Compile", "Stock.cs") + Item("Compile", @"Properties\AssemblyInfo.cs") + Item("EmbeddedResource", "Words.resx") + Item("None", "packages.config")));
@@ -259,7 +367,7 @@ public sealed class ConvertToSdkTests
                 + Item("Compile", "MainForm.cs", ("SubType", "Form")) + Item("Compile", "MainForm.Designer.cs", ("DependentUpon", "MainForm.cs")) + Item("Compile", @"Properties\AssemblyInfo.cs")
                 + Item("EmbeddedResource", "MainForm.resx", ("DependentUpon", "MainForm.cs")) + Item("None", "App.config") + Item("None", "app.manifest") + Item("Content", "app.ico") + items,
                 "    <ApplicationIcon>app.ico</ApplicationIcon>\n    <ApplicationManifest>app.manifest</ApplicationManifest>\n", after));
-            Write($"{name}/MainForm.cs", $"namespace {space}\n{{\n    public partial class MainForm : System.Windows.Forms.Form\n    {{\n        public MainForm() {{ InitializeComponent(); }}\n\n        [System.STAThread]\n        private static void Main()\n"
+            Write($"{name}/MainForm.cs", $"namespace {space}\n{{\n    public partial class MainForm : System.Windows.Forms.Form\n    {{\n        public MainForm() {{ InitializeComponent(); }}\n\n        public string Page {{ get; set; }}\n\n        [System.STAThread]\n        private static void Main()\n"
                 + "        {\n            using (MainForm form = new MainForm())\n            {\n                System.Console.WriteLine(form.logo.Image.Width + \"x\" + form.logo.Image.Height);\n            }\n        }\n    }\n}\n");
             Write($"{name}/MainForm.Designer.cs", $"namespace {space}\n{{\n    partial class MainForm\n    {{\n        private System.Windows.Forms.PictureBox logo;\n\n        private void InitializeComponent()\n        {{\n"
                 + "            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));\n            this.logo = new System.Windows.Forms.PictureBox();\n"

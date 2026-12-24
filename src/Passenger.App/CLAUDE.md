@@ -114,7 +114,9 @@ What the window, its actions, its state and its words keep to.
   `NuGetView.WithBrought`). `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add reference`; a
   step that moves a solution on is an `ISolutionStep`, shown by `SolutionStepDialog` and written only by
   `MainWindow.MakeStepAsync`, a classic project converted only by `ClassicConversion`, held to `Differs` over the
-  host's `makes` (#3268); templates drive what is offered (`ProjectTemplates`; a template's constraints read only
+  host's `makes` (#3268), moved to modern .NET only by `FrameworkUpgrade`, to a release `ModernTypes.Knows` alone (one
+  without a table of what it lacks would find nothing missing), what is left for a person kept in `UpgradeNotes`
+  (#3541); templates drive what is offered (`ProjectTemplates`; a template's constraints read only
   through `TemplateConstraints`, a refused one listed greyed saying why; New Item and New Project choose a form
   through one `TemplateList.TypeRow`; no `dotnet new` for a folder not trusted). Updates are checked once, by
   `MainWindow.UpdatesOwner`, the latest release read from its own `Passenger-release.json` (`tools/release-file.py`),

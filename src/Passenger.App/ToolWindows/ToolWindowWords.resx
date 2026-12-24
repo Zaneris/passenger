@@ -264,6 +264,18 @@
     <value>Every breakpoint binds, or may yet as its code loads</value>
     <comment>Problems' Breakpoints tab's words while no breakpoint fails to bind.</comment>
   </data>
+  <data name="UpgradeTab" xml:space="preserve">
+    <value>Upgrade</value>
+    <comment>Problems' tab listing what a look at upgrading a solution from .NET Framework left for a person to see to.</comment>
+  </data>
+  <data name="UpgradeLeftNothing" xml:space="preserve">
+    <value>Nothing left to see to</value>
+    <comment>Problems' Upgrade tab's words once everything it listed was seen to.</comment>
+  </data>
+  <data name="MarkAsDone" xml:space="preserve">
+    <value>Mark as Done</value>
+    <comment>The item of a row's menu in Problems' Upgrade tab that takes the row off the list.</comment>
+  </data>
   <data name="RuleReportsNothing" xml:space="preserve">
     <value>The rule reports no place in the solution</value>
     <comment>Problems' Inspection tab's words while the rule run reports nothing.</comment>

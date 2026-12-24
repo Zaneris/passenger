@@ -317,6 +317,21 @@
         <target state="translated" state-qualifier="leveraged-mt">すべてのブレークポイントがバインドされているか、コードの読み込みに伴ってバインドされる可能性があります</target>
         <note>Problems' Breakpoints tab's words while no breakpoint fails to bind.</note>
       </trans-unit>
+      <trans-unit id="UpgradeTab">
+        <source>Upgrade</source>
+        <target state="translated" state-qualifier="leveraged-mt">アップグレード</target>
+        <note>Problems' tab listing what a look at upgrading a solution from .NET Framework left for a person to see to.</note>
+      </trans-unit>
+      <trans-unit id="UpgradeLeftNothing">
+        <source>Nothing left to see to</source>
+        <target state="translated" state-qualifier="leveraged-mt">残っている項目はありません</target>
+        <note>Problems' Upgrade tab's words once everything it listed was seen to.</note>
+      </trans-unit>
+      <trans-unit id="MarkAsDone">
+        <source>Mark as Done</source>
+        <target state="translated" state-qualifier="leveraged-mt">完了にする</target>
+        <note>The item of a row's menu in Problems' Upgrade tab that takes the row off the list.</note>
+      </trans-unit>
       <trans-unit id="RuleReportsNothing">
         <source>The rule reports no place in the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">ルールはソリューション内のどの場所も報告していません</target>

@@ -278,7 +278,7 @@ public sealed partial class ClassicConversion
     }
 
     /// <summary>Whether two evaluations hold the same files of a type, each resource named the same in the assembly.</summary>
-    private static bool Alike(ProjectMakes now, ProjectMakes then, string type)
+    internal static bool Alike(ProjectMakes now, ProjectMakes then, string type)
     {
         Dictionary<string, MadeItem> theirs = new(PathNames.Comparer);
         foreach (MadeItem item in then.Items.Where(i => i.Type == type))
