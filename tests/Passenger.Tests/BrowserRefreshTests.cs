@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.Core;
@@ -50,12 +51,13 @@ public sealed class BrowserRefreshTests(BrowserRefreshApps apps) : IClassFixture
 
     /// <summary>A Blazor Web App with WebAssembly components on the tests' framework (.NET 10), built with the machine's SDK,
     /// whose browser tools (and the key Passenger proves itself with) its WebAssembly client's build makes: debugged, its page
-    /// is kept up, a wwwroot stylesheet saved in the editor applied in place, with no word that it is not.</summary>
+    /// is kept up, a wwwroot stylesheet saved in the editor applied in place, with no word that it is not; and an edit of a
+    /// component its page runs in the browser is called applied there only at the page's own word.</summary>
     private void A_Blazor_Web_App_with_WebAssembly_components_keeps_its_page_up_through_its_clients_browser_tools()
     {
         string folder = apps.BwaFolder;
         string app = Path.Combine(folder, "Bwa");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        MainWindow window = Ui.OpenFolder(folder);
         RefreshClient? client = null;
         try
         {
@@ -77,11 +79,66 @@ public sealed class BrowserRefreshTests(BrowserRefreshApps apps) : IClassFixture
             Told(window, client, "UpdateStaticFile", "app.css", console);
             Assert.Contains("kept-up-in-place", Served(port, "/app.css"), StringComparison.Ordinal);
             Ui.WaitFor(() => console().Contains("Hot Reload: app.css applied in 1 page", StringComparison.Ordinal), () => $"the console to say where app.css went:\n{console()}");
+
+            client = InTheBrowserOnlyByThePagesWord(window, port, client, Path.Combine(folder, "Bwa.Client", "Pages"));
         }
         finally
         {
             End(window, client);
         }
+    }
+
+    /// <summary>Components of the browser's half edited and applied: run in the browser by the pages that say so, one closed
+    /// meanwhile no part of it; a page that comes later given the update anew; one asleep, which says nothing, leaving the
+    /// file named as old there, with the restart a click away and the flame's dot kept, applied again or edited back, as a page
+    /// may run either; a file no page was sent leaves once edited back; and the restart asked by the click runs the edits
+    /// in both halves. The page left open, for the caller to close.</summary>
+    private static RefreshClient InTheBrowserOnlyByThePagesWord(MainWindow window, int port, RefreshClient awake, string pages)
+    {
+        string counter = Path.Combine(pages, "Counter.razor");
+        string note = Path.Combine(pages, "Note.razor");
+        RefreshClient Page() => Ui.AwaitPumped(Waiting.Apart(() => RefreshClient.ConnectAsync(port)), "another page's refresh client to connect");
+        void Close(RefreshClient page) => Ui.AwaitPumped(Waiting.Apart(async () => { await page.DisposeAsync(); return true; }), "a page's refresh client to close");
+        HotReloadOutcome Applied(string path, string was, string now)
+        {
+            window.OpenFile(path);
+            Ui.Settle();
+            if (was != now)
+            {
+                BellApp.Edit(window, was, now);
+            }
+            Assert.True(window.Perform(AppActions.ApplyHotReloadChanges), $"Apply Hot Reload Changes could not run: {window.Status}");
+            Ui.WaitFor(() => window.Actions.Work.Of(AppActions.ApplyHotReloadChanges) is null, () => $"the apply to end ({window.Status})", TimeSpan.FromMinutes(2));
+            return window.Debugger.LastApplied!;
+        }
+        bool Dot() => window.GetVisualDescendants().OfType<Avalonia.Controls.Button>().First(b => b.Name == "HotReloadButton").Classes.Contains(StyleClasses.Waiting);
+
+        Close(Page());
+        HotReloadOutcome ran = Applied(counter, "<h1>Counter</h1>", "<h1>Tally</h1>");
+        Assert.True(ran is { Result: HotReloadResult.Applied, KeptInBrowser.Count: 0 } && ran.RunInBrowser.SequenceEqual([counter]) && !Dot(),
+            $"The open page took the edit, the other gone: {ran.Said}; it heard:\n{awake.Said}");
+
+        RefreshClient asleep = Page();
+        Assert.True(asleep.GivenFirst == 1, $"A page opened after the edit loads the code as built, and was given {asleep.GivenFirst} updates");
+        asleep.Answers = null;
+        HotReloadOutcome unheard = Applied(counter, "<h1>Tally</h1>", "<h1>Score</h1>");
+        Assert.True(unheard.Result == HotReloadResult.Applied && unheard.KeptInBrowser.SequenceEqual([counter]) && unheard.RunInBrowser.Count == 0,
+            $"One of two pages said nothing of the edit, and it is called applied: {unheard.Said}");
+        Assert.True(window.StatusPlace is not null, "What was said offers no restart");
+        Assert.True(Dot(), "The flame lost its dot, as if every page ran the edit");
+        Assert.True(Applied(counter, "Score", "Score").KeptInBrowser.SequenceEqual([counter]), "Applied again, the browser's old code is passed over");
+        Assert.True(Applied(counter, "<h1>Score</h1>", "<h1>Tally</h1>").KeptInBrowser.SequenceEqual([counter]), "Edited back, the page that took the edit runs it still");
+
+        Assert.True(Applied(note, "Kept as built", "Kept as edited").KeptInBrowser.SequenceEqual([counter, note]), "Once a page missed an update none after it is sent, and nothing says so");
+        Assert.True(Applied(note, "Kept as edited", "Kept as built").KeptInBrowser.SequenceEqual([counter]), "A file no page was sent reads as every page runs it, and is called old");
+
+        Close(asleep);
+        DebugSession before = window.Debugger.Session!;
+        window.StatusPlace!.Go();
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Running } now && now != before, () => $"the program to restart ({window.Status})", TimeSpan.FromMinutes(3));
+        Ui.Settle();
+        Assert.True(window.Debugger.KeptInBrowser.Count == 0 && !Dot(), "The program runs the edits in both halves, and the flame still has its dot");
+        return awake;
     }
 
     /// <summary>The app in <paramref name="folder"/> debugged, each change told to its page as the SDK's client hears
@@ -177,9 +234,7 @@ public sealed class BrowserRefreshApps : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        ChildResult listed = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["--list-sdks"]));
-        Net10Sdk = listed.Output.Split('\n').Select(line => line.Split(' ')[0].Trim()).Where(version => Regex.IsMatch(version, @"^10\.0\.\d+$"))
-            .OrderBy(version => int.Parse(version.Split('.')[2], System.Globalization.CultureInfo.InvariantCulture)).LastOrDefault();
+        Net10Sdk = await Net10SdkAsync();
 
         List<Task> tasks =
         [
@@ -191,6 +246,14 @@ public sealed class BrowserRefreshApps : IAsyncLifetime
             tasks.Add(PrepareBellAsync(Net10Sdk, folder => BellNet10Folder = folder));
         }
         await Task.WhenAll(tasks);
+    }
+
+    /// <summary>The newest .NET 10 SDK installed (a release, not a preview); null where there is none.</summary>
+    internal static async Task<string?> Net10SdkAsync()
+    {
+        ChildResult listed = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["--list-sdks"]));
+        return listed.Output.Split('\n').Select(line => line.Split(' ')[0].Trim()).Where(version => Regex.IsMatch(version, @"^10\.0\.\d+$"))
+            .OrderBy(version => int.Parse(version.Split('.')[2], System.Globalization.CultureInfo.InvariantCulture)).LastOrDefault();
     }
 
     public ValueTask DisposeAsync()
@@ -243,6 +306,7 @@ public sealed class BrowserRefreshApps : IAsyncLifetime
                 limit: Limit.Scaled());
             Assert.True(made.Succeeded, $"dotnet new blazor did not make the test's app (exit code {made.ExitCode}):\n{made.Output}{made.Error}");
             string app = Path.Combine(folder, "Bwa");
+            TestFolders.Write(folder, "Bwa.Client/Pages/Note.razor", "<p>Kept as built</p>\n");
             PatchLaunchSettings(Path.Combine(app, "Properties", "launchSettings.json"));
             WriteLocalFeed(folder);
             await Restore.RunAsync(Path.Combine(app, "Bwa.csproj"));

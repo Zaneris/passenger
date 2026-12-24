@@ -444,6 +444,17 @@ public sealed class OutputView : DockPanel, IOwnKeys
         Remember(typedFrom - text.Length, told);
     }
 
+    /// <summary>Makes the last <paramref name="word"/> of a line the IDE says (<see cref="Say(Words, bool)"/>) a link to
+    /// <paramref name="target"/>, as the person reads both.</summary>
+    public void LinkSaid(Words line, Words word, LinkTarget target)
+    {
+        (string shown, string link) = (line.Shown, word.Shown);
+        if (link.Length > 0 && shown.LastIndexOf(link, StringComparison.Ordinal) is int at and >= 0)
+        {
+            Links.Claim(shown, at, link.Length, target);
+        }
+    }
+
     /// <summary>Keeps where the lines the IDE said stand in text just put in at <paramref name="at"/>, for an agent's reading.</summary>
     private void Remember(int at, IReadOnlyList<ConsoleSaid> lines)
     {

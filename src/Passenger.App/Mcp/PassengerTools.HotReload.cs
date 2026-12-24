@@ -12,9 +12,9 @@ public sealed partial class PassengerTools
 {
     [McpServerTool(Name = McpTools.HotReload, Title = "Apply Hot Reload changes", Destructive = true), Description(
         "Applies the editors' edits (saved or not) since the launch or the last apply to the running " +
-        "program: a debug_start launch, paused or running (Edit and Continue), or a run with Hot Reload (saved for " +
-        "dotnet watch); an Avalonia, WPF or MAUI app's XAML edits and a form designer's too, run or debugged, after the C#. Returns the result " +
-        "(applied, nothingToApply, restartNeeded, errors, failed), what it said and updated, " +
+        "program: a debug_start launch, paused or running, or a run with Hot Reload (saved for " +
+        "dotnet watch); an Avalonia, WPF or MAUI app's XAML edits and a form designer's too, run or debugged. Returns the result " +
+        "(applied, appliedOnServer, nothingToApply, restartNeeded, errors, failed), what it said and updated, " +
         "each edit it could not apply (file, line, ENC id), and whether the program restarted. " +
         "debug_continue and debug_step apply edits made while paused too.")]
     public Task<HotReloadInfo> HotReload(
@@ -65,10 +65,17 @@ public sealed partial class PassengerTools
         }).WaitAsync(cancel) ?? throw new RefusedException(window.Actions.Work.Of(AppActions.ApplyHotReloadChanges) is { } under
             ? ActionWork.Busy(under) : "Apply Hot Reload Changes is under way");
         HotReloadOutcome outcome = applied.Outcome;
-        HotReloadInfo answer = new(Result(outcome.Result), outcome.Said.English, [.. outcome.Files.Select(Relative)], outcome.Modules, outcome.Methods,
+        bool old = outcome is { KeptInBrowser.Count: > 0, Result: HotReloadResult.Applied or HotReloadResult.NothingToApply } && !applied.Restarted;
+        if (old && restart == true)
+        {
+            AgentCall.Say("Restarting the program, so the browser runs the edits too");
+            AgentCall.Follow(window.Actions.Work, AppActions.Debug, AppActions.Build);
+            applied = applied with { Restarted = await debugger.RestartForBrowserAsync(window.RestartForAgentAsync).WaitAsync(cancel) };
+        }
+        HotReloadInfo answer = new(old && !applied.Restarted ? "appliedOnServer" : Result(outcome.Result), outcome.Said.English, [.. outcome.Files.Select(Relative)], outcome.Modules, outcome.Methods,
             [.. outcome.Problems.Select(p => new Finding(p.Severity == Passenger.App.Run.ProblemSeverity.Error ? "error" : "warning", p.Code, p.Message,
                 p.Path is { } at ? Relative(at) : p.Project, p.Position.Line + 1, p.Position.Column + 1))],
-            outcome.Result == HotReloadResult.RestartNeeded, applied.Restarted);
+            outcome.Result == HotReloadResult.RestartNeeded || old, applied.Restarted);
         if (applied.Restarted && Session.Debug.Session != before)
         {
             return answer with { Debugger = await AfterLaunch(TimeSpan.FromSeconds(waitSeconds), cancel) };

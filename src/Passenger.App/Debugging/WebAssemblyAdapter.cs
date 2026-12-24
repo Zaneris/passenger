@@ -187,7 +187,8 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     /// its stops coming here from then on; the page opens once the session's breakpoints are in.</summary>
     private async Task<bool> OpenAsync(string command)
     {
-        Say($"Debugging {Plural.Listed([.. debugging.Projects.Select(p => Path.GetFileNameWithoutExtension(p))])} in the browser at {debugging.Page} once it listens. {BrowserDebugging.Limits}.");
+        Say($"Debugging {Plural.Listed([.. debugging.Projects.Select(p => Path.GetFileNameWithoutExtension(p))])} in the browser at {debugging.Page} once it listens. {BrowserDebugging.Limits}."
+            + (Launched is null ? string.Empty : $" {BrowserDebugging.StandaloneLimit}."));
         using CancellationTokenSource waiting = CancellationTokenSource.CreateLinkedTokenSource(ending.Token);
         waiting.CancelAfter(Waits.Of(ListenLimit));
         if (await Run.BrowserLaunch.ListeningAsync(debugging.Page, waiting.Token) != true)

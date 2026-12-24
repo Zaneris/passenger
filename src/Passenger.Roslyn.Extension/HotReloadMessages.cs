@@ -120,7 +120,16 @@ public sealed record HotReloadModuleUpdate(
     [property: JsonPropertyName("lines")] IReadOnlyList<HotReloadLines> Lines,
     [property: JsonPropertyName("activeStatements")] IReadOnlyList<HotReloadStatementUpdate> ActiveStatements,
     [property: JsonPropertyName("requiredCapabilities")] IReadOnlyList<string> RequiredCapabilities,
-    [property: JsonPropertyName("firstChanges")] IReadOnlyList<HotReloadFirstChange> FirstChanges);
+    [property: JsonPropertyName("firstChanges")] IReadOnlyList<HotReloadFirstChange> FirstChanges)
+{
+    /// <summary>The project the module is built from, by its project file.</summary>
+    [JsonPropertyName("project")]
+    public string? Project { get; init; }
+
+    /// <summary>The project's files the update's edits are in.</summary>
+    [JsonPropertyName("files")]
+    public IReadOnlyList<string> Files { get; init; } = [];
+}
 
 /// <summary>An edit the update could not take, or a warning about one: Roslyn's id (ENC0020 for a rude edit, CS1002 for a
 /// compile error) and words, whether it stops the update, whether restarting the program would take it, and its place

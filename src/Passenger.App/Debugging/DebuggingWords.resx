@@ -1711,4 +1711,40 @@
     <value>{count, plural, one {Edits to # file wait to be applied} other {Edits to # files wait to be applied}}</value>
     <comment>A line of the tip of Apply Hot Reload Changes' flame (the toolbar's, the Debug and Run windows'), under its name, while the person's code edits Hot Reload has yet to apply to the program wait: {count} how many files hold them. The flame shows a dot beside it meanwhile.</comment>
   </data>
+  <data name="AppliedOnServerAlone" xml:space="preserve">
+    <value>{files}: applied on the server; the browser keeps the old code until {restart}</value>
+    <comment>What Hot Reload came to for Blazor components whose code runs in the browser too: the server took the edits, the page's own copy of the code did not. {files} their files' names, {restart} the word Restart (RestartLink), a link that restarts the program.</comment>
+  </data>
+  <data name="BrowserKeepsOld" xml:space="preserve">
+    <value>{files}: the browser keeps the old code until {restart}</value>
+    <comment>What Hot Reload says of files whose code runs in the browser, which has not taken their edits: {files} their names, {restart} the word Restart (RestartLink), a link that restarts the program.</comment>
+  </data>
+  <data name="AppliedInPagesToo" xml:space="preserve">
+    <value>{said}, in the browser too ({pages, plural, one {# page} other {# pages}})</value>
+    <comment>What Hot Reload came to where the edits' code runs in the browser as well as on the server and the open pages took them: {said} what it came to on the server (CSharpAppliedTo), {pages} how many pages run them.</comment>
+  </data>
+  <data name="BrowserTakesAsItGoesOn" xml:space="preserve">
+    <value>{files}: applied on the server; the browser takes the change once the program goes on</value>
+    <comment>What Hot Reload came to for Blazor components whose code runs in the browser too, applied while the program is stopped at a breakpoint: {files} their files' names. The page takes it as soon as the program runs on.</comment>
+  </data>
+  <data name="BrowserTook" xml:space="preserve">
+    <value>{files}: applied in the browser too ({pages, plural, one {# page} other {# pages}})</value>
+    <comment>Hot Reload once a stopped program went on and its open pages took the edits that waited for it: {files} the files' names, {pages} how many pages run them now.</comment>
+  </data>
+  <data name="BrowserTakesAsItStarts" xml:space="preserve">
+    <value>{files}: applied on the server; the browser takes the change once a page starts its code there</value>
+    <comment>What Hot Reload came to for Blazor components whose code runs in the browser too, where no open page has started that code yet: {files} their files' names. The next page to start it runs the edits.</comment>
+  </data>
+  <data name="RestartLink" xml:space="preserve">
+    <value>Restart</value>
+    <comment>The word that ends "the browser keeps the old code until Restart" (AppliedOnServerAlone, BrowserKeepsOld), a link that restarts the program: in the form it takes there.</comment>
+  </data>
+  <data name="RestartForBrowser" xml:space="preserve">
+    <value>restart the program, so the browser runs the edits too</value>
+    <comment>What a click on Hot Reload's words in the status bar does, after "Click to": the program starts again, its page in the browser with the edited code.</comment>
+  </data>
+  <data name="FilesOldInBrowser" xml:space="preserve">
+    <value>{count, plural, one {The browser keeps the old code of # file until a restart} other {The browser keeps the old code of # files until a restart}}</value>
+    <comment>A line of the tip of Apply Hot Reload Changes' flame, under its name, while a web app's pages run the code of edited files in the browser as it was built: {count} how many files. The flame shows a dot beside it meanwhile.</comment>
+  </data>
 </root>

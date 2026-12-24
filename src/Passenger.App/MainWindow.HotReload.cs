@@ -430,7 +430,16 @@ public partial class MainWindow
     {
         bool debugged = session.Debug.HotReload is not null;
         bool watched = buildRun.WatchesHotReload || session.Debug.Running.Count > 0;
-        Words? waiting = session.Debug.FilesWaiting is int files and > 0 ? DebuggingWords.FilesWaitForHotReload(files) : null;
+        List<Words> waits = [];
+        if (session.Debug.FilesWaiting is int files and > 0)
+        {
+            waits.Add(DebuggingWords.FilesWaitForHotReload(files));
+        }
+        if (session.Debug.KeptInBrowser.Count is int kept and > 0)
+        {
+            waits.Add(DebuggingWords.FilesOldInBrowser(kept));
+        }
+        Words? waiting = waits.Count == 0 ? null : waits.Aggregate(Clauses.Then);
         HotReloadButton.IsVisible = debugged || watched;
         FollowActionButtons();
         ToolButtons.Waiting(HotReloadButton, waiting);
@@ -459,8 +468,12 @@ public partial class MainWindow
             if (session == next && next.Debug == debugger)
             {
                 ShowHotReload(outcome);
-                // The debugger has said it; its edits that could not apply, or warned, are where to see more.
-                if (outcome.Problems.Count > 0)
+                // The debugger has said it; code left old in the browser is a restart away, its edits that could not apply, or warned, are where to see more.
+                if (outcome.KeptInBrowser.Count > 0)
+                {
+                    Say(outcome.Said, new StatusPlace(DebuggingWords.RestartForBrowser, RestartForBrowser));
+                }
+                else if (outcome.Problems.Count > 0)
                 {
                     Say(outcome.Said, HotReloadPlace);
                 }
@@ -504,6 +517,16 @@ public partial class MainWindow
             }
         }
         return restarted;
+    }
+
+    /// <summary>The programs whose pages keep old code in the browser restarted, as the person asks by a click on what Hot
+    /// Reload said of it.</summary>
+    private void RestartForBrowser()
+    {
+        if (session.Debug.KeptInBrowser.Count > 0)
+        {
+            IdeErrors.Observe(session.Debug.RestartForBrowserAsync(RestartForAgentAsync));
+        }
     }
 
     /// <summary>Restarts the program Debug launched so the edits Hot Reload could not apply run: stopped, built and launched

@@ -485,16 +485,22 @@ public sealed partial class DebugController : IDisposable
     /// Reload, and those of the programs run with it through the debugger.</summary>
     public int FilesWaiting => (HotReload?.Waiting ?? []).Concat(running.SelectMany(r => r.Reload.Waiting)).Distinct(StringComparer.Ordinal).Count();
 
-    /// <summary>Edits began or stopped waiting for Apply Hot Reload Changes, or their files changed in number (<see cref="FilesWaiting"/>).</summary>
+    /// <summary>The files whose old code the pages of those programs go on running in the browser until a restart
+    /// (<see cref="HotReload.KeptInBrowser"/>).</summary>
+    public IReadOnlyList<string> KeptInBrowser =>
+        [.. (HotReload?.KeptInBrowser ?? []).Concat(running.SelectMany(r => r.Reload.KeptInBrowser)).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>Edits began or stopped waiting for Apply Hot Reload Changes, or for a restart in the browser, or their files
+    /// changed in number (<see cref="FilesWaiting"/>, <see cref="KeptInBrowser"/>).</summary>
     public event EventHandler? WaitingChanged;
 
-    /// <summary>How many files <see cref="WaitingChanged"/> last told of.</summary>
-    private int waitingTold;
+    /// <summary>How many files <see cref="WaitingChanged"/> last told of, waiting for an apply and for a restart.</summary>
+    private (int Apply, int Restart) waitingTold;
 
     /// <summary>Tells <see cref="WaitingChanged"/> where the files holding edits to apply are more or fewer than it last told.</summary>
     private void FollowWaiting()
     {
-        int waiting = FilesWaiting;
+        (int, int) waiting = (FilesWaiting, KeptInBrowser.Count);
         if (waiting != waitingTold)
         {
             waitingTold = waiting;
@@ -653,6 +659,28 @@ public sealed partial class DebugController : IDisposable
         return false;
     }
 
+    /// <summary>Restarts the programs whose pages keep old code in the browser (<see cref="KeptInBrowser"/>), so both halves
+    /// run the edits: a run's services together, then each tab's program, made as <paramref name="restart"/> says. True once
+    /// one is restarted.</summary>
+    public async Task<bool> RestartForBrowserAsync(HotReloadRestart restart)
+    {
+        UiThread.Check();
+        List<RunningReload> services = [.. running.Where(r => r.Reload.KeptInBrowser.Count > 0)];
+        List<DebugTab> tabs = [.. view.Sessions.Where(t => t is { IsLive: true, HotReload.KeptInBrowser.Count: > 0 })];
+        bool restarted = services.Count > 0 && await restart(Old(services.SelectMany(s => s.Reload.KeptInBrowser)) with { Restart = [.. services.Select(s => s.Name)] }, true);
+        foreach (DebugTab tab in tabs)
+        {
+            restarted |= tab.HotReload is { } reload && await RestartAsked(Old(reload.KeptInBrowser), tab, restart);
+        }
+        return restarted;
+
+        static HotReloadOutcome Old(IEnumerable<string> files)
+        {
+            List<string> kept = [.. files.Distinct(StringComparer.Ordinal)];
+            return new HotReloadOutcome(HotReloadResult.RestartNeeded, Words.Verbatim(string.Join(", ", kept.Select(Path.GetFileName)))) { Files = kept, KeptInBrowser = kept };
+        }
+    }
+
     /// <summary>Apply Hot Reload Changes to <paramref name="targets"/>, the one path every apply takes (a save's, the action's,
     /// an agent's, a resume's): one at a time, so one asked while another is under way waits for it and then applies only
     /// what still has edits, sending no program a second update for the same edits. Each target's console says what its
@@ -761,6 +789,10 @@ public sealed partial class DebugController : IDisposable
         if (applied is IHotReloadTarget own && program is { } said && !gone)
         {
             own.Say(DebuggingWords.HotReloadSaid(said.Said), Unapplied(said));
+            if (said.KeptInBrowser.Count > 0)
+            {
+                applied.Console.LinkSaid(DebuggingWords.HotReloadSaid(said.Said), DebuggingWords.RestartLink, new RestartLink());
+            }
         }
         if (!gone || quiet.Count > 0)
         {
@@ -884,6 +916,79 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
+    /// <summary>A tab's program's pages take the updates its server took, once it and the page debugged beside it both run.</summary>
+    private void PagesOf(DebugTab tab)
+    {
+        if (tab.HotReload is not { } reload)
+        {
+            return;
+        }
+        reload.Browser.Pages = tab.Browser;
+        reload.Browser.BothRun = () => tab.Session?.State == DebugState.Running && !view.Sessions.Any(t => t.Companion == tab && t.Session?.State == DebugState.Paused);
+        if (tab.Browser is { } pages)
+        {
+            pages.Missed = () => UiThread.Post(() =>
+            {
+                reload.Browser.Missed();
+                if (tab.HotReload == reload && reload.KeptInBrowser.Count > 0)
+                {
+                    SayInBrowser(tab, HotReload.BrowserKeeps(reload.KeptInBrowser, applied: true));
+                }
+            });
+        }
+    }
+
+    /// <summary>A program's halves run on: its pages take what waited for that (<see cref="HotReload.GoneOnAsync"/>), and what
+    /// became of it is said.</summary>
+    private async Task PagesGoneOnAsync(DebugTab tab)
+    {
+        if (tab.HotReload is { } reload && await reload.GoneOnAsync() is ({ } took, { } said) && !disposed && tab.HotReload == reload && tab.IsLive)
+        {
+            SayInBrowser(tab, said);
+            await RunInBrowserAsync(tab, took.Files);
+        }
+    }
+
+    private void SayInBrowser(DebugTab tab, Words said)
+    {
+        IReadOnlyList<string> kept = tab.HotReload?.KeptInBrowser ?? [];
+        tab.Console.Say(DebuggingWords.HotReloadSaid(said), kept.Count > 0);
+        FollowWaiting();
+        Message?.Invoke(this, said);
+        if (kept.Count > 0)
+        {
+            tab.Console.LinkSaid(DebuggingWords.HotReloadSaid(said), DebuggingWords.RestartLink, new RestartLink());
+            LastApplied = new HotReloadOutcome(HotReloadResult.Applied, said) { KeptInBrowser = kept };
+            Applied?.Invoke(this, LastApplied);
+        }
+    }
+
+    /// <summary>A program's pages run the edits of files now: the session debugging the page beside it takes their lines as the
+    /// page's from now, and binds their breakpoints again there; one that ends meanwhile has none left to bind.</summary>
+    private async Task RunInBrowserAsync(DebugTab server, IReadOnlyList<string> files)
+    {
+        foreach (DebugTab page in view.Sessions.Where(t => t.Companion == server && t is { IsLive: true, Session: not null }).ToList())
+        {
+            foreach (string path in files)
+            {
+                page.Lines?.Reset(path);
+            }
+            try
+            {
+                await page.Session!.SendBreakpointsAgainAsync(files);
+            }
+            catch (DapException failed)
+            {
+                // Its connection closes a moment before the page's session is told ended.
+                IdeLog.Write(IdeLog.Debugger, $"The page's breakpoints were not bound again: {failed.Reason}");
+                if (page.IsLive)
+                {
+                    page.Console.Say(failed.Why, error: true);
+                }
+            }
+        }
+    }
+
     /// <summary>The program's update handlers told of an update it took, so a Blazor component renders it at once; a program
     /// in a container or on another machine, which Passenger's hook cannot reach, says once that its handlers are not called.</summary>
     private static void ToldHandlers(DebugTab tab, DebugSession session, HotReloadOutcome outcome)
@@ -936,6 +1041,7 @@ public sealed partial class DebugController : IDisposable
             executionPoint = (now.Path, Built(now.Path, now.Line));
         }
         await session.SendBreakpointsAgainAsync(files);
+        await RunInBrowserAsync(tab, its.RunInBrowser);
         // An update of code alone: XAML Hot Reload changes no module.
         if (its.Result == HotReloadResult.Applied && its.Modules.Count > 0 && !its.HandlersTold)
         {
@@ -1513,6 +1619,7 @@ public sealed partial class DebugController : IDisposable
         own.Take();
         tab.Lines = built;
         tab.HotReload = reload;
+        PagesOf(tab);
         await FollowClosedLambdasAsync();
         // A companion's tab is chosen once its program stops there, its program's own staying in front until then.
         if (companion is null)
@@ -1819,6 +1926,7 @@ public sealed partial class DebugController : IDisposable
                 throw new EndedException(DebuggingWords.HotReloadAttachEnded);
             }
             RunningReload reload = new(name, session, tracked, built, says) { Handlers = handlers, Browser = browser, App = app };
+            tracked.Browser.Pages = browser;
             if (handlers is not null)
             {
                 handlers.Says = says;
@@ -1826,6 +1934,15 @@ public sealed partial class DebugController : IDisposable
             if (browser is not null)
             {
                 browser.Says = says;
+                browser.Missed = () => UiThread.Post(() =>
+                {
+                    tracked.Browser.Missed();
+                    FollowWaiting();
+                    if (tracked.KeptInBrowser.Count > 0)
+                    {
+                        says(DebuggingWords.HotReloadSaid(HotReload.BrowserKeeps(tracked.KeptInBrowser, applied: true)), true);
+                    }
+                });
             }
             tracked.Opened(session);
             own.Take();
@@ -1903,6 +2020,7 @@ public sealed partial class DebugController : IDisposable
         {
             browser.Says = tab.Console.Say;
         }
+        PagesOf(tab);
         tab.Session = quiet;
         quiet.StateChanged += (_, _) => IdeErrors.Observe(OnStateChanged(tab));
         StateChanged?.Invoke(this, EventArgs.Empty);
@@ -1951,11 +2069,12 @@ public sealed partial class DebugController : IDisposable
         }
         HotReloadResult result = each.Select(e => e.Outcome.Result).Aggregate(HotReloadOutcome.Worse);
         // Nothing applied says more when Roslyn said why (a stale project's file).
-        List<Words> said = [.. each.Where(e => e.Outcome.Result != HotReloadResult.NothingToApply || e.Outcome.Problems.Count > 0).Select(e => DebuggingWords.HotReloadOf(e.Name, e.Outcome.Said))];
+        List<Words> said = [.. each.Where(e => e.Outcome.Result != HotReloadResult.NothingToApply || e.Outcome.Problems.Count > 0 || e.Outcome.KeptInBrowser.Count > 0).Select(e => DebuggingWords.HotReloadOf(e.Name, e.Outcome.Said))];
         return new HotReloadOutcome(result, said.Count == 0 ? HotReload.NothingApplied([]) : said.Aggregate(Clauses.Then))
         {
             Problems = [.. each.SelectMany(e => e.Outcome.Problems).Distinct()],
             Files = [.. each.SelectMany(e => e.Outcome.Files).Distinct(StringComparer.Ordinal)],
+            KeptInBrowser = [.. each.SelectMany(e => e.Outcome.KeptInBrowser).Distinct(StringComparer.Ordinal)],
             Modules = [.. each.SelectMany(e => e.Outcome.Modules).Distinct(StringComparer.Ordinal)],
             Methods = each.Sum(e => e.Outcome.Methods),
             Took = each.Aggregate(TimeSpan.Zero, (sum, e) => sum + e.Outcome.Took),
@@ -3185,6 +3304,11 @@ public sealed partial class DebugController : IDisposable
         if (session.State == DebugState.Running && tab.App?.Xaml is { Waiting: true, Changed: true })
         {
             IdeErrors.Observe(ApplyAsync([tab], SettingsRestart, xamlOnly: true));
+        }
+        // C# applied while either half was paused, which the pages take once both run.
+        if (session.State == DebugState.Running)
+        {
+            IdeErrors.Observe(PagesGoneOnAsync(tab.Companion ?? tab));
         }
         if (tab != chosen)
         {

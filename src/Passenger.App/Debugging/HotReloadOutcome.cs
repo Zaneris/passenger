@@ -32,6 +32,19 @@ public sealed record HotReloadOutcome(HotReloadResult Result, Words Said)
     /// <summary>The files whose edits the program now runs (or, with nothing to apply, whose edits needed nothing).</summary>
     public IReadOnlyList<string> Files { get; init; } = [];
 
+    /// <summary>The files whose old code a web app's pages go on running in the browser, whatever its server took, until the
+    /// program restarts (<see cref="HotReload.KeptInBrowser"/>).</summary>
+    public IReadOnlyList<string> KeptInBrowser { get; init; } = [];
+
+    /// <summary>The files whose edits a web app's pages run now in the browser too.</summary>
+    public IReadOnlyList<string> RunInBrowser { get; init; } = [];
+
+    /// <summary>How many of <see cref="Methods"/> are of the modules the pages run in the browser too.</summary>
+    internal int BrowserMethods { get; init; }
+
+    /// <summary>Whether a module of the update was not loaded yet, which takes it as it loads: the program runs none of it now.</summary>
+    public bool AsItLoads { get; init; }
+
     /// <summary>The modules updated, by name.</summary>
     public IReadOnlyList<string> Modules { get; init; } = [];
 
@@ -79,6 +92,7 @@ public sealed record HotReloadOutcome(HotReloadResult Result, Words Said)
         {
             Problems = [.. code.Problems, .. xaml.Problems],
             Files = [.. code.Files, .. xaml.Files],
+            KeptInBrowser = code.KeptInBrowser,
             Modules = code.Modules,
             UpdatedTypes = code.UpdatedTypes,
             Methods = code.Methods,

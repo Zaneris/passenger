@@ -252,6 +252,9 @@ public partial class MainWindow
             case BreakpointLink breakpoint:
                 ShowBreakpoints(breakpoint.Breakpoint);
                 break;
+            case RestartLink:
+                RestartForBrowser();
+                break;
         }
     }
 

@@ -413,6 +413,12 @@ public sealed record ProjectModel(
     /// <summary>Whether its code runs in the browser on .NET's WebAssembly runtime: it references Blazor's WebAssembly host.</summary>
     public bool RunsInBrowser => Packages.Any(p => p.Name.Equals(BlazorWebAssembly, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The projects whose code the pages it serves as a program run in the browser (a Blazor Web App's client and what
+    /// that references), through those among <paramref name="projects"/>: a client first (<see cref="RunsInBrowser"/>), itself
+    /// where it is one. None for a program that serves no page, whatever it references (a test project, an AppHost).</summary>
+    public IReadOnlyList<ProjectModel> InBrowser(IReadOnlyList<ProjectModel> projects) => IsTestProject || !(IsWeb || RunsInBrowser) ? []
+        : [.. WithReferenced(projects).Where(p => p.RunsInBrowser).SelectMany(p => p.WithReferenced(projects)).DistinctBy(p => p.Path, PathNames.Comparer)];
+
     /// <summary>Whether it runs in the browser with no development server of its own to serve it: a Blazor Web App's client,
     /// which the web app referencing it serves, never itself.</summary>
     public bool IsBrowserClient => RunsInBrowser && !Packages.Any(p => BlazorServers.Contains(p.Name));

@@ -2128,6 +2128,51 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个文件中的更改等待应用}}</target>
         <note>A line of the tip of Apply Hot Reload Changes' flame (the toolbar's, the Debug and Run windows'), under its name, while the person's code edits Hot Reload has yet to apply to the program wait: {count} how many files hold them. The flame shows a dot beside it meanwhile.</note>
       </trans-unit>
+      <trans-unit id="AppliedOnServerAlone">
+        <source>{files}: applied on the server; the browser keeps the old code until {restart}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}：已在服务器上应用；浏览器将保留旧代码，直到{restart}</target>
+        <note>What Hot Reload came to for Blazor components whose code runs in the browser too: the server took the edits, the page's own copy of the code did not. {files} their files' names, {restart} the word Restart (RestartLink), a link that restarts the program.</note>
+      </trans-unit>
+      <trans-unit id="BrowserKeepsOld">
+        <source>{files}: the browser keeps the old code until {restart}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}：浏览器将保留旧代码，直到{restart}</target>
+        <note>What Hot Reload says of files whose code runs in the browser, which has not taken their edits: {files} their names, {restart} the word Restart (RestartLink), a link that restarts the program.</note>
+      </trans-unit>
+      <trans-unit id="AppliedInPagesToo">
+        <source>{said}, in the browser too ({pages, plural, one {# page} other {# pages}})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}，浏览器中也已应用（{pages, plural, other {# 个页面}}）</target>
+        <note>What Hot Reload came to where the edits' code runs in the browser as well as on the server and the open pages took them: {said} what it came to on the server (CSharpAppliedTo), {pages} how many pages run them.</note>
+      </trans-unit>
+      <trans-unit id="BrowserTakesAsItGoesOn">
+        <source>{files}: applied on the server; the browser takes the change once the program goes on</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}：已在服务器上应用；程序继续运行后，浏览器将接收更改</target>
+        <note>What Hot Reload came to for Blazor components whose code runs in the browser too, applied while the program is stopped at a breakpoint: {files} their files' names. The page takes it as soon as the program runs on.</note>
+      </trans-unit>
+      <trans-unit id="BrowserTook">
+        <source>{files}: applied in the browser too ({pages, plural, one {# page} other {# pages}})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}：浏览器中也已应用（{pages, plural, other {# 个页面}}）</target>
+        <note>Hot Reload once a stopped program went on and its open pages took the edits that waited for it: {files} the files' names, {pages} how many pages run them now.</note>
+      </trans-unit>
+      <trans-unit id="BrowserTakesAsItStarts">
+        <source>{files}: applied on the server; the browser takes the change once a page starts its code there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files}：已在服务器上应用；页面在浏览器中启动其代码后将接收更改</target>
+        <note>What Hot Reload came to for Blazor components whose code runs in the browser too, where no open page has started that code yet: {files} their files' names. The next page to start it runs the edits.</note>
+      </trans-unit>
+      <trans-unit id="RestartLink">
+        <source>Restart</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新启动</target>
+        <note>The word that ends "the browser keeps the old code until Restart" (AppliedOnServerAlone, BrowserKeepsOld), a link that restarts the program: in the form it takes there.</note>
+      </trans-unit>
+      <trans-unit id="RestartForBrowser">
+        <source>restart the program, so the browser runs the edits too</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新启动程序，使浏览器也运行这些更改</target>
+        <note>What a click on Hot Reload's words in the status bar does, after "Click to": the program starts again, its page in the browser with the edited code.</note>
+      </trans-unit>
+      <trans-unit id="FilesOldInBrowser">
+        <source>{count, plural, one {The browser keeps the old code of # file until a restart} other {The browser keeps the old code of # files until a restart}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {重新启动之前，浏览器将保留 # 个文件的旧代码}}</target>
+        <note>A line of the tip of Apply Hot Reload Changes' flame, under its name, while a web app's pages run the code of edited files in the browser as it was built: {count} how many files. The flame shows a dot beside it meanwhile.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

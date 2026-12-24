@@ -61,6 +61,21 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             test => test.A_Blazor_Web_App_an_AppHost_starts_debugged_has_its_WebAssembly_component_stop_in_the_browser());
     }
 
+    /// <summary>A Blazor Web App's component edited under debug runs its new code in the browser too.</summary>
+    [AvaloniaFact]
+    public void An_edit_of_a_component_reaches_the_page_that_runs_it_in_the_browser()
+    {
+        Flow.StepApart(nameof(An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after), () => new BlazorBrowserDebuggingTests(appHost, apps),
+            test => test.An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after(null));
+        if (apps.Net10Sdk is { } sdk)
+        {
+            // The .NET 10 SDK's pages connect by another script, and are given the updates before them by the app.
+            OpenWindows.CloseAll();
+            Flow.StepApart($"{nameof(An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after)} on .NET 10's SDK",
+                () => new BlazorBrowserDebuggingTests(appHost, apps), test => test.An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after(sdk));
+        }
+    }
+
     /// <summary>The browser a Blazor WebAssembly page is debugged in starts no updater while running.</summary>
     [AvaloniaFact]
     public void The_browser_a_page_is_debugged_in_starts_no_updater()
@@ -106,6 +121,75 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
                 () => $"the page's component to stop in the browser ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
             Assert.Contains(window.Debugger.Tabs, t => t.Name == tab && t.Companion?.Name == "Bwa: http");
             SteppedWithItsField(window, counter, set);
+        }
+        finally
+        {
+            End(window);
+        }
+    }
+
+    /// <summary>A Blazor Web App's component stopped in the browser and edited there, a line added over the one stopped at: Apply says the
+    /// browser takes it as the page goes on, and the page then does, named as run in it and never as old; the page loaded
+    /// again, which is served the code as built, runs the edit too, its breakpoint stopping at the line's new place with
+    /// the edit's value.</summary>
+    private void An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after(string? sdk)
+    {
+        SkipWithoutBrowser();
+        using HeldPort port = new();
+        string gate = HeldPort.GateIn(folder);
+        apps.ProfileBwa(port.Port, gate: gate);
+        // A copy of its own, built by the SDK it names from nothing: another's build would leave the page that SDK's agent.
+        string app = Path.Combine(folder, "app");
+        WebLanguagesTests.CopyFolder(apps.BwaFolder, app);
+        foreach (string project in (string[])["Bwa", "Bwa.Client"])
+        {
+            Directory.Delete(Path.Combine(app, project, "bin"), recursive: true);
+            Directory.Delete(Path.Combine(app, project, "obj"), recursive: true);
+        }
+        if (sdk is not null)
+        {
+            File.WriteAllText(Path.Combine(app, "global.json"), $"{{ \"sdk\": {{ \"version\": \"{sdk}\", \"rollForward\": \"disable\" }} }}\n");
+        }
+        Restore.Run(Path.Combine(app, "Bwa", "Bwa.csproj"));
+        string counter = Path.Combine(app, "Bwa.Client", "Pages", "Counter.razor");
+        MainWindow window = Ui.OpenFolder(app);
+        try
+        {
+            Ui.WaitFor(() => window.Projects.Count == 2 && window.Projects.All(p => p.IsEvaluated) && window.Configurations.Any(c => c.Name == "Bwa: http"),
+                "Bwa and Bwa.Client evaluated with Bwa's http configuration", TimeSpan.FromMinutes(2));
+            Assert.True(window.SelectConfiguration("Bwa: http"));
+            int greets = LineOf(counter, "greeting = greeting + \" world\";");
+            window.Debugger.Breakpoints.Set(counter, greets, null);
+            Ui.Launched(window, window.DebugAsync(), "Bwa to build and start under the debugger", TimeSpan.FromMinutes(3));
+            port.LetGo(gate);
+            Ui.WaitFor(() => window.Debugger.Session is { Engine: DebugEngine.WebAssembly, State: DebugState.Paused } && Stopped(window, counter) == greets || BrowserRefused(window),
+                () => $"the page's component to stop in the browser ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
+            Assert.False(BrowserRefused(window), $"No browser asks for the page, as none started: {Ui.Said(window)}");
+
+            Typing.Replace(window, "currentCount++;", "currentCount++;\n            currentCount += 5;");
+            Assert.True(window.Perform(AppActions.ApplyHotReloadChanges), $"Apply Hot Reload Changes could not run: {window.Status}");
+            Ui.WaitFor(() => window.Actions.Work.Of(AppActions.ApplyHotReloadChanges) is null && window.Debugger.LastApplied is not null, () => $"the apply to end ({window.Status})", TimeSpan.FromMinutes(1));
+            Assert.True(window.Debugger.LastApplied is { Result: HotReloadResult.Applied, KeptInBrowser.Count: 0, RunInBrowser.Count: 0 } && window.Debugger.FilesWaiting == 1,
+                $"The page is stopped and cannot have taken the edit yet: {window.Debugger.LastApplied!.Said} ({window.Debugger.FilesWaiting} files wait)");
+
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => window.Debugger.KeptInBrowser.Count > 0 || Consoles(window).Contains(DebuggingWords.BrowserTook("Counter.razor", 1).Shown, StringComparison.Ordinal),
+                () => $"the open page to say it runs the edit as it goes on ({Sessions(window)}; {Consoles(window)}; the browser said: {BrowserSaid()})", TimeSpan.FromMinutes(1));
+            Assert.True(window.Debugger is { KeptInBrowser.Count: 0, FilesWaiting: 0 }, $"The page kept the old code: {Consoles(window)}\n{Ui.Shared(IdeLog.PathOf(IdeLog.Debugger))}");
+
+            // A static file changed has the page load again, from the server, whose copy of the browser's code is as built.
+            string icon = Path.Combine(app, "Bwa", "wwwroot", "favicon.png");
+            File.WriteAllBytes(icon, [.. File.ReadAllBytes(icon), 0]);
+            Ui.WaitFor(() => window.Debugger.Session is { Engine: DebugEngine.WebAssembly, State: DebugState.Paused } && Stopped(window, counter) == greets + 1,
+                () => $"the component of the page loaded again to stop where its line is now ({Sessions(window)}, the editor at {Stopped(window, counter) + 1}; {Consoles(window)}; the browser said: {BrowserSaid()})",
+                TimeSpan.FromMinutes(3));
+            DebugModel view = window.BottomPanel.Debug;
+            Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Depth == 0 && r.Name == "this"), () => $"the component as this in Variables ({Rows(view)})");
+            VariableNode self = view.Tree.Rows.First(r => r.Depth == 0 && r.Name == "this");
+            Task opened = view.Tree.Expand(self);
+            Ui.WaitFor(() => opened.IsCompleted, "this's rows");
+            Assert.True((self.Children ?? []).Any(c => c.Name == "currentCount" && c.Value == "47"),
+                $"The page loaded again runs the code as built: {string.Join("; ", (self.Children ?? []).Select(c => $"{c.Name} = {c.Value}"))}");
         }
         finally
         {
@@ -575,6 +659,9 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
 
     public string WasmFolder { get; private set; } = string.Empty;
 
+    /// <summary>The newest .NET 10 SDK installed (a release); null where there is none.</summary>
+    public string? Net10Sdk { get; private set; }
+
     public string WasmCounter => Path.Combine(WasmFolder, "Pages", "Counter.razor");
 
     public string BwaFolder => bwaFolder ?? throw new InvalidOperationException("Bwa was not created because no Chromium browser was found");
@@ -589,6 +676,7 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        Net10Sdk = await BrowserRefreshApps.Net10SdkAsync();
         List<Task> tasks = [PrepareWasmAsync()];
         if (ChromiumBrowsers.Find(null) is not null)
         {

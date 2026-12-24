@@ -17,9 +17,9 @@ namespace Passenger.App.Debugging;
 /// as a startup hook and hosting startup, has its browser client, the SDK's too, connect to Passenger. A stylesheet the app
 /// serves changed (its own, or a referenced project's, a Razor class library's) is applied in the page with no reload (a
 /// component's scoped CSS bundled again by its project first), any other static file changed reloads the page, and an update
-/// applied refreshes it. Before .NET 11 the page connects to Passenger's own WebSocket and encrypts its secret with
-/// Passenger's key; from 11 the app forwards it, and Passenger proves itself with the key the app's build made. Never waited
-/// on by the program.</summary>
+/// applied goes to the pages' own .NET code, then refreshes them. Before .NET 11 the page connects to Passenger's own
+/// WebSocket and encrypts its secret with Passenger's key; from 11 the app forwards it, and Passenger proves itself with the
+/// key the app's build made. Never waited on by the program.</summary>
 public sealed class BrowserRefresh : IDisposable
 {
     /// <summary>The middleware's file, under the SDK's dotnet-watch tool.</summary>
@@ -39,6 +39,16 @@ public sealed class BrowserRefresh : IDisposable
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource closing = new();
     private readonly List<Page> pages = [];
+
+    /// <summary>The updates the pages' .NET code has been sent, in order, which a page that comes later is given as it begins.</summary>
+    private readonly List<SentUpdate> updates = [];
+
+    /// <summary>An update by its number, the same from every page: the app keeps one of each number a page hands on.</summary>
+    private sealed record SentUpdate(int Number, IReadOnlyList<BrowserDelta> Deltas);
+
+    /// <summary>How many of <see cref="updates"/> every page there was has answered: before .NET 11, those the app has to give a
+    /// page that comes later.</summary>
+    private int handedOn;
     private readonly SemaphoreSlim telling = new(1, 1);
     private readonly ToldFiles told = new();
     private ((DateTime Written, long Length) Stamp, DevelopmentAssets? Assets)? served;
@@ -60,6 +70,9 @@ public sealed class BrowserRefresh : IDisposable
 
     /// <summary>Says a line where the program's output is: what each change came to in the browser; set by the session's tab.</summary>
     public Action<Words, bool>? Says { get; set; }
+
+    /// <summary>A page that came could not take the updates sent before it, so it runs the code as built; raised on any thread.</summary>
+    public Action? Missed { get; set; }
 
     /// <summary>The refresh for a web app's plan and the plan that loads the SDK's middleware into it, read off the window's
     /// thread; or, where the browser cannot be kept up, null and why (the SDK with no browser refresh, a build that made no
@@ -194,6 +207,34 @@ public sealed class BrowserRefresh : IDisposable
     {
         UiThread.Check();
         IdeErrors.Observe(BackgroundWork.Run(() => SendAsync(new { Type = "RefreshBrowser" })));
+    }
+
+    /// <summary>An update sent to the .NET code of every page connected, each answering what became of it: how many run it
+    /// now (their agent says what it did; one that has not started its .NET code says nothing, and takes it as it starts),
+    /// and why, where one could not. A page that comes later is given it too: from .NET 11 by Passenger as it begins; before,
+    /// by the app, to which each page that heard it handed it on, so with none connected it is refused.</summary>
+    internal async Task<BrowserTook> ApplyAsync(IReadOnlyList<BrowserDelta> deltas)
+    {
+        Page[] open;
+        SentUpdate update;
+        lock (pages)
+        {
+            update = new SentUpdate(updates.Count, deltas);
+            updates.Add(update);
+            open = [.. pages];
+        }
+        if (open.Length == 0 && keyFile is null)
+        {
+            return new BrowserTook(0, "no page is open to take it, and one opened later is served the code as built");
+        }
+        PageTook[] took = await Task.WhenAll(open.Select(page => page.ApplyAsync([update], closing.Token)));
+        lock (pages)
+        {
+            handedOn++;
+        }
+        // Before .NET 11 only a page that answered has handed the update on to the app, for the pages after it.
+        string? unheard = keyFile is null && took.All(t => t.Gone) ? "every page went before it answered, and one opened later is served the code as built" : null;
+        return new BrowserTook(took.Count(t => t.Ran), took.Select(t => t.Refused).FirstOrDefault(r => r is not null) ?? unheard);
     }
 
     private async Task TellAsync(IReadOnlyList<string> changed)
@@ -491,18 +532,43 @@ public sealed class BrowserRefresh : IDisposable
             return;
         }
         using WebSocket socket = await connection.AcceptWebSocketAsync(asked is [{ } protocol] ? protocol : null);
-        Page page = new(socket);
-        if (keyFile is not null && !await page.InitializedAsync(secret!, closing.Token))
+        Page page = new(socket, secret);
+        int given = 0;
+        if (keyFile is not null)
         {
-            return;
+            SentUpdate[] before = Since(0);
+            if (await page.InitializedAsync(before, closing.Token) is not { } began)
+            {
+                return;
+            }
+            given = before.Length;
+            if (began.Refused is { } why && given > 0)
+            {
+                Unapplied(why);
+            }
         }
-        lock (pages)
+        else
         {
-            pages.Add(page);
+            // The app itself gives a page the updates its pages handed on.
+            lock (pages)
+            {
+                given = handedOn;
+            }
         }
+        Task held = page.HeldAsync(closing.Token);
         try
         {
-            await page.HeldAsync(closing.Token);
+            // An update sent as the page began is given it next, then every one as it is sent.
+            while (!Joined(page, given))
+            {
+                SentUpdate[] more = Since(given);
+                given += more.Length;
+                if ((await page.ApplyAsync(more, closing.Token)).Refused is { } why)
+                {
+                    Unapplied(why);
+                }
+            }
+            await held;
         }
         finally
         {
@@ -511,6 +577,35 @@ public sealed class BrowserRefresh : IDisposable
                 pages.Remove(page);
             }
         }
+    }
+
+    /// <summary>The updates sent from the one at <paramref name="first"/>.</summary>
+    private SentUpdate[] Since(int first)
+    {
+        lock (pages)
+        {
+            return [.. updates.Skip(first)];
+        }
+    }
+
+    /// <summary>A page joins those told of every change, unless an update was sent past the <paramref name="given"/> it has.</summary>
+    private bool Joined(Page page, int given)
+    {
+        lock (pages)
+        {
+            if (given < updates.Count)
+            {
+                return false;
+            }
+            pages.Add(page);
+            return true;
+        }
+    }
+
+    private void Unapplied(string why)
+    {
+        IdeLog.Write(IdeLog.Debugger, $"Hot Reload: a page opened later did not take the updates before it: {why}");
+        Missed?.Invoke();
     }
 
     /// <summary>A page's secret, decrypted with Passenger's key, else the key the app's build made, read as each page comes
@@ -560,18 +655,91 @@ public sealed class BrowserRefresh : IDisposable
         own?.Dispose();
     }
 
-    /// <summary>A page connected, its sends one at a time.</summary>
-    private sealed class Page(WebSocket socket)
-    {
-        private readonly SemaphoreSlim sending = new(1, 1);
+    /// <summary>What a page made of updates: whether its .NET code runs them now, why not where it could not take them, and
+    /// whether it went before it said.</summary>
+    private sealed record PageTook(bool Ran, string? Refused, bool Gone = false);
 
-        /// <summary>From .NET 11, the session begun as the SDK begins it: the page's secret given back, with no updates, and
-        /// the page's answer that it took it.</summary>
-        public async Task<bool> InitializedAsync(string secret, CancellationToken cancel)
+    /// <summary>A page connected, its sends one at a time, and its secret, which each update it takes proves Passenger by.</summary>
+    private sealed class Page(WebSocket socket, string? secret)
+    {
+        /// <summary>How the SDK's agent marks an error in what it says of an update, and the level that has it say all it did.</summary>
+        private const int ErrorSeverity = 2;
+        private const int SaysAll = 1;
+
+        private readonly SemaphoreSlim sending = new(1, 1);
+        private readonly SemaphoreSlim asking = new(1, 1);
+        private TaskCompletionSource<string?>? asked;
+
+        /// <summary>Updates given the page in order, and what it made of them; one gone meanwhile took none and refused none.</summary>
+        public async Task<PageTook> ApplyAsync(IReadOnlyList<SentUpdate> updates, CancellationToken cancel)
         {
-            if (!await SendAsync(JsonSerializer.SerializeToUtf8Bytes(new { Type = "InitializeSession", SharedSecret = secret, Updates = Array.Empty<object>() }, Json), cancel))
+            bool ran = false;
+            foreach (SentUpdate update in updates)
             {
-                return false;
+                PageTook took = await ApplyAsync(update, cancel);
+                if (took.Refused is not null || took.Gone)
+                {
+                    return took;
+                }
+                ran |= took.Ran;
+            }
+            return new PageTook(ran, null);
+        }
+
+        private async Task<PageTook> ApplyAsync(SentUpdate update, CancellationToken cancel)
+        {
+            await asking.WaitAsync(cancel);
+            try
+            {
+                TaskCompletionSource<string?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                Volatile.Write(ref asked, answer);
+                byte[] message = JsonSerializer.SerializeToUtf8Bytes(
+                    new { Type = "ApplyManagedCodeUpdates", SharedSecret = secret, UpdateId = update.Number, update.Deltas, ResponseLoggingLevel = SaysAll }, Json);
+                if (!await SendAsync(message, cancel))
+                {
+                    return new PageTook(false, null, Gone: true);
+                }
+                return await answer.Task.WaitAsync(cancel) is { } said ? Read(said) : new PageTook(false, null, Gone: true);
+            }
+            catch (OperationCanceledException)
+            {
+                return new PageTook(false, null, Gone: true);
+            }
+            finally
+            {
+                Volatile.Write(ref asked, null);
+                asking.Release();
+            }
+        }
+
+        /// <summary>A page's answer to an update: refused where it failed or its agent logged an error; run where its agent said
+        /// what it did.</summary>
+        private static PageTook Read(string answer)
+        {
+            try
+            {
+                using JsonDocument read = JsonDocument.Parse(answer);
+                List<(int? Severity, string? Said)> log = [.. JsonMembers.Items(read.RootElement, "log").Select(e => (JsonMembers.Number(e, "severity"), JsonMembers.Text(e, "message")))];
+                bool ran = log.Any(entry => entry.Severity == 0);
+                // A warning alone is the page's own, that its agent never came: one beside what the agent did is of an update handler.
+                string? refused = log.Where(entry => entry.Severity >= (ran ? ErrorSeverity : 1)).Select(entry => entry.Said).FirstOrDefault();
+                return refused is not null || JsonMembers.Bool(read.RootElement, "success") != true ? new PageTook(false, refused ?? "a page could not apply it")
+                    : new PageTook(ran, null);
+            }
+            catch (JsonException)
+            {
+                return new PageTook(false, "a page's answer does not read");
+            }
+        }
+
+        /// <summary>From .NET 11, the session begun as the SDK begins it: the page's secret given back with the updates sent
+        /// before it, and the page's answer, what it made of them; null where the session did not begin.</summary>
+        public async Task<PageTook?> InitializedAsync(IReadOnlyList<SentUpdate> before, CancellationToken cancel)
+        {
+            if (!await SendAsync(JsonSerializer.SerializeToUtf8Bytes(
+                new { Type = "InitializeSession", SharedSecret = secret, Updates = before.Select(update => new { update.Deltas, ResponseLoggingLevel = SaysAll }) }, Json), cancel))
+            {
+                return null;
             }
             byte[] buffer = new byte[16 * 1024];
             using MemoryStream answer = new();
@@ -579,23 +747,18 @@ public sealed class BrowserRefresh : IDisposable
             do
             {
                 part = await socket.ReceiveAsync(buffer, cancel);
-                if (part.MessageType == WebSocketMessageType.Close || answer.Length + part.Count > 1024 * 1024)
+                if (part.MessageType == WebSocketMessageType.Close || answer.Length + part.Count > MostSaid)
                 {
-                    return false;
+                    return null;
                 }
                 answer.Write(buffer, 0, part.Count);
             }
             while (!part.EndOfMessage);
-            try
-            {
-                using JsonDocument read = JsonDocument.Parse(answer.ToArray());
-                return JsonMembers.Bool(read.RootElement, "success") == true;
-            }
-            catch (JsonException)
-            {
-                return false;
-            }
+            return Read(Encoding.UTF8.GetString(answer.ToArray()));
         }
+
+        /// <summary>The longest a page's message is read.</summary>
+        private const int MostSaid = 1024 * 1024;
 
         /// <summary>Whether a message reached the page.</summary>
         public async Task<bool> SendAsync(byte[] message, CancellationToken cancel)
@@ -623,14 +786,32 @@ public sealed class BrowserRefresh : IDisposable
             }
         }
 
-        /// <summary>What the page says read and passed over until it goes.</summary>
+        /// <summary>What the page says read until it goes: the answer to the update it was last given; anything else is passed over.</summary>
         public async Task HeldAsync(CancellationToken cancel)
         {
-            byte[] buffer = new byte[4096];
-            bool open = true;
-            while (open && socket.State == WebSocketState.Open)
+            byte[] buffer = new byte[16 * 1024];
+            using MemoryStream said = new();
+            try
             {
-                open = (await socket.ReceiveAsync(buffer, cancel)).MessageType != WebSocketMessageType.Close;
+                while (socket.State == WebSocketState.Open)
+                {
+                    WebSocketReceiveResult part = await socket.ReceiveAsync(buffer, cancel);
+                    if (part.MessageType == WebSocketMessageType.Close || said.Length + part.Count > MostSaid)
+                    {
+                        return;
+                    }
+                    said.Write(buffer, 0, part.Count);
+                    if (part.EndOfMessage)
+                    {
+                        Volatile.Read(ref asked)?.TrySetResult(Encoding.UTF8.GetString(said.GetBuffer(), 0, (int)said.Length));
+                        said.SetLength(0);
+                    }
+                }
+            }
+            finally
+            {
+                // Gone: nothing answers what it was asked last.
+                Volatile.Read(ref asked)?.TrySetResult(null);
             }
         }
     }

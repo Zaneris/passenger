@@ -29,6 +29,9 @@ public sealed record WebLink(Uri Address) : LinkTarget;
 /// Breakpoints window.</summary>
 public sealed record BreakpointLink(Debugging.Breakpoint Breakpoint) : LinkTarget;
 
+/// <summary>The word Restart in what Hot Reload says of a page keeping old code in the browser: a click restarts the program.</summary>
+public sealed record RestartLink : LinkTarget;
+
 /// <summary>A path on this machine a program linked in the terminal (OSC 8), as it named it: its file opens in the editor,
 /// or its folder in the file manager, whichever the disk has once it is clicked.</summary>
 public sealed record ProgramFileLink(string Path) : LinkTarget;

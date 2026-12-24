@@ -204,7 +204,11 @@ internal static class HotReload
             IReadOnlyList<HotReloadFirstChange> first = await FirstChangesAsync(session.Committed.GetProject(update.ProjectId), pending.GetProject(update.ProjectId), cancel).ConfigureAwait(false);
             try
             {
-                updates.Add(Update(update, session.OffWindows.Through(update, pending.GetProject(update.ProjectId)), first));
+                updates.Add(Update(update, session.OffWindows.Through(update, pending.GetProject(update.ProjectId)), first) with
+                {
+                    Project = pending.GetProject(update.ProjectId)?.FilePath,
+                    Files = await ChangedAsync(session.Committed, pending, new HashSet<ProjectId> { update.ProjectId }, cancel).ConfigureAwait(false),
+                });
             }
             catch (EditException refused)
             {
