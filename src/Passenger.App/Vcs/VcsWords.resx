@@ -804,6 +804,14 @@
     <value>{name} is binary, so no text is written over it: Accept Yours or Accept Theirs keeps that side's file whole</value>
     <comment>Why a merge's result is refused for a binary file.</comment>
   </data>
+  <data name="ReopeningConflict" xml:space="preserve">
+    <value>Reopening the conflict in {file}</value>
+    <comment>What the status bar says while a file's conflict, solved earlier in the merge, is opened again.</comment>
+  </data>
+  <data name="ConflictReopened" xml:space="preserve">
+    <value>{file} is in conflict again. The file is as you saved it.</value>
+    <comment>What Reopen Conflict did: Git has the file in conflict once more, its text untouched.</comment>
+  </data>
   <data name="ResolveConflictActivity" xml:space="preserve">
     <value>Resolve Conflict</value>
     <comment>Local History's name for what the merge window's Apply changed.</comment>
@@ -1126,20 +1134,33 @@ Undo brings it back while git keeps its commit.</value>
     <value>Are you sure you want to exit without applying changes?</value>
     <comment>Asked before the merge window closes unapplied.</comment>
   </data>
-  <data name="UnprocessedChanges" xml:space="preserve">
-    <value>{changes, plural, one {There is # change} other {There are # changes}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</value>
-    <comment>Asked before Apply Changes with changes left.</comment>
+  <data name="ConflictLeftAsBefore" xml:space="preserve">
+    <value>The conflict on line {line, number} isn't solved. Saved as it is, {lines, plural, =0 {nothing is written there} one {the line goes back to how it was before both changes} other {the lines go back to how they were before both changes}}, and yours and theirs are left out.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</value>
+    <comment>Asked before Apply Changes with one conflict neither side of which was taken; {lines} is how many lines it had before both changes, {changes} how many other changes were not taken.</comment>
   </data>
-  <data name="UnprocessedConflicts" xml:space="preserve">
-    <value>{conflicts, plural, one {There is # conflict} other {There are # conflicts}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</value>
-    <comment>Asked before Apply Changes with conflicts left.</comment>
+  <data name="ConflictsLeftAsBefore" xml:space="preserve">
+    <value>{conflicts, plural, one {# conflict isn't} other {# conflicts aren't}} solved, the first on line {line, number}. Saved as it is, their lines go back to how they were before both changes, and yours and theirs are left out.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</value>
+    <comment>Asked before Apply Changes with several conflicts neither side of which was taken.</comment>
   </data>
-  <data name="UnprocessedBoth" xml:space="preserve">
-    <value>{changes, plural, one {There is # change} other {There are # changes}} and {conflicts, plural, one {# conflict} other {# conflicts}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</value>
-    <comment>Asked before Apply Changes with changes and conflicts left.</comment>
+  <data name="ConflictsLeftAsShown" xml:space="preserve">
+    <value>{conflicts, plural, one {The conflict on line {line, number} isn't solved} other {# conflicts aren't solved, the first on line {line, number}}}. Saved as it is, the file has what the middle shows there.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</value>
+    <comment>Asked before Apply Changes with conflicts one side of which was taken, or typed in; the middle is the merge window's result.</comment>
+  </data>
+  <data name="ChangesNotTaken" xml:space="preserve">
+    <value>{changes, plural, one {# change isn't taken. Saved as it is, the file is left without it.} other {# changes aren't taken. Saved as it is, the file is left without them.}}</value>
+    <comment>Asked before Apply Changes with only changes one side made left.</comment>
+  </data>
+  <data name="SaveAnyway" xml:space="preserve">
+    <value>Save Anyway</value>
+    <comment>The button that writes the merge as it stands, its conflicts not solved.</comment>
+  </data>
+  <data name="GoToTheConflict" xml:space="preserve">
+    <value>Go to the Conflict</value>
+    <comment>The default button of that question: back in the merge window, on the first conflict not solved.</comment>
+  </data>
+  <data name="GoToTheChange" xml:space="preserve">
+    <value>Go to the Change</value>
+    <comment>The default button of that question: back in the merge window, on the first change not taken.</comment>
   </data>
   <data name="ConflictsTitle" xml:space="preserve">
     <value>Conflicts</value>
@@ -2339,6 +2360,14 @@ Click to compare {branch} with {upstream} in the Git window</value>
   <data name="NoConflictsFound" xml:space="preserve">
     <value>No conflicts found</value>
     <comment>Why Resolve Conflicts is greyed, or what it says: no file is in conflict.</comment>
+  </data>
+  <data name="NoSolvedConflicts" xml:space="preserve">
+    <value>No conflict solved in this merge to open again</value>
+    <comment>Why Reopen Conflict is greyed: no merge, rebase, cherry-pick or revert is under way, or none of its files had a conflict that was solved.</comment>
+  </data>
+  <data name="ChooseSolvedConflict" xml:space="preserve">
+    <value>Open the file whose conflict to open again first</value>
+    <comment>Why Reopen Conflict is greyed: several files had conflicts, and the file shown had none.</comment>
   </data>
   <data name="AbortRebaseTitle" xml:space="preserve">
     <value>Abort Rebase</value>

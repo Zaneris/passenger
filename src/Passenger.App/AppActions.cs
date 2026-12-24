@@ -1051,6 +1051,9 @@ public static class AppActions
     // Rider's Git.ResolveConflicts, Git.Rebase.Continue, Git.Rebase.Skip, Git.Rebase.Abort, Git.Merge.Abort,
     // Git.CherryPick.Abort and Git.Revert.Abort: no keys in its Visual Studio keymaps or their parents.
     public const string ResolveConflicts = "app.vcs.resolveConflicts";
+
+    // A conflict solved earlier in the merge opened again: no action of Rider's.
+    public const string ReopenConflict = "app.vcs.reopenConflict";
     public const string ContinueRebase = "app.vcs.continueRebase";
     public const string SkipRebase = "app.vcs.skipRebase";
     public const string AbortRebase = "app.vcs.abortRebase";

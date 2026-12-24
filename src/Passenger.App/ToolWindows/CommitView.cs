@@ -283,6 +283,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         [
             ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, chosen.Change.Path)),
             ListMenus.Source(() => OpenRequested?.Invoke(this, chosen.Change.Path), Deleted(chosen.Change)),
+            .. vcs.SolvedConflicts.Any(path => PathNames.Same(path, chosen.Change.Path)) ? [ListMenus.Item(ActionTitles.ReopenConflict, () => ReopenRequested?.Invoke(this, chosen.Change.Path))] : Array.Empty<Control>(),
             new Separator(),
             ListMenus.Item(ToolWindowWords.RollbackEllipsis, () => RollbackRequested?.Invoke(this, [.. ChosenChanges(chosen)]), vcs.WhyNotRollback([.. ChosenChanges(chosen)])),
             ListMenus.Keyed(ActionTitles.Stage, AppActions.Stage, () => StageRequested?.Invoke(this, ([.. ChosenChanges(chosen)], true)), WhyNotStage([.. ChosenChanges(chosen)], stage: true)),
@@ -733,6 +734,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
     /// <summary>A conflicted file to merge, double-clicked.</summary>
     public event EventHandler<string>? MergeRequested;
+
+    /// <summary>A file whose conflict was solved earlier in the merge, to be put in conflict again.</summary>
+    public event EventHandler<string>? ReopenRequested;
 
     /// <summary>Show Diff's keys, as the Commit window takes them (<see cref="AppActions.KeysIn"/>), ahead of what they run
     /// elsewhere while a file is chosen.</summary>

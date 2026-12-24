@@ -10,7 +10,8 @@ namespace Passenger.App.Vcs;
 
 /// <summary>The merge window over the Conflicts dialog: the three-way merge, with Accept Left and Accept Right (the
 /// whole file as that side has it), Cancel and Apply Changes (the result), either of which writes the file and marks it
-/// resolved. Applying with changes left asks first, as cancelling a merge begun does; Escape cancels. The merge's own keys
+/// resolved. Applying with changes left asks first, saying what would be written and going back to them unless told, as
+/// cancelling a merge begun does; Escape cancels. The merge's own keys
 /// go to it wherever in the window the keys are, ahead of the IDE's.</summary>
 public sealed class MergeWindow : IdeWindow, IOwnKeys
 {
@@ -75,14 +76,15 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
     /// <summary>Whether it closed with the file written and marked resolved.</summary>
     public bool Resolved { get; private set; }
 
-    /// <summary>Apply Changes: the result written and the file marked resolved, asked first when changes are left
-    /// unprocessed. Whether it was.</summary>
+    /// <summary>Apply Changes: the result written and the file marked resolved, asked first when changes are left, where the
+    /// answer Enter gives goes to them. Whether it was written.</summary>
     public async Task<bool> ApplyAsync()
     {
         int changes = View.UnresolvedChanges;
         int conflicts = View.UnresolvedConflicts;
-        if (changes + conflicts > 0 && !await ask(VcsWords.ApplyChanges, Unprocessed(changes, conflicts), VcsWords.AskYes, VcsWords.AskNo, false))
+        if (changes + conflicts > 0 && !await ask(VcsWords.ApplyChanges, SavedAsItIs(changes), VcsWords.SaveAnyway, conflicts > 0 ? VcsWords.GoToTheConflict : VcsWords.GoToTheChange, true))
         {
+            View.GoToUnsolved();
             return false;
         }
         return await FinishAsync(View.ResultText);
@@ -136,9 +138,20 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
         return true;
     }
 
-    /// <summary>The words for what Apply Changes leaves behind.</summary>
-    private static Words Unprocessed(int changes, int conflicts) =>
-        changes == 0 ? VcsWords.UnprocessedConflicts(conflicts) : conflicts == 0 ? VcsWords.UnprocessedChanges(changes) : VcsWords.UnprocessedBoth(changes, conflicts);
+    /// <summary>What Apply Changes would write of the conflicts not solved, and of the <paramref name="changes"/> of one side
+    /// not taken: where neither side of a conflict is in, the lines as they were before both.</summary>
+    private Words SavedAsItIs(int changes)
+    {
+        IReadOnlyList<MergeChange> before = View.LeftAsBefore;
+        if (before.Count > 0)
+        {
+            MergeChange first = before[0];
+            return before.Count == 1 ? VcsWords.ConflictLeftAsBefore(first.ResultStart + 1, first.ResultEnd - first.ResultStart, changes)
+                : VcsWords.ConflictsLeftAsBefore(before.Count, first.ResultStart + 1, changes);
+        }
+        return View.Changes.FirstOrDefault(c => c.IsConflict && !c.IsResolved) is { } halfway
+            ? VcsWords.ConflictsLeftAsShown(View.UnresolvedConflicts, halfway.ResultStart + 1, changes) : VcsWords.ChangesNotTaken(changes);
+    }
 
     private static Button Action(Words label, Func<Task> run)
     {

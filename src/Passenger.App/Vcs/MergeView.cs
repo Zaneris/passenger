@@ -222,6 +222,12 @@ public sealed class MergeView : DockPanel
 
     public int UnresolvedConflicts => Enumerable.Range(0, chunks.Count).Count(i => chunks[i].IsConflict && !Done(i));
 
+    /// <summary>The conflicts not solved whose lines the result still has as they were before both changes, so that saved as it
+    /// is, the file has neither side's.</summary>
+    public IReadOnlyList<MergeChange> LeftAsBefore => [.. Enumerable.Range(0, chunks.Count).Where(IsLeftAsBefore).Select(i => Changes[i])];
+
+    private bool IsLeftAsBefore(int index) => chunks[index].IsConflict && !Done(index) && !state[index].Taken && HoldsBase(result.Snapshot, chunks[index], state[index]);
+
     /// <summary>A change's arrow: that side's lines into the result in place of what is there, or after what the
     /// conflict's other arrow put there. A conflict stays open for its other side's arrow or X, unless
     /// <paramref name="resolve"/> (a Ctrl+click) closes it with this side's lines.</summary>
@@ -330,6 +336,19 @@ public sealed class MergeView : DockPanel
         {
             GoTo(first);
         }
+    }
+
+    /// <summary>The caret to what Apply Changes asked about: the first conflict neither side of which is in, else the first
+    /// not solved, else the first change not dealt with.</summary>
+    public void GoToUnsolved()
+    {
+        IEnumerable<int> all = Enumerable.Range(0, chunks.Count);
+        if (all.Where(IsLeftAsBefore).Concat(all.Where(i => chunks[i].IsConflict && !Done(i))).Cast<int?>().FirstOrDefault() is int conflict)
+        {
+            GoTo(conflict);
+            return;
+        }
+        GoToFirst();
     }
 
     private void GoTo(int index)

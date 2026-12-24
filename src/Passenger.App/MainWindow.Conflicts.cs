@@ -20,27 +20,35 @@ public partial class MainWindow
     private void AddMergeConflicts()
     {
         Add(AppActions.ResolveConflicts, ActionTitles.ResolveConflicts, _ => ShowConflicts(), 13,
-            () => session.Vcs.Conflicts.Count == 0 ? VcsWords.NoConflictsFound : null);
-        Add(AppActions.ContinueRebase, ActionTitles.ContinueRebase, context => IdeErrors.Observe(session.Vcs.ContinueRebaseAsync()), 14,
-            () => NoRebase() ?? (session.Vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : null));
-        Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(session.Vcs.SkipRebaseAsync()), 15, () => session.Vcs.WhyNotSkip);
-        Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortRebaseTitle, VcsWords.AbortRebaseAsked(Path.GetFileName(session.Vcs.Repository?.Root) ?? string.Empty))), 16, NoRebase);
-        Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortMergeTitle, VcsWords.AbortMergeAsked)), 17,
-            () => session.Vcs.Merge.Operation is MergeOperation.Merge ? null : VcsWords.NoMergeInProgress);
-        Add(AppActions.AbortCherryPick, ActionTitles.AbortCherryPick, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortCherryPickTitle, VcsWords.AbortCherryPickAsked)), 18,
-            () => session.Vcs.Merge.Operation is MergeOperation.CherryPick ? null : VcsWords.NoCherryPickInProgress);
-        Add(AppActions.AbortRevert, ActionTitles.AbortRevert, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortRevertTitle, VcsWords.AbortRevertAsked)), 19,
-            () => session.Vcs.Merge.Operation is MergeOperation.Revert ? null : VcsWords.NoRevertInProgress);
+            _ => session.Vcs.Conflicts.Count == 0 ? VcsWords.NoConflictsFound : null);
+        Add(AppActions.ReopenConflict, ActionTitles.ReopenConflict, context => IdeErrors.Observe(ReopenConflictAsync(SolvedOf(context)!)), 14, WhyNotReopen);
+        Add(AppActions.ContinueRebase, ActionTitles.ContinueRebase, context => IdeErrors.Observe(session.Vcs.ContinueRebaseAsync()), 15,
+            _ => NoRebase() ?? (session.Vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : null));
+        Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(session.Vcs.SkipRebaseAsync()), 16, _ => session.Vcs.WhyNotSkip);
+        Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortRebaseTitle, VcsWords.AbortRebaseAsked(Path.GetFileName(session.Vcs.Repository?.Root) ?? string.Empty))), 17, _ => NoRebase());
+        Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortMergeTitle, VcsWords.AbortMergeAsked)), 18,
+            _ => session.Vcs.Merge.Operation is MergeOperation.Merge ? null : VcsWords.NoMergeInProgress);
+        Add(AppActions.AbortCherryPick, ActionTitles.AbortCherryPick, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortCherryPickTitle, VcsWords.AbortCherryPickAsked)), 19,
+            _ => session.Vcs.Merge.Operation is MergeOperation.CherryPick ? null : VcsWords.NoCherryPickInProgress);
+        Add(AppActions.AbortRevert, ActionTitles.AbortRevert, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortRevertTitle, VcsWords.AbortRevertAsked)), 20,
+            _ => session.Vcs.Merge.Operation is MergeOperation.Revert ? null : VcsWords.NoRevertInProgress);
+
+        // The file shown or chosen; in none of them, the only one there is.
+        string? SolvedOf(ActionContext context) => session.Vcs.SolvedConflicts.FirstOrDefault(path => context.File is { } file && PathNames.Same(path, file.Path))
+            ?? (session.Vcs.SolvedConflicts is [var only] ? only : null);
+
+        Words? WhyNotReopen(ActionContext context) => session.Vcs.SolvedConflicts.Count == 0 ? VcsWords.NoSolvedConflicts
+            : SolvedOf(context) is null ? VcsWords.ChooseSolvedConflict : null;
 
         Words? NoRebase() => session.Vcs.Merge.Operation is MergeOperation.Rebase ? null : VcsWords.NoRebaseInProgressNow;
 
         Editors.Opened += (_, document) => FollowConflict(document, Conflicted());
         Editors.MergeRequested += (_, document) => IdeErrors.Observe(MergeAsync(document.Path));
 
-        void Add(string id, Words title, Action<ActionContext> run, int order, Func<Words?> whyNot) =>
+        void Add(string id, Words title, Action<ActionContext> run, int order, Func<ActionContext, Words?> whyNot) =>
             actions!.Add(new IdeAction(id, title, ActionGroups.Git, run)
             {
-                WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : whyNot()),
+                WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : whyNot(context)),
                 Menus = [new MenuPlace("Git", 0, order)],
             });
     }
@@ -138,6 +146,22 @@ public partial class MainWindow
         Window owner = over is { IsVisible: true } ? over : this;
         await window.ShowDialog<bool?>(owner);
         return window.Resolved;
+    }
+
+    /// <summary>Reopen Conflict: a conflict solved earlier in the merge put back in conflict, and the merge window on it, the
+    /// file as it was saved until Apply Changes there.</summary>
+    private async Task ReopenConflictAsync(string path)
+    {
+        Task<bool> merging;
+        using (Working? reopening = BeginWork(AppActions.ReopenConflict, VcsWords.ReopeningConflict(Words.Verbatim(Path.GetFileName(path)))))
+        {
+            if (reopening is null || !(await session.Vcs.ReopenConflictAsync(path)).Succeeded)
+            {
+                return;
+            }
+            merging = MergeAsync(session.Vcs.Conflicts.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Path ?? path);
+        }
+        await merging;
     }
 
     /// <summary>The Conflicts dialog with a file one side lacks (or a binary one) chosen, and the status bar saying how

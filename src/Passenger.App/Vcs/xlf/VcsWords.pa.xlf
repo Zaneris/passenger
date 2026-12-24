@@ -992,6 +992,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} ਬਾਈਨਰੀ ਹੈ, ਇਸ ਲਈ ਇਸ 'ਤੇ ਕੋਈ ਟੈਕਸਟ ਨਹੀਂ ਲਿਖਿਆ ਜਾਂਦਾ: “ਆਪਣਾ ਸਵੀਕਾਰ ਕਰੋ” ਜਾਂ “ਉਨ੍ਹਾਂ ਦਾ ਸਵੀਕਾਰ ਕਰੋ” ਉਸ ਪਾਸੇ ਦੀ ਫ਼ਾਈਲ ਪੂਰੀ ਰੱਖਦਾ ਹੈ</target>
         <note>Why a merge's result is refused for a binary file.</note>
       </trans-unit>
+      <trans-unit id="ReopeningConflict">
+        <source>Reopening the conflict in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦਾ ਕੌਨਫ਼ਲਿਕਟ ਮੁੜ ਖੋਲ੍ਹਿਆ ਜਾ ਰਿਹਾ ਹੈ</target>
+        <note>What the status bar says while a file's conflict, solved earlier in the merge, is opened again.</note>
+      </trans-unit>
+      <trans-unit id="ConflictReopened">
+        <source>{file} is in conflict again. The file is as you saved it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਮੁੜ ਕੌਨਫ਼ਲਿਕਟ ਵਿੱਚ ਹੈ। ਫ਼ਾਈਲ ਉਵੇਂ ਹੀ ਹੈ ਜਿਵੇਂ ਤੁਸੀਂ ਸੰਭਾਲੀ ਸੀ।</target>
+        <note>What Reopen Conflict did: Git has the file in conflict once more, its text untouched.</note>
+      </trans-unit>
       <trans-unit id="ResolveConflictActivity">
         <source>Resolve Conflict</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੌਨਫ਼ਲਿਕਟ ਹੱਲ ਕਰੋ</target>
@@ -1396,26 +1406,40 @@ Undo brings it back while git keeps its commit.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਤੁਸੀਂ ਸੱਚਮੁੱਚ ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕੀਤੇ ਬਿਨਾਂ ਬਾਹਰ ਜਾਣਾ ਚਾਹੁੰਦੇ ਹੋ?</target>
         <note>Asked before the merge window closes unapplied.</note>
       </trans-unit>
-      <trans-unit id="UnprocessedChanges">
-        <source>{changes, plural, one {There is # change} other {There are # changes}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{changes, plural, one {# ਤਬਦੀਲੀ ਅਣਸੁਲਝੀ ਬਚੀ ਹੈ} other {# ਤਬਦੀਲੀਆਂ ਅਣਸੁਲਝੀਆਂ ਬਚੀਆਂ ਹਨ}}।
-ਫਿਰ ਵੀ ਤਬਦੀਲੀਆਂ ਸੰਭਾਲ ਕੇ ਕੌਨਫ਼ਲਿਕਟ ਨੂੰ ਹੱਲ ਹੋਇਆ ਮਾਰਕ ਕਰਨਾ ਹੈ?</target>
-        <note>Asked before Apply Changes with changes left.</note>
+      <trans-unit id="ConflictLeftAsBefore">
+        <source>The conflict on line {line, number} isn't solved. Saved as it is, {lines, plural, =0 {nothing is written there} one {the line goes back to how it was before both changes} other {the lines go back to how they were before both changes}}, and yours and theirs are left out.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ {line, number} ਦਾ ਕੌਨਫ਼ਲਿਕਟ ਹੱਲ ਨਹੀਂ ਹੋਇਆ। ਇਵੇਂ ਹੀ ਸੰਭਾਲਣ 'ਤੇ {lines, plural, =0 {ਉੱਥੇ ਕੁਝ ਨਹੀਂ ਲਿਖਿਆ ਜਾਵੇਗਾ} one {ਲਾਈਨ ਉਹੋ ਜਿਹੀ ਹੋ ਜਾਵੇਗੀ ਜਿਹੋ ਜਿਹੀ ਦੋਵਾਂ ਤਬਦੀਲੀਆਂ ਤੋਂ ਪਹਿਲਾਂ ਸੀ} other {ਲਾਈਨਾਂ ਉਹੋ ਜਿਹੀਆਂ ਹੋ ਜਾਣਗੀਆਂ ਜਿਹੋ ਜਿਹੀਆਂ ਦੋਵਾਂ ਤਬਦੀਲੀਆਂ ਤੋਂ ਪਹਿਲਾਂ ਸਨ}}, ਅਤੇ ਤੁਹਾਡੀ ਤੇ ਉਨ੍ਹਾਂ ਦੀ, ਦੋਵੇਂ ਤਬਦੀਲੀਆਂ ਰਹਿ ਜਾਣਗੀਆਂ।{changes, plural, =0 {} one { ਸਿਰਫ਼ ਇੱਕ ਪਾਸੇ ਦੀ ਕੀਤੀ # ਤਬਦੀਲੀ ਵੀ ਰਹਿ ਜਾਵੇਗੀ।} other { ਸਿਰਫ਼ ਇੱਕ ਪਾਸੇ ਦੀਆਂ ਕੀਤੀਆਂ # ਤਬਦੀਲੀਆਂ ਵੀ ਰਹਿ ਜਾਣਗੀਆਂ।}}</target>
+        <note>Asked before Apply Changes with one conflict neither side of which was taken; {lines} is how many lines it had before both changes, {changes} how many other changes were not taken.</note>
       </trans-unit>
-      <trans-unit id="UnprocessedConflicts">
-        <source>{conflicts, plural, one {There is # conflict} other {There are # conflicts}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, one {# ਕੌਨਫ਼ਲਿਕਟ ਅਣਸੁਲਝਿਆ ਬਚਿਆ ਹੈ} other {# ਕੌਨਫ਼ਲਿਕਟ ਅਣਸੁਲਝੇ ਬਚੇ ਹਨ}}।
-ਫਿਰ ਵੀ ਤਬਦੀਲੀਆਂ ਸੰਭਾਲ ਕੇ ਕੌਨਫ਼ਲਿਕਟ ਨੂੰ ਹੱਲ ਹੋਇਆ ਮਾਰਕ ਕਰਨਾ ਹੈ?</target>
-        <note>Asked before Apply Changes with conflicts left.</note>
+      <trans-unit id="ConflictsLeftAsBefore">
+        <source>{conflicts, plural, one {# conflict isn't} other {# conflicts aren't}} solved, the first on line {line, number}. Saved as it is, their lines go back to how they were before both changes, and yours and theirs are left out.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, one {# ਕੌਨਫ਼ਲਿਕਟ ਹੱਲ ਨਹੀਂ ਹੋਇਆ} other {# ਕੌਨਫ਼ਲਿਕਟ ਹੱਲ ਨਹੀਂ ਹੋਏ}}, ਪਹਿਲਾ ਲਾਈਨ {line, number} 'ਤੇ ਹੈ। ਇਵੇਂ ਹੀ ਸੰਭਾਲਣ 'ਤੇ ਉਨ੍ਹਾਂ ਦੀਆਂ ਲਾਈਨਾਂ ਉਹੋ ਜਿਹੀਆਂ ਹੋ ਜਾਣਗੀਆਂ ਜਿਹੋ ਜਿਹੀਆਂ ਦੋਵਾਂ ਤਬਦੀਲੀਆਂ ਤੋਂ ਪਹਿਲਾਂ ਸਨ, ਅਤੇ ਤੁਹਾਡੀਆਂ ਤੇ ਉਨ੍ਹਾਂ ਦੀਆਂ, ਸਭ ਤਬਦੀਲੀਆਂ ਰਹਿ ਜਾਣਗੀਆਂ।{changes, plural, =0 {} one { ਸਿਰਫ਼ ਇੱਕ ਪਾਸੇ ਦੀ ਕੀਤੀ # ਤਬਦੀਲੀ ਵੀ ਰਹਿ ਜਾਵੇਗੀ।} other { ਸਿਰਫ਼ ਇੱਕ ਪਾਸੇ ਦੀਆਂ ਕੀਤੀਆਂ # ਤਬਦੀਲੀਆਂ ਵੀ ਰਹਿ ਜਾਣਗੀਆਂ।}}</target>
+        <note>Asked before Apply Changes with several conflicts neither side of which was taken.</note>
       </trans-unit>
-      <trans-unit id="UnprocessedBoth">
-        <source>{changes, plural, one {There is # change} other {There are # changes}} and {conflicts, plural, one {# conflict} other {# conflicts}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{changes, plural, one {# ਤਬਦੀਲੀ} other {# ਤਬਦੀਲੀਆਂ}} ਅਤੇ {conflicts, plural, one {# ਕੌਨਫ਼ਲਿਕਟ} other {# ਕੌਨਫ਼ਲਿਕਟ}} ਅਣਸੁਲਝੇ ਬਚੇ ਹਨ।
-ਫਿਰ ਵੀ ਤਬਦੀਲੀਆਂ ਸੰਭਾਲ ਕੇ ਕੌਨਫ਼ਲਿਕਟ ਨੂੰ ਹੱਲ ਹੋਇਆ ਮਾਰਕ ਕਰਨਾ ਹੈ?</target>
-        <note>Asked before Apply Changes with changes and conflicts left.</note>
+      <trans-unit id="ConflictsLeftAsShown">
+        <source>{conflicts, plural, one {The conflict on line {line, number} isn't solved} other {# conflicts aren't solved, the first on line {line, number}}}. Saved as it is, the file has what the middle shows there.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, one {ਲਾਈਨ {line, number} ਦਾ ਕੌਨਫ਼ਲਿਕਟ ਹੱਲ ਨਹੀਂ ਹੋਇਆ} other {# ਕੌਨਫ਼ਲਿਕਟ ਹੱਲ ਨਹੀਂ ਹੋਏ, ਪਹਿਲਾ ਲਾਈਨ {line, number} 'ਤੇ ਹੈ}}। ਇਵੇਂ ਹੀ ਸੰਭਾਲਣ 'ਤੇ ਫ਼ਾਈਲ ਵਿੱਚ ਉਹੀ ਰਹੇਗਾ ਜੋ ਉੱਥੇ ਵਿਚਕਾਰ ਦਿਸ ਰਿਹਾ ਹੈ।{changes, plural, =0 {} one { ਸਿਰਫ਼ ਇੱਕ ਪਾਸੇ ਦੀ ਕੀਤੀ # ਤਬਦੀਲੀ ਵੀ ਰਹਿ ਜਾਵੇਗੀ।} other { ਸਿਰਫ਼ ਇੱਕ ਪਾਸੇ ਦੀਆਂ ਕੀਤੀਆਂ # ਤਬਦੀਲੀਆਂ ਵੀ ਰਹਿ ਜਾਣਗੀਆਂ।}}</target>
+        <note>Asked before Apply Changes with conflicts one side of which was taken, or typed in; the middle is the merge window's result.</note>
+      </trans-unit>
+      <trans-unit id="ChangesNotTaken">
+        <source>{changes, plural, one {# change isn't taken. Saved as it is, the file is left without it.} other {# changes aren't taken. Saved as it is, the file is left without them.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{changes, plural, one {# ਤਬਦੀਲੀ ਨਹੀਂ ਲਈ ਗਈ। ਇਵੇਂ ਹੀ ਸੰਭਾਲਣ 'ਤੇ ਉਹ ਫ਼ਾਈਲ ਵਿੱਚ ਨਹੀਂ ਹੋਵੇਗੀ।} other {# ਤਬਦੀਲੀਆਂ ਨਹੀਂ ਲਈਆਂ ਗਈਆਂ। ਇਵੇਂ ਹੀ ਸੰਭਾਲਣ 'ਤੇ ਉਹ ਫ਼ਾਈਲ ਵਿੱਚ ਨਹੀਂ ਹੋਣਗੀਆਂ।}}</target>
+        <note>Asked before Apply Changes with only changes one side made left.</note>
+      </trans-unit>
+      <trans-unit id="SaveAnyway">
+        <source>Save Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫਿਰ ਵੀ ਸੰਭਾਲੋ</target>
+        <note>The button that writes the merge as it stands, its conflicts not solved.</note>
+      </trans-unit>
+      <trans-unit id="GoToTheConflict">
+        <source>Go to the Conflict</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੌਨਫ਼ਲਿਕਟ 'ਤੇ ਜਾਓ</target>
+        <note>The default button of that question: back in the merge window, on the first conflict not solved.</note>
+      </trans-unit>
+      <trans-unit id="GoToTheChange">
+        <source>Go to the Change</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤਬਦੀਲੀ 'ਤੇ ਜਾਓ</target>
+        <note>The default button of that question: back in the merge window, on the first change not taken.</note>
       </trans-unit>
       <trans-unit id="ConflictsTitle">
         <source>Conflicts</source>
@@ -2923,6 +2947,16 @@ Git ਵਿੰਡੋ ਵਿੱਚ {branch} ਦੀ {upstream} ਨਾਲ ਤੁਲ�
         <source>No conflicts found</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਕੌਨਫ਼ਲਿਕਟ ਨਹੀਂ ਮਿਲਿਆ</target>
         <note>Why Resolve Conflicts is greyed, or what it says: no file is in conflict.</note>
+      </trans-unit>
+      <trans-unit id="NoSolvedConflicts">
+        <source>No conflict solved in this merge to open again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਮਰਜ ਵਿੱਚ ਹੱਲ ਕੀਤਾ ਅਜਿਹਾ ਕੋਈ ਕੌਨਫ਼ਲਿਕਟ ਨਹੀਂ ਜਿਸ ਨੂੰ ਮੁੜ ਖੋਲ੍ਹਿਆ ਜਾ ਸਕੇ</target>
+        <note>Why Reopen Conflict is greyed: no merge, rebase, cherry-pick or revert is under way, or none of its files had a conflict that was solved.</note>
+      </trans-unit>
+      <trans-unit id="ChooseSolvedConflict">
+        <source>Open the file whose conflict to open again first</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਉਹ ਫ਼ਾਈਲ ਖੋਲ੍ਹੋ ਜਿਸ ਦਾ ਕੌਨਫ਼ਲਿਕਟ ਮੁੜ ਖੋਲ੍ਹਣਾ ਹੈ</target>
+        <note>Why Reopen Conflict is greyed: several files had conflicts, and the file shown had none.</note>
       </trans-unit>
       <trans-unit id="AbortRebaseTitle">
         <source>Abort Rebase</source>

@@ -1142,6 +1142,40 @@ public sealed partial class Git
     public async Task<GitResult> MarkResolvedAsync(string path) =>
         await UnfilteredAsync([Relative(path)]) ?? await RunAsync(Root, ["add", "--", Literal(Relative(path))]);
 
+    /// <summary>The files whose conflicts were marked resolved since the merge, or the like, began: git keeps the versions
+    /// each had until the next one begins, past the commit that ends this one.</summary>
+    public async Task<IReadOnlyList<string>> SolvedConflictsAsync()
+    {
+        DiskNames names = new(Root);
+        return [.. (await SolvedAsync()).Select(e => e.Path).Distinct(StringComparer.Ordinal).Select(names.Full)];
+    }
+
+    /// <summary>Each version git keeps of a conflict marked resolved: its mode, object and stage, and its file as git names it.</summary>
+    private async Task<IReadOnlyList<(string Entry, string Path)>> SolvedAsync()
+    {
+        GitResult listed = Sure(await RunAsync(Root, ["ls-files", "-z", "--resolve-undo"]));
+        return [.. listed.Output.Split('\0').Select(e => e.Split('\t', 2)).Where(e => e.Length == 2).Select(e => (e[0], e[1]))];
+    }
+
+    /// <summary>Puts a conflict marked resolved back in the index as it was, the file on disk left as it is; null where git
+    /// keeps none of the file's.</summary>
+    public async Task<GitResult?> ReopenConflictAsync(string path)
+    {
+        DiskNames names = new(Root);
+        (string Entry, string Path)[] versions = [.. (await SolvedAsync()).Where(e => PathNames.Same(names.Full(e.Path), path))];
+        if (versions.Length == 0)
+        {
+            return null;
+        }
+        // An entry is "mode object stage"; the one that stands for the resolved file goes first.
+        StringBuilder input = new($"0 {new string('0', versions[0].Entry.Split(' ')[1].Length)}\t{versions[0].Path}\0");
+        foreach ((string entry, string file) in versions)
+        {
+            input.Append(entry).Append('\t').Append(file).Append('\0');
+        }
+        return await RunAsync(Root, ["update-index", "-z", "--index-info"], input: input.ToString());
+    }
+
     /// <summary>Abort Merge, Abort Rebase and the like: the tree back as it was before the operation began.</summary>
     public Task<GitResult> AbortAsync(MergeOperation operation)
     {
