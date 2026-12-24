@@ -137,6 +137,7 @@ public partial class MainWindow
         view.IgnoreRequested += (_, path) => IdeErrors.Observe(IgnoreAsync(path));
         view.ResolveRequested += (_, _) => ShowConflicts();
         view.MergeRequested += (_, path) => IdeErrors.Observe(MergeAsync(path));
+        view.ReopenRequested += (_, path) => IdeErrors.Observe(ReopenConflictAsync(path));
         view.StageRequested += (_, asked) => IdeErrors.Observe(StageFilesAsync(asked.Changes, asked.Stage));
         view.RepositoryChosen += (_, _) => ShowGitStatus();
         view.PushRequested += (_, repository) => ObserveGit(ShowPushAsync(null, elsewhere: false, repository));

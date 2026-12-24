@@ -2236,6 +2236,10 @@
     <value>Resolve Conflicts…</value>
     <comment>The title of the action app.vcs.resolveConflicts, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="ReopenConflict" xml:space="preserve">
+    <value>Reopen Conflict…</value>
+    <comment>The title of the action app.vcs.reopenConflict, as the menus, Find Action and its tips show it: a conflict solved earlier in the merge, opened again.</comment>
+  </data>
   <data name="ContinueRebase" xml:space="preserve">
     <value>Continue Rebase</value>
     <comment>The title of the action app.vcs.continueRebase, as the menus, Find Action and its tips show it.</comment>

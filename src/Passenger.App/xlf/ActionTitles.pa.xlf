@@ -2782,6 +2782,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੌਨਫ਼ਲਿਕਟ ਹੱਲ ਕਰੋ…</target>
         <note>The title of the action app.vcs.resolveConflicts, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="ReopenConflict">
+        <source>Reopen Conflict…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੌਨਫ਼ਲਿਕਟ ਮੁੜ ਖੋਲ੍ਹੋ…</target>
+        <note>The title of the action app.vcs.reopenConflict, as the menus, Find Action and its tips show it: a conflict solved earlier in the merge, opened again.</note>
+      </trans-unit>
       <trans-unit id="ContinueRebase">
         <source>Continue Rebase</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰੀਬੇਸ ਜਾਰੀ ਰੱਖੋ</target>

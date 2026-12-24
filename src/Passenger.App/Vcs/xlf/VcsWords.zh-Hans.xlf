@@ -1002,6 +1002,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} 是二进制文件，因此不会在其上写入文本：“采用当前”或“采用传入”会完整保留该方的文件</target>
         <note>Why a merge's result is refused for a binary file.</note>
       </trans-unit>
+      <trans-unit id="ReopeningConflict">
+        <source>Reopening the conflict in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在重新打开 {file} 中的冲突</target>
+        <note>What the status bar says while a file's conflict, solved earlier in the merge, is opened again.</note>
+      </trans-unit>
+      <trans-unit id="ConflictReopened">
+        <source>{file} is in conflict again. The file is as you saved it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 再次处于冲突状态。文件仍是你保存时的内容。</target>
+        <note>What Reopen Conflict did: Git has the file in conflict once more, its text untouched.</note>
+      </trans-unit>
       <trans-unit id="ResolveConflictActivity">
         <source>Resolve Conflict</source>
         <target state="translated" state-qualifier="leveraged-mt">解决冲突</target>
@@ -1406,26 +1416,40 @@ Undo brings it back while git keeps its commit.</source>
         <target state="translated" state-qualifier="leveraged-mt">确定要退出而不应用更改吗？</target>
         <note>Asked before the merge window closes unapplied.</note>
       </trans-unit>
-      <trans-unit id="UnprocessedChanges">
-        <source>{changes, plural, one {There is # change} other {There are # changes}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{changes, plural, other {还有 # 处更改未处理。}}
-是否仍要保存更改并将冲突标记为已解决？</target>
-        <note>Asked before Apply Changes with changes left.</note>
+      <trans-unit id="ConflictLeftAsBefore">
+        <source>The conflict on line {line, number} isn't solved. Saved as it is, {lines, plural, =0 {nothing is written there} one {the line goes back to how it was before both changes} other {the lines go back to how they were before both changes}}, and yours and theirs are left out.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {line, number} 行的冲突尚未解决。按现状保存，{lines, plural, =0 {该处不会写入任何内容} other {该处的行将恢复为两处更改之前的样子}}，你的更改和对方的更改都不会包含在内。{changes, plural, =0 {} other {另有 # 处仅一侧所做的更改也不会包含在内。}}</target>
+        <note>Asked before Apply Changes with one conflict neither side of which was taken; {lines} is how many lines it had before both changes, {changes} how many other changes were not taken.</note>
       </trans-unit>
-      <trans-unit id="UnprocessedConflicts">
-        <source>{conflicts, plural, one {There is # conflict} other {There are # conflicts}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, other {还有 # 处冲突未处理。}}
-是否仍要保存更改并将冲突标记为已解决？</target>
-        <note>Asked before Apply Changes with conflicts left.</note>
+      <trans-unit id="ConflictsLeftAsBefore">
+        <source>{conflicts, plural, one {# conflict isn't} other {# conflicts aren't}} solved, the first on line {line, number}. Saved as it is, their lines go back to how they were before both changes, and yours and theirs are left out.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, other {有 # 处冲突尚未解决}}，第一处在第 {line, number} 行。按现状保存，这些行将恢复为双方更改之前的样子，你的更改和对方的更改都不会包含在内。{changes, plural, =0 {} other {另有 # 处仅一侧所做的更改也不会包含在内。}}</target>
+        <note>Asked before Apply Changes with several conflicts neither side of which was taken.</note>
       </trans-unit>
-      <trans-unit id="UnprocessedBoth">
-        <source>{changes, plural, one {There is # change} other {There are # changes}} and {conflicts, plural, one {# conflict} other {# conflicts}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">还有 {changes, plural, other {# 处更改}}和 {conflicts, plural, other {# 处冲突}}未处理。
-是否仍要保存更改并将冲突标记为已解决？</target>
-        <note>Asked before Apply Changes with changes and conflicts left.</note>
+      <trans-unit id="ConflictsLeftAsShown">
+        <source>{conflicts, plural, one {The conflict on line {line, number} isn't solved} other {# conflicts aren't solved, the first on line {line, number}}}. Saved as it is, the file has what the middle shows there.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, =1 {第 {line, number} 行的冲突尚未解决} other {有 # 处冲突尚未解决，第一处在第 {line, number} 行}}。按现状保存，文件在该处的内容即为中间窗格所示。{changes, plural, =0 {} other {另有 # 处仅一侧所做的更改也不会包含在内。}}</target>
+        <note>Asked before Apply Changes with conflicts one side of which was taken, or typed in; the middle is the merge window's result.</note>
+      </trans-unit>
+      <trans-unit id="ChangesNotTaken">
+        <source>{changes, plural, one {# change isn't taken. Saved as it is, the file is left without it.} other {# changes aren't taken. Saved as it is, the file is left without them.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{changes, plural, other {有 # 处更改未采用。按现状保存，文件中将不包含这些更改。}}</target>
+        <note>Asked before Apply Changes with only changes one side made left.</note>
+      </trans-unit>
+      <trans-unit id="SaveAnyway">
+        <source>Save Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">仍要保存</target>
+        <note>The button that writes the merge as it stands, its conflicts not solved.</note>
+      </trans-unit>
+      <trans-unit id="GoToTheConflict">
+        <source>Go to the Conflict</source>
+        <target state="translated" state-qualifier="leveraged-mt">转到冲突</target>
+        <note>The default button of that question: back in the merge window, on the first conflict not solved.</note>
+      </trans-unit>
+      <trans-unit id="GoToTheChange">
+        <source>Go to the Change</source>
+        <target state="translated" state-qualifier="leveraged-mt">转到更改</target>
+        <note>The default button of that question: back in the merge window, on the first change not taken.</note>
       </trans-unit>
       <trans-unit id="ConflictsTitle">
         <source>Conflicts</source>
@@ -2933,6 +2957,16 @@ Click to compare {branch} with {upstream} in the Git window</source>
         <source>No conflicts found</source>
         <target state="translated" state-qualifier="leveraged-mt">未找到冲突</target>
         <note>Why Resolve Conflicts is greyed, or what it says: no file is in conflict.</note>
+      </trans-unit>
+      <trans-unit id="NoSolvedConflicts">
+        <source>No conflict solved in this merge to open again</source>
+        <target state="translated" state-qualifier="leveraged-mt">此次合并中没有可重新打开的已解决冲突</target>
+        <note>Why Reopen Conflict is greyed: no merge, rebase, cherry-pick or revert is under way, or none of its files had a conflict that was solved.</note>
+      </trans-unit>
+      <trans-unit id="ChooseSolvedConflict">
+        <source>Open the file whose conflict to open again first</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先打开要重新打开其冲突的文件</target>
+        <note>Why Reopen Conflict is greyed: several files had conflicts, and the file shown had none.</note>
       </trans-unit>
       <trans-unit id="AbortRebaseTitle">
         <source>Abort Rebase</source>

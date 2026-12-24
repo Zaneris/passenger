@@ -1002,6 +1002,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} est binaire, aucun texte n’est donc écrit par-dessus : Accepter l’actuel ou Accepter l’entrant garde entier le fichier de ce côté</target>
         <note>Why a merge's result is refused for a binary file.</note>
       </trans-unit>
+      <trans-unit id="ReopeningConflict">
+        <source>Reopening the conflict in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Réouverture du conflit dans {file}</target>
+        <note>What the status bar says while a file's conflict, solved earlier in the merge, is opened again.</note>
+      </trans-unit>
+      <trans-unit id="ConflictReopened">
+        <source>{file} is in conflict again. The file is as you saved it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} est de nouveau en conflit. Le fichier est tel que vous l’avez enregistré.</target>
+        <note>What Reopen Conflict did: Git has the file in conflict once more, its text untouched.</note>
+      </trans-unit>
       <trans-unit id="ResolveConflictActivity">
         <source>Resolve Conflict</source>
         <target state="translated" state-qualifier="leveraged-mt">Résoudre le conflit</target>
@@ -1406,26 +1416,40 @@ Annuler la rétablit tant que git conserve son commit.</target>
         <target state="translated" state-qualifier="leveraged-mt">Voulez-vous vraiment quitter sans appliquer les modifications ?</target>
         <note>Asked before the merge window closes unapplied.</note>
       </trans-unit>
-      <trans-unit id="UnprocessedChanges">
-        <source>{changes, plural, one {There is # change} other {There are # changes}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{changes, plural, one {Il reste # modification non traitée} many {Il reste # de modifications non traitées} other {Il reste # modifications non traitées}}.
-Enregistrer les modifications et marquer le conflit comme résolu quand même ?</target>
-        <note>Asked before Apply Changes with changes left.</note>
+      <trans-unit id="ConflictLeftAsBefore">
+        <source>The conflict on line {line, number} isn't solved. Saved as it is, {lines, plural, =0 {nothing is written there} one {the line goes back to how it was before both changes} other {the lines go back to how they were before both changes}}, and yours and theirs are left out.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le conflit à la ligne {line, number} n’est pas résolu. Enregistré tel quel, {lines, plural, =0 {rien n’y est écrit} one {la ligne redevient ce qu’elle était avant les deux modifications} many {les lignes redeviennent ce qu’elles étaient avant les deux modifications} other {les lignes redeviennent ce qu’elles étaient avant les deux modifications}}, et la vôtre comme la leur sont laissées de côté.{changes, plural, =0 {} one { # modification d’un seul côté est aussi laissée de côté.} many { # modifications d’un seul côté sont aussi laissées de côté.} other { # modifications d’un seul côté sont aussi laissées de côté.}}</target>
+        <note>Asked before Apply Changes with one conflict neither side of which was taken; {lines} is how many lines it had before both changes, {changes} how many other changes were not taken.</note>
       </trans-unit>
-      <trans-unit id="UnprocessedConflicts">
-        <source>{conflicts, plural, one {There is # conflict} other {There are # conflicts}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, one {Il reste # conflit non traité} many {Il reste # de conflits non traités} other {Il reste # conflits non traités}}.
-Enregistrer les modifications et marquer le conflit comme résolu quand même ?</target>
-        <note>Asked before Apply Changes with conflicts left.</note>
+      <trans-unit id="ConflictsLeftAsBefore">
+        <source>{conflicts, plural, one {# conflict isn't} other {# conflicts aren't}} solved, the first on line {line, number}. Saved as it is, their lines go back to how they were before both changes, and yours and theirs are left out.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, one {# conflit n’est pas résolu} many {# conflits ne sont pas résolus} other {# conflits ne sont pas résolus}}, le premier à la ligne {line, number}. Enregistré tel quel, leurs lignes redeviennent ce qu’elles étaient avant les deux modifications, et les vôtres comme les leurs sont laissées de côté.{changes, plural, =0 {} one { # modification d’un seul côté est aussi laissée de côté.} many { # modifications d’un seul côté sont aussi laissées de côté.} other { # modifications d’un seul côté sont aussi laissées de côté.}}</target>
+        <note>Asked before Apply Changes with several conflicts neither side of which was taken.</note>
       </trans-unit>
-      <trans-unit id="UnprocessedBoth">
-        <source>{changes, plural, one {There is # change} other {There are # changes}} and {conflicts, plural, one {# conflict} other {# conflicts}} left unprocessed.
-Save changes and mark the conflict resolved anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{changes, plural, one {Il reste # modification} many {Il reste # de modifications} other {Il reste # modifications}} et {conflicts, plural, one {# conflit} many {# de conflits} other {# conflits}} non traités.
-Enregistrer les modifications et marquer le conflit comme résolu quand même ?</target>
-        <note>Asked before Apply Changes with changes and conflicts left.</note>
+      <trans-unit id="ConflictsLeftAsShown">
+        <source>{conflicts, plural, one {The conflict on line {line, number} isn't solved} other {# conflicts aren't solved, the first on line {line, number}}}. Saved as it is, the file has what the middle shows there.{changes, plural, =0 {} one { # change only one side made is left out too.} other { # changes only one side made are left out too.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, one {Le conflit à la ligne {line, number} n’est pas résolu} many {# conflits ne sont pas résolus, le premier à la ligne {line, number}} other {# conflits ne sont pas résolus, le premier à la ligne {line, number}}}. Enregistré tel quel, le fichier contient ce que le centre y montre.{changes, plural, =0 {} one { # modification d’un seul côté est aussi laissée de côté.} many { # modifications d’un seul côté sont aussi laissées de côté.} other { # modifications d’un seul côté sont aussi laissées de côté.}}</target>
+        <note>Asked before Apply Changes with conflicts one side of which was taken, or typed in; the middle is the merge window's result.</note>
+      </trans-unit>
+      <trans-unit id="ChangesNotTaken">
+        <source>{changes, plural, one {# change isn't taken. Saved as it is, the file is left without it.} other {# changes aren't taken. Saved as it is, the file is left without them.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{changes, plural, one {# modification n’est pas reprise. Enregistré tel quel, le fichier ne la contient pas.} many {# modifications ne sont pas reprises. Enregistré tel quel, le fichier ne les contient pas.} other {# modifications ne sont pas reprises. Enregistré tel quel, le fichier ne les contient pas.}}</target>
+        <note>Asked before Apply Changes with only changes one side made left.</note>
+      </trans-unit>
+      <trans-unit id="SaveAnyway">
+        <source>Save Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">Enregistrer quand même</target>
+        <note>The button that writes the merge as it stands, its conflicts not solved.</note>
+      </trans-unit>
+      <trans-unit id="GoToTheConflict">
+        <source>Go to the Conflict</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aller au conflit</target>
+        <note>The default button of that question: back in the merge window, on the first conflict not solved.</note>
+      </trans-unit>
+      <trans-unit id="GoToTheChange">
+        <source>Go to the Change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aller à la modification</target>
+        <note>The default button of that question: back in the merge window, on the first change not taken.</note>
       </trans-unit>
       <trans-unit id="ConflictsTitle">
         <source>Conflicts</source>
@@ -2933,6 +2957,16 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
         <source>No conflicts found</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucun conflit trouvé</target>
         <note>Why Resolve Conflicts is greyed, or what it says: no file is in conflict.</note>
+      </trans-unit>
+      <trans-unit id="NoSolvedConflicts">
+        <source>No conflict solved in this merge to open again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun conflit résolu dans cette fusion à rouvrir</target>
+        <note>Why Reopen Conflict is greyed: no merge, rebase, cherry-pick or revert is under way, or none of its files had a conflict that was solved.</note>
+      </trans-unit>
+      <trans-unit id="ChooseSolvedConflict">
+        <source>Open the file whose conflict to open again first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrez d’abord le fichier dont le conflit est à rouvrir</target>
+        <note>Why Reopen Conflict is greyed: several files had conflicts, and the file shown had none.</note>
       </trans-unit>
       <trans-unit id="AbortRebaseTitle">
         <source>Abort Rebase</source>

@@ -68,6 +68,7 @@ public sealed class ConflictsTests : IDisposable
         Flow.StepApart<ConflictsTests>("every action of the edit menu that would change a merges side greys saying the result takes changes", t => t.Every_action_of_the_edit_menu_that_would_change_a_merges_side_greys_saying_the_result_takes_changes());
         Flow.StepApart<ConflictsTests>("a file in conflict says so over its text and its Merge opens the merge window in the editors size writing nothing until applied", t => t.A_file_in_conflict_says_so_over_its_text_and_its_Merge_opens_the_merge_window_in_the_editors_size_writing_nothing_until_applied());
         Flow.StepApart<ConflictsTests>("a merges Soft Wrap wraps its three panes with each change still facing itself by its Settings menu and the keys", t => t.A_merges_Soft_Wrap_wraps_its_three_panes_with_each_change_still_facing_itself_by_its_Settings_menu_and_the_keys());
+        Flow.StepApart<ConflictsTests>("Apply Changes with a conflict open goes back to it by Enter and a solved one opens again until the merge is committed", t => t.Apply_Changes_with_a_conflict_open_goes_back_to_it_by_Enter_and_a_solved_one_opens_again_until_the_merge_is_committed());
         Flow.StepApart<ConflictsTests>("commit is greyed saying why while a file is in conflict and takes a press once it is resolved", t => t.Commit_is_greyed_saying_why_while_a_file_is_in_conflict_and_takes_a_press_once_it_is_resolved());
     }
 
@@ -149,6 +150,62 @@ public sealed class ConflictsTests : IDisposable
         string left = Git("status", "--porcelain").Trim();
         Assert.True(left.Length == 0, $"The merge's commit left changes behind: {left}\n{Git("diff")}");
         window.Close();
+    }
+
+    /// <summary>Apply Changes with a conflict not solved says which line would have neither side's change (#3597): Enter goes
+    /// back to that conflict, nothing written, and Save Anyway writes it. Marked solved so, the file is opened again in
+    /// conflict with both sides whole, its text on disk as it was saved, until the merge's commit.</summary>
+    private void Apply_Changes_with_a_conflict_open_goes_back_to_it_by_Enter_and_a_solved_one_opens_again_until_the_merge_is_committed()
+    {
+        string mine = Prices.Replace("Base() => 10", "Base() => 11", StringComparison.Ordinal).Replace("Discount() => 0", "Discount() => 1", StringComparison.Ordinal);
+        Git("switch", "-q", "-c", "feature");
+        Write("Prices.cs", Prices.Replace("Base() => 10", "Base() => 12", StringComparison.Ordinal));
+        Git("commit", "-q", "-am", "Feature prices");
+        Git("switch", "-q", "main");
+        Write("Prices.cs", mine);
+        Git("commit", "-q", "-am", "Main prices");
+        Conflicting("merge", "feature");
+        string marked = Read("Prices.cs");
+
+        MainWindow window = Open();
+        string prices = PathNames.Canonical(Path.Combine(folder, "Prices.cs"));
+        Ui.Landed(() => window.Vcs.Conflicts.Any(c => c.Path == prices), "Prices.cs in conflict");
+        Assert.False(window.Perform(AppActions.ReopenConflict), "Reopen Conflict ran with no conflict solved");
+        Task<bool> merging = window.MergeAsync(prices);
+        MergeWindow merge = Merging();
+        Press(merge, "Apply Changes");
+        ConfirmDialog question = DialogButtonsTests.Check(Assert.IsType<ConfirmDialog>(window.Frontmost));
+        string asked = VcsWords.ConflictLeftAsBefore(line: 3, lines: 1, changes: 1).Shown;
+        Assert.True(question.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == asked), $"The question before a conflict is saved unsolved does not say: {asked}");
+        Ui.Press(question, "ENTER");
+        Assert.True(!question.IsVisible && merge.IsVisible && Read("Prices.cs") == marked && Unmerged() is ["Prices.cs"], "Enter saved a conflict with neither side's change in it");
+        Assert.True(merge.View.Result.IsFocused && merge.View.Result.CaretPosition.Line == 2, $"Going back to the conflict left the caret on line {merge.View.Result.CaretPosition.Line + 1}, not the conflict's");
+
+        Press(merge, "Apply Changes");
+        Press(Assert.IsType<ConfirmDialog>(window.Frontmost), VcsWords.SaveAnyway.Shown);
+        Assert.True(Ui.Landed(merging, "the conflict saved as it was"), window.Status);
+        Assert.True(Read("Prices.cs") == Prices && Unmerged().Length == 0, "Save Anyway did not write the lines as they were before both changes, or left the conflict");
+
+        window.OpenFile(prices);
+        Ui.Landed(() => window.Vcs.SolvedConflicts.Contains(prices), "Prices.cs among the conflicts solved");
+        Assert.True(window.Perform(AppActions.ReopenConflict), window.Status);
+        merge = Merging();
+        Assert.True(Read("Prices.cs") == Prices && Unmerged() is ["Prices.cs"], "Opened again, the conflict is not Git's, or the file saved was written over");
+        Assert.True(merge.View.Texts.Left == mine && merge.View.UnresolvedConflicts == 1, "Opened again, the conflict lacks yours or is solved");
+        Press(merge, "Accept Left");
+        Ui.Landed(() => !merge.IsVisible && Unmerged().Length == 0 && window.Vcs.SolvedConflicts.Contains(prices), "yours taken");
+        Assert.Equal(mine, Read("Prices.cs"));
+
+        Git("commit", "-q", "--no-edit");
+        Ui.Await(window.Vcs.RefreshAsync(), "Git read after the merge's commit");
+        Assert.True(window.Vcs.SolvedConflicts.Count == 0 && !window.Perform(AppActions.ReopenConflict), "A conflict of a merge already committed can still be opened again");
+        window.Close();
+
+        MergeWindow Merging()
+        {
+            Ui.Landed(() => window.Frontmost is MergeWindow, "the merge window over Prices.cs");
+            return (MergeWindow)window.Frontmost!;
+        }
     }
 
     /// <summary>A file one side deleted, or that both renamed apart, has nothing to merge: the Commit window's double-click
