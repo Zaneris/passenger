@@ -189,6 +189,23 @@ public static partial class ChildProcesses
         return start;
     }
 
+    /// <summary>The variables of a test host of <paramref name="folder"/>, which the folder's own dotnet runs, with that
+    /// installation named (<see cref="RuntimeVariables.RootFor"/>) for the programs its tests start in turn: an apphost looks
+    /// for .NET there, else only where the system keeps one. As given where they name one themselves, or this process's
+    /// environment (<paramref name="inherited"/>, a test's stand-in for it) does and the folder's projects take no other
+    /// (<see cref="Dotnet.Apart"/>), or where there is no .NET.</summary>
+    public static Dictionary<string, string> NamingRuntime(Dictionary<string, string> variables, string folder, Func<string, string?>? inherited = null)
+    {
+        inherited ??= Environment.GetEnvironmentVariable;
+        string own = RuntimeVariables.RootFor(RuntimeInformation.ProcessArchitecture.ToString());
+        bool Named(Func<string, string?> variable) => variable(own) is { Length: > 0 } || variable(RuntimeVariables.Root) is { Length: > 0 };
+        if (!Named(variables.GetValueOrDefault) && (Dotnet.Apart(folder) is not null || !Named(inherited)) && Dotnet.Find(folder) is { } taken)
+        {
+            variables[own] = taken.Root;
+        }
+        return variables;
+    }
+
     /// <summary>The helper host carried beside the app (src/Passenger.Helper), by its name.</summary>
     public const string HelperHost = "passenger-helper";
 

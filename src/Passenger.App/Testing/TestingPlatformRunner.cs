@@ -520,8 +520,12 @@ public sealed class TestingPlatformRunner : ITestRunner
                 ["--server", "--client-host", IPAddress.Loopback.ToString(), "--client-port", ((IPEndPoint)listener.LocalEndpoint).Port.ToString(CultureInfo.InvariantCulture)];
             List<string> arguments = ["exec", assembly.Path, .. server];
             string folder = Path.GetDirectoryName(assembly.Path)!;
-            // A test program, debugged or not, sends no telemetry the person has not asked for.
+            // A test program, debugged or not, sends no telemetry the person has not asked for, and what it starts finds the .NET it runs on.
             environment = ChildProcesses.SendingNoTelemetry(environment);
+            if (onDevice is null)
+            {
+                environment = ChildProcesses.NamingRuntime(new Dictionary<string, string>(environment), folder);
+            }
             StringBuilder said = new();
             Process? process = null;
             Task heard = Task.CompletedTask;

@@ -44,6 +44,7 @@ public sealed class VsTestRunner : ITestRunner
 
     private readonly string consolePath;
     private readonly string host;
+    private readonly string folder;
 
     /// <summary>The session of vstest.console the runner asks, another taken once a stopped run left one stuck.</summary>
     private VsTestConsoleWrapper console;
@@ -57,10 +58,11 @@ public sealed class VsTestRunner : ITestRunner
     /// <summary>The assemblies looked at that are a Godot game's, whose GdUnit4 tests run on Godot, by their paths.</summary>
     private readonly HashSet<string> games = new(StringComparer.Ordinal);
 
-    private VsTestRunner(string consolePath, string host, VsTestConsoleWrapper console)
+    private VsTestRunner(string consolePath, string host, string folder, VsTestConsoleWrapper console)
     {
         this.consolePath = consolePath;
         this.host = host;
+        this.folder = folder;
         this.console = console;
     }
 
@@ -83,7 +85,7 @@ public sealed class VsTestRunner : ITestRunner
         {
             throw new HelperMissingException(TestingWords.VsTestMissing(Words.Verbatim(sdk)), console);
         }
-        VsTestRunner runner = new(console, host, await SessionAsync(console, host));
+        VsTestRunner runner = new(console, host, folder, await SessionAsync(console, host, folder));
         IdeLog.Write(IdeLog.Tests, $"vstest.console of the SDK {sdk} started for {folder}");
         if (cancellation.IsCancellationRequested)
         {
@@ -94,15 +96,15 @@ public sealed class VsTestRunner : ITestRunner
         return runner;
     }
 
-    /// <summary>vstest.console started, run by the dotnet given, its session begun.</summary>
+    /// <summary>vstest.console started for a folder, run by the dotnet given, its session begun.</summary>
     [VerbatimWords("VSTest's own conversation answered wrongly, which only a change of VSTest's reaches and the log names")]
-    private static async Task<VsTestConsoleWrapper> SessionAsync(string console, string host)
+    private static async Task<VsTestConsoleWrapper> SessionAsync(string console, string host, string folder)
     {
         ConsoleParameters parameters = new()
         {
             InheritEnvironmentVariables = true,
-            // Inherited by every test host it starts, so neither it nor what it runs sends telemetry the person has not asked for.
-            EnvironmentVariables = ChildProcesses.SendingNoTelemetry(variables: null).ToDictionary(v => v.Key, string? (v) => v.Value),
+            // Inherited by every test host it starts: no telemetry sent that the person has not asked for, and the folder's .NET found by what a test starts.
+            EnvironmentVariables = ChildProcesses.NamingRuntime(ChildProcesses.SendingNoTelemetry(variables: null), folder).ToDictionary(v => v.Key, string? (v) => v.Value),
         };
         if (Environment.GetEnvironmentVariable(LogVariable) is { Length: > 0 } logFile)
         {
@@ -358,7 +360,7 @@ public sealed class VsTestRunner : ITestRunner
                 await BackgroundWork.Unheld(() => End(session));
                 try
                 {
-                    console = await SessionAsync(consolePath, host);
+                    console = await SessionAsync(consolePath, host, folder);
                 }
                 catch (Exception failed) when (failed is InvalidOperationException or IOException)
                 {

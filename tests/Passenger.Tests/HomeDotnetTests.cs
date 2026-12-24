@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using Passenger.App.Mcp;
@@ -24,6 +25,7 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         await Flow.StepApartAsync("an agents Passenger loads a project whose global json asks for the SDK only the homes dotnet folder holds", () => new HomeDotnetTests(linked), t => t.An_agents_Passenger_loads_a_project_whose_global_json_asks_for_the_SDK_only_the_homes_dotnet_folder_holds());
         await Flow.StepApartAsync("a folder the first installation serves keeps its terminals path and dotnet root as given", () => new HomeDotnetTests(linked), t => t.A_folder_the_first_installation_serves_keeps_its_terminals_path_and_dotnet_root_as_given());
         await Flow.StepApartAsync("a folder whose global json paths name an installation of its own loads and builds with it", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_an_installation_of_its_own_loads_and_builds_with_it());
+        await Flow.StepApartAsync("a program a test starts by itself finds the installation a folders global json paths name", () => new HomeDotnetTests(linked), t => t.A_program_a_test_starts_by_itself_finds_the_installation_a_folders_global_json_paths_name());
         await Flow.StepApartAsync("a folder whose global json paths name an sdk and its runtime with no dotnet beside them loads and builds with them", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_an_sdk_and_its_runtime_with_no_dotnet_beside_them_loads_and_builds_with_them());
         await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers whole installation below it loads with it", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: false));
         await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers installation that rests half written ends loaded once it is whole", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: true, resting: true));
@@ -190,6 +192,64 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         string[] lines = answer.Split('\n', StringSplitOptions.TrimEntries);
         Assert.True(lines.Contains(sdk) && !lines.Contains(planted),
             $"The terminal of a folder whose global.json's paths name {own} ran another dotnet than its SDK {sdk}, or the git beside that dotnet in place of the system's:\n{answer}");
+    }
+
+    /// <summary>A repository with a .NET of its own its global.json names (#3545): a program its tests start by its apphost,
+    /// as they would a command line of the repository's, runs on that .NET, by VSTest and by a Testing Platform host alike,
+    /// though Passenger's own environment names another; an apphost asks no global.json.</summary>
+    private async Task A_program_a_test_starts_by_itself_finds_the_installation_a_folders_global_json_paths_name()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows lets a user make no link without Developer Mode");
+        string installation = Dotnet.Root();
+        string sdk = DotnetInstallation.Read(installation).NewestSdk ?? throw new InvalidOperationException($"The tests' .NET in {installation} has no SDK");
+        string folder = PathNames.Canonical(TestFolders.Create("paths-tests-"));
+        DeleteAtEnd(folder);
+        string own = Installed(Path.Combine(folder, ".dotnet"), installation, sdk, host: true);
+        await TestFolders.PrepareAsync(async () =>
+        {
+            TestFolders.Write(folder, "All.slnx", "<Solution>\n  <Project Path=\"Tool/Tool.csproj\" />\n  <Project Path=\"Two/Two.csproj\" />\n  <Project Path=\"Three/Three.csproj\" />\n</Solution>\n");
+            TestFolders.Write(folder, "Tool/Tool.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>"));
+            TestFolders.Write(folder, "Tool/Program.cs", $"Console.Write(Environment.GetEnvironmentVariable(\"{RuntimeVariables.RootFor(RuntimeInformation.ProcessArchitecture.ToString())}\"));\n");
+            foreach ((string name, string kind, string packages) in new[]
+            {
+                ("Two", "Library", $"<PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" /><PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />"
+                    + $"<PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />"),
+                ("Three", "Exe", $"<PackageReference Include=\"xunit.v3\" Version=\"{TestPackages.XunitApp}\" />"),
+            })
+            {
+                TestFolders.Write(folder, $"{name}/{name}.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>{kind}</OutputType>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"
+                    + $"    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n  <ItemGroup>\n    {packages}\n    <ProjectReference Include=\"../Tool/Tool.csproj\" />\n  </ItemGroup>\n</Project>\n");
+                TestFolders.Write(folder, $"{name}/ToolTests.cs", $$"""
+                    using System.Diagnostics;
+                    using Xunit;
+
+                    namespace {{name}};
+
+                    public class ToolTests
+                    {
+                        [Fact]
+                        public void The_tool_runs()
+                        {
+                            using Process tool = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Tool")) { RedirectStandardOutput = true })!;
+                            File.WriteAllText(@"{{folder}}/{{name}}.txt", tool.StandardOutput.ReadToEnd());
+                            tool.WaitForExit();
+                            Assert.Equal(0, tool.ExitCode);
+                        }
+                    }
+                    """);
+            }
+            await Restore.RunAsync(Path.Combine(folder, "All.slnx"));
+        }, folder);
+        File.WriteAllText(Path.Combine(folder, "global.json"), $$"""{ "sdk": { "version": "{{sdk}}", "rollForward": "disable", "paths": [ ".dotnet" ] } }""");
+        await using McpClient client = await Start(["--mcp", folder], environment: linked.Environment, languageServer: false);
+
+        string summary = (await Call(client, McpTools.TestsRun)).GetProperty("summary").GetString()!;
+        Assert.True(summary.StartsWith("Tests passed: 2, failed: 0 of 2", StringComparison.Ordinal), $"Tests starting a program of the solution by its apphost answered: {summary}");
+        foreach (string name in (string[])["Two", "Three"])
+        {
+            string ran = File.ReadAllText(Path.Combine(folder, $"{name}.txt"));
+            Assert.True(ran == own, $"The program {name}'s test started looked for .NET in {ran}, where the folder's own is {own}");
+        }
     }
 
     /// <summary>A folder whose global.json's sdk paths name a folder beside its projects holding an SDK and the runtime it
