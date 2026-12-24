@@ -319,7 +319,7 @@ public partial class MainWindow
     {
         if (formProperties is null)
         {
-            formProperties = new FormProperties((popup, from) => popups.Show(popup, popups.PointIn(from, new Avalonia.Point(0, from.Bounds.Height + 4))), () => popups.Close());
+            formProperties = new FormProperties(popups.ShowUnder, () => popups.Close());
             formProperties.SetRequested += (_, set) => DesignShown(shown => Spoken(shown, set.Property)
                 ? Speak(shown, set.Text)
                 : EditDesignAsync(shown, Edit(shown, DesignEditKinds.Set, set.Property, set.Text)));

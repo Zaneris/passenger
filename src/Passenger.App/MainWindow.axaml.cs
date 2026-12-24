@@ -1440,13 +1440,14 @@ public partial class MainWindow : IdeWindow
         await (session.CSharp?.UnloadAsync([project]) ?? Task.CompletedTask);
     }
 
-    /// <summary>A breakpoint's properties beside its line in the gutter (a method breakpoint's, its method's), its condition
-    /// ready to type.</summary>
+    /// <summary>A breakpoint's properties under its line (a method breakpoint's, its method's), or over it with no room there,
+    /// never across it, its condition ready to type.</summary>
     public void ShowBreakpointPopup(Debugging.CodeBreakpoint breakpoint)
     {
         CodeEditor editor = Editors.CodeEditor;
         int line = breakpoint is Debugging.MethodBreakpoint method ? method.Line : ((Debugging.LineBreakpoint)breakpoint).Line;
-        Point at = popups.PointIn(editor, editor.GutterPoint(line)) ?? new Point(100, 100);
+        (double top, double foot) = editor.SpanOf(line);
+        Point at = popups.PointIn(editor, new Point(editor.GutterPoint(line).X, foot + Gaps.Hair)) ?? new Point(100, 100);
         Debugging.BreakpointPopup popup = new(breakpoint, session.Debug.Breakpoints, actions!.Shortcut(AppActions.ViewBreakpoints));
         popup.Closed += (_, more) =>
         {
@@ -1456,7 +1457,7 @@ public partial class MainWindow : IdeWindow
                 ShowBreakpoints(breakpoint);
             }
         };
-        popups.Show(popup, at);
+        popups.Show(popup, at, clear: foot - top + (2 * Gaps.Hair));
         Dispatcher.UIThread.Post(popup.Properties.FocusCondition, DispatcherPriority.Loaded);
     }
 

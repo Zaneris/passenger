@@ -322,6 +322,9 @@ public sealed partial class CodeEditor : Control
     /// <summary>Where a line's number is drawn, in the editor's coordinates: what a popup about the line is placed beside.</summary>
     public Point GutterPoint(int line) => new(GutterWidth, TopOf(line) + metrics.LineHeight - scroll.Y);
 
+    /// <summary>Where a line's rows begin and end down the editor, in its coordinates: what a popup about the line stands clear of.</summary>
+    public (double Top, double Foot) SpanOf(int line) => (TopOf(line) - scroll.Y, BottomOf(line) - scroll.Y);
+
     /// <summary>The middle of a host's column of the gutter at a line, in the editor's coordinates: where a click on what
     /// it draws there lands.</summary>
     public Point GutterColumnPoint(IGutterColumn column, int line)

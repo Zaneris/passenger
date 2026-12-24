@@ -1048,8 +1048,9 @@ public partial class MainWindow
             open = false;
             MarkFile(false);
         };
-        Avalonia.Point below = editor.GutterPoint(change.Line + Math.Max(1, change.Count) - 1);
-        popups.Show(popup, popups.PointIn(editor, new Avalonia.Point(4, below.Y + 2)));
+        double top = Math.Max(0, editor.SpanOf(change.Line).Top);
+        double foot = editor.SpanOf(change.Line + Math.Max(1, change.Count) - 1).Foot;
+        popups.Show(popup, popups.PointIn(editor, new Avalonia.Point(4, foot + Gaps.Hair)), clear: foot - top + (2 * Gaps.Hair));
         if (hunk is not { } compared)
         {
             return;

@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -6,6 +7,7 @@ using Passenger.App.Navigation;
 using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 
 namespace Passenger.Tests;
 
@@ -45,6 +47,7 @@ public sealed class ActionsTests : IDisposable
                 () => An_action_Find_Action_greys_says_why_in_its_rows_tip_and_so_does_a_configuration_Run_Anything_greys(shared));
             Flow.Step("a windows branch menu and breakpoint popup show the shortcuts its own keys run",
                 () => A_windows_branch_menu_and_breakpoint_popup_show_the_shortcuts_its_own_keys_run(shared, defaults));
+            Flow.StepApart<ActionsTests>("a breakpoints popup opens under its line or over it and never across it", t => t.A_breakpoints_popup_opens_under_its_line_or_over_it_and_never_across_it());
         }
         finally
         {
@@ -374,6 +377,50 @@ public sealed class ActionsTests : IDisposable
         Assert.True(window.Perform(AppActions.FindAction));
         Ui.Settle();
         return Assert.IsType<ActionPopup>(window.Popup);
+    }
+
+    /// <summary>A breakpoint's popup opens under its line, over it where the line stands near the editor's foot, and never across
+    /// it, in a window as low as it goes too, where it is held to the room there and its buttons stay in sight (#3609).</summary>
+    private void A_breakpoints_popup_opens_under_its_line_or_over_it_and_never_across_it()
+    {
+        string code = TestFolders.Write(folder, "Long.cs", "class Long\n{\n    void Run()\n    {\n" + string.Concat(Enumerable.Range(0, 200).Select(i => $"        System.Console.WriteLine({i});\n")) + "    }\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(code);
+            Ui.Settle();
+            foreach (double tall in (double[])[window.Height, window.MinHeight])
+            {
+                window.Height = tall;
+                Ui.Settle();
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                editor.GoTo(new TextPosition(0, 0));
+                Ui.Settle();
+                int shown = (int)(editor.Bounds.Height / editor.LineHeight);
+                foreach (int line in (int[])[5, shown / 2, shown - 2])
+                {
+                    editor.GoTo(new TextPosition(line, 0));
+                    Ui.Settle();
+                    window.ShowBreakpointPopup(Toggled(window));
+                    Ui.Settle();
+                    Border frame = window.Popup!.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Popup));
+                    Rect popup = new(frame.TranslatePoint(default, window)!.Value, frame.Bounds.Size);
+                    (double top, double foot) = editor.SpanOf(line);
+                    double from = editor.TranslatePoint(new Point(0, top), window)!.Value.Y;
+                    double to = editor.TranslatePoint(new Point(0, foot), window)!.Value.Y;
+                    Assert.True(popup.Top >= to || popup.Bottom <= from, $"In a window {tall} high the popup of line {line + 1}'s breakpoint, {popup.Top:0} to {popup.Bottom:0}, stands across the line, {from:0} to {to:0}");
+                    Assert.True(popup.Top >= 0 && popup.Bottom <= window.ClientSize.Height, $"In a window {tall} high the popup of line {line + 1}'s breakpoint runs past the window: {popup}");
+                    Button done = window.Popup!.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains(StyleClasses.Primary));
+                    Assert.True(popup.Contains(new Rect(done.TranslatePoint(default, window)!.Value, done.Bounds.Size)), $"In a window {tall} high the popup of line {line + 1}'s breakpoint cuts its Done button");
+                    Ui.Press(window, "ESCAPE");
+                    Ui.Run(window, AppActions.ToggleBreakpoint);
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static Passenger.App.Debugging.LineBreakpoint Toggled(MainWindow window)

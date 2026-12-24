@@ -35,6 +35,10 @@ public sealed class PopupHost
     /// the theme draws them; null while none is.</summary>
     private Thickness? centred;
 
+    /// <summary>How far down its layer the foot of a popup open over what it is about stands, and its frame's shadow; null while
+    /// none does.</summary>
+    private (double Foot, Thickness Shadow)? above;
+
     /// <summary>Each other window's layer for popups, as the overlay is the main window's.</summary>
     private readonly Dictionary<TopLevel, (Panel Layer, ContentControl Host)> windowLayers = [];
 
@@ -94,8 +98,10 @@ public sealed class PopupHost
 
     /// <summary>A popup over the window the person works in: centred under its top, or beside a point of that window (from
     /// <see cref="PointIn"/>), kept inside it by the size it measures where it shows, in the popups' frame however it is
-    /// built (<see cref="PopupFrame.Framed"/>). Another open on another window's layer goes.</summary>
-    public void Show(Control popup, Point? at = null)
+    /// built (<see cref="PopupFrame.Framed"/>). Another open on another window's layer goes. Of what stands
+    /// <paramref name="clear"/> high over the point (a line, a row) it covers nothing: with no room under it, it opens over
+    /// it, held to the room of the side with more where neither takes it whole.</summary>
+    public void Show(Control popup, Point? at = null, double clear = 0)
     {
         AgentAsks.Popup();
         Shown++;
@@ -113,6 +119,8 @@ public sealed class PopupHost
         shown = (layer, host);
         handed = popup;
         centred = null;
+        above = null;
+        host.VerticalAlignment = VerticalAlignment.Top;
         Control framed = PopupFrame.Framed(popup);
         Thickness shadow = MakeRoom(framed, host);
         // In the window before it is measured: one measured apart takes neither its styles nor its template.
@@ -128,9 +136,17 @@ public sealed class PopupHost
             double width = framed.DesiredSize.Width - inside.Left - inside.Right;
             double height = framed.DesiredSize.Height - inside.Top - inside.Bottom;
             host.HorizontalAlignment = HorizontalAlignment.Left;
+            double under = room.Height - Gap - point.Y;
+            double over = point.Y - clear - Gap;
+            if (Math.Max(under, over) < Math.Min(height, LeastBeside))
+            {
+                clear = 0;
+            }
+            above = clear > 0 && height > under && (height <= over || over > under) ? (point.Y - clear, shadow) : null;
+            host.VerticalAlignment = above is null ? VerticalAlignment.Top : VerticalAlignment.Bottom;
             // The shadow's room past the frame's right and foot runs past the window, or the layer squeezes the frame.
             host.Margin = new Thickness(Math.Clamp(point.X, Gap, Math.Max(Gap, room.Width - width - Gap)) - shadow.Left,
-                Math.Clamp(point.Y, Gap, Math.Max(Gap, room.Height - height - Gap)) - shadow.Top, -shadow.Right, -shadow.Bottom);
+                (clear > 0 ? Math.Max(point.Y, Gap) : Math.Clamp(point.Y, Gap, Math.Max(Gap, room.Height - height - Gap))) - shadow.Top, -shadow.Right, -shadow.Bottom);
         }
         else
         {
@@ -143,6 +159,10 @@ public sealed class PopupHost
         layer.IsVisible = true;
         Avalonia.Threading.Dispatcher.UIThread.Post(() => GiveKeys(popup), Avalonia.Threading.DispatcherPriority.Loaded);
     }
+
+    /// <summary>A popup right under a control of the window the person works in, or over it where there is no room.</summary>
+    public void ShowUnder(Control popup, Control from) =>
+        Show(popup, PointIn(from, new Point(0, from.Bounds.Height + Gaps.Tight)), clear: from.Bounds.Height + (2 * Gaps.Tight));
 
     /// <summary>A popup's keys as it opens, by the rule a dialog's follow (<see cref="KeysRule.GiveAsItOpens"/>), while it is
     /// the one open.</summary>
@@ -175,7 +195,7 @@ public sealed class PopupHost
     /// under its frame free to run past: so one over a window narrower or shorter than the popups' sizes (a floating tool
     /// window, the smallest window) shows its frame whole, its list or preview giving way; as the window is resized, it
     /// follows.</summary>
-    private static void Fit(Control popup, ContentControl host, Size room, bool height = true)
+    private void Fit(Control popup, ContentControl host, Size room, bool height = true)
     {
         Thickness outside = popup is TemplatedControl ? default : host.Padding;
         if (room.Width > 0)
@@ -185,6 +205,13 @@ public sealed class PopupHost
         if (!height)
         {
             popup.MaxHeight = double.PositiveInfinity;
+        }
+        else if (above is { } stands)
+        {
+            // Its foot stays where it opened as it grows and as the window is resized.
+            host.Margin = new Thickness(host.Margin.Left, -stands.Shadow.Top, host.Margin.Right, room.Height - stands.Foot - stands.Shadow.Bottom);
+            Thickness round = popup is TemplatedControl whole ? whole.Padding : default;
+            popup.MaxHeight = Math.Max(0, stands.Foot - Gap + round.Top + round.Bottom);
         }
         else if (room.Height > 0)
         {
@@ -200,8 +227,12 @@ public sealed class PopupHost
     /// <summary>The least room between a popup's frame and the edge of the window it is over.</summary>
     private const double Gap = Gaps.Normal;
 
+    /// <summary>The least room over or under what a popup is about that it takes; with less on either side it is kept in the
+    /// window across it.</summary>
+    private const double LeastBeside = 160;
+
     /// <summary>A layer's popup fitted again to the window it is over, resized.</summary>
-    private static void Refit(Panel layer, ContentControl host)
+    private void Refit(Panel layer, ContentControl host)
     {
         if (layer.IsVisible && host.Content is Control popup)
         {

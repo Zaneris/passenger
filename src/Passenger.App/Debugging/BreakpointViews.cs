@@ -352,18 +352,22 @@ public sealed class BreakpointPopup : UserControl
         done.Click += (_, _) => Close(store, more: false);
         Properties.Submitted += (_, _) => Close(store, more: false);
         Properties.Dismissed += (_, _) => Close(store, more: false);
+        Control foot = DialogFooter.Row(DialogFooter.Listed(more, done), remove);
+        Grid.SetRow(foot, 2);
         Content = new Border
         {
             Classes = { StyleClasses.Popup },
             Padding = PopupFrame.Inset,
-            Child = new StackPanel
+            // Held to less height than it takes, the properties scroll, their buttons in sight.
+            Child = new Grid
             {
-                Spacing = Gaps.Wide,
+                RowDefinitions = new RowDefinitions("Auto,*,Auto"),
+                RowSpacing = Gaps.Wide,
                 Children =
                 {
                     new TextBlock { [ShownWords.TextProperty] = breakpoint.Named, Classes = { StyleClasses.PaneTitle } },
-                    Properties,
-                    DialogFooter.Row(DialogFooter.Listed(more, done), remove),
+                    new ScrollViewer { Content = Properties, [Grid.RowProperty] = 1 },
+                    foot,
                 },
             },
         };
