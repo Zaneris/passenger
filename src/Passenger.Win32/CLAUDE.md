@@ -1,12 +1,15 @@
 # Windows Forms
 
-The layer, what runs over it (Passenger.FormsHost) and the form designer.
+The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and the form designer.
 
 - `Passenger.Win32` answers Windows' functions as Windows Forms calls them, off Windows: each answer from Microsoft's
   documentation, its MIT code or a measurement on Windows, never from Wine or ReactOS, what isn't known logged, held
   to Windows by `tests/Win32Asks`. `Passenger.FormsHost` runs Microsoft's own Windows Forms over it
   (`tools/Passenger.WinFormsPatch`), started only by `ChildProcesses.FormsCommand`. It takes nothing from the IDE's
-  projects, as it becomes a NuGet package, `Passenger.WindowsForms` (#3537).
+  projects, as it becomes a NuGet package, `Passenger.WindowsForms` (#3537). Real windows go only through
+  `WindowSystem` (`Passenger.FormsWindows`, over Avalonia's; `tests/FormsUnseen` the same off-screen), what the system
+  and the person do comes in only through `Heard`, and focus, front and mouse belong to a thread's `ThreadInput`, each
+  as Windows told `tests/Win32Asks` (#3533).
 - **The form designer** (Passenger.Workspace): a design is `FormModel`, edited only through `FormEdits` and written
   only by `FormCode`, the one serializer, in the file's own style; the Windows helper edits no form
   (`Refusals.DesignChangeUnwritten`). An edit that would lose or repeat code no designer writes is refused whole
