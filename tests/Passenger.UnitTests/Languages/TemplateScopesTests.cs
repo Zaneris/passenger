@@ -19,6 +19,10 @@ public sealed class TemplateScopesTests
             (Derived + "override ct|\n}\n", TemplateScope.None),
             ("namespace Shapes;\n\ncla|\n", TemplateScope.Type),
             (Derived + "public int Count => fo|;\n}\n", TemplateScope.None),
+            (Derived + "void Run()\n    {\n        |\n    }\n}\n", TemplateScope.Statement),
+            (Derived + "void Run()\n    {\n        if (Size() > 0) fo|\n    }\n}\n", TemplateScope.Statement),
+            (Derived + "void Run()\n    {\n        int many = new Base().|\n        return;\n    }\n}\n", TemplateScope.None),
+            (Derived + "void Run()\n    {\n        int many = Size() + |;\n    }\n}\n", TemplateScope.None),
         ], row =>
         {
             (ParsedText syntax, int caret) = Parse(row.Item1);
