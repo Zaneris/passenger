@@ -30,7 +30,20 @@ internal sealed unsafe partial class XHands(string display) : IHands
     [LibraryImport(Test)] private static partial int XTestFakeButtonEvent(nint display, uint button, int down, nuint delay);
     [LibraryImport(Test)] private static partial int XTestFakeKeyEvent(nint display, uint code, int down, nuint delay);
 
-    private readonly nint server = XOpenDisplay(display) is not 0 and nint opened ? opened : throw new InvalidOperationException($"no X server at {display}");
+    [LibraryImport(X)] private static partial nint XSetErrorHandler(nint handler);
+
+    private readonly nint server = Opened(display);
+
+    /// <summary>A window that closes between being listed and being asked about is one that isn't there: Xlib's own answer to that, as to
+    /// any error, is to end the process, which runs every other test too.</summary>
+    private static nint Opened(string display)
+    {
+        XSetErrorHandler((nint)(delegate* unmanaged<nint, nint, int>)&Passed);
+        return XOpenDisplay(display) is not 0 and nint opened ? opened : throw new InvalidOperationException($"no X server at {display}");
+    }
+
+    [UnmanagedCallersOnly]
+    private static int Passed(nint server, nint error) => 0;
 
     public bool HasManager => false;
 
@@ -63,9 +76,9 @@ internal sealed unsafe partial class XHands(string display) : IHands
                 int x, y;
                 uint width, height, border, depth;
                 nint child;
-                if (IsShown(children[i]) && XFetchName(server, children[i], &name) != 0 && name != null && XGetGeometry(server, children[i], &root, &x, &y, &width, &height, &border, &depth) != 0)
+                if (IsShown(children[i]) && XFetchName(server, children[i], &name) != 0 && name != null && XGetGeometry(server, children[i], &root, &x, &y, &width, &height, &border, &depth) != 0
+                    && XTranslateCoordinates(server, children[i], whole, 0, 0, &x, &y, &child) != 0)
                 {
-                    XTranslateCoordinates(server, children[i], whole, 0, 0, &x, &y, &child);
                     found.Add((children[i], new SystemWindow(Marshal.PtrToStringUTF8((nint)name)!, SKRectI.Create(x, y, (int)width, (int)height), string.Empty, string.Empty)));
                 }
                 if (name != null)
