@@ -112,6 +112,9 @@ public sealed partial record LaunchPlan
     /// <summary>The framework the program runs on ("net10.0"): the one chosen, else the project's own; null where unknown.</summary>
     public string? RunsOn { get; init; }
 
+    /// <summary>The .NET Framework its program runs on; null for one on .NET.</summary>
+    public string? OnNetFramework => RunsOn is { } framework && Core.FrameworkNames.IsNetFramework(framework) ? framework : null;
+
     /// <summary>The build before launch, or null when the configuration launches what was built last.</summary>
     public BuildStep? Build { get; init; }
 

@@ -322,13 +322,18 @@ public sealed record RunConfiguration
             ? AspireAppHosts.SingleFileWhyNot(Project, projects.Select(project => project.Path)) : null)
         ?? (!IsContainer && Program.Length == 0 && projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, Project)) is { } project ? project.RunsOnlyOnWindows(Framework) : null);
 
-    /// <summary>Why the debugger and its tools (Debug, Profile, Hot Reload, recording, an app's inspector) take no start of it
-    /// among these projects: its project's program runs on .NET Framework, which Passenger runs but never debugs; null where
-    /// they can, and for what runs no project's own program.</summary>
-    public Words? NotDebugged(IEnumerable<ProjectModel> projects) =>
+    /// <summary>Why the debugger takes no start of it among these projects: its project's program runs on .NET Framework,
+    /// off Windows; null where it does, and for what runs no project's own program.</summary>
+    public Words? NotDebugged(IEnumerable<ProjectModel> projects) => NetFramework(projects) is { } framework ? Refusals.NetFrameworkUndebugged(Name, framework) : null;
+
+    /// <summary>Why the debugger's tools beside Debug (Profile, Hot Reload, recording, an app's inspector) take no start of it
+    /// among these projects: its project's program runs on .NET Framework; null where they do.</summary>
+    public Words? OnlyDebugged(IEnumerable<ProjectModel> projects) => NetFramework(projects) is { } framework ? Refusals.NetFrameworkUntooled(Name, framework) : null;
+
+    /// <summary>The .NET Framework its project's own program runs on; null for one on .NET, and for what runs none.</summary>
+    private string? NetFramework(IEnumerable<ProjectModel> projects) =>
         Kind == RunKind.Project && !IsMultiple && !IsScript && !IsContainer && Program.Length == 0
-            && projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, Project)) is { } project && project.NetFrameworkOf(Framework) is { } framework
-            ? Refusals.NetFrameworkUndebugged(Name, framework) : null;
+            && projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, Project)) is { } project ? project.NetFrameworkOf(Framework) : null;
 
     /// <summary>Why a run of several parts cannot start here among these projects: it starts none, or a part it starts cannot
     /// be read, or is a .NET project that is not loaded, runs only on Windows, is an AppHost, or takes an action Passenger

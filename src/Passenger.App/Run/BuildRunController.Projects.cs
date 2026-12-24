@@ -340,7 +340,7 @@ public sealed partial class BuildRunController
         }
 
         bool Reloaded(PartStart start, bool on) => on && start.Configuration!.NamesNoOtherProgram(session.Projects) && start.Plan is { Functions: false } plan
-            && NotDebugged(plan, start.Name) is null;
+            && plan.OnNetFramework is null;
     }
 
     /// <summary>The place of the last part a build's edits follow, a .NET project's, which takes the edits themselves.</summary>
@@ -601,7 +601,7 @@ public sealed partial class BuildRunController
                     configuration = configuration with { Telemetry = current.Telemetry, Environment = current.Environment };
                 }
                 BuiltEdits? edits = null;
-                bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects) && configuration.NotDebugged(session.Projects) is null;
+                bool hotReload = parts.Settings().HotReload && configuration.NamesNoOtherProgram(session.Projects) && configuration.OnlyDebugged(session.Projects) is null;
                 (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(configuration, null, work, reading: hotReload ? () =>
                 {
                     edits?.Dispose();

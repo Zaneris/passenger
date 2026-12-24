@@ -96,7 +96,7 @@ public partial class ManagedDebugger
     /// reference its members were listed by and its name there) can be watched; its data's id when it can.</summary>
     public DataBreakpointAnswer DataBreakpointInfo(int? variablesReference, string name)
     {
-        if (DataBreakpointsUnavailable is { } unavailable)
+        if ((DataBreakpointsUnavailable ?? Runtime.WatchesNoData) is { } unavailable)
         {
             return new DataBreakpointAnswer(null, unavailable);
         }
@@ -287,7 +287,7 @@ public partial class ManagedDebugger
         {
             DataBreakpointRequest request = requests[i];
             DataWatch? watch = matched[i].Kept;
-            Words? refused = Unreadable(request.Condition, request.HitCondition, request.LogMessage) ?? DataBreakpointsUnavailable;
+            Words? refused = Unreadable(request.Condition, request.HitCondition, request.LogMessage) ?? DataBreakpointsUnavailable ?? Runtime.WatchesNoData;
             DataTarget? target = watch?.Target ?? _dataTargets.FirstOrDefault(t => t.Id == request.DataId);
             if (refused is null && target is null)
             {

@@ -21,7 +21,7 @@ public partial class MainWindow
             // Untrusted, the folder's projects are never evaluated, so which program a file is in is not known.
             WhyNot = c => Untrusted() ?? (launch == A.RunProgram ? null : session.ComposeDotnet.WhyNothing(ConfigurationHere(c), launch == A.Debug ? "debug" : "profile")) ?? (ConfigurationHere(c) is { } here
                 ? here.IsScript && launch != A.RunProgram ? Refusals.ScriptOnlyRuns(here.Name)
-                : launch != A.RunProgram && here.NotDebugged(session.Projects) is { } notDebugged ? notDebugged
+                : (launch == A.Debug ? here.NotDebugged(session.Projects) : launch == A.Profile ? here.OnlyDebugged(session.Projects) : null) is { } untaken ? untaken
                 : WhyNotHere(here) is { } why ? LaunchWords.CannotDoHere(verb.ToLowerInvariant(), here.Name, why) : null
                 : WhyNoProgram(c)),
             TitleIn = c => ConfigurationHere(c) is { } here ? named(here.Name) : title,

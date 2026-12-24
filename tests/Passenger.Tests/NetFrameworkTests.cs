@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.CSharp;
+using Passenger.App.Debugging;
+using Passenger.App.Editors;
 using Passenger.App.Mcp;
 using Passenger.App.Run;
 using Passenger.App.Testing;
@@ -15,36 +17,38 @@ using Passenger.Workspace;
 namespace Passenger.Tests;
 
 /// <summary>.NET Framework projects beside .NET's: a net48 console program, a net48 Windows Forms app, a library of net48
-/// and .NET's, and net48 xUnit and NUnit tests. The debugger and its tools never take a net48 program, saying why in one
-/// refusal, while the library's net48 can be chosen and its code read in it; on Windows the solution builds, its program runs and its tests pass, and
-/// elsewhere it compiles while its program's run and its tests are refused, saying .NET Framework runs only on Windows.</summary>
+/// and .NET's, and net48 xUnit and NUnit tests. The library's net48 can be chosen and its code read in it; on Windows the solution
+/// builds, its programs run and are debugged and its tests pass, what its debugger has not saying why, and elsewhere it compiles
+/// while its program's run and its tests are refused, saying .NET Framework runs only on Windows.</summary>
 [AboutMacOS("refuses running a .NET Framework program and its tests off Windows, as on macOS")]
 public sealed class NetFrameworkTests
 {
-    /// <summary>Debug, Profile and Apply Hot Reload Changes grey for the net48 program with the one refusal, which Debug's
-    /// start and an agent's debug_start answer where the program runs; the library offers its net48 beside .NET's, .NET's
+    /// <summary>Profile and Apply Hot Reload Changes grey for the net48 program with one refusal, and Debug off Windows with
+    /// another, which an agent's debug_start answers too; the library offers its net48 beside .NET's, .NET's
     /// chosen until net48 is.</summary>
     [AvaloniaFact]
-    public void A_net_framework_program_greys_debug_profile_and_hot_reload_with_one_refusal_and_a_librarys_net48_can_be_chosen()
+    public void A_net_framework_program_greys_what_its_debugger_has_not_and_a_librarys_net48_can_be_chosen()
     {
         string folder = Solution();
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
             Ui.WaitFor(() => window.SelectConfiguration("Console48"), () => $"the net48 program's configuration, where there are {string.Join(", ", window.Configurations.Select(c => c.Name))}");
-            Words refusal = Refusals.NetFrameworkUndebugged("Console48", "net48");
-            foreach (string action in (string[])[AppActions.Debug, AppActions.Profile, AppActions.ApplyHotReloadChanges])
+            Words refusal = OperatingSystem.IsWindows() ? Refusals.NetFrameworkDebuggedAlone("Console48", "net48") : Refusals.NetFrameworkDebuggedOnWindows("Console48", "net48");
+            foreach (string action in (string[])[AppActions.Profile, AppActions.ApplyHotReloadChanges])
             {
                 Assert.Equal(refusal.Shown, window.Actions.WhyNot(action, window.Actions.Context())?.Shown);
             }
-            Words? debugged = Ui.Await(window.DebugAsync(), "Debug of the net48 program to be answered", TimeSpan.FromMinutes(2));
-            Assert.Equal(OperatingSystem.IsWindows() ? refusal.English : LaunchWords.CannotRunHere("Console48", ProjectWords.NetFrameworkOnWindowsAlone("net48")).English,
-                debugged?.English);
-            Assert.False(window.Debugger.IsDebugging, "Debug of a .NET Framework program opened a session");
-            Task<DebugSnapshot> agents = new PassengerTools(window).DebugStart("Console48");
-            Ui.WaitFor(() => agents.IsCompleted, "an agent's debug_start of the net48 program to be answered", TimeSpan.FromMinutes(2));
-            Assert.Contains(debugged!.English, agents.Exception?.GetBaseException().Message ?? $"an agent's debug_start went on, as {agents.Status}");
-            Assert.False(window.Debugger.IsDebugging, "An agent's debug_start of a .NET Framework program opened a session");
+            Assert.Equal(OperatingSystem.IsWindows() ? null : refusal.Shown, window.Actions.WhyNot(AppActions.Debug, window.Actions.Context())?.Shown);
+            if (!OperatingSystem.IsWindows())
+            {
+                Words? debugged = Ui.Await(window.DebugAsync(), "Debug of the net48 program to be answered", TimeSpan.FromMinutes(2));
+                Assert.Equal(LaunchWords.CannotRunHere("Console48", ProjectWords.NetFrameworkOnWindowsAlone("net48")).English, debugged?.English);
+                Task<DebugSnapshot> agents = new PassengerTools(window).DebugStart("Console48");
+                Ui.WaitFor(() => agents.IsCompleted, "an agent's debug_start of the net48 program to be answered", TimeSpan.FromMinutes(2));
+                Assert.Contains(debugged!.English, agents.Exception?.GetBaseException().Message ?? $"an agent's debug_start went on, as {agents.Status}");
+                Assert.False(window.Debugger.IsDebugging, "Debug of a .NET Framework program opened a session off Windows");
+            }
 
             ProjectModel Library() => Assert.Single(window.Session.Projects, p => p.Name == "Lib");
             Ui.WaitFor(() => Library().TargetFrameworks.Count == 2, () => $"the library's two frameworks, where it has {string.Join(", ", Library().TargetFrameworks)}");
@@ -130,16 +134,6 @@ public sealed class NetFrameworkTests
                 Assert.Equal(OperatingSystem.IsWindows() ? ["net48", first, "net11.0"] : [first, "net11.0"], offered[1..]);
                 Assert.Equal(!OperatingSystem.IsWindows(), dialog.Note.Contains(LaunchWords.NetFrameworkLeftOut("net48").Shown, StringComparison.Ordinal));
                 dialog.Close();
-            });
-            Flow.Step("a test debugged for .NET leaves its .NET Framework run out, one of .NET Framework alone staying to be refused", () =>
-            {
-                TestItem Test(string name, string framework) => new(Path.Combine(folder, "Tests.csproj"), $"Shop.{name}", name) { Framework = framework };
-                List<TestItem> tests = [Test("Adds", "net48"), Test("Adds", first)];
-                Assert.NotNull(TestController.LeaveOutUndebugged(tests));
-                Assert.Equal(first, Assert.Single(tests).Framework);
-                tests.Add(Test("OnWindows", "net48"));
-                Assert.Null(TestController.LeaveOutUndebugged(tests));
-                Assert.Equal(2, tests.Count);
             });
             Flow.Step("the choice is kept with the folder, and an agent choosing it is told which framework still runs", () =>
             {
@@ -290,9 +284,197 @@ public sealed class NetFrameworkTests
         }
     }
 
+    /// <summary>On Windows the window debugs what runs on .NET Framework: a console program, its Debug and Trace lines in its
+    /// tab, then in the terminal, where a line typed reaches it; a Windows Forms and a WPF app, each stopped as its window
+    /// loads; one that runs already, attached to from the list and let go of; and a test.</summary>
+    [AvaloniaFact]
+    public void On_windows_net_framework_programs_apps_and_tests_are_debugged_from_the_window()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs only on Windows");
+        string folder = Debugged();
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "Ask48"), "the programs' configurations");
+            Flow.Step("a console program stops at a breakpoint from its first line on, its locals read, its Trace line in its tab", () =>
+            {
+                Stopped(window, "Ask48", "Ask48/Program.cs", "string asked = ");
+                Ui.Run(window, AppActions.StepOver);
+                Ui.WaitFor(() => Row(window, "asked") is { Value: "\"name\"" }, () => $"the local the step made, where Variables shows {Row(window, "asked")?.Value ?? "none"}");
+                Ui.Run(window, AppActions.Resume);
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the program to end: {window.Debugger.Output()}");
+                Assert.Contains("traced name", window.Debugger.Output().ToString(), StringComparison.Ordinal);
+            });
+            Flow.Step("in the terminal the same program is stopped the same, takes the line typed there, and its tab says how it ended", () =>
+            {
+                RunConfiguration asks = Assert.Single(window.Configurations, c => c.Name == "Ask48");
+                window.SetConfigurations([new RunConfiguration { Name = "Ask in the terminal", Project = asks.Project, Arguments = "asks", Console = ConsoleKind.Terminal }], "Ask in the terminal");
+                Ui.Launched(window, window.DebugAsync(), "Debug of the net48 program in the terminal", TimeSpan.FromMinutes(3));
+                Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused, () => $"the program in the terminal to stop: {window.Debugger.Output()}", TimeSpan.FromMinutes(2));
+                Ui.Run(window, AppActions.Resume);
+                TerminalRun run = Assert.IsType<TerminalRun>(window.RunInTerminal ?? window.Debugger.Session?.Terminal);
+                Ui.WaitFor(() => Lines(run).Contains("name?"), () => $"the program's question on the terminal's screen, which shows:\n{string.Join("\n", Lines(run))}");
+                run.Session.Write("Ada\r");
+                Assert.Equal(3, Ui.Await(run.Ended, "the program's end in the terminal"));
+                Ui.WaitFor(() => Lines(run).Contains("hello Ada"), () => $"the answer on the terminal's screen, which shows:\n{string.Join("\n", Lines(run))}");
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end with it");
+            });
+            foreach (string app in (string[])["Forms48", "Wpf48"])
+            {
+                Flow.Step($"{app} stops as its window loads, its window read as this", () =>
+                {
+                    Stopped(window, app, app == "Forms48" ? "Forms48/Program.cs" : "Wpf48/MainWindow.xaml.cs", "int loaded = ");
+                    Ui.WaitFor(() => Row(window, "this") is not null, () => $"the window as this: {window.Debugger.Output()}");
+                    Ui.Run(window, AppActions.StepOver);
+                    Ui.WaitFor(() => Row(window, "loaded") is { Value: "48" }, () => $"the local the step made, where Variables shows {Row(window, "loaded")?.Value ?? "none"}");
+                    Ui.Run(window, AppActions.Stop);
+                    Ui.WaitFor(() => !window.Debugger.IsDebugging, $"{app} to end at Stop");
+                });
+            }
+            Flow.Step("an app that runs already is in Attach to Process' list, is attached to, paused and let go of", () =>
+            {
+                Assert.True(window.SelectConfiguration("Forms48"));
+                Ui.Launched(window, window.RunAsync(), "Run of the net48 Windows Forms app", TimeSpan.FromMinutes(2));
+                int id = Assert.IsType<int>(window.Runner.ProcessId);
+                DotnetProcess? listed = null;
+                Ui.WaitFor(() => (listed = Ui.Await(window.AttachableAsync(), "the programs to attach to").FirstOrDefault(p => p.Id == id)) is not null, "the app to be listed for Attach to Process");
+                Assert.NotNull(listed!.FrameworkVersion);
+                Assert.Null(Ui.Await(window.AttachAsync(listed), "the debugger to attach to the app", TimeSpan.FromMinutes(1))?.English);
+                Ui.Run(window, AppActions.Pause);
+                Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused, () => $"the app attached to, to pause: {window.Debugger.Output()}");
+                Ui.Await(window.Debugger.DetachAsync(), "the debugger to let the app go");
+                Assert.True(window.Runner.IsRunning, "The app ended as the debugger let go of it");
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => !window.Runner.IsRunning, "the app to end at Stop");
+            });
+            Flow.Step("a test debugged stops at its breakpoint in VSTest's .NET Framework host, and passes once resumed", () =>
+            {
+                string path = Path.Combine(folder, "Tests48", "SumTests.cs");
+                window.Debugger.Breakpoints.Toggle(path, LineOf(path, "int sum = "));
+                Ui.WaitFor(() => window.Tests.Tree.Methods.Any(m => m.Name == "Adds"), () => $"the net48 test read from its code: {Ui.Said(window)}");
+                Task<Words?> tested = window.Tests.RunAsync(window.Folder!, debug: true);
+                Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused || tested.IsCompleted, () => $"the test to stop: {window.Debugger.Output()}", TimeSpan.FromMinutes(4));
+                Assert.True(window.Debugger.Session?.State == DebugState.Paused, $"The debugged net48 test never stopped: {(tested.IsCompletedSuccessfully ? tested.Result?.English : tested.Status.ToString())}");
+                Ui.Run(window, AppActions.Resume);
+                Words? said = Ui.Await(tested, "the debugged test's run", TimeSpan.FromMinutes(2));
+                Assert.All(window.Tests.Tree.Methods.Where(m => m.Name == "Adds"), m => Assert.True(m.State == TestState.Passed,
+                    $"The debugged net48 test is {m.State}, not passed: {m.Details}\n{said?.English}\n{window.Debugger.Output()}"));
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Debugs a configuration with one breakpoint, on the line of a file holding <paramref name="code"/>, until it stops there.</summary>
+    private static void Stopped(MainWindow window, string configuration, string file, string code)
+    {
+        string path = Path.Combine(window.Folder!, file);
+        int line = LineOf(path, code);
+        window.Debugger.Breakpoints.Toggle(path, line);
+        Assert.True(window.SelectConfiguration(configuration));
+        Ui.Launched(window, window.DebugAsync(), $"Debug of {configuration}", TimeSpan.FromMinutes(4));
+        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.EditorArea.CodeEditor.LineMarks.Contains(new LineMark(line, LineMarkKind.ExecutionPoint)),
+            () => $"{configuration} to stop on line {line + 1}: {Ui.Said(window)}\n{window.Debugger.Output()}", TimeSpan.FromMinutes(2));
+    }
+
+    private static int LineOf(string path, string code) => Array.FindIndex(File.ReadAllLines(path), line => line.Contains(code, StringComparison.Ordinal));
+
+    /// <summary>A row of the stopped frame's own in Variables; null before it is shown.</summary>
+    private static VariableNode? Row(MainWindow window, string name) => window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Depth == 0 && r.Name == name);
+
+    private static List<string> Lines(TerminalRun run) => [.. run.Session.Screen.Lines.Select(l => l.Text().TrimEnd())];
+
+    /// <summary>A folder of net48 programs to debug: a console one that traces, or asks its terminal, a Windows Forms and a WPF
+    /// app that stay open, and an xUnit test.</summary>
+    private static string Debugged()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("netfx-debug-"));
+        TestFolders.Write(folder, "Ask48/Ask48.csproj", Project("<OutputType>Exe</OutputType>"));
+        TestFolders.Write(folder, "Ask48/Program.cs", """
+            #define TRACE
+            internal static class Program
+            {
+                private static int Main(string[] args)
+                {
+                    string asked = "name";
+                    System.Diagnostics.Trace.WriteLine("traced " + asked);
+                    if (args.Length == 0)
+                    {
+                        return 0;
+                    }
+                    System.Console.WriteLine(asked + "?");
+                    System.Console.WriteLine("hello " + System.Console.ReadLine());
+                    return 3;
+                }
+            }
+
+            """);
+        TestFolders.Write(folder, "Forms48/Forms48.csproj", Project("<OutputType>WinExe</OutputType>", "<UseWindowsForms>true</UseWindowsForms>"));
+        TestFolders.Write(folder, "Forms48/Program.cs", """
+            using System;
+            using System.Windows.Forms;
+
+            internal sealed class MainForm : Form
+            {
+                protected override void OnLoad(EventArgs e)
+                {
+                    int loaded = 48;
+                    Text = "net" + loaded;
+                    base.OnLoad(e);
+                }
+
+                [STAThread]
+                private static void Main() => Application.Run(new MainForm());
+            }
+
+            """);
+        TestFolders.Write(folder, "Wpf48/Wpf48.csproj", Project("<OutputType>WinExe</OutputType>", "<UseWPF>true</UseWPF>"));
+        TestFolders.Write(folder, "Wpf48/App.xaml", """
+            <Application x:Class="Wpf48.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" StartupUri="MainWindow.xaml" />
+
+            """);
+        TestFolders.Write(folder, "Wpf48/App.xaml.cs", "namespace Wpf48\n{\n    public partial class App : System.Windows.Application\n    {\n    }\n}\n");
+        TestFolders.Write(folder, "Wpf48/MainWindow.xaml", """
+            <Window x:Class="Wpf48.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Wpf48" Width="300" Height="200" Loaded="OnLoaded" />
+
+            """);
+        TestFolders.Write(folder, "Wpf48/MainWindow.xaml.cs", """
+            namespace Wpf48
+            {
+                public partial class MainWindow : System.Windows.Window
+                {
+                    public MainWindow() => InitializeComponent();
+
+                    private void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
+                    {
+                        int loaded = 48;
+                        Title = "net" + loaded;
+                    }
+                }
+            }
+
+            """);
+        TestFolders.Write(folder, "Tests48/Tests48.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n"
+            + "  </PropertyGroup>\n  <ItemGroup>\n"
+            + $"    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n"
+            + $"    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n"
+            + $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n  </ItemGroup>\n</Project>\n");
+        TestFolders.Write(folder, "Tests48/SumTests.cs", "using Xunit;\n\npublic class SumTests\n{\n    [Fact]\n    public void Adds()\n    {\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n    }\n}\n");
+        TestFolders.Write(folder, "Debugged.slnx", "<Solution>\n  <Project Path=\"Ask48/Ask48.csproj\" />\n  <Project Path=\"Forms48/Forms48.csproj\" />\n"
+            + "  <Project Path=\"Tests48/Tests48.csproj\" />\n  <Project Path=\"Wpf48/Wpf48.csproj\" />\n</Solution>\n");
+        return folder;
+
+        static string Project(params string[] properties) =>
+            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n    {string.Join("\n    ", properties)}\n  </PropertyGroup>\n</Project>\n";
+    }
+
     /// <summary>Off Windows the solution compiles, its net48 targets too, the net48 program's Run greys saying .NET Framework
-    /// runs only on Windows and is refused before anything builds, Debug's tip says it compiles here and runs and tests on
-    /// Windows, never debugged, and Run All Tests finds the net48 tests' assemblies but runs none of them, saying why where
+    /// runs only on Windows and is refused before anything builds, Debug's tip says it compiles here and is debugged on
+    /// Windows, and Run All Tests finds the net48 tests' assemblies but runs none of them, saying why where
     /// their tests are missed.</summary>
     [AvaloniaFact]
     public void Off_windows_a_net_framework_programs_run_and_its_tests_are_refused_saying_it_runs_only_on_windows()
@@ -311,8 +493,8 @@ public sealed class NetFrameworkTests
             Button run = window.FindControl<Button>("RunButton")!;
             Assert.True(!run.IsEnabled && Ui.WordsOf(run, ToolTip.TipProperty)?.Contains(windows.Shown, StringComparison.Ordinal) == true,
                 $"Run stays lit, or its tip says \"{Ui.WordsOf(run, ToolTip.TipProperty)}\", for a .NET Framework program it refuses to start off Windows");
-            // The debugger's tools say one refusal, which names both: Debug and Profile alike.
-            Words undebugged = Refusals.NetFrameworkNotDebuggedOffWindows("Console48", "net48");
+            // Debug and Profile say the one refusal alike.
+            Words undebugged = Refusals.NetFrameworkDebuggedOnWindows("Console48", "net48");
             Assert.Equal(undebugged.Shown, window.Actions.WhyNot(AppActions.Debug, window.Actions.Context())?.Shown);
             Assert.Equal(undebugged.Shown, window.Actions.WhyNot(AppActions.Profile, window.Actions.Context())?.Shown);
             Assert.Contains(undebugged.Shown, Ui.WordsOf(window.FindControl<Button>("DebugButton")!, ToolTip.TipProperty), StringComparison.Ordinal);

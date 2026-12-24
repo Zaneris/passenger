@@ -203,7 +203,7 @@ public partial class ManagedDebugger
         if (_recorder is { } region && (region.State & RecorderLayout.States.Loaded) == 0)
         {
             _logger?.Invoke("The program's runtime did not load the recorder, so the program records nothing");
-            _unrecorded = NotForItsProcessor ?? DebuggerWords.RecorderNotLoaded;
+            _unrecorded = Runtime.RecordsNoCalls ?? NotForItsProcessor ?? DebuggerWords.RecorderNotLoaded;
             LetGoOfRecorder();
         }
     }

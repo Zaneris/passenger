@@ -613,6 +613,7 @@ public sealed partial class DebugController : IDisposable
         : Reloaded.Session.Engine == DebugEngine.WebAssembly ? BrowserReload
         : hotReload is null ? (Reloaded.Session.Engine == DebugEngine.GDScript ? ReloadedAsSaved ?? LaunchedWithout
             : Reloaded.Session.Attached ? DebuggingWords.HotReloadNotAttached
+            : Reloaded.Plan is { } started && Run.BuildRunController.OnlyDebugged(started, Reloaded.Name) is { } onlyDebugged ? onlyDebugged
             : LaunchedWithout)
         : hotReload.WhyNot);
 
@@ -1102,7 +1103,7 @@ public sealed partial class DebugController : IDisposable
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? inTerminal = !elsewhere && place is null && plan.Console == Run.ConsoleKind.Terminal && RunInTerminal is { } run
             ? arguments => Run.GodotConsole.RunAsync(plan, arguments, asked => run(plan, asked))
             : null;
-        bool hotReloadOn = HotReloadOn();
+        bool hotReloadOn = plan.OnNetFramework is null && HotReloadOn();
         // A program on this machine debugged with Hot Reload runs its update handlers as each update lands, through Passenger's hook.
         UpdateHandlerHook? hook = null;
         if (hotReloadOn && !elsewhere && place is null && UpdateHandlerHook.For(plan) is ({ } made, { } hooked))

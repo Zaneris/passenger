@@ -148,6 +148,7 @@ public partial class ManagedDebugger
             if (OperatingSystem.IsWindows() && Path.IsPathRooted(program) && FrameworkDebugging.Of(program) is { } framework)
             {
                 Runtime = framework;
+                _unrecorded = framework.RecordsNoCalls;
                 itsOwn = (FrameworkDebugging.Debugging(framework, _callbacks), new StrongBox<ICorDebugProcess>());
                 PipedStart.Create create = FrameworkDebugging.Starting(itsOwn.Value.Debugging, program, itsOwn.Value.Held);
                 terminal = launchInfo.LaunchRequestConsoleType is LaunchRequestConsoleType.InternalConsole ? null

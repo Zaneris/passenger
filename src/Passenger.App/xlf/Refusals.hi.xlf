@@ -787,15 +787,15 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{window, select, run {रन} debug {डीबग} other {प्रोफ़ाइलर}} विंडो के किसी प्रोग्राम ने नहीं कहा कि उसे टर्मिनल चाहिए</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
-      <trans-unit id="NetFrameworkNotDebugged">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) पर चलता है, जिसे Passenger बिल्ड, रन और टेस्ट करता है पर डीबग या प्रोफ़ाइल नहीं करता: इसके डीबगर और टूल्स को .NET (CoreCLR) चाहिए</target>
-        <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      <trans-unit id="NetFrameworkDebuggedAlone">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or change as it runs: those need .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) पर चलता है, जिसे Passenger बिल्ड, रन, टेस्ट और डीबग करता है, पर प्रोफ़ाइल या रिकॉर्ड नहीं करता और चलते समय बदलता नहीं: इनके लिए .NET चाहिए</target>
+        <note>Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
-      <trans-unit id="NetFrameworkNotDebuggedOffWindows">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) पर चलता है, जिसे Passenger यहाँ कंपाइल करता है और Windows पर रन और टेस्ट करता है, पर डीबग या प्रोफ़ाइल नहीं करता: इसके डीबगर और टूल्स को .NET (CoreCLR) चाहिए</target>
-        <note>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      <trans-unit id="NetFrameworkDebuggedOnWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) पर चलता है, जिसे Passenger यहाँ कंपाइल करता है और केवल Windows पर रन, टेस्ट और डीबग करता है</target>
+        <note>Debug, Profile, Hot Reload or a test's debugging asked on macOS or Linux of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's, which compiles there but runs on Windows alone.</note>
       </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>

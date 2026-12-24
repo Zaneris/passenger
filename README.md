@@ -110,7 +110,11 @@ Run | Attach to Process (Ctrl+Alt+P, ⌘⌥P on a Mac) lists the .NET programs o
 container, and debugs the one you choose as if Passenger had started it; Reattach to Process (Alt+Shift+P) attaches to
 the last one again. On a Mac this needs no setup: no Developer Tools access, no debugger entitlement, no signing. The
 debugger reaches a program's runtime through pipes in your temporary folder, so the program has to run as you, with your
-`TMPDIR`, and with `DOTNET_EnableDiagnostics` not set to 0. .NET Framework and Mono are not Passenger's.
+`TMPDIR`, and with `DOTNET_EnableDiagnostics` not set to 0.
+
+On Windows the same debugger takes .NET Framework 4.x programs: console, Windows Forms and WPF apps and tests, 32-bit
+and 64-bit, started or attached to, with portable PDBs or Windows ones. Hot Reload, Step Back, profiling, data
+breakpoints and the Live Visual Tree need .NET, and Passenger says so where you reach for them. Mono isn't Passenger's.
 
 A Blazor Web App's WebAssembly components debug in the browser as its server's code does: breakpoints, steps, frames and
 values, in Chrome, Edge or another Chromium, through .NET's own browser debug proxy, under Aspire and in containers too.

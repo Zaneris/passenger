@@ -84,7 +84,7 @@ public partial class MainWindow
             : RunXamlEdited ? null
             : buildRun.IsRunning && session.RunPlan is { GodotEditor: true } editor ? GodotEditorRunsWithout(editor.Name)
             : ScriptsReloadAsSaved() is { } saved ? saved
-            : Configuration?.NotDebugged(session.Projects) is { } netFramework ? netFramework
+            : Configuration?.OnlyDebugged(session.Projects) is { } netFramework ? netFramework
             : buildRun.IsRunning ? DebuggingWords.RunsWithoutHotReload(SettingsDialog.PlaceOf(SettingsDialog.HotReloadPage))
             : DebuggingWords.NothingRunsForHotReload(SettingsDialog.PlaceOf(SettingsDialog.HotReloadPage)), ("Run", 0, 16));
         // What dotnet watch says from now is of the save, not of the one followed.

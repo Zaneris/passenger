@@ -93,9 +93,9 @@
         <note>Why a breakpoint will not be hit: Just My Code passes over its method; the attribute names stay as written.</note>
       </trans-unit>
       <trans-unit id="Decompiling">
-        <source>Decompiling {assembly}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{assembly} kaynak koda dönüştürülüyor</target>
-        <note>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code; {assembly} its name as written (System.Private.CoreLib).</note>
+        <source>Decompiling {assembly} (the first time only)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} kaynak koda dönüştürülüyor (yalnızca ilk seferde)</target>
+        <note>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code, which is kept, so that version of it is not decompiled again; {assembly} its name as written (System.Private.CoreLib).</note>
       </trans-unit>
       <trans-unit id="FetchingSymbols">
         <source>Downloading the symbols of {assembly}</source>
@@ -426,6 +426,11 @@
         <source>Not read: a snapshot runs none of the program's code</source>
         <target state="translated" state-qualifier="leveraged-mt">Okunmadı: bir anlık görüntü programın hiçbir kodunu çalıştırmaz</target>
         <note>Why a value a snapshot would run code to read is not read: a getter, a ToString, a debugger view.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkWatchesNoData">
+        <source>Data breakpoints need .NET: .NET Framework watches no memory for a debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Veri kesme noktaları .NET gerektirir: .NET Framework, hata ayıklayıcı için belleği izlemez</target>
+        <note>Why a row of Variables can't be watched for changes (a data breakpoint) where the program debugged runs on .NET Framework.</note>
       </trans-unit>
       <trans-unit id="DataBreakpointsOnWindowsX64">
         <source>Data breakpoints are only available on Windows x64, the one system whose .NET runtime supports them; this is {system} on {processor}</source>
@@ -1547,6 +1552,11 @@
         <source>Not recording: Passenger can't record an x64 program on Arm64 Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">Kaydedilmiyor: Passenger, Arm64 Windows’ta bir x64 programını kaydedemez</target>
         <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as an x64 one on Arm64 Windows, whose calls Passenger's recorder, built for Arm64 there, cannot record.</note>
+      </trans-unit>
+      <trans-unit id="RecorderNetFramework">
+        <source>Not recording: Passenger can't record a .NET Framework program</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kaydedilmiyor: Passenger bir .NET Framework programını kaydedemez</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs on .NET Framework, whose calls Passenger's recorder, built for .NET alone, cannot record.</note>
       </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>

@@ -19,6 +19,12 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
   GC-safe point. On Windows the runtime asks the debugger of a Ctrl+C the program didn't take: `ControlCTrap` answers
   S_FALSE, or the key is swallowed. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log. A program asked to end is
   continued only from a stop that is shown; else its event's own handling lets it go.
+- **.NET Framework's programs** (#3700), on Windows alone: whatever its runtime does otherwise is a member of
+  `DebuggedRuntime`, asked of the runtime the program was reached through, never a module's name or a target framework.
+  Its own ICorDebug (`FrameworkDebugging`) starts the program, so in a terminal it is started onto the console
+  `TerminalStandIn` keeps; it loads only in the program's own processor (`ProgramProcessors.RunsAs`), and refuses what
+  is asked of a process before its CreateProcess event. A Windows PDB is read once, into a portable one (`WindowsPdbs`),
+  by the Framework's own reader, which knows no ISymUnmanagedReader3.
 - **The runtime under the debugger, recorder and profiler.** .NET 9 and 10's debugger reads the bytes before
   Thread.StartCallback's precode, a bus error at times: every program recorded or run with Hot Reload carries
   Passenger's startup hook first (`ThreadStartEntry`, `UpdateHandlerHook.Placing`). The DAC faults uncaught on a

@@ -787,15 +787,15 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">“{window, select, run {运行} debug {调试} other {性能探查器}}”窗口中没有程序表示需要终端</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
-      <trans-unit id="NetFrameworkNotDebugged">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 生成、运行和测试它，但不调试也不分析它：其调试器和工具需要 .NET (CoreCLR)</target>
-        <note>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      <trans-unit id="NetFrameworkDebuggedAlone">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or change as it runs: those need .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 可以生成、运行、测试和调试它，但不能分析其性能、录制它或在运行时更改它：这些需要 .NET</target>
+        <note>Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
-      <trans-unit id="NetFrameworkNotDebuggedOffWindows">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug or profile: its debugger and tools need .NET (CoreCLR)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 在此编译它，并在 Windows 上运行和测试它，但不调试也不分析它：其调试器和工具需要 .NET (CoreCLR)</target>
-        <note>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+      <trans-unit id="NetFrameworkDebuggedOnWindows">
+        <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 在此处编译它，并且仅在 Windows 上运行、测试和调试它</target>
+        <note>Debug, Profile, Hot Reload or a test's debugging asked on macOS or Linux of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's, which compiles there but runs on Windows alone.</note>
       </trans-unit>
       <trans-unit id="ScriptOnlyRuns">
         <source>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</source>

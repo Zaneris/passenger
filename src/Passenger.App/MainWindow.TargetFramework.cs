@@ -151,7 +151,7 @@ public partial class MainWindow
         }
         session.Frameworks.Choose(project, chosen);
         string read = $"{project.Name}'s framework is {chosen}: its XAML is read against it, and the language server answers for its C# in it";
-        return session.Frameworks.RunOf(project) is not { } runs || FrameworkNames.IsNetFramework(runs) ? $"{read}; Passenger previews and debugs no .NET Framework target"
+        return session.Frameworks.RunOf(project) is not { } runs || FrameworkNames.IsNetFramework(runs) ? $"{read}; Passenger previews no .NET Framework target"
             : runs == chosen ? $"{read}; its XAML preview draws that framework's build"
             : $"{read}; its XAML preview goes on drawing {runs}'s build, and Run and Debug take the run configuration's framework, as a .NET Framework target is chosen for the editor alone";
     }

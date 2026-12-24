@@ -1060,7 +1060,7 @@ public sealed partial class BuildRunController
     /// runs could not be worked out), which a start shows where it shows its own state. Where the start <paramref name="collects"/> (Run's, Debug's, Profile's) and its configuration
     /// collects its logs and traces, its dashboard comes up as its project builds (<see cref="RunDashboard.CollectAsync"/>), ended with the program.</summary>
     public async Task<(LaunchPlan? Plan, Words? Problem, bool Unresolved)> PrepareAsync(RunConfiguration chosen, string? arguments, Working work, bool build = true,
-        Action? reading = null, bool collects = false, bool debugged = false, PartRun? restarting = null)
+        Action? reading = null, bool collects = false, Func<LaunchPlan, string, Words?>? refuses = null, PartRun? restarting = null)
     {
         (LaunchPlan? plan, Words? problem) = await ResolvePlanAsync(chosen, arguments, work.Stopping);
         if (Checkpoint(work, chosen.Name) is { } stopped)
@@ -1076,7 +1076,7 @@ public sealed partial class BuildRunController
             plan = Placed(plan, restarting.Part, restarting.Name, restarting.Run, restarting.Place);
         }
         // The one gate of every start under the debugger or its tools, whatever greyed the action that asked for it.
-        if (debugged && NotDebugged(plan, chosen.Name) is { } refused)
+        if (refuses?.Invoke(plan, chosen.Name) is { } refused)
         {
             return (null, refused, false);
         }
@@ -1491,7 +1491,7 @@ public sealed partial class BuildRunController
             bool functions = chosen.RunsFunctions(session.Projects);
             // A Unity player takes no edits as it runs: the Unity Editor reloads the project's code itself.
             bool wanted = (hotReload ?? parts.Settings().HotReload) && chosen.NamesNoOtherProgram(session.Projects) && !functions && !chosen.UnityPlayer
-                && chosen.NotDebugged(session.Projects) is null;
+                && chosen.OnlyDebugged(session.Projects) is null;
             bool godot = chosen.RunsGodot(session.Projects);
             // An app on a device, or a Mac Catalyst app, takes its edits through Passenger's relay in it, which holds its start until the debugger attaches.
             bool elsewhere = RunsOnDevice(chosen) || RunsOnMacCatalyst(chosen);
@@ -3038,7 +3038,7 @@ public sealed partial class BuildRunController
     /// nor Godot's editor, which loads its builds itself, nor a Functions app's, which func runs).</summary>
     public bool ReachesHotReload(RunConfiguration chosen) =>
         !chosen.IsScript && !chosen.GodotEditor && chosen.NamesNoOtherProgram(session.Projects) && !chosen.RunsFunctions(session.Projects)
-        && chosen.NotDebugged(session.Projects) is null;
+        && chosen.OnlyDebugged(session.Projects) is null;
 
     /// <summary>Resolves and builds the chosen configuration, then launches its plan under the debugger, with these arguments
     /// in place of its own if given; the Debug window opens on its Console until the program stops somewhere. Null once its
@@ -3046,10 +3046,12 @@ public sealed partial class BuildRunController
     public Task<Words?> DebugAsync(string? arguments = null, CancellationToken cancellation = default) =>
         session.Configurations.Chosen is { } chosen ? DebugAsync(chosen, arguments, cancellation) : Task.FromResult<Words?>(session.NothingTo("debug"));
 
-    /// <summary>Why the debugger and its tools take no start of a plan: its program runs on .NET Framework, which Passenger
-    /// runs but never debugs (<see cref="RunConfiguration.NotDebugged"/>); null where they can.</summary>
-    internal static Words? NotDebugged(LaunchPlan plan, string name) =>
-        plan.RunsOn is { } framework && FrameworkNames.IsNetFramework(framework) ? Refusals.NetFrameworkUndebugged(name, framework) : null;
+    /// <summary>Why the debugger takes no start of a plan: its program runs on .NET Framework, off Windows; null where it does.</summary>
+    internal static Words? NotDebugged(LaunchPlan plan, string name) => plan.OnNetFramework is { } framework ? Refusals.NetFrameworkUndebugged(name, framework) : null;
+
+    /// <summary>Why the debugger's tools beside Debug take no start of a plan (<see cref="RunConfiguration.OnlyDebugged"/>);
+    /// null where they do.</summary>
+    internal static Words? OnlyDebugged(LaunchPlan plan, string name) => plan.OnNetFramework is { } framework ? Refusals.NetFrameworkUntooled(name, framework) : null;
 
     /// <summary>Each configuration Debug launched, by its name, and the arguments it was given, which a restart for Hot
     /// Reload launches again.</summary>
@@ -3108,7 +3110,7 @@ public sealed partial class BuildRunController
                 {
                     edits?.Dispose();
                     edits = session.Debug.Building(session.Debug.HotReloadOn());
-                }, debugged: true);
+                }, refuses: NotDebugged);
                 if (plan is null)
                 {
                     return problem;
@@ -3178,7 +3180,7 @@ public sealed partial class BuildRunController
             {
                 edits?.Dispose();
                 edits = session.Debug.Building(session.Debug.HotReloadOn());
-            }, collects: true, debugged: true);
+            }, collects: true, refuses: NotDebugged);
             if (plan is null)
             {
                 return problem;
@@ -3252,7 +3254,7 @@ public sealed partial class BuildRunController
         {
             IReadOnlyList<(ToolWindows.DebugTab Tab, int Copy)> running = session.Debug.CopiesOf(chosen.Name);
             int next = running.Max(c => c.Copy) + 1;
-            (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(chosen, null, work, build: false, debugged: true);
+            (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(chosen, null, work, build: false, refuses: NotDebugged);
             if (plan is null)
             {
                 return problem;

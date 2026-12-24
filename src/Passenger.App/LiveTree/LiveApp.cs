@@ -353,7 +353,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>The program <see cref="Inspected"/> finds, whatever its start or its build does with a hook.</summary>
     private static (DesktopProgram App, LiveAppKind Kind)? Served(LaunchPlan plan, bool wpf)
     {
-        if (plan.DesktopApp() is not { File: var started } app || Run.BuildRunController.NotDebugged(plan, plan.Name) is not null)
+        if (plan.DesktopApp() is not { File: var started } app || plan.OnNetFramework is not null)
         {
             return null;
         }

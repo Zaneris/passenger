@@ -3437,7 +3437,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
                 && window.EditorArea.CodeEditor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint),
                 $"Step Into Console.Write with Just My Code off showed {library?.Path ?? "no file"}{(library?.Text.IsReadOnly == true ? ", read-only" : "")}, "
                 + "where it stops in System.Console's code, decompiled and read-only, at its execution point");
-            Assert.True(said.Contains("Decompiling System.Console…"), $"The status bar said {string.Join(", ", said)} while the step waited for System.Console's decompile");
+            Assert.True(said.Contains($"{DebuggerWords.Decompiling("System.Console").Shown}…"), $"The status bar said {string.Join(", ", said)} while the step waited for System.Console's decompile");
 
             // A breakpoint in the decompiled file binds where System.Console's code is, and the program stops at it.
             string[] lines = library!.Text.Snapshot.ToString().Split('\n');

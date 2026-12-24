@@ -1,4 +1,6 @@
 using Microsoft.CodeAnalysis;
+using Passenger.Core;
+using Passenger.Dap;
 
 namespace Passenger.Debugger;
 
@@ -72,6 +74,12 @@ internal sealed record DebuggedRuntime
 
     /// <summary>The field of a Thread that holds the culture set for it; null where a static of CultureInfo's does.</summary>
     public string? ThreadCulture => IsFramework ? "m_CurrentCulture" : null;
+
+    /// <summary>Why it watches no memory for a debugger's data breakpoints; null where it can.</summary>
+    public Words? WatchesNoData => IsFramework ? DebuggerWords.NetFrameworkWatchesNoData : null;
+
+    /// <summary>Why its programs' calls are not recorded; null where they can be.</summary>
+    public Words? RecordsNoCalls => IsFramework ? DebuggerWords.RecorderNetFramework : null;
 
     /// <summary>Whether what the process is told only once it has announced itself (exceptions outside the user's code) is told
     /// then: a process its debugging interface started itself refuses it before.</summary>

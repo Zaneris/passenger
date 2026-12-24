@@ -633,13 +633,13 @@ The databases its files name</value>
     <value>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</value>
     <comment>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</comment>
   </data>
-  <data name="NetFrameworkNotDebugged" xml:space="preserve">
-    <value>{name} runs on .NET Framework ({framework}), which Passenger builds, runs and tests but does not debug or profile: its debugger and tools need .NET (CoreCLR)</value>
-    <comment>Debug, Attach, Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</comment>
+  <data name="NetFrameworkDebuggedAlone" xml:space="preserve">
+    <value>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or change as it runs: those need .NET</value>
+    <comment>Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</comment>
   </data>
-  <data name="NetFrameworkNotDebuggedOffWindows" xml:space="preserve">
-    <value>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs and tests on Windows, but does not debug or profile: its debugger and tools need .NET (CoreCLR)</value>
-    <comment>As NetFrameworkNotDebugged, on macOS or Linux, where a .NET Framework program compiles but runs on Windows alone: Debug, Profile, Hot Reload or a test's debugging asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</comment>
+  <data name="NetFrameworkDebuggedOnWindows" xml:space="preserve">
+    <value>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</value>
+    <comment>Debug, Profile, Hot Reload or a test's debugging asked on macOS or Linux of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's, which compiles there but runs on Windows alone.</comment>
   </data>
   <data name="ScriptOnlyRuns" xml:space="preserve">
     <value>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</value>
