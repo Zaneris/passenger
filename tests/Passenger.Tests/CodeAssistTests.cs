@@ -5417,6 +5417,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         File.WriteAllText(kept, System.Text.Json.JsonSerializer.Serialize(new Importables(project, [], [], false, [], [new ImportableNamespace("Kept.Elsewhere", ["Unknown"])])));
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         Passenger.App.CSharp.ChoicePopup? popup = null;
+        Passenger.App.Settings.AppSettings lit = window.Settings;
+        // The list would take over a question of the light bulb's still under way, its first part come already, so nothing to hold.
+        window.ApplySettings(lit with { MarkFixes = Passenger.App.Settings.FixesMarked.Never });
         Passenger.Lsp.LspDocument.AsIfUncompiled = true;
         try
         {
@@ -5468,6 +5471,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         finally
         {
             Passenger.Lsp.LspDocument.AsIfUncompiled = false;
+            window.ApplySettings(lit);
             File.Delete(kept);
         }
     }

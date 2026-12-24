@@ -3869,3 +3869,11 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   `McpWindowTests`' `An_agents_definition_of_what_a_restore_brought_waits_for_its_projects_load_again_though_another_projects_load_ends_first`
   holds the server's hearing of Uses's files and the window's asking it to load Uses again (`WatchedFiles.HoldTelling`,
   `CSharpService.HoldReloads`) and failed with CI's words before (#1640).
+- `CodeAssistTests`' `Fixes_context_actions_templates_and_selection_do_what_they_offer_and_take_back_whole`, its step "Show
+  Fixes and Refactorings before the project has compiled opens at once…", on the Mac with other work beside it (three
+  agents' runs): "The list opened before the project compiled says '' of what is coming". **A race in the test**: the step
+  holds the server's first part of the list's own question, but the light bulb had asked the same of the same place as the
+  caret came to rest, and stops waiting once a fix has come, its later parts still being worked out, which `Ui.Settle` does
+  not wait for. Where they were (a loaded machine), the list took that question over, as it is meant to, its first part
+  come already: nothing was sent, so nothing was held, all of the list came at once and nothing was still coming. The
+  light bulb is off for the step now, so the list's question is its own.
