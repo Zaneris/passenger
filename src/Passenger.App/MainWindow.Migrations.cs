@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Passenger.App.Database;
 using Passenger.App.Migrations;
 using Passenger.Core;
 using Passenger.Editor;
@@ -456,24 +457,30 @@ public partial class MainWindow
         return new EfAnswer(agreed, agreed && offer?.IsChecked == true);
     }
 
-    /// <summary>DB Deck's connection to a context's database, with its mark, the folder's connections found first where the
-    /// folder keeps a mark; null where DB Deck has none.</summary>
-    private async Task<Passenger.App.Database.DatabaseSource?> DeckOfAsync(EfOpened opened)
+    /// <summary>How DB Deck holds a context's database: its connection to it, and the person's mark, the folder's connections
+    /// found first where any is marked. A window keeping none of the folder's state reads the marks where the person's keep
+    /// them, and one on a connection "used by <paramref name="context"/>'s migrations" holds before DB Deck lists it again.</summary>
+    private async Task<EfHeld> DeckOfAsync(EfOpened opened, string? context)
     {
         ProjectSession asked = session;
-        if (database is not { } deck)
+        if (database is not { } deck || asked.Folder is not { } folder)
         {
-            return null;
+            return default;
         }
-        if (deck.KeepsMarks)
+        DatabaseState keeping = deck.KeepsState ? deck.Holding : await BackgroundWork.Run(() => State.ProjectState.DatabasesOf(StateFolder, folder)) ?? deck.Holding;
+        if (keeping.Marks)
         {
             await DatabasesFoundAsync();
         }
         if (session != asked)
         {
-            return null;
+            return default;
         }
-        Passenger.App.Database.DatabaseSource[] kin = [.. deck.Sources.Where(s => s.Kind == opened.Kind)];
-        return await BackgroundWork.Run(() => kin.Where(s => EfOpened.Of(s, new ProjectPlace(s.Name, s.Folder), null).Same(opened)).MaxBy(s => s.Mark != Passenger.App.Database.DatabaseMark.None));
+        DatabaseSource[] kin = [.. deck.MarkedBy(deck.KeepsState ? deck.Holding : keeping).Where(s => s.Kind == opened.Kind)];
+        DatabaseSource? source = await BackgroundWork.Run(() =>
+            kin.Where(s => EfOpened.Of(s, new ProjectPlace(s.Name, s.Folder), null).Same(opened)).MaxBy(s => s.Mark != DatabaseMark.None));
+        DatabaseMark mark = source?.Mark ?? DatabaseMark.None;
+        return new EfHeld(source, mark != DatabaseMark.None || context is null || opened.Kind is not { } kind ? mark
+            : keeping.MarkOfFound(kind, MigrationsWords.UsedBy(context).English));
     }
 }

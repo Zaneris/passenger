@@ -30,7 +30,7 @@ internal static class EfStakes
         List<(EfLoss Loss, bool Made)> asked = [];
         foreach (EfSteps step in steps)
         {
-            foreach (EfLoss loss in step.Losses.Where(l => l.Kind != EfLossKind.Type || source?.Engine.HoldsTypes != false))
+            foreach (EfLoss loss in step.Losses.Where(l => !l.OfType || source?.Engine.HoldsTypes != false))
             {
                 if (!asked.Any(a => a.Loss.Place.Equals(loss.Place, StringComparison.OrdinalIgnoreCase)))
                 {

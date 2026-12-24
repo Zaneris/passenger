@@ -4,7 +4,8 @@ using Passenger.App.Migrations;
 namespace Passenger.UnitTests.Migrations;
 
 /// <summary>What a migration may lose, read from its code as dotnet ef scaffolds it: the tables and columns it drops and the
-/// columns it narrows, by the method that runs, and what it makes itself, which holds nothing yet.</summary>
+/// columns whose type it changes, by the method that runs, and what it makes itself, which holds nothing yet; and which
+/// migrations an update to a target applies and takes back.</summary>
 public sealed class EfLossesTests
 {
     private const string Tidy = """
@@ -41,22 +42,66 @@ public sealed class EfLossesTests
         Assert.Empty(Read("public class Seeds { public void Up(Seed seed) { seed.Sow(); } }", EfLosses.Up).Losses);
     }
 
-    /// <summary>A column's new type loses what it cannot hold: one that holds all the old one did is no loss to ask about.</summary>
+    /// <summary>A column's new type loses what it cannot hold: a shorter one narrows it, one of another kind changes it, and
+    /// one that holds all the old one did, whatever its name, is no loss to ask about.</summary>
     [Theory]
-    [InlineData("type: \"nvarchar(50)\", maxLength: 50, nullable: false, oldClrType: typeof(string), oldType: \"nvarchar(max)\"", true)]
-    [InlineData("type: \"nvarchar(50)\", maxLength: 50, nullable: false, oldClrType: typeof(string), oldType: \"nvarchar(100)\", oldMaxLength: 100", true)]
-    [InlineData("type: \"nvarchar(200)\", maxLength: 200, nullable: false, oldClrType: typeof(string), oldType: \"nvarchar(100)\", oldMaxLength: 100", false)]
-    [InlineData("type: \"nvarchar(max)\", nullable: false, oldClrType: typeof(string), oldType: \"nvarchar(100)\", oldMaxLength: 100", false)]
-    [InlineData("type: \"int\", nullable: false, oldClrType: typeof(long), oldType: \"bigint\"", true)]
-    [InlineData("type: \"bigint\", nullable: false, oldClrType: typeof(int), oldType: \"int\"", false)]
-    [InlineData("type: \"int\", nullable: false, oldClrType: typeof(string), oldType: \"nvarchar(max)\"", true)]
-    [InlineData("type: \"decimal(10,2)\", nullable: false, oldClrType: typeof(decimal), oldType: \"decimal(18,2)\"", true)]
-    [InlineData("type: \"decimal(18,4)\", nullable: false, oldClrType: typeof(decimal), oldType: \"decimal(18,2)\"", true)]
-    [InlineData("type: \"int\", nullable: false, defaultValue: 0, oldClrType: typeof(int), oldType: \"int\", oldNullable: true", false)]
-    public void A_column_narrowed_may_lose_data_and_one_widened_does_not(string change, bool loses)
+    [InlineData("nvarchar(max)", "nvarchar(50)", EfLossKind.Narrowed)]
+    [InlineData("nvarchar(100)", "nvarchar(50)", EfLossKind.Narrowed)]
+    [InlineData("nvarchar(100)", "nvarchar(200)", null)]
+    [InlineData("nvarchar(100)", "nvarchar(max)", null)]
+    [InlineData("varchar(50)", "nvarchar(50)", null)]
+    [InlineData("varchar(100)", "nvarchar(50)", EfLossKind.Narrowed)]
+    [InlineData("char(10)", "varchar(10)", null)]
+    [InlineData("character varying(50)", "text", null)]
+    [InlineData("nvarchar(50)", "varchar(50)", EfLossKind.Type)]
+    [InlineData("text", "character varying(50)", EfLossKind.Type)]
+    [InlineData("bigint", "int", EfLossKind.Type)]
+    [InlineData("int", "bigint", null)]
+    [InlineData("integer", "bigint", null)]
+    [InlineData("nvarchar(max)", "int", EfLossKind.Type)]
+    [InlineData("int", "decimal(18,2)", null)]
+    [InlineData("bigint", "decimal(18,2)", EfLossKind.Type)]
+    [InlineData("bigint", "numeric(20,0)", null)]
+    [InlineData("decimal(18,2)", "int", EfLossKind.Type)]
+    [InlineData("decimal(18,2)", "decimal(10,2)", EfLossKind.Narrowed)]
+    [InlineData("decimal(18,2)", "decimal(18,4)", EfLossKind.Narrowed)]
+    [InlineData("decimal(18,2)", "numeric(20,4)", null)]
+    [InlineData("real", "float", null)]
+    [InlineData("real", "double precision", null)]
+    [InlineData("double precision", "real", EfLossKind.Type)]
+    [InlineData("datetime", "datetime2", null)]
+    [InlineData("datetime", "datetime2(3)", null)]
+    [InlineData("datetime", "datetime2(0)", EfLossKind.Type)]
+    [InlineData("date", "datetime2", null)]
+    [InlineData("date", "timestamp without time zone", null)]
+    [InlineData("datetime2", "date", EfLossKind.Type)]
+    [InlineData("datetime2", "datetime2(3)", EfLossKind.Narrowed)]
+    public void A_columns_new_type_loses_only_what_it_cannot_hold(string from, string to, EfLossKind? lost)
     {
-        EfSteps steps = Read($"class M {{ void Up(MigrationBuilder b) {{ b.AlterColumn<string>(name: \"Name\", table: \"Trees\", {change}); }} }}", EfLosses.Up);
-        Assert.True(steps.Losses.Count == (loses ? 1 : 0), $"AlterColumn({change}) read as {(loses ? "no loss: values would go unasked" : "a loss: a question for what is harmless")}");
+        EfSteps steps = Read($"class M {{ void Up(MigrationBuilder b) {{ b.AlterColumn<string>(name: \"Name\", table: \"Trees\", type: \"{to}\", nullable: false, "
+            + $"oldClrType: typeof(string), oldType: \"{from}\"); }} }}", EfLosses.Up);
+        EfLossKind? read = steps.Losses is [var loss] ? loss.Kind : null;
+        Assert.True(read == lost, $"{from} to {to} read as {read?.ToString() ?? "no loss"}, where it is {lost?.ToString() ?? "no loss"}: "
+            + (lost is null ? "a question for what is harmless" : "values would go unasked, or be said to go otherwise than they do"));
+    }
+
+    /// <summary>What an update applies and takes back: a migration the database was not read to have may be taken back by an
+    /// update to one before it, or to before the first, so it is asked about as one it has.</summary>
+    [Theory]
+    [InlineData(null, "yyn", "C", "")]
+    [InlineData("A", "yyn", "", "B")]
+    [InlineData("0", "yyn", "", "B A")]
+    [InlineData("a", "yyy", "", "C B")]
+    [InlineData("0", "???", "", "C B A")]
+    [InlineData("A", "???", "A", "C B")]
+    [InlineData("C", "???", "A B C", "")]
+    [InlineData("Elsewhere", "yyn", "", "B A")]
+    public void An_update_takes_back_every_migration_after_its_target_that_the_database_may_have(string? target, string has, string applying, string undone)
+    {
+        MigrationRow[] rows = [.. "ABC".Select((name, at) => new MigrationRow($"2026010100000{at}_{name}", name.ToString(), has[at] switch { 'y' => true, 'n' => false, _ => null }))];
+        MigrationRange range = MigrationRange.Of(rows, target);
+        Assert.Equal((applying, undone), (string.Join(' ', range.Applying.Select(m => m.Name)), string.Join(' ', range.Undone.Select(m => m.Name))));
+        Assert.Equal(has.Contains('?', StringComparison.Ordinal), range.Unread);
     }
 
     private static EfSteps Read(string code, string method) => EfLosses.Of(CSharpSyntaxTree.ParseText(code).GetRoot(), method);

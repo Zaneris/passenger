@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -16,7 +14,10 @@ public enum EfLossKind
     /// <summary>A column goes with its values.</summary>
     Column,
 
-    /// <summary>A column takes a type that may not hold every value it has.</summary>
+    /// <summary>A column takes a shorter length or a smaller size than it has.</summary>
+    Narrowed,
+
+    /// <summary>A column takes a type of another kind, which may not hold every value it has as it is.</summary>
     Type,
 }
 
@@ -26,8 +27,17 @@ public sealed record EfLoss(EfLossKind Kind, string? Schema, string Table, strin
     /// <summary>The table or column as a person names it: Trees, Trees.Height.</summary>
     public string Place => string.Join('.', new[] { Schema, Table, Column }.OfType<string>());
 
+    /// <summary>Whether it changes what a column may hold, which loses nothing where a column holds any value whatever it
+    /// declares (SQLite's).</summary>
+    public bool OfType => Kind is EfLossKind.Narrowed or EfLossKind.Type;
+
     /// <summary>What the step does, as a migration's row says it.</summary>
-    public Words Said => Kind == EfLossKind.Type ? MigrationsWords.ChangesType(Place) : MigrationsWords.Drops(Place);
+    public Words Said => Kind switch
+    {
+        EfLossKind.Narrowed => MigrationsWords.Narrows(Place),
+        EfLossKind.Type => MigrationsWords.ChangesType(Place),
+        _ => MigrationsWords.Drops(Place),
+    };
 }
 
 /// <summary>What a migration's Up or Down does to what a database holds, read from its code: the steps that may lose data,
@@ -39,7 +49,7 @@ public sealed record EfSteps(IReadOnlyList<EfLoss> Losses, IReadOnlyList<string>
 
 /// <summary>Reads the steps of a migration's code that may lose data, as dotnet ef scaffolds them, calls of its
 /// MigrationBuilder. SQL of a migration's own is not read, nor a step made by a helper.</summary>
-public static partial class EfLosses
+public static class EfLosses
 {
     /// <summary>The method a migration goes forward by.</summary>
     public const string Up = "Up";
@@ -67,8 +77,8 @@ public static partial class EfLosses
                 case "DropColumn" when Text(call, "name", 0) is { } column && Text(call, "table", 1) is { } from:
                     losses.Add(new EfLoss(EfLossKind.Column, Text(call, "schema", 2), from, column));
                     break;
-                case "AlterColumn" when Text(call, "name", 0) is { } altered && Text(call, "table", 1) is { } of && Narrows(call):
-                    losses.Add(new EfLoss(EfLossKind.Type, Text(call, "schema", int.MaxValue), of, altered));
+                case "AlterColumn" when Text(call, "name", 0) is { } altered && Text(call, "table", 1) is { } of && Changes(call) is { } change:
+                    losses.Add(new EfLoss(change, Text(call, "schema", int.MaxValue), of, altered));
                     break;
                 case "CreateTable" when Text(call, "name", 0) is { } made:
                     makes.Add(new EfLoss(EfLossKind.Table, Text(call, "schema", 2), made, null).Place);
@@ -81,47 +91,15 @@ public static partial class EfLosses
         return new EfSteps(losses, makes);
     }
 
-    /// <summary>Whether an AlterColumn's new type may not hold what the old one does: a shorter length, or a type of another
-    /// name that is no wider number of its kind.</summary>
-    private static bool Narrows(InvocationExpressionSyntax call)
+    /// <summary>How an AlterColumn's new type may not hold what the old one does; null where it holds it all.</summary>
+    private static EfLossKind? Changes(InvocationExpressionSyntax call)
     {
-        if (Number(call, "maxLength") is { } most && (Number(call, "oldMaxLength") is not { } had || most < had))
+        if (Text(call, "type", int.MaxValue) is { } now && Text(call, "oldType", int.MaxValue) is { } was)
         {
-            return true;
+            return EfColumnTypes.Lost(was, now);
         }
-        if (Text(call, "type", int.MaxValue) is not { } now || Text(call, "oldType", int.MaxValue) is not { } was || now.Equals(was, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-        (string Name, int[] Sizes) to = Sized(now);
-        (string Name, int[] Sizes) from = Sized(was);
-        if (to.Name == from.Name)
-        {
-            if (to.Sizes is [var precision, var scale] && from.Sizes is [var digits, var scaled])
-            {
-                // A decimal's digits before its point go where more are kept after it.
-                return scale < scaled || precision - scale < digits - scaled;
-            }
-            // A size left out, or max, holds any; one given where there was none may not.
-            return to.Sizes.Length > 0 && (from.Sizes.Length != to.Sizes.Length || to.Sizes.Zip(from.Sizes).Any(s => s.First < s.Second));
-        }
-        return !Widening.Any(kinds => Array.IndexOf(kinds, from.Name) is >= 0 and int narrow && Array.IndexOf(kinds, to.Name) > narrow);
-    }
-
-    /// <summary>Whole numbers' types, each holding every value of those before it.</summary>
-    private static readonly string[][] Widening =
-    [
-        ["tinyint", "smallint", "int", "bigint"],
-        ["smallint", "integer", "bigint"],
-    ];
-
-    /// <summary>A database type's name without its sizes, and the sizes: nvarchar and 100, decimal and 18, 2.</summary>
-    private static (string Name, int[] Sizes) Sized(string type)
-    {
-        Match sized = Sizes().Match(type);
-        return !sized.Success ? (type.Trim().ToLowerInvariant(), [])
-            : ((type[..sized.Index] + type[(sized.Index + sized.Length)..]).Trim().ToLowerInvariant(),
-                [.. sized.Groups[1].Value.Split(',').Select(s => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out int size) ? size : int.MaxValue)]);
+        // Written by hand with no types, its lengths alone say.
+        return Number(call, "maxLength") is { } most && (Number(call, "oldMaxLength") is not { } had || most < had) ? EfLossKind.Narrowed : null;
     }
 
     /// <summary>A call's argument by its name, else by its place among those given with none; null where it has neither.</summary>
@@ -140,7 +118,4 @@ public static partial class EfLosses
 
     private static int? Number(InvocationExpressionSyntax call, string name) =>
         Argument(call, name, int.MaxValue) is LiteralExpressionSyntax { Token.Value: int number } ? number : null;
-
-    [GeneratedRegex(@"\(\s*([^)]*)\)", RegexOptions.CultureInvariant)]
-    private static partial Regex Sizes();
 }

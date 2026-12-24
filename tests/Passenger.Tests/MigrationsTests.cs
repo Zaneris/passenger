@@ -351,7 +351,8 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
 
     /// <summary>A factory that makes the context over a database of its own is what dotnet ef changes: that database is in
     /// sight with the factory, and the app's own beside it with what it lacks and a way to update it (#3668), which leaves
-    /// the factory's as it was.</summary>
+    /// the factory's as it was and, where it fails, says why by the app's own migrations. A database marked production is
+    /// asked about, and one that cannot be read as one that may have every migration.</summary>
     private void A_factorys_database_is_named_beside_the_apps_own_which_is_updated_from_there()
     {
         string folder = fixture.Losing;
@@ -370,7 +371,6 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             }
 
             """);
-        Sql(Path.Combine(folder, "shop.db"), "UPDATE Products SET Code = Id");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
@@ -383,6 +383,14 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Ui.Click(maker);
             Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path.EndsWith("DesignFactory.cs", StringComparison.Ordinal) == true, "the factory opened from beside its database");
 
+            // Its update that fails says why as any other's does, by its own migrations, not the factory's listed.
+            Ui.ClickButton(window.MigrationsView, MigrationsWords.UpdateOwnFix(window.Migrations.Own!.Opened.Named).Shown);
+            Ui.WaitFor(() => window.Migrations.Busy is null && window.Migrations.Failure is not null, () => $"the app's own update to fail ({window.Status})", Slow);
+            Assert.True(window.Migrations.Failure is { Broke: { } broke } failure && broke.EndsWith("_UniqueCode", StringComparison.Ordinal)
+                && failure.Said.English.Contains("UNIQUE constraint failed: Products.Code", StringComparison.Ordinal) && failure.Said.English.Contains(MigrationsWords.NothingBefore.English, StringComparison.Ordinal),
+                $"The app's own update that failed says {window.Migrations.Failure?.Said}");
+            Assert.Equal(1, window.Migrations.Own?.Lacks);
+            Sql(Path.Combine(folder, "shop.db"), "UPDATE Products SET Code = Id");
             Ui.ClickButton(window.MigrationsView, MigrationsWords.UpdateOwnFix(window.Migrations.Own!.Opened.Named).Shown);
             Ui.WaitFor(() => window.Migrations.Busy is null && window.Migrations.Own?.Lacks == 0, () => $"the app's own database brought up to date ({window.Status})", Slow);
             Assert.False(File.Exists(Path.Combine(folder, "design.db")), "Updating the app's own database changed the factory's");
@@ -401,6 +409,18 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Ui.Press(asked, "ENTER");
             Ui.WaitFor(() => window.Migrations.Busy is null, () => $"the question answered by Enter ({window.Status})", Slow);
             Assert.False(File.Exists(Path.Combine(folder, "design.db")), "Enter on the question changed the database marked production");
+
+            // One that cannot be read may have any of them: an update to an earlier one asks, naming all after it.
+            File.WriteAllText(Path.Combine(folder, "design.db"), new string('x', 4096));
+            Tool(window, AppActions.MigrationsRefresh);
+            Ui.WaitFor(() => window.Migrations.Busy is null && window.Migrations.Listed && Rows(window).All(r => r.Applied is null), () => $"the migrations listed with none read ({window.Status}: {string.Join(", ", Rows(window))})", Slow);
+            window.MigrationsView.Choose("Initial");
+            Assert.True(window.Perform(AppActions.UpdateDatabaseTo), $"Update Database to Initial did not run ({window.Status})");
+            ConfirmDialog unread = Asked<ConfirmDialog>(window, "the question before a database that was not read is rolled back", Slow);
+            Assert.True(Words(unread).Contains(MigrationsWords.UpdateUnread.Shown, StringComparison.Ordinal)
+                && new[] { "DropName", "AddAge", "UniqueCode" }.All(name => Words(unread).Contains(name, StringComparison.Ordinal)), $"The question about a database that was not read says: {Words(unread)}");
+            Ui.Press(unread, "ENTER");
+            Ui.WaitFor(() => window.Migrations.Busy is null, () => $"the question answered by Enter ({window.Status})", Slow);
         }
         finally
         {

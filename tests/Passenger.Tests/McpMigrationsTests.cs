@@ -3,6 +3,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Passenger.App.Mcp;
 using Passenger.App.Migrations;
+using Passenger.App.State;
 using Passenger.App;
 
 namespace Passenger.Tests;
@@ -106,7 +107,7 @@ public sealed class McpMigrationsTests : McpRig
 
     /// <summary>An agent's choice of the environment dotnet ef runs in, by ide_action with its name as input: none answers
     /// the one in force and those offered, a name chooses it for every command after, and one that names no environment is
-    /// refused saying why.</summary>
+    /// refused saying why. Outside Development it updates a database by naming it, and never one the person marked.</summary>
     private async Task An_agent_chooses_the_environment_dotnet_ef_runs_in_by_name_and_one_that_names_none_is_refused()
     {
         string folder = await ShopApp.MakeAsync(design: true, tool: ShopApp.Version);
@@ -128,6 +129,24 @@ public sealed class McpMigrationsTests : McpRig
         Assert.True(unasked.IsError == true && Text(unasked).Contains(MigrationsWords.AgentNames(Passenger.Core.Words.Code(MigrationsController.Latest), "shop.db").English, StringComparison.Ordinal)
             && Text(unasked).Contains("_Initial: pending", StringComparison.Ordinal), $"Update Database in Staging answered: {Text(unasked)}");
         Assert.Contains("_Initial: applied", Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.UpdateDatabase, ["input"] = "latest shop.db" })), StringComparison.Ordinal);
+        // One the person marked is theirs to update, whatever the agent names; the SQL for it is still made.
+        await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.AddMigration, ["input"] = "Second" });
+        TestFolders.Write(ProjectState.FolderOf(OwnState, Passenger.Core.PathNames.Canonical(folder)), ProjectState.DatabaseFile, new System.Text.Json.Nodes.JsonObject
+        {
+            ["version"] = 1,
+            ["connections"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject
+            {
+                ["id"] = Guid.NewGuid().ToString(), ["name"] = "Live", ["kind"] = nameof(Passenger.App.Database.DatabaseKind.Sqlite),
+                ["connectionString"] = $"Data Source={Path.Combine(folder, "shop.db")}", ["mark"] = nameof(Passenger.App.Database.DatabaseMark.Production),
+            }),
+        }.ToJsonString());
+        foreach (string input in (string[])["latest shop.db", "0 shop.db"])
+        {
+            CallToolResult marked = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.UpdateDatabase, ["input"] = input });
+            Assert.True(marked.IsError == true && Text(marked).Contains(AppActions.ScriptMigrations, StringComparison.Ordinal) && Text(marked).Contains("_Initial: applied", StringComparison.Ordinal)
+                && Text(marked).Contains("_Second: pending", StringComparison.Ordinal), $"Update Database with \"{input}\" on a database marked production answered: {Text(marked)}");
+        }
+        Assert.Contains(".sql", Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ScriptMigrations })), StringComparison.Ordinal);
         CallToolResult unnamed = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.MigrationsEnvironment, ["input"] = "Staging Two" });
         Assert.True(unnamed.IsError == true && Text(unnamed).Contains("\"Staging Two\" names no environment", StringComparison.Ordinal), $"A name with a space answered: {Text(unnamed)}");
     }

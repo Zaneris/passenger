@@ -96,6 +96,14 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
         RecentConsoles = [],
     }, new DatabaseState { History = History, Parameters = Parameters, HostKeys = Trusted(this), SignInServers = SignInServers, RecentConsoles = RecentConsoles });
 
+    /// <summary>Whether any connection is marked, made by hand or found, listed yet or not.</summary>
+    public bool Marks => Connections.Any(c => c.Mark != DatabaseMark.None) || FoundMarks.Values.Any(m => m != DatabaseMark.None);
+
+    /// <summary>The mark kept for a kind's connections found where <paramref name="found"/> says (<see cref="DatabaseSource.FoundKey"/>),
+    /// whatever their names: none where they have none.</summary>
+    public DatabaseMark MarkOfFound(DatabaseKind kind, string found) =>
+        FoundMarks.Where(m => m.Value != DatabaseMark.None && m.Key.StartsWith($"{kind}|{found}", StringComparison.Ordinal)).Select(m => m.Value).FirstOrDefault();
+
     /// <summary>What the folder's .passenger and the state folder keep, whole again: each tunnel given the host keys trusted
     /// for it and no other the .passenger holds, those an earlier Passenger kept inside the state folder's own tunnels among them.</summary>
     public static DatabaseState Joined(DatabaseState shared, DatabaseState apart)

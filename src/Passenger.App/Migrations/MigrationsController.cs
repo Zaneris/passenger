@@ -16,7 +16,7 @@ namespace Passenger.App.Migrations;
 
 /// <summary>What the Migrations window works with in the IDE, among them the questions it asks the person
 /// (<c>Choose</c>: a title, a question and its answers, the default among them; null when they cancel; <c>Confirm</c>: a
-/// question before an action), and DB Deck's connection to a database, with its mark (<c>Deck</c>, null for none).</summary>
+/// question before an action), and how DB Deck holds a database, by a context's migrations where given (<c>Deck</c>).</summary>
 public sealed record MigrationsParts(
     EditorArea Editors,
     ToolViews Views,
@@ -33,23 +33,12 @@ public sealed record MigrationsParts(
     Action<IReadOnlyList<string>> FollowWritten,
     Func<string, Words?> OpenFile,
     Action<string, TextPosition> GoTo,
-    Func<EfOpened, Task<Database.DatabaseSource?>> Deck,
+    Func<EfOpened, string?, Task<EfHeld>> Deck,
     Func<string> StateFolder,
     Action<IReadOnlyList<Problem>> ShowPending)
 {
     /// <summary>Whether nobody is at the window to ask (an agent's own IDE): a gap is then said with its fix, not asked about.</summary>
     public Func<bool> AsksNoOne { get; init; } = () => false;
-}
-
-/// <summary>A migration as the Migrations window lists it: its id (its timestamp and name), its name, and whether the
-/// database has it (null until dotnet ef could ask the database).</summary>
-public sealed record MigrationRow(string Id, string Name, bool? Applied)
-{
-    /// <summary>What going forward by it may lose, where the database lacks it; null for nothing its code tells.</summary>
-    public Words? Loses { get; init; }
-
-    /// <summary>Whether the last update stopped at it.</summary>
-    public bool Failed { get; init; }
 }
 
 /// <summary>A migration a command told of, by its id: another each time it is told, so it is chosen again.</summary>
@@ -732,7 +721,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// those up to it applied, the rest not; null when the target is not among them.</summary>
     private IReadOnlyList<MigrationRow>? UpdatedTo(string? target)
     {
-        int at = At(Migrations, target);
+        int at = MigrationRange.At(Migrations, target);
         return target is not null && target != "0" && at < 0 ? null : [.. Migrations.Select((m, i) => m with { Applied = i <= at, Failed = false })];
     }
 

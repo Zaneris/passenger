@@ -903,8 +903,17 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             SignIn = State.FoundSettings.GetValueOrDefault(source.FoundKey)?.SignIn,
         };
 
-    /// <summary>Whether the folder keeps any connection marked, found yet or not.</summary>
-    public bool KeepsMarks => State.FoundMarks.Values.Any(m => m != DatabaseMark.None) || made.Any(s => s.Mark != DatabaseMark.None);
+    /// <summary>Whether the folder's documents are the window's, its connections and the person's marks among them; false for
+    /// one keeping none (an agent's own Passenger).</summary>
+    public bool KeepsState => kept is not null;
+
+    /// <summary>What the folder keeps of its connections, as the window holds it.</summary>
+    internal DatabaseState Holding => State;
+
+    /// <summary>The connections listed and those <paramref name="keeping"/> holds that were made by hand, each with the mark
+    /// kept there.</summary>
+    internal IReadOnlyList<DatabaseSource> MarkedBy(DatabaseState keeping) => ReferenceEquals(keeping, State) ? Sources
+        : [.. keeping.Connections.Select(c => AsMade(c, session?.Folder ?? string.Empty)), .. found.Select(s => s with { Mark = keeping.FoundMarks.GetValueOrDefault(s.FoundKey) })];
 
     /// <summary>Marks a connection read-only, production or neither, kept for the folder, found or made by hand.</summary>
     public void SetMark(DatabaseSource source, DatabaseMark mark)

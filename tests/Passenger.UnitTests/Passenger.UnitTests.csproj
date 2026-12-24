@@ -202,7 +202,9 @@
        offers another maker's provider, compiled in since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Migrations/EfTargets.cs" Link="App/EfTargets.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfColumnTypes.cs" Link="App/EfColumnTypes.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfLosses.cs" Link="App/EfLosses.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/MigrationRow.cs" Link="App/MigrationRow.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfOutputFolders.cs" Link="App/EfOutputFolders.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfRestore.cs" Link="App/EfRestore.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfTools.cs" Link="App/EfTools.cs" />

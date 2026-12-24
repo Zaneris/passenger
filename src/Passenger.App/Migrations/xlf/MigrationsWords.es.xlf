@@ -873,9 +873,9 @@
         <note>What a migration does, in its row and as a clause of a sentence: the table or column (Trees.Height) it drops, with what it holds.</note>
       </trans-unit>
       <trans-unit id="ChangesType">
-        <source>narrows {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">estrecha {place}</target>
-        <note>What a migration does, in its row and as a clause of a sentence: the column whose new type may not hold every value it has.</note>
+        <source>changes the type of {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">cambia el tipo de {place}</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the column it gives a type of another kind, which may not hold every value as it is.</note>
       </trans-unit>
       <trans-unit id="MayLose">
         <source>may lose data</source>
@@ -1056,6 +1056,21 @@
         <source>Update {database}</source>
         <target state="translated" state-qualifier="leveraged-mt">Actualizar {database}</target>
         <note>A button beside a notice in the Migrations window: updates the database the app itself uses to the latest migration.</note>
+      </trans-unit>
+      <trans-unit id="Narrows">
+        <source>narrows {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">estrecha {place}</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the column (Trees.Name) it gives a shorter length or a smaller size.</note>
+      </trans-unit>
+      <trans-unit id="FailedSentence">
+        <source>{failed}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{failed}.</target>
+        <note>Why an update failed, made a sentence where another follows it.</note>
+      </trans-unit>
+      <trans-unit id="MarkedForThePerson">
+        <source>Nothing was updated: {database}. An agent never updates a database the person marked; {action} makes the SQL for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se actualizó nada: {database}. Un agente nunca actualiza una base de datos que la persona marcó; {action} crea el SQL para ella</target>
+        <note>An agent's Update Database, refused as the person marked the database production or read-only in DB Deck; {database} says so, {action} is Script Migrations' id.</note>
       </trans-unit>
     </body>
   </file>

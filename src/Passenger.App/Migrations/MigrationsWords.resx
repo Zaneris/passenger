@@ -709,8 +709,8 @@
     <comment>What a migration does, in its row and as a clause of a sentence: the table or column (Trees.Height) it drops, with what it holds.</comment>
   </data>
   <data name="ChangesType" xml:space="preserve">
-    <value>narrows {place}</value>
-    <comment>What a migration does, in its row and as a clause of a sentence: the column whose new type may not hold every value it has.</comment>
+    <value>changes the type of {place}</value>
+    <comment>What a migration does, in its row and as a clause of a sentence: the column it gives a type of another kind, which may not hold every value as it is.</comment>
   </data>
   <data name="MayLose" xml:space="preserve">
     <value>may lose data</value>
@@ -855,5 +855,17 @@
   <data name="UpdateOwnFix" xml:space="preserve">
     <value>Update {database}</value>
     <comment>A button beside a notice in the Migrations window: updates the database the app itself uses to the latest migration.</comment>
+  </data>
+  <data name="Narrows" xml:space="preserve">
+    <value>narrows {place}</value>
+    <comment>What a migration does, in its row and as a clause of a sentence: the column (Trees.Name) it gives a shorter length or a smaller size.</comment>
+  </data>
+  <data name="FailedSentence" xml:space="preserve">
+    <value>{failed}.</value>
+    <comment>Why an update failed, made a sentence where another follows it.</comment>
+  </data>
+  <data name="MarkedForThePerson" xml:space="preserve">
+    <value>Nothing was updated: {database}. An agent never updates a database the person marked; {action} makes the SQL for it</value>
+    <comment>An agent's Update Database, refused as the person marked the database production or read-only in DB Deck; {database} says so, {action} is Script Migrations' id.</comment>
   </data>
 </root>

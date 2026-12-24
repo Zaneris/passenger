@@ -483,6 +483,13 @@ public sealed class ProjectState : IDisposable
     public static (string File, KeptPaths? Paths) CommitOf(string root, string folder) => PassengerFolder.KeptIn(root, folder) is { } kept
         ? (Path.Combine(kept.Documents, CommitFile), kept.Paths) : (Path.Combine(FolderOf(root, folder), CommitFile), null);
 
+    /// <summary>The connections the store at <paramref name="root"/> keeps for the folder with the person's marks on them and
+    /// on those found, for a window keeping none of its state, whose agent the marks hold all the same: null where none are
+    /// kept. On any thread, writing nothing.</summary>
+    internal static Database.DatabaseState? DatabasesOf(string root, string folder) => PassengerFolder.KeptIn(root, folder) is { } kept
+        ? StateDocument<Database.DatabaseState>.KeptUnwritten(Path.Combine(kept.Documents, DatabaseFile), kept.Paths)
+        : StateDocument<Database.DatabaseState>.KeptUnwritten(Path.Combine(FolderOf(root, folder), DatabaseFile));
+
     /// <summary>The editors' splits, tabs and carets, the recent files and the projects unloaded.</summary>
     public StateDocument<WorkspaceState> Workspace { get; }
 
