@@ -1811,6 +1811,17 @@ public sealed class LspDocument : IDisposable
         Server.Notify(LspMethods.DidChange, new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, e.Version), changes));
     }
 
+    /// <summary>Tells the server the text as it stands once more, for a server that left it unchecked and now would not: F#'s, once
+    /// a project compiles a file none did as it was opened.</summary>
+    public void TellAgain()
+    {
+        (int version, TextSnapshot text) = (Text.Version, Text.Snapshot);
+        Sent(version, changed: true);
+        TellWhole(version, text);
+        // Not held: nothing waits on a text being told again.
+        UnawaitedWork.Observe(BackgroundWork.Unheld(() => TellAgainAsync(version, text)));
+    }
+
     private void TellWhole(int version, TextSnapshot text) =>
         Server.NotifyApart(LspMethods.DidChange, () => new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, version), [new(null, text.ToString())]));
 

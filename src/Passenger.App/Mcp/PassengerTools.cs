@@ -463,8 +463,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 await ProjectLoadedAsync(fsharp, project, marked, cancel);
             }
-            TimeSpan waited = await Checked(marked, cancel);
             List<Finding> missing = [];
+            if (Session.Web is { } serving && serving.For(marked) is { CompiledByProjects: true } && serving.RunningServerOf(marked) is { } compiler
+                && await CompiledByNoneAsync(compiler, marked, cancel))
+            {
+                missing.Add(new Finding("info", null, WebWords.CompiledByNoProject(marked.Name).English, Relative(marked.Path), 1, 1));
+            }
+            TimeSpan waited = await Checked(marked, cancel);
             if (unmatched is not null)
             {
                 missing.Add(new Finding("info", null, unmatched, Relative(marked.Path), 1, 1));
@@ -640,6 +645,35 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             case { State: ServerProjectState.Loading }:
                 throw new TimeoutException($"The {LanguageOf(file)} language server was still loading {project.Name} after {Durations.Said(ServerLimit)}, "
                     + $"so it has checked none of its files, {name} among them, yet: ask again in a moment");
+        }
+    }
+
+    /// <summary>How long a project file that names a file its server has loaded no project with is given to be loaded again.</summary>
+    private static readonly TimeSpan JoinedLimit = TimeSpan.FromSeconds(10);
+
+    /// <summary>Whether no project compiles a file its server checks only as a project's, once the server is through loading
+    /// them; one its project's file names, as an agent has just written it there, is waited for first.</summary>
+    private async Task<bool> CompiledByNoneAsync(LanguageServer server, OpenDocument file, CancellationToken cancel)
+    {
+        Wake loads = On(h => server.ProjectLoadsChanged += h, h => server.ProjectLoadsChanged -= h);
+        await When(() => server.OwnProjectsLoaded, ServerLimit, cancel, loads);
+        if (server.Compiles(file.Path) == false && Session.ProjectOf(file.Path) is { } project && await NamesAsync(project.Path, file.Name))
+        {
+            await When(() => server.Compiles(file.Path) == true, JoinedLimit, cancel, loads);
+        }
+        return server.Compiles(file.Path) == false;
+    }
+
+    /// <summary>Whether a project's file, as it is on disk, has a name in its text.</summary>
+    private static async Task<bool> NamesAsync(string project, string name)
+    {
+        try
+        {
+            return (await File.ReadAllTextAsync(project)).Contains(name, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 

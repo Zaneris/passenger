@@ -71,6 +71,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
         this.document = document;
         Kind = kind;
         LanguageId = languageId;
+        CompiledByProjects = kind == WebServerKind.FSharp && Path.GetExtension(document.Path).ToUpperInvariant() is ".FS" or ".FSI";
         diagnostics = new ServerDiagnostics(document, Checker);
         // What a server before this one marked moves with the text until this one says otherwise.
         diagnostics.Adopt(before.Beside.Count + before.Passengers.Count == 0 ? document.Markers
@@ -263,15 +264,45 @@ public sealed class WebDocument : IServerDocument, IDisposable
             Lsp.Laying = cancel => Volatile.Read(ref laid) is { } layout ? native.TellAsync(started.Server, layout, cancel) : Task.CompletedTask;
         }
         TellIndentation();
+        Uncompiled = IsUncompiled() == true;
         AwaitPush();
         Refresh();
         Unreached();
     }
 
+    /// <summary>Whether the file is one its server checks only as a project's: F#'s source and signature files, never a script.</summary>
+    public bool CompiledByProjects { get; }
+
+    /// <summary>Whether no project compiles the file, so its server checks nothing in it and says nothing of it: it is waited
+    /// for no more, until one does (<see cref="ProjectsLoaded"/>).</summary>
+    public bool Uncompiled { get; private set; }
+
+    private bool? IsUncompiled() => CompiledByProjects && session?.Server.Compiles(document.Path) is { } compiles ? !compiles : null;
+
+    /// <summary>The server's projects moved on: a file none compiles is let go of, what was found in it before gone, and one
+    /// that a project compiles from now on told to the server again, which checks it only then. Whether that changed.</summary>
+    internal bool ProjectsLoaded()
+    {
+        if (IsUncompiled() is not { } uncompiled || uncompiled == Uncompiled)
+        {
+            return false;
+        }
+        Uncompiled = uncompiled;
+        if (uncompiled)
+        {
+            PushLanded();
+            Show([]);
+            return true;
+        }
+        AwaitPush();
+        Lsp?.TellAgain();
+        return true;
+    }
+
     /// <summary>Holds the file's checks until its server's push for the text as it stands (<see cref="awaitingPush"/>).</summary>
     private void AwaitPush()
     {
-        if (Lsp is null || !WebServers.Of(Kind).AwaitsPush || Kind == WebServerKind.TypeScript && !Tsserver)
+        if (Lsp is null || Uncompiled || !WebServers.Of(Kind).AwaitsPush || Kind == WebServerKind.TypeScript && !Tsserver)
         {
             return;
         }

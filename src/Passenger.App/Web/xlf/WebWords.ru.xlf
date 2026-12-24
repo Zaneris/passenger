@@ -617,6 +617,11 @@
         <target state="translated" state-qualifier="leveraged-mt">его языковой сервер FsAutoComplete работает на .NET {major} или новее, которого нет в .NET папки ({root})</target>
         <note>Why an F# file has its colors only, after its language (F# has its colors only: …); {major} is a major version (10), {root} the .NET installation's folder.</note>
       </trans-unit>
+      <trans-unit id="CompiledByNoProject">
+        <source>No project compiles {file}, so nothing in it is checked. An F# project lists every file it compiles, in their order: add it to the Compile items of one.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ни один проект не компилирует {file}, поэтому в нём ничего не проверяется. В проекте F# перечислены все компилируемые файлы по порядку: добавьте файл в элементы Compile одного из проектов.</target>
+        <note>Why an F# file ({file}, its name) shows neither problems nor a green tick: the tip of the status bar's hollow mark and Problems' File tab, an agent's answer too. Compile is the name of the items in an F# project file (.fsproj).</note>
+      </trans-unit>
       <trans-unit id="WaitingForProjects">
         <source>Reading the projects to find the uses of {name}…</source>
         <target state="translated" state-qualifier="leveraged-mt">Чтение проектов для поиска использований {name}…</target>

@@ -2,6 +2,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Editors;
+using Passenger.App.Web;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -36,6 +37,8 @@ public sealed class FSharpTests
         Flow.Step(nameof(Go_to_Declaration_lands_in_the_library_and_a_rename_reaches_both_projects),
             () => Go_to_Declaration_lands_in_the_library_and_a_rename_reaches_both_projects(window, folder));
         Flow.Step(nameof(Reformat_Code_lays_a_line_out_through_the_folders_Fantomas), () => Reformat_Code_lays_a_line_out_through_the_folders_Fantomas(window));
+        Flow.Step(nameof(A_file_no_project_compiles_is_marked_as_checked_by_nothing_until_a_project_lists_it),
+            () => A_file_no_project_compiles_is_marked_as_checked_by_nothing_until_a_project_lists_it(window, folder));
         window.Close();
     }
 
@@ -182,6 +185,29 @@ public sealed class FSharpTests
             () => $"the line laid out by Fantomas, the file reading:\n{editor.Document.Snapshot}", Limits.Server);
     }
 
+    /// <summary>The server says nothing of a file no project compiles, so the file waits for no word of it; listed in the project it
+    /// is checked where it is open, and taken out again it keeps no mark of the check before.</summary>
+    private static void A_file_no_project_compiles_is_marked_as_checked_by_nothing_until_a_project_lists_it(MainWindow window, string folder)
+    {
+        TestFolders.Write(folder, "App/Loose.fs", FSharpShop.Loose);
+        Assert.Null(window.OpenFile(Path.Combine(folder, "App", "Loose.fs")));
+        OpenDocument loose = window.EditorArea.Active!;
+        string byNone = WebWords.CompiledByNoProject("Loose.fs").Shown;
+        void SaidUnchecked() => Ui.WaitFor(() => window.FileUncheckedShown == byNone && !loose.IsChecking && loose.Markers.Count == 0,
+            () => $"the status bar saying no project compiles Loose.fs, where it says \"{window.FileUncheckedShown}\", the file {(loose.IsChecking ? "still waiting for its check" : "waiting for none")}, its marks {Marks(loose)}", Limits.Server);
+        SaidUnchecked();
+
+        string project = Path.Combine(folder, "App", "App.fsproj");
+        string without = File.ReadAllText(project);
+        TestFolders.Write(folder, "App/App.fsproj", FSharpShop.WithLoose(without));
+        Ui.WaitFor(() => loose.Markers.Any(m => m.Kind == MarkerKind.Error) && window.FileUncheckedShown is null,
+            () => $"the type error of Loose.fs once its project compiles it, among {Marks(loose)}, the status bar saying \"{window.FileUncheckedShown}\"", Limits.Server);
+        Answered(loose);
+
+        TestFolders.Write(folder, "App/App.fsproj", without);
+        SaidUnchecked();
+    }
+
     private static string Marks(OpenDocument document) =>
         document.Markers.Count == 0 ? "none" : string.Join("; ", document.Markers.Select(m => $"{m.Kind} {m.Message}"));
 
@@ -214,6 +240,13 @@ internal static class FSharpShop
         printfn "%M" sum
 
         """;
+
+    /// <summary>A file of the program's folder its project lists only in <see cref="WithLoose"/>, with a type error on its third line.</summary>
+    public const string Loose = "module Loose\n\nlet bad: int = \"text\"\n";
+
+    /// <summary>The program's project file with <see cref="Loose"/> among what it compiles, before the program itself.</summary>
+    public static string WithLoose(string project) =>
+        project.Replace("<Compile Include=\"Program.fs\" />", "<Compile Include=\"Loose.fs\" />\n    <Compile Include=\"Program.fs\" />", StringComparison.Ordinal);
 
     /// <summary>The folder's tool manifest restored, as a person does after a clone, from the package cache: Fantomas's
     /// package is there, but its command runs only once restored.</summary>

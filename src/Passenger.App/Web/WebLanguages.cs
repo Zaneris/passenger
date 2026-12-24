@@ -683,8 +683,10 @@ public sealed class WebLanguages : IAsyncDisposable
     /// <see cref="LanguageServer.ProjectLoadOf"/>); null while none does.</summary>
     public LanguageServer? RunningServerOf(OpenDocument document) => ServerOf(document)?.Session?.Server;
 
-    /// <summary>Why no server checks a file: its server cannot start, as <see cref="CannotStart"/> finds; null where one may.</summary>
-    public Words? WhyUnchecked(OpenDocument document) => ServerOf(document)?.Problem;
+    /// <summary>Why no server checks a file: its server cannot start, as <see cref="CannotStart"/> finds, or checks only what a
+    /// project compiles, and none compiles this one; null where one may.</summary>
+    public Words? WhyUnchecked(OpenDocument document) =>
+        ServerOf(document)?.Problem ?? (For(document) is { Uncompiled: true } ? WebWords.CompiledByNoProject(document.Name) : null);
 
     /// <summary>What the status bar says when a command (<paramref name="what"/>) asks a file's server before it can answer.</summary>
     public Words Unready(Words what, OpenDocument document) =>
@@ -835,7 +837,11 @@ public sealed class WebLanguages : IAsyncDisposable
             Refused = kind.Refuses,
             Elsewhere = kind.Elsewhere is { } elsewhere ? () => elsewhere(this, place.Project) : null,
             Configure = language => ConfigureAsync(kind, language),
-            Listen = started => started.Server.TypeScriptVersion += (_, _) => UiThread.Post(() => StateChanged?.Invoke(this, EventArgs.Empty)),
+            Listen = started =>
+            {
+                started.Server.TypeScriptVersion += (_, _) => UiThread.Post(() => StateChanged?.Invoke(this, EventArgs.Empty));
+                started.Server.ProjectLoadsChanged += (_, _) => UiThread.Post(() => ProjectsLoaded(place));
+            },
             Started = started => Started(place, started),
             Unavailable = () => Unavailable(place),
             Unasked = () => Unasked(place),
@@ -850,6 +856,20 @@ public sealed class WebLanguages : IAsyncDisposable
         };
         servers[place] = made;
         return made;
+    }
+
+    /// <summary>The projects a place's server loads itself moved on: what they compile of its files is looked at again.</summary>
+    private void ProjectsLoaded(ServerPlace place)
+    {
+        bool changed = false;
+        foreach (WebDocument features in Of(place))
+        {
+            changed |= features.ProjectsLoaded();
+        }
+        if (changed)
+        {
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>A project's GDScript server, on the Godot Settings names as its start begins: the person's editor's, or a

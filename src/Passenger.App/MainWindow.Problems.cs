@@ -291,8 +291,8 @@ public partial class MainWindow
     }
 
     /// <summary>Why no server checked anything in the file shown: a C# or Visual Basic file's has none running, or its
-    /// project's last load failed, which the Toolset tab lists; a web language's (F#'s among them) cannot start; null where
-    /// one checks it.</summary>
+    /// project's last load failed, which the Toolset tab lists; a web language's (F#'s among them) cannot start, or no
+    /// project compiles an F# file; null where one checks it.</summary>
     private Words? WhyFileUnchecked() =>
         problemsFile is not { } file ? null
         : session.Web?.WhyUnchecked(file) is { } web ? web

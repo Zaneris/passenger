@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -19,7 +20,11 @@ public readonly record struct LongWait(string Asked, string Conversation, bool T
 public readonly record struct BusySpell(string Asked, string Working, string Conversation, bool Over);
 
 /// <summary>How a server that loads its own projects said one's load stands, and why it failed where it did, in its words.</summary>
-public sealed record ServerProjectLoad(ServerProjectState State, string? Why);
+public sealed record ServerProjectLoad(ServerProjectState State, string? Why)
+{
+    /// <summary>The files it compiles, once loaded; none said of one still loading, or that failed.</summary>
+    public IReadOnlySet<string> Files { get; init; } = FrozenSet<string>.Empty;
+}
 
 public enum ServerProjectState
 {
@@ -281,13 +286,24 @@ public sealed class LanguageServer : IAsyncDisposable
     /// of the project. Any thread.</summary>
     public ServerProjectLoad? ProjectLoadOf(string project) => loadsSaid.GetValueOrDefault(project);
 
-    /// <summary>The server said a project's load moved on (<see cref="ProjectLoadOf"/>); raised on any thread.</summary>
+    /// <summary>Whether the server has said it is through loading the projects it finds, none of them loading again since. Any thread.</summary>
+    public bool OwnProjectsLoaded { get; private set; }
+
+    /// <summary>Whether a project the server loaded compiles a file, by its canonical path, which it then checks; null while
+    /// that is not known: projects still loading, or one that failed with the file under its folder. Any thread.</summary>
+    public bool? Compiles(string path) => loadsSaid.Values.Any(load => load.Files.Contains(path)) ? true
+        : !OwnProjectsLoaded || loadsSaid.Any(said => said.Value.State == ServerProjectState.Failed && PathNames.IsUnder(path, Path.GetDirectoryName(said.Key)!)) ? null
+        : false;
+
+    /// <summary>The server said a project's load moved on (<see cref="ProjectLoadOf"/>), or that all are through
+    /// (<see cref="OwnProjectsLoaded"/>); raised on any thread.</summary>
     public event EventHandler? ProjectLoadsChanged;
 
     /// <summary>A project's load as the server said it, from its file on.</summary>
     private void ProjectLoadSaid(string project, ServerProjectLoad load)
     {
         loadsSaid[PathNames.Canonical(project)] = load;
+        OwnProjectsLoaded &= load.State != ServerProjectState.Loading;
         ProjectLoadsChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -1949,8 +1965,8 @@ public sealed class LanguageServer : IAsyncDisposable
             }
         }
 
-        /// <summary>F#'s word of a project's load, its content JSON written as text: a project loading, loaded, or one it
-        /// could not load with why; anything else it says of its workspace passed over.</summary>
+        /// <summary>F#'s word of a project's load, its content JSON written as text: a project loading, loaded with the files
+        /// it compiles, or one it could not load with why, and that it is through them all; anything else passed over.</summary>
         [JsonRpcMethod(LspMethods.FSharpNotifyWorkspace)]
         public void FSharpNotifyWorkspace(JsonElement said)
         {
@@ -1965,7 +1981,14 @@ public sealed class LanguageServer : IAsyncDisposable
                     owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Loading, null));
                     break;
                 case "project" when JsonMembers.Text(data, "Project") is { } project:
-                    owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Loaded, null));
+                    owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Loaded, null)
+                    {
+                        Files = JsonMembers.Items(data, "Files").Select(file => file.GetString()).OfType<string>().Select(FoundPaths.Canonical).ToFrozenSet(PathNames.Comparer),
+                    });
+                    break;
+                case "workspaceLoad" when JsonMembers.Text(data, "Status") == "finished":
+                    owner.OwnProjectsLoaded = true;
+                    owner.ProjectLoadsChanged?.Invoke(owner, EventArgs.Empty);
                     break;
                 case "error" when JsonMembers.Text(JsonMembers.Object(data, "AdditionalData"), "Project") is { } project:
                     owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Failed, JsonMembers.Text(data, "Message")));

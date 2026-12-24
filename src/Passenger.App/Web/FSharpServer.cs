@@ -37,6 +37,11 @@ internal static class FSharpServer
             ChildProcesses.DotnetCommand([Carried, "--state-directory", state], folder), folder));
         // Its runtime configuration asks for the server collector, which holds several times the live heap and never gives it back.
         process.Environment.TryAdd(RuntimeVariables.GcServer, "0");
+        // Set but empty, which .NET reads as not set, it has the server ask the disk for a folder of no name and end.
+        if (process.Environment.TryGetValue(RuntimeVariables.Root, out string? named) && string.IsNullOrEmpty(named))
+        {
+            process.Environment[RuntimeVariables.Root] = root;
+        }
         object settings = Settings(root);
         ServerStart start = new(process, folder, logFolder, ClientCapabilities.Web, settings)
         {
