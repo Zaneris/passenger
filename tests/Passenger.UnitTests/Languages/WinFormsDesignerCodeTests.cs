@@ -72,7 +72,7 @@ public sealed class WinFormsDesignerCodeTests
             """;
         Assert.Null(DesignerCode.MethodOf(Code, "Shop.MainForm", "OnOk"));
         string handled = Applied(Code, [DesignerWriter.Handler(Code, "Shop.MainForm", "private void OnOk(object? sender, EventArgs e)") ?? throw new InvalidOperationException("No handler was written")]);
-        Assert.Equal(Code.Replace("        InitializeComponent();\n    }\n", "        InitializeComponent();\n    }\n\n    private void OnOk(object? sender, EventArgs e)\n    {\n\n    }\n"), handled);
+        Assert.Equal(Code.Replace("        InitializeComponent();\n    }\n", "        InitializeComponent();\n    }\n\n    private void OnOk(object? sender, EventArgs e)\n    {\n        \n    }\n"), handled);
         Assert.NotNull(DesignerCode.MethodOf(handled, "Shop.MainForm", "OnOk"));
     }
 

@@ -90,7 +90,8 @@ public static class DesignerWriter
     }
 
     /// <summary>An event's handler declared at the end of its class in the form's code file, as the designer writes one: a
-    /// blank line before it where a member stands there, its body's braces apart; none where the file declares no such class.</summary>
+    /// blank line before it where a member stands there, its body a line indented to be typed on; none where the file declares
+    /// no such class.</summary>
     public static TextEdit? Handler(string text, string fullName, string declaration)
     {
         if (DesignerCode.ClassEnd(text, fullName) is not ((int brace, string indent)))
@@ -101,9 +102,12 @@ public static class DesignerWriter
         int line = TextNavigation.LineStart(text, brace);
         int before = TextNavigation.LineStart(text, Math.Max(0, line - 1));
         bool spaced = line == 0 || Blank(text, before, line) || text[before..line].TrimEnd().EndsWith('{');
-        string written = $"{(spaced ? string.Empty : eol)}{indent}{declaration}{eol}{indent}{{{eol}{eol}{indent}}}{eol}";
+        string written = $"{(spaced ? string.Empty : eol)}{indent}{declaration}{eol}{indent}{{{eol}{indent}{Step(text)}{eol}{indent}}}{eol}";
         return Blank(text, line, brace) ? new TextEdit(line, 0, written) : new TextEdit(brace, 0, eol + written + TextNavigation.IndentOf(text, brace));
     }
+
+    /// <summary>One step of a file's indentation, four spaces where it says none.</summary>
+    private static string Step(string text) => (Indentation.Detect(text, tabWidth: 4) ?? new IndentOptions(4, false)).Unit;
 
     /// <summary>The line break the method's lines end with.</summary>
     private static string Eol(string text, int from)

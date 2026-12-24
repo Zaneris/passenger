@@ -6,10 +6,12 @@ using Avalonia.Media.Imaging;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App;
+using Passenger.App.Templates;
 using Passenger.App.WinForms;
 using Passenger.Core;
 using Passenger.Languages.WinForms;
 using Passenger.Text;
+using Passenger.Workspace.WinForms;
 using Passenger.Xaml.Features;
 
 namespace Passenger.Tests;
@@ -383,6 +385,55 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         texts[code] = RandomDesigns.Code.Replace("    public Form1()", "    private int button2;\n\n    public Form1()", StringComparison.Ordinal);
         Drawn(lists);
         Assert.Contains("button3 = new Button();", Edited(new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.Button", Parent = string.Empty }, "a button added beside a field button2"), StringComparison.Ordinal);
+    }
+
+    /// <summary>A form and a user control as .NET's own templates write them, and as New Item does: the first change of each,
+    /// whichever it is, sets up what the designer needs and writes what Windows Forms' own serializers write, the scale its
+    /// numbers are written at measured in its font; the next changes add nothing of that again.</summary>
+    [AvaloniaFact]
+    public async Task The_first_change_of_a_form_as_a_template_writes_it_sets_it_up_as_windows_forms_designer_does()
+    {
+        await Task.WhenAll(new[] { "winforms", "winformscontrollib" }.Select(t => WpfApp.CreateFormsAsync(t, Path.Combine(folder, t), "App")));
+        OwnStyle style = new("App", FileScoped: true, ImplicitUsings: true);
+        string Own(int item, string name) => OwnTemplates.All.Single(t => t.ShortName == OwnTemplates.WindowsFormsItems[item]).Own!.Beside.Single().Text(name, style);
+        string Templated(string path) => File.ReadAllText(Path.Combine(folder, path)).ReplaceLineEndings("\n");
+        foreach ((string told, string text, string based) in new[]
+        {
+            ("dotnet new winforms' form", Templated("winforms/Form1.Designer.cs"), "Form"), ("dotnet new winformscontrollib's control", Templated("winformscontrollib/UserControl1.Designer.cs"), "UserControl"),
+            ("New Item's form", Own(0, "Form1"), "Form"), ("New Item's user control", Own(1, "UserControl1"), "UserControl"),
+        })
+        {
+            Assert.DoesNotContain("SuspendLayout", text, StringComparison.Ordinal);
+            string form = text.Replace("UserControl1", "Form1", StringComparison.Ordinal);
+            foreach (DesignEdit first in new[]
+            {
+                new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.Button", Parent = string.Empty },
+                new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.DateTimePicker", X = 40, Y = 60 },
+                new DesignEdit(DesignEditKinds.Set) { Components = [string.Empty], Member = "BackColor", Text = "White" },
+                new DesignEdit(DesignEditKinds.Set) { Components = [string.Empty], Member = "Font", Text = "Segoe UI, 12pt" },
+            })
+            {
+                string scale = first.Member == "Font" ? "AutoScaleDimensions = new SizeF(9F, 21F);" : "AutoScaleDimensions = new SizeF(7F, 15F);";
+                texts[code] = RandomDesigns.Code.Replace("Form1 : System.Windows.Forms.Form", $"Form1 : System.Windows.Forms.{based}", StringComparison.Ordinal);
+                Drawn(form);
+                string what = $"{told}, first changed by {first.Kind} {first.Type}{first.Member}";
+                (string after, Words? refused, _, _) = Made(first, what);
+                Assert.True(refused is null, $"{what} was refused: {refused?.English}");
+                Assert.All(new[] { "        SuspendLayout();\n", $"        // \n        // Form1\n        // \n        {scale}\n", "        Name = \"Form1\";\n", "        ResumeLayout(false);\n    }\n" },
+                    line => Assert.True(after.Contains(line, StringComparison.Ordinal), $"{what}: the form has no {line.Trim()}:\n{after}"));
+                design.AskWritten();
+                Ui.WaitFor(() => design.WindowsFormsWrote is not null, () => $"the designer to write the form after {what}, not {design.Status.English}", TimeSpan.FromMinutes(1));
+                // The template's empty container, and its ClientSize where a user control's designer writes a Size, stay as they are.
+                static IEnumerable<string> Compared(IEnumerable<string> lines) => lines.Where(l => !l.StartsWith("components = ", StringComparison.Ordinal))
+                    .Select(l => l.StartsWith("ClientSize = ", StringComparison.Ordinal) ? l["Client".Length..] : l).Order(StringComparer.Ordinal);
+                DesignerSource source = DesignerCode.Read(after, RandomDesigns.Class)!;
+                IEnumerable<string> ours = new FormModel(source.Statements, source.Fields, source.Layout.Qualified).Code.Method(source.Statements)!;
+                Assert.Equal(Compared(design.WindowsFormsWrote!.Value.Lines), Compared(ours));
+                string next = Edited(new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.Panel", Parent = string.Empty }, $"a panel after {what}");
+                Assert.Equal(1, next.Split("\n        SuspendLayout();").Length - 1);
+                Assert.Equal(1, next.Split("AutoScaleDimensions = ").Length - 1);
+            }
+        }
     }
 
     /// <summary>What a layout or a setting decides of a place or a size, on a form scaled as it opens too: a number a person did not

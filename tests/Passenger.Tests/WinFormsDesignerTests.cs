@@ -1455,7 +1455,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => File.ReadAllText(designer).Contains("Count.MouseEnter += Count_MouseEnter;", StringComparison.Ordinal), () => $"MouseEnter's handler to be hooked, where the status bar says {window.Status}");
         Assert.Contains("        Count.Click += OnCount;\n        Count.MouseEnter += Count_MouseEnter;\n", File.ReadAllText(designer).ReplaceLineEndings("\n"));
         string handled = window.EditorArea.TextOf(code)!.ToString().ReplaceLineEndings("\n");
-        Assert.True(handled.Contains("    private void Count_MouseEnter(object? sender, EventArgs e)\n    {\n\n    }\n}", StringComparison.Ordinal),
+        Assert.True(handled.Contains("    private void Count_MouseEnter(object? sender, EventArgs e)\n    {\n        \n    }\n}", StringComparison.Ordinal),
             $"MouseEnter's handler is not declared at MainForm's end, which reads:\n{handled[Math.Max(0, handled.Length - 400)..]}");
         Ui.WaitFor(() => window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor, "the new handler's code to be shown");
 

@@ -38,6 +38,9 @@ internal static class WpfApp
     /// on the same reference pack.</summary>
     public static Task CreateWindowsFormsAsync(string folder, string name, string? language = null) => Make("winforms", folder, name, asMade: true, language);
 
+    /// <summary>What one of .NET's Windows Forms templates makes, as it makes it.</summary>
+    public static Task CreateFormsAsync(string template, string folder, string name) => Make(template, folder, name, asMade: true, null);
+
     /// <summary>The project file of a WPF app of tests/Debuggees (WpfTreeApp), which has none of its own, written into its
     /// folder: a Windows app for the test project's own target, restoring from the run's local feed alone; with
     /// <paramref name="forms"/>, a Windows Forms app (FormsTreeApp); with <paramref name="properties"/>' lines too. Its path.</summary>

@@ -480,7 +480,17 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return null;
         }
         FormFiles files = Files;
-        string was = designer.ToString();
+        string found = designer.ToString();
+        FormProject held = project();
+        IReadOnlyList<float>? dimensions = Components.FirstOrDefault(c => c.Field.Length == 0)?.Scaling?.Dimensions;
+        string was = await BackgroundWork.Run(() => Prepared(found, files.Class, edit, dimensions, UsingsOf(held, files, found)));
+        if (was != found)
+        {
+            // Made on the code as the designer first sets it up, and written with that as one change of the code found.
+            Func<Words, IReadOnlyList<XamlFileChange>, Task<Words?>> writes = write;
+            write = (title, made) => writes(title, [.. made.Select(c => c is { Edits: { } edits } && PathNames.Same(c.Path, files.Designer)
+                ? c with { Edits = text => text == found ? [TextEdit.Between(found, TextEdit.Applied(was, edits(was)))] : [] } : c)]);
+        }
         string? resx = texts(files.Resources)?.ToString();
         // A localizable form is edited as the plain form it stands for in its language, then written back localized.
         if (FormLocalization.IsLocalizable(resx) || edit is { Kind: DesignEditKinds.Set, Components: [""], Member: Localizing })
@@ -508,6 +518,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         changes.AddRange(Resourced(files, made.Resources, Newline(was)));
         return await WrittenAsync(made, changes, name, write);
     }
+
+    /// <summary>A form's designer code with what the designer writes at its first change, where it lacks it (<see cref="FormEdits.Prepared"/>).</summary>
+    private static string Prepared(string text, string cls, DesignEdit edit, IReadOnlyList<float>? dimensions, IReadOnlyCollection<string> usings) =>
+        DesignerCode.Read(text, cls) is { } source && FormEdits.Prepared(new FormModel(source.Statements, source.Fields, source.Layout.Qualified), cls[(cls.LastIndexOfAny(['.', '+']) + 1)..], dimensions,
+            holds: edit.Kind is DesignEditKinds.Add or DesignEditKinds.Paste or DesignEditKinds.AddItem || edit is { Kind: DesignEditKinds.Move, Parent: not null },
+            FormKinds.Spelling(source.Layout.Qualified, usings)) is { Count: > 0 } changes ? TextEdit.Applied(text, DesignerWriter.Edits(text, source, changes)) : text;
 
     /// <summary>Why an edit puts nothing into the form's .resx files: one it writes in cannot be read whole, so a value beside
     /// what it holds could lose it; null where each can be, as Windows Forms reads them.</summary>
@@ -589,8 +605,15 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         Dictionary<string, ToolboxMaking?> toolbox = new(templates, StringComparer.Ordinal);
         // Code typed since the last drawing is read by one of its own; a localizable form's is the plain form's, every line of it a designer's.
-        IReadOnlySet<int> undrawn = told is { } last && last.Text == was ? last.Undrawn
-            : !FormLocalization.IsLocalizable(texts(files.Resources)?.ToString()) && await TrialAsync(was) is { } trialled ? Undrawn(trialled) : new HashSet<int>();
+        IReadOnlySet<int> undrawn = new HashSet<int>();
+        if (told is { } last && last.Text == was)
+        {
+            undrawn = last.Undrawn;
+        }
+        else if (!FormLocalization.IsLocalizable(texts(files.Resources)?.ToString()) && await TrialAsync(was) is { } trialled)
+        {
+            (undrawn, drawn, scale) = (Undrawn(trialled), trialled.Components ?? drawn, FormScale.Of(trialled.Scale));
+        }
         IReadOnlyList<string> reserved = [.. told?.Names ?? [], .. await BackgroundWork.Run(() => DesignerCode.NamesOf(code ?? was, files.Class))];
         CodeRead reading = new(undrawn, reserved);
         if (await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, null, scale, reading)) is not { } made)
