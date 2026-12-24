@@ -148,6 +148,30 @@
     <value>{file} could not be read whole, so the designer writes nothing to it</value>
     <comment>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</comment>
   </data>
+  <data name="FollowsSetting" xml:space="preserve">
+    <value>{property} follows {setting}, so a value given here changes nothing</value>
+    <comment>Why a place or size given to a control in a Windows Forms design was not taken: another setting decides it; {property} the one given, as button1.Width, {setting} what decides it, as button1.Dock or the panel holding it, as flowLayoutPanel1.</comment>
+  </data>
+  <data name="PartOf" xml:space="preserve">
+    <value>{part} is a part of {container}: delete {container} to take it out</value>
+    <comment>Delete on a container's own part in a Windows Forms design; {part} as splitContainer1.Panel1, {container} as splitContainer1.</comment>
+  </data>
+  <data name="HasNoProperty" xml:space="preserve">
+    <value>{component} has no {property} to set</value>
+    <comment>A value given in a Windows Forms design to a property the control doesn't have; {component} as listBox1, {property} as Text.</comment>
+  </data>
+  <data name="PictureUnread" xml:space="preserve">
+    <value>{file} could not be read: {why}</value>
+    <comment>Why a picture chosen for a control in a Windows Forms design was not taken; {file} the file's name, {why} the system's reason.</comment>
+  </data>
+  <data name="NotAPicture" xml:space="preserve">
+    <value>{file} is not a picture Windows Forms reads: a PNG, JPEG, GIF, BMP or TIFF</value>
+    <comment>Why a file chosen as a control's picture in a Windows Forms design was not taken; {file} the file's name.</comment>
+  </data>
+  <data name="NotAnIcon" xml:space="preserve">
+    <value>{file} is not an icon Windows Forms reads: an .ico file</value>
+    <comment>Why a file chosen as a form's icon in a Windows Forms design was not taken; {file} the file's name.</comment>
+  </data>
   <data name="DesignChangesNothing" xml:space="preserve">
     <value>That changes nothing the form's code says</value>
     <comment>An edit of a design that the form's code says nothing of (a control moved to where it stood).</comment>

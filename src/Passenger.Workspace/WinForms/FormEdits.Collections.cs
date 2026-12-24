@@ -19,10 +19,8 @@ public static partial class FormEdits
     {
         FormKinds.TabPage => new ItemKind(null, Texted: true, Sized: true),
         Forms + "ColumnHeader" => new ItemKind(Forms + "ColumnHeader", Texted: false, Sized: false),
-        _ when type.StartsWith(Forms + "DataGridView", StringComparison.Ordinal) && type.EndsWith("Column", StringComparison.Ordinal)
-            => new ItemKind(Forms + "DataGridViewColumn", Texted: false, Sized: false),
         _ when type.StartsWith(Forms + "ToolStrip", StringComparison.Ordinal) && !type.EndsWith("Strip", StringComparison.Ordinal) && !type.EndsWith("Container", StringComparison.Ordinal)
-            => new ItemKind(Forms + "ToolStripItem", Texted: type != Forms + "ToolStripSeparator", Sized: true),
+            => new ItemKind(Forms + "ToolStripItem", Texted: type is not (Forms + "ToolStripSeparator" or Forms + "ToolStripProgressBar"), Sized: true),
         _ => null,
     };
 
@@ -154,12 +152,11 @@ public static partial class FormEdits
         return last >= 0 ? new DesignerChange(DesignerChangeKinds.Insert, last) { Text = text } : Placed(model, owner, adding.Split('.')[0], text, hook: false);
     }
 
-    /// <summary>Whether a component's collection takes items of a kind: a strip's or a menu item's items strip items, a grid's
-    /// or a list view's columns its own kind of column, a tab control's pages tab pages.</summary>
+    /// <summary>Whether a component's collection takes items of a kind: a strip's or a menu item's items strip items, a list
+    /// view's columns its own kind of column, a tab control's pages tab pages.</summary>
     private static bool Takes(string owner, string collection, ItemKind kind) => (collection, kind.Element) switch
     {
         ("Items" or "DropDownItems", Forms + "ToolStripItem") => true,
-        ("Columns", Forms + "DataGridViewColumn") => owner.EndsWith("DataGridView", StringComparison.Ordinal),
         ("Columns", Forms + "ColumnHeader") => owner.EndsWith("ListView", StringComparison.Ordinal),
         ("TabPages", null) => owner.EndsWith("TabControl", StringComparison.Ordinal),
         _ => false,
@@ -244,7 +241,7 @@ public static partial class FormEdits
     /// <summary>What an edit's layout moved or sized otherwise of the components the code already holds (a strip grown taller
     /// for a taller item, its other items with it, a docked control making room for a strip), by their bounds as Windows Forms
     /// laid them out before it and after it: their Location and Size written again where their code sets them, but where the
-    /// edit's own changes (<paramref name="made"/>) write those lines already.</summary>
+    /// edit's own changes (<paramref name="made"/>) write those lines already. A side drawn as before keeps the code's number.</summary>
     public static IReadOnlyList<DesignerChange> Relaid(FormModel model, IReadOnlyDictionary<string, DesignBounds> before, IReadOnlyDictionary<string, DesignBounds> after,
         IReadOnlyList<DesignerChange> made)
     {
@@ -256,16 +253,19 @@ public static partial class FormEdits
             {
                 continue;
             }
-            if ((was.X, was.Y) != (now.X, now.Y) && model.ValueOf(component, "Location") is { Type: { } point })
-            {
-                changes.AddRange(Given(model, component, "Location", FormModel.Pair(point, now.X, now.Y)));
-            }
-            if ((was.Width, was.Height) != (now.Width, now.Height) && model.ValueOf(component, "Size") is { Type: { } size })
-            {
-                changes.AddRange(Given(model, component, "Size", FormModel.Pair(size, now.Width, now.Height)));
-            }
+            Pair(component, "Location", (was.X, was.Y), (now.X, now.Y));
+            Pair(component, "Size", (was.Width, was.Height), (now.Width, now.Height));
         }
         return [.. changes.Where(c => c.Kind != DesignerChangeKinds.Replace || !written.Contains(c.At))];
+
+        void Pair(string component, string property, (int First, int Second) was, (int First, int Second) now)
+        {
+            if (was != now && model.ValueOf(component, property) is { Type: { } type } value)
+            {
+                (int first, int second) = FormModel.PairOf(value) ?? now;
+                changes.AddRange(Given(model, component, property, FormModel.Pair(type, was.First == now.First ? first : now.First, was.Second == now.Second ? second : now.Second)));
+            }
+        }
     }
 
     /// <summary>The fields Windows Forms meets in another order once the code says <paramref name="now"/>, declared again where

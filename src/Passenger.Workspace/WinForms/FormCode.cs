@@ -17,6 +17,9 @@ public sealed class FormCode(bool qualified, IReadOnlySet<string> members, IRead
     /// <summary>The code with one more member of the class, a component an edit makes.</summary>
     public FormCode Knowing(string member) => new(qualified, new HashSet<string>(members, StringComparer.Ordinal) { member }, locals);
 
+    /// <summary>The code with one more local of InitializeComponent, an item an edit makes.</summary>
+    public FormCode KnowingLocal(string local) => new(qualified, members, new HashSet<string>(locals ?? new HashSet<string>(), StringComparer.Ordinal) { local });
+
     /// <summary>The column CodeDOM breaks a long string's literal at.</summary>
     private const int LineLength = 80;
 

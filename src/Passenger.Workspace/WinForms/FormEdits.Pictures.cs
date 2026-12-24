@@ -77,7 +77,7 @@ public static partial class FormEdits
     };
 
     /// <summary>Whether bytes begin as a picture Windows Forms reads: an icon's, or a bitmap's of any of its kinds.</summary>
-    private static bool IsPicture(byte[] bytes, bool icon) => icon ? Begins(bytes, Icon) : Bitmaps.Any(b => Begins(bytes, b));
+    public static bool IsPicture(byte[] bytes, bool icon) => icon ? Begins(bytes, Icon) : Bitmaps.Any(b => Begins(bytes, b));
 
     private static bool Begins(byte[] bytes, byte[] start) => bytes.AsSpan().StartsWith(start);
 }

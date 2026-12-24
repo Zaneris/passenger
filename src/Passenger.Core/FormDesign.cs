@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 // What Passenger and its Windows Forms designer (src/Passenger.WinFormsDesigner) say to each other, and the designer code
@@ -271,6 +272,10 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
     /// <summary>What a place or a size is drawn at where that is not what its code gives it (<see cref="Text"/>): its form's
     /// scale or its holder's layout changed it; none where they are alike.</summary>
     public string? Drawn { get; init; }
+
+    /// <summary>Whether that is its layout's doing rather than its form's scale alone; Passenger's own word, never the designer's.</summary>
+    [JsonIgnore]
+    public bool DrawnByLayout { get; init; }
 
     public bool Set { get; init; }
 

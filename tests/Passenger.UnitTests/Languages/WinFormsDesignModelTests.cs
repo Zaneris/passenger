@@ -538,10 +538,8 @@ public sealed class WinFormsDesignModelTests
         Assert.Equal(two.Replace("{ toolStripMenuItem1, toolStripSeparator1 }", "{ toolStripSeparator1, toolStripMenuItem1 }")
             .Replace("    private ToolStripMenuItem toolStripMenuItem1;\n    private ToolStripSeparator toolStripSeparator1;\n", "    private ToolStripSeparator toolStripSeparator1;\n    private ToolStripMenuItem toolStripMenuItem1;\n"), up);
         Assert.Empty(FormEdits.OrderItem(Model(up), "toolStripSeparator1", -1)!);
-        string column = Edited(DesignedForms.Every, model => FormEdits.AddItem(model, "grid", "Columns", "System.Windows.Forms.DataGridViewCheckBoxColumn", FormKinds.Spelling(true, []))?.Changes,
-            "Shop.EveryControl");
-        Assert.Contains("this.grid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {\n            this.nameColumn,\n            this.dataGridViewCheckBoxColumn1});\n", column);
-        Assert.Contains("            // \n            // dataGridViewCheckBoxColumn1\n            // \n            this.dataGridViewCheckBoxColumn1.Name = \"dataGridViewCheckBoxColumn1\";\n", column);
+        // A grid's column is made as Windows Forms' own editor makes one, whichever its kind.
+        Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewCheckBoxColumn"));
         Assert.Null(FormEdits.AddItem(Model(DesignedForms.Every, "Shop.EveryControl"), "grid", "Columns", "System.Windows.Forms.ColumnHeader", FormKinds.Spelling(true, [])));
         string labelled = Edited(DesignedForms.Every, model => FormEdits.AddItem(model, "status", "Items", "System.Windows.Forms.ToolStripStatusLabel", FormKinds.Spelling(true, []),
             Laid("toolStripStatusLabel1", 0, 0, 118, 17))?.Changes, "Shop.EveryControl");

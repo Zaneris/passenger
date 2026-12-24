@@ -304,6 +304,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Dibujado: {value}</target>
         <note>Beside a place or a size in the Properties window, which lists what the form's code writes: what it is drawn at where that is another, {value} its numbers (76, 24), as the form is scaled or its holder lays it out.</note>
       </trans-unit>
+      <trans-unit id="DrawnByScale">
+        <source>The form is scaled as it opens, from the font or screen its code was written at, as the running app scales it</source>
+        <target state="translated" state-qualifier="leveraged-mt">El formulario se escala al abrirse, desde la fuente o la pantalla para las que se escribió su código, como lo hace la aplicación en ejecución</target>
+        <note>The tip of DrawnAt, where the form's scale alone makes the number drawn another than the code's.</note>
+      </trans-unit>
+      <trans-unit id="DrawnByLayout">
+        <source>Its Dock, Anchor or AutoSize, or the panel that holds it, gives it other numbers than the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Su Dock, Anchor o AutoSize, o el panel que lo contiene, le da otros números que el código</target>
+        <note>The tip of DrawnAt, where the control's layout makes the number drawn another than the code's; Dock, Anchor and AutoSize are the properties' names.</note>
+      </trans-unit>
       <trans-unit id="ToolboxTip">
         <source>{name}: {description}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}: {description}</target>

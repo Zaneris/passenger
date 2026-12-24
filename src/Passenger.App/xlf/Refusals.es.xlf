@@ -172,6 +172,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} no se pudo leer por completo, así que el diseñador no escribe nada en él</target>
         <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
       </trans-unit>
+      <trans-unit id="FollowsSetting">
+        <source>{property} follows {setting}, so a value given here changes nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} depende de {setting}, así que un valor dado aquí no cambia nada</target>
+        <note>Why a place or size given to a control in a Windows Forms design was not taken: another setting decides it; {property} the one given, as button1.Width, {setting} what decides it, as button1.Dock or the panel holding it, as flowLayoutPanel1.</note>
+      </trans-unit>
+      <trans-unit id="PartOf">
+        <source>{part} is a part of {container}: delete {container} to take it out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{part} es parte de {container}: elimine {container} para quitarlo</target>
+        <note>Delete on a container's own part in a Windows Forms design; {part} as splitContainer1.Panel1, {container} as splitContainer1.</note>
+      </trans-unit>
+      <trans-unit id="HasNoProperty">
+        <source>{component} has no {property} to set</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} no tiene {property} que establecer</target>
+        <note>A value given in a Windows Forms design to a property the control doesn't have; {component} as listBox1, {property} as Text.</note>
+      </trans-unit>
+      <trans-unit id="PictureUnread">
+        <source>{file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no se pudo leer: {why}</target>
+        <note>Why a picture chosen for a control in a Windows Forms design was not taken; {file} the file's name, {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="NotAPicture">
+        <source>{file} is not a picture Windows Forms reads: a PNG, JPEG, GIF, BMP or TIFF</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no es una imagen que lea Windows Forms: PNG, JPEG, GIF, BMP o TIFF</target>
+        <note>Why a file chosen as a control's picture in a Windows Forms design was not taken; {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnIcon">
+        <source>{file} is not an icon Windows Forms reads: an .ico file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no es un icono que lea Windows Forms: un archivo .ico</target>
+        <note>Why a file chosen as a form's icon in a Windows Forms design was not taken; {file} the file's name.</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">Eso no cambia nada de lo que dice el código del formulario</target>

@@ -253,6 +253,14 @@
     <value>Drawn: {value}</value>
     <comment>Beside a place or a size in the Properties window, which lists what the form's code writes: what it is drawn at where that is another, {value} its numbers (76, 24), as the form is scaled or its holder lays it out.</comment>
   </data>
+  <data name="DrawnByScale" xml:space="preserve">
+    <value>The form is scaled as it opens, from the font or screen its code was written at, as the running app scales it</value>
+    <comment>The tip of DrawnAt, where the form's scale alone makes the number drawn another than the code's.</comment>
+  </data>
+  <data name="DrawnByLayout" xml:space="preserve">
+    <value>Its Dock, Anchor or AutoSize, or the panel that holds it, gives it other numbers than the code</value>
+    <comment>The tip of DrawnAt, where the control's layout makes the number drawn another than the code's; Dock, Anchor and AutoSize are the properties' names.</comment>
+  </data>
   <data name="ToolboxTip" xml:space="preserve">
     <value>{name}: {description}</value>
     <comment>A Toolbox item's tip: its name, then what its control says it is for ({description}, the control's own words).</comment>

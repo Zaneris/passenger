@@ -85,7 +85,7 @@ public sealed class FormProperties : DockPanel
         kinds.Choice = PropertiesKey;
         kinds.Chosen += (_, _) => Fill();
         properties = new PropertyList<FormPropertyRow>(list, r => r.Name, r => r.Property is { Set: false } || r.Event is { Handler: null },
-            r => ListRow.Indent(r.Depth).Left + RowExpander.Column, Acts, shownOf: r => r.Shown)
+            r => ListRow.Indent(r.Depth).Left + RowExpander.Column, Acts, shownOf: r => r.Shown, depthOf: r => r.Depth)
         {
             // A form is designed: every property it can be given shows until the person hides the defaults.
             ShowsDefaults = true,
@@ -305,7 +305,8 @@ public sealed class FormProperties : DockPanel
                 now.Add(new FormPropertyRow(property, null, depth, expanded));
                 if (expanded)
                 {
-                    Add(property.Parts!, depth + 1);
+                    // A size's as its value reads: across, then down.
+                    Add(property.Parts!.OrderBy(p => p.Name.EndsWith(".Height", StringComparison.Ordinal) && property.Parts!.Any(o => o.Name == $"{property.Name}.Width") ? 1 : 0), depth + 1);
                 }
             }
         }
@@ -448,6 +449,7 @@ public sealed class FormProperties : DockPanel
             ShownWords.Set(grid.Value, ToolTip.TipProperty, text.Length > 0 ? Words.Verbatim(text) : null);
             ShownWords.Set(grid.Source, TextBlock.TextProperty, row.Property is { Drawn: { } drawn } ? FormWords.DrawnAt(Words.Verbatim(drawn))
                 : Words.Verbatim(row.Property is { } property ? $"{property.Category} · {property.Type}" : row.Event!.Category));
+            ShownWords.Set(grid.Source, ToolTip.TipProperty, row.Property is not { Drawn: not null } sized ? null : sized.DrawnByLayout ? FormWords.DrawnByLayout : FormWords.DrawnByScale);
             bool typed = typing == row.Name;
             bool editable = !typed && row.Property is { ReadOnly: false };
             bool listed = editable && row.Property is { Flags: null, Argb: null, Choices.Count: > 0, Exclusive: true };

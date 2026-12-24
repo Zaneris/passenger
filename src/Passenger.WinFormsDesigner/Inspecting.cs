@@ -95,7 +95,10 @@ internal static class Inspecting
                 System.Windows.Forms.ToolStripDropDownItem or System.Windows.Forms.ContextMenuStrip => System.Windows.Forms.Design.ToolStripItemDesignerAvailability.ContextMenuStrip,
                 _ => System.Windows.Forms.Design.ToolStripItemDesignerAvailability.ToolStrip,
             };
-            return (null, Kinds(typeof(System.Windows.Forms.ToolStripItem), t => TypeDescriptor.GetAttributes(t)[typeof(System.Windows.Forms.Design.ToolStripItemDesignerAvailabilityAttribute)]
+            // What the strips' own menu of new items offers there, a progress bar among them, which says nothing of where itself.
+            Type[] standard = typeof(System.Windows.Forms.Design.ControlDesigner).Assembly.GetType("System.Windows.Forms.Design.ToolStripDesignerUtils")
+                ?.GetMethod("GetStandardItemTypes", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, [owner]) as Type[] ?? [];
+            return (null, Kinds(typeof(System.Windows.Forms.ToolStripItem), t => standard.Contains(t) || TypeDescriptor.GetAttributes(t)[typeof(System.Windows.Forms.Design.ToolStripItemDesignerAvailabilityAttribute)]
                 is System.Windows.Forms.Design.ToolStripItemDesignerAvailabilityAttribute offered && (offered.ItemAdditionVisibility & where) != 0));
         }
         if (items is System.Windows.Forms.DataGridViewColumnCollection)

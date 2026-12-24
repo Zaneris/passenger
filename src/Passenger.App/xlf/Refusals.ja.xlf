@@ -172,6 +172,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} の全体を読み込めなかったため、デザイナーは何も書き込みません</target>
         <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
       </trans-unit>
+      <trans-unit id="FollowsSetting">
+        <source>{property} follows {setting}, so a value given here changes nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} は {setting} に従うため、ここで値を指定しても何も変わりません</target>
+        <note>Why a place or size given to a control in a Windows Forms design was not taken: another setting decides it; {property} the one given, as button1.Width, {setting} what decides it, as button1.Dock or the panel holding it, as flowLayoutPanel1.</note>
+      </trans-unit>
+      <trans-unit id="PartOf">
+        <source>{part} is a part of {container}: delete {container} to take it out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{part} は {container} の一部です。取り除くには {container} を削除してください</target>
+        <note>Delete on a container's own part in a Windows Forms design; {part} as splitContainer1.Panel1, {container} as splitContainer1.</note>
+      </trans-unit>
+      <trans-unit id="HasNoProperty">
+        <source>{component} has no {property} to set</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} には設定できる {property} がありません</target>
+        <note>A value given in a Windows Forms design to a property the control doesn't have; {component} as listBox1, {property} as Text.</note>
+      </trans-unit>
+      <trans-unit id="PictureUnread">
+        <source>{file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} を読み込めませんでした: {why}</target>
+        <note>Why a picture chosen for a control in a Windows Forms design was not taken; {file} the file's name, {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="NotAPicture">
+        <source>{file} is not a picture Windows Forms reads: a PNG, JPEG, GIF, BMP or TIFF</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は Windows Forms が読み込める画像 (PNG、JPEG、GIF、BMP、TIFF) ではありません</target>
+        <note>Why a file chosen as a control's picture in a Windows Forms design was not taken; {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnIcon">
+        <source>{file} is not an icon Windows Forms reads: an .ico file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は Windows Forms が読み込めるアイコン (.ico ファイル) ではありません</target>
+        <note>Why a file chosen as a form's icon in a Windows Forms design was not taken; {file} the file's name.</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">それはフォームのコードが示す内容を何も変更しません</target>

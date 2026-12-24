@@ -44,9 +44,13 @@ public sealed class WrittenSizes
         {
             Text = Text(code, culture),
             Drawn = code.SequenceEqual(drawn) ? null : Text(drawn, culture),
+            DrawnByLayout = !Scaled(code, scale).Zip(drawn).All(n => Math.Abs(n.First - n.Second) <= 1),
             Parts = property.Parts is { } parts ? [.. parts.Select(p => Part(p.Name[(p.Name.LastIndexOf('.') + 1)..], code) is { } number ? p with { Text = number.ToString(culture) } : p)] : null,
         };
     }
+
+    /// <summary>A place's, a size's or its sides' numbers as the form's scale makes them, across and down in turn.</summary>
+    private static IEnumerable<int> Scaled(int[] numbers, FormScale scale) => numbers.Select((n, i) => (int)Math.Round(n * (i % 2 == 0 ? scale.Width : scale.Height)));
 
     /// <summary>A property's numbers as drawn, from the box, a form's Size from what it lists; none where neither says.</summary>
     private static int[]? DrawnAt(DesignProperty property, DesignedBox box, CultureInfo culture) => (property.Name, box) switch

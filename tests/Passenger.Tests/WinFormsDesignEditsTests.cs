@@ -250,6 +250,9 @@ public sealed class WinFormsDesignEditsTests : IDisposable
     private readonly string code;
     private readonly string resources;
 
+    /// <summary>What the last edit said its form's layout did not take.</summary>
+    private Words? noted;
+
     public WinFormsDesignEditsTests()
     {
         code = Path.Combine(folder, "Form1.cs");
@@ -380,6 +383,84 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         texts[code] = RandomDesigns.Code.Replace("    public Form1()", "    private int button2;\n\n    public Form1()", StringComparison.Ordinal);
         Drawn(lists);
         Assert.Contains("button3 = new Button();", Edited(new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.Button", Parent = string.Empty }, "a button added beside a field button2"), StringComparison.Ordinal);
+    }
+
+    /// <summary>What a layout or a setting decides of a place or a size, on a form scaled as it opens too: a number a person did not
+    /// change stays as the code has it, one typed that is taken is written as typed, and one that isn't is said, by the setting
+    /// that decides it. A part of a container isn't deleted, a list has no text, an anchored strip lands where it is moved, and
+    /// a list and a tree are pasted with their items and nodes.</summary>
+    [AvaloniaFact]
+    public void An_edit_a_setting_decides_otherwise_says_so_and_a_number_nobody_changed_stays()
+    {
+        static string Form(string fields, string made, string sections, string adds, string dimensions, int width, int height) =>
+            $"namespace App;\n\npartial class Form1\n{{\n    private void InitializeComponent()\n    {{\n{made}        SuspendLayout();\n{sections}        // \n        // Form1\n        // \n"
+            + $"        AutoScaleDimensions = new SizeF({dimensions});\n        AutoScaleMode = AutoScaleMode.Font;\n        ClientSize = new Size({width}, {height});\n{adds}        Name = \"Form1\";\n        ResumeLayout(false);\n    }}\n\n{fields}}}\n";
+        static string Section(string name, string lines) => $"        // \n        // {name}\n        // \n{lines}";
+        string scaled = Form("    private Button button1;\n    private Button button2;\n    private Label label1;\n    private ListBox listBox1;\n",
+            "        button1 = new Button();\n        button2 = new Button();\n        label1 = new Label();\n        listBox1 = new ListBox();\n",
+            Section("button1", "        button1.Dock = DockStyle.Top;\n        button1.Location = new Point(0, 0);\n        button1.Name = \"button1\";\n        button1.Size = new Size(576, 89);\n        button1.TabIndex = 0;\n")
+            + Section("button2", "        button2.Location = new Point(20, 150);\n        button2.Name = \"button2\";\n        button2.Size = new Size(200, 60);\n        button2.TabIndex = 1;\n")
+            + Section("label1", "        label1.AutoSize = true;\n        label1.Location = new Point(20, 230);\n        label1.Name = \"label1\";\n        label1.Size = new Size(59, 25);\n        label1.TabIndex = 2;\n        label1.Text = \"label1\";\n")
+            + Section("listBox1", "        listBox1.Location = new Point(300, 150);\n        listBox1.Name = \"listBox1\";\n        listBox1.Size = new Size(150, 104);\n        listBox1.TabIndex = 3;\n"),
+            "        Controls.Add(listBox1);\n        Controls.Add(label1);\n        Controls.Add(button2);\n        Controls.Add(button1);\n", "10F, 25F", 577, 400);
+        void Says(Words expected, DesignEdit edit, string told)
+        {
+            string before = texts[file];
+            Words? refused = Made(edit, told).Refused;
+            Assert.True(refused?.English == expected.English && texts[file] == before, $"{told}: \"{refused?.English ?? "written"}\", not \"{expected.English}\"");
+        }
+        static DesignEdit Set(string component, string member, string text) => new(DesignEditKinds.Set) { Components = [component], Member = member, Text = text };
+        static Words Follows(string property, string setting) => Refusals.FollowsSetting(Words.Verbatim(property), Words.Verbatim(setting));
+
+        Drawn(scaled);
+        string taller = Edited(Set("button1", "Size", "600, 100"), "a docked button's Size typed, whose width its dock decides");
+        Assert.Contains("button1.Size = new Size(576, 100);", taller, StringComparison.Ordinal);
+        Assert.Equal(Follows("button1.Width", "button1.Dock").English, noted?.English);
+        Says(Follows("button1.Width", "button1.Dock"), Set("button1", "Size.Width", "600"), "a docked button's Width typed");
+        Says(Follows("button1.Location", "button1.Dock"), new DesignEdit(DesignEditKinds.Move) { Components = ["button1"], X = 10 }, "a docked button moved");
+        foreach (string size in (string[])["98, 98", "97, 61", "600, 100"])
+        {
+            string typed = Edited(Set("button2", "Size", size), $"a button's Size typed {size} on a scaled form");
+            Assert.Contains($"button2.Size = new Size({size});", typed, StringComparison.Ordinal);
+            Assert.Null(noted);
+        }
+        DesignedBox label = design.Components.Single(c => c.Field == "label1");
+        Says(Follows("label1.Size", "label1.AutoSize"), new DesignEdit(DesignEditKinds.Resize) { Components = ["label1"], X = (int)label.X, Y = (int)label.Y, Width = (int)label.Width + 20, Height = (int)label.Height + 10 },
+            "a label that sizes itself made larger");
+        Says(Refusals.HasNoProperty(Words.Verbatim("listBox1"), Words.Verbatim("Text")), Set("listBox1", "Text", "Typed"), "a list box's Text typed");
+
+        Drawn(Form("    private SplitContainer splitContainer1;\n    private Button button1;\n    private MenuStrip menuStrip1;\n",
+            "        splitContainer1 = new SplitContainer();\n        button1 = new Button();\n        menuStrip1 = new MenuStrip();\n        ((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();\n        splitContainer1.Panel1.SuspendLayout();\n        splitContainer1.SuspendLayout();\n",
+            Section("splitContainer1", "        splitContainer1.Location = new Point(12, 60);\n        splitContainer1.Name = \"splitContainer1\";\n")
+            + Section("splitContainer1.Panel1", "        splitContainer1.Panel1.Controls.Add(button1);\n")
+            + Section("splitContainer1", "        splitContainer1.Size = new Size(300, 120);\n        splitContainer1.SplitterDistance = 100;\n        splitContainer1.TabIndex = 0;\n")
+            + Section("button1", "        button1.Location = new Point(5, 5);\n        button1.Name = \"button1\";\n        button1.Size = new Size(75, 23);\n        button1.TabIndex = 0;\n")
+            + Section("menuStrip1", "        menuStrip1.Anchor = AnchorStyles.Top | AnchorStyles.Right;\n        menuStrip1.Dock = DockStyle.None;\n        menuStrip1.Location = new Point(150, 10);\n        menuStrip1.Name = \"menuStrip1\";\n        menuStrip1.Size = new Size(202, 24);\n        menuStrip1.TabIndex = 1;\n"),
+            "        Controls.Add(splitContainer1);\n        Controls.Add(menuStrip1);\n", "7F, 15F", 400, 300)
+            .Replace("        ResumeLayout(false);\n", "        splitContainer1.Panel1.ResumeLayout(false);\n        ((System.ComponentModel.ISupportInitialize)splitContainer1).EndInit();\n        splitContainer1.ResumeLayout(false);\n        ResumeLayout(false);\n", StringComparison.Ordinal));
+        Says(Refusals.PartOf(Words.Verbatim("splitContainer1.Panel1"), Words.Verbatim("splitContainer1")), new DesignEdit(DesignEditKinds.Delete) { Components = ["splitContainer1.Panel1"] }, "a split container's panel deleted");
+        DesignBounds strip = design.Components.Single(c => c.Field == "menuStrip1").Laid!;
+        for (int i = 1; i <= 3; i++)
+        {
+            string moved = Edited(new DesignEdit(DesignEditKinds.Move) { Components = ["menuStrip1"], X = 7, Y = 5 }, $"an anchored menu strip moved, time {i}");
+            Assert.True(design.Components.Single(c => c.Field == "menuStrip1").Laid is { } now && (now.X, now.Y) == (strip.X + (7 * i), strip.Y + (5 * i)),
+                $"The strip moved by 7, 5 {i} times from {strip.X}, {strip.Y} stands at {design.Components.Single(c => c.Field == "menuStrip1").Laid}:\n{moved}");
+        }
+
+        string fonted = Lists.Replace("            this.ClientSize = ", "            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);\n            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;\n            this.ClientSize = ", StringComparison.Ordinal);
+        foreach (string lists in new[] { fonted, Short(fonted) })
+        {
+            foreach ((string held, string[] with) in new[] { ("listView1", new[] { "One", "Two", "First" }), ("treeView1", ["Inner", "Outer"]) })
+            {
+                Drawn(lists);
+                string? copied = Ui.Await(design.CopiedAsync(held), $"{held} to be copied");
+                Assert.True(copied is not null, $"{held}, which holds items its code makes as locals, was not copied");
+                Edited(new DesignEdit(DesignEditKinds.Delete) { Components = [held] }, $"{held} cut");
+                string pasted = Edited(new DesignEdit(DesignEditKinds.Paste) { Text = copied, Parent = string.Empty }, $"{held} pasted back");
+                Assert.All(with, word => Assert.Contains($"\"{word}\"", pasted, StringComparison.Ordinal));
+                Edited(new DesignEdit(DesignEditKinds.Paste) { Text = copied, Parent = string.Empty }, $"{held} pasted a second time");
+            }
+        }
     }
 
     [AvaloniaFact]
@@ -534,6 +615,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         }
         Drawing before = Now();
         DesignEdited done = Ui.Await(design.EditAsync(edit, Words.Verbatim("Edit"), (_, changes) => Task.FromResult(Written(changes))), $"{told} to be made", TimeSpan.FromSeconds(40));
+        noted = done.Noted;
         Afresh(() => IdeErrors.Observe(design.UpdateAsync()));
         Drawing after = Now();
         if (done.Refused is not null)
@@ -583,7 +665,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         {
             return;
         }
-        HashSet<string> about = [.. edit.Components, .. gone, .. Locals(source).Except(Locals(read)), .. read.Fields.Select(f => f.Name).Except(source.Fields.Select(f => f.Name)), .. edit.Parent is { Length: > 0 } parent ? [parent] : Array.Empty<string>()];
+        HashSet<string> about = [.. edit.Components, .. gone, .. Locals(source).Except(Locals(read)), .. Locals(read).Except(Locals(source)), .. read.Fields.Select(f => f.Name).Except(source.Fields.Select(f => f.Name)), .. edit.Parent is { Length: > 0 } parent ? [parent] : Array.Empty<string>()];
         // What a control holds is laid out with it, and what holds a component, up to the form, lists it; what stands beside it is neither.
         HashSet<string> within = [.. about];
         for (int count = 0; count != within.Count + about.Count;)

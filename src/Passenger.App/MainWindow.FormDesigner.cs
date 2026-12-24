@@ -544,6 +544,10 @@ public partial class MainWindow
             FollowChoice(shown, chosen);
         }
         announcer.Tell(shown.Pane.Chosen is { } now && edit.Kind != DesignEditKinds.Delete ? FormWords.EditDone(title, Said(now)) : title, Urgency.Polite, shown.Pane);
+        if (done.Noted is { } noted)
+        {
+            Refuse(noted);
+        }
         return done;
     }
 

@@ -408,6 +408,18 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 unlike.Add($"Windows Forms writes {form} otherwise than its designer file: {differing}:\n{string.Join("\n", lines)}\n{string.Join("\n", fields)}");
             }
         }
+        // A list and a tree whose items and nodes are locals, each pasted beside itself.
+        FormDesignPane items = Drawn(window);
+        foreach (string held in (string[])["files", "nodes"])
+        {
+            items.Choose(held);
+            items.Focus();
+            Ui.Settle();
+            Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+            items.Choose(string.Empty);
+            Ui.Settle();
+            Judged(window, items, app.PathOf("Items.Designer.cs"), "FormsTreeApp.Items", $"{held} pasted", () => Ui.Press(window, Ui.Shortcut(EditorActions.Paste)), unlike);
+        }
         // A control dragged into a panel, as the model moves it.
         window.OpenFile(PathNames.Canonical(app.PathOf("MainForm.cs")));
         Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane shown && shown.Design.Files.Code.EndsWith("MainForm.cs", StringComparison.Ordinal), "MainForm's design to show");
@@ -458,6 +470,16 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Made("button1 pasted back", () => Pressed(string.Empty, EditorActions.Paste));
         // A grid's and a list view's columns, as their lists' editors add them, and a tab control's second page moved up.
         Made("a grid's column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewTextBoxColumn"));
+        foreach (string kind in (string[])["ButtonColumn", "CheckBoxColumn", "ComboBoxColumn", "ImageColumn", "LinkColumn"])
+        {
+            Made($"a grid's {kind}", () => ItemAdded(window, pane, "dataGridView1", "Columns", $"System.Windows.Forms.DataGridView{kind}"));
+        }
+        foreach (string kind in (string[])["Button", "ComboBox", "DropDownButton", "Label", "SplitButton"])
+        {
+            Made($"a tool strip's {kind}", () => ItemAdded(window, pane, "toolStrip1", "Items", $"System.Windows.Forms.ToolStrip{kind}"));
+        }
+        Made("a status strip's label", () => ItemAdded(window, pane, "statusStrip1", "Items", "System.Windows.Forms.ToolStripStatusLabel"));
+        Made("a status strip's progress bar", () => ItemAdded(window, pane, "statusStrip1", "Items", "System.Windows.Forms.ToolStripProgressBar"));
         Made("a list view's column", () => ItemAdded(window, pane, "listView1", "Columns", "System.Windows.Forms.ColumnHeader"));
         Made("tabPage2 moved up", () =>
         {
@@ -479,8 +501,26 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         File.WriteAllBytes(picture, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="));
         window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([picture]);
         Made("a picture box's picture", () => Inspected(window, pane, "pictureBox1", "Image", editor => Ui.Click(editor)));
+        string whole = Written(file);
+        foreach ((string unread, string missing, Words said) in new[]
+        {
+            (app.PathOf("Words.png"), "words", Refusals.NotAPicture(Words.Verbatim("Words.png"))),
+            (app.PathOf("Gone.png"), string.Empty, Refusals.PictureUnread(Words.Verbatim("Gone.png"), SystemFailures.Of(Assert.Throws<FileNotFoundException>(() => File.ReadAllBytes(app.PathOf("Gone.png")))))),
+        })
+        {
+            if (missing.Length > 0)
+            {
+                File.WriteAllText(unread, missing);
+            }
+            picture = unread;
+            window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([unread]);
+            Inspected(window, pane, "pictureBox1", "Image", editor => Ui.Click(editor));
+            Ui.WaitFor(() => window.Status == said.English, () => $"{Path.GetFileName(unread)} to be refused by its name and why, not \"{window.Status}\"");
+        }
+        Assert.Equal(whole, Written(file));
         Made("pictureBox1 deleted", () => Deleted("pictureBox1"));
         Made("timer1 deleted", () => Deleted("timer1"));
+        Made("the form's Size typed", () => TypedIn(window, pane, string.Empty, "Size", "640, 520"));
         window.Close();
         // A split container filling a form that holds nothing, its splitter where Windows Forms lays it.
         (string filled, string filledCode) = DesignedForms.Blank("Filled");
@@ -1291,6 +1331,12 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.Equal(["        Count.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;", "        Count.BackColor = Color.FromArgb(255, 128, 1);",
             "        Count.Location = new Point(20, 36);", "        Count.UseVisualStyleBackColor = false;"],
             File.ReadAllText(file).ReplaceLineEndings("\n").Split('\n').Except(before.ReplaceLineEndings("\n").Split('\n')));
+        // A row the filter finds opens to all its parts, a size's across before down as its value reads.
+        properties.List.Filter.Text = "Size";
+        Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "Size") && properties.Rows.All(r => r.Name != "Text"), "the properties to be filtered by Size");
+        properties.Toggle(properties.Rows.First(r => r.Name == "Size"));
+        Assert.Equal(["Size.Width", "Size.Height"], properties.Rows.Where(r => r.Name.StartsWith("Size.", StringComparison.Ordinal)).Select(r => r.Name));
+        properties.List.Filter.Text = string.Empty;
         window.Close();
     }
 

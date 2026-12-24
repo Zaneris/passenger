@@ -69,6 +69,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     private readonly Func<T, bool> atDefault;
     private readonly Func<T, double> before;
     private readonly Func<T, PropertyActs> acts;
+    private readonly Func<T, int> depthOf;
     private IReadOnlyList<T> all = [];
     private Func<T, T, bool> alike = (_, _) => false;
     private Words? said;
@@ -83,9 +84,9 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     /// known by its property's name (<paramref name="nameOf"/>), shown as <paramref name="shownOf"/> says where that differs;
     /// <paramref name="atDefault"/> the rows Defaults hides, <paramref name="before"/> the width before a row's name (an indent,
     /// a chevron, a breakpoint's dot), <paramref name="acts"/> what a row offers; <paramref name="titled"/> where the list says
-    /// whose properties it shows.</summary>
+    /// whose properties it shows; <paramref name="depthOf"/> how deep a row lies in the value it is a part of.</summary>
     public PropertyList(ListBox list, Func<T, string> nameOf, Func<T, bool> atDefault, Func<T, double> before, Func<T, PropertyActs> acts, bool titled = true,
-        Func<T, string>? shownOf = null)
+        Func<T, string>? shownOf = null, Func<T, int>? depthOf = null)
     {
         List = list;
         this.nameOf = nameOf;
@@ -93,6 +94,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         this.atDefault = atDefault;
         this.before = before;
         this.acts = acts;
+        this.depthOf = depthOf ?? (_ => 0);
         Columns = new PropertyColumns(list);
         list.Classes.Add(StyleClasses.Tree);
         list.ItemsSource = Rows;
@@ -235,7 +237,17 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     {
         string typed = filter.Text?.Trim() ?? string.Empty;
         bool all = ShowsDefaults;
-        List<T> shown = [.. this.all.Where(row => (all || !atDefault(row)) && (typed.Length == 0 || shownOf(row).Contains(typed, StringComparison.OrdinalIgnoreCase)))];
+        List<T> shown = [];
+        int? matched = null;
+        foreach (T row in this.all)
+        {
+            // The parts of a value whose own name matches show with it.
+            matched = matched < depthOf(row) ? matched : shownOf(row).Contains(typed, StringComparison.OrdinalIgnoreCase) ? depthOf(row) : null;
+            if (matched is not null && (all || !atDefault(row)))
+            {
+                shown.Add(row);
+            }
+        }
         Columns.Fit(shown.Select(row => (shownOf(row), before(row))));
         string? chosen = Chosen() is { } was ? nameOf(was) : null;
         bool kept = shown.Count == Rows.Count && shown.Select(nameOf).SequenceEqual(Rows.Select(nameOf), StringComparer.Ordinal);

@@ -401,7 +401,8 @@ public static partial class FormEdits
     }
 
     /// <summary>The code the model's statements are written in, knowing the components a set makes.</summary>
-    internal static FormCode Knowing(FormModel model, FormModel set) => set.Fields.Aggregate(model.Code, (known, field) => known.Knowing(field.Name));
+    internal static FormCode Knowing(FormModel model, FormModel set) => set.Components.Where(set.IsLocal)
+        .Where(c => c.Length > 0 && !c.Contains('.')).Aggregate(set.Fields.Aggregate(model.Code, (known, field) => known.Knowing(field.Name)), (known, local) => known.KnowingLocal(local));
 
     /// <summary>A set of components made after the form's others as the classic designer writes them: made after the last
     /// made, their brackets after the others' (with <paramref name="holding"/>, their holder's), their sections after the
@@ -412,8 +413,12 @@ public static partial class FormEdits
         List<DesignerChange> changes = [];
         int made = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.Statements[i].Act == DesignerAct.Create || model.Statements[i] is { Act: DesignerAct.Other, Target.Length: > 0 }, -1);
         List<int> creating = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Statements[i].Act == DesignerAct.Create)];
+        // The locals a control is made with (its items, its nodes) stand before every component made, after the form's own.
+        List<int> local = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Statements[i] is { Act: DesignerAct.Other, Target.Length: > 0 })];
+        int locals = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.Statements[i] is { Act: DesignerAct.Other, Target.Length: > 0 } && model.Components.Contains(model.Statements[i].Target), -1);
         List<int> opening = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Bracketing(i) && (set.Statements[i].Member == "BeginInit" || set.MemberOf(i) == "SuspendLayout"))];
         List<int> closing = [.. Enumerable.Range(0, set.Statements.Count).Where(i => set.Bracketing(i) && !opening.Contains(i))];
+        changes.AddRange(local.Select(i => new DesignerChange(DesignerChangeKinds.Insert, Math.Max(locals, 0)) { Text = code.Statement(set.Statements[i]), Before = locals < 0 }));
         changes.AddRange(creating.Select(i => new DesignerChange(DesignerChangeKinds.Insert, made) { Text = code.Statement(set.Statements[i]) }));
         changes.AddRange(holding);
         changes.AddRange(opening.Select(i => new DesignerChange(DesignerChangeKinds.Insert, begins) { Text = code.Statement(set.Statements[i]), Before = true }));
@@ -421,7 +426,7 @@ public static partial class FormEdits
         int sections = Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.SectionHolder(i) is { Length: > 0 } held && !model.IsLocal(held.Split('.')[0]), -1);
         int anchor = Math.Max(sections, begins);
         string? heading = null;
-        foreach (int i in Enumerable.Range(0, set.Statements.Count).Where(i => !creating.Contains(i) && !opening.Contains(i) && !closing.Contains(i)))
+        foreach (int i in Enumerable.Range(0, set.Statements.Count).Where(i => !creating.Contains(i) && !local.Contains(i) && !opening.Contains(i) && !closing.Contains(i)))
         {
             DesignerStatement statement = set.Statements[i];
             changes.Add(new DesignerChange(DesignerChangeKinds.Insert, anchor) { Text = code.Statement(statement), Header = statement.Section != heading ? statement.Section : null });
@@ -435,7 +440,7 @@ public static partial class FormEdits
         IReadOnlyList<string> met = model.MetOrder((top, held?.At ?? -2, held is null || !held.Before));
         string? before = met.TakeWhile(c => c != top).LastOrDefault(c => model.Fields.Any(f => f.Name == c));
         int declaredAfter = before is null ? -1 : model.Fields.ToList().FindIndex(f => f.Name == before);
-        foreach (string field in set.MetOrder())
+        foreach (string field in set.MetOrder().Where(c => set.Fields.Any(f => f.Name == c)))
         {
             changes.Add(new DesignerChange(DesignerChangeKinds.Declare, declaredAfter) { Text = FormCode.Field(set.Fields.First(f => f.Name == field)) });
         }
@@ -443,8 +448,8 @@ public static partial class FormEdits
     }
 
     /// <summary>A control and what it holds as the classic designer copies them: their code, the class's fields of them and
-    /// the statements of InitializeComponent making, setting up, hooking and holding them, as the file writes it, in a class
-    /// of its own (<see cref="Copies"/>); null for the form, a component no control's holder holds, a container's own part,
+    /// the statements of InitializeComponent making, setting up, hooking and holding them, with the locals only they use (a
+    /// list's items, a tree's nodes), as the file writes it, in a class of its own (<see cref="Copies"/>); null for the form, a component no control's holder holds, a container's own part,
     /// and a control whose values are in the form's .resx.</summary>
     public static string? Copied(FormModel model, string component)
     {
@@ -452,7 +457,7 @@ public static partial class FormEdits
         {
             return null;
         }
-        HashSet<string> within = [.. model.Within(component)];
+        IReadOnlySet<string> within = Gone(model, [component]);
         List<DesignerStatement> statements = [.. Enumerable.Range(0, model.Statements.Count).Where(i => within.Contains(model.Owner(i))).Select(i => model.Statements[i])];
         if (statements.Any(s => model.ReadsLocal(s.Value) || (s.Arguments ?? []).Any(model.ReadsLocal)) || model.Code.Method(statements) is not { } lines)
         {
@@ -474,7 +479,7 @@ public static partial class FormEdits
     public static (IReadOnlyList<DesignerChange> Changes, string Name)? Pasted(FormModel model, FormModel copy, string holder, (int Width, int Height) room)
     {
         (FormModel Model, IReadOnlyList<DesignerField> Fields) source = (copy, copy.Fields);
-        if (copy.Code.Qualified != model.Code.Qualified || !DefaultFont(model, holder) || copy.Components.Where(c => c.Length > 0 && !c.Contains('.') && copy.ParentOf(c) is null).ToList() is not [var top]
+        if (copy.Code.Qualified != model.Code.Qualified || !DefaultFont(model, holder) || TopOf(copy) is not { } top
             || FormModel.PairOf(source.Model.ValueOf(top, "Location")) is not { } at || FormModel.PairOf(source.Model.ValueOf(top, "Size")) is not { } size)
         {
             return null;
@@ -510,6 +515,13 @@ public static partial class FormEdits
         return Inserted(model, set, names[top], holder, sizing) is { } changes ? (changes, names[top]) : null;
     }
 
+    /// <summary>The control a copy is of: the one component no other's statement names; null for a copy of several.</summary>
+    private static string? TopOf(FormModel copy)
+    {
+        HashSet<string>[] named = [.. copy.Statements.Select(s => s.Names().ToHashSet(StringComparer.Ordinal))];
+        return copy.Components.Where(c => c.Length > 0 && !c.Contains('.') && !Enumerable.Range(0, named.Length).Any(i => copy.Owner(i).Split('.')[0] != c && named[i].Contains(c))).ToList() is [var top] ? top : null;
+    }
+
     /// <summary>Where a pasted control goes in its holder, as Windows Forms' paste places one: centred, bumped by the grid
     /// (8 by 8) while a control the holder holds has just its bounds, back to the corner once past the holder's room.</summary>
     private static (int X, int Y) PastePlace(FormModel model, string holder, (int Width, int Height) room, (int X, int Y) at, (int Width, int Height) size)
@@ -541,6 +553,7 @@ public static partial class FormEdits
         DesignerStatement renamed = statement with
         {
             Target = Renamed(statement.Target, names),
+            Member = statement is { Target.Length: 0, Member: { } path } ? Renamed(path, names) : statement.Member,
             Section = statement.Section is { } section ? Renamed(section, names) : null,
             Value = statement.Value is { } value ? Renamed(value, names) : null,
             Arguments = statement.Arguments is { } arguments ? [.. arguments.Select(a => Renamed(a, names))] : null,
@@ -1214,6 +1227,43 @@ public static partial class FormEdits
     private static bool Sized(FormModel model, string component) =>
         model.ValueOf(component, "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: "true" }
         || model.SetAt(component, "MinimumSize") is not null || model.SetAt(component, "MaximumSize") is not null;
+
+    /// <summary>What decides a side of a control's size in place of its Size: its Dock, its AutoSize or the least or most size it is
+    /// held to, by the property's name; null where its Size does.</summary>
+    public static string? Decides(FormModel model, string component, bool across)
+    {
+        string? dock = model.ValueOf(component, "Dock")?.Name?.Split('.')[^1];
+        return dock == "Fill" || dock is "Top" or "Bottom" && across || dock is "Left" or "Right" && !across ? "Dock"
+            : model.ValueOf(component, "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: "true" } ? "AutoSize"
+            : model.SetAt(component, "MinimumSize") is not null ? "MinimumSize" : model.SetAt(component, "MaximumSize") is not null ? "MaximumSize" : null;
+    }
+
+    /// <summary>What places a control in place of its Location: its Dock, or the layout panel holding it, by its name; null where
+    /// its Location does.</summary>
+    public static string? Places(FormModel model, string component) =>
+        Docked(model, component) ? $"{component}.Dock" : Arranged(model, component) ? model.ParentOf(component) : null;
+
+    /// <summary>A control's Size given as typed (a side not typed none), once laid out: each side as typed where the layout took it,
+    /// within what a scaled form rounds off (<paramref name="off"/>), else as the code has it where it is drawn as before, else
+    /// as laid out; and the first side the layout did not take, by its name.</summary>
+    public static (IReadOnlyList<DesignerChange> Changes, string? Untaken) Resized(FormModel model, string component, (int? Width, int? Height) typed, DesignBounds before, DesignBounds after, (int Width, int Height) off)
+    {
+        if (model.ValueOf(component, "Size") is not { Type: { } type } written || FormModel.PairOf(written) is not (int width, int height))
+        {
+            return ([], null);
+        }
+        bool wide = typed.Width is int across && Math.Abs(after.Width - across) <= off.Width;
+        bool high = typed.Height is int down && Math.Abs(after.Height - down) <= off.Height;
+        string? untaken = typed.Width is int asked && !wide && asked != width ? "Width" : typed.Height is int wanted && !high && wanted != height ? "Height" : null;
+        return (Given(model, component, "Size", FormModel.Pair(type, wide ? typed.Width!.Value : before.Width == after.Width ? width : after.Width,
+            high ? typed.Height!.Value : before.Height == after.Height ? height : after.Height)), untaken);
+    }
+
+    /// <summary>A form's Size typed, which its code gives as its client area: that area of the window typed, less what the window
+    /// has round it, by its Size as listed; null for one whose code gives its Size itself.</summary>
+    public static IReadOnlyList<DesignerChange>? Framed(FormModel model, (int Width, int Height) listed, (int Width, int Height) typed) =>
+        model.ValueOf(string.Empty, "ClientSize") is { Type: { } type } written && FormModel.PairOf(written) is (int width, int height)
+            ? Given(model, string.Empty, "ClientSize", FormModel.Pair(type, Math.Max(0, typed.Width - listed.Width + width), Math.Max(0, typed.Height - listed.Height + height))) : null;
 
     /// <summary>Whether the form keeps values in its .resx through a resource manager, which an edit of its code alone misses.</summary>
     private static bool Localized(FormModel model) => Enumerable.Range(0, model.Statements.Count).Any(model.CallsLocal);
