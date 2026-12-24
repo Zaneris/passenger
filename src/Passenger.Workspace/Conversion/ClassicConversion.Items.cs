@@ -273,7 +273,8 @@ public sealed partial class ClassicConversion
     [GeneratedRegex(@"\$\((?!(Configuration|Platform)\))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OtherProperty();
 
-    [GeneratedRegex(@"assembly\s*:\s*(System\.Reflection\.)?AssemblyVersion(Attribute)?\s*\(\s*""[^""]*\*", RegexOptions.CultureInvariant)]
+    /// <summary>A version whose last numbers each build makes, but in a comment, where Visual Studio's own AssemblyInfo.cs shows one.</summary>
+    [GeneratedRegex(@"^[^/\r\n]*assembly\s*:\s*(System\.Reflection\.)?AssemblyVersion(Attribute)?\s*\(\s*""[^""]*\*", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex FloatingVersion();
 
     [GeneratedRegex(@"^[ \t]*#[ \t]*(if|elif)\b([^\w\r\n]*(?<symbol>\w+))*", RegexOptions.Multiline | RegexOptions.CultureInvariant)]

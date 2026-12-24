@@ -28,6 +28,10 @@
     <value>The .NET SDK needs it to build the pictures in {count, plural, one {# .resx file} other {# .resx files}}</value>
     <comment>Why a package is added.</comment>
   </data>
+  <data name="PicturesPackageFiles" xml:space="preserve">
+    <value>its .dll files, built beside the program, go with it wherever you copy it</value>
+    <comment>After why the package that builds pictures is added, joined to it: what it means for a person who gives the program to others. Begins in lower case.</comment>
+  </data>
   <data name="PackageRaised" xml:space="preserve">
     <value>{package} {to} instead of {from}</value>
     <comment>A change listed before a project is converted: a NuGet package the project has, at a newer version.</comment>
@@ -39,6 +43,10 @@
   <data name="FrameworkRaised" xml:space="preserve">
     <value>.NET Framework {to} instead of {from}</value>
     <comment>A change listed before a project is converted: the .NET Framework version it targets. The versions are numbers such as 4.0.</comment>
+  </data>
+  <data name="NeededToRun" xml:space="preserve">
+    <value>whoever runs it then needs .NET Framework {version} or later</value>
+    <comment>After why a program's .NET Framework version is raised, joined to it: what that means for the people who run the program. Begins in lower case.</comment>
   </data>
   <data name="FrameworkForPictures" xml:space="preserve">
     <value>Without Visual Studio, pictures in .resx files build only for 4.6.1 or later</value>

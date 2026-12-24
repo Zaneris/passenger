@@ -120,7 +120,7 @@ public sealed partial class ClassicConversion
         {
             yield return ("GenerateResourceUsePreserializedResources", "true", null);
         }
-        if (compiled.Any(f => input.Read(f) is { } code && FloatingVersion().IsMatch(code)))
+        if (project.Property("Deterministic") is null && compiled.Any(f => input.Read(f) is { } code && FloatingVersion().IsMatch(code)))
         {
             yield return ("Deterministic", "false", null);
         }
@@ -223,6 +223,8 @@ public sealed partial class ClassicConversion
             now.Replace('\\', '/').TrimEnd('/').Equals(then.Replace('\\', '/').TrimEnd('/'), StringComparison.Ordinal),
         "DebugType" => Older(now) == Older(then),
         "ErrorReport" => true,
+        // Names a program is known by: guitar.exe is another file than Guitar.exe to Linux, and to who looks for it.
+        MSBuildNames.AssemblyName or "RootNamespace" or "StartupObject" => now == then,
         MSBuildNames.PlatformTarget => now.Equals(then, StringComparison.OrdinalIgnoreCase) || (then.Length == 0 && now.Equals("AnyCPU", StringComparison.OrdinalIgnoreCase)),
         _ => now.Equals(then, StringComparison.OrdinalIgnoreCase) || (then.Length == 0 && now.Equals("false", StringComparison.OrdinalIgnoreCase)),
     };

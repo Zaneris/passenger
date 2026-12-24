@@ -16,8 +16,9 @@ namespace Passenger.Tests;
 
 /// <summary>Convert to .NET SDK Format over a solution Visual Studio made: a Windows Forms app with a picture, an icon, a
 /// manifest and a build event, a library of its own with a NuGet package and a text resource, a second app on 4.5 that has to
-/// move for its picture, a WPF app and one that uses it, which both stay. The look writes nothing; the conversion is one
-/// command Undo takes back byte for byte; what builds then is the program there was.</summary>
+/// move for its picture, a WPF app and one that uses it, which both stay, as does one on an assembly nothing says the file of.
+/// The look writes nothing; the conversion is one command Undo takes back byte for byte; what builds then is the program there
+/// was.</summary>
 [AboutMacOS("builds .NET Framework projects off Windows, as on macOS")]
 public sealed class ConvertToSdkTests
 {
@@ -30,17 +31,21 @@ public sealed class ConvertToSdkTests
         try
         {
             Dictionary<string, byte[]> before = Files(folder);
-            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 5, () => $"the solution's classic projects to be evaluated: {string.Join(", ", window.Session.Projects.Select(p => $"{p.Name} {p.IsClassic} {p.Problem}"))}");
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 6, () => $"the solution's classic projects to be evaluated: {string.Join(", ", window.Session.Projects.Select(p => $"{p.Name} {p.IsClassic} {p.Problem}"))}");
             Banner banner = window.FindControl<Banner>("ClassicBanner")!;
             Ui.WaitFor(() => banner.Said is not null, "the banner over the classic solution");
-            Assert.Equal(StepWords.ClassicBanner(count: 5, project: window.Session.Projects.First(p => p.IsClassic).Name).Shown, banner.Said);
+            Assert.Equal(StepWords.ClassicBanner(count: 6, project: window.Session.Projects.First(p => p.IsClassic).Name).Shown, banner.Said);
 
             SolutionStepDialog dialog = Opened(window, null);
             ProjectPlan Plan(string name) => dialog.Plans.Single(p => p.Name == name);
             Assert.Equal((ConversionWords.LeftWpf, ConversionWords.LeftReferences("Kiosk")), (Plan("Kiosk").Left, Plan("Signs").Left));
+            // Moving on from 2.0 would not be enough for it, so it isn't asked.
+            Assert.Equal(ConversionWords.LeftAssembly("Vendor.Grid"), Plan("Grids").Left);
+            Assert.Empty(Plan("Grids").Changes);
             Assert.All((string[])["Core", "Shop", "Till"], name => Assert.True(Plan(name).Left is null, $"{name} stays as it is: {Plan(name).Left?.English}"));
             PlannedChange raised = Assert.Single(Plan("Till").Changes, c => c.Id == ClassicProjects.FrameworkChange);
             Assert.Equal((ConversionWords.FrameworkRaised(to: "4.6.2", from: "4.5"), true, true), (raised.What, raised.Optional, raised.Chosen));
+            Assert.Equal(Clauses.Then(ConversionWords.FrameworkForPictures, ConversionWords.NeededToRun("4.6.2")), raised.Why);
             Assert.Contains(Plan("Core").Changes, c => c.What == ConversionWords.PackagesMoved(1));
             Assert.Contains(Plan("Shop").Changes, c => c.What == ConversionWords.FilesLeftOut(1));
 
@@ -60,7 +65,7 @@ public sealed class ConvertToSdkTests
             Words? said = Ui.Await(window.StepResult!, "the conversion and its build", TimeSpan.FromMinutes(6));
             Assert.True(said == StepWords.ConvertedBuilt(3), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}\n{File.ReadAllText(Path.Combine(folder, "Shop", "Shop.csproj"))}");
             Assert.False(File.Exists(Path.Combine(folder, "Core", "packages.config")), "packages.config stayed beside the package references made of it");
-            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 2, "the converted projects to be read again");
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 3, "the converted projects to be read again");
 
             Built shop = Built.Of(Path.Combine(folder, "Shop", "bin", "Debug", "Shop.exe"));
             Assert.Equal(("Shop", new Version(2, 3, 0, 0)), (shop.Name, shop.Version));
@@ -105,7 +110,7 @@ public sealed class ConvertToSdkTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 5, "the solution's classic projects to be evaluated");
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 6, "the solution's classic projects to be evaluated");
             SolutionStepDialog dialog = Opened(window, project);
             Assert.Equal(["Till"], dialog.Plans.Select(p => p.Name));
             Ui.Click(dialog.Make);
@@ -134,7 +139,7 @@ public sealed class ConvertToSdkTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 5, "the solution's classic projects to be evaluated");
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 6, "the solution's classic projects to be evaluated");
             Dictionary<string, byte[]> before = Files(folder);
             PassengerTools tools = new(window);
             RefactorAnswer looked = Ui.Await(tools.Refactor("convert_to_sdk", describe: true), "the look for an agent", TimeSpan.FromMinutes(3));
@@ -224,7 +229,7 @@ public sealed class ConvertToSdkTests
             Directory.CreateDirectory(Path.GetDirectoryName(whole)!);
             return whole;
         }
-        Write("Shop.sln", "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 14\n" + string.Concat(new (string Name, int Id)[] { ("Core", 1), ("Shop", 2), ("Till", 3), ("Kiosk", 4), ("Signs", 5) }
+        Write("Shop.sln", "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 14\n" + string.Concat(new (string Name, int Id)[] { ("Core", 1), ("Shop", 2), ("Till", 3), ("Kiosk", 4), ("Signs", 5), ("Grids", 6) }
             .Select(p => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p.Name}\", \"{p.Name}\\{p.Name}.csproj\", \"{Guid(p.Id)}\"\nEndProject\n")) + "Global\nEndGlobal\n");
         Write("Core/Core.csproj", Project("Library", "Core", "v4.8", 1,
             Item("Reference", "Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed", ("HintPath", @"..\packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll"))
@@ -241,6 +246,9 @@ public sealed class ConvertToSdkTests
         App("Till", "v4.5", 3, "Till", string.Empty, string.Empty);
         Write("Kiosk/Kiosk.csproj", Project("WinExe", "Kiosk", "v4.8", 4, Item("Page", "Main.xaml")));
         Write("Signs/Signs.csproj", Project("Library", "Signs", "v4.8", 5, Item("ProjectReference", @"..\Kiosk\Kiosk.csproj", ("Project", Guid(4)), ("Name", "Kiosk"))));
+        Write("Grids/Grids.csproj", Project("Library", "Grids", "v2.0", 6, Item("Reference", "Vendor.Grid, Version=1.0.0.0") + Item("Compile", "Grid.cs") + Item("EmbeddedResource", "Titles.resx")));
+        Write("Grids/Grid.cs", "namespace Grids { public class Grid { } }\n");
+        Write("Grids/Titles.resx", Resources("  <data name=\"Name\" xml:space=\"preserve\">\n    <value>Name</value>\n  </data>\n"));
         Write("Directory.Build.targets", "<Project />");
         File.WriteAllText(Made("nuget.config"), TestRun.Feedless);
         return folder;

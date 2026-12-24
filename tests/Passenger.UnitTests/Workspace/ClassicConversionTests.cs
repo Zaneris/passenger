@@ -100,6 +100,15 @@ public class ClassicConversionTests
             Project project = new(Head + Items(Forms + "    <Compile Include=\"Info.cs\" />\r\n") + End) { Files = { ["Info.cs"] = "[assembly: AssemblyVersion(\"1.0.*\")]" } };
             Assert.Contains("<Deterministic>false</Deterministic>", project.Text(), StringComparison.Ordinal);
         }),
+        ("one numbered so in a comment alone changes nothing, nor does one in a project that says it itself", () =>
+        {
+            Project project = new(Head + Items(Forms + "    <Compile Include=\"Info.cs\" />\r\n") + End) { Files = { ["Info.cs"] = "// Or let the build number it:\r\n// [assembly: AssemblyVersion(\"1.0.*\")]\r\n[assembly: AssemblyVersion(\"1.0.0.0\")]" } };
+            Assert.DoesNotContain("Deterministic", project.Text(), StringComparison.Ordinal);
+            Project own = new((Head + Items(Forms + "    <Compile Include=\"Info.cs\" />\r\n") + End).Replace("<FileAlignment>", "<Deterministic>true</Deterministic>\r\n    <FileAlignment>", StringComparison.Ordinal)) { Files = { ["Info.cs"] = "[assembly: AssemblyVersion(\"1.0.*\")]" } };
+            Assert.DoesNotContain("<Deterministic>false", own.Text(), StringComparison.Ordinal);
+        }),
+        ("a program named as its file but for the case of its letters keeps its name", () =>
+            Assert.Contains("<AssemblyName>shop</AssemblyName>", new Project((Head + Items(Forms) + End).Replace("<AssemblyName>Shop<", "<AssemblyName>shop<", StringComparison.Ordinal)).Text(), StringComparison.Ordinal)),
         ("pictures bring the package that builds them, and raise the packages it needs newer", () =>
         {
             Project project = new(Head + Items(Forms + "    <EmbeddedResource Include=\"Form1.resx\" />\r\n") + End)
@@ -195,8 +204,9 @@ public class ClassicConversionTests
                 .. files.Keys.Where(f => PathNames.IsUnder(f, Folder)).Select(f => new MadeItem(Path.GetExtension(f) switch { ".cs" => MSBuildNames.Compile, ".resx" => MSBuildNames.EmbeddedResource, _ => MSBuildNames.None },
                     Path.GetRelativePath(Folder, f), f, new Dictionary<string, string>(), false))];
             string platform = text.Contains("|x86'", StringComparison.Ordinal) ? "x86" : "AnyCPU";
+            string name = root.Descendants().First(e => e.Name.LocalName == MSBuildNames.AssemblyName).Value;
             return new ConversionInput(Path.Combine(Folder, "Shop.csproj"), text,
-                [new ProjectMakes(Properties("Debug", platform, "full"), items, []), new ProjectMakes(Properties("Release", platform, "pdbonly"), items, [])],
+                [new ProjectMakes(Properties("Debug", platform, "full", name), items, []), new ProjectMakes(Properties("Release", platform, "pdbonly", name), items, [])],
                 [new ProjectMakes(Properties("Debug", platform, "portable"), given, ["CoreCompile", "AfterBuild"]), new ProjectMakes(Properties("Release", platform, "portable"), given, ["CoreCompile", "AfterBuild"])])
             {
                 Framework = "4.8",
@@ -205,11 +215,12 @@ public class ClassicConversionTests
             };
         }
 
-        private static Dictionary<string, string> Properties(string configuration, string platform, string symbols)
+        private static Dictionary<string, string> Properties(string configuration, string platform, string symbols, string name = "Shop")
         {
             Dictionary<string, string> properties = ClassicConversion.Asked.ToDictionary(n => n, _ => string.Empty);
             bool debug = configuration == "Debug";
-            properties[MSBuildNames.AssemblyName] = properties["RootNamespace"] = "Shop";
+            properties[MSBuildNames.AssemblyName] = name;
+            properties["RootNamespace"] = "Shop";
             properties[MSBuildNames.OutputType] = "WinExe";
             properties[MSBuildNames.OutputPath] = $"bin\\{configuration}\\";
             properties["DebugSymbols"] = debug ? "true" : "false";

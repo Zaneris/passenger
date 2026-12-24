@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 個の .resx ファイル}}にある画像をビルドするために .NET SDK が必要とします</target>
         <note>Why a package is added.</note>
       </trans-unit>
+      <trans-unit id="PicturesPackageFiles">
+        <source>its .dll files, built beside the program, go with it wherever you copy it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ビルド後にプログラムの隣に置かれる .dll ファイルは、プログラムをコピーする先へ必ず一緒にコピーしてください</target>
+        <note>After why the package that builds pictures is added, joined to it: what it means for a person who gives the program to others. Begins in lower case.</note>
+      </trans-unit>
       <trans-unit id="PackageRaised">
         <source>{package} {to} instead of {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">{package} を {from} から {to} へ</target>
@@ -36,6 +41,11 @@
         <source>.NET Framework {to} instead of {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET Framework を {from} から {to} へ</target>
         <note>A change listed before a project is converted: the .NET Framework version it targets. The versions are numbers such as 4.0.</note>
+      </trans-unit>
+      <trans-unit id="NeededToRun">
+        <source>whoever runs it then needs .NET Framework {version} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">実行する人には .NET Framework {version} 以降が必要になります</target>
+        <note>After why a program's .NET Framework version is raised, joined to it: what that means for the people who run the program. Begins in lower case.</note>
       </trans-unit>
       <trans-unit id="FrameworkForPictures">
         <source>Without Visual Studio, pictures in .resx files build only for 4.6.1 or later</source>

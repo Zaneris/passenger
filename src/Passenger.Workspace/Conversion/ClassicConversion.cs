@@ -124,7 +124,7 @@ public sealed partial class ClassicConversion
         }
         if (Pictures > 0)
         {
-            changes.Add(new PlannedChange("pictures", ConversionWords.PicturesPackage(package: PicturesPackage, version: Extensions), ConversionWords.PicturesPackageWhy(Pictures)));
+            changes.Add(new PlannedChange("pictures", ConversionWords.PicturesPackage(package: PicturesPackage, version: Extensions), Clauses.Then(ConversionWords.PicturesPackageWhy(Pictures), ConversionWords.PicturesPackageFiles)));
         }
         changes.Insert(0, new PlannedChange("project", ConversionWords.ProjectRewritten(before: before, file: Path.GetFileName(input.Project), after: text.AsSpan().TrimEnd().Count('\n') + 1)));
         return new Converted(text, changes, notes, packages.Count > 0);

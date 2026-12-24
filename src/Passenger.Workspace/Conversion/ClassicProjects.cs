@@ -119,15 +119,13 @@ public sealed class ClassicProjects : ISolutionStep
         }
         (string Version, Words Why)? raised = Raised(model, framework, now.Each[0], look.Read, frameworks);
         List<PlannedChange> changes = [];
+        bool takes = true;
         if (raised is { } to)
         {
+            bool runs = now.Each[0].Properties[MSBuildNames.OutputType].EndsWith("exe", StringComparison.OrdinalIgnoreCase);
             // A later 4.x runs what an earlier one built; from 2.0 or 3.5 the program moves to another runtime.
-            bool takes = choices.Takes(project, FrameworkChange, framework[0] == '4' || framework.StartsWith("3.0", StringComparison.Ordinal));
-            changes.Add(new PlannedChange(FrameworkChange, ConversionWords.FrameworkRaised(from: framework, to: to.Version), to.Why, Optional: true, Chosen: takes));
-            if (!takes)
-            {
-                return (ProjectPlan.LeftWhole(project, ConversionWords.LeftFramework(to.Version), ClassicProject.LineOf(written.At)) with { Changes = changes }, null);
-            }
+            takes = choices.Takes(project, FrameworkChange, framework[0] == '4' || framework.StartsWith("3.0", StringComparison.Ordinal));
+            changes.Add(new PlannedChange(FrameworkChange, ConversionWords.FrameworkRaised(from: framework, to: to.Version), runs ? Clauses.Then(to.Why, ConversionWords.NeededToRun(to.Version)) : to.Why, Optional: true, Chosen: takes));
         }
         string target = raised?.Version ?? framework;
         string bareText = ClassicConversion.Bare(target, now.Each[0].Properties[MSBuildNames.OutputType], ClassicConversion.UsesForms(target, now.Each[0]));
@@ -162,6 +160,11 @@ public sealed class ClassicProjects : ISolutionStep
         if (differs is not null)
         {
             return (ProjectPlan.LeftWhole(project, ConversionWords.LeftDiffers(Words.Verbatim(differs))), null);
+        }
+        // Offered only where nothing else keeps the project as it is.
+        if (!takes)
+        {
+            return (ProjectPlan.LeftWhole(project, ConversionWords.LeftFramework(target), ClassicProject.LineOf(written.At)) with { Changes = changes }, null);
         }
         List<PlannedWrite> writes = [new(project, text, converted.Text)];
         if (converted.TakesPackages && look.Read(input.PackagesFile) is { } packages)
