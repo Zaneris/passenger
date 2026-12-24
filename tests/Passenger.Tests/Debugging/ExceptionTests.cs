@@ -12,6 +12,7 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
     private static readonly int ExceptionsCalled = Debuggees.Line("DebuggableConsoleApp", "Exceptions.Test(exceptionToThrow);");
     private static readonly int AfterThrow = ExceptionsCalled + 1;
     private static readonly int Thrown = Debuggees.Line("DebuggableConsoleApp", "Exceptions.cs", "throw new InvalidOperationException(\"Test exception\");");
+    private static readonly int AfterThrown = Debuggees.Line("DebuggableConsoleApp", "Exceptions.cs", "else if (exceptionToThrow is ExceptionToThrow.ExternalCode)");
     private static readonly int Parsed = Debuggees.Line("DebuggableConsoleApp", "Exceptions.cs", "int myInt = int.Parse(\"x\");");
     private static readonly int Caught = Debuggees.Line("DebuggableConsoleApp", "Exceptions.cs", "catch (Exception e)");
     private static readonly int Tested = Debuggees.Line("DebuggableConsoleApp", "Exceptions.cs", "if (exceptionToThrow is ExceptionToThrow.Normal)");
@@ -27,24 +28,28 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
         ("each exception filter and condition stops at the exceptions it names and at no other", t => t.Each_exception_filter_and_condition_stops_at_the_exceptions_it_names_and_at_no_other()),
         ("with just my code off all exceptions stop at one handled within external code", t => t.With_just_my_code_off_all_exceptions_stop_at_one_handled_within_external_code()));
 
+    /// <summary>The same of the program built for .NET Framework, whose own code gives an exception's trace and text.</summary>
+    [Fact]
+    public Task An_exception_in_a_NET_Framework_program_stops_where_its_breakpoint_says_and_is_listed_at_its_stop() => Flow.ApartAllAsync(2, () => new ExceptionTests(testOutputHelper), Debuggees.OnNetFramework<ExceptionTests>(
+        ("at an exception's stop the exception is listed with the locals and evaluates and the next statement is refused saying why", (t, build) => t.At_an_exceptions_stop_the_exception_is_listed_with_the_locals_and_evaluates_and_the_next_statement_is_refused_saying_why(false, build)),
+        ("each exception filter and condition stops at the exceptions it names and at no other", (t, build) => t.Each_exception_filter_and_condition_stops_at_the_exceptions_it_names_and_at_no_other(build)),
+        ("with just my code off all exceptions stop at one handled within external code", (t, build) => t.With_just_my_code_off_all_exceptions_stop_at_one_handled_within_external_code(build))));
+
     /// <summary>On the .NET the program targets and on the newest, whose runtime leaves its exception dispatch among the
     /// stop's frames: the stop is in the frame that threw, with its locals.</summary>
-    private async Task At_an_exceptions_stop_the_exception_is_listed_with_the_locals_and_evaluates_and_the_next_statement_is_refused_saying_why(bool newestRuntime)
+    private async Task At_an_exceptions_stop_the_exception_is_listed_with_the_locals_and_evaluates_and_the_next_statement_is_refused_saying_why(bool newestRuntime, DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2,
-            programEnvironment: newestRuntime ? Debuggees.NewestRuntime : null);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build, programEnvironment: newestRuntime ? Debuggees.NewestRuntime : null);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await debugProtocolHost.RequestAsync(DapCommands.SetExceptionBreakpoints, new SetExceptionBreakpointsArguments([], [new(DapExceptionFilters.All), new(DapExceptionFilters.UserUnhandled)]));
         string breakpointedFilePath = Debuggees.Source("DebuggableConsoleApp", "Exceptions.cs");
         await debugProtocolHost
             .BreakpointsAsync([LoopHead], Debuggees.Source("DebuggableConsoleApp", "Program.cs"))
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         (string filePath, int line, int column) stopInfo = stoppedEvent.ReadStopInfo();
@@ -69,12 +74,16 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
         Assert.Single(scopesResponse2.Scopes);
         DapScope scope = scopesResponse2.Scopes.Single();
 
+        List<DapVariable>? variables = await debugProtocolHost.VariablesAsync(scope.VariablesReference);
+        // .NET Framework's own trace names the statement after the throw on x64, with no debugger too.
+        int traced = build == DebuggeeBuild.Dotnet ? Thrown
+            : int.Parse(variables[0].Value[(variables[0].Value.LastIndexOf(' ') + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(traced, Thrown, AfterThrown);
         List<DapVariable> expectedVariables =
         [
-            new() { Name = "$exception",  EvaluateName = "$exception",  Value = $"System.InvalidOperationException: Test exception{Environment.NewLine}   at DebuggableConsoleApp.Exceptions.Test(ExceptionToThrow exceptionToThrow) in {breakpointedFilePath}:line {Thrown}", Type = "System.InvalidOperationException", VariablesReference = 2 },
+            new() { Name = "$exception",  EvaluateName = "$exception",  Value = $"System.InvalidOperationException: Test exception{Environment.NewLine}   at DebuggableConsoleApp.Exceptions.Test(ExceptionToThrow exceptionToThrow) in {breakpointedFilePath}:line {traced}", Type = "System.InvalidOperationException", VariablesReference = 2 },
             new() { Name = "exceptionToThrow", EvaluateName = "exceptionToThrow", Value = "Normal",  Type = "DebuggableConsoleApp.ExceptionToThrow", VariablesReference = 0 },
         ];
-        List<DapVariable>? variables = await debugProtocolHost.VariablesAsync(scope.VariablesReference);
 
         Assert.Equal(expectedVariables.Count, variables.Count);
         variables.ShouldBeEquivalentToDebuggerVariables(expectedVariables);
@@ -89,7 +98,7 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
         ExceptionInfoResponse expectedExceptionInfoResponse = new ExceptionInfoResponse
         {
             ExceptionId = "CLR/System.InvalidOperationException",
-            Description = "Exception thrown: 'System.InvalidOperationException' in DebuggableConsoleApp.dll: 'Test exception'",
+            Description = $"Exception thrown: 'System.InvalidOperationException' in {Debuggees.Module(build)}: 'Test exception'",
             BreakMode = DapBreakModes.Always,
             Code = 0,
             Details = new DapExceptionDetails
@@ -98,7 +107,7 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
                 TypeName = "InvalidOperationException",
                 FullTypeName = "System.InvalidOperationException",
                 EvaluateName = "$exception",
-                StackTrace = $"   at DebuggableConsoleApp.Exceptions.Test(ExceptionToThrow exceptionToThrow) in {breakpointedFilePath}:line {Thrown}",
+                StackTrace = $"   at DebuggableConsoleApp.Exceptions.Test(ExceptionToThrow exceptionToThrow) in {breakpointedFilePath}:line {traced}",
                 InnerException = [],
                 FormattedDescription = "**System.InvalidOperationException:** 'Test exception'",
                 HResult = -2146233079,
@@ -214,9 +223,9 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
     /// in one program with Just My Code on: from the loop's head (no filter set while the loop came round) the filter and the
     /// exception to throw are set, and the program stops at the exception with its type and break mode, or goes on to the
     /// line after the throw without.</summary>
-    private async Task Each_exception_filter_and_condition_stops_at_the_exceptions_it_names_and_at_no_other()
+    private async Task Each_exception_filter_and_condition_stops_at_the_exceptions_it_names_and_at_no_other(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        await using DebugSession host = await AttachedAfterTheThrow(justMyCode: true);
+        await using DebugSession host = await AttachedAfterTheThrow(justMyCode: true, build);
         SetExceptionBreakpointsArguments all = new([DapExceptionFilters.All], []);
         SetExceptionBreakpointsArguments userUnhandled = new([DapExceptionFilters.UserUnhandled], []);
         (string Type, string BreakMode) thrown = ("System.InvalidOperationException", "always");
@@ -251,9 +260,9 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
     }
 
     /// <summary>With Just My Code off, the filter for all exceptions stops at one thrown and handled within external code.</summary>
-    private async Task With_just_my_code_off_all_exceptions_stop_at_one_handled_within_external_code()
+    private async Task With_just_my_code_off_all_exceptions_stop_at_one_handled_within_external_code(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        await using DebugSession host = await AttachedAfterTheThrow(justMyCode: false);
+        await using DebugSession host = await AttachedAfterTheThrow(justMyCode: false, build);
         await Round(host, "all exceptions without Just My Code", new SetExceptionBreakpointsArguments([DapExceptionFilters.All], []), "HandledWithinExternalCode",
             ("System.ArgumentException", "always"));
     }
@@ -262,19 +271,17 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
 
     /// <summary>DebuggableConsoleApp attached to as it starts, stopped at the line after its loop's throw with no
     /// exception filter set.</summary>
-    private async Task<DebugSession> AttachedAfterTheThrow(bool justMyCode)
+    private async Task<DebugSession> AttachedAfterTheThrow(bool justMyCode, DebuggeeBuild build)
     {
-        const bool startSuspended = true;
-        DebugSession host = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process process);
+        DebugSession host = DebugSession.ForHeld(testOutputHelper, build);
         try
         {
             await host
                 .InitializeAsync()
-                .AttachAsync(process.Id, justMyCode)
+                .HeldAsync(justMyCode)
                 .WaitForInitializedEvent();
             await host.BreakpointsAsync([AfterThrow], ProgramPath)
-                .ConfigurationDoneAsync()
-                .ResumeRuntimeAsync(process.Id, startSuspended);
+                .ConfigurationDoneAsync();
             StoppedEvent first = await host.WaitForStoppedEvent();
             Assert.Equal((StopReasons.Breakpoint, AfterThrow), (first.Reason, first.ReadStopInfo().line));
             return host;

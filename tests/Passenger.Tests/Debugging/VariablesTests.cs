@@ -111,10 +111,7 @@ file static class TestExtensions
         await debugProtocolHost.AssertClassWithDebuggerTypeProxyVariables(thisInstanceVariables.Single(s => s.Name == "_classWithDebugDisplay").VariablesReference);
         await debugProtocolHost.AssertGenericClassVariables(thisInstanceVariables.Single(s => s.Name == "_myClassWithGeneric").VariablesReference);
         await debugProtocolHost.AssertIntListVariables(thisInstanceVariables.Single(s => s.Name == "_intList").VariablesReference);
-        if (build == DebuggeeBuild.Dotnet)
-        {
-            await debugProtocolHost.AssertDictionaryVariables(thisInstanceVariables.Single(s => s.Name == "_intDictionary").VariablesReference);
-        }
+        await debugProtocolHost.AssertDictionaryVariables(thisInstanceVariables.Single(s => s.Name == "_intDictionary").VariablesReference, build);
         await debugProtocolHost.AssertClassWithFieldOfNestedClassType_Variables(thisInstanceVariables.Single(s => s.Name == "_classField").VariablesReference);
         await debugProtocolHost.AssertPropertyStoredClass_Variables(thisInstanceVariables.Single(s => s.Name == "ClassProperty").VariablesReference);
         await debugProtocolHost.AssertRecord_Variables(thisInstanceVariables.Single(s => s.Name == "_recordField").VariablesReference);
@@ -184,8 +181,15 @@ file static class TestExtensions
     }
 
     // An entry is named by its key and shows its value, as its [DebuggerDisplay("{Value}", Name = "[{Key}]")] asks.
-    public static async Task AssertDictionaryVariables(this DebugSession debugProtocolHost, int variablesReference)
+    /// <summary>A dictionary opens to its entries by their keys: by its own debugger view on .NET, and from what it stores
+    /// on .NET Framework, whose view lists KeyValuePairs, so there no row has an expression of the view's.</summary>
+    public static async Task AssertDictionaryVariables(this DebugSession debugProtocolHost, int variablesReference, DebuggeeBuild build)
     {
+        if (build != DebuggeeBuild.Dotnet)
+        {
+            Assert.Equal([("[5]", "50"), ("[10]", "100"), ("[15]", "150"), ("Raw View", "")], (await debugProtocolHost.VariablesAsync(variablesReference)).Select(v => (v.Name, v.Value)));
+            return;
+        }
         List<DapVariable> expectedVariables =
         [
             new() { Name = "[5]", EvaluateName = "(new System.Collections.Generic.IDictionaryDebugView<int, int>(this._intDictionary)).Items[0]", Value = "50", Type = "int", VariablesReference = 30, PresentationHint = _viewedElementPresentationHint },

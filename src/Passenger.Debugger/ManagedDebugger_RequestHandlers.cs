@@ -1099,7 +1099,7 @@ public partial class ManagedDebugger
                 }
                 else if (unwrappedDebugValue is ICorDebugObjectValue objectValue)
                 {
-                    if (CodeMayNotRun && StoredOf(objectValue) is { } stored)
+                    if (ListedAsStored(objectValue) is { } stored)
                     {
                         // Its items as its debugger view gives them, read from what it stores, its fields under them.
                         await AddStoredItems(stored, variablesReference.ThreadId, variablesReference.FrameStackDepth, variablesReference.Expression, result);
@@ -1500,7 +1500,7 @@ public partial class ManagedDebugger
             (ExceptionBreakMode mode, ExceptionCatch? caught, _) = _exceptionBreakModes.GetValueOrDefault(threadId, (ExceptionBreakMode.Unknown, null, null));
             // The program's type, assembly and message as written; with an inner exception, a line naming the innermost.
             Core.Words thrown = top.Source is { Length: > 0 } source
-                ? DebuggerWords.ExceptionThrownIn(top.TypeName, source, top.Message) : DebuggerWords.ExceptionThrown(top.TypeName, top.Message);
+                ? DebuggerWords.ExceptionThrownIn(top.TypeName, FileOfAssembly(source), top.Message) : DebuggerWords.ExceptionThrown(top.TypeName, top.Message);
             Core.Words described = chain.Count > 1 ? DebuggerWords.ExceptionWithInner(thrown, DapRows.Exception, chain[^1].TypeName) : thrown;
             return new ExceptionInfo
             {
@@ -1656,6 +1656,11 @@ public partial class ManagedDebugger
 
         static string? Text(ICorDebugObjectValue exception, string field) => ExceptionField(exception, field)?.UnwrapDebugValue() is ICorDebugStringValue text ? text.String : null;
     }
+
+    /// <summary>The file of an assembly an exception names as its source, as the program loaded it: a .NET Framework
+    /// program's own is its .exe; the .dll of its name where none of that name is loaded.</summary>
+    private string FileOfAssembly(string assembly) =>
+        _modules.Values.FirstOrDefault(module => !module.IsDynamic && string.Equals(AssemblyNameOf(module), assembly, StringComparison.OrdinalIgnoreCase))?.ModuleName ?? $"{assembly}.dll";
 
     /// <summary>A field System.Exception declares, of an exception of any type, never a field of the same name a derived
     /// type declares; null where the runtime's Exception has none of that name.</summary>

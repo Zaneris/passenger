@@ -463,7 +463,7 @@ public partial class ManagedDebugger
 
     private async Task AddEnumerableResults(VariablesReference variablesReference, List<VariableInfo> result)
     {
-        ModuleInfo? linqModule = _modules.Values.FirstOrDefault(module => module.ModuleName is "System.Linq.dll");
+        ModuleInfo? linqModule = _modules.Values.FirstOrDefault(module => module.ModuleName == $"{Runtime.LinqAssembly}.dll");
         if (linqModule is null)
         {
             throw new DebuggerException(DebuggerWords.LinqNotLoaded);

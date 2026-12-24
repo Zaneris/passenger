@@ -733,9 +733,9 @@
         <note>An exception the program stopped at; {type} its type's full name and {message} its message, the program's, as written.</note>
       </trans-unit>
       <trans-unit id="ExceptionThrownIn">
-        <source>Exception thrown: ''{type}'' in {assembly}.dll: ''{message}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">引发的异常：“{type}”（位于 {assembly}.dll 中）：“{message}”</target>
-        <note>An exception the program stopped at; {type} its type's full name, {assembly} the assembly it was thrown in and {message} its message, the program's, as written.</note>
+        <source>Exception thrown: ''{type}'' in {module}: ''{message}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">引发的异常：“{type}”（位于 {module} 中）：“{message}”</target>
+        <note>An exception the program stopped at; {type} its type's full name, {module} the file of the assembly it was thrown in (Shop.dll, Shop.exe) and {message} its message, the program's, as written.</note>
       </trans-unit>
       <trans-unit id="ExceptionWithInner">
         <source>{thrown}

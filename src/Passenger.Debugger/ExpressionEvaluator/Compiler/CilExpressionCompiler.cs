@@ -97,7 +97,16 @@ internal sealed class CompiledEvaluationMethod : IDisposable
 }
 internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
 {
-    private static readonly PortableExecutableReference _intrinsicMethodsReference = MetadataReference.CreateFromImage(CreateIntrinsicMethodsAssembly());
+    /// <summary>The debugger's own methods an expression calls ($exception, $1, a variable it declares), over the debugger's
+    /// own CoreLib, which .NET's of every version is by name.</summary>
+    private static readonly PortableExecutableReference _intrinsicMethodsReference = MetadataReference.CreateFromImage(CreateIntrinsicMethodsAssembly(typeof(object).Assembly.Location));
+
+    /// <summary>The same over the program's core library, where that is another by name.</summary>
+    private PortableExecutableReference? _programsIntrinsics;
+
+    private PortableExecutableReference Intrinsics => debugger.CoreLib is { } coreLib && coreLib.ModuleName != typeof(object).Module.Name
+        ? _programsIntrinsics ??= MetadataReference.CreateFromImage(CreateIntrinsicMethodsAssembly(coreLib.ModulePath))
+        : _intrinsicMethodsReference;
 
     /// <summary>The names of System.Linq's Enumerable and of its methods, as the debugger's own runtime has them.</summary>
     private static readonly FrozenSet<string> _linqNames = typeof(Enumerable)
@@ -179,9 +188,9 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
                 errors = [.. diagnostics.AsEnumerable().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id)];
                 evaluationContext.GetErrorMessageAndMissingAssemblyIdentities(diagnostics, DebuggerDiagnosticFormatter.Instance, preferredUICulture: null,
                     EvaluationContextBase.SystemLinqIdentity, out _, out ImmutableArray<AssemblyIdentity> missing);
-                missingAssemblies = [.. missing.Select(identity => identity.Name)];
-                string linq = EvaluationContextBase.SystemLinqIdentity.Name;
-                if (!missingAssemblies.Contains(linq) && NamesLinq(expression) && !Loaded(linq))
+                missingAssemblies = [.. missing.Select(debugger.Runtime.LoadedBy)];
+                string linq = debugger.Runtime.LoadedBy(EvaluationContextBase.SystemLinqIdentity);
+                if (!missingAssemblies.Contains(linq) && NamesLinq(expression) && !Loaded(debugger.Runtime.LinqAssembly))
                 {
                     missingAssemblies = [.. missingAssemblies, linq];
                 }
@@ -359,7 +368,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         ICorDebugModule preferredModule = context.RootValue is not null ? context.RootValue.ExactType.Class.Module : frame.Function.Module;
         CSharpCompilation referenceCompilation = GetMetadataBlocks(preferredModule)
             .ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies);
-        return _delegateMaterializer = DelegateMaterializerCompiler.Compile(referenceCompilation.References);
+        return _delegateMaterializer = DelegateMaterializerCompiler.Compile(referenceCompilation.References, debugger.Runtime.HasLoadContexts);
     }
 
     /// <summary>The metadata blocks Roslyn's evaluator binds against, one module per assembly identity (one assembly
@@ -486,7 +495,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
     {
         ModuleInfo moduleInfo = debugger.GetModuleInfoForModule(module);
         return (moduleInfo, new ModuleId(moduleInfo.MetadataReader.Mvid, moduleInfo.ModuleName),
-            AddRuntimeAccessAttributes(blocks.ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies).AddReferences(_intrinsicMethodsReference)));
+            AddRuntimeAccessAttributes(blocks.ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies).AddReferences(Intrinsics)));
     }
 
     private EvaluationContext CreateMethodContext(ImmutableArray<MetadataBlock> blocks, ICorDebugILFrame frame)
@@ -567,7 +576,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         return compilation.AddSyntaxTrees(SyntaxFactory.ParseSyntaxTree(source));
     }
 
-    private static ImmutableArray<byte> CreateIntrinsicMethodsAssembly()
+    private static ImmutableArray<byte> CreateIntrinsicMethodsAssembly(string coreLib)
     {
         const string source = """
 			namespace Microsoft.VisualStudio.Debugger.Clr;
@@ -584,7 +593,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         CSharpCompilation compilation = CSharpCompilation.Create(
             "Passenger.DebuggerIntrinsics",
             [SyntaxFactory.ParseSyntaxTree(source)],
-            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+            [MetadataReference.CreateFromFile(coreLib)],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using MemoryStream stream = new MemoryStream();
         EmitResult result = compilation.Emit(stream);

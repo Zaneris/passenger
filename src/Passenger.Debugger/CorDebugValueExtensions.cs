@@ -224,7 +224,7 @@ public static class CorDebugValueExtensions
         return false;
     }
 
-    public static string? GetThreadNameOrNull(this ICorDebugThread thread)
+    internal static string? GetThreadNameOrNull(this ICorDebugThread thread, DebuggedRuntime runtime)
     {
         // GetObject fails with CORDBG_E_BAD_THREAD_STATE while a thread has no managed Thread object yet
         if (thread.TryGetObject(out ICorDebugValue? threadObjectValue) is not Cor.S_OK)
@@ -241,13 +241,13 @@ public static class CorDebugValueExtensions
         IMetaDataImport metadataImport = corClass.Module.GetMetaDataInterface<IMetaDataImport>();
 
         // Only the name the program gave it: Main's thread is known from the runtime's first thread-created callback.
-        string? name = GetThreadNameField(threadObject, corClass, metadataImport);
+        string? name = GetThreadNameField(threadObject, corClass, metadataImport, runtime.ThreadName);
         return string.IsNullOrEmpty(name) ? null : name;
     }
 
-    private static string? GetThreadNameField(ICorDebugObjectValue threadObject, ICorDebugClass corClass, IMetaDataImport metadataImport)
+    private static string? GetThreadNameField(ICorDebugObjectValue threadObject, ICorDebugClass corClass, IMetaDataImport metadataImport, string field)
     {
-        mdFieldDef fieldDef = metadataImport.EnumFieldsWithName(corClass.Token, "_name").SingleOrDefault();
+        mdFieldDef fieldDef = metadataImport.EnumFieldsWithName(corClass.Token, field).SingleOrDefault();
         if (fieldDef.IsNil)
         {
             return null;

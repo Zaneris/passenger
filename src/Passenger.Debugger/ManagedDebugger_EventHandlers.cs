@@ -75,7 +75,7 @@ public partial class ManagedDebugger
         {
             try
             {
-                name = thread.GetThreadNameOrNull();
+                name = thread.GetThreadNameOrNull(Runtime);
                 if (info is not null)
                 {
                     (info.Name, info.NameRead) = (name, true);
@@ -119,7 +119,7 @@ public partial class ManagedDebugger
             // Held by the evaluation's hold already when the runtime listed it before announcing it.
             corThread.TrySetDebugState(CorDebugThreadState.THREAD_RUN);
         }
-        else if (HoldsStartOf is { } held && corThread.GetThreadNameOrNull() == held)
+        else if (HoldsStartOf is { } held && corThread.GetThreadNameOrNull(Runtime) == held)
         {
             Hold(corThread, "held where it was announced, a test's hold");
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Held: thread {corThread.Id}, {held}, where it was announced, at its first instruction, a test's hold"));

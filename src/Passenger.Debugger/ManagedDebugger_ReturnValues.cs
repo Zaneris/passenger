@@ -391,10 +391,10 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A test's hold's wait (<see cref="HoldsBoxes"/>, <see cref="HoldsAsyncSteps"/>), before <paramref name="what"/>
-    /// runs code in the program: System.Console's Read run on the thread, which returns only once the program is given input.</summary>
+    /// runs code in the program: Console's Read run on the thread, which returns only once the program is given input.</summary>
     internal async Task HoldForInput(ICorDebugThread thread, Words what)
     {
-        ModuleInfo console = _modules.Values.FirstOrDefault(module => module.ModuleName == "System.Console.dll")
+        ModuleInfo console = _modules.Values.FirstOrDefault(module => module.ModuleName == Runtime.ConsoleLibrary)
             ?? throw new DebuggerException(DebuggerWords.ConsoleNotLoaded(what));
         IMetaDataImport metadata = console.Module.GetMetaDataInterface<IMetaDataImport>();
         mdTypeDef type = metadata.FindTypeDefByNameOrNull("System.Console", mdToken.Nil) ?? throw new DebuggerException(DebuggerWords.ConsoleTypeMissing);

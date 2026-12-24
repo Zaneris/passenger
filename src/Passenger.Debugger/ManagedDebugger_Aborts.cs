@@ -98,7 +98,7 @@ public partial class ManagedDebugger
             string debug = thread.TryGetDebugState(out CorDebugThreadState held) is Cor.S_OK ? held.ToString() : "debug state unread";
             List<string> frames = [.. thread.EnumerateChains()
                 .SelectMany(chain => chain.IsManaged ? chain.EnumerateFrames().Select(FrameTold) : [NativeCode])];
-            string name = thread.GetThreadNameOrNull() ?? (_leftRunning.Contains(id) ? "the runtime's tiering worker"
+            string name = thread.GetThreadNameOrNull(Runtime) ?? (_leftRunning.Contains(id) ? "the runtime's tiering worker"
                 : processId is { } program && RuntimeThreads.SystemName(program, id) is { Length: > 0 } system ? $"named \"{system}\" by the system" : "no name");
             string start = AtItsFirstInstruction(thread) ? ", at its first instruction" : "";
             return (id, string.Create(CultureInfo.InvariantCulture, $"  {id} ({name}, {user}, {debug}{start}): {string.Join(" < ", frames.Take(FramesTold))}"), frames.FirstOrDefault() is null or NativeCode);

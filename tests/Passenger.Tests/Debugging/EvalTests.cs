@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -20,23 +19,29 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
         ("an evaluation in a static classs method reads its field", t => t.An_evaluation_in_a_static_classs_method_reads_its_field()),
         ("an evaluation calls a method that takes a nested type", t => t.An_evaluation_calls_a_method_that_takes_a_nested_type()));
 
+    /// <summary>The same evaluations in the program built for .NET Framework.</summary>
+    [Fact]
+    public Task An_evaluation_in_a_NET_Framework_program_reads_assigns_and_calls_what_the_method_sees() => Flow.ApartAllAsync(2, () => new EvalTests(testOutputHelper), Debuggees.OnNetFramework<EvalTests>(
+        ("at a stop the locals are listed as they are and an evaluation reads assigns and calls what the method sees", (t, build) => t.At_a_stop_the_locals_are_listed_as_they_are_and_an_evaluation_reads_assigns_and_calls_what_the_method_sees(build)),
+        ("an evaluation of a name a lambda shadows reads the lambdas own parameter", (t, build) => t.An_evaluation_of_a_name_a_lambda_shadows_reads_the_lambdas_own_parameter(build)),
+        ("an evaluation inside a generic method knows its type argument", (t, build) => t.An_evaluation_inside_a_generic_method_knows_its_type_argument(build)),
+        ("an evaluation in a static classs method reads its field", (t, build) => t.An_evaluation_in_a_static_classs_method_reads_its_field(build)),
+        ("an evaluation calls a method that takes a nested type", (t, build) => t.An_evaluation_calls_a_method_that_takes_a_nested_type(build))));
+
     /// <summary>At a stop in a method, its locals and parameters are listed as they are, and an evaluation reads and assigns
     /// them, its fields and properties (static ones too, by any qualified name), and calls its methods, a chain of calls
     /// keeping each one's result alive.</summary>
-    private async Task At_a_stop_the_locals_are_listed_as_they_are_and_an_evaluation_reads_assigns_and_calls_what_the_method_sees()
+    private async Task At_a_stop_the_locals_are_listed_as_they_are_and_an_evaluation_reads_assigns_and_calls_what_the_method_sees(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await debugProtocolHost
             .BreakpointsAsync(Debuggees.MyMethodEnd, Debuggees.Source("DebuggableConsoleApp", "MyClass.cs"))
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         StackTraceResponse? stackTraceResponse = await debugProtocolHost.StackTraceAsync(stoppedEvent.ThreadId!.Value);
@@ -282,9 +287,10 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
         EvaluateResponse? resetMyIntBeforeSameExpressionResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "myInt = 42");
         Assert.Equal("42", resetMyIntBeforeSameExpressionResponse.Result);
         EvaluateResponse? sameExpressionCaptureResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "_intList.Select(value => myInt++).Last() + myInt");
-        Assert.Equal("85", sameExpressionCaptureResponse.Result);
+        // .NET's Last asks a list for its last element alone; .NET Framework's runs the lambda on each before it.
+        Assert.Equal(build == DebuggeeBuild.Dotnet ? "85" : "91", sameExpressionCaptureResponse.Result);
         EvaluateResponse? sameExpressionCaptureValueResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "myInt");
-        Assert.Equal("43", sameExpressionCaptureValueResponse.Result);
+        Assert.Equal(build == DebuggeeBuild.Dotnet ? "43" : "46", sameExpressionCaptureValueResponse.Result);
         EvaluateResponse? restoreMyIntAfterLambdaResponse = await debugProtocolHost.EvaluateAsync(stackFrameId, "myInt = 42");
         Assert.Equal("42", restoreMyIntAfterLambdaResponse.Result);
 
@@ -482,21 +488,18 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
     }
 
     /// <summary>A name a lambda's parameter shadows evaluates to the parameter where the stop is, not the method's local.</summary>
-    private async Task An_evaluation_of_a_name_a_lambda_shadows_reads_the_lambdas_own_parameter()
+    private async Task An_evaluation_of_a_name_a_lambda_shadows_reads_the_lambdas_own_parameter(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await debugProtocolHost
             .BreakpointsAsync(Debuggees.Line("DebuggableConsoleApp", "Lambdas/MyLambdaClass.cs", "return value + outerLocal;"),
                 Debuggees.Source("DebuggableConsoleApp", "Lambdas", "MyLambdaClass.cs"))
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         StackTraceResponse? stackTraceResponse = await debugProtocolHost.StackTraceAsync(stoppedEvent.ThreadId!.Value);
@@ -511,21 +514,18 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
 
     /// <summary>Inside a generic method its type parameter is the type it was called with: default(T), typeof(T) and its
     /// argument evaluate as that type's.</summary>
-    private async Task An_evaluation_inside_a_generic_method_knows_its_type_argument()
+    private async Task An_evaluation_inside_a_generic_method_knows_its_type_argument(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await debugProtocolHost
             .BreakpointsAsync(Debuggees.Line("DebuggableConsoleApp", "MyClassWithGenericMethod.cs", "return arg;"),
                 Debuggees.Source("DebuggableConsoleApp", "MyClassWithGenericMethod.cs"))
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         StackTraceResponse? stackTraceResponse = await debugProtocolHost.StackTraceAsync(stoppedEvent.ThreadId!.Value);
@@ -562,20 +562,17 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
     }
 
     /// <summary>A stop in a static class's method reads the class's static field.</summary>
-    private async Task An_evaluation_in_a_static_classs_method_reads_its_field()
+    private async Task An_evaluation_in_a_static_classs_method_reads_its_field(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await debugProtocolHost
             .BreakpointsAsync([Debuggees.Line("DebuggableConsoleApp", "MyStaticClass.cs", "int test = 4;")], Debuggees.Source("DebuggableConsoleApp", "MyStaticClass.cs"))
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         StackTraceResponse? stackTraceResponse = await debugProtocolHost.StackTraceAsync(stoppedEvent.ThreadId!.Value);
@@ -589,17 +586,16 @@ public class EvalTests(ITestOutputHelper testOutputHelper)
 
     /// <summary>An evaluation calls the program's own methods that take and return a type nested in another of its types,
     /// each found as the program declares it.</summary>
-    private async Task An_evaluation_calls_a_method_that_takes_a_nested_type()
+    private async Task An_evaluation_calls_a_method_that_takes_a_nested_type(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        await using DebugSession host = DebugSession.ForAttach(testOutputHelper, true, out Process program);
+        await using DebugSession host = DebugSession.ForHeld(testOutputHelper, build);
         await host
             .InitializeAsync()
-            .AttachAsync(program.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await host
             .BreakpointsAsync(Debuggees.MyMethodEnd, Debuggees.Source("DebuggableConsoleApp", "MyClass.cs"))
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(program.Id, true);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stopped = await host.WaitForStoppedEvent();
         StackTraceResponse stack = await host.StackTraceAsync(stopped.ThreadId!.Value);

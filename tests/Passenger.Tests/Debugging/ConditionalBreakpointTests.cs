@@ -41,6 +41,15 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
         ("a hit count of at least N stops on every hit from the Nth", t => t.A_hit_count_of_at_least_N_stops_on_every_hit_from_the_Nth()),
         ("a hit count of every N stops on every Nth hit", t => t.A_hit_count_of_every_N_stops_on_every_Nth_hit()));
 
+    /// <summary>The same of the program built for .NET Framework.</summary>
+    [Fact]
+    public Task A_condition_a_hit_count_and_a_tracepoint_hold_in_a_NET_Framework_program() => Flow.ApartAllAsync(2, () => new ConditionalBreakpointTests(testOutputHelper), Debuggees.OnNetFramework<ConditionalBreakpointTests>(
+        ("a tracepoint writes its message with the values in it and never stops", (t, build) => t.A_tracepoint_writes_its_message_with_the_values_in_it_and_never_stops(build)),
+        ("a breakpoint whose condition holds stops", (t, build) => t.A_breakpoint_whose_condition_holds_stops(build)),
+        ("a breakpoint whose condition fails never stops", (t, build) => t.A_breakpoint_whose_condition_fails_never_stops(build)),
+        ("a hit count of N stops on the Nth hit alone (2)", (t, build) => t.A_hit_count_of_N_stops_on_the_Nth_hit_alone("2", build)),
+        ("a hit count of every N stops on every Nth hit", (t, build) => t.A_hit_count_of_every_N_stops_on_every_Nth_hit(build))));
+
     private async Task A_condition_with_a_lambda_is_refused_saying_why()
     {
         bool startSuspended = true;
@@ -288,13 +297,12 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
             $"The program stopped at line {stop.ReadStopInfo().line} of {stop.ReadStopInfo().filePath} before MyMethod's end: the refused breakpoint was bound");
     }
 
-    private async Task A_tracepoint_writes_its_message_with_the_values_in_it_and_never_stops()
+    private async Task A_tracepoint_writes_its_message_with_the_values_in_it_and_never_stops(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession host = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process debuggee);
+        await using DebugSession host = DebugSession.ForHeld(testOutputHelper, build);
         await host
             .InitializeAsync()
-            .AttachAsync(debuggee.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await host
             .BreakpointsAsync(Debuggees.Source("DebuggableConsoleApp", "MyClass.cs"),
@@ -302,8 +310,7 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
                 new DapSourceBreakpoint(LogWritten, LogMessage: "myInt is {myInt}, and the list has {_intList.Count} \\{literally\\}"),
                 new DapSourceBreakpoint(Debuggees.MyMethodEnd),
             ])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(debuggee.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         OutputEvent logged = await host.WaitForEvent<OutputEvent>(o => o.Output.StartsWith("myInt is", StringComparison.Ordinal));
         Assert.Equal("myInt is 4, and the list has 4 {literally}\n", logged.Output);
@@ -312,21 +319,18 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(Debuggees.MyMethodEnd, (await host.WaitForStoppedEvent()).ReadStopInfo().line);
     }
 
-    private async Task A_breakpoint_whose_condition_holds_stops()
+    private async Task A_breakpoint_whose_condition_holds_stops(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
 
         await debugProtocolHost
             .BreakpointsAsync(Debuggees.Source("DebuggableConsoleApp", "MyClass.cs"), [new DapSourceBreakpoint(LogWritten, Condition: "myInt == 4")])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         (string filePath, int line, int column) stopInfo = stoppedEvent.ReadStopInfo();
@@ -363,15 +367,13 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.Equal([id], stoppedEvent.HitBreakpointIds);
     }
 
-    private async Task A_breakpoint_whose_condition_fails_never_stops()
+    private async Task A_breakpoint_whose_condition_fails_never_stops(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
 
         await debugProtocolHost
@@ -380,8 +382,7 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
                     new DapSourceBreakpoint(LogWritten, Condition: "myInt == 999"),
                     new DapSourceBreakpoint(Debuggees.MyMethodEnd)
                 ])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         // Should skip the conditional breakpoint (false condition) and hit the unconditional one after it
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
@@ -391,22 +392,20 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
     }
 
     /// <summary>Equal to, as Rider's mode writes it, as a number alone, and as Visual Studio's "=".</summary>
-    private async Task A_hit_count_of_N_stops_on_the_Nth_hit_alone(string hitCondition)
+    private async Task A_hit_count_of_N_stops_on_the_Nth_hit_alone(string hitCondition, DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
         string hitConditionFilePath = Debuggees.Source("DebuggableConsoleApp", "HitConditionClass.cs");
 
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
 
         await debugProtocolHost
             .BreakpointsAsync(hitConditionFilePath, [new DapSourceBreakpoint(AfterCount, HitCondition: hitCondition)])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         // Should stop on 2nd hit, not 1st
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
@@ -538,22 +537,20 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.Equal("3", evaluateResponse2.Result);
     }
 
-    private async Task A_hit_count_of_every_N_stops_on_every_Nth_hit()
+    private async Task A_hit_count_of_every_N_stops_on_every_Nth_hit(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
         string hitConditionFilePath = Debuggees.Source("DebuggableConsoleApp", "HitConditionClass.cs");
 
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
 
         await debugProtocolHost
             .BreakpointsAsync(hitConditionFilePath, [new DapSourceBreakpoint(AfterCount, HitCondition: "%2")])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         // First stop should be on 2nd iteration (2 % 2 == 0)
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();

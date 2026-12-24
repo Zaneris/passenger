@@ -597,8 +597,8 @@
     <comment>An exception the program stopped at; {type} its type's full name and {message} its message, the program's, as written.</comment>
   </data>
   <data name="ExceptionThrownIn" xml:space="preserve">
-    <value>Exception thrown: ''{type}'' in {assembly}.dll: ''{message}''</value>
-    <comment>An exception the program stopped at; {type} its type's full name, {assembly} the assembly it was thrown in and {message} its message, the program's, as written.</comment>
+    <value>Exception thrown: ''{type}'' in {module}: ''{message}''</value>
+    <comment>An exception the program stopped at; {type} its type's full name, {module} the file of the assembly it was thrown in (Shop.dll, Shop.exe) and {message} its message, the program's, as written.</comment>
   </data>
   <data name="ExceptionWithInner" xml:space="preserve">
     <value>{thrown}
