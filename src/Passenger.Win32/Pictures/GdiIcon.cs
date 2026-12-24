@@ -83,6 +83,40 @@ internal sealed class GdiIcon(SKBitmap picture, int x = -1, int y = -1)
         return made;
     }
 
+    /// <summary>An .ico file of this one picture, as a bitmap of 32 bits a pixel, which every reader of icons takes, and a mask that hides
+    /// nothing, as its pixels say themselves how much of them shows.</summary>
+    public byte[] ToFile()
+    {
+        const int IconKind = 1, Depth = 32, Planes = 1, Most = 256;
+        (int width, int height) = (Picture.Width, Picture.Height);
+        int rows = width * sizeof(uint) * height, mask = Dib.StrideOf(width, 1) * height, bits = DirectorySize + EntrySize;
+        byte[] file = new byte[bits + HeaderSize + rows + mask];
+        Span<byte> entry = file.AsSpan(DirectorySize), header = file.AsSpan(bits);
+        BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(2), IconKind);
+        BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(4), 1);
+        // A side of 256 is written as 0.
+        (entry[0], entry[1]) = ((byte)(width % Most), (byte)(height % Most));
+        BinaryPrimitives.WriteUInt16LittleEndian(entry[4..], Planes);
+        BinaryPrimitives.WriteUInt16LittleEndian(entry[6..], Depth);
+        BinaryPrimitives.WriteInt32LittleEndian(entry[EntryLength..], HeaderSize + rows + mask);
+        BinaryPrimitives.WriteInt32LittleEndian(entry[EntryOffset..], bits);
+        // BITMAPINFOHEADER, its height that of the picture and its mask.
+        BinaryPrimitives.WriteInt32LittleEndian(header, HeaderSize);
+        BinaryPrimitives.WriteInt32LittleEndian(header[4..], width);
+        BinaryPrimitives.WriteInt32LittleEndian(header[8..], height * 2);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[12..], Planes);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[14..], Depth);
+        BinaryPrimitives.WriteInt32LittleEndian(header[20..], rows + mask);
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                BinaryPrimitives.WriteUInt32LittleEndian(header[(HeaderSize + ((((height - 1 - y) * width) + x) * sizeof(uint)))..], (uint)Picture.GetPixel(x, y));
+            }
+        }
+        return file;
+    }
+
     /// <summary>The same icon at another size, or a copy of it at its own.</summary>
     public GdiIcon At(int width, int height) => (width, height) == (Picture.Width, Picture.Height) || width <= 0 || height <= 0
         ? new GdiIcon(Picture.Copy(), Spot.X, Spot.Y)

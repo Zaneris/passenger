@@ -168,6 +168,11 @@ public sealed class FormsWindowsTests
             await hands.KeyAsync("N", "n");
             await app.SaysAsync("box said No");
         });
+        await Flow.StepAsync("an icon of the system's is saved and read again", async () =>
+        {
+            await app.AskAsync("icon");
+            await app.SaysAsync("icon of 32 by 32");
+        });
         await Flow.StepAsync("timers run and an await comes back on the form's thread", async () =>
         {
             await app.AskAsync("await");

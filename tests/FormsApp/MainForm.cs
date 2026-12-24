@@ -58,10 +58,23 @@ internal sealed class MainForm : Form
     {
         while (Console.In.ReadLine() is { } line)
         {
-            Func<Task> does = () => Do(line.Split(' '));
+            Func<Task> does = () => DoAsync(line.Split(' '));
             BeginInvoke(does);
         }
         BeginInvoke(Close);
+    }
+
+    /// <summary>Does what a line asks; what is thrown would else be lost with the task.</summary>
+    private async Task DoAsync(string[] asked)
+    {
+        try
+        {
+            await Do(asked);
+        }
+        catch (Exception e)
+        {
+            Program.Say($"{asked[0]} failed: {e}");
+        }
     }
 
     private async Task Do(string[] asked)
@@ -93,6 +106,15 @@ internal sealed class MainForm : Form
             case "dialogs":
                 Program.Say($"dialogs said {new Asking().ShowDialog(this)}");
                 Program.Say($"dialogs said {new Asking { Name = "next" }.ShowDialog(this)}");
+                break;
+            case "icon":
+                using (MemoryStream saved = new())
+                {
+                    SystemIcons.Application.Save(saved);
+                    saved.Position = 0;
+                    using Icon read = new(saved);
+                    Program.Say($"icon of {read.Width} by {read.Height}");
+                }
                 break;
             case "thread":
                 Thread second = new(() =>

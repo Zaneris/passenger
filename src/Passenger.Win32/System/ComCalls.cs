@@ -95,7 +95,13 @@ internal static unsafe class ComCalls
         return Results.NotRegistered;
     }
 
-    public static int OleCreatePictureIndirect(void* described, Guid* face, int own, nint* made) => Face(new OlePicture(), face, made);
+    /// <summary>A picture of an icon (PICTDESC: its size, its kind and its handle), or an empty one for a stream to fill.</summary>
+    public static int OleCreatePictureIndirect(void* described, Guid* face, int own, nint* made)
+    {
+        const uint Icon = 3;
+        nint icon = described != null && ((uint*)described)[1] == Icon ? ((nint*)described)[1] : 0;
+        return Face(new OlePicture(icon), face, made);
+    }
 
     public static void SysFreeString(nint text) => Marshal.FreeBSTR(text);
 
