@@ -195,6 +195,12 @@ public sealed class VcsController : IDisposable
     /// <summary>The branch checked out, or null on a detached head or outside a working tree.</summary>
     public string? Branch { get; private set; }
 
+    /// <summary>What the window calls what is checked out: the branch; while one is rebased, on a detached head, that branch
+    /// and that it is; else that the head is detached.</summary>
+    public Words BranchNamed => Branch is { } branch ? Words.Verbatim(branch)
+        : Merge is { Operation: MergeOperation.Rebase, Theirs: { } rebased } && rebased != MergeState.DetachedHead ? VcsWords.BranchRebasing(Words.Verbatim(rebased))
+        : VcsWords.DetachedHead;
+
     /// <summary>The upstream the branch tracks as git shortens it (origin/main), as the last status read it; null where it
     /// tracks none.</summary>
     public string? Upstream { get; private set; }

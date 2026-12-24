@@ -246,6 +246,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private readonly Border form;
     private readonly StackPanel underWay;
     private readonly TextBlock underWayText;
+    private readonly WrapPanel steps;
+    private readonly DockPanel options;
+    private readonly WrapPanel buttons;
     private readonly Button continueRebase;
     private readonly Button skipCommit;
     private readonly Button abort;
@@ -341,7 +344,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         placeholder = new EmptyState();
         placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
 
-        // What git is in the middle of, said over Amend until it ends, its conflicts resolved or a rebase stopped at an edit.
+        // What git is in the middle of, said over Amend until it ends, or in place of the form while a rebase waits.
         underWayText = new WrappingWords();
         continueRebase = new Button { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = ActionTitles.ContinueRebase };
         continueRebase.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.ContinueRebase);
@@ -355,8 +358,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 ActionRequested?.Invoke(this, action.Id);
             }
         };
-        StackPanel links = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Wide, Children = { continueRebase, skipCommit, abort } };
-        underWay = new StackPanel { Margin = new Thickness(ListRow.TextStart, Gaps.Small, ListRow.TextStart, 0), Spacing = Gaps.Hair, IsVisible = false, Children = { underWayText, links } };
+        steps = new WrapPanel { ItemSpacing = Gaps.Wide, LineSpacing = Gaps.Small, Children = { continueRebase, skipCommit, abort } };
+        underWay = new StackPanel { Margin = new Thickness(ListRow.TextStart, Gaps.Small, ListRow.TextStart, 0), Spacing = Gaps.Hair, IsVisible = false, Children = { underWayText, steps } };
 
         amend = new CheckBox { [ShownWords.ContentProperty] = ToolWindowWords.Amend };
         amend.IsCheckedChanged += (_, _) => IdeErrors.Observe(AmendChangedAsync());
@@ -382,7 +385,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         WrapPanel choices = new() { ItemSpacing = Gaps.Group, Children = { amend, signOff, sign, setUp } };
         Button history = ToolButtons.Of(AppActions.CommitMessageHistory, IconKeys.History, ActionTitles.CommitMessageHistory, action => ActionRequested?.Invoke(this, action));
         history.VerticalAlignment = VerticalAlignment.Top;
-        DockPanel options = new() { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, 0), Children = { history, choices } };
+        options = new DockPanel { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, 0), Children = { history, choices } };
         SetDock(history, Dock.Right);
         unsigned = new WrappingWords { IsVisible = false, Margin = new Thickness(ListRow.TextStart, Gaps.Hair, ListRow.TextStart, 0) };
         unsigned.Classes.Add(StyleClasses.Error);
@@ -417,7 +420,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         commitAndPush = new Button { [ShownWords.ContentProperty] = ActionTitles.CommitAndPush };
         commitAndPush.Click += (_, _) => IdeErrors.Observe(CommitAsync(push: true));
         // Narrower than both, Commit and Push… goes under Commit rather than being cut at the window's edge.
-        WrapPanel buttons = new()
+        buttons = new WrapPanel
         {
             ItemSpacing = Gaps.Normal,
             LineSpacing = Gaps.Normal,
@@ -574,7 +577,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     public static Words Titled(VcsController repository)
     {
         Words name = repository.Repository is { } tree ? Words.Verbatim(VcsController.NameOf(tree)) : ToolWindowWords.NoRepositoryName;
-        Words branch = repository.Branch is { } checkedOut ? Words.Verbatim(checkedOut) : ToolWindowWords.Detached;
+        Words branch = repository.Branch is null && repository.Merge.Operation is not MergeOperation.Rebase ? ToolWindowWords.Detached : repository.BranchNamed;
         return repository.Changes.Count > 0 ? ToolWindowWords.RepositoryTabCounted(name, branch, repository.Changes.Count) : ToolWindowWords.RepositoryTab(name, branch);
     }
 
@@ -990,9 +993,11 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>Whether Amend can be turned on: git amends the last commit now.</summary>
     public bool CanAmend => amend.IsEnabled;
 
-    /// <summary>Puts the keys in the message (the Commit shortcut), once laid out: the form's scroller places the message in
+    /// <summary>Puts the keys in the message (the Commit shortcut), or while a rebase waits in Continue Rebase, or the list while
+    /// that is greyed, once laid out: the form's scroller places the message in
     /// the tree only at its first layout, and a window just shown has had none.</summary>
-    public void FocusMessage() => Avalonia.Threading.Dispatcher.UIThread.Post(() => message.Focus(), Avalonia.Threading.DispatcherPriority.Loaded);
+    public void FocusMessage() => Avalonia.Threading.Dispatcher.UIThread.Post(
+        () => (!RebaseWaits ? message : continueRebase.IsEffectivelyEnabled ? continueRebase : (InputElement)list).Focus(), Avalonia.Threading.DispatcherPriority.Loaded);
 
     /// <summary>A message from the history put in the box in place of what it held, the keys in it at its end.</summary>
     public void TakeMessage(string taken)
@@ -1118,7 +1123,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             return;
         }
-        movesOffer.IsVisible = lost.Count > 0;
+        movesOffer.IsVisible = lost.Count > 0 && !RebaseWaits;
         if (lost.Count == 0)
         {
             return;
@@ -1238,11 +1243,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
         underWay.IsVisible = vcs.Merge.UnderWay is not null;
         ShownWords.Set(underWayText, TextBlock.TextProperty, vcs.Merge.UnderWay);
         // Greyed while git would refuse it, and taken off, so the commit that finishes what is under way can be made.
-        if (vcs.WhyNotAmend is not null)
+        if (vcs.WhyNotAmend is not null || RebaseWaits)
         {
             amend.IsChecked = false;
         }
         ToolButtons.Grey(amend, vcs.WhyNotAmend);
+        ShowSteps();
         continueRebase.IsVisible = vcs.Merge.Operation is MergeOperation.Rebase;
         // Only where it stopped for conflicts: at an edit its commit is made already.
         skipCommit.IsVisible = vcs.WhyNotSkip is null;
@@ -1536,6 +1542,28 @@ public sealed class CommitView : DockPanel, IOwnKeys
         }
         UpdateButtons();
         LookForLostMoves();
+    }
+
+    /// <summary>Whether a rebase waits for its conflicts, when git takes no commit but the rebase's own.</summary>
+    private bool RebaseWaits => vcs.Merge is { Operation: MergeOperation.Rebase, Stop: null };
+
+    /// <summary>What can be done of what is under way: while a rebase waits, Continue Rebase (greyed until its conflicts are
+    /// solved), Skip Commit and Abort Rebase as buttons in place of the message, its options and Commit; else links over them.</summary>
+    private void ShowSteps()
+    {
+        bool waits = RebaseWaits;
+        foreach (Control part in (Control[])[options, message, buttons])
+        {
+            part.IsVisible = !waits;
+        }
+        foreach (Button step in (Button[])[continueRebase, skipCommit, abort])
+        {
+            step.Classes.Set(StyleClasses.Link, !waits);
+        }
+        continueRebase.Classes.Set(StyleClasses.Primary, waits);
+        steps.ItemSpacing = waits ? Gaps.Normal : Gaps.Wide;
+        steps.Margin = new Thickness(0, waits ? Gaps.Tight : 0, 0, waits ? ListRow.TextStart : 0);
+        ToolButtons.Grey(continueRebase, waits && vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : null);
     }
 
     /// <summary>Commit and Commit and Push… greyed while no commit can be made (and the push while none can go), their tips

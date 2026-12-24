@@ -2661,6 +2661,10 @@ What you changed since in {edited} is put back to how it was before the {operati
     <value>Git branch: {branch}</value>
     <comment>The tip of the toolbar's Git widget: the branch checked out.</comment>
   </data>
+  <data name="BranchRebasing" xml:space="preserve">
+    <value>{branch} (rebasing)</value>
+    <comment>What the Git widgets name while a branch is being rebased, when no branch is checked out: that branch.</comment>
+  </data>
   <data name="DetachedHead" xml:space="preserve">
     <value>Detached HEAD</value>
     <comment>What the Git widgets name where no branch is checked out.</comment>

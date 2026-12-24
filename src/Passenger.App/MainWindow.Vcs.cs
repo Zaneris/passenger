@@ -241,8 +241,8 @@ public partial class MainWindow
     /// <summary>What a working tree's branch is called where the window shows it (the toolbar's Git widget, the status bar):
     /// with the folder's repository's name before it where the folder holds others.</summary>
     private Words BranchWords => session.Others.Count > 0 && session.Vcs.Repository is { } own
-        ? VcsWords.RepositoryBranch(VcsController.NameOf(own), session.Vcs.Branch is { } branch ? Words.Verbatim(branch) : VcsWords.DetachedHead)
-        : session.Vcs.Branch is { } checkedOut ? Words.Verbatim(checkedOut) : VcsWords.DetachedHead;
+        ? VcsWords.RepositoryBranch(VcsController.NameOf(own), session.Vcs.BranchNamed)
+        : session.Vcs.BranchNamed;
 
     /// <summary>The folder's other repositories as the window follows them: each asks and says as its own does, and its
     /// changes are listed and coloured as its own's are.</summary>

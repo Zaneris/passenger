@@ -525,6 +525,16 @@ public sealed class ConflictsTests : IDisposable
         CommitView commit = window.CommitView;
         window.Perform(AppActions.Commit);
         Ui.Landed(() => commit.UnderWay?.StartsWith("Rebasing feature onto main", StringComparison.Ordinal) == true, "the rebase said in the Commit window");
+
+        // The branch is named, and what can be done of the rebase stands where the message and Commit did (#3614).
+        string rebasing = VcsWords.BranchRebasing(Words.Verbatim("feature")).Shown;
+        Assert.True(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == rebasing), $"The window nowhere names the branch being rebased as {rebasing}");
+        Button go = Step(ActionTitles.ContinueRebase);
+        Assert.True(!go.IsEnabled && go.Classes.Contains(StyleClasses.Primary) && Ui.WordsOf(go, ToolTip.TipProperty)?.Contains(VcsWords.ResolveToContinue.Shown, StringComparison.Ordinal) == true,
+            $"Continue Rebase with a file in conflict is {(go.IsEnabled ? "offered" : "greyed")}, its tip \"{Ui.WordsOf(go, ToolTip.TipProperty)}\"");
+        Assert.True(Step(ActionTitles.SkipRebase).IsEnabled && Step(ActionTitles.AbortRebase).IsEnabled, "Skip Commit or Abort Rebase is greyed while the rebase waits");
+        Assert.False(commit.GetVisualDescendants().OfType<Control>().Any(c => c.IsEffectivelyVisible && c is TextBox { AcceptsReturn: true }),
+            "The message box or its options stand while a rebase waits, which takes no commit");
         Assert.True(window.Perform(AppActions.ResolveConflicts), window.Status);
         Ui.Settle();
         ConflictsDialog dialog = Assert.IsType<ConflictsDialog>(window.Frontmost);
@@ -534,6 +544,8 @@ public sealed class ConflictsTests : IDisposable
         Ui.Landed(() => window.ConflictsWindow is null && window.Vcs.Conflicts.Count == 0, "the conflict resolved and the dialog closed");
         Assert.True(commit.UnderWay?.StartsWith("Rebasing feature onto main", StringComparison.Ordinal) == true,
             $"Once its conflict was resolved the Commit window said \"{commit.UnderWay}\" of the rebase still in progress");
+
+        Assert.True(Step(ActionTitles.ContinueRebase).IsEnabled, "Continue Rebase stays greyed once every conflict is resolved");
 
         string head = Git("rev-parse", "HEAD").Trim();
         commit.Message = "A commit of my own";
@@ -547,6 +559,8 @@ public sealed class ConflictsTests : IDisposable
         Assert.Equal(["Notes", "Short", "Long", "First"], Git("log", "--format=%s").Split('\n', StringSplitOptions.RemoveEmptyEntries));
         Assert.Null(commit.UnderWay);
         window.Close();
+
+        Button Step(Words title) => commit.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == title.Shown);
     }
 
     private void An_unstash_that_conflicts_opens_the_conflicts_dialog_on_the_stash_and_accept_theirs_takes_the_stashed_change()
