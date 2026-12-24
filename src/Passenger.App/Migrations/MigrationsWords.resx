@@ -868,4 +868,56 @@
     <value>Nothing was updated: {database}. An agent never updates a database the person marked; {action} makes the SQL for it</value>
     <comment>An agent's Update Database, refused as the person marked the database production or read-only in DB Deck; {database} says so, {action} is Script Migrations' id.</comment>
   </data>
+  <data name="AddCommand" xml:space="preserve">
+    <value>Add Migration {name}</value>
+    <comment>A migration added, as Undo and Redo name it.</comment>
+  </data>
+  <data name="RemoveCommand" xml:space="preserve">
+    <value>Remove Migration {name}</value>
+    <comment>The last migration removed, as Undo and Redo name it.</comment>
+  </data>
+  <data name="ContextsMigrations" xml:space="preserve">
+    <value>{context}'s migrations</value>
+    <comment>What a migration added or removed changes besides its files, named in the question before Undo: It changes GroveContextModelSnapshot.cs and GroveContext's migrations.</comment>
+  </data>
+  <data name="TakingApplied" xml:space="preserve">
+    <value>{migration} is applied to this database. Before its files go, it is rolled back there, which can lose the data it holds.</value>
+    <comment>The question before Undo takes away a migration's files where the database has the migration.</comment>
+  </data>
+  <data name="SetNamed" xml:space="preserve">
+    <value>{provider}, {folder}</value>
+    <comment>A context's migrations kept for one database provider: the provider (SQLite) and the folder of the project they are in.</comment>
+  </data>
+  <data name="SetLabel" xml:space="preserve">
+    <value>Added to</value>
+    <comment>Add Migration's row: the provider and folder whose migrations the new one joins, where each provider's are kept apart.</comment>
+  </data>
+  <data name="NotAddedTo" xml:space="preserve">
+    <value>{count, plural, one {Not added to {sets}: dotnet ef adds to those the app is set to use} other {Not added to these: {sets}. dotnet ef adds to those the app is set to use}}</value>
+    <comment>A note in Add Migration: the other providers' migrations, which don't get the new one; {sets} names them by provider and folder.</comment>
+  </data>
+  <data name="SetLacks" xml:space="preserve">
+    <value>{set}: lacks {migrations}</value>
+    <comment>A quiet line under the list of migrations, where each provider's are kept apart: the provider and folder that has none of a migration another has.</comment>
+  </data>
+  <data name="ReadFromFiles" xml:space="preserve">
+    <value>{shown}: read from its files. The app is set to use {used}</value>
+    <comment>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, while the app uses another provider's.</comment>
+  </data>
+  <data name="ReadFromFilesAlone" xml:space="preserve">
+    <value>{shown}: read from its files. The app uses none of them</value>
+    <comment>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, and the app's settings use none of them.</comment>
+  </data>
+  <data name="ShowSet" xml:space="preserve">
+    <value>Show {set}</value>
+    <comment>A button beside a notice in the Migrations window: shows the migrations the app uses, by provider and folder.</comment>
+  </data>
+  <data name="NotTheApps" xml:space="preserve">
+    <value>Nothing was done: the app is set to use {used}, and dotnet ef would change those and their database, not {shown}</value>
+    <comment>A command of the Migrations window refused: the project chosen holds another provider's migrations than the app uses.</comment>
+  </data>
+  <data name="NotTheAppsAlone" xml:space="preserve">
+    <value>Nothing was done: the app's settings use none of the migrations of {shown}</value>
+    <comment>A command of the Migrations window refused: the project chosen holds migrations the app's settings don't use.</comment>
+  </data>
 </root>

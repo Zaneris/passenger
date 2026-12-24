@@ -94,15 +94,15 @@ public static class FormRows
     /// <summary>A row of words to read where a form has a field (the source a comparison reads), laid out as a question's
     /// rows are (<see cref="Asked"/>): the words whole, wrapping to the room and breaking a long address or name between its
     /// parts (a host at its dots) where they must, there to select and copy, their label at their first line, heard as the label, then the words; a
-    /// <paramref name="look"/> (a style class: strong for what is new, muted for what was) gives them a look of their own.</summary>
-    public static Grid Read(Words label, Words words, [IdentifierOf(typeof(StyleClasses))] string? look = null)
+    /// <paramref name="look"/> (a style class: strong for what is new, muted for what was) gives them a look of their own, and notes stand under them.</summary>
+    public static Grid Read(Words label, Words words, [IdentifierOf(typeof(StyleClasses))] string? look = null, params IReadOnlyList<TextBlock> notes)
     {
         SelectableWords value = new(breaksAtParts: true) { [ShownWords.TextProperty] = words, TextWrapping = TextWrapping.Wrap };
         if (look is not null)
         {
             value.Classes.Add(look);
         }
-        Grid row = Of(label, value, [], out TextBlock name, top: false);
+        Grid row = Of(label, value, notes, out TextBlock name, top: false);
         name.VerticalAlignment = VerticalAlignment.Top;
         return row;
     }

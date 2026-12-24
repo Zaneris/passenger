@@ -100,4 +100,27 @@ public sealed class EfTargetsTests
         Assert.True(Names(startups) == "Web, Api", $"Startup listed [{Names(startups)}]: dotnet ef refuses a .NET Standard or .NET Framework startup, and one without the Design package fails first");
     }
 
+    /// <summary>A context's migrations kept for each provider in a project of its own: which of them dotnet ef listed is told
+    /// by the migrations' ids, whichever project it was asked for, and what one lacks by their names, whenever each was
+    /// made.</summary>
+    [Fact]
+    public void Each_providers_migrations_are_a_set_told_apart_by_ids_and_compared_by_names()
+    {
+        static string Migration(string id, string context = "StockContext") => $"[DbContext(typeof({context}))]\n[Migration(\"{id}\")]\npublic class {id[15..]} : Migration {{ }}";
+        ProjectModel postgres = Project("Depot.PostgreSql");
+        ProjectModel sqlite = Project("Depot.Sqlite");
+        ProjectModel audit = Project("Depot.Audit");
+        ProjectModel[] all = [audit, postgres, sqlite];
+        IReadOnlyList<EfProjectRead> read = Read((postgres, [Migration("20260101000000_InitialCreate"), Migration("20260104000000_AddBuyer")]),
+            (sqlite, [Migration("20260103000000_AddShelf"), Migration("20260102000000_InitialCreate")]), (audit, [Migration("20260101000000_InitialCreate", "AuditContext")]));
+
+        IReadOnlyList<EfMigrationSet> sets = EfMigrationSet.Of("StockContext", all, read, _ => null, Root);
+        Assert.Equal(["Depot.PostgreSql", "Depot.Sqlite"], sets.Select(s => s.Folder));
+        Assert.Equal(["InitialCreate", "AddShelf"], sets[1].Names);
+        Assert.Equal(["AddShelf"], sets[0].Lacks(sets[1]));
+        Assert.Equal(["AddBuyer"], sets[1].Lacks(sets[0]));
+        MigrationRow[] listed = [new("20260102000000_InitialCreate", "InitialCreate", true)];
+        Assert.True(EfMigrationSet.Listed(sets, listed, postgres)?.Project == sqlite, "dotnet ef's listing of SQLite's migrations was taken for those of the project it was asked for");
+        Assert.Null(EfMigrationSet.Listed(sets, [new("20250101000000_Older", "Older", null)], postgres));
+    }
 }

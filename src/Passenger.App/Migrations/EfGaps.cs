@@ -55,6 +55,9 @@ public enum EfFixKind
 
     /// <summary>What dotnet ef wrote, in the Build window.</summary>
     ShowOutput,
+
+    /// <summary>The project whose migrations the app uses, chosen in the window.</summary>
+    ShowListed,
 }
 
 /// <summary>A fix of a gap, with its title as its button says it.</summary>
@@ -63,10 +66,13 @@ public sealed record EfFix(EfFixKind Kind, Words Title)
     /// <summary>The context a design-time factory is added for, or the migration opened; null for any other fix.</summary>
     public string? On { get; init; }
 
+    /// <summary>Whether it only shows something and puts nothing right: a file, a database, an output.</summary>
+    public bool OnlyShows => Kind is EfFixKind.OpenFactory or EfFixKind.OpenMigration or EfFixKind.OpenDatabase or EfFixKind.ShowOutput;
+
     /// <summary>Whether it only leads somewhere, or asks a choice of the person, in the window itself: no fix an editor or an
     /// agent is offered.</summary>
     public bool WindowsAlone => Kind is EfFixKind.ChooseStartup or EfFixKind.ChooseContext or EfFixKind.ChooseEnvironment or EfFixKind.UpdateOwn
-        or EfFixKind.OpenFactory or EfFixKind.OpenMigration or EfFixKind.OpenDatabase or EfFixKind.ShowOutput;
+        or EfFixKind.ShowListed || OnlyShows;
 }
 
 /// <summary>Something that keeps <c>dotnet ef</c> from working, said in one plain line, with the fixes that put it right;

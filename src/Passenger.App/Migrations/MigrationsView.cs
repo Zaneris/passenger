@@ -28,6 +28,10 @@ public sealed class MigrationsView : DockPanel
     private readonly ListBox list;
     private readonly EmptyState placeholder;
 
+    /// <summary>What one provider's set lacks that another has, a quiet line for each under the list.</summary>
+    private readonly StackPanel apart = new() { [DockProperty] = Dock.Bottom, Name = "MigrationsApart", Margin = new Thickness(Gaps.Normal, Gaps.Tight), Spacing = Gaps.Hair };
+    private IReadOnlyList<Words> shownApart = [];
+
     /// <summary>The database Update Database changes, in sight wherever a context is listed.</summary>
     private readonly TextBlock opened;
     private readonly Border production = Tags.Said(Database.DatabaseWords.ProductionTag, TokenKeys.Error);
@@ -50,9 +54,9 @@ public sealed class MigrationsView : DockPanel
     public MigrationsView(MigrationsController controller)
     {
         this.controller = controller;
-        projects = Chooser("MigrationsProject", MigrationsWords.ProjectTip);
+        projects = Chooser("MigrationsProject", MigrationsWords.ProjectTip, item => controller.Projects.Count > 1 && item is ProjectModel project ? MigrationsController.ProviderOf(project) : null);
         startups = Chooser("MigrationsStartup", MigrationsWords.StartupTip);
-        environments = Chooser("MigrationsEnvironment", MigrationsWords.EnvironmentTip);
+        environments = Chooser("MigrationsEnvironment", MigrationsWords.EnvironmentTip, item => (item as EfEnvironment)?.Note);
         environments.IsEditable = true;
         contexts = Chooser("MigrationsContext", MigrationsWords.ContextTip);
         projects.SelectionChanged += (_, _) =>
@@ -160,6 +164,7 @@ public sealed class MigrationsView : DockPanel
         Children.Add(leftBar);
         Children.Add(topBar);
         Children.Add(gaps);
+        Children.Add(apart);
         Children.Add(new Panel { Children = { list, placeholder } });
         controller.Changed += (_, _) => Show();
         Show();
@@ -236,7 +241,8 @@ public sealed class MigrationsView : DockPanel
         ShownWords.Set(against, TextBlock.TextProperty, controller.Database is { } database ? MigrationsWords.Against(database) : null);
         against.IsVisible = controller.Database is not null;
         ShowOpened();
-        IEnumerable<EfGap> pending = controller.Pending.Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),
+        // The changes the app's own migrations lack, which another project's list says nothing of.
+        IEnumerable<EfGap> pending = (controller.Elsewhere is null ? controller.Pending : []).Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),
             [new EfFix(EfFixKind.AddMigration, ActionTitles.AddMigration)], Blocks: false));
         List<EfGap> shown = [.. controller.Gaps.Concat(controller.Notices).Concat(pending).Concat(controller.Failure is { } failed ? [failed] : []).DistinctBy(g => g.Said)];
         List<(Words Said, bool Blocks, string Fixes)> keys = [.. shown.Select(g => (g.Said, g.Blocks, string.Join('\n', g.Fixes.Select(f => $"{f.Kind} {f.Title.English}"))))];
@@ -249,6 +255,14 @@ public sealed class MigrationsView : DockPanel
                 gaps.Children.Add(GapRow(gap));
             }
         }
+        IReadOnlyList<Words> lacking = controller.Listed ? controller.SetsApart : [];
+        if (!lacking.SequenceEqual(shownApart))
+        {
+            shownApart = lacking;
+            apart.Children.Clear();
+            apart.Children.AddRange(lacking.Select(said => MutedText.Wrapped(said)));
+        }
+        apart.IsVisible = lacking.Count > 0;
         Words? empty = controller.Projects.Count == 0 ? Refusals.NoEfCore
             : !controller.Listed ? MigrationsWords.RefreshToList
             : controller.Migrations.Count == 0 ? MigrationsWords.NoneYet(controller.Context ?? controller.Project?.Name ?? string.Empty)
@@ -262,7 +276,7 @@ public sealed class MigrationsView : DockPanel
     /// under Update Database's tip too, so it is known before the press.</summary>
     private void ShowOpened()
     {
-        leads.IsVisible = controller.Listed && controller.Context is not null;
+        leads.IsVisible = controller.Listed && controller.Context is not null && controller.Elsewhere is null;
         Words named = controller.Opened?.Named ?? MigrationsWords.DatabaseUnknown;
         ShownWords.Set(opened, TextBlock.TextProperty, named);
         ShownWords.Set(opened, ToolTip.TipProperty, controller.Opened?.File is { } file ? Words.Verbatim(file) : named);
@@ -364,7 +378,7 @@ public sealed class MigrationsView : DockPanel
     /// <summary>How many choices a greyed chooser holds, as its reason's words choose between none and the one chosen.</summary>
     private static string Choices(int count) => count == 0 ? "none" : "other";
 
-    private static ComboBox Chooser(string name, Words tip)
+    private static ComboBox Chooser(string name, Words tip, Func<object?, Words?>? noted = null)
     {
         ComboBox chooser = new ToolDropDown
         {
@@ -380,8 +394,9 @@ public sealed class MigrationsView : DockPanel
             return row.Showing<object>(item =>
             {
                 shown.Show(item switch { ProjectModel project => project, EfContext context => context.Name, EfEnvironment environment => environment.Name, _ => (object)string.Empty });
-                ShownWords.Set(note, TextBlock.TextProperty, (item as EfEnvironment)?.Note);
-                note.IsVisible = (item as EfEnvironment)?.Note is not null;
+                Words? beside = noted?.Invoke(item);
+                ShownWords.Set(note, TextBlock.TextProperty, beside);
+                note.IsVisible = beside is not null;
             });
         });
         ShownWords.Set(chooser, ToolTip.TipProperty, tip);

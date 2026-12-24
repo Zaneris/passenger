@@ -41,6 +41,19 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             A_factorys_database_is_named_beside_the_apps_own_which_is_updated_from_there);
     }
 
+    /// <summary>A migration added or removed is one step of Undo, and where each provider's migrations are kept in a project
+    /// of its own, the project shown is the one listed.</summary>
+    [AvaloniaFact]
+    public void A_migration_is_taken_back_whole_and_each_providers_set_is_listed_as_its_own()
+    {
+        fixture.PrepareUndoAndProviders();
+        Flow.Step(nameof(Undo_takes_back_an_added_or_removed_migration_in_one_step_rolling_the_database_back_first),
+            Undo_takes_back_an_added_or_removed_migration_in_one_step_rolling_the_database_back_first);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(With_a_project_per_provider_the_project_shown_is_the_one_whose_migrations_are_listed),
+            With_a_project_per_provider_the_project_shown_is_the_one_whose_migrations_are_listed);
+    }
+
     /// <summary>A missing dotnet-ef tool, Design package or design-time factory is found before the command, fixed in
     /// place and taken back by Undo without disturbing typing in another file.</summary>
     [AvaloniaFact]
@@ -428,6 +441,138 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
         }
     }
 
+    /// <summary>Undo in the new migration's own editor takes back all dotnet ef wrote for it, and Redo brings it back
+    /// (#3669). Once the database has it, Undo rolls it back there first, asked: Enter leaves the files and the database as
+    /// they are. A migration removed comes back whole, its files as they were.</summary>
+    private void Undo_takes_back_an_added_or_removed_migration_in_one_step_rolling_the_database_back_first()
+    {
+        string folder = fixture.Undoing;
+        string database = Path.Combine(folder, "shop.db");
+        string trash = TestFolders.Create("migrations-trash-");
+        Trash.Folder = trash;
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        List<string> asked = [];
+        window.Confirm = (_, question, _) =>
+        {
+            asked.Add(question);
+            return Task.FromResult(true);
+        };
+        string[] Written() => Files(folder, "Migrations");
+        void Listed(string what) => Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null, () => $"{what} ({window.Status}; gaps: {Gaps(window)})", Slow);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Listed("the shop's migrations listed");
+            Add(window, "Initial");
+            string[] made = Written();
+            Assert.Equal(3, made.Length);
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => Written().Length == 0, () => $"Undo in the migration's own editor to take back what was added, where {string.Join(", ", Written())} stay ({window.Status}; asked: {string.Join(" | ", asked)})", Slow);
+            Assert.True(asked is [var question] && question.Contains(MigrationsWords.AddCommand("Initial").English, StringComparison.Ordinal), $"Undo asked {string.Join(" | ", asked)}");
+            Listed("the migrations listed after Undo");
+            Assert.Empty(Rows(window));
+            Ui.Run(window, Passenger.Editor.EditorActions.Redo);
+            Ui.WaitFor(() => Written().SequenceEqual(made), () => $"Redo to bring the migration back, where there is {string.Join(", ", Written())} ({window.Status})", Slow);
+            Listed("the migrations listed after Redo");
+            Assert.Equal([("Initial", (bool?)false)], Rows(window));
+
+            Tool(window, AppActions.UpdateDatabase);
+            Ui.WaitFor(() => Rows(window) is [("Initial", true)] && window.Migrations.Busy is null, () => $"Initial applied ({window.Status})", Slow);
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            ConfirmDialog applied = Asked<ConfirmDialog>(window, "the question before an applied migration's files go", Slow);
+            Assert.True(Words(applied).Contains(MigrationsWords.TakingApplied("Initial").Shown, StringComparison.Ordinal), $"Undo of an applied migration asks: {Words(applied)}");
+            Ui.Press(applied, "ENTER");
+            Listed("the question answered by Enter");
+            Assert.True(Written().SequenceEqual(made) && Sql(database, "SELECT COUNT(*) FROM __EFMigrationsHistory") is 1L, "Enter on the question took the migration's files or rolled the database back");
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "the question, asked again", Slow), MigrationsWords.RollBack.Shown);
+            Ui.WaitFor(() => Written().Length == 0, () => $"the migration taken back once rolled back ({window.Status})", Slow);
+            Assert.Equal(0L, Sql(database, "SELECT COUNT(*) FROM __EFMigrationsHistory"));
+            Listed("the migrations listed after the roll back");
+
+            Ui.Run(window, Passenger.Editor.EditorActions.Redo);
+            Ui.WaitFor(() => Written().SequenceEqual(made), () => $"Redo to bring the migration back again ({window.Status})", Slow);
+            Listed("the migrations listed to remove one");
+            byte[][] bytes = [.. made.Select(f => File.ReadAllBytes(Path.Combine(folder, "Migrations", f)))];
+            Tool(window, AppActions.RemoveLastMigration);
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "Remove Last's question"), MigrationsWords.Remove.Shown);
+            Ui.WaitFor(() => Written().Length == 0 && window.Migrations.Busy is null, () => $"Initial removed ({window.Status})", Slow);
+            window.ShowToolWindow(ToolWindowIds.Explorer);
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => Written().SequenceEqual(made), () => $"Undo to bring back the migration removed, where there is {string.Join(", ", Written())} ({window.Status}; asked: {string.Join(" | ", asked)})", Slow);
+            Assert.Equal(bytes, made.Select(f => File.ReadAllBytes(Path.Combine(folder, "Migrations", f))));
+
+            // The app, built and run outside the window, which migrated as it started: the window has listed nothing since.
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Listed("the migrations listed to add another");
+            Add(window, "Second");
+            string[] both = Written();
+            Passenger.Core.ChildResult built = Ui.Await(Waiting.Apart(() => Passenger.Core.ChildProcesses.RunAsync(Passenger.Core.ChildProcesses.DotnetCommand(["build", "--no-restore"], folder), limit: Restore.Limit)),
+                "the app built apart", Restore.Limit + TestFolders.Spare);
+            Assert.True(built.Succeeded, $"The app does not build with the migration added:\n{built.Output}{built.Error}");
+            Sql(database, $"INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) SELECT '{window.Migrations.Migrations[0].Id}', '{ShopApp.Version}' UNION SELECT '{window.Migrations.Migrations[1].Id}', '{ShopApp.Version}'");
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            ConfirmDialog migrated = Asked<ConfirmDialog>(window, "the question before the files of a migration the app applied go", Slow);
+            Assert.True(Words(migrated).Contains(MigrationsWords.TakingApplied("Second").Shown, StringComparison.Ordinal), $"Undo of a migration the app applied asks: {Words(migrated)}");
+            Ui.Press(migrated, "ENTER");
+            Listed("the question answered by Enter again");
+            Assert.Equal(both, Written());
+        }
+        finally
+        {
+            window.Close();
+            Trash.Folder = null;
+            TestFolders.Delete(trash);
+        }
+    }
+
+    /// <summary>A context's migrations for SQLite in one project and for PostgreSQL in another, as EF Core's documentation
+    /// has them (#3661): the window shows the project whose migrations the app uses, with what the other lacks in a line
+    /// under the list, and Add Migration says which of them gets the new one. The other, chosen, lists its own from its
+    /// files, and Update Database, which would change the app's SQLite file, does nothing.</summary>
+    private void With_a_project_per_provider_the_project_shown_is_the_one_whose_migrations_are_listed()
+    {
+        string folder = fixture.Providers;
+        string database = Path.Combine(folder, "Depot", "depot.db");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null, () => $"the depot's migrations listed ({window.Status}; gaps: {Gaps(window)})", Slow);
+            MigrationsController migrations = window.Migrations;
+            Assert.Equal("Depot.Sqlite", migrations.Project?.Name);
+            Assert.Equal([("InitialCreate", (bool?)false), ("AddItemShelf", false)], Rows(window));
+            Passenger.Core.Words lacks = Assert.Single(migrations.SetsApart);
+            EfMigrationSet postgres = Assert.Single(migrations.OtherSets);
+            Assert.Equal("Depot.PostgreSql", postgres.Project.Name);
+            Assert.Equal(MigrationsWords.SetLacks(postgres.Named, Passenger.App.FewNames.Of(["AddItemShelf"])).English, lacks.English);
+            StackPanel apart = window.MigrationsView.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "MigrationsApart");
+            Assert.True(apart.IsEffectivelyVisible && apart.Children is [TextBlock { Text: { } said }] && said == lacks.Shown, "What PostgreSQL's migrations lack is not said under the list");
+
+            AddMigrationDialog add = Open(window);
+            Assert.True(Words(add).Contains(migrations.Set!.Named.Shown, StringComparison.Ordinal) && Words(add).Contains(MigrationsWords.NotAddedTo(1, postgres.Named).Shown, StringComparison.Ordinal),
+                $"Add Migration does not say which provider's migrations get the new one: {Words(add)}");
+            Ui.Press(add, "ESCAPE");
+
+            ComboBox projects = window.MigrationsView.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "MigrationsProject");
+            projects.SelectedItem = migrations.Projects.Single(p => p.Name == "Depot.PostgreSql");
+            Ui.WaitFor(() => migrations.Listed && migrations.Busy is null && migrations.Elsewhere is not null, () => $"PostgreSQL's migrations listed from their files ({window.Status}; gaps: {Gaps(window)})", Slow);
+            Assert.Equal([("InitialCreate", (bool?)null)], Rows(window));
+            Assert.Equal([migrations.Elsewhere!.Said.English], window.MigrationsView.GapsShown);
+            Assert.Equal(migrations.Elsewhere.Said.Shown, window.Status);
+            Tool(window, AppActions.UpdateDatabase);
+            Ui.WaitFor(() => window.Status == migrations.Elsewhere?.Refused.Shown, () => $"Update Database refused on migrations the app doesn't use ({window.Status})", Slow);
+            Assert.False(File.Exists(database), "Update Database changed the app's SQLite file while the window showed PostgreSQL's migrations");
+            Ui.ClickButton(window.MigrationsView, MigrationsWords.ShowSet(migrations.Elsewhere!.Listed!.Named).Shown);
+            Ui.WaitFor(() => migrations.Listed && migrations.Busy is null && migrations.Project?.Name == "Depot.Sqlite" && migrations.Elsewhere is null, () => $"the app's own migrations shown again ({window.Status})", Slow);
+            Assert.Equal(2, Rows(window).Count);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>The database the window shows beside the context.</summary>
     private static string? InSight(MainWindow window) =>
         window.MigrationsView.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "MigrationsDatabase" && t.IsEffectivelyVisible).Text;
@@ -487,6 +632,9 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Assert.Contains("<PrivateAssets>all</PrivateAssets>", project, StringComparison.Ordinal);
             Ui.WaitFor(() => Gaps(window).Length == 0, $"no gap left ({Gaps(window)})");
 
+            // The migration the command made is the last step, then each fix before it.
+            UndoFromExplorer(window, Path.Combine(folder, "Shop.csproj"), () => string.Join("\n", opened));
+            Ui.WaitFor(() => Files(folder, "Migrations").Length == 0 && window.Migrations.Listed && window.Migrations.Busy is null, () => $"the migration taken back and the list read again ({window.Status})", Slow);
             UndoFromExplorer(window, Path.Combine(folder, "Shop.csproj"), () => string.Join("\n", opened));
             Assert.DoesNotContain("Microsoft.EntityFrameworkCore.Design", File.ReadAllText(Path.Combine(folder, "Shop.csproj")), StringComparison.Ordinal);
             UndoFromExplorer(window, Path.Combine(folder, "Shop.csproj"), () => string.Join("\n", opened));
@@ -1528,6 +1676,104 @@ internal static class ShopApp
 
     internal static (string Folder, string Target) WriteSetsUnowned() => WriteSetsInto(TestFolders.Unowned("sets"));
 
+    /// <summary>A context whose migrations for SQLite and for PostgreSQL are in a project each, the app choosing SQLite, which
+    /// has one migration more; PostgreSQL's project first in the solution.</summary>
+    internal static (string Folder, string Target) WriteProvidersUnowned()
+    {
+        string folder = TestFolders.Unowned("depot");
+        UseShopFeed(folder);
+        string npgsql = AvaloniaApp.Metadata("NpgsqlEfVersion");
+        string sqlite = $"    <PackageReference Include=\"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{Version}\" />\n";
+        string postgres = $"    <PackageReference Include=\"Npgsql.EntityFrameworkCore.PostgreSQL\" Version=\"{npgsql}\" />\n";
+        string[] names = ["Depot.Data", "Depot.PostgreSql", "Depot.Sqlite", "Depot"];
+        TestFolders.Write(folder, "Depot.slnx", $"<Solution>\n{string.Concat(names.Select(n => $"  <Project Path=\"{n}/{n}.csproj\" />\n"))}</Solution>\n");
+        TestFolders.Write(folder, "Depot.Data/Depot.Data.csproj",
+            TestProjects.Library().With($"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.EntityFrameworkCore.Relational\" Version=\"{Version}\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Depot.Data/StockContext.cs", """
+            using Microsoft.EntityFrameworkCore;
+
+            namespace Depot.Data;
+
+            public sealed class Item
+            {
+                public int Id { get; set; }
+            }
+
+            public sealed class StockContext(DbContextOptions<StockContext> options) : DbContext(options)
+            {
+                public DbSet<Item> Items => Set<Item>();
+            }
+
+            """);
+        foreach ((string set, string package) in new[] { ("PostgreSql", postgres), ("Sqlite", sqlite) })
+        {
+            TestFolders.Write(folder, $"Depot.{set}/Depot.{set}.csproj",
+                TestProjects.Library().With($"  <ItemGroup>\n    <ProjectReference Include=\"../Depot.Data/Depot.Data.csproj\" />\n{package}  </ItemGroup>\n"));
+            TestFolders.Write(folder, $"Depot.{set}/Migrations.cs", Migrated(set, set == "Sqlite" ? ["20260102000000_InitialCreate", "20260103000000_AddItemShelf"] : ["20260101000000_InitialCreate"]));
+        }
+        TestFolders.Write(folder, "Depot/Depot.csproj", TestProjects.Web().With("  <ItemGroup>\n" + string.Concat(names.SkipLast(1).Select(n => $"    <ProjectReference Include=\"../{n}/{n}.csproj\" />\n"))
+            + $"    <PackageReference Include=\"Microsoft.EntityFrameworkCore.Design\" Version=\"{Version}\" PrivateAssets=\"all\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Depot/Program.cs", """
+            using Depot.Data;
+            using Microsoft.AspNetCore.Builder;
+            using Microsoft.EntityFrameworkCore;
+            using Microsoft.Extensions.Configuration;
+            using Microsoft.Extensions.DependencyInjection;
+
+            WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+            builder.Services.AddDbContext<StockContext>(options =>
+            {
+                if (builder.Configuration["Provider"] == "PostgreSql")
+                {
+                    options.UseNpgsql("Host=127.0.0.1;Port=1;Database=depot", o => o.MigrationsAssembly("Depot.PostgreSql"));
+                }
+                else
+                {
+                    options.UseSqlite("Data Source=depot.db", o => o.MigrationsAssembly("Depot.Sqlite"));
+                }
+            });
+            builder.Build().Run();
+
+            """);
+        TestFolders.Write(folder, "dotnet-tools.json", $$"""
+            {
+              "version": 1,
+              "isRoot": true,
+              "tools": {
+                "dotnet-ef": {
+                  "version": "{{Version}}",
+                  "commands": [ "dotnet-ef" ],
+                  "rollForward": false
+                }
+              }
+            }
+
+            """);
+        // By its real path: NuGet reaches the libraries by that too, and two spellings of one project restored at once collide.
+        return (folder, Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Depot.slnx")));
+    }
+
+    /// <summary>Migrations of StockContext by their ids, which change nothing, and its snapshot.</summary>
+    private static string Migrated(string set, string[] ids) => $$"""
+        using Depot.Data;
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.EntityFrameworkCore.Infrastructure;
+        using Microsoft.EntityFrameworkCore.Migrations;
+
+        namespace Depot.{{set}};
+
+        {{string.Join("\n\n", ids.Select(id => $"[DbContext(typeof(StockContext))]\n[Migration(\"{id}\")]\npublic sealed class {EfMigrationSet.NameOf(id)} : Migration\n{{\n    protected override void Up(MigrationBuilder migrationBuilder)\n    {{\n    }}\n}}"))}}
+
+        [DbContext(typeof(StockContext))]
+        public sealed class StockContextModelSnapshot : ModelSnapshot
+        {
+            protected override void BuildModel(ModelBuilder modelBuilder)
+            {
+            }
+        }
+
+        """;
+
     private static (string Folder, string Target) WriteSetsInto(string folder)
     {
         UseShopFeed(folder);
@@ -1682,6 +1928,8 @@ public sealed class MigrationsFixture : IDisposable
     private readonly List<string> owned = [];
     private string? full;
     private string? losing;
+    private string? undoing;
+    private string? providers;
     private string? missingToolAndDesign;
     private string? missingDesign;
     private string? unregisteredFactory;
@@ -1734,6 +1982,18 @@ public sealed class MigrationsFixture : IDisposable
     }
 
     public string Losing => losing ?? throw new InvalidOperationException("Losing was not prepared");
+
+    public string Undoing => undoing ?? throw new InvalidOperationException("Undoing was not prepared");
+
+    public string Providers => providers ?? throw new InvalidOperationException("Providers was not prepared");
+
+    public void PrepareUndoAndProviders()
+    {
+        List<string> targets = [];
+        undoing = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version), targets);
+        providers = Track(ShopApp.WriteProvidersUnowned(), targets);
+        RestoreBatch(targets, []);
+    }
 
     public void PrepareLosing()
     {

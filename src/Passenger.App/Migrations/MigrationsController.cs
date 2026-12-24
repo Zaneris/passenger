@@ -179,6 +179,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         defaults = null;
         named = [];
         environmentsNamed = null;
+        listedIn = null;
         Forget();
         Follow();
     }
@@ -188,6 +189,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     {
         if (bound == session)
         {
+            // Another environment may have the app use another set.
+            listedIn = null;
             Forget();
             Follow();
         }
@@ -207,7 +210,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         ProjectModel? wasStartup = Startup;
         Projects = EfTargets.Projects(all, bound?.EfProjects.Whole);
         EfChoices? choices = bound?.MigrationChoices;
-        Project = Chosen(Projects, choices?.Project, defaults?.Project);
+        Project = Chosen(Projects, choices?.Project ?? listedIn, defaults?.Project);
         Declared = Project is { } chosen ? bound?.EfProjects.Of(chosen)?.Contexts ?? [] : [];
         bound?.EfProjects.Know(all, Looked, Project);
         Startups = Project is null ? [] : EfTargets.Startups(Project, all);
@@ -355,6 +358,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             return;
         }
         bound?.MigrationChoices.Choose(chosen);
+        listedIn = null;
         Project = chosen;
         Startup = null;
         Context = null;
@@ -373,13 +377,15 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             bound?.MigrationChoices.ChooseStartup(project, chosen);
         }
         Startup = chosen;
+        listedIn = null;
         Forget();
         Follow();
     }
 
     public void ChooseContext(string name)
     {
-        if (Project is { } project)
+        // In every project keeping a set of it, as which of them is listed is the app's to say.
+        foreach (ProjectModel project in SetsOf(name).Select(s => s.Project).Append(Project).OfType<ProjectModel>().Distinct())
         {
             bound?.MigrationChoices.ChooseContext(project, name);
         }
@@ -390,6 +396,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         Context = name;
         Migrations = [];
         Listed = false;
+        Elsewhere = null;
         Failure = null;
         migrationsRead = null;
         reached = null;
@@ -424,6 +431,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         reached = null;
         told = null;
         checks.Clear();
+        Elsewhere = null;
         LetGoOfOpened();
     }
 
@@ -509,6 +517,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             {
                 return Done(MigrationsWords.NoDbContext(setting.Project.Name));
             }
+            if (Elsewhere is { } elsewhere)
+            {
+                return Done(elsewhere.Said);
+            }
             int pending = Migrations.Count(m => m.Applied == false);
             return Done(Migrations.Count == 0 ? MigrationsWords.NoMigrations(Context)
                 : Migrations.All(m => m.Applied is null) ? MigrationsWords.MigrationsUnread(Context, Migrations.Count)
@@ -559,12 +571,21 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         CommandAsync(action, MigrationsWords.AddingStage(name), asks: true, cancel, async (setting, work) =>
         {
             (string Others, string Built, IReadOnlyList<Host.Stamp> Reads)? before = await BeforeAsync(setting, work);
+            using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites(MigrationsWords.AddCommand(name));
+            foreach (string snapshot in SnapshotsOf(setting.Project, setting.Context))
+            {
+                recording.Watch(snapshot);
+            }
             EfOutcome added = await RunAsync(setting, ["migrations", "add", name, .. folder is null ? (string[])[] : ["--output-dir", folder], "--json"], work);
             if (!added.Succeeded)
             {
                 return Failed(setting, added);
             }
-            IReadOnlyList<string> written = Written(added);
+            IReadOnlyList<string> written = [.. Written(added).Select(PathNames.Canonical)];
+            foreach (string wrote in written.Where(w => !recording.Owns(w) && parts.Editors.Documents.All(d => d.Path != w)))
+            {
+                recording.Made(wrote);
+            }
             parts.FollowWritten(written);
             // The folders holding the context's migrations read again, with or without a build after.
             ReadAgain();
@@ -592,6 +613,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 Migrations = [.. Migrations, new MigrationRow(id, name, false) { Loses = loses }];
             }
             Told = new MigrationTold(id);
+            recording.Also(PartOf(setting.Project, setting.Context ?? Context ?? setting.Project.Name, id, name, adds: true));
             Own = Own is { Migrations: { } had } own ? own with { Migrations = [.. had, new MigrationRow(id, name, false)] } : Own;
             if (file is not null && Mcp.AgentCall.Current is null)
             {
@@ -696,22 +718,43 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     {
         bool offline = EfDefaults.ReadsDefaults(setting.Tool) && Listed && setting.Context == Context && Migrations.LastOrDefault() is { Applied: not true };
         (string Others, string Built, IReadOnlyList<Host.Stamp> Reads)? before = await BeforeAsync(setting, work);
-        EfOutcome removed = await RunAsync(setting, ["migrations", "remove", "--json", .. offline ? (string[])["--offline"] : []], work);
+        EfAside aside = await SetAsideAsync(setting);
+        string? taken = MigrationName(aside);
+        using CommandHistory.Recording recording = parts.Editors.Commands.RecordWrites(MigrationsWords.RemoveCommand(taken ?? setting.Context ?? setting.Project.Name));
+        IReadOnlyList<string> kept = SnapshotsOf(setting.Project, setting.Context);
+        foreach (string snapshot in kept)
+        {
+            recording.Watch(snapshot);
+        }
+        EfOutcome removed;
+        try
+        {
+            removed = await RunAsync(setting, ["migrations", "remove", "--json", .. offline ? (string[])["--offline"] : []], work);
+        }
+        finally
+        {
+            // Also after a failure, which may come once some of them are deleted.
+            await ToTrashAsync(aside, recording);
+        }
         if (!removed.Succeeded)
         {
             return Failed(setting, removed);
+        }
+        parts.FollowWritten(kept);
+        if (MigrationId(removed) is { } gone && (setting.Context ?? Context) is { } of)
+        {
+            recording.Also(PartOf(setting.Project, of, gone, EfMigrationSet.NameOf(gone), adds: false));
         }
         ReadAgain();
         // What remove deleted says the listing: the last one gone; the model's check, of any left, waits for a build without it.
         if (Listed && setting.Context is { } context && context == Context && Migrations.Count > 0 && MigrationId(removed) == Migrations[^1].Id)
         {
-            string gone = Migrations[^1].Id;
+            string last = Migrations[^1].Id;
             Migrations = [.. Migrations.SkipLast(1)];
-            Own = Own is { Migrations: { } had } own ? own with { Migrations = [.. had.Where(m => m.Id != gone)] } : Own;
+            Own = Own is { Migrations: { } had } own ? own with { Migrations = [.. had.Where(m => m.Id != last)] } : Own;
             migrationsRead = null;
             // The context's model snapshot, which remove writes back without naming, wherever it is kept.
-            IReadOnlyList<string> snapshots = [.. bound?.EfProjects.Of(setting.Project)?.MigrationsOf(context).Where(m => m.Id is null).Select(m => m.File) ?? []];
-            await TellAsync(setting, context, before, [.. Written(removed), .. snapshots], changed: null);
+            await TellAsync(setting, context, before, [.. Written(removed), .. kept], changed: null);
             then = Migrations.Count > 0 ? Relist.Built | Relist.Checked : Relist.No;
         }
         return Done(MigrationsWords.Removed(setting.Context ?? setting.Project.Name));
@@ -729,6 +772,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// the files being on disk whatever it said.</summary>
     private static IReadOnlyList<string> Written(EfOutcome outcome) =>
         Answer(outcome) is { } answer ? [.. answer.Values] : [];
+
+    /// <summary>The name of the migration whose files are set aside; null for none.</summary>
+    private static string? MigrationName(EfAside aside) =>
+        aside.Files.Select(f => Path.GetFileNameWithoutExtension(f.Path)).FirstOrDefault(n => n.Length > 15 && n[14] == '_' && !n.EndsWith(".Designer", StringComparison.OrdinalIgnoreCase)) is { } id
+            ? EfMigrationSet.NameOf(id) : null;
 
     /// <summary>The migration add made or remove deleted, by its file's name (its id); null when the answer does not say.</summary>
     private static string? MigrationId(EfOutcome outcome) =>
@@ -849,6 +897,19 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 return Said(new EfDone(false, why!));
             }
             await SettleAsync(setting, work);
+            if (asks && await WhyElsewhereAsync(setting, work) is { } elsewhere)
+            {
+                return Said(new EfDone(false, elsewhere));
+            }
+            if (Project is { } project && !PathNames.Same(project.Path, setting.Project.Path))
+            {
+                // The listing found the context's migrations in another project than the first offered.
+                (setting, why) = await PrepareAsync(session, work, asks, build: false);
+                if (setting is null)
+                {
+                    return Said(new EfDone(false, why!));
+                }
+            }
             EfDone done = await run(setting, work);
             if (done.Done && then != Relist.No && !work.IsStopped && session == parts.Session()
                 && (!then.HasFlag(Relist.Built) || await BuildAsync(setting.Project, setting.Startup, setting.Framework, work) is null))
@@ -1653,6 +1714,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             Migrations = ReadMigrations(listed.Data);
             Listed = true;
             migrationsRead = read;
+            if (context is not null)
+            {
+                await PlaceAsync(setting, context);
+            }
             reached = Migrations.Count > 0 ? Migrations.Any(m => m.Applied is not null) : !listed.Warnings.Any(Unreached);
             await MarkLossesAsync();
         }
@@ -1660,7 +1725,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             await ReadOwnAsync(setting with { Context = context }, context, work);
         }
-        if (Migrations.Count > 0 && context is not null)
+        if (Migrations.Count > 0 && context is not null && Elsewhere is null)
         {
             await ShowPendingAsync(setting, context, await (checking ?? PendingAsync(setting with { Context = context }, read, work, fresh)));
         }

@@ -1,0 +1,119 @@
+using Passenger.App.Editors;
+using Passenger.Core;
+using Passenger.Workspace;
+
+namespace Passenger.App.Migrations;
+
+/// <summary>A migration added or removed as one command of global Undo, whatever files dotnet ef wrote or deleted for it.
+/// Before its files go, by Undo of its add or Redo of its removal, the database is asked whether it has it, and rolled back
+/// first where the person agrees: one it kept would be known to no code.</summary>
+public sealed partial class MigrationsController
+{
+    /// <summary>The files a removal is about to delete, copied aside so they can go to the Trash as any deleted file does,
+    /// by where they are.</summary>
+    private sealed record EfAside(string Folder, IReadOnlyList<(string Path, string Copy)> Files);
+
+    /// <summary>The model snapshots of a context, wherever in the project they are.</summary>
+    private IReadOnlyList<string> SnapshotsOf(ProjectModel project, string? context) => context is null ? []
+        : [.. bound?.EfProjects.Of(project)?.MigrationsOf(context).Where(m => m.Id is null).Select(m => PathNames.Canonical(m.File)) ?? []];
+
+    /// <summary>What a migration's command changes besides files, for its Undo and Redo: nothing goes where the database has
+    /// the migration, and the context is listed again once it is done.</summary>
+    /// <param name="adds">Whether the command added it, so Undo takes its files away; else Redo does.</param>
+    private CommandHistory.Part PartOf(ProjectModel project, string context, string id, string name, bool adds) =>
+        new(MigrationsWords.ContextsMigrations(context), _ => null, async redo =>
+        {
+            if (redo != adds && await WhyKeptAsync(project, context, id, name) is { } kept)
+            {
+                return kept;
+            }
+            parts.Editors.Commands.Ended += ListAgain;
+            return null;
+        }) { First = true };
+
+    /// <summary>Lists again once the Undo or Redo under way has ended, its files as it left them.</summary>
+    private void ListAgain(object? sender, EventArgs e)
+    {
+        parts.Editors.Commands.Ended -= ListAgain;
+        Forget();
+        ReadAgain();
+        Follow();
+    }
+
+    /// <summary>Why a migration's files stay: the database has it and is not rolled back, as the person said or as the roll
+    /// back failed; null once it is not in the database, or once the person agrees where that could not be read.</summary>
+    private async Task<Words?> WhyKeptAsync(ProjectModel project, string context, string id, string name)
+    {
+        // The window's own listing goes on first; another command of it may be changing the database.
+        if (listing is { IsCompleted: false } under)
+        {
+            await under;
+        }
+        if (running is { } busy)
+        {
+            return ActionWork.Busy(busy);
+        }
+        ChooseProject(project.Path);
+        if (Context != context)
+        {
+            ChooseContext(context);
+        }
+        // Always asked: an app run since may have migrated as it started.
+        bool asked = (await ListAsync(AppActions.MigrationsRefresh, build: false)).Done;
+        bool? applied = asked ? Migrations.FirstOrDefault(m => m.Id == id) is { } row ? row.Applied : false : null;
+        if (applied is null && !parts.AsksNoOne() && Mcp.AgentCall.Current is null)
+        {
+            return (await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveUnreadQuestion(name), [], MigrationsWords.Remove, Lasting: false))).Agreed
+                ? null : MigrationsWords.RemoveCancelled;
+        }
+        if (applied != true)
+        {
+            return null;
+        }
+        int at = MigrationRange.At(Migrations, id);
+        EfDone rolled = await UpdateAsync(AppActions.UpdateDatabaseTo, at > 0 ? Migrations[at - 1].Id : MigrationRange.BeforeFirst, taking: name);
+        return rolled.Done ? null : rolled.Said;
+    }
+
+    /// <summary>The files the last migration's removal deletes copied aside, before dotnet ef deletes them: its own, its
+    /// designer file and the snapshot, which goes with the first.</summary>
+    private async Task<EfAside> SetAsideAsync(EfSetting setting)
+    {
+        IReadOnlyList<EfMigrationFile> known = setting.Context is { } context ? [.. bound?.EfProjects.Of(setting.Project)?.MigrationsOf(context) ?? []] : [];
+        string? last = known.Select(m => m.Id).OfType<string>().Max(StringComparer.Ordinal);
+        string folder = Path.Combine(State.StateStore.CacheIn(parts.StateFolder(), "migrations"), $"removed-{Guid.NewGuid():N}");
+        return await BackgroundWork.Run(() =>
+        {
+            List<(string, string)> files = [];
+            foreach (string file in known.Where(m => m.Id == last || m.Id is null).SelectMany(m => new[] { m.File, EfMigrationFile.WrittenIn(m.File) })
+                .Select(PathNames.Canonical).Distinct(PathNames.Comparer).Where(File.Exists))
+            {
+                Directory.CreateDirectory(folder);
+                string copy = Path.Combine(folder, Path.GetFileName(file));
+                File.Copy(file, copy);
+                files.Add((file, copy));
+            }
+            return new EfAside(folder, files);
+        });
+    }
+
+    /// <summary>The files a removal deleted moved to the Trash from where they were set aside, as part of its command, for
+    /// Undo to bring back; the copies of any others let go of.</summary>
+    private static async Task ToTrashAsync(EfAside aside, CommandHistory.Recording recording)
+    {
+        try
+        {
+            foreach ((string path, string copy) in aside.Files.Where(f => !File.Exists(f.Path)))
+            {
+                recording.Deleted(path, await Trash.MoveAsync(copy, () => null));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(aside.Folder))
+            {
+                Directory.Delete(aside.Folder, recursive: true);
+            }
+        }
+    }
+}

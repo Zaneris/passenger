@@ -153,7 +153,7 @@ public partial class MainWindow
             Words = ["dotnet tool install dotnet-ef", "Microsoft.EntityFrameworkCore.Design"],
         });
 
-        EfFix? FirstFix() => controller.Gaps.Concat(controller.Failure is { } failed ? [failed] : []).SelectMany(g => g.Fixes).FirstOrDefault();
+        EfFix? FirstFix() => controller.Gaps.Concat(controller.Failure is { } failed ? [failed] : []).SelectMany(g => g.Fixes).FirstOrDefault(f => !f.OnlyShows);
     }
 
     /// <summary>The chosen context's database, by the connection its migrations use, opened in DB Deck: what came
@@ -285,8 +285,13 @@ public partial class MainWindow
         {
             return;
         }
+        if (controller.Elsewhere is { } elsewhere)
+        {
+            Refuse(elsewhere.Refused);
+            return;
+        }
         AddMigrationDialog dialog = new(project, controller.Context ?? project.Name, controller.OutputFolders, controller.LastFolder, controller.KeptFolder,
-            () => PickFolder(MigrationsWords.OutputFolder, project.Folder));
+            () => PickFolder(MigrationsWords.OutputFolder, project.Folder), controller.Set, controller.OtherSets);
         if (await dialog.ShowDialog<MigrationAdd?>(this) is { } asked)
         {
             await controller.AddAsync(A.AddMigration, asked.Name, asked.Folder);
@@ -426,6 +431,7 @@ public partial class MainWindow
                 + (controller.Database is { } database ? $", against {database.English}" : string.Empty));
         }
         lines.AddRange(controller.Migrations.Select(m => $"- {m.Id}: {m.Applied switch { true => "applied", false => "pending", null => "not read" }}{(m is { Applied: not true, Loses: { } loses } ? $", {loses.English}" : string.Empty)}{(m.Failed ? ", failed" : string.Empty)}"));
+        lines.AddRange(controller.SetsApart.Select(apart => $"~ {apart.English}"));
         IEnumerable<EfGap> gaps = controller.Gaps.Concat(controller.Notices).Concat(controller.Pending.Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),
             [new EfFix(EfFixKind.AddMigration, Words.Verbatim($"{A.AddMigration} with the name as input"))], Blocks: false)));
         string where = controller.Startup is { } startup ? $"{Mcp.McpTools.CodeActions} on {Path.GetFileName(startup.Path)}:1:1" : Mcp.McpTools.CodeActions;

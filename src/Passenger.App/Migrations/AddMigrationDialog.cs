@@ -28,7 +28,8 @@ public sealed class AddMigrationDialog : IdeWindow
     /// <param name="last">The folder of the context's last migration, beside which dotnet ef puts it given none; null for none.</param>
     /// <param name="kept">The folder last given for the context, filled in; null for none.</param>
     /// <param name="pick">Asks the person for a folder, starting in the project's; null for none.</param>
-    public AddMigrationDialog(ProjectModel project, string context, IReadOnlyList<string> holding, string? last, string? kept, Func<Task<string?>> pick)
+    /// <param name="joins">The set it goes into, where <paramref name="others"/>, each another provider's, don't get it.</param>
+    public AddMigrationDialog(ProjectModel project, string context, IReadOnlyList<string> holding, string? last, string? kept, Func<Task<string?>> pick, EfMigrationSet? joins = null, IReadOnlyList<EfMigrationSet>? others = null)
     {
         FormRows.Scope(this);
         this.project = project;
@@ -61,6 +62,11 @@ public sealed class AddMigrationDialog : IdeWindow
                 FormRows.Of(MigrationsWords.FolderLabel, folderRow, [into]),
             },
         };
+        if (joins is { } set && others is { Count: > 0 })
+        {
+            fields.Children.Insert(1, FormRows.Read(MigrationsWords.SetLabel, set.Named,
+                notes: FormRows.Note(MigrationsWords.NotAddedTo(others.Count, Words.Joined("; ", [.. others.Select(o => o.Named)])))));
+        }
         Content = DialogFooter.Page(new StackPanel { [DialogFooter.InsetProperty] = true, Children = { fields } },
             DialogFooter.OkCancel(add, () => Close(null), problem));
         ShowInto();

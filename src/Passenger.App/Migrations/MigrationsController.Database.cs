@@ -100,8 +100,9 @@ public sealed partial class MigrationsController
     /// <summary>Updates the database to the latest migration, or to the one given ("0" for none), then lists again. Asked
     /// first, once the build says what would run, wherever that rolls migrations back, drops what holds data, or changes a
     /// database other than one of this machine's in Development. An agent is told the same and goes on by naming the
-    /// database as <paramref name="agreed"/>.</summary>
-    public Task<EfDone> UpdateAsync(string action, string? target, CancellationToken cancel = default, string? agreed = null)
+    /// database as <paramref name="agreed"/>. <paramref name="taking"/>: the migration whose files Undo or Redo is about to
+    /// take away, which the question names as why.</summary>
+    public Task<EfDone> UpdateAsync(string action, string? target, CancellationToken cancel = default, string? agreed = null, string? taking = null)
     {
         string to = Target(target);
         return CommandAsync(action, MigrationsWords.UpdatingStage(to, target ?? string.Empty), asks: true, cancel, async (setting, work) =>
@@ -122,7 +123,7 @@ public sealed partial class MigrationsController
                 }
                 setting = setting with { Context = Context };
             }
-            (Words? stopped, string? copy) = await AgreedAsync(setting, Opened, ofContext: true, Migrations, target, agreed, work);
+            (Words? stopped, string? copy) = await AgreedAsync(setting, Opened, ofContext: true, Migrations, target, agreed, work, taking);
             if (stopped is not null)
             {
                 return new EfDone(false, stopped);
@@ -179,7 +180,7 @@ public sealed partial class MigrationsController
     /// the copy kept of the database's file where they took it, else why not. An agent never updates a database the person
     /// marked, whatever it names. <paramref name="ofContext"/>: the database is the one the context's migrations go to.</summary>
     private async Task<(Words? Stopped, string? Copy)> AgreedAsync(EfSetting setting, EfOpened? opened, bool ofContext, IReadOnlyList<MigrationRow> rows, string? target,
-        string? agreed, Working work)
+        string? agreed, Working work, string? taking = null)
     {
         MigrationRange range = MigrationRange.Of(rows, target);
         if (range.Empty)
@@ -201,7 +202,7 @@ public sealed partial class MigrationsController
         {
             return (null, null);
         }
-        EfQuestion question = QuestionOf(setting, opened, held.Mark, environment, range, lost, target);
+        EfQuestion question = QuestionOf(setting, opened, held.Mark, environment, range, lost, target, taking);
         if (asksNoOne)
         {
             string named = opened?.Database ?? environment;
@@ -312,7 +313,7 @@ public sealed partial class MigrationsController
 
     /// <summary>The question before an update: what goes to which database, in which environment, and what is lost.</summary>
     private EfQuestion QuestionOf(EfSetting setting, EfOpened? opened, DatabaseMark mark, string environment, MigrationRange range,
-        IReadOnlyList<EfAtStake> lost, string? target)
+        IReadOnlyList<EfAtStake> lost, string? target, string? taking)
     {
         (IReadOnlyList<MigrationRow> applying, IReadOnlyList<MigrationRow> undone) = range;
         Words database = opened?.Named ?? MigrationsWords.DatabaseUnknown;
@@ -335,7 +336,8 @@ public sealed partial class MigrationsController
         {
             rows.Add(new(MigrationsWords.LosesLabel, Words.Joined("\n", [.. lost.Select(l => l.Said)]), StyleClasses.Error));
         }
-        Words text = undone.Count > 0
+        Words text = undone.Count > 0 && taking is not null ? MigrationsWords.TakingApplied(taking)
+            : undone.Count > 0
             ? MigrationsWords.RollBackQuestion(Target(target), string.Join(", ", undone.Select(m => m.Name)), target ?? string.Empty)
             : lost.Count > 0 ? MigrationsWords.UpdateLosesQuestion(applying.Count) : MigrationsWords.UpdateQuestion(applying.Count);
         if (range.Unread)
@@ -420,6 +422,9 @@ public sealed partial class MigrationsController
             case EfFixKind.OpenFactory when Factory is { } factory:
                 parts.GoTo(factory.File, factory.At);
                 break;
+            case EfFixKind.ShowListed when Elsewhere?.Listed is { } listed:
+                ChooseProject(listed.Project.Path);
+                break;
             case EfFixKind.ShowOutput:
                 parts.Dock.Show(ToolWindowIds.Build);
                 break;
@@ -449,6 +454,10 @@ public sealed partial class MigrationsController
         get
         {
             List<EfGap> notices = [];
+            if (Elsewhere is { } elsewhere)
+            {
+                notices.Add(new EfGap(elsewhere.Said, elsewhere.Listed is { } uses ? [new EfFix(EfFixKind.ShowListed, MigrationsWords.ShowSet(uses.Named))] : [], Blocks: false));
+            }
             if (EnvironmentUnknown && Startup is { } startup)
             {
                 notices.Add(new EfGap(MigrationsWords.EnvironmentUnknown(project: startup.Name, environment: EnvironmentOf(startup).Name),

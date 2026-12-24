@@ -1072,6 +1072,71 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਵੀ ਅੱਪਡੇਟ ਨਹੀਂ ਹੋਇਆ: {database}। ਏਜੰਟ ਕਦੇ ਉਹ ਡਾਟਾਬੇਸ ਅੱਪਡੇਟ ਨਹੀਂ ਕਰਦਾ ਜਿਸ ਨੂੰ ਵਿਅਕਤੀ ਨੇ ਮਾਰਕ ਕੀਤਾ ਹੈ; {action} ਇਸ ਲਈ SQL ਬਣਾਉਂਦਾ ਹੈ</target>
         <note>An agent's Update Database, refused as the person marked the database production or read-only in DB Deck; {database} says so, {action} is Script Migrations' id.</note>
       </trans-unit>
+      <trans-unit id="AddCommand">
+        <source>Add Migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਾਈਗ੍ਰੇਸ਼ਨ {name} ਜੋੜੋ</target>
+        <note>A migration added, as Undo and Redo name it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommand">
+        <source>Remove Migration {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਾਈਗ੍ਰੇਸ਼ਨ {name} ਹਟਾਓ</target>
+        <note>The last migration removed, as Undo and Redo name it.</note>
+      </trans-unit>
+      <trans-unit id="ContextsMigrations">
+        <source>{context}'s migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} ਦੇ ਮਾਈਗ੍ਰੇਸ਼ਨ</target>
+        <note>What a migration added or removed changes besides its files, named in the question before Undo: It changes GroveContextModelSnapshot.cs and GroveContext's migrations.</note>
+      </trans-unit>
+      <trans-unit id="TakingApplied">
+        <source>{migration} is applied to this database. Before its files go, it is rolled back there, which can lose the data it holds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} ਇਸ ਡਾਟਾਬੇਸ ਵਿੱਚ ਲਾਗੂ ਹੈ। ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ ਉੱਥੇ ਇਸ ਦਾ ਰੋਲਬੈਕ ਹੁੰਦਾ ਹੈ, ਜਿਸ ਨਾਲ ਇਸ ਵਿੱਚ ਰੱਖਿਆ ਡਾਟਾ ਗੁਆਚ ਸਕਦਾ ਹੈ।</target>
+        <note>The question before Undo takes away a migration's files where the database has the migration.</note>
+      </trans-unit>
+      <trans-unit id="SetNamed">
+        <source>{provider}, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{provider}, {folder}</target>
+        <note>A context's migrations kept for one database provider: the provider (SQLite) and the folder of the project they are in.</note>
+      </trans-unit>
+      <trans-unit id="SetLabel">
+        <source>Added to</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਵਿੱਚ ਜੁੜੇਗਾ</target>
+        <note>Add Migration's row: the provider and folder whose migrations the new one joins, where each provider's are kept apart.</note>
+      </trans-unit>
+      <trans-unit id="NotAddedTo">
+        <source>{count, plural, one {Not added to {sets}: dotnet ef adds to those the app is set to use} other {Not added to these: {sets}. dotnet ef adds to those the app is set to use}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{sets} ਵਿੱਚ ਨਹੀਂ ਜੁੜੇਗਾ: dotnet ef ਉਨ੍ਹਾਂ ਵਿੱਚ ਜੋੜਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਨੂੰ ਐਪ ਵਰਤਦੀ ਹੈ} other {ਇਨ੍ਹਾਂ ਵਿੱਚ ਨਹੀਂ ਜੁੜੇਗਾ: {sets}। dotnet ef ਉਨ੍ਹਾਂ ਵਿੱਚ ਜੋੜਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਨੂੰ ਐਪ ਵਰਤਦੀ ਹੈ}}</target>
+        <note>A note in Add Migration: the other providers' migrations, which don't get the new one; {sets} names them by provider and folder.</note>
+      </trans-unit>
+      <trans-unit id="SetLacks">
+        <source>{set}: lacks {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{set}: {migrations} ਨਹੀਂ ਹੈ</target>
+        <note>A quiet line under the list of migrations, where each provider's are kept apart: the provider and folder that has none of a migration another has.</note>
+      </trans-unit>
+      <trans-unit id="ReadFromFiles">
+        <source>{shown}: read from its files. The app is set to use {used}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{shown}: ਫ਼ਾਈਲਾਂ ਤੋਂ ਪੜ੍ਹੇ ਗਏ। ਐਪ {used} ਲਈ ਸੈੱਟ ਹੈ</target>
+        <note>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, while the app uses another provider's.</note>
+      </trans-unit>
+      <trans-unit id="ReadFromFilesAlone">
+        <source>{shown}: read from its files. The app uses none of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{shown}: ਫ਼ਾਈਲਾਂ ਤੋਂ ਪੜ੍ਹੇ ਗਏ। ਐਪ ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਨਹੀਂ ਵਰਤਦੀ</target>
+        <note>A notice in the Migrations window: the migrations listed are those of the project chosen, by provider and folder, and the app's settings use none of them.</note>
+      </trans-unit>
+      <trans-unit id="ShowSet">
+        <source>Show {set}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{set} ਦਿਖਾਓ</target>
+        <note>A button beside a notice in the Migrations window: shows the migrations the app uses, by provider and folder.</note>
+      </trans-unit>
+      <trans-unit id="NotTheApps">
+        <source>Nothing was done: the app is set to use {used}, and dotnet ef would change those and their database, not {shown}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ ਕੀਤਾ ਗਿਆ: ਐਪ {used} ਲਈ ਸੈੱਟ ਹੈ, ਅਤੇ dotnet ef {shown} ਨੂੰ ਨਹੀਂ, ਉਨ੍ਹਾਂ ਨੂੰ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਡਾਟਾਬੇਸ ਨੂੰ ਬਦਲਦਾ</target>
+        <note>A command of the Migrations window refused: the project chosen holds another provider's migrations than the app uses.</note>
+      </trans-unit>
+      <trans-unit id="NotTheAppsAlone">
+        <source>Nothing was done: the app's settings use none of the migrations of {shown}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ ਕੀਤਾ ਗਿਆ: ਐਪ ਦੀਆਂ ਸੈਟਿੰਗਾਂ {shown} ਦਾ ਕੋਈ ਮਾਈਗ੍ਰੇਸ਼ਨ ਨਹੀਂ ਵਰਤਦੀਆਂ</target>
+        <note>A command of the Migrations window refused: the project chosen holds migrations the app's settings don't use.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
