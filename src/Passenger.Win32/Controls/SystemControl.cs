@@ -73,6 +73,9 @@ internal abstract unsafe class SystemControl(Window window)
             case Wm.Enable:
                 Repaint();
                 return 0;
+            case Wm.ThemeChanged:
+                Painter.Invalidate(Window, frame: true);
+                return 0;
             case Common.SetVersion or Common.GetVersion:
                 return Version;
         }

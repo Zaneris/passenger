@@ -128,21 +128,20 @@ internal static class Frames
     /// <summary>The scroll bars its style gives it, each thumb at its place.</summary>
     private static void DrawBars(SKCanvas canvas, Window window)
     {
-        const uint Ground = 0xFFF0F0F0;
         (Rect client, bool down, bool across) = (window.Client, window.Has(Style.VerticalScroll), window.Has(Style.HorizontalScroll));
         if (down)
         {
             SKRect bar = new(client.Right, client.Top, client.Right + ScrollBar, client.Bottom);
-            DrawBar(canvas, window.Bars[1], bar, upright: true);
+            DrawBar(canvas, window.Bars[1], bar, upright: true, window.HasDarkTheme);
         }
         if (across)
         {
             SKRect bar = new(client.Left, client.Bottom, client.Right, client.Bottom + ScrollBar);
-            DrawBar(canvas, window.Bars[0], bar, upright: false);
+            DrawBar(canvas, window.Bars[0], bar, upright: false, window.HasDarkTheme);
         }
         if (down && across)
         {
-            Shapes.Box(canvas, new SKRect(client.Right, client.Bottom, client.Right + ScrollBar, client.Bottom + ScrollBar), Ground);
+            Shapes.Box(canvas, new SKRect(client.Right, client.Bottom, client.Right + ScrollBar, client.Bottom + ScrollBar), window.HasDarkTheme ? DarkParts.Bar : 0xFFF0F0F0);
             if (window.Has(Style.SizeFrame))
             {
                 DrawGrip(canvas, client.Right, client.Bottom);
@@ -167,18 +166,19 @@ internal static class Frames
 
     /// <summary>A scroll bar as Windows 11 shows one nobody points at: a thin thumb alone, or its two arrows where it has nowhere to
     /// go, a light line along the side its window's client area is on.</summary>
-    public static void DrawBar(SKCanvas canvas, ScrollBar held, SKRect bar, bool upright)
+    public static void DrawBar(SKCanvas canvas, ScrollBar held, SKRect bar, bool upright, bool dark)
     {
-        const uint Thumb = 0xFF858585, Arrows = 0xFFA4A4A4, Ground = 0xFFF0F0F0, Light = 0xFFFFFFFF;
+        const uint Thumb = 0xFF858585;
+        (uint ground, uint light, uint arrows) = dark ? (DarkParts.Bar, DarkParts.Bar, DarkParts.OffArrow) : (0xFFF0F0F0, 0xFFFFFFFF, 0xFFA4A4A4);
         const float Thin = 2, Beside = 8, ArrowHalf = 4.5f;
-        Shapes.Box(canvas, bar, Ground);
-        Shapes.Box(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Left + 1, bar.Bottom) : new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + 1), Light);
+        Shapes.Box(canvas, bar, ground);
+        Shapes.Box(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Left + 1, bar.Bottom) : new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + 1), light);
         float length = upright ? bar.Height : bar.Width;
         int span = held.Most - held.Least + 1;
         if (held.Disabled || held.Page >= span)
         {
-            Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + ScrollBar) : new SKRect(bar.Left, bar.Top, bar.Left + ScrollBar, bar.Bottom), upright ? Pointing.Up : Pointing.Left, Arrows, ArrowHalf);
-            Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Bottom - ScrollBar, bar.Right, bar.Bottom) : new SKRect(bar.Right - ScrollBar, bar.Top, bar.Right, bar.Bottom), upright ? Pointing.Down : Pointing.Right, Arrows, ArrowHalf);
+            Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + ScrollBar) : new SKRect(bar.Left, bar.Top, bar.Left + ScrollBar, bar.Bottom), upright ? Pointing.Up : Pointing.Left, arrows, ArrowHalf);
+            Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Bottom - ScrollBar, bar.Right, bar.Bottom) : new SKRect(bar.Right - ScrollBar, bar.Top, bar.Right, bar.Bottom), upright ? Pointing.Down : Pointing.Right, arrows, ArrowHalf);
             return;
         }
         int room = (int)length - (2 * ScrollBar);

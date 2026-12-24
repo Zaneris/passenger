@@ -13,7 +13,7 @@ internal sealed class ScrollBarControl(Window window) : SystemControl(window)
     protected override void Draw(DeviceContext context)
     {
         Bar.Disabled = !Window.IsEnabled;
-        context.Draw(canvas => Frames.DrawBar(canvas, Bar, Client, Window.Has(Upright)));
+        context.Draw(canvas => Frames.DrawBar(canvas, Bar, Client, Window.Has(Upright), Window.HasDarkTheme));
     }
 
     /// <summary>Draws it again, its range or its place set.</summary>

@@ -14,8 +14,13 @@ internal static class PartDrawing
     /// <summary>The last of a list box's parts that are its edge.</summary>
     private const int ListEdges = 4;
 
-    public static void Draw(SKCanvas canvas, string windowClass, int part, int state, SKRect at)
+    /// <summary>A part as the light theme has it, or as the dark one does where that is another.</summary>
+    public static void Draw(SKCanvas canvas, string windowClass, int part, int state, SKRect at, bool dark)
     {
+        if (dark && DarkParts.Draws(canvas, windowClass, part, state, at))
+        {
+            return;
+        }
         switch (windowClass)
         {
             case "BUTTON":
@@ -54,7 +59,7 @@ internal static class PartDrawing
                 Spin(canvas, part, state, at);
                 break;
             case "SCROLLBAR":
-                ScrollBar(canvas, part, state, at);
+                ScrollBar(canvas, part, at, Ground, 0xFF606060, state);
                 break;
             case "TRACKBAR":
                 const int Track = 1, UprightTrack = 2;
@@ -72,7 +77,7 @@ internal static class PartDrawing
                 Glyph(canvas, SKRect.Create(at.Left + MathF.Floor((at.Width - Side) / 2), at.Top + MathF.Floor((at.Height - Side) / 2), Side, Side), closed: state != Hot);
                 break;
             case "EXPLORER::TREEVIEW" when part is 2 or 4:
-                BarDrawing.Branch(canvas, opened: state == Hot, hot: part == 4, at);
+                BarDrawing.Branch(canvas, opened: state == Hot, (state == Hot) != (part == 4) ? 0xFF2B2C2D : 0xFF8B8B8B, at);
                 break;
             case "TOOLBAR":
                 BarDrawing.Tools(canvas, part, state, at);
@@ -110,7 +115,7 @@ internal static class PartDrawing
 
     private static void Button(SKCanvas canvas, int part, int state, SKRect at)
     {
-        const int Push = 1, Radio = 2, Check = 3, Group = 4, Default = 5, StatesOfEach = 4;
+        const int Push = 1, Radio = 2, Check = 3, Group = 4, Default = 5;
         switch (part)
         {
             case Push:
@@ -124,9 +129,7 @@ internal static class PartDrawing
                 Shapes.Rounded(canvas, inner, 4, fill, edge, foot);
                 break;
             case Radio or Check:
-                const int Side = 13;
-                at = at.Width > Side && at.Height > Side ? SKRect.Create(MathF.Round(at.MidX - (Side / 2f)), MathF.Round(at.MidY - (Side / 2f)), Side, Side) : at;
-                Mark(canvas, part == Radio, (state - 1) / StatesOfEach, ((state - 1) % StatesOfEach) + 1, at);
+                Mark(canvas, part == Radio, state, at, Marks);
                 break;
             case Group:
                 Shapes.Box(canvas, at, 0, 0xFFDCDCDC);
@@ -134,20 +137,21 @@ internal static class PartDrawing
         }
     }
 
-    /// <summary>A radio button's or a check box's mark: off, on or in between.</summary>
-    private static void Mark(SKCanvas canvas, bool round, int kind, int state, SKRect at)
+    private static readonly MarkColors Marks = new(On: [0xFF005FB8, 0xFF196EBF, 0xFF327EC5, 0xFFC3C3C3], Ring: [0xFF626262, 0xFF626262, 0xFFC3C3C3, 0xFFC3C3C3], Ground: [0xFFF3F3F3, 0xFFEAEAEA, 0xFFE2E2E2, Page], Sign: [White, White, 0xBEFFFFFF, White]);
+
+    /// <summary>A radio button's or a check box's mark: off, on or in between, each with the four states of any part.</summary>
+    public static void Mark(SKCanvas canvas, bool round, int kindAndState, SKRect at, MarkColors colors)
     {
-        const int Off = 0, On = 1, Side = 13;
-        const uint Gray = 0xFFC3C3C3;
-        uint on = state switch { Hot => 0xFF196EBF, Down => 0xFF327EC5, Disabled => Gray, _ => 0xFF005FB8 };
-        uint ring = kind != Off ? on : state is Down or Disabled ? Gray : 0xFF626262;
-        uint ground = kind != Off ? on : state switch { Hot => 0xFFEAEAEA, Down => 0xFFE2E2E2, Disabled => Page, _ => 0xFFF3F3F3 };
-        Shapes.Rounded(canvas, at, round ? at.Width / 2 : 2.5f, ground, ring, ring);
+        const int Off = 0, On = 1, Side = 13, StatesOfEach = 4;
+        (int kind, int state) = Math.DivRem(Math.Max(0, kindAndState - 1), StatesOfEach);
+        at = at.Width > Side && at.Height > Side ? SKRect.Create(MathF.Round(at.MidX - (Side / 2f)), MathF.Round(at.MidY - (Side / 2f)), Side, Side) : at;
+        uint ring = kind == Off ? colors.Ring[state] : colors.On[state];
+        Shapes.Rounded(canvas, at, round ? at.Width / 2 : 2.5f, kind == Off ? colors.Ground[state] : ring, ring, ring);
         if (kind == Off)
         {
             return;
         }
-        uint white = state == Down ? 0xBEFFFFFF : White;
+        uint white = colors.Sign[state];
         float unit = at.Width / Side;
         if (kind == On && !round)
         {
@@ -157,7 +161,7 @@ internal static class PartDrawing
         using SKPaint mark = new() { IsAntialias = true, Color = new SKColor(white) };
         if (kind == On)
         {
-            canvas.DrawCircle(at.MidX, at.MidY, state switch { Hot => 2.9f, Down => 1.9f, _ => 2.5f } * unit, mark);
+            canvas.DrawCircle(at.MidX, at.MidY, (state + 1) switch { Hot => 2.9f, Down => 1.9f, _ => 2.5f } * unit, mark);
         }
         else
         {
@@ -239,17 +243,17 @@ internal static class PartDrawing
         Shapes.Polygon(canvas, color, corners);
     }
 
-    private static void ScrollBar(SKCanvas canvas, int part, int state, SKRect at)
+    public static void ScrollBar(SKCanvas canvas, int part, SKRect at, uint ground, uint arrow, int state)
     {
         const int ArrowButton = 1, Thumb = 2, UprightThumb = 3;
-        Shapes.Box(canvas, at, Ground);
+        Shapes.Box(canvas, at, ground);
         if (part == ArrowButton)
         {
             // Four states for each way it points, up first.
             const int EachWay = 4, Ways = 16;
             if (state <= Ways)
             {
-                Shapes.Arrow(canvas, at, (Pointing)((state - 1) / EachWay), 0xFF606060);
+                Shapes.Arrow(canvas, at, (Pointing)((state - 1) / EachWay), arrow);
             }
         }
         else if (part is Thumb or UprightThumb)

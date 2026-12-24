@@ -130,7 +130,9 @@ internal sealed unsafe class MessageBox : SystemControl
         for (int i = 0; i < choices.Length; i++)
         {
             uint style = PartStyles | TabStop | (i == 0 ? Group : 0) | (i == chosen ? ButtonStyle.DefaultPush : ButtonStyle.Push);
-            box.buttons.Add(Part("Button", choices[i].Text, style, choices[i].Id, Across(first + (i * step)), Down(buttonsAt), wide, ButtonHeight));
+            Window button = Part("Button", choices[i].Text, style, choices[i].Id, Across(first + (i * step)), Down(buttonsAt), wide, ButtonHeight);
+            button.Theme = box.IsDark ? DarkParts.ThemeOfControls : null;
+            box.buttons.Add(button);
         }
         if (icon != 0)
         {

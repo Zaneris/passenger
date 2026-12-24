@@ -143,33 +143,10 @@ internal sealed class PushButton(Window window) : SystemControl(window)
     {
         const int Part = 1, Pressed = 3, Disabled = 4, Default = 5, Edge = 3;
         int state = !Window.IsEnabled ? Disabled : isPressed || mark != Off ? Pressed : Kind == ButtonStyle.DefaultPush ? Default : 1;
-        if (Box is { IsDark: true })
-        {
-            DrawDark(context, state == Pressed, state == Default);
-            ink = SKColors.White;
-        }
-        else
-        {
-            context.Draw(canvas => PartDrawing.Draw(canvas, Theme, Part, state, Client));
-        }
+        context.Draw(canvas => PartDrawing.Draw(canvas, Theme, Part, state, Client, Window.HasDarkTheme));
+        ink = !Window.HasDarkTheme ? ink : new SKColor(Window.IsEnabled ? DarkParts.ButtonInk : DarkParts.OffInk);
         uint format = FormatOf(TextFormat.Center);
         Write(context, Window.Text, PlaceOf(new Rect(Edge, Edge, Client.Width - Edge, Client.Height - Edge), format), format, ink);
-    }
-
-    /// <summary>A message box's button over a dark ground, in the colors Windows' own dark buttons have.</summary>
-    private void DrawDark(DeviceContext context, bool pressed, bool byDefault)
-    {
-        const uint Fill = 0xFF333333, PressedFill = 0xFF666666, Line = 0xFF9B9B9B, DefaultLine = 0xFF76B9ED;
-        // As far inside the button as the light one's line is.
-        const float Round = 4, Inside = 1.5f;
-        SKRect edge = new(Inside, Inside, Client.Width - Inside, Client.Height - Inside);
-        context.Draw(canvas =>
-        {
-            using SKPaint fill = new() { IsAntialias = true, Color = new SKColor(pressed ? PressedFill : Fill) };
-            using SKPaint line = new() { IsAntialias = true, Color = new SKColor(byDefault ? DefaultLine : Line), Style = SKPaintStyle.Stroke };
-            canvas.DrawRoundRect(edge, Round, Round, fill);
-            canvas.DrawRoundRect(edge, Round, Round, line);
-        });
     }
 
     private void DrawMarked(DeviceContext context, SKColor ink)
@@ -179,7 +156,7 @@ internal sealed class PushButton(Window window) : SystemControl(window)
         int state = 1 + ((int)mark * StatesOfEach) + (!Window.IsEnabled ? Disabled : isPressed ? Pressed : 0);
         int left = right ? Client.Width - Glyph : 0;
         int top = (Window.Style & ButtonStyle.Middle) switch { ButtonStyle.Top => 1, ButtonStyle.Bottom => Client.Height - Glyph - 1, _ => (Client.Height - Glyph) / 2 };
-        context.Draw(canvas => PartDrawing.Draw(canvas, Theme, IsRadio ? RadioPart : CheckPart, state, new Rect(left, top, left + Glyph, top + Glyph)));
+        context.Draw(canvas => PartDrawing.Draw(canvas, Theme, IsRadio ? RadioPart : CheckPart, state, new Rect(left, top, left + Glyph, top + Glyph), Window.HasDarkTheme));
         uint format = FormatOf(0);
         Rect box = right ? new Rect(0, 0, left - Gap, Client.Height) : new Rect(Glyph + Gap, 0, Client.Width, Client.Height);
         Write(context, Window.Text, PlaceOf(box, format), format, ink);
@@ -191,7 +168,7 @@ internal sealed class PushButton(Window window) : SystemControl(window)
         int width = Face.Width(Window.Text, kerned: true);
         Rect frame = new(0, Face.Height / 2, Client.Width, Client.Height - 1);
         GdiBrush ground = Ground(context, Wm.ColorStatic, SystemColor.ButtonFace);
-        context.Draw(canvas => PartDrawing.Draw(canvas, Theme, Part, 1, frame));
+        context.Draw(canvas => PartDrawing.Draw(canvas, Theme, Part, 1, frame, Window.HasDarkTheme));
         if (width > 0)
         {
             context.Fill(new Rect(TextAt - Beside, 0, TextAt + width + Beside, Face.Height), ground);

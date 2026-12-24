@@ -156,11 +156,18 @@ internal static class BarDrawing
         }
     }
 
+    /// <summary>The small arrow over the title of the column a list is sorted by.</summary>
+    public static void Sorted(SKCanvas canvas, bool up, uint color, SKRect at)
+    {
+        const float Half = 3.5f, Tall = 1.75f;
+        float far = up ? Tall : -Tall;
+        Shapes.Line(canvas, color, 1, [new(at.MidX - Half, at.MidY - 0.5f + far), new(at.MidX, at.MidY - 0.5f - far), new(at.MidX + Half, at.MidY - 0.5f + far)]);
+    }
+
     /// <summary>Explorer's mark of a tree's row: right where what it holds is closed, down where it is open.</summary>
-    public static void Branch(SKCanvas canvas, bool opened, bool hot, SKRect at)
+    public static void Branch(SKCanvas canvas, bool opened, uint color, SKRect at)
     {
         const float Wide = 1.6f;
-        uint color = opened != hot ? 0xFF2B2C2D : 0xFF8B8B8B;
         (float x, float y) = (MathF.Floor(at.MidX), MathF.Floor(at.MidY));
         Shapes.Line(canvas, color, Wide, opened ? [new(x - 3.5f, y - 1.5f), new(x + 0.5f, y + 2.5f), new(x + 4.5f, y - 1.5f)] : [new(x - 1.5f, y - 3.5f), new(x + 2.5f, y + 0.5f), new(x - 1.5f, y + 4.5f)]);
     }

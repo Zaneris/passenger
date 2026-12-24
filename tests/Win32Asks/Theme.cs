@@ -14,8 +14,16 @@ internal static class Theme
         "ItemsView::Header", "WINDOW",
     ];
 
-    private static IEnumerable<(string Class, int Part, int State)> Parts() =>
-        from theme in Classes from part in Enumerable.Range(1, MostParts) from state in Enumerable.Range(1, MostStates) where VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement(theme, part, state)) select (theme, part, state);
+    /// <summary>The classes of the themes Windows Forms gives its controls in a dark app (SetWindowTheme).</summary>
+    private static readonly string[] Dark =
+    [
+        "DarkMode_Explorer::BUTTON", "DarkMode_Explorer::COMBOBOX", "DarkMode_Explorer::EDIT", "DarkMode_Explorer::HEADER", "DarkMode_Explorer::LISTBOX", "DarkMode_Explorer::LISTVIEW",
+        "DarkMode_Explorer::SCROLLBAR", "DarkMode_Explorer::SPIN", "DarkMode_Explorer::TAB", "DarkMode_Explorer::TOOLTIP", "DarkMode_Explorer::TRACKBAR", "DarkMode_Explorer::TREEVIEW",
+        "DarkMode_CFD::COMBOBOX", "DarkMode_CFD::EDIT", "DarkMode_ItemsView::HEADER", "DarkMode::FileExplorerBannerContainer",
+    ];
+
+    private static IEnumerable<(string Class, int Part, int State)> Parts(string[] classes) =>
+        from theme in classes from part in Enumerable.Range(1, MostParts) from state in Enumerable.Range(1, MostStates) where VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement(theme, part, state)) select (theme, part, state);
 
     public static void Ask()
     {
@@ -23,7 +31,7 @@ internal static class Theme
         using Graphics g = Graphics.FromImage(picture);
         Rectangle at = new(0, 0, 60, 30);
         Dictionary<(string, int), string> first = [];
-        foreach ((string theme, int part, int state) in Parts())
+        foreach ((string theme, int part, int state) in Parts(Classes))
         {
             VisualStyleRenderer part1 = new(theme, part, state);
             Padding room = part1.GetMargins(g, MarginProperty.ContentMargins);
@@ -38,10 +46,10 @@ internal static class Theme
     }
 
     /// <summary>A sheet for each class: a row for each part, its states across, on the ground of a control.</summary>
-    public static void Pictures(string into)
+    public static void Pictures(string into, bool dark = false)
     {
         Directory.CreateDirectory(into);
-        foreach (IGrouping<string, (string Class, int Part, int State)> theme in Parts().GroupBy(part => part.Class))
+        foreach (IGrouping<string, (string Class, int Part, int State)> theme in Parts(dark ? Dark : Classes).GroupBy(part => part.Class))
         {
             using Bitmap picture = new(MostStates * Cell, MostParts * Cell, PixelFormat.Format32bppRgb);
             using Graphics g = Graphics.FromImage(picture);
@@ -50,7 +58,7 @@ internal static class Theme
             {
                 new VisualStyleRenderer(name, part, state).DrawBackground(g, new Rectangle(((state - 1) * Cell) + 3, ((part - 1) * Cell) + 8, Wide, Side));
             }
-            picture.Save(Path.Combine(into, $"theme-{theme.Key.Replace("::", "-")}.png"), ImageFormat.Png);
+            picture.Save(Path.Combine(into, $"theme-{theme.Key.Replace("::", "-", StringComparison.Ordinal)}.png"), ImageFormat.Png);
         }
     }
 }

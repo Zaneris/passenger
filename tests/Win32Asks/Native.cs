@@ -45,6 +45,7 @@ internal static unsafe partial class Native
     [LibraryImport("user32", StringMarshalling = StringMarshalling.Utf16)] public static partial int MessageBoxW(nint owner, string? text, string? caption, uint kind);
     [LibraryImport("user32")] public static partial int EndDialog(nint hwnd, nint result);
     [LibraryImport("user32")] public static partial int SetCursorPos(int x, int y);
+    [LibraryImport("uxtheme", StringMarshalling = StringMarshalling.Utf16)] public static partial int SetWindowTheme(nint hwnd, string? name, string? ids);
     [LibraryImport("user32")] public static partial uint SendInput(uint count, INPUT* inputs, int size);
     [LibraryImport("user32")] public static partial int TrackMouseEvent(TRACKMOUSEEVENT* asked);
     [LibraryImport("user32")] public static partial int TranslateMessage(MSG* message);

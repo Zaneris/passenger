@@ -118,7 +118,7 @@ internal sealed unsafe class DateBox(Window window) : SystemControl(window)
         {
             const int CheckPart = 3, Checked = 5, Unchecked = 1, CheckLeft = 5;
             int y = (Client.Height - CheckSize) / 2;
-            context.Draw(canvas => PartDrawing.Draw(canvas, "BUTTON", CheckPart, isSet ? Checked : Unchecked, SKRect.Create(CheckLeft, y, CheckSize, CheckSize)));
+            context.Draw(canvas => PartDrawing.Draw(canvas, "BUTTON", CheckPart, isSet ? Checked : Unchecked, SKRect.Create(CheckLeft, y, CheckSize, CheckSize), Window.HasDarkTheme));
             left += CheckRoom + CheckLeft;
         }
         int right = DrawEnd(context, left);
@@ -142,8 +142,8 @@ internal sealed unsafe class DateBox(Window window) : SystemControl(window)
             context.Draw(canvas =>
             {
                 Shapes.Box(canvas, new SKRect(x, 2, x + SpinWidth, Client.Height - 2), (uint)SystemColors.Of(SystemColor.ButtonFace));
-                PartDrawing.Draw(canvas, "SPIN", 1, 1, new SKRect(x, 2, x + SpinWidth, 2 + half));
-                PartDrawing.Draw(canvas, "SPIN", 2, 1, new SKRect(x, 3 + half, x + SpinWidth, 3 + (2 * half)));
+                PartDrawing.Draw(canvas, "SPIN", 1, 1, new SKRect(x, 2, x + SpinWidth, 2 + half), Window.HasDarkTheme);
+                PartDrawing.Draw(canvas, "SPIN", 2, 1, new SKRect(x, 3 + half, x + SpinWidth, 3 + (2 * half)), Window.HasDarkTheme);
             });
             return x;
         }

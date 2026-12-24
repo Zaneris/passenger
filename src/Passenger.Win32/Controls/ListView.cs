@@ -100,7 +100,7 @@ internal sealed unsafe partial class ListView : SystemControl
 
     public int PositionAcross => shownAcross;
 
-    protected override ControlEdge? Edge => Window.HasExtended(ExtendedStyle.ClientEdge) ? new ControlEdge(Line, White, Line) : null;
+    protected override ControlEdge? Edge => Window.HasExtended(ExtendedStyle.ClientEdge) ? new ControlEdge(Line, Window.HasDarkTheme ? (uint)Contexts.ColorOf(back) : White, Line) : null;
 
     private ListViewLayout Layout => layout ??= new ListViewLayout(this);
 

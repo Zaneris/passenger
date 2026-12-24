@@ -245,9 +245,11 @@ internal sealed unsafe class TabStrip(Window window) : SystemControl(window)
         }
     }
 
+    /// <summary>A page's line, its ground, and that of a tab not chosen.</summary>
+    private (uint Line, uint Page, uint Shade) Colors => Window.HasDarkTheme ? (DarkParts.PageLine, DarkParts.Ground, DarkParts.Ground) : (0xFFE5E5E5, 0xFFF9F9F9, 0xFFF3F3F3);
+
     private void DrawPane(DeviceContext context)
     {
-        const uint Line = 0xFFE5E5E5, Page = 0xFFF9F9F9, Shade = 0xFFF3F3F3;
         int strip = Strip;
         Rect pane = (IsUpright, IsFar) switch
         {
@@ -261,8 +263,8 @@ internal sealed unsafe class TabStrip(Window window) : SystemControl(window)
         }
         context.Draw(canvas =>
         {
-            Shapes.Box(canvas, pane, Shade);
-            Shapes.Box(canvas, new SKRect(pane.Left, pane.Top, pane.Right - 2, pane.Bottom - 1), Page, Line);
+            Shapes.Box(canvas, pane, Colors.Shade);
+            Shapes.Box(canvas, new SKRect(pane.Left, pane.Top, pane.Right - 2, pane.Bottom - 1), Colors.Page, Colors.Line);
         });
     }
 
@@ -286,15 +288,14 @@ internal sealed unsafe class TabStrip(Window window) : SystemControl(window)
         }
         else
         {
-            const uint Line = 0xFFE5E5E5, Page = 0xFFF9F9F9, Shade = 0xFFF3F3F3;
             Rect shape = chosen ? new Rect(at.Left - Beside, at.Top - Beside, at.Right + Beside, at.Bottom + Beside) : new Rect(at.Left - 1, at.Top, at.Right, at.Bottom + 1);
             context.Draw(canvas =>
             {
-                Shapes.Box(canvas, shape, chosen ? Page : Shade, Line);
-                if (chosen)
+                Shapes.Box(canvas, shape, chosen ? Colors.Page : Colors.Shade, Colors.Line);
+                if (chosen && !Window.HasDarkTheme)
                 {
-                    // Its foot is open to its page.
-                    Shapes.Box(canvas, IsFar ? new SKRect(shape.Left + 1, shape.Top, shape.Right - 1, shape.Top + 1) : new SKRect(shape.Left + 1, shape.Bottom - 1, shape.Right - 1, shape.Bottom), Page);
+                    // Its foot is open to its page, but not in the dark theme.
+                    Shapes.Box(canvas, IsFar ? new SKRect(shape.Left + 1, shape.Top, shape.Right - 1, shape.Top + 1) : new SKRect(shape.Left + 1, shape.Bottom - 1, shape.Right - 1, shape.Bottom), Colors.Page);
                 }
             });
         }
@@ -325,7 +326,7 @@ internal sealed unsafe class TabStrip(Window window) : SystemControl(window)
 
     private void DrawLabel(DeviceContext context, Tab tab, Rect at, bool chosen)
     {
-        SKColor ink = SystemColors.Of(Window.IsEnabled ? SystemColor.ButtonText : SystemColor.GrayText);
+        SKColor ink = Window.HasDarkTheme ? new SKColor(Window.IsEnabled ? DarkParts.Ink : DarkParts.OffInk) : SystemColors.Of(Window.IsEnabled ? SystemColor.ButtonText : SystemColor.GrayText);
         ImageList? held = Pictures is { } list && list.Holds(tab.Picture) ? list : null;
         int width = Face.Width(tab.Text, kerned: true) + (held is null ? 0 : held.Width + PictureGap);
         (int length, int depth) = IsUpright ? (at.Height, at.Width) : (at.Width, at.Height);

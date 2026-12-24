@@ -81,6 +81,22 @@ internal static unsafe class Boxes
         return $"{Windows.ClassOf(part)} {Id(part)} \"{Text(part)}\" {place} {Styles(part)} font {(SendMessageW(part, GetFont, 0, 0) is not 0 and nint font ? Font.FromHfont(font) : "none")}";
     }
 
+    /// <summary>A control that writes down what a change of its theme brings.</summary>
+    private sealed class Themed : Control
+    {
+        public List<string> Heard { get; } = [];
+
+        protected override void WndProc(ref Message m)
+        {
+            const int ThemeChanged = 0x31A;
+            if (m.Msg == ThemeChanged)
+            {
+                Heard.Add($"THEMECHANGED({m.WParam:X},{m.LParam:X})");
+            }
+            base.WndProc(ref m);
+        }
+    }
+
     /// <summary>A box over a form of an app that is dark by its own word (Application.SetColorMode), whatever the system is: the grounds of
     /// its text and of its buttons. The rest of a process is dark from then on, so this is asked in one of its own.</summary>
     public static void AskDark()
@@ -91,6 +107,14 @@ internal static unsafe class Boxes
         Application.DoEvents();
         owner = form.Handle;
         Program.Tell("the app is dark", Application.IsDarkModeEnabled);
+        Themed told = new() { Parent = form, Size = new Size(50, 20) };
+        foreach (string? theme in new[] { "DarkMode_Explorer", "DarkMode_Explorer", " ", null })
+        {
+            told.Heard.Clear();
+            SetWindowTheme(told.Handle, theme, null);
+            Application.DoEvents();
+            Program.Tell($"a control given the theme \"{theme}\" hears", string.Join(' ', told.Heard));
+        }
         Program.Tell("the ground of its form", Color.FromArgb(form.BackColor.ToArgb()));
         Up("Text", "Title", 1, owner, box =>
         {
@@ -119,7 +143,8 @@ internal static unsafe class Boxes
         }
     }
 
-    private static Bitmap Inside(nint box)
+    /// <summary>A window's client area as it draws itself.</summary>
+    public static Bitmap Inside(nint box)
     {
         const int Settled = 300, Whole = 2;
         RECT place, client;

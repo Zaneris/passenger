@@ -2,14 +2,15 @@ using SkiaSharp;
 
 namespace Passenger.Win32;
 
-/// <summary>uxtheme: the parts of Windows 11's light theme, drawn and told of.</summary>
+/// <summary>uxtheme: the parts of Windows 11's theme, drawn and told of: its light one, and the dark one for a window or a class that
+/// asks for it by name.</summary>
 [Answers(Failed = ErrorFail)]
 internal static unsafe class ThemeCalls
 {
     /// <summary>HRESULTs: a failure, a handle that is none, a property the theme doesn't give.</summary>
     private const int ErrorFail = unchecked((int)0x80004005), ErrorHandle = unchecked((int)0x80070006), NotFound = unchecked((int)0x80070490);
 
-    private sealed record Theme(string Class);
+    private sealed record Theme(string Class, bool IsDark);
 
     private static Theme? Of(nint theme) => Handles.Of<Theme>(theme);
 
@@ -27,8 +28,20 @@ internal static unsafe class ThemeCalls
     {
     }
 
-    [Same]
-    public static int SetWindowTheme(nint window, char* name, char* ids) => 0;
+    /// <summary>A theme for a window by its name, or by that of the class taken for its own; neither gives it back the system's.</summary>
+    public static int SetWindowTheme(nint handle, char* name, char* ids)
+    {
+        if (Desk.Of(handle) is not { } window)
+        {
+            return ErrorHandle;
+        }
+        // What Windows was seen to say with it, each time, the same theme given again too.
+        const nint Whole = -1;
+        nint given = unchecked((nint)0x80000001);
+        window.Theme = name != null ? new string(name) : ids != null ? new string(ids) : null;
+        Desk.Send(window, Wm.ThemeChanged, Whole, given);
+        return 0;
+    }
 
     /// <summary>The theme's file by its name alone: a program taking the name from a path does so by this system's separator.</summary>
     public static int GetCurrentThemeName(char* file, int fileRoom, char* color, int colorRoom, char* size, int sizeRoom)
@@ -43,7 +56,8 @@ internal static unsafe class ThemeCalls
     public static nint OpenThemeData(nint window, char* classes)
     {
         string? found = new string(classes).Split(';').Select(PartFacts.ClassOf).FirstOrDefault(name => name is not null);
-        return found is null ? 0 : Handles.Add(new Theme(found));
+        bool dark = Desk.Of(window) is { HasDarkTheme: true } || new string(classes).TrimStart().StartsWith("DarkMode", StringComparison.OrdinalIgnoreCase);
+        return found is null || Desk.Of(window) is { HasNoTheme: true } ? 0 : Handles.Add(new Theme(found, dark));
     }
 
     public static nint OpenThemeDataForDpi(nint window, char* classes, uint dpi) => OpenThemeData(window, classes);
@@ -180,7 +194,7 @@ internal static unsafe class ThemeCalls
         on.Draw(canvas =>
         {
             canvas.ClipRect(within);
-            PartDrawing.Draw(canvas, held.Class, part, state, at);
+            PartDrawing.Draw(canvas, held.Class, part, state, at, held.IsDark);
         });
         return 0;
     }

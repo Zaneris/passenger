@@ -68,6 +68,14 @@ internal sealed class Window
     /// <summary>Whether the program has asked for a dark title bar, as Windows Forms does for a form in dark mode.</summary>
     public bool IsDark { get; set; }
 
+    /// <summary>The theme its program has given it by name (SetWindowTheme): a dark one's, or one that is none, by which a control is
+    /// drawn as before there were themes.</summary>
+    public string? Theme { get; set; }
+
+    public bool HasDarkTheme => Theme?.StartsWith("DarkMode", StringComparison.OrdinalIgnoreCase) == true;
+
+    public bool HasNoTheme => Theme is not null && string.IsNullOrWhiteSpace(Theme);
+
     /// <summary>Whether a top window was shown without being brought to the front, as a menu or a tip is.</summary>
     public bool IsQuiet { get; set; }
 

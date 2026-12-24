@@ -62,7 +62,7 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     private nint states;
     private int position;
 
-    protected override ControlEdge? Edge => Window.HasExtended(ExtendedStyle.ClientEdge) ? new ControlEdge(Line, White, Line) : null;
+    protected override ControlEdge? Edge => Window.HasExtended(ExtendedStyle.ClientEdge) ? new ControlEdge(Line, Window.HasDarkTheme ? (uint)Contexts.ColorOf(back) : White, Line) : null;
 
     /// <summary>How high a row is: as its holder asks, else its words and their room, an even number where its style asks none other.</summary>
     private int RowHeight
@@ -383,7 +383,15 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
         if (Window.Has(TreeStyle.Buttons) && node.Nodes.Count > 0 && left > 0)
         {
             float x = StemOf(depth) - (ButtonSize / 2f);
-            PartDrawing.Glyph(canvas, new SKRect(x, middle - (ButtonSize / 2f), x + ButtonSize, middle + (ButtonSize / 2f)), closed: !node.IsOpen);
+            SKRect button = new(x, middle - (ButtonSize / 2f), x + ButtonSize, middle + (ButtonSize / 2f));
+            if (Window.HasDarkTheme)
+            {
+                BarDrawing.Branch(canvas, node.IsOpen, DarkParts.Ink, button);
+            }
+            else
+            {
+                PartDrawing.Glyph(canvas, button, closed: !node.IsOpen);
+            }
         }
     });
 
@@ -403,7 +411,7 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
             }
             else
             {
-                context.Draw(canvas => PartDrawing.Draw(canvas, "BUTTON", CheckPart, state > 1 ? Checked : Unchecked, SKRect.Create(x, y, CheckSize, CheckSize)));
+                context.Draw(canvas => PartDrawing.Draw(canvas, "BUTTON", CheckPart, state > 1 ? Checked : Unchecked, SKRect.Create(x, y, CheckSize, CheckSize), Window.HasDarkTheme));
             }
             x += CheckRoom;
         }

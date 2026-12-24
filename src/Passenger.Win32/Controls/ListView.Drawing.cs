@@ -65,14 +65,14 @@ internal sealed unsafe partial class ListView
 
     private void DrawHeader(DeviceContext context, int height)
     {
-        context.Fill(new Rect(0, 0, Client.Width, height), SKColors.White);
+        context.Fill(new Rect(0, 0, Client.Width, height), Window.HasDarkTheme ? new SKColor(DarkParts.Titles) : SKColors.White);
         int x = Layout.Left;
         foreach (Column column in Columns)
         {
             Rect at = new(x, 0, x + column.Width, height);
-            context.Draw(canvas => Shapes.Box(canvas, new SKRect(at.Right - 1, 0, at.Right, height), HeadingLine));
+            context.Draw(canvas => Shapes.Box(canvas, new SKRect(at.Right - 1, 0, at.Right, height), Window.HasDarkTheme ? DarkParts.TitlesLine : HeadingLine));
             Write(context, column.Text, new Rect(at.Left + CellText, 0, Math.Max(at.Left + CellText, at.Right - CellText), height), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis | StandsAs(column.Format),
-                SystemColors.Of(SystemColor.WindowText));
+                Window.HasDarkTheme ? new SKColor(DarkParts.Ink) : SystemColors.Of(SystemColor.WindowText));
             x = at.Right;
         }
     }
@@ -206,6 +206,6 @@ internal sealed unsafe partial class ListView
             context.Draw(canvas => own.Draw(canvas, state - 1, SKRect.Create(x, y, own.Width, own.Height)));
             return;
         }
-        context.Draw(canvas => PartDrawing.Draw(canvas, "BUTTON", CheckPart, state > 1 ? Checked : Unchecked, SKRect.Create(x, y, CheckSize, CheckSize)));
+        context.Draw(canvas => PartDrawing.Draw(canvas, "BUTTON", CheckPart, state > 1 ? Checked : Unchecked, SKRect.Create(x, y, CheckSize, CheckSize), Window.HasDarkTheme));
     }
 }

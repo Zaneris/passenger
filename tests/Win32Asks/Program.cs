@@ -48,6 +48,16 @@ internal static class Program
                 }
                 Boxes.Pictures(args[1], dark: only == "dark");
             }
+            if (only == "dark-theme")
+            {
+                Application.SetColorMode(SystemColorMode.Dark);
+                Theme.Pictures(args[1], dark: true);
+            }
+            if (only is "common" or "dark-common")
+            {
+                Application.SetColorMode(only == "common" ? SystemColorMode.Classic : SystemColorMode.Dark);
+                Common.Picture(args[1], dark: only == "dark-common");
+            }
             if (only is "" or "look")
             {
                 Look.Picture(args[1]);

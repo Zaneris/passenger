@@ -1,4 +1,8 @@
 the app is dark = True
+a control given the theme "DarkMode_Explorer" hears = THEMECHANGED(FFFFFFFFFFFFFFFF,80000001)
+a control given the theme "DarkMode_Explorer" hears = THEMECHANGED(FFFFFFFFFFFFFFFF,80000001)
+a control given the theme " " hears = THEMECHANGED(FFFFFFFFFFFFFFFF,80000001)
+a control given the theme "" hears = THEMECHANGED(FFFFFFFFFFFFFFFF,80000001)
 the ground of its form = Color [A=255, R=32, G=32, B=32]
 the ground of a box's text there = Color [A=255, R=255, G=255, B=255]
 the ground of its buttons there = Color [A=255, R=240, G=240, B=240]

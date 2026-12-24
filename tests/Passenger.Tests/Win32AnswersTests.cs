@@ -20,8 +20,11 @@ public sealed partial class Win32AnswersTests
 
     private static string Asks => Built("Win32Asks");
 
-    /// <summary>What is asked of windows somebody sees, over off-screen ones: a message box waits for a person only there.</summary>
-    private const string Boxes = "boxes", Dark = "dark";
+    /// <summary>What is asked of windows somebody sees, over off-screen ones: a message box waits for a person only there, and a window
+    /// has the keys.</summary>
+    private const string Boxes = "boxes", Dark = "dark", Common = "common", DarkCommon = "dark-common";
+
+    private static readonly string[] Shown = [Boxes, Dark, Common, DarkCommon];
 
     /// <summary>An area's differences allowed: the start of each question told otherwise.</summary>
     private static List<string> Allowed(string area) =>
@@ -32,7 +35,7 @@ public sealed partial class Win32AnswersTests
     {
         const string PipeVariable = "PASSENGER_UNSEEN_PIPE", Nobody = "unseen-nobody";
         System.Diagnostics.ProcessStartInfo start = ChildProcesses.FormsCommand(Asks, arguments);
-        if (arguments.Contains(Boxes) || arguments.Contains(Dark))
+        if (arguments.Intersect(Shown).Any())
         {
             int program = start.ArgumentList.IndexOf(Asks);
             start.ArgumentList.Insert(program, Built("FormsUnseen"));
@@ -100,7 +103,11 @@ public sealed partial class Win32AnswersTests
         Assert.SkipWhen(OperatingSystem.IsWindows(), OnlyElsewhere);
         string folder = TestFolders.Create("win32-pictures-");
         await AskAsync("pictures", folder);
-        await AskAsync("pictures", folder, Boxes);
+        // An app is dark from its start on, so each of these is one of its own.
+        foreach (string only in new[] { Boxes, Common, DarkCommon, "dark-theme" })
+        {
+            await AskAsync("pictures", folder, only);
+        }
         List<(string, string)> differing = [];
         foreach (string told in Directory.EnumerateFiles(Told("pictures"), "*.png").Order(StringComparer.Ordinal))
         {

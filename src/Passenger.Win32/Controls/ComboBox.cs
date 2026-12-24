@@ -300,7 +300,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
         GdiBrush ground = Ground(context, Wm.ColorEdit, SystemColor.Window);
         context.Draw(canvas =>
         {
-            PartDrawing.Draw(canvas, Theme, chosenOnly ? ReadOnlyPart : BorderPart, state, field);
+            PartDrawing.Draw(canvas, Theme, chosenOnly ? ReadOnlyPart : BorderPart, state, field, Window.HasDarkTheme);
             if (!chosenOnly)
             {
                 using SKPaint paint = ground.Paint();
@@ -310,7 +310,11 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
             }
             if (Kind != ComboStyle.Simple)
             {
-                Shapes.Chevron(canvas, new Rect(field.Right - Arrow - 1, 0, field.Right - 1, field.Bottom), Window.IsEnabled ? 0xFF6E6E6E : 0xFFBFBFBF, 1.1f);
+                if (Window.HasDarkTheme && !chosenOnly)
+                {
+                    Shapes.Box(canvas, new SKRect(field.Right - Arrow - 1, 1, field.Right - 1, field.Bottom - 1), DarkParts.ButtonGround);
+                }
+                Shapes.Chevron(canvas, new Rect(field.Right - Arrow - 1, 0, field.Right - 1, field.Bottom), (Window.HasDarkTheme, Window.IsEnabled) switch { (true, true) => DarkParts.Chevron, (true, false) => DarkParts.OffChevron, (false, true) => 0xFF6E6E6E, _ => 0xFFBFBFBF }, 1.1f);
             }
         });
         if (chosenOnly && current >= 0)
@@ -328,6 +332,6 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
             return;
         }
         const int Indent = 1;
-        Write(context, rows[current].Text, new Rect(at.Left + Indent, at.Top, at.Right, at.Bottom), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix, SystemColors.Of(Window.IsEnabled ? SystemColor.WindowText : SystemColor.GrayText));
+        Write(context, rows[current].Text, new Rect(at.Left + Indent, at.Top, at.Right, at.Bottom), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix, Window.HasDarkTheme ? new SKColor(Window.IsEnabled ? DarkParts.Ink : DarkParts.OffInk) : SystemColors.Of(Window.IsEnabled ? SystemColor.WindowText : SystemColor.GrayText));
     }
 }
