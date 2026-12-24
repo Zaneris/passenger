@@ -138,6 +138,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// stands right before it, rather than indenting; on until turned off.</summary>
     public bool TabStepsOverClosers { get; init; } = true;
 
+    /// <summary>A pasted block's lines move together to the level of the line it is pasted at, as a step of Undo after the paste's;
+    /// off, or by Paste as Plain Text, they stand as they came.</summary>
+    public bool IndentPasted { get; init; } = true;
+
     /// <summary>In C#, a method chosen from the completion list by Enter, Tab or a click is written called, its parentheses
     /// after it and the caret between them where it takes arguments; off, its name alone.</summary>
     public bool CompletionParentheses { get; init; } = true;
@@ -784,7 +788,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(NestFiles)] = PersonsOwn.Sight, [nameof(AlwaysSelectOpenedFile)] = PersonsOwn.Sight, [nameof(TerminalFontSize)] = PersonsOwn.Sight,
         [nameof(TerminalFontFamily)] = PersonsOwn.Sight, [nameof(TerminalCursorStyle)] = PersonsOwn.Sight, [nameof(TerminalCursorBlinking)] = PersonsOwn.Sight,
         [nameof(VimMode)] = PersonsOwn.Hands, [nameof(VimKeysToKeymap)] = PersonsOwn.Hands, [nameof(ChordWaitSeconds)] = PersonsOwn.Hands,
-        [nameof(CloseTags)] = PersonsOwn.Hands, [nameof(TabStepsOverClosers)] = PersonsOwn.Hands, [nameof(CompletionParentheses)] = PersonsOwn.Hands,
+        [nameof(CloseTags)] = PersonsOwn.Hands, [nameof(TabStepsOverClosers)] = PersonsOwn.Hands, [nameof(IndentPasted)] = PersonsOwn.Hands, [nameof(CompletionParentheses)] = PersonsOwn.Hands,
         [nameof(FormatOnType)] = PersonsOwn.Hands, [nameof(PostfixTemplates)] = PersonsOwn.Hands, [nameof(PostfixCompletion)] = PersonsOwn.Hands,
         [nameof(PostfixInCompletion)] = PersonsOwn.Hands, [nameof(WheelZoom)] = PersonsOwn.Hands, [nameof(WheelLines)] = PersonsOwn.Hands, [nameof(MiddleClick)] = PersonsOwn.Hands,
         [nameof(OpenFormsInDesigner)] = PersonsOwn.Hands, [nameof(OpenFilesWithSingleClick)] = PersonsOwn.Hands, [nameof(OpenProjectFileOnDoubleClick)] = PersonsOwn.Hands,

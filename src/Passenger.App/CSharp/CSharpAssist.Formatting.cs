@@ -91,6 +91,30 @@ internal sealed partial class CSharpAssist
         }
     }
 
+    /// <summary>A pasted block with no indentation of its own (<see cref="CodeEditor.PastedFlat"/>), laid out as the server formats
+    /// its range, joined to the step of Undo that moved it to its level; left at that level where no server formats it.</summary>
+    public void FormatPasted(TextRange range)
+    {
+        if (Formatting() is { FormatsRanges: true } lsp && context.Editors.Active is { } shown)
+        {
+            IdeErrors.Observe(PastedAsync(context.Editor, shown, lsp, range));
+        }
+    }
+
+    private async Task PastedAsync(CodeEditor editor, OpenDocument shown, LspDocument lsp, TextRange range)
+    {
+        using (BackgroundWork.Scope())
+        {
+            TextSnapshot asked = shown.Text.Snapshot;
+            IndentOptions indent = shown.Indentation.Options;
+            IReadOnlyList<LspTextEdit>? answer = await AskedAsync(shown, asked, () => lsp.FormatAsync(range, indent, shown.Conventions));
+            if (answer is { Count: > 0 } && ReferenceEquals(shown.Text.Snapshot, asked))
+            {
+                editor.FormatPasted(asked, WorkspaceEdits.Convert(asked, answer, shown.LineEnding, indent));
+            }
+        }
+    }
+
     /// <summary>The block Enter opened between a '{' and its '}' (<see cref="CodeEditor.OpenedBlock"/>), its '{' laid out as
     /// the server lays a block out after a line break: where the file's .editorconfig puts it, the caret on the line between
     /// at the block's indentation, joined to Enter's step of Undo.</summary>

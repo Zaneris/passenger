@@ -160,6 +160,13 @@ public sealed class CodeAssist
                     context.Languages.CSharp.FormatLeft(closer);
                 }
             };
+            editor.PastedFlat += (_, range) =>
+            {
+                if (editor == Editor)
+                {
+                    context.Languages.CSharp.FormatPasted(range);
+                }
+            };
             editor.OpenedBlock += (_, _) =>
             {
                 if (editor == Editor)

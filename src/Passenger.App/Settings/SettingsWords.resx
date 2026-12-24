@@ -368,6 +368,14 @@
     <value>Typing an opening bracket or quote writes its closer after the caret; with the caret still right before it, Tab steps over it. Before a closer you typed yourself, or once the caret has left the pair, Tab indents as ever.</value>
     <comment>Settings row note: TabStepsOverClosers.</comment>
   </data>
+  <data name="IndentPastedLabel" xml:space="preserve">
+    <value>Indent pasted code to where it lands</value>
+    <comment>Settings row label: IndentPasted.</comment>
+  </data>
+  <data name="IndentPastedNote" xml:space="preserve">
+    <value>The lines of a pasted block move together to the level of the line it is pasted at. One Undo takes that back, a second the paste. {action} never moves them.</value>
+    <comment>Settings row note: IndentPasted. {action} is the title of the action that pastes text as it is on the clipboard, Paste as Plain Text.</comment>
+  </data>
   <data name="CompletionParenthesesLabel" xml:space="preserve">
     <value>Add parentheses to a method chosen from completion</value>
     <comment>Settings row label: CompletionParentheses.</comment>
@@ -1439,6 +1447,10 @@
   <data name="CloseTagsWords" xml:space="preserve">
     <value>auto close closing end tags markup xml xaml html razor blazor msbuild elements</value>
     <comment>Settings' search: the words that find the row “Close tags on '&gt;' and '&lt;/'”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="IndentPastedWords" xml:space="preserve">
+    <value>paste reindent indentation level block format on paste clipboard</value>
+    <comment>Settings' search: the words that find the row “Indent pasted code to where it lands”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="TabStepsOverClosersWords" xml:space="preserve">
     <value>tab out jump outside closing bracket parenthesis brace quote typing smart keys</value>

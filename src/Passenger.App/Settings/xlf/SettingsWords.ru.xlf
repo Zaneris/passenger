@@ -447,6 +447,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Когда вы вводите открывающую скобку или кавычку, закрывающая добавляется после курсора. Пока курсор стоит прямо перед ней, Tab перемещает его за неё. Если закрывающую скобку или кавычку вы ввели сами или курсор уже покинул пару, Tab, как обычно, добавляет отступ.</target>
         <note>Settings row note: TabStepsOverClosers.</note>
       </trans-unit>
+      <trans-unit id="IndentPastedLabel">
+        <source>Indent pasted code to where it lands</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выравнивать отступ вставленного кода по месту вставки</target>
+        <note>Settings row label: IndentPasted.</note>
+      </trans-unit>
+      <trans-unit id="IndentPastedNote">
+        <source>The lines of a pasted block move together to the level of the line it is pasted at. One Undo takes that back, a second the paste. {action} never moves them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Строки вставленного блока вместе сдвигаются на уровень строки, в которую он вставлен. Первая отмена возвращает прежние отступы, вторая убирает вставку. «{action}» никогда их не сдвигает.</target>
+        <note>Settings row note: IndentPasted. {action} is the title of the action that pastes text as it is on the clipboard, Paste as Plain Text.</note>
+      </trans-unit>
       <trans-unit id="CompletionParenthesesLabel">
         <source>Add parentheses to a method chosen from completion</source>
         <target state="translated" state-qualifier="leveraged-mt">Добавлять скобки к методу, выбранному в автодополнении</target>
@@ -1786,6 +1796,11 @@
         <source>auto close closing end tags markup xml xaml html razor blazor msbuild elements</source>
         <target state="translated" state-qualifier="leveraged-mt">автозакрытие закрывающий конечные теги разметка xml xaml html razor blazor msbuild элементы</target>
         <note>Settings' search: the words that find the row “Close tags on '&gt;' and '&lt;/'”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="IndentPastedWords">
+        <source>paste reindent indentation level block format on paste clipboard</source>
+        <target state="translated" state-qualifier="leveraged-mt">вставить вставка отступ отступы уровень блок форматирование буфер обмена paste</target>
+        <note>Settings' search: the words that find the row “Indent pasted code to where it lands”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TabStepsOverClosersWords">
         <source>tab out jump outside closing bracket parenthesis brace quote typing smart keys</source>

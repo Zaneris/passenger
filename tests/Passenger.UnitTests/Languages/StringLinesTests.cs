@@ -29,6 +29,15 @@ public sealed class StringLinesTests
         ], Every_kind_of_string_running_over_lines_is_read_in_a_branch_left_out)),
         ("a plain string a block comment and code after a string are no strings lines", A_plain_string_a_block_comment_and_code_after_a_string_are_no_strings_lines));
 
+    /// <summary>What stays as a pasted block moves: a verbatim string's lines and a condition's directive at the left edge; a raw
+    /// string's lines and a region go with it, and lines outside the paste are none of its (#3683).</summary>
+    [Fact]
+    public void A_pasted_block_keeps_a_verbatim_strings_lines_and_a_conditions_directives_but_no_raw_strings()
+    {
+        string code = "class C\n{\nstring a = @\"x\n  y\";\nstring b = \"\"\"\n    z\n    \"\"\";\n#if DEBUG\n#region R\nint c;\n#endregion\n#endif\nstring d = @\"\n\";\n}\n";
+        Assert.Equal([3, 7, 11], StringLines.Pasted(CSharpSyntaxTree.ParseText(code, cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken), TextSnapshot.From(code), 2, 11).Order());
+    }
+
     private void A_verbatim_strings_lines_after_its_first_are_inside_it()
     {
         Assert.Equal([3, 4], Of("class C\n{\n    string s = @\"one\n    two\n    three\";\n    int x;\n}\n"));

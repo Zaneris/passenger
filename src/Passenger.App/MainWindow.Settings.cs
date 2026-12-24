@@ -415,6 +415,7 @@ public partial class MainWindow
             editor.VimLeavesKeys = Declared.VimKeysToKeymap.Given(with);
             editor.ClosesTags = with.CloseTags;
             editor.TabStepsOverClosers = with.TabStepsOverClosers;
+            editor.MovesPaste = with.IndentPasted;
         }
         editor.InvalidateVisual();
     }

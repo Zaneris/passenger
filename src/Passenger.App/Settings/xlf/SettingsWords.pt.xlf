@@ -447,6 +447,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Digitar um parêntese, colchete ou aspas de abertura escreve o fechamento depois do cursor; com o cursor ainda logo antes dele, Tab pula por cima dele. Antes de um fechamento que você mesmo digitou, ou depois que o cursor saiu do par, Tab recua como sempre.</target>
         <note>Settings row note: TabStepsOverClosers.</note>
       </trans-unit>
+      <trans-unit id="IndentPastedLabel">
+        <source>Indent pasted code to where it lands</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recuar o código colado conforme o lugar onde fica</target>
+        <note>Settings row label: IndentPasted.</note>
+      </trans-unit>
+      <trans-unit id="IndentPastedNote">
+        <source>The lines of a pasted block move together to the level of the line it is pasted at. One Undo takes that back, a second the paste. {action} never moves them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">As linhas de um bloco colado se movem juntas para o nível da linha em que ele é colado. Desfazer uma vez reverte isso; uma segunda vez, a colagem. {action} nunca as move.</target>
+        <note>Settings row note: IndentPasted. {action} is the title of the action that pastes text as it is on the clipboard, Paste as Plain Text.</note>
+      </trans-unit>
       <trans-unit id="CompletionParenthesesLabel">
         <source>Add parentheses to a method chosen from completion</source>
         <target state="translated" state-qualifier="leveraged-mt">Adicionar parênteses a um método escolhido no Autocompletar</target>
@@ -1786,6 +1796,11 @@
         <source>auto close closing end tags markup xml xaml html razor blazor msbuild elements</source>
         <target state="translated" state-qualifier="leveraged-mt">fechar automaticamente fechamento tags de fechamento marcação elementos</target>
         <note>Settings' search: the words that find the row “Close tags on '&gt;' and '&lt;/'”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="IndentPastedWords">
+        <source>paste reindent indentation level block format on paste clipboard</source>
+        <target state="translated" state-qualifier="leveraged-mt">colar recuo recuar indentação nível bloco formatar ao colar área de transferência paste</target>
+        <note>Settings' search: the words that find the row “Indent pasted code to where it lands”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TabStepsOverClosersWords">
         <source>tab out jump outside closing bracket parenthesis brace quote typing smart keys</source>

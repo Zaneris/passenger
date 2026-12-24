@@ -5,7 +5,8 @@ Passenger.Text is here too.
 - `Passenger.Text`: editing commands are pure functions to an `EditPlan`; an XML value `XmlEntities`, never
   `SecurityElement.Escape`; a place held by an anchor (`AnchorAt`), never your own `TextEditing.Map*`; a line's ends
   and indent `TextNavigation`; what two texts share `TextSnapshot.AlikeWith`; what a text search starts from
-  `FindBar.Seeding`; Find in Files' reads `FileSearch` (`FileSummaries`, `MatchFilter.MayHold`).
+  `FindBar.Seeding`; the level a paste lands on `PastedBlock`; Find in Files' reads `FileSearch` (`FileSummaries`,
+  `MatchFilter.MayHold`).
 - `Passenger.Editor`: a range drawn on a row `CodeEditor.Across`; a tab's width `Advances.TabFrom`, never a fixed
   width; Ctrl+wheel or a pinch over a view that zooms `WheelZoom` (the code's size, or Markdown's through
   `MarkdownSizes` over Shell.axaml's steps); a wheel turn over a view scrolled by rows `WheelSteps.Rows` (its lines

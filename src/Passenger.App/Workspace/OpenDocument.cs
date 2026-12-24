@@ -1114,6 +1114,17 @@ public sealed class OpenDocument : Observable
         _ => null,
     };
 
+    /// <summary>The lines from one to another, just pasted, that keep their white space as the block they are in moves to its
+    /// level: as <see cref="LinesInStrings"/> has them, but C#'s raw strings, which move whole (<see cref="StringLines.Pasted"/>), and
+    /// YAML's, whose text is told from its indentation by the key above it.</summary>
+    public IReadOnlySet<int>? KeptOfPaste(int first, int last) => parser switch
+    {
+        CSharpHighlighter csharp => StringLines.Pasted(csharp.Current.Root, csharp.Current.Text, first, last),
+        TextMateHighlighter grammar when Language != Language.Yaml =>
+            Language.Literals?.Invoke(Text.Snapshot).Union(grammar.StringLinesNow(Text.Snapshot, first, last)).ToHashSet() ?? grammar.StringLinesNow(Text.Snapshot, first, last),
+        _ => null,
+    };
+
     /// <summary>The indentation the file has with none chosen.</summary>
     public FileIndent Unchosen => FileIndent.Choose(Conventions, detected, Language.Indent);
 

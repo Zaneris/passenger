@@ -165,6 +165,43 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
         return inside;
     }
 
+    /// <summary>The lines after <paramref name="first"/>, as far as <paramref name="last"/>, that begin inside one of the
+    /// grammar's strings, read here and now, for what an edit has just put there: on from the state the line above ended in, or
+    /// from a file's start where that isn't known yet. None of a grammar that failed.</summary>
+    public IReadOnlySet<int> StringLinesNow(TextSnapshot text, int first, int last)
+    {
+        HashSet<int> inside = [];
+        if (Failure is not null)
+        {
+            return inside;
+        }
+        StateStack? state = first > 0 && BeginsInString(text, first) is not null ? table![first - 1].End : null;
+        TimeSpan limit = LineTime;
+        TimeSpan longLimit = LongLineTime;
+        List<SyntaxSpan> scratch = [];
+        char[] buffer = [];
+        for (int number = first; number < last; number++)
+        {
+            LineSpan line = text.GetLine(number);
+            if (line.Length > LongestLine)
+            {
+                state = ReadLong(grammar, text, line, state, limit, longLimit, ref buffer).End;
+            }
+            else
+            {
+                lock (grammar.Gate)
+                {
+                    state = Read(grammar, grammar.Rules, limit, text, line, state, scratch, ref buffer, includeText: false).End;
+                }
+            }
+            if (InScope(state, IsRunningString))
+            {
+                inside.Add(number + 1);
+            }
+        }
+        return inside;
+    }
+
     /// <summary>Whether a line begins inside one of the grammar's strings, by the state the line above it ended in; null
     /// until the grammar has read the lines above it, or where a change since reaches them.</summary>
     public bool? BeginsInString(TextSnapshot text, int line)

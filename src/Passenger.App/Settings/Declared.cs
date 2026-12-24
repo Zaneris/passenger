@@ -275,6 +275,10 @@ public static class Declared
         new(D.TypingPage, SettingsWords.TabStepsOverClosersLabel, SettingsWords.TabStepsOverClosersWords,
             SettingsWords.TabStepsOverClosersNote));
 
+    public static readonly ToggleSetting IndentPasted = new(s => s.IndentPasted, (s, v) => s with { IndentPasted = v },
+        new(D.TypingPage, SettingsWords.IndentPastedLabel, SettingsWords.IndentPastedWords,
+            SettingsWords.IndentPastedNote(Editor.EditorActionTitles.PasteAsPlainText)));
+
     public static readonly ToggleSetting CompletionParentheses = new(s => s.CompletionParentheses, (s, v) => s with { CompletionParentheses = v },
         new(D.TypingPage, SettingsWords.CompletionParenthesesLabel, SettingsWords.CompletionParenthesesWords,
             SettingsWords.CompletionParenthesesNote(KeyWords.Of(Avalonia.Input.Key.Enter), KeyWords.Of(Avalonia.Input.Key.Tab))));

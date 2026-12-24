@@ -33,6 +33,7 @@ public sealed class IndentationTests : IDisposable
     {
         Flow.StepApart<IndentationTests>("a file of two spaces with no .editorconfig keeps two spaces for Enter, Tab, Shift+Tab and a paste", t => t.A_file_of_two_spaces_with_no_editorconfig_keeps_two_spaces_for_enter_tab_shift_tab_and_a_paste());
         Flow.StepApart<IndentationTests>("a tab .editorconfig over a file of spaces has enter tab and a paste write tabs and the status bar say so", t => t.A_tab_editorconfig_over_a_file_of_spaces_has_enter_tab_and_a_paste_write_tabs_and_the_status_bar_say_so());
+        Flow.StepApart<IndentationTests>("a pasted block moves to the level it lands on as a step of Undo of its own, and stays as it came as plain text or with the setting off", t => t.A_pasted_block_moves_to_the_level_it_lands_on_as_a_step_of_undo_of_its_own_and_stays_as_it_came_as_plain_text_or_with_the_setting_off());
         Flow.StepApart<IndentationTests>("the nearest matching section decides and a nested root .editorconfig stops the search", t => t.The_nearest_matching_section_decides_and_a_nested_root_editorconfig_stops_the_search());
         Flow.StepApart<IndentationTests>("an .editorconfig written or deleted on disk changes how the open file indents", t => t.An_editorconfig_written_or_deleted_on_disk_changes_how_the_open_file_indents());
         Flow.StepApart<EditorConfigSettingsTests>("each row names what the folder's .editorconfig files set over it and follows them as they change", t => t.Each_row_names_what_the_folders_editorconfig_files_set_over_it_and_follows_them_as_they_change());
@@ -108,6 +109,65 @@ public sealed class IndentationTests : IDisposable
         Ui.Settle();
         Assert.True(Text(editor).Contains("        int a = 1;\n        if (a < 0)\n\t\t{\n\t\t\ta = 0;\n\t\t}\n", StringComparison.Ordinal),
             $"The pasted block did not take the .editorconfig's tabs:\n{Text(editor)}");
+        window.Close();
+    }
+
+    /// <summary>#3683: a method copied from a page or another level lands at the caret's, in C#, in Razor's markup and its code
+    /// and in HTML; one Undo takes the moving back and a second the paste, where it moved nothing the one takes the paste;
+    /// a verbatim string's lines, HTML's preformatted text and a TypeScript template's keep their white space.</summary>
+    private void A_pasted_block_moves_to_the_level_it_lands_on_as_a_step_of_undo_of_its_own_and_stays_as_it_came_as_plain_text_or_with_the_setting_off()
+    {
+        const string Method = "void Run()\n            {\n                Go();\n            }";
+        const string Moved = "void Run()\n    {\n        Go();\n    }";
+        (string File, string Text, string After, string Clipboard, string Lands)[] cases =
+        [
+            ("Paste.cs", "class Paste\n{\n    \n}\n", "{\n    ", Method, Moved),
+            ("Kept.cs", "class Kept\n{\n    \n}\n", "{\n    ", "string a = @\"one\ntwo\";\nint b;", "string a = @\"one\ntwo\";\n    int b;"),
+            ("Paste.razor", "<div>\n    \n</div>\n\n@code {\n    int a;\n}\n", "<div>\n    ", "<p>\n    <b>x</b>\n</p>", "<p>\n        <b>x</b>\n    </p>"),
+            ("Code.razor", "<div />\n\n@code {\n    \n}\n", "@code {\n    ", Method, Moved),
+            ("Paste.html", "<body>\n  <div>\n    \n  </div>\n</body>\n", "<div>\n    ", "<ul>\n  <li>x</li>\n</ul>\n<pre>\none\n</pre>", "<ul>\n      <li>x</li>\n    </ul>\n    <pre>\none\n    </pre>"),
+            ("Paste.ts", "class Paste {\n    a = 1;\n    b = 2;\n    \n}\n", "b = 2;\n    ", "c() {\n    return `one\ntwo`;\n}", "c() {\n        return `one\ntwo`;\n    }"),
+        ];
+        foreach ((string file, string text, _, _, _) in cases)
+        {
+            Write(file, text);
+        }
+        MainWindow window = Open("Paste.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        void Paste(string file, string after, string clipboard, string action)
+        {
+            window.OpenFile(Path.Combine(folder, file));
+            Ui.Settle();
+            editor.Focus();
+            Ui.PlaceAfter(editor, after);
+            Copy(window, clipboard);
+            Ui.Run(window, action);
+            Ui.Settle();
+        }
+        Cases.Each(cases, row =>
+        {
+            Paste(row.File, row.After, row.Clipboard, EditorActions.Paste);
+            string moved = row.Text.Replace(row.After, row.After + row.Lands, StringComparison.Ordinal);
+            Assert.True(Text(editor) == moved, $"What was pasted in {row.File} did not land at its level:\n{Text(editor)}");
+            Ui.Run(window, EditorActions.Undo);
+            string came = row.Text.Replace(row.After, row.After + row.Clipboard, StringComparison.Ordinal);
+            Assert.True(Text(editor) == came, $"One Undo in {row.File} did not leave the paste as it came:\n{Text(editor)}");
+            Ui.Run(window, EditorActions.Undo);
+            Assert.True(Text(editor) == row.Text, $"A second Undo in {row.File} did not take the paste back:\n{Text(editor)}");
+        });
+
+        string stays = cases[0].Text.Replace(cases[0].After, cases[0].After + Method, StringComparison.Ordinal);
+        Paste("Paste.cs", cases[0].After, Method, EditorActions.PasteAsPlainText);
+        Assert.Equal(stays, Text(editor));
+        Ui.Run(window, EditorActions.Undo);
+        window.ApplySettings(window.Settings with { IndentPasted = false });
+        Paste("Paste.cs", cases[0].After, Method, EditorActions.Paste);
+        Assert.Equal(stays, Text(editor));
+        Ui.Run(window, EditorActions.Undo);
+        window.ApplySettings(window.Settings with { IndentPasted = true });
+        Paste("Paste.cs", cases[0].After, "int a;\n    int b;", EditorActions.Paste);
+        Ui.Run(window, EditorActions.Undo);
+        Assert.True(Text(editor) == cases[0].Text, $"Of a paste that was at its level already one Undo left\n{Text(editor)}");
         window.Close();
     }
 

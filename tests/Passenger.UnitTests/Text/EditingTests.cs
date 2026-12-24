@@ -435,6 +435,60 @@ public class EditingTests
         Assert.Equal(after, Marked.After(text, TextEditing.Paste(text, selections, clipboard, wholeLines, eol)));
     });
 
+    /// <summary>A pasted block's lines move as one to the level it lands on: the caret's on a blank line, the line's own on one
+    /// with code, what Enter would give at the left edge or before a closer; one copied from its first line's code on is
+    /// levelled by its other lines (#3683).</summary>
+    [Fact]
+    public void A_pasted_block_moves_to_the_level_it_lands_on_its_lines_keeping_their_places() => Cases.Each<(string Why, LevelReading Reading, MarkupKind Markup, string Before, string Clipboard, bool WholeLines, string After)>(
+    [
+        ("no indentation, at the caret's column", LevelReading.Brackets, MarkupKind.None, "class C\n{\n    |\n}", "void M()\n{\n    a();\n}", false, "class C\n{\n    void M()\n    {\n        a();\n    }|\n}"),
+        ("too deep, copied from its code on", LevelReading.Brackets, MarkupKind.None, "class C\n{\n    |\n}", "void M()\n            {\n                a();\n            }", false, "class C\n{\n    void M()\n    {\n        a();\n    }|\n}"),
+        ("too deep, with its own first indentation", LevelReading.Brackets, MarkupKind.None, "class C\n{\n    |\n}", "            void M()\n            {\n            }\n", false, "class C\n{\n    void M()\n    {\n    }\n|\n}"),
+        ("at the left edge of a blank line, in as Enter goes", LevelReading.Brackets, MarkupKind.None, "class C\n{\n|\n}", "int a;\nint b;", false, "class C\n{\n    int a;\n    int b;|\n}"),
+        ("before a closer", LevelReading.Brackets, MarkupKind.None, "class C\n{\n|}", "int a;\nint b;\n", true, "class C\n{\n    int a;\n    int b;\n|}"),
+        ("whole lines above a line of code", LevelReading.Brackets, MarkupKind.None, "{\n    {\n        a|();\n    }\n}", "b();\nif (c)\n{\n}\n", true, "{\n    {\n        b();\n        if (c)\n        {\n        }\n        a|();\n    }\n}"),
+        ("before a line's code, which keeps its level", LevelReading.Brackets, MarkupKind.None, "{\n    |a();\n}", "b();\nc();\n", false, "{\n    b();\n    c();\n    |a();\n}"),
+        ("statements copied from the first's code on", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "a();\n        b();\n        c();", false, "{\n    a();\n    b();\n    c();|\n}"),
+        ("a statement going on over lines", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "a = b\n            .C()\n            .D();", false, "{\n    a = b\n        .C()\n        .D();|\n}"),
+        ("arguments left open by the first line", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "Call(\n            1,\n            2);", false, "{\n    Call(\n        1,\n        2);|\n}"),
+        ("after code on its line, which stays", LevelReading.Brackets, MarkupKind.None, "{\n    x = |\n}", "new C\n{\n    A = 1,\n};", false, "{\n    x = new C\n    {\n        A = 1,\n    };|\n}"),
+        ("starting with the end of a deeper block, its places kept", LevelReading.Brackets, MarkupKind.None, "{\n    {\n        |\n    }\n}", "    a();\n}\nb();", false, "{\n    {\n        a();\n    }\n    b();|\n    }\n}"),
+        ("over the lines selected", LevelReading.Brackets, MarkupKind.None, "{\n«    a();\n    b();\n»}", "c();\nd();\n", false, "{\n    c();\n    d();\n|}"),
+        ("where it stands already", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "a();\n    b();", false, "{\n    a();\n    b();|\n}"),
+        ("one line, where the caret is", LevelReading.Brackets, MarkupKind.None, "{\n|\n}", "a();", false, "{\na();|\n}"),
+        ("elements, in an element", LevelReading.Elements, MarkupKind.Html, "<div>\n|\n</div>", "<p>\n    a\n</p>\n<br>", false, "<div>\n    <p>\n        a\n    </p>\n    <br>|\n</div>"),
+        ("elements copied from the first's '<' on", LevelReading.Elements, MarkupKind.Xml, "<A>\n    |\n</A>", "<B>\n                <C />\n            </B>", false, "<A>\n    <B>\n        <C />\n    </B>|\n</A>"),
+        ("Razor's markup", LevelReading.Elements, MarkupKind.None, "<div>\n|\n</div>", "<p>\n    a\n</p>", false, "<div>\n    <p>\n        a\n    </p>|\n</div>"),
+        ("Razor's code", LevelReading.Elements, MarkupKind.None, "@code {\n    |\n}", "void M()\n{\n}", false, "@code {\n    void M()\n    {\n    }|\n}"),
+        ("indentation that is the code's, at the caret", LevelReading.Indentation, MarkupKind.None, "def f():\n    |", "if a:\n    b()", false, "def f():\n    if a:\n        b()|"),
+        ("indentation that is the code's, at the left edge", LevelReading.Indentation, MarkupKind.None, "def f():\n    a()\n|", "def g():\n    b()", false, "def f():\n    a()\ndef g():\n    b()|"),
+    ], row =>
+    {
+        (TextSnapshot text, SelectionSet selections) = Marked.Parse(row.Before);
+        EditPlan pasted = TextEditing.Paste(text, selections, row.Clipboard, row.WholeLines, "\n", new IndentOptions());
+        TextSnapshot after = text.Apply(pasted.Edits);
+        List<TextEdit> moves = PastedBlock.Moves(text, pasted.Edits, after, row.WholeLines, new IndentOptions(), row.Reading, row.Markup, kept: null);
+        string? left = Marked.After(after, new EditPlan(moves, TextEditing.MapThrough(pasted.Selections, moves), EditKind.Other));
+        Assert.True(left == row.After, $"A block pasted {row.Why} came to\n{left}\nnot\n{row.After}");
+    });
+
+    [Fact]
+    public void A_pasted_block_leaves_the_lines_kept_and_is_flat_with_braces_and_no_indentation()
+    {
+        TextSnapshot text = TextSnapshot.From("{\n    \n}");
+        EditPlan pasted = TextEditing.Paste(text, SelectionSet.Single(6), "a = @\"x\ny\";\nb();", wholeLines: false, "\n", new IndentOptions());
+        TextSnapshot after = text.Apply(pasted.Edits);
+        List<TextEdit> moves = PastedBlock.Moves(text, pasted.Edits, after, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, new HashSet<int> { 2 });
+        Assert.Equal("{\n    a = @\"x\ny\";\n    b();\n}", after.Apply(moves).ToString());
+        // Copied here from a line known to stand at a column, a block is levelled by that, whatever its other lines look like.
+        EditPlan known = TextEditing.Paste(text, SelectionSet.Single(6), "a();\n            b();", wholeLines: false, "\n", new IndentOptions());
+        TextSnapshot put = text.Apply(known.Edits);
+        Assert.Equal("{\n    a();\n        b();\n}", put.Apply(PastedBlock.Moves(text, known.Edits, put, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, kept: null, copied: 8)).ToString());
+        Assert.True(PastedBlock.IsFlat("void M()\n{\na();\n}"));
+        Assert.False(PastedBlock.IsFlat("void M()\n{\n    a();\n}"), "A block with an indentation of its own is taken for one with none");
+        Assert.False(PastedBlock.IsFlat("a();\nb();\nc();"), "Statements with nothing to indent are taken for a block with no indentation");
+    }
+
     [Fact]
     public void Saving_trims_trailing_space_and_writes_the_final_line_break_as_asked() => Cases.All(
         ("Saving trims trailing space but on a caret line ends with a break and makes every break one", Saving_trims_trailing_space_but_on_a_caret_line_ends_with_a_break_and_makes_every_break_one),

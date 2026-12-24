@@ -11,6 +11,10 @@ public sealed partial class CodeEditor
     /// clipboard it marks is the system's: pasting exactly that text pastes it as lines, above the caret's line.</summary>
     private static string? lineCopy;
 
+    /// <summary>The last text copied in an editor that was no whole lines, and the column its first line's code stands at, wherever
+    /// on that line the copy began: a block pasted from it moves by that.</summary>
+    private static (string Text, int Level)? levelCopy;
+
     /// <summary>Runs an action from <see cref="EditorActions"/>; <paramref name="extend"/> makes a
     /// movement extend the selection. Returns false for an action that is not the editor's, or one
     /// with nothing to do that a host may want instead (Escape with one plain caret).</summary>
@@ -457,10 +461,16 @@ public sealed partial class CodeEditor
     {
         (string copied, bool wholeLines) = TextEditing.Copy(document.Snapshot, selections, document.LineEnding, Folding.Hidden);
         SetClipboard(copied, wholeLines);
+        if (!wholeLines && !selections.HasMultiple)
+        {
+            LineSpan first = document.Snapshot.GetLine(document.Snapshot.GetLineFromOffset(selections.Primary.Start));
+            levelCopy = (copied, Indent.Columns(document.Snapshot.GetText(first.Start, TextNavigation.IndentEnd(document.Snapshot, first) - first.Start)));
+        }
     }
 
     private void SetClipboard(string copied, bool wholeLines)
     {
+        levelCopy = null;
         lineCopy = wholeLines ? copied : null;
         Copied?.Invoke(this, new CopiedText(copied, wholeLines));
         UnawaitedWork.Observe(ClipboardText.CopyAsync(this, copied));
@@ -476,7 +486,7 @@ public sealed partial class CodeEditor
         }
         string normalized = pasted.Replace("\r\n", "\n");
         bool wholeLines = lineCopy is not null && normalized == lineCopy.Replace("\r\n", "\n");
-        Apply(TextEditing.Paste(document.Snapshot, selections, pasted, wholeLines, document.LineEnding, ReindentsPaste && !plain ? Indent : null, Folding.Hidden));
+        Paste(pasted, wholeLines, plain);
     }
 
     /// <summary>Text pasted at the carets as Paste pastes the clipboard's, whole lines above the caret's line where it was
@@ -489,8 +499,45 @@ public sealed partial class CodeEditor
         }
         SetClipboard(pasted, wholeLines);
         LeaveEndTag();
-        Apply(TextEditing.Paste(document.Snapshot, selections, pasted, wholeLines, document.LineEnding, ReindentsPaste ? Indent : null, Folding.Hidden));
+        Paste(pasted, wholeLines, plain: false);
     }
+
+    /// <summary>Text pasted at the carets, then its lines moved to the level it lands on (<see cref="PastedBlock"/>), each a
+    /// step of Undo, but in Vim's insert session, whose one step they are part of. A block with no indentation of its own is told to the
+    /// host, which lays it out as part of that second step (<see cref="PastedFlat"/>).</summary>
+    private void Paste(string pasted, bool wholeLines, bool plain)
+    {
+        TextSnapshot before = document.Snapshot;
+        EditPlan plan = TextEditing.Paste(before, selections, pasted, wholeLines, document.LineEnding, ReindentsPaste && !plain ? Indent : null, Folding.Hidden);
+        Apply(plan);
+        TextSnapshot after = document.Snapshot;
+        if (plain || !ReindentsPaste || !MovesPaste || IsReadOnly || ReferenceEquals(before, after) || !plan.Edits.Any(e => e.Text.Contains('\n', StringComparison.Ordinal)))
+        {
+            return;
+        }
+        int first = after.GetLineFromOffset(plan.Edits[0].Start);
+        IReadOnlySet<int>? kept = KeptLines?.Invoke(first, after.GetLineFromOffset(MapEnd(plan.Edits)));
+        LevelReading reading = guideReading switch
+        {
+            BlockReading.Brackets => LevelReading.Brackets,
+            BlockReading.Elements => LevelReading.Elements,
+            _ => LevelReading.Indentation,
+        };
+        int? copied = levelCopy is { } copy && copy.Text.Replace("\r\n", "\n") == pasted.Replace("\r\n", "\n") ? copy.Level : null;
+        List<TextEdit> moves = PastedBlock.Moves(before, plan.Edits, after, wholeLines, Indent, reading, Markup, kept, copied);
+        document.BreakUndoGroup();
+        long place = document.UndoPlace;
+        FormatLeftBlock(after, moves);
+        if (plan.Edits is [{ } one] && PastedBlock.IsFlat(one.Text) && PastedFlat is { } flat)
+        {
+            int start = moves.Count > 0 && moves[0].Start <= one.Start ? moves[0].Start : one.Start;
+            formattedKey = place;
+            flat(this, TextRange.FromBounds(start, one.Start + one.Text.Length + moves.Sum(m => m.Text.Length - m.Length)));
+        }
+    }
+
+    /// <summary>Where the last of a paste's edits ends in the text they make.</summary>
+    private static int MapEnd(IReadOnlyList<TextEdit> edits) => edits[^1].Start + edits[^1].Text.Length + edits.SkipLast(1).Sum(e => e.Text.Length - e.Length);
 
     /// <summary>Cyclic Expand Word's last step: where the word it finishes begins, as typed, the round of words it steps
     /// through (<see cref="WordExpansion"/>), the one it shows (0 for the word as typed), and the text's version and caret
