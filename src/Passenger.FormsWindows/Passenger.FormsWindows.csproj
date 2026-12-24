@@ -14,6 +14,8 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
     <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
     <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" />
+    <!-- For the names the two give each other by; the app has it beside it. -->
+    <ProjectReference Include="../Passenger.WindowsForms/Passenger.WindowsForms.csproj" />
   </ItemGroup>
 
   <ItemGroup>

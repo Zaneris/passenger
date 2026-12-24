@@ -135,11 +135,17 @@ public sealed class FormsWindowsTests
             await app.AskAsync("ticks");
             Assert.NotEqual("ticks 0", await app.SaysAsync("ticks "));
         });
-        await Flow.StepAsync("closed by the system the form says a person closed it, and the app ends", async () =>
+        await Flow.StepAsync("a second thread has a form of its own, which stays once the first is closed by the system and Main has ended", async () =>
         {
+            await app.AskAsync("thread");
+            SKRectI yes = FormsAppRun.Place(await app.SaysAsync("second shown yes at "));
             await hands.CloseAsync("Renamed");
             await app.SaysAsync("form closed UserClosing");
             await app.SaysAsync("Main ends");
+            await UntilAsync(async () => (await hands.WindowsAsync()) is [{ Title: "Second" }], "the second thread's window is not the one left");
+            await PressOnceOverAsync(app, yes, "second over yes");
+            await app.SaysAsync("second yes");
+            await app.SaysAsync("second ends");
             Assert.Equal(0, await app.EndsAsync());
         });
     }
@@ -148,6 +154,25 @@ public sealed class FormsWindowsTests
     {
         await hands.ButtonAsync("Left", down: true, x, y);
         await hands.ButtonAsync("Left", down: false, x, y);
+    }
+
+    /// <summary>Main only starts a thread and ends, and the thread's form comes long after: as with a splash screen, or a program whose
+    /// forms each have a thread.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_form_a_thread_opens_once_main_has_ended_is_shown_and_used(bool seen)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows its own windows");
+        Assert.SkipWhen(seen && !OperatingSystem.IsLinux(), "An X server's windows are Linux's");
+        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen, "late");
+        Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
+        await app.SaysAsync("Main ends");
+        SKRectI yes = FormsAppRun.Place(await app.SaysAsync("late shown yes at "));
+        await PressOnceOverAsync(app, yes, "late over yes");
+        await app.SaysAsync("late yes");
+        await app.SaysAsync("late ends");
+        Assert.Equal(0, await app.EndsAsync());
     }
 
     /// <summary>A press as a person makes one on what has just come up: once the mouse is over it and it shows that.</summary>

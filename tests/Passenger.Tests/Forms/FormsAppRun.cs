@@ -31,7 +31,7 @@ internal sealed class FormsAppRun : IAsyncDisposable
     private static string Built(string name) => Path.Combine(Debuggees.Root, "artifacts", "bin", name, Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), name + ".dll");
 
     /// <summary>The app on the off-screen platform, or in the windows of an X server that draws to memory; null where there is no such server.</summary>
-    public static async Task<FormsAppRun?> StartAsync(bool seen)
+    public static async Task<FormsAppRun?> StartAsync(bool seen, params string[] arguments)
     {
         const string PipeVariable = "PASSENGER_UNSEEN_PIPE", DisplayVariable = "DISPLAY";
         string? display = seen ? await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken) : null;
@@ -39,7 +39,7 @@ internal sealed class FormsAppRun : IAsyncDisposable
         {
             return null;
         }
-        ProcessStartInfo start = ChildProcesses.FormsCommand(Built("FormsApp"), []);
+        ProcessStartInfo start = ChildProcesses.FormsCommand(Built("FormsApp"), arguments);
         int program = start.ArgumentList.IndexOf(Built("FormsApp"));
         start.ArgumentList.Insert(program, Built(seen ? "Passenger.FormsWindows" : "FormsUnseen"));
         start.ArgumentList.Insert(program, "--windows");
@@ -157,12 +157,23 @@ internal sealed class UnseenHands : IHands
 
     public bool HasManager => true;
 
-    private async Task<string> DoAsync(string asked)
+    /// <summary>One thing done, and its answer; null where the program ended at it. Windows no thread serves any more never answer.</summary>
+    private async Task<string?> AnswerAsync(string asked)
     {
-        (StreamReader answers, StreamWriter asks) = await talk.Value;
+        TimeSpan most = TimeSpan.FromSeconds(30);
+        (StreamReader answers, StreamWriter asks) = await talk.Value.WaitAsync(most.Scaled(), TestContext.Current.CancellationToken);
         await asks.WriteLineAsync(asked);
-        return await answers.ReadLineAsync(TestContext.Current.CancellationToken) ?? throw new InvalidOperationException($"the windows' side ended at \"{asked}\"");
+        try
+        {
+            return await answers.ReadLineAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(most.Scaled(), TestContext.Current.CancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            throw new InvalidOperationException($"the windows' side never answered \"{asked}\": no thread serves the windows any more");
+        }
     }
+
+    private async Task<string> DoAsync(string asked) => await AnswerAsync(asked) ?? throw new InvalidOperationException($"the windows' side ended at \"{asked}\"");
 
     private async Task DoneAsync(string asked) => Assert.Equal("done", await DoAsync(asked));
 
@@ -177,7 +188,12 @@ internal sealed class UnseenHands : IHands
         return DoneAsync($"move {x} {y}");
     }
 
-    public Task ButtonAsync(string button, bool down, int x, int y) => DoneAsync($"{(down ? "down" : "up")} {button} {x} {y}");
+    /// <summary>A program may end as the button is let go, which is what the press is for: what it said of it is asked of itself.</summary>
+    public async Task ButtonAsync(string button, bool down, int x, int y)
+    {
+        string? answer = await AnswerAsync($"{(down ? "down" : "up")} {button} {x} {y}");
+        Assert.True(answer == "done" || (answer is null && !down), $"the windows' side answered {answer ?? "nothing"}");
+    }
 
     public Task TurnAsync(int notches, int x, int y) => DoneAsync($"wheel {notches} {x} {y}");
 

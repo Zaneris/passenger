@@ -153,6 +153,9 @@
           "SkiaSharp": "[4.159.0, )"
         }
       },
+      "passenger.windowsforms": {
+        "type": "Project"
+      },
       "Avalonia": {
         "type": "CentralTransitive",
         "requested": "[12.2.2, )",

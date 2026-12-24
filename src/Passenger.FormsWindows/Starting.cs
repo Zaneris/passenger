@@ -1,13 +1,15 @@
 using Avalonia;
 using Avalonia.Threading;
 using Passenger.Win32;
+using Passenger.WindowsForms;
 
 namespace Passenger.FormsWindows;
 
 /// <summary>Begins to show a program's windows, before it makes its first.</summary>
 public static class Starting
 {
-    /// <summary>Shows them from now on, their loop on a thread of its own that ends with the program.</summary>
+    /// <summary>Shows them from now on, their loop on a thread of its own that ends with the program; on macOS, whose windows are the main
+    /// thread's alone, on that, once the program's Main has another (Passenger.WindowsForms.App).</summary>
     public static void Start() => Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()));
 
     /// <summary>X11's options: where a window is drawn without a GPU, its framebuffer is kept from frame to frame, so a frame draws
@@ -17,13 +19,18 @@ public static class Starting
     /// <summary><see cref="Start()"/> on a platform of the caller's.</summary>
     internal static void Start(Func<AppBuilder, AppBuilder> platform, bool hasPopups = true)
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            AppContext.SetData(App.ServesData, (Action<Thread>)(main => Serve(platform, hasPopups, main)));
+            return;
+        }
         using ManualResetEventSlim ready = new();
         Exception? failed = null;
         Thread loop = new(() =>
         {
             try
             {
-                Serve(platform, hasPopups, ready.Set);
+                Serve(platform, hasPopups, ready.Set, CancellationToken.None);
             }
             catch (Exception failure) when (!ready.IsSet)
             {
@@ -39,8 +46,39 @@ public static class Starting
         }
     }
 
-    /// <summary>Runs the windows' loop on the calling thread, for as long as the program runs; ready is told once windows can be shown.</summary>
-    internal static void Serve(Func<AppBuilder, AppBuilder> platform, bool hasPopups, Action ready)
+    /// <summary>Runs the windows' loop on the calling thread until the program's Main, begun once they can be shown, every other
+    /// thread with windows and each the program started has ended.</summary>
+    private static void Serve(Func<AppBuilder, AppBuilder> platform, bool hasPopups, Thread main)
+    {
+        using CancellationTokenSource ended = new();
+        Thread serves = Thread.CurrentThread;
+        Thread waits = new(() =>
+        {
+            main.Join();
+            Desk.WaitForThreads(but: serves, Started);
+            ended.Cancel();
+        }) { IsBackground = true, Name = "Windows' end" };
+        Serve(platform, hasPopups, () =>
+        {
+            main.Start();
+            waits.Start();
+        }, ended.Token);
+    }
+
+    /// <summary>The threads the app has started, with windows or not yet.</summary>
+    private static Thread[] Started()
+    {
+        if (AppContext.GetData(App.StartedData) is not List<Thread> started)
+        {
+            return [];
+        }
+        lock (started)
+        {
+            return [.. started];
+        }
+    }
+
+    private static void Serve(Func<AppBuilder, AppBuilder> platform, bool hasPopups, Action ready, CancellationToken until)
     {
         platform(AppBuilder.Configure<FormsApplication>().UseSkia().UseHarfBuzz()).SetupWithoutStarting();
         Dispatcher.UIThread.UnhandledException += (_, thrown) =>
@@ -50,6 +88,6 @@ public static class Starting
         };
         AvaloniaWindows.Take(hasPopups);
         ready();
-        Dispatcher.UIThread.MainLoop(CancellationToken.None);
+        Dispatcher.UIThread.MainLoop(until);
     }
 }

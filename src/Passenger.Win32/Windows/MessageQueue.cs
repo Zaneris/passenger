@@ -25,8 +25,10 @@ internal sealed class MessageQueue
         public int Left => Math.Max(0, Every - (int)Stopwatch.GetElapsedTime(Set).TotalMilliseconds);
     }
 
-    /// <summary>The thread's own number: a queue is made on its thread.</summary>
-    public int Thread { get; } = Environment.CurrentManagedThreadId;
+    /// <summary>The thread it is of, which makes it, and that thread's number.</summary>
+    public Thread Owner { get; } = System.Threading.Thread.CurrentThread;
+
+    public int Thread => Owner.ManagedThreadId;
 
     /// <summary>What the person does to the thread's windows, and which of them has the keys, the front and the mouse.</summary>
     public ThreadInput Input { get; } = new();

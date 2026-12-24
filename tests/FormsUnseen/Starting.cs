@@ -20,6 +20,8 @@ public static class Starting
 
     public static void Start()
     {
+        // Heard on the windows' own thread: Avalonia's dispatcher is of the first thread that asks for it, never the pipe's.
+        Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Hands.Opened(opened));
         Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }), hasPopups: false);
         string pipe = Environment.GetEnvironmentVariable(PipeVariable) ?? throw new InvalidOperationException($"{PipeVariable} names no pipe");
         new Thread(() => Hands.Follow(pipe)) { IsBackground = true }.Start();
@@ -31,14 +33,6 @@ internal static class Hands
 {
     public static void Follow(string name)
     {
-        // As a system does: a window that opens where the mouse rests is told of it.
-        Dispatcher.UIThread.Invoke(() => Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Dispatcher.UIThread.Post(() =>
-        {
-            if (rests is { } at && Under(at) == opened)
-            {
-                opened.MouseMove(new Point(at.X - opened.Position.X, at.Y - opened.Position.Y));
-            }
-        }, DispatcherPriority.Background)));
         using NamedPipeClientStream pipe = new(".", name, PipeDirection.InOut);
         pipe.Connect();
         using StreamReader asked = new(pipe);
@@ -48,6 +42,15 @@ internal static class Hands
             answers.WriteLine(Dispatcher.UIThread.Invoke(() => Do(line.Split(' '))));
         }
     }
+
+    /// <summary>A window has opened: one that did where the mouse rests is told of it, as a system does.</summary>
+    public static void Opened(Window opened) => Dispatcher.UIThread.Post(() =>
+    {
+        if (rests is { } at && Under(at) == opened)
+        {
+            opened.MouseMove(new Point(at.X - opened.Position.X, at.Y - opened.Position.Y));
+        }
+    }, DispatcherPriority.Background);
 
     /// <summary>The window a button went down in, which has the mouse until it is let go.</summary>
     private static Window? held;

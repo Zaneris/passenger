@@ -120,6 +120,7 @@
           "Avalonia.HarfBuzz": "[12.2.2, )",
           "HarfBuzzSharp.NativeAssets.Linux": "[15.0.0.100, )",
           "Passenger.Win32": "[0.5.9, )",
+          "Passenger.WindowsForms": "[0.5.9, )",
           "SkiaSharp.NativeAssets.Linux": "[4.159.0, )"
         }
       },
@@ -129,6 +130,9 @@
           "HarfBuzzSharp": "[15.0.0.100, )",
           "SkiaSharp": "[4.159.0, )"
         }
+      },
+      "passenger.windowsforms": {
+        "type": "Project"
       },
       "Avalonia": {
         "type": "CentralTransitive",

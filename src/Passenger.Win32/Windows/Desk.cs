@@ -58,6 +58,19 @@ internal static unsafe class Desk
     /// <summary>The calling thread's queue, made as it is first asked for: a thread's number is given again to one started later.</summary>
     public static MessageQueue Mine => mine ??= Queues[Environment.CurrentManagedThreadId] = new MessageQueue();
 
+    /// <summary>Waits until every thread that has had windows, or that is told of as one that may yet, has ended, but one, and those .NET
+    /// ends a program without waiting for: which those are is looked at again and again, as a thread may say so of itself late.</summary>
+    public static void WaitForThreads(Thread but, Func<IEnumerable<Thread>> others)
+    {
+        const int Again = 100;
+        while (Queues.Values.Select(queue => queue.Owner).Concat(others()).FirstOrDefault(Holds) is { } thread)
+        {
+            thread.Join(Again);
+        }
+
+        bool Holds(Thread thread) => thread != but && (thread.ThreadState & (ThreadState.Stopped | ThreadState.Aborted | ThreadState.Background)) == 0;
+    }
+
     /// <summary>The top window a point of the screen is on, the frontmost there.</summary>
     public static Window? TopAt(Point at) => Tops.FirstOrDefault(top => top.IsVisible && !top.Has(Style.Minimize) && top.IsAt(at));
 

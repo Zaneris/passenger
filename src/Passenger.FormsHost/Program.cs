@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using Passenger.Win32;
+using Passenger.WindowsForms;
 
 namespace Passenger.FormsHost;
 
@@ -46,7 +47,7 @@ public static class Program
         Assembly.SetEntryAssembly(run);
         MethodInfo main = run.EntryPoint ?? throw new InvalidOperationException($"{program} has no entry point");
         object?[]? given = main.GetParameters().Length == 0 ? null : [args[1..]];
-        return main.Invoke(null, BindingFlags.DoNotWrapExceptions, null, given, null) is int code ? code : Environment.ExitCode;
+        return App.Run(() => main.Invoke(null, BindingFlags.DoNotWrapExceptions, null, given, null) is int code ? code : Environment.ExitCode);
     }
 
     /// <summary>Puts the answers in place of Windows' libraries, before anything asks for one.</summary>
