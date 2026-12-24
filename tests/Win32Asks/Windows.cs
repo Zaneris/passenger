@@ -146,6 +146,11 @@ internal static unsafe class Windows
         Program.Tell("children", $"{Say(GetWindow(top, 5))} {Say(GetWindow(one, 0))} {Say(GetWindow(one, 1))} {Say(GetWindow(one, 2))} {Say(GetWindow(one, 3))} {Say(GetWindow(two, 2))}");
         Program.Tell("is child", $"{IsChild(top, three)} {IsChild(two, one)} {IsChild(top, top)} {IsChild(top, popup)}");
         Program.Tell("visible", $"{IsWindowVisible(top)} {IsWindowVisible(one)}");
+        string At(int x, int y, uint passes) => Say(ChildWindowFromPointEx(top, new POINT { X = x, Y = y }, passes));
+        EnableWindow(two, 0);
+        Program.Tell("child at a point", $"{At(15, 25, 0)} {At(50, 60, 0)} {At(120, 80, 0)} {At(120, 80, 1)} {At(120, 80, 2)} {At(300, 200, 0)} {At(900, 200, 0)} {At(-1, 5, 0)}");
+        EnableWindow(two, 1);
+        Taken();
         Program.Tell("ids", $"{GetWindowLongPtrW(one, -12)} {Say(GetDlgItem(top, 12))} {Say(GetDlgItem(top, 13))}");
         Program.Tell("styles", $"{GetWindowLongPtrW(top, -16):X} {GetWindowLongPtrW(top, -20):X} {GetWindowLongPtrW(one, -16):X} {GetWindowLongPtrW(two, -16):X} {GetWindowLongPtrW(two, -20):X} {GetWindowLongPtrW(popup, -16):X} {GetWindowLongPtrW(popup, -20):X}");
         Program.Tell("window long parent", $"{Say(GetWindowLongPtrW(one, -8))} {Say(GetWindowLongPtrW(popup, -8))}");

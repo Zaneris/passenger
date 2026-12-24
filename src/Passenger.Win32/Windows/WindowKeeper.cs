@@ -17,8 +17,8 @@ internal static unsafe class WindowKeeper
     {
         Window? holder = Desk.Of(asked.Parent);
         bool child = (asked.Style & Style.Child) != 0;
-        asked.X = asked.X == Default ? 0 : asked.X;
-        asked.Y = asked.Y == Default ? 0 : asked.Y;
+        Point left = asked.X == Default && !child ? Screen.Next() : default;
+        (asked.X, asked.Y) = asked.X == Default ? (left.X, left.Y) : (asked.X, asked.Y == Default ? 0 : asked.Y);
         asked.Width = asked.Width == Default ? Screen.Width * 3 / 4 : Math.Max(0, asked.Width);
         asked.Height = asked.Height == Default ? Screen.Height * 3 / 4 : Math.Max(0, asked.Height);
         uint style = child ? asked.Style : asked.Style | Style.ClipSiblings | ((asked.Style & Style.Popup) == 0 ? Style.Caption : 0);
@@ -139,12 +139,13 @@ internal static unsafe class WindowKeeper
     private const uint Hiding = Place.NoSize | Place.NoMove | Place.NoZOrder | Place.NoActivate | Place.HideWindow;
 
     /// <summary>Shows a window or hides it: one in a window not shown itself changes its style alone.</summary>
-    public static void Show(Window window, bool shown)
+    public static void Show(Window window, bool shown, bool quietly = false)
     {
         if (window.IsVisible == shown)
         {
             return;
         }
+        window.IsQuiet = shown && quietly;
         Desk.Send(window, Wm.ShowWindow, shown ? 1 : 0);
         if (window.Parent is { IsShown: false })
         {

@@ -11,6 +11,7 @@
     <Project Path="src/Passenger.Debugger.Interop/Passenger.Debugger.Interop.csproj" />
     <Project Path="src/Passenger.Editor/Passenger.Editor.csproj" />
     <Project Path="src/Passenger.FormsHost/Passenger.FormsHost.csproj" />
+    <Project Path="src/Passenger.FormsWindows/Passenger.FormsWindows.csproj" />
     <Project Path="src/Passenger.Helper/Passenger.Helper.csproj" />
     <Project Path="src/Passenger.Host/Passenger.Host.csproj" />
     <Project Path="src/Passenger.Inspector/Passenger.Inspector.csproj" />
@@ -42,6 +43,8 @@
     <Project Path="tests/Passenger.Tests/Passenger.Tests.csproj" />
     <Project Path="tests/Passenger.UnitTests/Passenger.UnitTests.csproj" />
     <Project Path="tests/Win32Asks/Win32Asks.csproj" />
+    <Project Path="tests/FormsApp/FormsApp.csproj" />
+    <Project Path="tests/FormsUnseen/FormsUnseen.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Passenger.NodePackages/Passenger.NodePackages.csproj" />

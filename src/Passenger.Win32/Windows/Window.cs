@@ -65,6 +65,9 @@ internal sealed class Window
     /// <summary>How much of a top window hides what is behind it (SetLayeredWindowAttributes), from 0 to 1.</summary>
     public double Opacity { get; set; } = 1;
 
+    /// <summary>Whether a top window was shown without being brought to the front, as a menu or a tip is.</summary>
+    public bool IsQuiet { get; set; }
+
     /// <summary>Where a top window stood before it was made small or large, and goes back to.</summary>
     public Rect? Normal { get; set; }
 

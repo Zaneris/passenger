@@ -188,13 +188,16 @@ public sealed unsafe class WindowInputTests
         Heard.Moved(top, new Point(125, 20), HeldKeys.None);
         Assert.Equal("one leave | two move 5,10 0", Told());
         InputCalls.SetCapture(one);
+        InputCalls.TrackMouseEvent(&leaves);
         Heard.Moved(top, new Point(-50, 900), HeldKeys.Shift);
+        Heard.Left(top);
         Assert.Equal("one move -60,890 4", Told());
         InputCalls.ReleaseCapture();
+        Assert.Equal("one capture lost | one leave", Told());
         Heard.Moved(top, new Point(1, 1), HeldKeys.None);
         Heard.Moved(top, new Point(2, 2), HeldKeys.None);
         Heard.Moved(top, new Point(3, 3), HeldKeys.None);
-        Assert.Equal("one capture lost | top move 3,3 0", Told());
+        Assert.Equal("top move 3,3 0", Told());
     }
 
     private void A_wheel_and_a_right_click_nothing_takes_are_passed_to_the_window_round_it()
@@ -313,7 +316,11 @@ public sealed unsafe class WindowInputTests
 
     private void A_window_made_large_fills_what_its_screen_leaves_free_and_goes_back_to_where_it_stood()
     {
-        const int Maximize = 3, Minimize = 6, Restore = 9;
+        const int Maximize = 3, Minimize = 6, Restore = 9, LeftToSystem = int.MinValue;
+        Rect one, other;
+        WindowCalls.GetWindowRect(Make("placed", Overlapped, LeftToSystem, 0, 200, 100), &one);
+        WindowCalls.GetWindowRect(Make("placed next", Overlapped, LeftToSystem, 0, 200, 100), &other);
+        Assert.True(one.Left > 0 && other.Left > one.Left, "windows that leave their place to the system stand on one another, or at the screen's edge");
         (nint top, _, _) = Shown();
         Rect before, client;
         WindowCalls.GetWindowRect(top, &before);

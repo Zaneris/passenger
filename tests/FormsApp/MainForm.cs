@@ -1,0 +1,141 @@
+namespace FormsApp;
+
+/// <summary>A form with a menu, buttons and a surface of its own, which says what comes to each.</summary>
+internal sealed class MainForm : Form
+{
+    private readonly Button button = new() { Name = "button", Text = "Press me", Bounds = new Rectangle(20, 40, 120, 30) };
+    private readonly Button other = new() { Name = "other", Text = "Another", Bounds = new Rectangle(160, 40, 120, 30) };
+    private readonly Surface surface = new() { Name = "surface", Bounds = new Rectangle(20, 90, 260, 120), BorderStyle = BorderStyle.FixedSingle, Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom };
+    private readonly MenuStrip menu = new() { Name = "menu" };
+    private readonly System.Windows.Forms.Timer timer = new() { Interval = 20 };
+    private int ticks;
+
+    public MainForm()
+    {
+        (Text, StartPosition, Location, ClientSize, MinimumSize) = ("Forms app", FormStartPosition.Manual, new Point(200, 150), new Size(300, 230), new Size(250, 200));
+        Icon = SystemIcons.Information;
+        ToolStripMenuItem file = new("&File");
+        file.DropDownItems.Add("&Open", null, (_, _) => Program.Say("menu open"));
+        file.DropDownItems.Add("&Close", null, (_, _) => Close());
+        file.DropDownOpened += (_, _) => Program.Say($"menu down {Told(file.DropDown.Bounds)} item {Told(file.DropDown.RectangleToScreen(file.DropDownItems[0].Bounds))}");
+        file.DropDownClosed += (_, _) => Program.Say("menu up");
+        menu.Items.Add(file);
+        MainMenuStrip = menu;
+        Controls.AddRange([button, other, surface, menu]);
+        foreach (Control each in Controls)
+        {
+            each.MouseEnter += (_, _) => Program.Say($"{each.Name} enter");
+            each.MouseLeave += (_, _) => Program.Say($"{each.Name} leave");
+            each.GotFocus += (_, _) => Program.Say($"{each.Name} focus");
+        }
+        button.Click += (_, _) => Program.Say("button click");
+        other.Click += (_, _) => Program.Say("other click");
+        timer.Tick += (_, _) => ticks++;
+        timer.Start();
+    }
+
+    private static string Told(Rectangle area) => $"{area.X},{area.Y},{area.Width},{area.Height}";
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        Where();
+        Thread reads = new(Read) { IsBackground = true };
+        reads.Start();
+    }
+
+    private void Where()
+    {
+        Program.Say($"form at {Told(RectangleToScreen(ClientRectangle))} {WindowState}");
+        foreach (Control each in Controls)
+        {
+            Program.Say($"{each.Name} at {Told(each.Parent!.RectangleToScreen(each.Bounds))}");
+        }
+        Program.Say("there");
+    }
+
+    private void Read()
+    {
+        while (Console.In.ReadLine() is { } line)
+        {
+            Func<Task> does = () => Do(line.Split(' '));
+            BeginInvoke(does);
+        }
+        BeginInvoke(Close);
+    }
+
+    private async Task Do(string[] asked)
+    {
+        switch (asked[0])
+        {
+            case "where":
+                Where();
+                break;
+            case "size":
+                ClientSize = new Size(int.Parse(asked[1]), int.Parse(asked[2]));
+                Program.Say($"sized {ClientSize.Width},{ClientSize.Height}");
+                break;
+            case "state":
+                WindowState = Enum.Parse<FormWindowState>(asked[1]);
+                break;
+            case "title":
+                Text = asked[1];
+                break;
+            case "dialog":
+                Program.Say($"dialog said {new Asking().ShowDialog(this)}");
+                break;
+            case "thread":
+                Thread second = new(() =>
+                {
+                    Application.Run(new Asking { Text = "Second", Name = "second" });
+                    Program.Say("second ends");
+                });
+                second.SetApartmentState(ApartmentState.STA);
+                second.Start();
+                break;
+            case "await":
+                int thread = Environment.CurrentManagedThreadId;
+                await Task.Delay(50);
+                Program.Say($"awaited on its thread {thread == Environment.CurrentManagedThreadId}");
+                break;
+            case "ticks":
+                Program.Say($"ticks {ticks}");
+                break;
+            case "picture":
+                using (Bitmap drawn = new(ClientSize.Width, ClientSize.Height))
+                {
+                    DrawToBitmap(drawn, ClientRectangle);
+                    drawn.Save(asked[1]);
+                }
+                Program.Say("pictured");
+                break;
+            case "close":
+                Close();
+                break;
+        }
+    }
+
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        Program.Say("form activated");
+    }
+
+    protected override void OnDeactivate(EventArgs e)
+    {
+        base.OnDeactivate(e);
+        Program.Say("form deactivated");
+    }
+
+    protected override void OnClientSizeChanged(EventArgs e)
+    {
+        base.OnClientSizeChanged(e);
+        Program.Say($"form size {ClientSize.Width},{ClientSize.Height} {WindowState}");
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        base.OnFormClosed(e);
+        Program.Say($"form closed {e.CloseReason}");
+    }
+}

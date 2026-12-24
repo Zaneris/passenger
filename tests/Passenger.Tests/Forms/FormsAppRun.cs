@@ -1,0 +1,185 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO.Pipes;
+using Passenger.App.Godot;
+using Passenger.Core;
+using Passenger.Tests.Debugging.Helpers;
+using SkiaSharp;
+
+namespace Passenger.Tests.Forms;
+
+/// <summary>tests/FormsApp run over Passenger's answers in windows, what it says of itself read as it says it, and a person's
+/// hands on its windows: the off-screen platform's, or an X server's own.</summary>
+internal sealed class FormsAppRun : IAsyncDisposable
+{
+    private static readonly TimeSpan Most = TimeSpan.FromSeconds(30);
+
+    private readonly Process process;
+    private readonly ConcurrentQueue<string> said = new();
+    private readonly ConcurrentQueue<string> errors = new();
+    private readonly Task heard;
+
+    private FormsAppRun(Process process, IHands hands)
+    {
+        (this.process, Hands) = (process, hands);
+        heard = ChildProcesses.Hear(process, said.Enqueue, errors.Enqueue);
+    }
+
+    public IHands Hands { get; }
+
+    private static string Built(string name) => Path.Combine(Debuggees.Root, "artifacts", "bin", name, Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), name + ".dll");
+
+    /// <summary>The app on the off-screen platform, or in the windows of an X server that draws to memory; null where there is no such server.</summary>
+    public static async Task<FormsAppRun?> StartAsync(bool seen)
+    {
+        const string PipeVariable = "PASSENGER_UNSEEN_PIPE", DisplayVariable = "DISPLAY";
+        string? display = seen ? await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken) : null;
+        if (seen && display is null)
+        {
+            return null;
+        }
+        ProcessStartInfo start = ChildProcesses.FormsCommand(Built("FormsApp"), []);
+        int program = start.ArgumentList.IndexOf(Built("FormsApp"));
+        start.ArgumentList.Insert(program, Built(seen ? "Passenger.FormsWindows" : "FormsUnseen"));
+        start.ArgumentList.Insert(program, "--windows");
+        (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);
+        string pipe = $"unseen-{Guid.NewGuid():N}"[..20];
+        start.Environment[seen ? DisplayVariable : PipeVariable] = seen ? display : pipe;
+        IHands hands = seen ? new XHands(display!) : new UnseenHands(pipe);
+        return new FormsAppRun(await ChildProcesses.StartAsync(start), hands);
+    }
+
+    /// <summary>What the app says next that begins so, all before it passed over.</summary>
+    public async Task<string> SaysAsync(string begins)
+    {
+        List<string> before = [];
+        string? found = null;
+        bool came = await Waiting.UntilAsync(() =>
+        {
+            while (said.TryDequeue(out string? line))
+            {
+                if (line.StartsWith(begins, StringComparison.Ordinal))
+                {
+                    found = line;
+                    return true;
+                }
+                before.Add(line);
+            }
+            return !DotnetProcesses.Runs(process.Id);
+        }, Most, TestContext.Current.CancellationToken);
+        return came && found is not null ? found : throw new InvalidOperationException($"the app never said \"{begins}\", but: {string.Join(" | ", before)}\n{string.Join('\n', errors)}");
+    }
+
+    /// <summary>What it has said since it was last read.</summary>
+    public List<string> Said()
+    {
+        List<string> lines = [];
+        while (said.TryDequeue(out string? line))
+        {
+            lines.Add(line);
+        }
+        return lines;
+    }
+
+    public async Task AskAsync(string line) => await process.StandardInput.WriteLineAsync(line);
+
+    /// <summary>Where the app says a part of it stands on the screen.</summary>
+    public static SKRectI Place(string told)
+    {
+        int[] at = [.. told.Split(' ').First(word => word.Count(c => c == ',') == 3).Split(',').Select(part => int.Parse(part, CultureInfo.InvariantCulture))];
+        return SKRectI.Create(at[0], at[1], at[2], at[3]);
+    }
+
+    public async Task<int> EndsAsync()
+    {
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(Most.Scaled(), TestContext.Current.CancellationToken);
+        await heard;
+        Assert.True(errors.IsEmpty, $"the app's errors: {string.Join('\n', errors)}");
+        return process.ExitCode;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ChildProcesses.Kill(process);
+        await heard;
+        Hands.Dispose();
+        process.Dispose();
+    }
+}
+
+/// <summary>A window as the system has it: its title, where what is in it stands, and more where the system tells.</summary>
+internal sealed record SystemWindow(string Title, SKRectI Place, string State, string Owner);
+
+/// <summary>A person's hands on a program's windows, at points of the screen.</summary>
+internal interface IHands : IDisposable
+{
+    /// <summary>Whether the platform has something that makes windows small and large and moves them, as a window manager does.</summary>
+    bool HasManager { get; }
+
+    Task<IReadOnlyList<SystemWindow>> WindowsAsync();
+
+    Task MoveAsync(int x, int y);
+
+    Task ButtonAsync(string button, bool down, int x, int y);
+
+    /// <summary>The wheel, a notch up or down.</summary>
+    Task TurnAsync(int notches, int x, int y);
+
+    Task KeyAsync(string key, string types, bool control = false, bool shift = false);
+
+    Task SizeAsync(string title, int width, int height);
+
+    Task StateAsync(string title, string state);
+
+    Task CloseAsync(string title);
+}
+
+/// <summary>The off-screen platform's, asked through a pipe (tests/FormsUnseen).</summary>
+internal sealed class UnseenHands : IHands
+{
+    private readonly NamedPipeServerStream pipe;
+    private readonly Lazy<Task<(StreamReader, StreamWriter)>> talk;
+
+    public UnseenHands(string name)
+    {
+        pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        talk = new(async () =>
+        {
+            await pipe.WaitForConnectionAsync(TestContext.Current.CancellationToken);
+            return (new StreamReader(pipe), new StreamWriter(pipe) { AutoFlush = true });
+        });
+    }
+
+    public bool HasManager => true;
+
+    private async Task<string> DoAsync(string asked)
+    {
+        (StreamReader answers, StreamWriter asks) = await talk.Value;
+        await asks.WriteLineAsync(asked);
+        return await answers.ReadLineAsync(TestContext.Current.CancellationToken) ?? throw new InvalidOperationException($"the windows' side ended at \"{asked}\"");
+    }
+
+    private async Task DoneAsync(string asked) => Assert.Equal("done", await DoAsync(asked));
+
+    public async Task<IReadOnlyList<SystemWindow>> WindowsAsync() =>
+        [.. (await DoAsync("windows")).Split('|', StringSplitOptions.RemoveEmptyEntries).Select(each => each.Split(';')).Select(parts => new SystemWindow(parts[0], FormsAppRun.Place(parts[1]), parts[2], parts[4]))];
+
+    public Task MoveAsync(int x, int y) => DoneAsync($"move {x} {y}");
+
+    public Task ButtonAsync(string button, bool down, int x, int y) => DoneAsync($"{(down ? "down" : "up")} {button} {x} {y}");
+
+    public Task TurnAsync(int notches, int x, int y) => DoneAsync($"wheel {notches} {x} {y}");
+
+    public Task KeyAsync(string key, string types, bool control, bool shift) => DoneAsync($"key {key} {types} {(control ? "Control" : shift ? "Shift" : "None")}");
+
+    public Task SizeAsync(string title, int width, int height) => DoneAsync($"size {Named(title)} {width} {height}");
+
+    public Task StateAsync(string title, string state) => DoneAsync($"state {Named(title)} {state}");
+
+    public Task CloseAsync(string title) => DoneAsync($"close {Named(title)}");
+
+    private static string Named(string title) => title.Replace(' ', '_');
+
+    public void Dispose() => pipe.Dispose();
+}

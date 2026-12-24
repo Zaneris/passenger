@@ -34,6 +34,21 @@ internal static class Screen
     /// <summary>How many pixels a top window draws for each of its units until the system says otherwise, across and down.</summary>
     public static float Scale => WindowSystem.It is null ? FormsScreen.Scale : Main.Scale;
 
+    /// <summary>Where the next window goes that leaves its place to the system: each a title bar's height down and right of the one
+    /// before, over again once a few stand so. Windows nobody sees all stand at the corner.</summary>
+    public static Point Next()
+    {
+        const int Step = 26, Most = 8;
+        if (WindowSystem.It is null)
+        {
+            return default;
+        }
+        int away = (((Interlocked.Increment(ref placed) - 1) % Most) + 1) * Step;
+        return new Point(Main.Work.Left + away, Main.Work.Top + away);
+    }
+
+    private static int placed;
+
     /// <summary>A screen's own handle, as a monitor.</summary>
     public static nint HandleOf(int index) => FirstHandle + index;
 

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Passenger.FormsWindows on Avalonia's headless platform: a Windows Forms app's windows that no screen shows, moved, pressed
+       and typed in by the lines of a pipe (FormsWindowsTests), so what a person does is tried on every system unseen. -->
+  <PropertyGroup>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
+    <ProjectReference Include="../../src/Passenger.FormsWindows/Passenger.FormsWindows.csproj" />
+  </ItemGroup>
+</Project>

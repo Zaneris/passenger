@@ -145,7 +145,7 @@ internal sealed class ThreadInput
 
         void Set(int key, HeldKeys held)
         {
-            if (input is not (CloseRequest or PointerLeft))
+            if (input is not (CloseRequest or PointerLeft or MouseReleased))
             {
                 down[key] = input.Held.HasFlag(held);
             }
@@ -161,7 +161,9 @@ internal sealed class ThreadInput
     private Meaning? MeaningOf(Input input) => input switch
     {
         CloseRequest => Desk.Of(input.Window) is { } top && (top.IsEnabled || !Desk.ToModal(top)) ? new Meaning(new Message { Window = top.Handle, Number = Wm.SystemCommand, W = SystemCommand.Close }, top) : null,
+        PointerLeft when Capture != 0 => null,
         PointerLeft => Leaving(),
+        MouseReleased => Desk.Of(leaves) is { } left && !IsOn(left) ? Leaving() : null,
         KeyPressed key => MeaningOf(key),
         PointerInput pointer => MeaningOf(pointer),
         _ => null,
@@ -392,7 +394,7 @@ internal sealed class ThreadInput
     /// not on it.</summary>
     public void Track(Window window, bool leaving, bool resting, uint after)
     {
-        bool isOn = Capture == window.Handle || (Desk.TopAt(KeysNow.At) is { } top && Find(top, KeysNow.At) is var (under, hit) && under == window && hit == Hit.Client);
+        bool isOn = Capture == window.Handle || IsOn(window);
         if (leaving && !isOn)
         {
             Desk.Queue(window.Thread).Post(new Message { Window = window.Handle, Number = Wm.MouseLeave, Time = Ticks.Now, At = KeysNow.At });
@@ -401,6 +403,8 @@ internal sealed class ThreadInput
         leaves = leaving ? window.Handle : leaves;
         rests = resting && isOn ? (window.Handle, Ticks.Now, after, KeysNow.At) : rests;
     }
+
+    private static bool IsOn(Window window) => Desk.TopAt(KeysNow.At) is { } top && Find(top, KeysNow.At) is var (under, hit) && under == window && hit == Hit.Client;
 
     public void Untrack(Window window, bool leaving, bool resting)
     {

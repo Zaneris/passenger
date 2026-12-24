@@ -55,7 +55,7 @@ internal static class Shown
             Owner = Told.TryGetValue(window.Owner, out ShownWindow? owner) && owner.IsShown ? window.Owner : 0,
             Frame = !window.Has(Style.Caption) ? ShownFrame.None : window.Has(Style.SizeFrame) ? ShownFrame.Sizable : ShownFrame.Fixed,
             State = window.Has(Style.Minimize) ? ShownState.Minimized : window.Has(Style.Maximize) ? ShownState.Maximized : ShownState.Normal,
-            IsTool = window.HasExtended(ExtendedStyle.ToolWindow), CanMinimize = window.Has(Style.MinimizeBox), CanMaximize = window.Has(Style.MaximizeBox), CanClose = window.Has(Style.SystemMenu),
+            IsQuiet = window.IsQuiet, IsTool = window.HasExtended(ExtendedStyle.ToolWindow), CanMinimize = window.Has(Style.MinimizeBox), CanMaximize = window.Has(Style.MaximizeBox), CanClose = window.Has(Style.SystemMenu),
             IsListed = window.HasExtended(ExtendedStyle.AppWindow) || (window.Owner == 0 && !window.HasExtended(ExtendedStyle.ToolWindow)), IsTopmost = window.HasExtended(ExtendedStyle.Topmost), IsEnabled = window.IsEnabled,
             Opacity = window.Opacity, Least = least, Most = most,
         };

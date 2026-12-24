@@ -1,0 +1,154 @@
+using System.Runtime.InteropServices;
+using SkiaSharp;
+
+namespace Passenger.Tests.Forms;
+
+/// <summary>An X server's own mouse and keyboard, moved and pressed by its XTest extension, whose events reach a program as a
+/// person's do, and its windows as it has them. No window manager is asked for: a window is sized and closed as one would.</summary>
+internal sealed unsafe partial class XHands(string display) : IHands
+{
+    private const string X = "libX11.so.6", Test = "libXtst.so.6";
+
+    [LibraryImport(X, StringMarshalling = StringMarshalling.Utf8)] private static partial nint XOpenDisplay(string name);
+    [LibraryImport(X)] private static partial int XCloseDisplay(nint display);
+    [LibraryImport(X)] private static partial nint XDefaultRootWindow(nint display);
+    [LibraryImport(X)] private static partial int XQueryTree(nint display, nint window, nint* root, nint* parent, nint** children, uint* count);
+    [LibraryImport(X)] private static partial int XFetchName(nint display, nint window, byte** name);
+    [LibraryImport(X)] private static partial int XFree(void* held);
+    [LibraryImport(X)] private static partial int XGetGeometry(nint display, nint window, nint* root, int* x, int* y, uint* width, uint* height, uint* border, uint* depth);
+    [LibraryImport(X)] private static partial int XGetWindowAttributes(nint display, nint window, int* into);
+    [LibraryImport(X)] private static partial int XTranslateCoordinates(nint display, nint from, nint to, int x, int y, int* toX, int* toY, nint* child);
+    [LibraryImport(X)] private static partial int XResizeWindow(nint display, nint window, uint width, uint height);
+    [LibraryImport(X)] private static partial int XSetInputFocus(nint display, nint window, int revert, nint time);
+    [LibraryImport(X)] private static partial int XSync(nint display, int discard);
+    [LibraryImport(X, StringMarshalling = StringMarshalling.Utf8)] private static partial nint XInternAtom(nint display, string name, int only);
+    [LibraryImport(X)] private static partial int XSendEvent(nint display, nint window, int propagate, nint mask, nint* e);
+    [LibraryImport(X, StringMarshalling = StringMarshalling.Utf8)] private static partial nint XStringToKeysym(string name);
+    [LibraryImport(X)] private static partial byte XKeysymToKeycode(nint display, nint symbol);
+    [LibraryImport(Test)] private static partial int XTestFakeMotionEvent(nint display, int screen, int x, int y, nuint delay);
+    [LibraryImport(Test)] private static partial int XTestFakeButtonEvent(nint display, uint button, int down, nuint delay);
+    [LibraryImport(Test)] private static partial int XTestFakeKeyEvent(nint display, uint code, int down, nuint delay);
+
+    private readonly nint server = XOpenDisplay(display) is not 0 and nint opened ? opened : throw new InvalidOperationException($"no X server at {display}");
+
+    public bool HasManager => false;
+
+    private static Task Done(Action act)
+    {
+        act();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Whether the server shows a window (XWindowAttributes' map_state): it knows one by its title before that.</summary>
+    private bool IsShown(nint window)
+    {
+        const int Room = 64, MapState = 23, Viewable = 2;
+        int* told = stackalloc int[Room];
+        return XGetWindowAttributes(server, window, told) != 0 && told[MapState] == Viewable;
+    }
+
+    private List<(nint Window, SystemWindow Told)> Titled()
+    {
+        List<(nint, SystemWindow)> found = [];
+        nint root, parent;
+        nint* children;
+        uint count;
+        nint whole = XDefaultRootWindow(server);
+        if (XQueryTree(server, whole, &root, &parent, &children, &count) != 0)
+        {
+            for (uint i = 0; i < count; i++)
+            {
+                byte* name = null;
+                int x, y;
+                uint width, height, border, depth;
+                nint child;
+                if (IsShown(children[i]) && XFetchName(server, children[i], &name) != 0 && name != null && XGetGeometry(server, children[i], &root, &x, &y, &width, &height, &border, &depth) != 0)
+                {
+                    XTranslateCoordinates(server, children[i], whole, 0, 0, &x, &y, &child);
+                    found.Add((children[i], new SystemWindow(Marshal.PtrToStringUTF8((nint)name)!, SKRectI.Create(x, y, (int)width, (int)height), string.Empty, string.Empty)));
+                }
+                if (name != null)
+                {
+                    XFree(name);
+                }
+            }
+            XFree(children);
+        }
+        return found;
+    }
+
+    private nint Named(string title) => Titled().Last(each => each.Told.Title == title).Window;
+
+    public Task<IReadOnlyList<SystemWindow>> WindowsAsync() => Task.FromResult<IReadOnlyList<SystemWindow>>([.. Titled().Select(each => each.Told)]);
+
+    public Task MoveAsync(int x, int y) => Done(() => Point(x, y));
+
+    private void Point(int x, int y)
+    {
+        XTestFakeMotionEvent(server, -1, x, y, 0);
+        XSync(server, 0);
+    }
+
+    private static uint NumberOf(string button) => button switch { "Left" => 1, "Middle" => 2, _ => 3 };
+
+    public Task ButtonAsync(string button, bool down, int x, int y) => Done(() =>
+    {
+        Point(x, y);
+        XTestFakeButtonEvent(server, NumberOf(button), down ? 1 : 0, 0);
+        XSync(server, 0);
+    });
+
+    public Task TurnAsync(int notches, int x, int y) => Done(() =>
+    {
+        const uint Up = 4, Down = 5;
+        Point(x, y);
+        for (int i = 0; i < Math.Abs(notches); i++)
+        {
+            XTestFakeButtonEvent(server, notches > 0 ? Up : Down, 1, 0);
+            XTestFakeButtonEvent(server, notches > 0 ? Up : Down, 0, 0);
+        }
+        XSync(server, 0);
+    });
+
+    public Task KeyAsync(string key, string types, bool control, bool shift) => Done(() =>
+    {
+        // With no window manager nobody gives a window the keys: the app's last does as one would.
+        XSetInputFocus(server, Titled()[^1].Window, 2, 0);
+        string? held = control ? "Control_L" : shift ? "Shift_L" : null;
+        Press(held, down: true);
+        Press(key.ToLowerInvariant(), down: true);
+        Press(key.ToLowerInvariant(), down: false);
+        Press(held, down: false);
+        XSync(server, 0);
+    });
+
+    private void Press(string? name, bool down)
+    {
+        if (name is not null)
+        {
+            XTestFakeKeyEvent(server, XKeysymToKeycode(server, XStringToKeysym(name)), down ? 1 : 0, 0);
+        }
+    }
+
+    public Task SizeAsync(string title, int width, int height) => Done(() =>
+    {
+        XResizeWindow(server, Named(title), (uint)width, (uint)height);
+        XSync(server, 0);
+    });
+
+    public Task StateAsync(string title, string state) => throw new NotSupportedException("no window manager runs here");
+
+    public Task CloseAsync(string title) => Done(() =>
+    {
+        const int ClientMessage = 33, Longs = 24;
+        nint window = Named(title);
+        nint* e = stackalloc nint[Longs];
+        new Span<nint>(e, Longs).Clear();
+        // XClientMessageEvent: type, serial, send_event, display, window, message_type, format, data.
+        (*(int*)e, e[4], e[5], *(int*)(e + 6), e[7]) = (ClientMessage, window, XInternAtom(server, "WM_PROTOCOLS", 0), 32, XInternAtom(server, "WM_DELETE_WINDOW", 0));
+        XSendEvent(server, window, 0, 0, e);
+        XSync(server, 0);
+    });
+
+    public void Dispose() => XCloseDisplay(server);
+}

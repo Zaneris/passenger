@@ -62,6 +62,9 @@ internal sealed record ShownWindow(nint Handle, bool IsShown, Rect Place, string
 
     public ShownState State { get; init; }
 
+    /// <summary>Whether it was shown without taking the front, as a menu or a tip is.</summary>
+    public bool IsQuiet { get; init; }
+
     /// <summary>Whether its title bar is a tool window's, low and with nothing but a way to close it.</summary>
     public bool IsTool { get; init; }
 

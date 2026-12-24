@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The top windows of a Windows Forms program shown for real on macOS and Linux: Passenger.Win32's WindowSystem over
+       Avalonia's windows, whose loop runs on a thread of its own. It is loaded beside the answers, apart from the program, so
+       one with an Avalonia of its own keeps its own. It carries no theme: what is in a window the program draws. -->
+  <PropertyGroup>
+    <RootNamespace>Passenger.FormsWindows</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.HarfBuzz" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
+    <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FormsUnseen" />
+  </ItemGroup>
+</Project>

@@ -127,6 +127,9 @@ internal sealed record WheelTurned(Point At, int Turned, bool IsAcross) : Pointe
 
 internal sealed record PointerLeft : Input;
 
+/// <summary>No window holds the mouse any more: one it went from meanwhile hears so, as Windows tells it with no move of the mouse.</summary>
+internal sealed record MouseReleased : Input;
+
 internal sealed record KeyPressed(int Key, bool IsDown, string Text) : Input;
 
 internal sealed record CloseRequest : Input;

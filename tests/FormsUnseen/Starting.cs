@@ -1,0 +1,116 @@
+using System.Globalization;
+using System.IO.Pipes;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Passenger.FormsWindows;
+using Passenger.Win32;
+using Point = Avalonia.Point;
+using Rect = Avalonia.Rect;
+using Window = Avalonia.Controls.Window;
+
+namespace FormsUnseen;
+
+/// <summary>What passenger-forms starts to show a program's windows: on no screen, and driven through the pipe a variable names.</summary>
+public static class Starting
+{
+    private const string PipeVariable = "PASSENGER_UNSEEN_PIPE";
+
+    public static void Start()
+    {
+        Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }), hasPopups: false);
+        string pipe = Environment.GetEnvironmentVariable(PipeVariable) ?? throw new InvalidOperationException($"{PipeVariable} names no pipe");
+        new Thread(() => Hands.Follow(pipe)) { IsBackground = true }.Start();
+    }
+}
+
+/// <summary>A person's hands on the windows: each line of the pipe one thing done, answered by a line once it is.</summary>
+internal static class Hands
+{
+    public static void Follow(string name)
+    {
+        using NamedPipeClientStream pipe = new(".", name, PipeDirection.InOut);
+        pipe.Connect();
+        using StreamReader asked = new(pipe);
+        using StreamWriter answers = new(pipe) { AutoFlush = true };
+        while (asked.ReadLine() is { } line)
+        {
+            answers.WriteLine(Dispatcher.UIThread.Invoke(() => Do(line.Split(' '))));
+        }
+    }
+
+    /// <summary>The window a button went down in, which has the mouse until it is let go.</summary>
+    private static Window? held;
+
+    private static IEnumerable<Window> Windows => ((AvaloniaWindows)WindowSystem.It!).Windows;
+
+    private static int Number(string text) => int.Parse(text, CultureInfo.InvariantCulture);
+
+    private static string Do(string[] asked)
+    {
+        switch (asked[0])
+        {
+            case "windows":
+                return string.Join('|', Windows.Where(window => window.IsVisible).Select(window => string.Create(CultureInfo.InvariantCulture, $"{window.Title};{window.Position.X},{window.Position.Y},{window.ClientSize.Width},{window.ClientSize.Height};{window.WindowState};{window.IsActive};{(window.Owner as Window)?.Title}")));
+            case "move" or "down" or "up" or "wheel":
+                Point(asked);
+                return "done";
+            case "key":
+                Window keys = Windows.First(window => window.IsActive);
+                Key key = Enum.Parse<Key>(asked[1]);
+                RawInputModifiers held = asked.Length > 3 ? Enum.Parse<RawInputModifiers>(asked[3]) : RawInputModifiers.None;
+                string? types = asked.Length > 2 && asked[2] != "-" ? asked[2] : null;
+                keys.KeyPress(key, held, PhysicalKey.None, types);
+                if (types is not null && held is RawInputModifiers.None or RawInputModifiers.Shift)
+                {
+                    keys.KeyTextInput(types);
+                }
+                keys.KeyRelease(key, held, PhysicalKey.None, types);
+                return "done";
+            case "size":
+                (Named(asked[1]).Width, Named(asked[1]).Height) = (Number(asked[2]), Number(asked[3]));
+                return "done";
+            case "state":
+                Named(asked[1]).WindowState = Enum.Parse<WindowState>(asked[2]);
+                return "done";
+            case "close":
+                Named(asked[1]).Close();
+                return "done";
+            case "picture":
+                Named(asked[1]).CaptureRenderedFrame()?.Save(asked[2], Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                return "done";
+            default:
+                return $"no such thing to do: {asked[0]}";
+        }
+    }
+
+    private static Window Named(string title) => Windows.First(window => window.Title?.Replace(' ', '_') == title);
+
+    /// <summary>The mouse at a point of the screen, over the window that is there, the one shown last before any other.</summary>
+    private static void Point(string[] asked)
+    {
+        (int x, int y) = (Number(asked[^2]), Number(asked[^1]));
+        Window over = held ?? Windows.Where(window => window.IsVisible).Last(window => new Rect(window.Position.X, window.Position.Y, window.ClientSize.Width, window.ClientSize.Height).Contains(new Point(x, y)));
+        Point at = new(x - over.Position.X, y - over.Position.Y);
+        switch (asked[0])
+        {
+            case "move":
+                over.MouseMove(at);
+                break;
+            case "down":
+                over.MouseMove(at);
+                over.MouseDown(at, Enum.Parse<MouseButton>(asked[1]));
+                held = over;
+                break;
+            case "up":
+                held = null;
+                over.MouseUp(at, Enum.Parse<MouseButton>(asked[1]));
+                break;
+            default:
+                over.MouseWheel(at, new Vector(0, Number(asked[1])));
+                break;
+        }
+    }
+}

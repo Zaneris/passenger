@@ -53,6 +53,7 @@ internal static unsafe partial class Native
     [LibraryImport("user32")] public static partial int IsWindow(nint hwnd);
     [LibraryImport("user32")] public static partial int IsWindowVisible(nint hwnd);
     [LibraryImport("user32")] public static partial int IsWindowEnabled(nint hwnd);
+    [LibraryImport("user32")] public static partial nint ChildWindowFromPointEx(nint hwnd, POINT point, uint passes);
     [LibraryImport("user32")] public static partial int IsChild(nint parent, nint hwnd);
     [LibraryImport("user32")] public static partial int EnableWindow(nint hwnd, int enable);
     [LibraryImport("user32")] public static partial nint SetFocus(nint hwnd);

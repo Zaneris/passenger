@@ -117,6 +117,10 @@ internal static unsafe class Desk
         {
             Send(lost, Wm.CaptureChanged, 0, handle);
         }
+        if (before != 0 && handle == 0 && WindowSystem.It is not null)
+        {
+            Mine.Add(new MouseReleased());
+        }
         return before;
     }
 

@@ -1,0 +1,280 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Platform;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Controls.Templates;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Passenger.Win32;
+using Rect = Passenger.Win32.Rect;
+using Window = Avalonia.Controls.Window;
+
+namespace Passenger.FormsWindows;
+
+/// <summary>One of the program's top windows as the system shows it.</summary>
+internal abstract class ShownForm(ShownWindow window, Pixels pixels)
+{
+    public Face Face { get; } = new(window.Handle, pixels);
+
+    public abstract void Put(ShownWindow now);
+
+    public virtual void Front()
+    {
+    }
+
+    public virtual void Icon(byte[]? png)
+    {
+    }
+
+    public abstract void End();
+}
+
+/// <summary>A menu, a list that drops down or a tip: shown over the window it belongs to, never given the keys or a frame.</summary>
+internal sealed class PopupForm : ShownForm
+{
+    private readonly Popup popup;
+    private readonly AvaloniaWindows system;
+
+    public PopupForm(AvaloniaWindows system, ShownWindow window, Pixels pixels, WindowForm holder) : base(window, pixels)
+    {
+        (this.system, Holder) = (system, holder);
+        popup = new Popup
+        {
+            Child = Face, PlacementTarget = holder.Face, Placement = PlacementMode.AnchorAndGravity, PlacementAnchor = PopupAnchor.TopLeft, PlacementGravity = PopupGravity.BottomRight,
+            PlacementConstraintAdjustment = PopupPositionerConstraintAdjustment.None, IsLightDismissEnabled = false, Topmost = true,
+        };
+    }
+
+    public WindowForm Holder { get; }
+
+    public override void Put(ShownWindow now)
+    {
+        (Face.Width, Face.Height) = (now.Place.Width, now.Place.Height);
+        (popup.HorizontalOffset, popup.VerticalOffset) = (now.Place.Left - Holder.Place.Left, now.Place.Top - Holder.Place.Top);
+        popup.IsOpen = now.IsShown;
+        Heard.Scaled(now.Handle, (float)(TopLevel.GetTopLevel(Face)?.RenderScaling ?? Holder.Scale));
+    }
+
+    public override void End() => popup.IsOpen = false;
+}
+
+/// <summary>A window with a place of its own on the screen, in the system's frame or in none.</summary>
+internal sealed class WindowForm : ShownForm
+{
+    /// <summary>How often a window the program placed is looked at until it stands still, and how many times at most.</summary>
+    private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(40);
+
+    private const int MostLooks = 8;
+
+    /// <summary>How long after a window is shown the system may still be giving it its frame, which moves what is in it.</summary>
+    private static readonly TimeSpan ToFrame = TimeSpan.FromSeconds(1);
+
+    /// <summary>How far in a frame the client area begins, in the system's units of place, as the last window with one had it.</summary>
+    private static PixelVector inFrame;
+
+    private readonly AvaloniaWindows system;
+    private readonly WindowForm? owner;
+    private readonly Shell shell;
+    private readonly DispatcherTimer settling;
+    private ShownWindow now;
+    private PixelPoint asked;
+    private Rect seen;
+    private int looks;
+    private bool isFramed;
+    private long shownAt;
+    private bool ends;
+    private bool puts;
+
+    private sealed class Shell : Window
+    {
+        /// <summary>Styled as any window is, though it is of a class of its own.</summary>
+        protected override Type StyleKeyOverride => typeof(Window);
+    }
+
+    public WindowForm(AvaloniaWindows system, ShownWindow window, Pixels pixels, WindowForm? owner) : base(window, pixels)
+    {
+        (this.system, this.owner, now) = (system, owner, window);
+        shell = new Shell { Template = new FuncControlTemplate<Shell>((_, _) => Face), WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, Background = Brushes.Transparent };
+        settling = new DispatcherTimer(Look, DispatcherPriority.Background, (_, _) => Settle());
+        settling.Stop();
+        shell.Resized += (_, _) => Moved();
+        shell.PositionChanged += (_, _) => Moved();
+        shell.ScalingChanged += (_, _) => Heard.Scaled(window.Handle, Scale);
+        shell.Activated += (_, _) =>
+        {
+            Face.Focus();
+            Heard.Activated(window.Handle, true);
+        };
+        shell.Deactivated += (_, _) => Heard.Activated(window.Handle, false);
+        shell.Opened += (_, _) => Heard.Scaled(window.Handle, Scale);
+        shell.Closing += (_, closing) =>
+        {
+            closing.Cancel = !ends;
+            if (!ends)
+            {
+                Heard.CloseAsked(window.Handle);
+            }
+        };
+        shell.PropertyChanged += (_, changed) =>
+        {
+            if (changed.Property == Window.WindowStateProperty && !puts)
+            {
+                Heard.Stands(window.Handle, shell.WindowState switch { WindowState.Minimized => ShownState.Minimized, WindowState.Normal => ShownState.Normal, _ => ShownState.Maximized });
+            }
+        };
+    }
+
+    public Window Window => shell;
+
+    public bool IsActive => shell.IsActive;
+
+    public float Scale => (float)shell.RenderScaling;
+
+    /// <summary>Where the program has it, as it was last told or told.</summary>
+    public Rect Place => now.Place;
+
+    public override void Put(ShownWindow asked)
+    {
+        (ShownWindow before, now, puts) = (now, asked, true);
+        shell.Title = asked.Title;
+        shell.WindowDecorations = asked.Frame == ShownFrame.None ? WindowDecorations.None : WindowDecorations.Full;
+        shell.CanResize = asked.Frame == ShownFrame.Sizable;
+        (shell.CanMinimize, shell.CanMaximize) = (asked.CanMinimize, asked.CanMaximize && asked.Frame == ShownFrame.Sizable);
+        X11Properties.SetNetWmWindowType(shell, asked.Frame != ShownFrame.None && !asked.CanMinimize && !asked.CanMaximize ? X11NetWmWindowType.Dialog : X11NetWmWindowType.Normal);
+        (shell.ShowInTaskbar, shell.Topmost) = (asked.IsListed, asked.IsTopmost);
+        (shell.MinWidth, shell.MinHeight) = (asked.Least.Width, asked.Least.Height);
+        (shell.MaxWidth, shell.MaxHeight) = (Most(asked.Most.Width), Most(asked.Most.Height));
+        if (asked.Opacity < 1 || shell.Opacity < 1)
+        {
+            shell.TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
+            shell.Opacity = asked.Opacity;
+        }
+        if (asked.State == ShownState.Normal && (!shell.IsVisible || !Same(asked.Place, before.Place)))
+        {
+            GoTo(asked.Place);
+        }
+        else if (asked.State != before.State)
+        {
+            Begin();
+        }
+        shell.WindowState = asked.State switch { ShownState.Minimized => WindowState.Minimized, ShownState.Maximized => WindowState.Maximized, _ => WindowState.Normal };
+        if (asked.IsShown && !shell.IsVisible)
+        {
+            (isFramed, shownAt) = (asked.Frame == ShownFrame.None, Stopwatch.GetTimestamp());
+            if (owner is { shell.IsVisible: true })
+            {
+                shell.Show(owner.shell);
+            }
+            else
+            {
+                shell.Show();
+            }
+        }
+        else if (!asked.IsShown && shell.IsVisible)
+        {
+            shell.Hide();
+        }
+        puts = false;
+
+        static double Most(int most) => most == 0 ? double.PositiveInfinity : most;
+    }
+
+    private static bool Same(Rect one, Rect other) => (one.Left, one.Top, one.Right, one.Bottom) == (other.Left, other.Top, other.Right, other.Bottom);
+
+    /// <summary>Puts the window where what the program draws of it stands at a place: its frame goes round that.</summary>
+    private void GoTo(Rect place)
+    {
+        Begin();
+        PixelPoint corner = new((int)Math.Round(place.Left * system.PlaceScale), (int)Math.Round(place.Top * system.PlaceScale));
+        shell.Position = asked = now.Frame == ShownFrame.None ? corner : corner - inFrame;
+        (shell.Width, shell.Height) = (place.Width, place.Height);
+    }
+
+    /// <summary>The program changed the window: until it stands still, where it is on the way there is nobody's doing.</summary>
+    private void Begin()
+    {
+        (looks, seen) = (0, default);
+        settling.Stop();
+        settling.Start();
+    }
+
+    /// <summary>Looks whether the window stands where it was put. One that stands still elsewhere shows how large its frame is, which the
+    /// system tells no sooner, and is put right once; else it is the system's place for it.</summary>
+    private void Settle()
+    {
+        if (!shell.IsVisible)
+        {
+            return;
+        }
+        Rect actual = Actual();
+        bool isThere = Same(actual, now.Place);
+        bool isStill = Same(actual, seen) || ++looks >= MostLooks;
+        seen = actual;
+        if (!isThere && !isStill)
+        {
+            return;
+        }
+        settling.Stop();
+        PixelVector frame = shell.PointToScreen(default) - asked;
+        if (!isThere && IsBeingFramed && frame != inFrame)
+        {
+            (isFramed, inFrame) = (true, frame);
+            GoTo(now.Place);
+            return;
+        }
+        Tell();
+    }
+
+    private bool IsBeingFramed => !isFramed && now.State == ShownState.Normal && Stopwatch.GetElapsedTime(shownAt) < ToFrame;
+
+    private Rect Actual()
+    {
+        PixelPoint corner = shell.PointToScreen(default);
+        (int x, int y) = ((int)Math.Round(corner.X / system.PlaceScale), (int)Math.Round(corner.Y / system.PlaceScale));
+        return new Rect(x, y, x + (int)Math.Round(shell.ClientSize.Width), y + (int)Math.Round(shell.ClientSize.Height));
+    }
+
+    /// <summary>The window is somewhere else: the system's doing or the person's, unless it is still on its way to where the program put it.</summary>
+    private void Moved()
+    {
+        if (!shell.IsVisible || shell.WindowState == WindowState.Minimized || settling.IsEnabled)
+        {
+            return;
+        }
+        if (IsBeingFramed)
+        {
+            Begin();
+            return;
+        }
+        Tell();
+    }
+
+    private void Tell()
+    {
+        Rect place = Actual();
+        if (shell.WindowState != WindowState.Minimized && !Same(place, now.Place))
+        {
+            now = now with { Place = place };
+            Heard.Placed(now.Handle, place);
+        }
+    }
+
+    public override void Front() => shell.Activate();
+
+    public override void Icon(byte[]? png)
+    {
+        if (png is not null)
+        {
+            shell.Icon = new WindowIcon(new MemoryStream(png));
+        }
+    }
+
+    public override void End()
+    {
+        ends = true;
+        settling.Stop();
+        shell.Close();
+    }
+}

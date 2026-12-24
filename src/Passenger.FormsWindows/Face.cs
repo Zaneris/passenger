@@ -1,0 +1,138 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Passenger.Win32;
+using Point = Avalonia.Point;
+using Rect = Avalonia.Rect;
+
+namespace Passenger.FormsWindows;
+
+/// <summary>All of what is in a window: the program's picture of it, and what the person does on it told to the program.</summary>
+internal sealed class Face : Control
+{
+    private const double Notch = 120;
+
+    private readonly nint window;
+    private readonly Pixels pixels;
+    private (int Key, HeldKeys Held, string Text)? pressed;
+    private double turnedDown;
+    private double turnedAcross;
+
+    public Face(nint window, Pixels pixels)
+    {
+        (this.window, this.pixels) = (window, pixels);
+        Focusable = true;
+        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.None);
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+        pixels.Draw(context);
+    }
+
+    private Win32.Point At(PointerEventArgs e)
+    {
+        Point at = e.GetPosition(this);
+        return new Win32.Point((int)Math.Floor(at.X), (int)Math.Floor(at.Y));
+    }
+
+    /// <summary>The keys held, as Windows names them: a Mac's Command does what Control does on Windows, as well as its own Control.</summary>
+    private static HeldKeys Held(KeyModifiers keys) =>
+        (keys.HasFlag(KeyModifiers.Shift) ? HeldKeys.Shift : 0) | (keys.HasFlag(KeyModifiers.Alt) ? HeldKeys.Alt : 0)
+        | (keys.HasFlag(KeyModifiers.Control) || (OperatingSystem.IsMacOS() && keys.HasFlag(KeyModifiers.Meta)) ? HeldKeys.Control : 0);
+
+    protected override void OnPointerMoved(PointerEventArgs e) => Heard.Moved(window, At(e), Held(e.KeyModifiers));
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e) => Press(e, down: true);
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e) => Press(e, down: false);
+
+    private void Press(PointerEventArgs e, bool down)
+    {
+        PointerButton? button = e.GetCurrentPoint(this).Properties.PointerUpdateKind switch
+        {
+            PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.LeftButtonReleased => PointerButton.Left, PointerUpdateKind.RightButtonPressed or PointerUpdateKind.RightButtonReleased => PointerButton.Right,
+            PointerUpdateKind.MiddleButtonPressed or PointerUpdateKind.MiddleButtonReleased => PointerButton.Middle, PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton1Released => PointerButton.Back,
+            PointerUpdateKind.XButton2Pressed or PointerUpdateKind.XButton2Released => PointerButton.Forward, _ => null,
+        };
+        if (button is { } known)
+        {
+            Heard.Pressed(window, At(e), Held(e.KeyModifiers), known, down);
+        }
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e) => Heard.Left(window);
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        Turn(ref turnedDown, e.Delta.Y, across: false);
+        Turn(ref turnedAcross, -e.Delta.X, across: true);
+
+        // What is less than a wheel's smallest step is kept for the next.
+        void Turn(ref double held, double by, bool across)
+        {
+            held += by * Notch;
+            int whole = (int)held;
+            held -= whole;
+            if (whole != 0)
+            {
+                Heard.Turned(window, At(e), Held(e.KeyModifiers), whole, across);
+            }
+        }
+    }
+
+    /// <summary>A key goes to the program with what it types, which the system says right after it: it is held until then.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        Tell();
+        int key = KeyNumbers.Of(e);
+        if (key != 0)
+        {
+            pressed = (key, Held(e.KeyModifiers) | KeyNumbers.HeldBy(key), string.Empty);
+            Dispatcher.UIThread.Post(Tell, DispatcherPriority.Send);
+        }
+        // One that types nothing here is the program's alone: Tab would go on to another control of this window.
+        e.Handled = string.IsNullOrEmpty(e.KeySymbol) || char.IsControl(e.KeySymbol[0]);
+    }
+
+    private void Tell()
+    {
+        if (pressed is var (key, held, text))
+        {
+            pressed = null;
+            Heard.Key(window, key, held, true, text);
+        }
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        Tell();
+        int key = KeyNumbers.Of(e);
+        if (key != 0)
+        {
+            Heard.Key(window, key, Held(e.KeyModifiers) & ~KeyNumbers.HeldBy(key), false, string.Empty);
+        }
+        e.Handled = true;
+    }
+
+    protected override void OnTextInput(TextInputEventArgs e)
+    {
+        e.Handled = true;
+        if (e.Text is not { Length: > 0 } text)
+        {
+            return;
+        }
+        if (pressed is var (key, held, before))
+        {
+            pressed = (key, held, before + text);
+            return;
+        }
+        // Text no key is known to have typed, such as an input method's.
+        Heard.Key(window, KeyNumbers.Packet, HeldKeys.None, true, text);
+        Heard.Key(window, KeyNumbers.Packet, HeldKeys.None, false, string.Empty);
+    }
+}

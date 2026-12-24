@@ -87,7 +87,7 @@ internal static unsafe class WindowCalls
                 window.Style = (window.Style & ~(Style.Maximize | Style.Minimize)) | (state == ShownState.Maximized ? Style.Maximize : state == ShownState.Minimized ? Style.Minimize : 0);
             }
         }
-        WindowKeeper.Show(window, command != Hide);
+        WindowKeeper.Show(window, command != Hide, quietly: command is ShowNoActivate or ShowNA or ShowMinNoActive);
         if (command is not (Hide or ShowNoActivate or ShowNA or ShowMinNoActive or Minimize) && window.Parent is null && (!before || (window.Style & (Style.Minimize | Style.Maximize)) != stood))
         {
             Desk.Activate(window);
@@ -102,6 +102,7 @@ internal static unsafe class WindowCalls
         {
             return 0;
         }
+        window.IsQuiet = (flags & Place.ShowWindow) != 0 && !window.IsVisible ? (flags & Place.NoActivate) != 0 : window.IsQuiet;
         WindowKeeper.Put(window, after, new Rect(x, y, x + width, y + height), flags);
         if ((flags & (Place.NoActivate | Place.NoZOrder | Place.HideWindow)) == 0 && window is { Parent: null, IsVisible: true })
         {
@@ -300,6 +301,21 @@ internal static unsafe class WindowCalls
 
         bool Over(Window window) => window.IsVisible && window.IsEnabled && new Rect(0, 0, window.Bounds.Width, window.Bounds.Height).Offset(window.Corner.X, window.Corner.Y).Holds(point);
     }
+
+    /// <summary>The window right in another that a point of its client area is on, passing over those asked to be (CWP_); itself where
+    /// there is none, and nothing for a point outside it.</summary>
+    public static nint ChildWindowFromPointEx(nint handle, Point point, uint passes)
+    {
+        const uint Hidden = 1, Disabled = 2, Transparent = 4;
+        if (Desk.Of(handle) is not { } holder || !new Rect(0, 0, holder.Client.Width, holder.Client.Height).Holds(point))
+        {
+            return 0;
+        }
+        return holder.Children.FirstOrDefault(child => child.Bounds.Holds(point) && ((passes & Hidden) == 0 || child.IsVisible) && ((passes & Disabled) == 0 || child.IsEnabled)
+            && ((passes & Transparent) == 0 || !child.HasExtended(ExtendedStyle.Transparent)))?.Handle ?? handle;
+    }
+
+    public static nint ChildWindowFromPoint(nint handle, Point point) => ChildWindowFromPointEx(handle, point, 0);
 
     private static nint Long(nint handle, int index) => Desk.Of(handle) is not { } window ? 0 : index switch
     {

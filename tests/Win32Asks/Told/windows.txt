@@ -14,6 +14,7 @@ owner = top 0
 children = one one two two 0 0
 is child = 1 0 0 0
 visible = 0 0
+child at a point = one one two two top top 0 0
 ids = 11 two 0
 styles = 4CF0000 100 50000000 50800000 200 84000000 0
 window long parent = top top

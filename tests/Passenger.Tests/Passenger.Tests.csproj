@@ -168,6 +168,12 @@
     <ProjectReference Include="../Win32Asks/Win32Asks.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
+  <!-- A Windows Forms app, and what shows its windows where there is no Windows, unseen or seen (FormsWindowsTests). -->
+  <ItemGroup>
+    <ProjectReference Include="../FormsApp/FormsApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../FormsUnseen/FormsUnseen.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
   <!-- VSTest's SDK and xunit's adapter at the versions this project restores, for the VSTest project TestFramesTests make
        (HeadlessTestsFolder): the run's feed holds neither, so its restore finds them only in the package cache. -->
   <ItemGroup>

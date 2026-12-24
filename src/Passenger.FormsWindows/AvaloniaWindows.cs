@@ -1,0 +1,155 @@
+using System.Collections.Concurrent;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Input;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Passenger.Win32;
+using SkiaSharp;
+using Screen = Avalonia.Platform.Screen;
+using Style = Avalonia.Styling.Style;
+using Rect = Passenger.Win32.Rect;
+using Window = Avalonia.Controls.Window;
+
+namespace Passenger.FormsWindows;
+
+/// <summary>The program's top windows as Avalonia's, all on the one thread that runs their loop. What the program asks is left for
+/// that thread and what it hears is left for the program's: neither ever waits for the other.</summary>
+internal sealed class AvaloniaWindows : WindowSystem
+{
+    private readonly Dictionary<nint, ShownForm> forms = [];
+    private readonly ConcurrentDictionary<nint, Pixels> pictures = new();
+    private volatile IReadOnlyList<ShownScreen> screens = [];
+    private Window? asked;
+    private StandardCursorType cursor = StandardCursorType.Arrow;
+
+    /// <summary>The windows of the thread whose loop Avalonia already runs, in force from now on.</summary>
+    public static AvaloniaWindows Take(bool hasPopups)
+    {
+        AvaloniaWindows system = new() { HasPopups = hasPopups };
+        system.ReadScreens();
+        It = system;
+        return system;
+    }
+
+    public override IReadOnlyList<ShownScreen> Screens => screens;
+
+    /// <summary>Whether the platform has windows for menus and tips, over the one they belong to; else each is one of its own.</summary>
+    public bool HasPopups { get; init; }
+
+    /// <summary>The system's windows there are, menus and tips aside; for the loop's own thread.</summary>
+    public IEnumerable<Window> Windows => forms.Values.OfType<WindowForm>().Select(form => form.Window);
+
+    /// <summary>How many of the system's units of place there are to one of the program's: macOS counts in the program's own, X11 in
+    /// pixels.</summary>
+    public double PlaceScale { get; private set; } = 1;
+
+    /// <summary>Reads the screens there are, by a window never shown, and again whenever they change.</summary>
+    private void ReadScreens()
+    {
+        if (asked is null)
+        {
+            asked = new Window();
+            asked.Screens.Changed += (_, _) => ReadScreens();
+        }
+        Screen[] all = [.. asked.Screens.All.OrderByDescending(screen => screen.IsPrimary)];
+        PlaceScale = OperatingSystem.IsMacOS() || all.Length == 0 ? 1 : all[0].Scaling;
+        screens = [.. all.Select(screen => new ShownScreen(Units(screen.Bounds), Units(screen.WorkingArea), (float)(OperatingSystem.IsMacOS() ? asked.RenderScaling : screen.Scaling)))];
+
+        Rect Units(PixelRect area) => new(Unit(area.X), Unit(area.Y), Unit(area.Right), Unit(area.Bottom));
+        int Unit(int at) => (int)Math.Round(at / PlaceScale);
+    }
+
+    private static void Do(Action call) => Dispatcher.UIThread.Post(call, DispatcherPriority.Send);
+
+    private void With(nint window, Action<ShownForm> call) => Do(() =>
+    {
+        if (forms.TryGetValue(window, out ShownForm? form))
+        {
+            call(form);
+        }
+    });
+
+    public override void Put(ShownWindow window)
+    {
+        Pixels pixels = pictures.GetOrAdd(window.Handle, _ => new Pixels());
+        Do(() =>
+        {
+            if (!forms.TryGetValue(window.Handle, out ShownForm? form))
+            {
+                forms[window.Handle] = form = Made(window, pixels);
+            }
+            form.Put(window);
+        });
+    }
+
+    /// <summary>A window's own form: a menu's or a tip's over the window it belongs to, any other a window of the system's.</summary>
+    private ShownForm Made(ShownWindow window, Pixels pixels)
+    {
+        ShownForm? holder = forms.GetValueOrDefault(window.Owner) ?? forms.Values.FirstOrDefault(form => form is WindowForm { IsActive: true }) ?? forms.Values.FirstOrDefault(form => form is WindowForm);
+        while (holder is PopupForm popup)
+        {
+            holder = popup.Holder;
+        }
+        ShownForm made = HasPopups && window.IsQuiet && window.Frame == ShownFrame.None && holder is WindowForm held ? new PopupForm(this, window, pixels, held) : new WindowForm(this, window, pixels, forms.GetValueOrDefault(window.Owner) as WindowForm);
+        made.Face.Cursor = new Cursor(cursor);
+        return made;
+    }
+
+    public override void Front(nint window) => With(window, form => form.Front());
+
+    public override void Icon(nint window, SKBitmap? icon)
+    {
+        byte[]? png = icon?.Encode(SKEncodedImageFormat.Png, 100)?.ToArray();
+        With(window, form => form.Icon(png));
+    }
+
+    public override void Draw(nint window, SKBitmap pixels, SKRectI part, float scale)
+    {
+        if (pictures.TryGetValue(window, out Pixels? picture) && picture.Take(pixels, part, scale))
+        {
+            With(window, form => form.Face.InvalidateVisual());
+        }
+    }
+
+    public override void Cursor(int? cursor) => Do(() =>
+    {
+        this.cursor = cursor is int number ? CursorOf(number) : StandardCursorType.None;
+        foreach (ShownForm form in forms.Values)
+        {
+            form.Face.Cursor = new Cursor(this.cursor);
+        }
+    });
+
+    private static StandardCursorType CursorOf(int number) => number switch
+    {
+        32513 => StandardCursorType.Ibeam, 32514 => StandardCursorType.Wait, 32515 => StandardCursorType.Cross, 32516 => StandardCursorType.UpArrow, 32642 => StandardCursorType.TopLeftCorner, 32643 => StandardCursorType.TopRightCorner,
+        32644 => StandardCursorType.SizeWestEast, 32645 => StandardCursorType.SizeNorthSouth, 32646 => StandardCursorType.SizeAll, 32648 => StandardCursorType.No, 32649 => StandardCursorType.Hand, 32650 => StandardCursorType.AppStarting,
+        32651 => StandardCursorType.Help, _ => StandardCursorType.Arrow,
+    };
+
+    public override void End(nint window)
+    {
+        pictures.TryRemove(window, out _);
+        Do(() =>
+        {
+            if (forms.Remove(window, out ShownForm? form))
+            {
+                form.End();
+            }
+        });
+    }
+}
+
+/// <summary>The windows' application: no theme, a popup showing what is in it and nothing round it.</summary>
+internal sealed class FormsApplication : Application
+{
+    public override void Initialize() => Styles.Add(new Style(root => root.OfType<PopupRoot>())
+    {
+        Setters = { new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<PopupRoot>((root, _) => new ContentPresenter { [~ContentPresenter.ContentProperty] = root[~ContentControl.ContentProperty] })) },
+    });
+}
