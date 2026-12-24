@@ -61,16 +61,28 @@ public static partial class Dotnet
         return Directory.Exists(link) && PathNames.Same(PathNames.Canonical(link), PathNames.Canonical(root)) ? link : root;
     }
 
-    /// <summary>Has this process and what it starts from now on take no installation in <paramref name="root"/> by name, as a
-    /// startup file no longer names it: off the PATH, and out of DOTNET_ROOT where it named it.</summary>
+    /// <summary>The PATH as a shell has it once its startup file no longer names <paramref name="root"/>: less the first entry
+    /// that is it, where DOTNET_ROOT names it too, as the lines set both. One the system's own files name (macOS's
+    /// /etc/paths.d) stays, as it does in every shell started after.</summary>
+    internal static string[] PathWithout(string root)
+    {
+        List<string> path = [.. (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator)];
+        if (PathNames.Same(Environment.GetEnvironmentVariable(RuntimeVariables.Root) ?? string.Empty, root) && path.FindIndex(at => at.Length > 0 && PathNames.Same(at, root)) is >= 0 and int first)
+        {
+            path.RemoveAt(first);
+        }
+        return [.. path];
+    }
+
+    /// <summary>Has this process and what it starts from now on find .NET as a shell does once its startup file no longer names
+    /// <paramref name="root"/>: by <see cref="PathWithout"/>, and by no DOTNET_ROOT where it named it.</summary>
     public static void LetGo(string root)
     {
         if (Chosen is { } own && PathNames.Same(own, PathNames.Canonical(root)))
         {
             Chosen = null;
         }
-        OwnEnvironment.Set("PATH", string.Join(Path.PathSeparator,
-            (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator).Where(at => at.Length == 0 || !PathNames.Same(at, root))));
+        OwnEnvironment.Set("PATH", string.Join(Path.PathSeparator, PathWithout(root)));
         if (PathNames.Same(Environment.GetEnvironmentVariable(RuntimeVariables.Root) ?? string.Empty, root))
         {
             OwnEnvironment.Set(RuntimeVariables.Root, null);

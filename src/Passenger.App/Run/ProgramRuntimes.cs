@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Passenger.Core;
 
 namespace Passenger.App.Run;
@@ -18,6 +19,11 @@ public static class ProgramRuntimes
         (DotnetFound? found, IReadOnlyList<string> looked) = Dotnet.Running(folder, runs, DotnetInstallation.RollForward(runs, environment));
         return (found, found is null && looked is [var first, ..] ? Without(first, looked, runs, environment) : null);
     }
+
+    /// <summary>A build of the folder's run by a <c>dotnet exec</c> of these arguments, on the installation found for it
+    /// (<see cref="Of"/>), or by the folder's own dotnet where that is it or none was looked for.</summary>
+    public static ProcessStartInfo Command(DotnetFound? runs, IEnumerable<string> arguments, string folder) =>
+        runs is null || PathNames.Same(runs.Host, Dotnet.Host(folder)) ? ChildProcesses.DotnetCommand(arguments, folder) : ChildProcesses.DotnetCommand(runs.Host, arguments, folder);
 
     /// <summary>Why a program does not start on the one installation its configuration names (<paramref name="root"/>); null
     /// where that has its runtime.</summary>

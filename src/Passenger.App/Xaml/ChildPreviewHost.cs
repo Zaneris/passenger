@@ -58,17 +58,18 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>Where the builds previewed are copied, a folder per preview named for the IDE's process.</summary>
     private static string Copies => Path.Combine(StateStore.DefaultRoot, "previews");
 
-    /// <summary>The command that starts <paramref name="previewer"/>, a previewer of Passenger's own built for any processor
-    /// (WPF's, Windows Forms' designer), on <paramref name="assembly"/> in a copy of its build (<see cref="CopyAsync"/>): on the
-    /// copy's runtime configuration and dependencies, packages probed for in <paramref name="caches"/> too, for 32-bit x86 as
-    /// <see cref="X86Async"/> says; on its own configuration, rolling forward to the newest runtime, for a build of none or
-    /// before .NET 8, or with no assembly. Null with why where it cannot start.</summary>
+    /// <summary>The command that starts <paramref name="previewer"/>, a previewer of Passenger's own (WPF's, Windows Forms'
+    /// designer), on <paramref name="assembly"/> in a copy of its build (<see cref="CopyAsync"/>): on the copy's runtime
+    /// configuration and dependencies, packages probed for in <paramref name="caches"/> too, on the .NET that has its runtime
+    /// (<see cref="ProgramRuntimes"/>, for 32-bit x86 <see cref="X86Async"/>); on its own configuration, rolling forward to the
+    /// newest runtime, for a build of none or before .NET 8, or no assembly. Null with why where it cannot start.</summary>
     internal static async Task<(ProcessStartInfo? Start, Words? Refused)> CommandAsync(string previewer, string? assembly, IEnumerable<string> caches, IEnumerable<string>? more = null)
     {
         string configuration = Path.ChangeExtension(previewer, ".runtimeconfig.json");
         string folder = Path.GetDirectoryName(assembly ?? previewer)!;
         bool own = true;
         X86Start? x86 = null;
+        DotnetFound? found = null;
         List<string> hosting = ["exec"];
         if (assembly is not null)
         {
@@ -83,6 +84,14 @@ internal abstract class ChildPreviewHost : IPreviewHost
             if (refused is not null)
             {
                 return (null, refused);
+            }
+            if (!own && x86 is null)
+            {
+                (found, Words? without) = await BackgroundWork.Run(() => ProgramRuntimes.Of(folder, RuntimeConfig.Read(assembly), new Dictionary<string, string>()));
+                if (without is not null)
+                {
+                    return (null, without);
+                }
             }
             hosting.AddRange(["--runtimeconfig", configuration]);
             string dependencies = Path.Combine(folder, name + ".deps.json");
@@ -105,7 +114,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             { Carried: { } carried } => ChildProcesses.Command(carried, loads, folder),
             { Root: { } root } => ChildProcesses.DotnetCommand(Path.Combine(root, Dotnet.HostName), [.. hosting, previewer, .. loads], folder),
-            _ => ChildProcesses.DotnetCommand([.. hosting, previewer, .. loads], folder),
+            _ => ProgramRuntimes.Command(found, [.. hosting, previewer, .. loads], folder),
         };
         if (own)
         {

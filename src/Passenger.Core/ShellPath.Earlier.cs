@@ -35,7 +35,8 @@ public sealed partial record ShellPath
 
     /// <summary>The first of the 0.5 releases' lines, in any startup file they were written to, that stand in the way: of
     /// another .NET on the PATH past theirs or one dotnetup keeps, or of nothing, the .NET they name being gone. Null where
-    /// there are none, or they name the only .NET set up; on Windows, where no lines were written. Off the window's thread.</summary>
+    /// there are none, or a shell finds the .NET they name first without them too (the only one set up, or on the system's own
+    /// PATH); on Windows, where no lines were written. Off the window's thread.</summary>
     public static EarlierLines? InTheWay()
     {
         if (OperatingSystem.IsWindows())
@@ -56,8 +57,9 @@ public sealed partial record ShellPath
             }
             foreach ((string lines, string root) in EarlierIn(text, Home))
             {
-                bool Apart(string dotnet) => !PathNames.Same(PathNames.Canonical(Path.GetDirectoryName(PathNames.Canonical(dotnet))!), PathNames.Canonical(root));
-                string? other = Programs.AllOnPath(Dotnet.HostName).Append(Dotnet.DotnetupHost(Home)).OfType<string>().FirstOrDefault(Apart);
+                // What a shell finds first with the lines gone, by the PATH, else dotnetup's.
+                string? next = Dotnet.PathWithout(root).Where(at => at.Length > 0).Select(at => Path.Combine(at, Dotnet.HostName)).FirstOrDefault(Programs.Runs) ?? Dotnet.DotnetupHost(Home);
+                string? other = next is null || PathNames.Same(new DotnetFound(next, DotnetPlace.Path).Root, PathNames.Canonical(root)) ? null : next;
                 if (other is not null || !Programs.Runs(Path.Combine(root, Dotnet.HostName)))
                 {
                     return new EarlierLines(file, lines, root) { Other = other is null ? null : new DotnetFound(other, DotnetPlace.Installed) };

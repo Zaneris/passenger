@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Packages;
 
@@ -26,15 +27,17 @@ internal sealed class EfLaunch
     private readonly IReadOnlyList<string> host;
     private readonly IReadOnlyList<string> tail;
     private readonly string folder;
+    private readonly DotnetFound? runs;
     private readonly IReadOnlyList<(string From, string To)> buildHosts;
     private readonly Lazy<Task> copied;
 
-    private EfLaunch(string efDll, IReadOnlyList<string> host, IReadOnlyList<string> tail, string folder, IReadOnlyList<(string From, string To)> buildHosts)
+    private EfLaunch(string efDll, IReadOnlyList<string> host, IReadOnlyList<string> tail, string folder, DotnetFound? runs, IReadOnlyList<(string From, string To)> buildHosts)
     {
         this.efDll = efDll;
         this.host = host;
         this.tail = tail;
         this.folder = folder;
+        this.runs = runs;
         this.buildHosts = buildHosts;
         copied = new Lazy<Task>(() => BackgroundWork.Run(CopyBuildHosts));
     }
@@ -103,14 +106,16 @@ internal sealed class EfLaunch
             {
                 buildHosts.Add((Path.GetFullPath(Path.Combine(Path.GetDirectoryName(workspaces)!, "..", "..", "contentFiles", "any", "any")), target));
             }
-            return new EfLaunch(efDll, host, projects, startupFolder, buildHosts);
+            // Where none has the runtime, the folder's dotnet says so as the command starts.
+            DotnetFound? runs = ProgramRuntimes.Of(startupFolder, RuntimeConfig.OfRun(efDll, host), new Dictionary<string, string>()).Found;
+            return new EfLaunch(efDll, host, projects, startupFolder, runs, buildHosts);
         }
     }
 
     /// <summary>The start of one command (its words, its options and <c>--context</c>), its output prefixed as dotnet ef's is
     /// asked to be, in the startup project's folder, sending no telemetry the person has not asked for, as dotnet ef's would.</summary>
     public ProcessStartInfo Command(IEnumerable<string> command) =>
-        ChildProcesses.SendingNoTelemetry(ChildProcesses.DotnetCommand([.. host, efDll, .. command, .. tail, "--prefix-output"], folder));
+        ChildProcesses.SendingNoTelemetry(ProgramRuntimes.Command(runs, [.. host, efDll, .. command, .. tail, "--prefix-output"], folder));
 
     /// <summary>Roslyn's build host copied where it lacks, once for the launch, before any of its commands starts: what dotnet
     /// ef copies as each starts, which two copying at once fail at.</summary>

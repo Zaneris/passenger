@@ -427,6 +427,47 @@ public sealed class NoDotnetTests : IAsyncDisposable
         }
     }
 
+    /// <summary>Lines of Passenger 0.5 naming a folder the system's own files put on the PATH too (macOS's /etc/paths.d) are in the
+    /// way only of a .NET a shell finds first without them; taken out, their own entry alone goes, as in every shell started
+    /// after, so what Passenger uses then is what the next one started uses.</summary>
+    [Fact]
+    public void Lines_naming_the_systems_own_dotnet_are_in_the_way_only_of_one_the_PATH_names_before_it()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Passenger 0.5 wrote no lines on Windows");
+        string systems = Path.Combine(folder, "systems");
+        string persons = Path.Combine(folder, "persons");
+        foreach (string root in (string[])[systems, persons])
+        {
+            StandInProgram.Write(Path.Combine(root, DotnetName), "#!/bin/sh\n");
+        }
+        TestFolders.Write(Home, ".zshrc", Earlier(systems));
+        string rest = Environment.GetEnvironmentVariable("PATH")!;
+
+        // The system's before the person's: without the lines a shell finds the system's all the same.
+        Shell(systems, systems, persons);
+        Assert.Null(ShellPath.InTheWay());
+
+        Shell(systems, persons, systems);
+        EarlierLines lines = ShellPath.InTheWay() ?? throw new InvalidOperationException($"Lines putting {systems} before {persons} were not found in the way");
+        Assert.True(PathNames.Same(lines.Other!.Root, persons), $"The lines are said to stand before {lines.Other.Root}, not the person's {persons}");
+        lines.TakeOut();
+        Dotnet.LetGo(lines.Root);
+        Assert.Equal(string.Join(Path.PathSeparator, persons, systems, rest), Environment.GetEnvironmentVariable("PATH"));
+        Assert.Null(Environment.GetEnvironmentVariable(RuntimeVariables.Root));
+
+        // Read in no shell of this process's (started from a terminal of another kind), they put nothing on its PATH to let go of.
+        OwnEnvironment.Set("PATH", string.Join(Path.PathSeparator, systems, rest));
+        Dotnet.LetGo(systems);
+        Assert.Equal(string.Join(Path.PathSeparator, systems, rest), Environment.GetEnvironmentVariable("PATH"));
+
+        void Shell(params string[] path)
+        {
+            OwnEnvironment.Set("PATH", string.Join(Path.PathSeparator, [.. path, rest]));
+            OwnEnvironment.Set(RuntimeVariables.Root, path[0]);
+            Dotnet.ForgetSdks();
+        }
+    }
+
     /// <summary>A C# file of no project shown with no .NET at all has the banner say, after what is missing, that it knows no
     /// framework types until an SDK is installed, and why: Roslyn's server reads a loose file's framework only from a project
     /// the SDK's MSBuild builds, so the carried runtime cannot stand in.</summary>
