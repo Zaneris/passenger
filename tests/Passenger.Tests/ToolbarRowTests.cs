@@ -107,7 +107,7 @@ public sealed class ToolbarRowTests : IDisposable
         Assert.True(left.All(b => Placed(window, b).Left >= 0 && Placed(window, b).Right <= window.Width + 0.5) && gone.Length > 0 == more.Opacity > 0,
             $"At {window.Width} wide {string.Join(", ", left.Where(b => Placed(window, b).Right > window.Width + 0.5).Select(b => b.Name))} stand past the window's edge, with {gone.Length} behind More {(more.Opacity > 0 ? "shown" : "hidden")}");
         Run_and_what_it_runs_stay_in_every_carried_language(window);
-        What_comes_with_a_run_moves_nothing_before_it(window);
+        What_comes_with_a_run_moves_nothing(window);
         Assert.True(Room(window, bar) >= 40, $"At {window.Width} wide the title bar leaves {Room(window, bar)} to take hold of the window by");
         Assert.Empty(HeardFaults.Of(window, $"Cubicle's window at {window.Width} wide"));
         Hears_each_button_where_it_shows(window, gone, more);
@@ -165,12 +165,24 @@ public sealed class ToolbarRowTests : IDisposable
         Assert.True(wrong.Count == 0, $"At {window.Width} wide the row does not say what Run runs: {string.Join("; ", wrong)}");
     }
 
-    /// <summary>Hot Reload's button come, as a program starts, at any width: every button before it stands where it stood, so
-    /// a pointer on Run is on Run still, and with no room for it there it shows nowhere rather than move one.</summary>
-    private static void What_comes_with_a_run_moves_nothing_before_it(MainWindow window)
+    /// <summary>Hot Reload's button come, as a program starts, at any width, in the row and on the title bar: every other
+    /// button stands where it stood, so a pointer that pressed Debug is on Debug still, never on Profile (#3632). In the row
+    /// it is the last, shown nowhere rather than move one where there is no room; on the title bar its room is kept.</summary>
+    private static void What_comes_with_a_run_moves_nothing(MainWindow window)
+    {
+        AppSettings stood = window.Settings;
+        What_comes_with_a_run_moves_nothing(window, last: true);
+        window.ApplySettings(stood with { Toolbar = ToolbarPlace.TitleBar });
+        What_comes_with_a_run_moves_nothing(window, last: false);
+        window.ApplySettings(stood);
+        Ui.Settle();
+    }
+
+    private static void What_comes_with_a_run_moves_nothing(MainWindow window, bool last)
     {
         Button comes = Button(window, "HotReloadButton");
-        string[] before = ["RunConfigButton", "RunButton", "DebugButton", "ProfileButton", "StopButton", "BuildButton"];
+        string[] before = ["ProjectButton", "BranchButton", "BackButton", "ForwardButton", "BuildConfigButton", "RunConfigButton", "RunButton", "DebugButton", "ProfileButton", "StopButton",
+            "BuildButton", "SearchButton", "SettingsButton"];
         List<string> moved = [];
         foreach (double width in (double[])[MainWindow.SmallestWidth, 1040, 1120, 1200, 1700])
         {
@@ -180,9 +192,11 @@ public sealed class ToolbarRowTests : IDisposable
             comes.IsVisible = true;
             Ui.Settle();
             moved.AddRange(before.Where((name, i) => Placed(window, Button(window, name)) != stood[i]).Select(name => $"{name} at {width} wide"));
-            if (width == 1700 && !(comes.IsEffectivelyVisible && Placed(window, comes).Left > Placed(window, Button(window, "BuildButton")).Right))
+            Rect own = Placed(window, comes);
+            if (last ? width == 1700 && !(comes.Opacity == 1 && own.Left > Placed(window, Button(window, "BranchButton")).Right)
+                : !(comes.Opacity == 1 && own.Width > 0 && own.Right < Placed(window, Button(window, "BuildButton")).Left))
             {
-                moved.Add($"Hot Reload's own at {Placed(window, comes)}, not after Build");
+                moved.Add($"Hot Reload's own at {own} of {width} wide, not {(last ? "after the branch" : "before Build")}");
             }
             comes.IsVisible = false;
             Ui.Settle();

@@ -95,6 +95,12 @@
                      configuration's, their choices still in the Run and Build menus (ShrinkingRow.GoesWhole). -->
                 <app:ShrinkingRow Name="ToolbarEnd" DockPanel.Dock="Right" Spacing="{x:Static app:Gaps.Hair}" VerticalAlignment="Center"
                             WindowDecorationProperties.ElementRole="User">
+                    <!-- First, its room kept free: what comes as a program starts moves no button a pointer is on. -->
+                    <app:PassingTool Name="HotReloadRoom" Kept="True">
+                        <app:PassingTool.Button>
+                            <Button Name="HotReloadButton" IsVisible="False" />
+                        </app:PassingTool.Button>
+                    </app:PassingTool>
                     <Button Name="BuildButton" />
                     <!-- The build configuration every build takes, shown once the folder offers any
                          (MainWindow.BuildConfigurations.cs). -->
@@ -127,7 +133,6 @@
                     <Button Name="RunButton" />
                     <Button Name="DebugButton" />
                     <Button Name="ProfileButton" />
-                    <Button Name="HotReloadButton" IsVisible="False" />
                     <Button Name="StopButton" />
                     <Border Classes="toolbarRule" />
                     <Button Name="SearchButton" />

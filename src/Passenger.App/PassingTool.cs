@@ -4,9 +4,11 @@ using Passenger.App.ToolWindows;
 
 namespace Passenger.App;
 
-/// <summary>A rule of the toolbar's row with, before it, a button that comes and goes with what runs (Apply Hot Reload
-/// Changes): there where the row has room left, else not at all, before a name or a button gives way, so nothing before it
-/// moves as a program starts or ends. Its action's keys and the Run and Debug windows' own button do the same.</summary>
+/// <summary>The place on the toolbar of a button that comes and goes with what runs (Apply Hot Reload Changes), where its
+/// coming moves nothing, so what is under the pointer as a program starts stays under it: on the title bar the first of the
+/// group at the right, its room kept free while it is away (<see cref="Kept"/>); in the toolbar's row the last, after a rule
+/// of its own, there where the row has room left, else not at all, before a name or a button gives way. Its action's keys and
+/// the Run and Debug windows' own button do the same.</summary>
 public sealed class PassingTool : PartsRow, IGivesWayFirst
 {
     private readonly Control rule = ToolBars.Rule();
@@ -16,6 +18,9 @@ public sealed class PassingTool : PartsRow, IGivesWayFirst
         ClipToBounds = true;
         Children.Add(rule);
     }
+
+    /// <summary>Whether the button's room is kept while it is away, with no rule beside it.</summary>
+    public bool Kept { get; set; }
 
     /// <summary>The button, given its place here and taken out of it with null.</summary>
     public Button? Button
@@ -31,18 +36,20 @@ public sealed class PassingTool : PartsRow, IGivesWayFirst
             field = value;
             if (value is not null)
             {
-                Children.Insert(0, value);
+                Children.Add(value);
             }
         }
     }
 
-    /// <summary>The rule's width alone.</summary>
-    public double LeastWidth => rule.DesiredSize.Width;
+    public double LeastWidth => Kept ? Room : 0;
 
     public double LeavesFree => 0;
 
-    /// <summary>What the button takes before the rule, as far from it as the row's buttons stand from each other.</summary>
-    private double Before => Button is { IsVisible: true } button ? button.DesiredSize.Width + Gaps.Hair : 0;
+    /// <summary>What the button takes, shown or not.</summary>
+    private double Room => Button is { Width: > 0 and var width } ? width : 0;
+
+    /// <summary>What it takes with the rule before it, as far from it as the row's buttons stand from each other.</summary>
+    private double WithRule => Button is { IsVisible: true } ? rule.DesiredSize.Width + Gaps.Hair + Room : 0;
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -50,20 +57,20 @@ public sealed class PassingTool : PartsRow, IGivesWayFirst
         {
             child.Measure(availableSize.WithWidth(double.PositiveInfinity));
         }
-        bool fits = availableSize.Width >= Before + LeastWidth;
-        return new Size(LeastWidth + (fits ? Before : 0), Children.Max(c => c.DesiredSize.Height));
+        return new Size(Kept ? Room : availableSize.Width >= WithRule ? WithRule : 0, Children.Max(c => c.DesiredSize.Height));
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        // With no room for it the button stands out of the place, which clips it.
-        bool fits = finalSize.Width >= Before + LeastWidth;
+        // With no room for them the rule and the button stand out of the place, which clips it.
+        bool fits = Kept || (WithRule > 0 && finalSize.Width >= WithRule);
+        double left = fits ? 0 : -WithRule - rule.DesiredSize.Width;
+        rule.Arrange(new Rect(Kept ? -rule.DesiredSize.Width : left, 0, rule.DesiredSize.Width, finalSize.Height));
         if (Button is { } button)
         {
             Show(button, fits);
-            button.Arrange(new Rect(fits ? 0 : -Before - LeastWidth, 0, button.DesiredSize.Width, finalSize.Height));
+            button.Arrange(new Rect(Kept ? 0 : left + rule.DesiredSize.Width + Gaps.Hair, 0, Room, finalSize.Height));
         }
-        rule.Arrange(new Rect(Math.Max(0, finalSize.Width - LeastWidth), 0, LeastWidth, finalSize.Height));
         return finalSize;
     }
 }

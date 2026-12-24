@@ -39,7 +39,7 @@ public partial class MainWindow
     private ShrinkingRow? tools;
 
     private Button? moreTools;
-    private readonly PassingTool hotReloadPlace = new();
+    private readonly PassingTool rowHotReloadRoom = new();
     private readonly TitleSearch searchPlace = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
 
     /// <summary>The title bar's two groups as the window's XAML gives them.</summary>
@@ -71,7 +71,9 @@ public partial class MainWindow
             holder.Children.Clear();
         }
         searchPlace.Child = null;
-        hotReloadPlace.Button = null;
+        HotReloadRoom.Button = null;
+        rowHotReloadRoom.Button = null;
+        (row ? rowHotReloadRoom : HotReloadRoom).Button = HotReloadButton;
         // On the one bar the row takes the start group's place, and stands under the bar otherwise.
         bool inBar = row && SystemMenuBar;
         ToolRowHost.Children.Remove(tools);
@@ -229,12 +231,11 @@ public partial class MainWindow
         ShrinkingRow.SetGoesWith(undoButton, redoButton);
         // Run, Debug, Stop and what they run stay however narrow the window.
         Button[] stay = [BuildConfigButton, RunConfigButton, RunTargetButton, RunButton, DebugButton, StopButton];
-        hotReloadPlace.Button = HotReloadButton;
         foreach (Button[] group in groups)
         {
             if (row.Children.Count > 0)
             {
-                Control rule = group.Contains(BranchButton) ? hotReloadPlace : ToolBars.Rule();
+                Control rule = ToolBars.Rule();
                 if (group.All(b => !stay.Contains(b)))
                 {
                     ShrinkingRow.SetGoesWith(rule, ShrinkingRow.GetGoesWith(group[0]) ?? group[0]);
@@ -243,6 +244,8 @@ public partial class MainWindow
             }
             row.Children.AddRange(group);
         }
+        // Last, so what comes with a run moves nothing.
+        row.Children.Add(rowHotReloadRoom);
     }
 
     /// <summary>Where a toolbar widget's menu opens: at the widget, or, gone whole where the bar has no room, at the row's More,
