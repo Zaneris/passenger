@@ -271,13 +271,24 @@ internal static unsafe class SystemCalls
         return 1;
     }
 
-    /// <summary>What a box would say, written to the log, and answered as its first button, or its cancel where it has one.</summary>
+    /// <summary>A box in a window of its own, which waits for the person. Where no window is shown to anybody, as in the form designer, what
+    /// it would say is written to the log, and it is answered as its first button, or its cancel where it has one.</summary>
     public static int MessageBoxW(nint owner, char* text, char* caption, uint kind)
     {
+        if (WindowSystem.It is not null)
+        {
+            return MessageBox.Ask(owner, new string(text), caption == null ? null : new string(caption), kind);
+        }
         const int Ok = 1, Cancel = 2, Abort = 3, No = 7;
         const uint Buttons = 0xF;
         Failures.Once($"A message box: {new string(caption)}: {new string(text)}");
         return (kind & Buttons) switch { 0 => Ok, 2 => Abort, 4 => No, _ => Cancel };
+    }
+
+    public static int EndDialog(nint window, nint answer)
+    {
+        MessageBox.Of(window)?.End((int)answer);
+        return MessageBox.Of(window) is null ? 0 : 1;
     }
 
     [Same]

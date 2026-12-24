@@ -12,10 +12,12 @@ internal static class Program
         ["windows"] = Windows.Ask,
         ["fronts"] = Fronts.Ask,
         ["clicks"] = Clicks.Ask,
+        ["boxes"] = Boxes.Ask,
         ["controls"] = Controls.Ask,
         ["theme"] = Theme.Ask,
         ["drawing"] = Drawing.Ask,
         ["metrics"] = Metrics.Ask,
+        ["dark"] = Boxes.AskDark,
     };
 
     private static readonly StringBuilder Written = new();
@@ -38,6 +40,14 @@ internal static class Program
                 Drawing.Pictures(args[1]);
             }
             Controls.Pictures(args[1], only);
+            if (only is "" or "boxes" or "dark")
+            {
+                if (only == "dark")
+                {
+                    Application.SetColorMode(SystemColorMode.Dark);
+                }
+                Boxes.Pictures(args[1], dark: only == "dark");
+            }
             if (only is "" or "look")
             {
                 Look.Picture(args[1]);

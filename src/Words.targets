@@ -10,6 +10,9 @@
        Include="…/Mobile/MobileWords.resx" LogicalName="Passenger.App.Mobile.MobileWords.resources" WordsNamespace="Passenger.App.Mobile" />. -->
   <ItemGroup>
     <CompilerVisibleProperty Include="RootNamespace" />
+    <!-- true in a project that takes nothing from Passenger.Core, as one that ships inside somebody's app: its words get no
+         members, and it reads them by their keys. -->
+    <CompilerVisibleProperty Include="PassengerPlainWords" />
     <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
     <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="WordsNamespace" />
     <AdditionalFiles Include="**/*.resx" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);**/*.*.resx" />

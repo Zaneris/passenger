@@ -42,6 +42,8 @@ internal static unsafe partial class Native
     [StructLayout(LayoutKind.Sequential)]
     public struct TRACKMOUSEEVENT { public uint Size, Flags; public nint Window; public uint HoverTime; }
 
+    [LibraryImport("user32", StringMarshalling = StringMarshalling.Utf16)] public static partial int MessageBoxW(nint owner, string? text, string? caption, uint kind);
+    [LibraryImport("user32")] public static partial int EndDialog(nint hwnd, nint result);
     [LibraryImport("user32")] public static partial int SetCursorPos(int x, int y);
     [LibraryImport("user32")] public static partial uint SendInput(uint count, INPUT* inputs, int size);
     [LibraryImport("user32")] public static partial int TrackMouseEvent(TRACKMOUSEEVENT* asked);

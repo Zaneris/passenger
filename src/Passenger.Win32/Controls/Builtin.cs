@@ -15,9 +15,9 @@ internal static class Builtin
 
     private static readonly (string Class, Func<Window, SystemControl> Make)[] Controls =
     [
-        ("BUTTON", window => new PushButton(window)), ("STATIC", window => new StaticText(window)), ("SCROLLBAR", window => new ScrollBarControl(window)), ("Edit", window => new EditBox(window)),
-        ("RICHEDIT50W", window => new RichBox(window)), ("RichEdit20W", window => new RichBox(window)), ("LISTBOX", window => new ListBox(window)), ("ComboLBox", window => new ListBox(window)),
-        ("COMBOBOX", window => new ComboBox(window)), ("SysTabControl32", window => new TabStrip(window)), ("SysListView32", window => new ListView(window)), ("SysTreeView32", window => new TreeView(window)),
+        ("Button", window => new PushButton(window)), ("Static", window => new StaticText(window)), ("ScrollBar", window => new ScrollBarControl(window)), ("Edit", window => new EditBox(window)),
+        ("RICHEDIT50W", window => new RichBox(window)), ("RichEdit20W", window => new RichBox(window)), ("ListBox", window => new ListBox(window)), ("ComboLBox", window => new ListBox(window)),
+        ("ComboBox", window => new ComboBox(window)), ("SysTabControl32", window => new TabStrip(window)), ("SysListView32", window => new ListView(window)), ("SysTreeView32", window => new TreeView(window)),
         ("msctls_progress32", window => new ProgressBar(window)), ("msctls_trackbar32", window => new TrackBar(window)), ("SysMonthCal32", window => new MonthView(window)), ("SysDateTimePick32", window => new DateBox(window)),
     ];
 

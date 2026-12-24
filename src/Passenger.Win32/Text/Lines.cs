@@ -94,7 +94,10 @@ internal sealed class Lines
     }
 
     /// <summary>How wide its widest line's words are, the space it broke at left out.</summary>
-    public int WordsWidth => lines.Count == 0 ? 0 : lines.Max(line => face.Width(line.Text, kerned: true));
+    public int WordsWidth => WidestOf(kerned: true);
+
+    /// <summary>How wide its longest line is, letters drawn closer to one another counted so or as wide as each is alone.</summary>
+    public int WidestOf(bool kerned) => lines.Count == 0 ? 0 : lines.Max(line => face.Width(line.Text, kerned));
 
     public void Draw(DeviceContext context)
     {

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="de" original="../BoxWords.resx">
+    <body>
+      <trans-unit id="Ok">
+        <source>OK</source>
+        <target state="translated" state-qualifier="leveraged-mt">OK</target>
+        <note>A message box's button: the person has read it, or agrees.</note>
+      </trans-unit>
+      <trans-unit id="Cancel">
+        <source>Cancel</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abbrechen</target>
+        <note>A message box's button: nothing is done of what it asks.</note>
+      </trans-unit>
+      <trans-unit id="Abort">
+        <source>&amp;Abort</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Abbrechen</target>
+        <note>A message box's button, beside Retry and Ignore: gives up what failed. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Retry">
+        <source>&amp;Retry</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Wiederholen</target>
+        <note>A message box's button, beside Cancel, or Abort and Ignore: does what failed again. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Ignore">
+        <source>&amp;Ignore</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Ignorieren</target>
+        <note>A message box's button, beside Abort and Retry: goes on as if nothing had failed. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Yes">
+        <source>&amp;Yes</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Ja</target>
+        <note>A message box's button, the answer to its question. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="No">
+        <source>&amp;No</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Nein</target>
+        <note>A message box's button, the answer to its question. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="TryAgain">
+        <source>&amp;Try Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Wiederholen</target>
+        <note>A message box's button, beside Cancel and Continue: does what failed again. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Continue">
+        <source>&amp;Continue</source>
+        <target state="translated" state-qualifier="leveraged-mt">W&amp;eiter</target>
+        <note>A message box's button, beside Cancel and Try Again: goes on all the same. &amp; stands before the letter that chooses it, marked while Alt is held; another button of the same box has another.</note>
+      </trans-unit>
+      <trans-unit id="Help">
+        <source>Help</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hilfe</target>
+        <note>A message box's button: asks the app to show its help.</note>
+      </trans-unit>
+      <trans-unit id="Error">
+        <source>Error</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fehler</target>
+        <note>A message box's title where the app gives it none.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

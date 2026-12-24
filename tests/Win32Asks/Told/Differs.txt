@@ -32,3 +32,11 @@ clicks | press on a disabled child | the same move after its window came to the 
 clicks | a key with Alt | Windows waits in the window's menu for the next key until that ends, and tells of the mouse again after; the menu of the system's own frame is not the program's here
 clicks | Alt alone, then Escape | the same menu, which Escape leaves
 clicks | Alt with Control | Alt let go with Control held is told as SYSKEYUP or KEYUP on Windows, one or the other from run to run
+boxes | from the right | a box read from right to left is not turned round, only its text stands at the right
+boxes | its owner after that | Windows leaves the owner of a box ended by a quit disabled; here it takes the mouse and the keys again
+boxes | a long line | the longest line is measured a pixel wider than Segoe UI's
+pictures | box-information | Windows drew this program's buttons as before themes, and its icons have light on them
+pictures | box-ok | the same buttons
+pictures | box-stop | the same buttons and icons
+dark | the ground of a box's text there | Windows leaves its box white over an app that is dark by its own word; here it is dark as the app is, which we chose
+dark | the ground of its buttons there | the same

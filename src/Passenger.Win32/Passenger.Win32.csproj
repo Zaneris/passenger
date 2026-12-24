@@ -7,6 +7,7 @@
   <PropertyGroup>
     <RootNamespace>Passenger.Win32</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PassengerPlainWords>true</PassengerPlainWords>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +21,11 @@
     <EmbeddedResource Include="Theme/Parts.txt" LogicalName="Parts.txt" />
     <EmbeddedResource Include="Text/Metrics.txt.gz" LogicalName="Metrics.txt.gz" />
     <EmbeddedResource Include="Text/Faces.json.gz;Text/selawk.ttf;Text/selawkb.ttf" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Which language the person's system speaks, found as Passenger itself finds it; it stands by itself. -->
+    <Compile Include="../Passenger.Core/SystemLanguages.cs" Link="Controls/SystemLanguages.cs" />
   </ItemGroup>
 
   <ItemGroup>

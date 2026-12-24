@@ -142,6 +142,30 @@ public sealed class FormsWindowsTests
             await PressAsync(hands, yes.MidX, yes.MidY);
             await app.SaysAsync("dialog said Yes");
         });
+        await Flow.StepAsync("a message box waits for the person, and answers with the button they press or whose letter they type", async () =>
+        {
+            // Where Windows has its first button in a box with an icon and two more (tests/Win32Asks' boxes).
+            const int YesX = 27 + 37, YesY = 88 + 11;
+            SystemWindow? box = null;
+            app.Said();
+            await app.AskAsync("box");
+            await UntilAsync(async () => (box = (await hands.WindowsAsync()).FirstOrDefault(window => window.Title == "Keep")) is not null, "the box has no window");
+            Assert.True(box!.Place.Size == new SKSizeI(284, 120) && !app.Said().Any(line => line.StartsWith("box said", StringComparison.Ordinal)), $"the box is {box.Place}, or was answered by nobody");
+            (int x, int y) = (box.Place.Left + YesX, box.Place.Top + YesY);
+            await hands.MoveAsync(x, y);
+            await UntilAsync(async () =>
+            {
+                await app.AskAsync("mouse");
+                return await app.SaysAsync("mouse at ") == $"mouse at {x},{y}";
+            }, "the app doesn't hear of the mouse while its box is up");
+            await PressAsync(hands, x, y);
+            await app.SaysAsync("box said Yes");
+            await UntilAsync(async () => (await hands.WindowsAsync()).All(window => window.Title != "Keep"), "the box stays once it is answered");
+            await app.AskAsync("box");
+            await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Keep"), "a second box has no window");
+            await hands.KeyAsync("N", "n");
+            await app.SaysAsync("box said No");
+        });
         await Flow.StepAsync("timers run and an await comes back on the form's thread", async () =>
         {
             await app.AskAsync("await");

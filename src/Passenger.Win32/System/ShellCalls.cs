@@ -31,8 +31,21 @@ internal static unsafe class ShellCalls
 
     public static int InitCommonControlsEx(void* which) => 1;
 
-    [Same]
-    public static int DwmSetWindowAttribute(nint window, uint attribute, void* value, uint size) => Results.Ok;
+    /// <summary>How the system frames a window is its own affair, but one that asks for a dark title bar is dark itself, which what the
+    /// layer shows over it goes by.</summary>
+    public static int DwmSetWindowAttribute(nint window, uint attribute, void* value, uint size)
+    {
+        const uint DarkTitleBefore = 19, DarkTitle = 20;
+        if (attribute is DarkTitle or DarkTitleBefore && value != null && size >= sizeof(int) && Desk.Of(window) is { } titled)
+        {
+            titled.IsDark = *(int*)value != 0;
+        }
+        else
+        {
+            Failures.Same($"{nameof(DwmSetWindowAttribute)} of {attribute}");
+        }
+        return Results.Ok;
+    }
 
     [Same]
     public static int DwmGetWindowAttribute(nint window, uint attribute, void* value, uint size) => Results.InvalidArgument;

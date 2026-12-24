@@ -16,7 +16,12 @@ public sealed partial class Win32AnswersTests
 
     private static string Told(string name) => Path.Combine(Debuggees.Root, "tests", "Win32Asks", "Told", name);
 
-    private static string Asks => Path.Combine(Debuggees.Root, "artifacts", "bin", "Win32Asks", Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), "Win32Asks.dll");
+    private static string Built(string name) => Path.Combine(Debuggees.Root, "artifacts", "bin", name, Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), name + ".dll");
+
+    private static string Asks => Built("Win32Asks");
+
+    /// <summary>What is asked of windows somebody sees, over off-screen ones: a message box waits for a person only there.</summary>
+    private const string Boxes = "boxes", Dark = "dark";
 
     /// <summary>An area's differences allowed: the start of each question told otherwise.</summary>
     private static List<string> Allowed(string area) =>
@@ -25,7 +30,16 @@ public sealed partial class Win32AnswersTests
     /// <summary>Asks the questions over the answers, as the designer runs; what the program said.</summary>
     private static async Task AskAsync(params string[] arguments)
     {
-        ChildResult result = await ChildProcesses.RunAsync(ChildProcesses.FormsCommand(Asks, arguments), cancel: TestContext.Current.CancellationToken);
+        const string PipeVariable = "PASSENGER_UNSEEN_PIPE", Nobody = "unseen-nobody";
+        System.Diagnostics.ProcessStartInfo start = ChildProcesses.FormsCommand(Asks, arguments);
+        if (arguments.Contains(Boxes) || arguments.Contains(Dark))
+        {
+            int program = start.ArgumentList.IndexOf(Asks);
+            start.ArgumentList.Insert(program, Built("FormsUnseen"));
+            start.ArgumentList.Insert(program, "--windows");
+            start.Environment[PipeVariable] = Nobody;
+        }
+        ChildResult result = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
         Assert.True(result.ExitCode == 0 && result.Error.Length == 0, $"Win32Asks {string.Join(' ', arguments)} ended with {result.ExitCode}: {result.Error}{result.Output}");
     }
 
@@ -44,6 +58,8 @@ public sealed partial class Win32AnswersTests
     [InlineData("windows")]
     [InlineData("fronts")]
     [InlineData("clicks")]
+    [InlineData(Boxes)]
+    [InlineData(Dark)]
     [InlineData("controls")]
     [InlineData("theme")]
     [InlineData("drawing")]
@@ -84,6 +100,7 @@ public sealed partial class Win32AnswersTests
         Assert.SkipWhen(OperatingSystem.IsWindows(), OnlyElsewhere);
         string folder = TestFolders.Create("win32-pictures-");
         await AskAsync("pictures", folder);
+        await AskAsync("pictures", folder, Boxes);
         List<(string, string)> differing = [];
         foreach (string told in Directory.EnumerateFiles(Told("pictures"), "*.png").Order(StringComparer.Ordinal))
         {

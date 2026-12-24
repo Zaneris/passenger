@@ -15,6 +15,9 @@ internal sealed class PushButton(Window window) : SystemControl(window)
     private nint picture;
     private bool isPressed;
 
+    /// <summary>The message box it stands in; null for a program's own button.</summary>
+    private MessageBox? Box => Window.Parent?.State as MessageBox;
+
     private uint Kind => Window.Style & ButtonStyle.KindMask;
 
     private bool IsMarked => Kind is ButtonStyle.CheckBox or ButtonStyle.AutoCheckBox or ButtonStyle.ThreeState or ButtonStyle.AutoThreeState || IsRadio;
@@ -57,6 +60,26 @@ internal sealed class PushButton(Window window) : SystemControl(window)
                 picture = l;
                 Repaint();
                 return before;
+            case Wm.LeftButtonDown or Wm.LeftButtonDoubleClick when Kind != ButtonStyle.Group:
+                Desk.CaptureBy(Window.Handle);
+                Press(true);
+                return 0;
+            case Wm.MouseMove when Desk.Capture == Window.Handle:
+                Press(Client.Holds(new Point((short)l, (short)(l >> 16))));
+                return 0;
+            case Wm.LeftButtonUp when Desk.Capture == Window.Handle:
+                bool chosen = isPressed;
+                Desk.CaptureBy(0);
+                return chosen ? Answer(Bm.Click, 0, 0) : 0;
+            case Wm.CaptureChanged:
+                Press(false);
+                return 0;
+            case Wm.KeyDown when w == VirtualKey.Space:
+                Press(true);
+                return 0;
+            case Wm.KeyUp when w == VirtualKey.Space && isPressed:
+                Press(false);
+                return Answer(Bm.Click, 0, 0);
             case Bm.Click:
                 mark = Kind switch { ButtonStyle.AutoCheckBox => mark == Off ? On : Off, ButtonStyle.AutoThreeState => (mark + 1) % (Between + 1), ButtonStyle.AutoRadio => On, _ => mark };
                 Repaint();
@@ -64,6 +87,15 @@ internal sealed class PushButton(Window window) : SystemControl(window)
                 return 0;
             default:
                 return null;
+        }
+    }
+
+    private void Press(bool pressed)
+    {
+        if (isPressed != pressed)
+        {
+            isPressed = pressed;
+            Repaint();
         }
     }
 
@@ -95,7 +127,7 @@ internal sealed class PushButton(Window window) : SystemControl(window)
     private uint FormatOf(uint across)
     {
         uint asked = Window.Style & ButtonStyle.Center;
-        uint format = (asked switch { ButtonStyle.Left => 0, ButtonStyle.Right => TextFormat.Right, ButtonStyle.Center => TextFormat.Center, _ => across }) | TextFormat.HidePrefix;
+        uint format = (asked switch { ButtonStyle.Left => 0, ButtonStyle.Right => TextFormat.Right, ButtonStyle.Center => TextFormat.Center, _ => across }) | (Box?.MarksLetters == true ? 0 : TextFormat.HidePrefix);
         return Window.Has(ButtonStyle.Multiline) ? format | TextFormat.WordBreak : format | TextFormat.SingleLine;
     }
 
@@ -111,9 +143,33 @@ internal sealed class PushButton(Window window) : SystemControl(window)
     {
         const int Part = 1, Pressed = 3, Disabled = 4, Default = 5, Edge = 3;
         int state = !Window.IsEnabled ? Disabled : isPressed || mark != Off ? Pressed : Kind == ButtonStyle.DefaultPush ? Default : 1;
-        context.Draw(canvas => PartDrawing.Draw(canvas, Theme, Part, state, Client));
+        if (Box is { IsDark: true })
+        {
+            DrawDark(context, state == Pressed, state == Default);
+            ink = SKColors.White;
+        }
+        else
+        {
+            context.Draw(canvas => PartDrawing.Draw(canvas, Theme, Part, state, Client));
+        }
         uint format = FormatOf(TextFormat.Center);
         Write(context, Window.Text, PlaceOf(new Rect(Edge, Edge, Client.Width - Edge, Client.Height - Edge), format), format, ink);
+    }
+
+    /// <summary>A message box's button over a dark ground, in the colors Windows' own dark buttons have.</summary>
+    private void DrawDark(DeviceContext context, bool pressed, bool byDefault)
+    {
+        const uint Fill = 0xFF333333, PressedFill = 0xFF666666, Line = 0xFF9B9B9B, DefaultLine = 0xFF76B9ED;
+        // As far inside the button as the light one's line is.
+        const float Round = 4, Inside = 1.5f;
+        SKRect edge = new(Inside, Inside, Client.Width - Inside, Client.Height - Inside);
+        context.Draw(canvas =>
+        {
+            using SKPaint fill = new() { IsAntialias = true, Color = new SKColor(pressed ? PressedFill : Fill) };
+            using SKPaint line = new() { IsAntialias = true, Color = new SKColor(byDefault ? DefaultLine : Line), Style = SKPaintStyle.Stroke };
+            canvas.DrawRoundRect(edge, Round, Round, fill);
+            canvas.DrawRoundRect(edge, Round, Round, line);
+        });
     }
 
     private void DrawMarked(DeviceContext context, SKColor ink)

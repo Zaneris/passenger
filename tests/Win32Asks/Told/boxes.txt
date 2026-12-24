@@ -1,0 +1,200 @@
+a word = "Title" 133x140 client 117x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+a word, part 1 = Button 2 "OK" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a word, part 2 = Static 65535 "Text" 11,23,88,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a word, ended with 77 = 1
+no caption = "Error" 133x140 client 117x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+no caption, part 1 = Button 2 "OK" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+no caption, part 2 = Static 65535 "Text" 11,23,88,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+no caption, ended with 77 = 1
+no text = "Title" 133x128 client 117x89 style 94C801C5 ex 10101 owner its default 1 focus 2
+no text, part 1 = Button 2 "OK" 27,57,102,80 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+no text, part 2 = Static 65535 "" 11,23,88,26 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+no text, ended with 77 = 1
+empty = "" 133x128 client 117x89 style 94C801C5 ex 10101 owner its default 1 focus 2
+empty, part 1 = Button 2 "OK" 27,57,102,80 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+empty, part 2 = Static 65535 "" 11,23,88,26 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+empty, ended with 77 = 1
+no owner = "Title" 133x140 client 117x101 style 94C801C5 ex 10101 owner none default 1 focus 2
+no owner, part 1 = Button 2 "OK" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+no owner, part 2 = Static 65535 "Text" 11,23,88,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+no owner, ended with 77 = 1
+two lines = "Title" 133x153 client 117x114 style 94C801C5 ex 10101 owner its default 1 focus 2
+two lines, part 1 = Button 2 "OK" 27,81,102,104 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+two lines, part 2 = Static 65535 "One\nTwo and more" 11,23,88,51 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+two lines, ended with 77 = 1
+lines as Windows ends them = "Title" 133x179 client 117x140 style 94C801C5 ex 10101 owner its default 1 focus 2
+lines as Windows ends them, part 1 = Button 2 "OK" 27,107,102,130 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+lines as Windows ends them, part 2 = Static 65535 "One\r\nTwo\r\n\r\nFour" 11,23,88,77 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+lines as Windows ends them, ended with 77 = 1
+a long title = "A title that is a good deal longer than the text below it is or the buttons are" 427x140 client 411x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+a long title, part 1 = Button 2 "OK" 321,68,396,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a long title, part 2 = Static 65535 "Text" 11,23,382,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a long title, ended with 77 = 1
+a title of 8 letters = "mmmmmmmm" 148x140 client 132x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+a title of 8 letters, part 1 = Button 2 "OK" 42,68,117,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 8 letters, part 2 = Static 65535 "Text" 11,23,103,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 8 letters, ended with 77 = 1
+a title of 12 letters = "mmmmmmmmmmmm" 192x140 client 176x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+a title of 12 letters, part 1 = Button 2 "OK" 86,68,161,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 12 letters, part 2 = Static 65535 "Text" 11,23,146,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 12 letters, ended with 77 = 1
+a title of 16 letters = "mmmmmmmmmmmmmmmm" 237x140 client 221x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+a title of 16 letters, part 1 = Button 2 "OK" 131,68,206,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 16 letters, part 2 = Static 65535 "Text" 11,23,191,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 16 letters, ended with 77 = 1
+a title of 20 letters = "mmmmmmmmmmmmmmmmmmmm" 280x140 client 264x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+a title of 20 letters, part 1 = Button 2 "OK" 174,68,249,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 20 letters, part 2 = Static 65535 "Text" 11,23,235,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 20 letters, ended with 77 = 1
+a title of 24 letters = "mmmmmmmmmmmmmmmmmmmmmmmm" 324x140 client 308x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+a title of 24 letters, part 1 = Button 2 "OK" 218,68,293,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 24 letters, part 2 = Static 65535 "Text" 11,23,278,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a title of 24 letters, ended with 77 = 1
+how wide "Text" is = 19
+how wide "Three" is = 28
+how wide "words in a line that goes on" is = 145
+how wide "words in a line that goes on words in a line that goes on" is = 293
+how wide "mmmmmmmmmmmmmmmmmmmm" is = 180
+how wide a title of 20 letters is = 220
+a long line = "Title" 426x192 client 410x153 style 94C801C5 ex 10101 owner its default 1 focus 2
+a long line, part 1 = Button 2 "OK" 320,120,395,143 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a long line, part 2 = Static 65535 "words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on" 11,23,380,90 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a long line, ended with 77 = 1
+a word past any line = "Title" 427x231 client 411x192 style 94C801C5 ex 10101 owner its default 1 focus 2
+a word past any line, part 1 = Button 2 "OK" 321,159,396,182 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a word past any line, part 2 = Static 65535 "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm" 11,23,382,129 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a word past any line, ended with 77 = 1
+an ampersand = "This & that" 133x140 client 117x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+an ampersand, part 1 = Button 2 "OK" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+an ampersand, part 2 = Static 65535 "Save & close" 11,23,88,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+an ampersand, ended with 77 = 1
+OK Cancel = "Title" 216x140 client 200x101 style 94C801C5 ex 10101 owner its default 1 focus 1
+OK Cancel, part 1 = Button 1 "OK" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+OK Cancel, part 2 = Button 2 "Cancel" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+OK Cancel, part 3 = Static 65535 "Text" 11,23,170,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+OK Cancel, ended with 77 = 77
+Abort Retry Ignore = "Title" 300x140 client 284x101 style 94C801C5 ex 10101 owner its default 3 focus 3
+Abort Retry Ignore, part 1 = Button 3 "&Abort" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Abort Retry Ignore, part 2 = Button 4 "&Retry" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Abort Retry Ignore, part 3 = Button 5 "&Ignore" 194,68,269,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Abort Retry Ignore, part 4 = Static 65535 "Text" 11,23,254,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Abort Retry Ignore, ended with 77 = 77
+Yes No Cancel = "Title" 300x140 client 284x101 style 94C801C5 ex 10101 owner its default 6 focus 6
+Yes No Cancel, part 1 = Button 6 "&Yes" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No Cancel, part 2 = Button 7 "&No" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No Cancel, part 3 = Button 2 "Cancel" 194,68,269,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No Cancel, part 4 = Static 65535 "Text" 11,23,254,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No Cancel, ended with 77 = 77
+Yes No = "Title" 216x140 client 200x101 style 94C801C5 ex 10101 owner its default 6 focus 6
+Yes No, part 1 = Button 6 "&Yes" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No, part 2 = Button 7 "&No" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No, part 3 = Static 65535 "Text" 11,23,170,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No, ended with 77 = 77
+Retry Cancel = "Title" 216x140 client 200x101 style 94C801C5 ex 10101 owner its default 4 focus 4
+Retry Cancel, part 1 = Button 4 "&Retry" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Retry Cancel, part 2 = Button 2 "Cancel" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Retry Cancel, part 3 = Static 65535 "Text" 11,23,170,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Retry Cancel, ended with 77 = 77
+Cancel Try Continue = "Title" 300x140 client 284x101 style 94C801C5 ex 10101 owner its default 2 focus 2
+Cancel Try Continue, part 1 = Button 2 "Cancel" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Cancel Try Continue, part 2 = Button 10 "&Try Again" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Cancel Try Continue, part 3 = Button 11 "&Continue" 194,68,269,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Cancel Try Continue, part 4 = Static 65535 "Text" 11,23,254,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Cancel Try Continue, ended with 77 = 77
+OK Help = "Title" 216x140 client 200x101 style 94C801C5 ex 10101 owner its default 1 focus 2
+OK Help, part 1 = Button 2 "OK" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+OK Help, part 2 = Button 9 "Help" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+OK Help, part 3 = Static 65535 "Text" 11,23,170,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+OK Help, ended with 77 = 1
+Yes No Cancel Help = "Title" 382x140 client 366x101 style 94C801C5 ex 10101 owner its default 6 focus 6
+Yes No Cancel Help, part 1 = Button 6 "&Yes" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No Cancel Help, part 2 = Button 7 "&No" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No Cancel Help, part 3 = Button 2 "Cancel" 194,68,269,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No Cancel Help, part 4 = Button 9 "Help" 276,68,351,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No Cancel Help, part 5 = Static 65535 "Text" 11,23,337,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+Yes No Cancel Help, ended with 77 = 77
+stop = "Title" 133x159 client 117x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+stop, part 1 = Button 2 "OK" 27,88,102,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+stop, part 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none
+stop, part 3 = Static 65535 "Text" 62,33,89,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+stop, ended with 77 = 1
+question = "Title" 133x159 client 117x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+question, part 1 = Button 2 "OK" 27,88,102,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+question, part 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none
+question, part 3 = Static 65535 "Text" 62,33,89,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+question, ended with 77 = 1
+warning = "Title" 133x159 client 117x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+warning, part 1 = Button 2 "OK" 27,88,102,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+warning, part 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none
+warning, part 3 = Static 65535 "Text" 62,33,89,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+warning, ended with 77 = 1
+information = "Title" 133x159 client 117x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+information, part 1 = Button 2 "OK" 27,88,102,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+information, part 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none
+information, part 3 = Static 65535 "Text" 62,33,89,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+information, ended with 77 = 1
+a warning over four lines = "Title" 136x179 client 120x140 style 94C801C5 ex 10101 owner its default 1 focus 2
+a warning over four lines, part 1 = Button 2 "OK" 30,107,105,130 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a warning over four lines, part 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none
+a warning over four lines, part 3 = Static 65535 "One\nTwo\nThree\nFour" 62,23,92,77 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a warning over four lines, ended with 77 = 1
+a long question = "Title" 405x205 client 389x166 style 94C801C5 ex 10101 owner its default 6 focus 6
+a long question, part 1 = Button 6 "&Yes" 215,133,290,156 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a long question, part 2 = Button 7 "&No" 299,133,374,156 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a long question, part 3 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none
+a long question, part 4 = Static 65535 "words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on words in a line that goes on" 62,23,359,103 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a long question, ended with 77 = 77
+the second is the default = "Title" 300x140 client 284x101 style 94C801C5 ex 10101 owner its default 7 focus 7
+the second is the default, part 1 = Button 6 "&Yes" 27,68,102,91 style 50030000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+the second is the default, part 2 = Button 7 "&No" 110,68,185,91 style 50010001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+the second is the default, part 3 = Button 2 "Cancel" 194,68,269,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+the second is the default, part 4 = Static 65535 "Text" 11,23,254,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+the second is the default, ended with 77 = 77
+the third is the default = "Title" 300x140 client 284x101 style 94C801C5 ex 10101 owner its default 2 focus 2
+the third is the default, part 1 = Button 6 "&Yes" 27,68,102,91 style 50030000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+the third is the default, part 2 = Button 7 "&No" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+the third is the default, part 3 = Button 2 "Cancel" 194,68,269,91 style 50010001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+the third is the default, part 4 = Static 65535 "Text" 11,23,254,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+the third is the default, ended with 77 = 77
+a third of two = "Title" 216x140 client 200x101 style 94C801C5 ex 10101 owner its default 6 focus 6
+a third of two, part 1 = Button 6 "&Yes" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a third of two, part 2 = Button 7 "&No" 110,68,185,91 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a third of two, part 3 = Static 65535 "Text" 11,23,170,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+a third of two, ended with 77 = 77
+above all = "Title" 133x140 client 117x101 style 94C801C5 ex 10109 owner its default 1 focus 2
+above all, part 1 = Button 2 "OK" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+above all, part 2 = Static 65535 "Text" 11,23,88,38 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+above all, ended with 77 = 1
+to the right = "Title" 133x140 client 117x101 style 94C801C5 ex 11101 owner its default 1 focus 2
+to the right, part 1 = Button 2 "OK" 27,68,102,91 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+to the right, part 2 = Static 65535 "Text" 26,23,103,38 style 50022082 ex 1004 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+to the right, ended with 77 = 1
+from the right = "Title" 216x159 client 200x120 style 94C801C5 ex 410101 owner its default 6 focus 6
+from the right, part 1 = Button 6 "&Yes" 27,88,102,111 style 50030001 ex 400004 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+from the right, part 2 = Button 7 "&No" 110,88,185,111 style 50010000 ex 400004 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+from the right, part 3 = Static 20 "" 21,23,53,55 style 50020003 ex 400004 font none
+from the right, part 4 = Static 65535 "Text" 77,33,187,48 style 50022082 ex 400004 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+from the right, ended with 77 = 77
+Enter = 6
+Enter on the second = 7
+Space = 6
+Escape with a Cancel = 2
+Escape with OK alone = 1
+Escape on Yes No = stays
+Escape on Abort Retry Ignore = stays
+the letter N = 7
+Tab, then Enter = 7
+right, then Enter = 7
+left, then Enter = 2
+closed with a Cancel = 2
+closed with OK alone = 1
+closed on Yes No = stays
+told to close on Yes No = stays
+a click on No = 7
+a command no button has = 5
+Quit while it is up = 6
+its owner after that = enabled 0
+Quit after it = still told 5
+its owner takes the keys = while it is up 0, after it 1, in front after it True
+an owner disabled before = after it 0
+an owner that is gone = 0

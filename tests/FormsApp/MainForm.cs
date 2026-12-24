@@ -84,6 +84,12 @@ internal sealed class MainForm : Form
             case "dialog":
                 Program.Say($"dialog said {new Asking().ShowDialog(this)}");
                 break;
+            case "mouse":
+                Program.Say($"mouse at {Cursor.Position.X},{Cursor.Position.Y}");
+                break;
+            case "box":
+                Program.Say($"box said {MessageBox.Show(this, "Keep what you changed?", "Keep", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question)}");
+                break;
             case "dialogs":
                 Program.Say($"dialogs said {new Asking().ShowDialog(this)}");
                 Program.Say($"dialogs said {new Asking { Name = "next" }.ShowDialog(this)}");
