@@ -208,6 +208,26 @@
     <value>{said} · {changes}</value>
     <comment>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</comment>
   </data>
+  <data name="FilterMode" xml:space="preserve">
+    <value>Filter mode</value>
+    <comment>The table filter's choice of a column and comparison or a SQL condition.</comment>
+  </data>
+  <data name="FilterSimple" xml:space="preserve">
+    <value>Simple</value>
+    <comment>The mode in which a table filter compares one column to a value.</comment>
+  </data>
+  <data name="FilterSql" xml:space="preserve">
+    <value>SQL</value>
+    <comment>The mode in which a table filter takes a SQL condition. Keep the language name SQL.</comment>
+  </data>
+  <data name="FilterCondition" xml:space="preserve">
+    <value>SQL condition without WHERE</value>
+    <comment>The name and placeholder of the SQL filter field on a table. WHERE is a SQL keyword.</comment>
+  </data>
+  <data name="OneReadCondition" xml:space="preserve">
+    <value>Enter a single read-only SQL condition without WHERE.</value>
+    <comment>The table filter cannot take a statement or a condition that could change data. WHERE is a SQL keyword.</comment>
+  </data>
   <data name="FilterContains" xml:space="preserve">
     <value>Contains</value>
     <comment>A table tab's filter: rows whose column holds the value.</comment>
