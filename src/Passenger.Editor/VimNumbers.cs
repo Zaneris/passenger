@@ -120,8 +120,8 @@ public static class VimNumbers
 
     /// <summary>The number <paramref name="number"/> of <paramref name="line"/> with <paramref name="amount"/> added, as Vim
     /// writes it: a decimal's sign come or gone, its width kept where it began with a zero; a hexadecimal's letters in the
-    /// case of its rightmost letter, else <paramref name="upper"/>, which is set from it; prefixes kept.</summary>
-    public static string Added(string line, Found number, long amount, ref bool upper)
+    /// case of its rightmost letter, the X of its prefix one of them; prefixes kept.</summary>
+    public static string Added(string line, Found number, long amount)
     {
         if (number.Base == 10)
         {
@@ -145,15 +145,7 @@ public static class VimNumbers
         string text = number.Base == 16 ? sum.ToString("x", CultureInfo.InvariantCulture) : Convert.ToString(unchecked((long)sum), 2);
         if (number.Base == 16)
         {
-            for (int i = old.Length - 1; i >= 0; i--)
-            {
-                if (char.IsAsciiLetter(old[i]))
-                {
-                    upper = char.IsAsciiLetterUpper(old[i]);
-                    break;
-                }
-            }
-            text = upper ? text.ToUpperInvariant() : text;
+            text = char.IsAsciiLetterUpper((prefix + old).Last(char.IsAsciiLetter)) ? text.ToUpperInvariant() : text;
         }
         return prefix + text.PadLeft(old.Length, '0');
     }

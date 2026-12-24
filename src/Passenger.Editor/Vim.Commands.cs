@@ -840,7 +840,7 @@ public sealed partial class Vim
             {
                 continue;
             }
-            edits.Add(new TextEdit(line.Start + number.Start, number.End - number.Start, VimNumbers.Added(written, number, amount, ref hexUpper)));
+            edits.Add(new TextEdit(line.Start + number.Start, number.End - number.Start, VimNumbers.Added(written, number, amount)));
         }
         if (edits.Count == 0)
         {
@@ -859,10 +859,6 @@ public sealed partial class Vim
         LandAt('.', after, after.GetLineStart(after.GetLineFromOffset(edits[0].Start)));
         return new EditPlan(edits, SelectionSet.Create(carets, Math.Min(selections.PrimaryIndex, carets.Count - 1)), EditKind.Other);
     }
-
-    /// <summary>Whether the last hexadecimal number CTRL-A or CTRL-X changed had an upper-case letter last, which one with no
-    /// letter is written in.</summary>
-    private bool hexUpper;
 
     /// <summary>The lines CTRL-D and CTRL-U go: Vim's 'scroll', which a count given either sets, else half the rows shown.</summary>
     private int ScrollLines(TextSnapshot text, int count, IVimView view)

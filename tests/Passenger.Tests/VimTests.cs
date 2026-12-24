@@ -463,6 +463,9 @@ public sealed partial class VimTests
         Pressing(["x 41 y", "a-1 b"], 1, 1, "<C-a>j0<C-a>"),
         Pressing(["x -5 y", "007 0"], 1, 3, "10<C-a>j08<C-x>w<C-x>"),
         Pressing(["0x1F 0xff", "0x0ff 0b10"], 1, 1, "<C-a>w<C-a>j0<C-x>w3<C-x>"),
+        // Seed 1945001427: a hexadecimal number with no letter of its own is written in its X's case, whatever one before it was.
+        Pressing(["0Xf 0x10 0X10", "0x1F"], 1, 1, "<C-a><C-x>w<C-x>w<C-x>j0<C-a>k0w<C-a><C-x>"),
+        Pressing(["0xf"], 1, 2, "<C-v>GG~<C-a><C-x>"),
         Pressing(["5-3 1.5", "x y"], 1, 3, "<C-a>w2<C-x>.j<C-a>"),
         // Visual CTRL-A over lines, g CTRL-A counting up on each line it changes, and a minus sign left out where the stretch leaves it out.
         Pressing(["1.", "1.", "b", "1."], 1, 1, "Vjjjg<C-a>"),

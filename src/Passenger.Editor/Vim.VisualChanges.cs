@@ -407,7 +407,7 @@ public sealed partial class Vim
                 if (from < to && VimNumbers.FirstIn(written, from, to) is { } number && (edits.Count == 0 || edits[^1].End <= span.Start + number.Start))
                 {
                     edits.Add(new TextEdit(span.Start + number.Start, number.End - number.Start,
-                        VimNumbers.Added(written, number, rising ? step * (edits.Count + 1) : step, ref hexUpper)));
+                        VimNumbers.Added(written, number, rising ? step * (edits.Count + 1) : step)));
                 }
             }
         }
