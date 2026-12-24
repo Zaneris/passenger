@@ -485,45 +485,49 @@ pointer's "never" is a rule.
   editor only after the person's own input in it, a block's words past `LongMarkdownText.Longest` drawn as
   `MarkdownLines` parts from `MarkdownWords`, its selection and accessible text whole across them, and a changed
   block's control takes its new version through `Markdown.Retake`.
-- **Docking.** The tool-window layout is the person's one (`StateStore.Layout`, `MainWindow.KeepDock`), a folder keeping
-  none (#2894); a theme's default (`DockHost.UseDefault`) is never laid over a kept layout or what the person placed. A
-  kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a window leaves
-  its stripe only through `DockHost.SetOnStripe`, comes by itself only through `DockHost.Offer`, asks its split through
-  `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; the room between panels and their line only through `Panels`; where a dragged window will stand
-  `DockHost.LandingOf`; every row of tabs short of room is laid
-  out by `TabsInSight`, a tab cut at its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a `PropertyList<T>`. A view is built when first shown: what the IDE writes
-  while it's hidden lives in a model; a view letting go on `DetachedFromVisualTree` shows itself again on attach. A
-  side's two places share its height only through `DockShares.Halves`, a view saying what it needs by `IWantsHeight`,
-  the panels' gap between them laid by the same `Fit`.
-- **C#.** `CSharpService`, `CodeAssist`, each language's answers a `LanguageAssist` in `LanguageAssists`' one order. A
-  check of Passenger's own on an open file derives from `OpenFileChecks`; a reformat ends through
-  `CodeActions.Reformatted`; a type's short name `TypeNames.Short`, a declaration's `DeclaredNames.Of`; a C# name's
-  characters are Roslyn's (`SyntaxFacts`, Core's `CSharpNames`); a settings file's keys `ConfigurationKeys`
-  (ConfigurationRulesTests; those an app's code adds `ProjectSession.SettingsLoaded` and the extension's
-  `ConfigurationSource`; OpenTelemetry's `OtlpEnvironment.Configured` over `ConfigurationFiles.ReadInRun`); a server's
-  documentation reaches a card through `InfoCard.AddDocumentation`, a symbol's whole one is `WholeDocumentations`; a
-  Rename box opens only through `CodeActions.AskRename`; a list or card a person asks for at a place is a `LatestAsk`
-  (a later ask of its kind lets the waiting one go; it opens only while its place stands), Show Fixes opening at once
-  in a project `CSharpService.HasCompiled` hasn't seen compile, its server's parts joining; a refactoring's check of
-  what it is asked `RefactoringChecks`; every Go to list ranks through `GoToRank`, completion through
-  `CompletionRanking` (CompletionRankingTests), what an item of Passenger's own is said by `CompletionItem.Said`
-  (`Detail` is a server's alone); what Show Fixes, the bulb and `code_actions` offer `CodeActions.OffersAsync` (a fix
-  by the problem it answers, never the server's `quickfix` kind), an action's edit `CodeActions.ApplyEditAsync`, a
-  server's command `ServerCommands`, its edits `WorkspaceEdits`; a file's usings tidied only by the extension's
-  `TidyUsings`, never the server's code-action lists; what Problems lists of a C# diagnostic `DiagnosticMarks.Kind`
-  alone. A generated document is never opened in the server (`GeneratedCode`, `RoslynSession.Unopened`; Go to
-  Declaration from a copy `CSharpAssist.DeclaredAsync` over `GeneratedCode.AskableAsync`); a place in a generator's
-  code goes back to its source only through `MadeCode`, whether a place is generated `GeneratedCode.SetApartAsync`,
-  never a file-name rule; a library's code `CSharpService.LibraryDeclaredAsync`, else `LibrarySources.Decompile`, a
-  framework's from `RuntimeAssemblies`, never the reference pack, and asked no diagnostics
-  (`LspDocument.IsLibraryCode`); a reported file and line opens through `MainWindow.GoToReportedAsync`. Usages are
-  counted as `Usage.Uses`; signposts count a file written on disk again only once the server took it in
-  (`Signposts.Written`), following it through `CSharpService.FollowWrittenAsync` (asking again at the server's word,
-  never polling, never settling `WatchedFiles.Changing`, which only commands' `TakeInWrittenAsync` settles), and say
-  why where a project that may use a file's code failed to load (`ProjectSession.WhyUsesUncounted`), never a partial
-  count, and every list of its usages or callers says what it went without (`UsesWithout`), of its subtypes or
-  implementations `DeclaredWithout`, a choice list under its rows (`ChoicePopup.Note`). A multi-targeted project's
-  framework is one choice (`TargetFrameworkChoices`), .NET Framework's among them for reading alone: what runs is
+- **Docking.** The tool-window layout is the person's one (`StateStore.Layout`, `MainWindow.KeepDock`), a folder
+  keeping none (#2894); a theme's default (`DockHost.UseDefault`) is never laid over a kept layout or what the person
+  placed. A kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a
+  window leaves its stripe only through `DockHost.SetOnStripe`, comes by itself only through `DockHost.Offer`, asks
+  its split through `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; a header cuts the
+  name of the view it shows last (`ToolPane.NamesView`); the room between panels and their line only through `Panels`;
+  where a dragged window will stand `DockHost.LandingOf`; every row of tabs short of room is laid out by
+  `TabsInSight`, a tab cut at its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a
+  `PropertyList<T>`. A view is built when first shown: what the IDE writes while it's hidden lives in a model; a view
+  letting go on `DetachedFromVisualTree` shows itself again on attach. A side's two places share its height only
+  through `DockShares.Halves`, a view saying what it needs by `IWantsHeight`, the panels' gap between them laid by the
+  same `Fit`.
+- **C#.** `CSharpService`, `CodeAssist`, each language's answers a `LanguageAssist` in `LanguageAssists`' one order
+  (Go to Declaration finds, and hands back what goes there); an ask holding an offset over a wait goes through
+  `AssistContext.AsAskedAsync`, or maps it (`ChangeTracker`). A check of Passenger's own on an open file derives from
+  `OpenFileChecks`; a reformat ends through `CodeActions.Reformatted`; a type's short name `TypeNames.Short`, a
+  declaration's `DeclaredNames.Of`; a C# name's characters are Roslyn's (`SyntaxFacts`, Core's `CSharpNames`); a
+  settings file's keys `ConfigurationKeys` (ConfigurationRulesTests; those an app's code adds
+  `ProjectSession.SettingsLoaded` and the extension's `ConfigurationSource`; OpenTelemetry's
+  `OtlpEnvironment.Configured` over `ConfigurationFiles.ReadInRun`); a server's documentation reaches a card through
+  `InfoCard.AddDocumentation`, a symbol's whole one is `WholeDocumentations`; a Rename box opens only through
+  `CodeActions.AskRename`; a list or card a person asks for at a place is a `LatestAsk` (a later ask of its kind lets
+  the waiting one go; it opens only while its place stands), Show Fixes opening at once in a project
+  `CSharpService.HasCompiled` hasn't seen compile, its server's parts joining; a refactoring's check of what it is
+  asked `RefactoringChecks`; every Go to list ranks through `GoToRank`, completion through `CompletionRanking`
+  (CompletionRankingTests), what an item of Passenger's own is said by `CompletionItem.Said` (`Detail` is a server's
+  alone); what Show Fixes, the bulb and `code_actions` offer `CodeActions.OffersAsync` (a fix by the problem it
+  answers, never the server's `quickfix` kind), an action's edit `CodeActions.ApplyEditAsync`, a server's command
+  `ServerCommands`, its edits `WorkspaceEdits`; a file's usings tidied only by the extension's `TidyUsings`, never the
+  server's code-action lists; what Problems lists of a C# diagnostic `DiagnosticMarks.Kind` alone. A generated
+  document is never opened in the server (`GeneratedCode`, `RoslynSession.Unopened`; Go to Declaration from a copy
+  `CSharpAssist.DeclaredAsync` over `GeneratedCode.AskableAsync`); a place in a generator's code goes back to its
+  source only through `MadeCode`, whether a place is generated `GeneratedCode.SetApartAsync`, never a file-name rule;
+  a library's code `CSharpService.LibraryDeclaredAsync`, else `LibrarySources.Decompile`, a framework's from
+  `RuntimeAssemblies`, never the reference pack, and asked no diagnostics (`LspDocument.IsLibraryCode`); a reported
+  file and line opens through `MainWindow.GoToReportedAsync`. Usages are counted as `Usage.Uses`; signposts count a
+  file written on disk again only once the server took it in (`Signposts.Written`), following it through
+  `CSharpService.FollowWrittenAsync` (asking again at the server's word, never polling, never settling
+  `WatchedFiles.Changing`, which only commands' `TakeInWrittenAsync` settles), and say why where a project that may
+  use a file's code failed to load (`ProjectSession.WhyUsesUncounted`), never a partial count, and every list of its
+  usages or callers says what it went without (`UsesWithout`), of its subtypes or implementations `DeclaredWithout`, a
+  choice list under its rows (`ChoicePopup.Note`). A multi-targeted project's framework is one choice
+  (`TargetFrameworkChoices`), .NET Framework's among them for reading alone: what runs is
   `ProjectModel.RunFramework`/`RunFor`, never `TargetFrameworks[0]`; solution-wide analysis pulls through the
   extension (`ChosenFrameworksHandler`, `AsBuilt`, a project's last two analyses kept by a checksum of its state, its
   generators' code and its references', so a round re-analyses only what changed), never Roslyn's FullSolutionAnalysis
