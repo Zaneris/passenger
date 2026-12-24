@@ -236,6 +236,10 @@
     <value>staged</value>
     <comment>The tag of a changed file in the Commit window whose whole change Git's index holds (staged, as git add leaves it), which the commit takes as staged.</comment>
   </data>
+  <data name="ChangesGoingIn" xml:space="preserve">
+    <value>{taken, number} of {all, plural, one {# change} other {# changes}}</value>
+    <comment>Beside a file's name in the Commit window, where only some of its changes go into the commit: how many do, of how many it has. {taken} is at least 1 and fewer than {all}, which is at least 2.</comment>
+  </data>
   <data name="PartlyStagedTag" xml:space="preserve">
     <value>partly staged</value>
     <comment>The tag of a changed file in the Commit window only part of whose change Git's index holds (staged, as git add leaves it): the commit takes the staged part alone.</comment>

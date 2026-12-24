@@ -13,7 +13,7 @@ namespace Passenger.App.Vcs;
 /// <summary>A changed file's line, as every list of changed files shows one (the Commit window's, a commit's in the Git
 /// log, the changes between a branch and the working tree, a folder's Local History): its icon, its name in its change's
 /// colour (struck through when deleted), the change's letter in that colour (<see cref="LetterOf"/>, so it reads without
-/// the colour), how much of it git's index holds where its list says so (<see cref="ShowStaged"/>), where a moved file came
+/// the colour), how many of its changes go in where only some do (<see cref="ShowPart"/>), how much of it git's index holds where its list says so (<see cref="ShowStaged"/>), where a moved file came
 /// from ("← Shop.cs") or a submodule's commit moved (tagged, "1a2b3c4d → 5e6f7a8b"), and its folder, which gives way first
 /// in a narrow list, then where it came from, then the name, each ending in an ellipsis; in a list too narrow for its icon
 /// and letter, the letter and the tags go whole rather than be cut. Made once with its list's container and shown another
@@ -27,6 +27,7 @@ public sealed class ChangedFileRow
     private readonly TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock letter = new() { Classes = { StyleClasses.Caption, StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0) };
     private string? letterColour;
+    private readonly TextBlock part = MutedText.Of(string.Empty);
     private readonly TextBlock came = MutedText.Of(string.Empty);
     private readonly Border staged = Tags.Of(null);
     private readonly Border submodule = Tags.Of(null);
@@ -35,11 +36,12 @@ public sealed class ChangedFileRow
 
     public ChangedFileRow()
     {
-        foreach (TextBlock muted in (TextBlock[])[came, folder])
+        foreach (TextBlock muted in (TextBlock[])[part, came, folder])
         {
             muted.Classes.Add(StyleClasses.Caption);
             muted.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         }
+        part.IsVisible = false;
         came.IsVisible = false;
         ShrinkingRow.SetKeepsWidth(letter, true);
         ShrinkingRow.SetGoesWhole(letter, true);
@@ -51,7 +53,7 @@ public sealed class ChangedFileRow
             ShrinkingRow.SetKeepsWidth(tag, true);
             ShrinkingRow.SetGoesWhole(tag, true);
         }
-        Line = new ShrinkingRow { Height = ListRow.Height, Margin = new Thickness(Inset, 0, 0, 0), Children = { icon, name, letter, staged, submodule, came, folder } };
+        Line = new ShrinkingRow { Height = ListRow.Height, Margin = new Thickness(Inset, 0, 0, 0), Children = { icon, name, letter, part, staged, submodule, came, folder } };
     }
 
     /// <summary>The line, <see cref="Inset"/> from its list's edge (none where a box comes before it).</summary>
@@ -73,8 +75,16 @@ public sealed class ChangedFileRow
         ShownWords.Set(folder, TextBlock.TextProperty, Words.Verbatim(where));
         came.IsVisible = false;
         came[ShownWords.TipProperty] = null;
+        part.IsVisible = false;
         staged.IsVisible = false;
         submodule.IsVisible = false;
+    }
+
+    /// <summary>Says beside the file shown how many of its changes go into the commit; nothing where all or none do.</summary>
+    public void ShowPart(PartialCommit? going)
+    {
+        part.IsVisible = going is not null;
+        ShownWords.Set(part, TextBlock.TextProperty, going is null ? null : VcsWords.ChangesGoingIn(taken: going.Hunks.Count, all: going.Diff.Hunks.Count));
     }
 
     /// <summary>Tags the file shown with how much of its change git's index holds, which a commit takes as staged: part of

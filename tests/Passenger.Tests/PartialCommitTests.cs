@@ -59,8 +59,8 @@ public sealed class PartialCommitTests : IDisposable
         Flow.StepApart<PartialCommitTests>("a file held back is left out of a merges commit", t => t.A_file_held_back_is_left_out_of_a_merges_commit());
     }
 
-    /// <summary>Other.txt unticked whole and Notes.txt's second change unticked in its diff are held back, under Held Back at
-    /// the foot: the folder opened again (the window's state kept) lists them there, unticked and in part, and a commit
+    /// <summary>Other.txt unticked whole, under Held Back at the foot, and Notes.txt's second change unticked in its diff are held
+    /// back: the folder opened again (the window's state kept) lists them so, Notes.txt in part under Changes, and a commit
     /// from the window takes Notes.txt's first change alone, its change held back staying so.</summary>
     private void A_file_and_a_change_unticked_stay_held_back_once_the_folder_opens_again_and_its_commits_leave_them_out()
     {
@@ -77,16 +77,16 @@ public sealed class PartialCommitTests : IDisposable
             Assert.Null(window.Session.HeldBack.Of(root, "Other.txt")?.Changes);
             Assert.NotNull(window.Session.HeldBack.Of(root, "Other.txt"));
             Assert.Single(window.Session.HeldBack.Of(root, "Notes.txt")?.Changes ?? []);
-            Ui.Landed(() => HeldNames(commit) == "Notes.txt Other.txt", "Notes.txt and Other.txt moved under Held Back as their boxes were set");
+            Ui.Landed(() => HeldNames(commit) == "Other.txt", "Other.txt alone moved under Held Back as the boxes were set");
             host.Close();
             window.Close();
 
             MainWindow again = OpenWithState(state);
             CommitView kept = again.CommitView;
-            Ui.Landed(() => HeldNames(kept) == "Notes.txt Other.txt" && kept.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Notes.txt").CheckState is null,
+            Ui.Landed(() => HeldNames(kept) == "Other.txt" && kept.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Notes.txt").CheckState is null,
                 "Notes.txt in part and Other.txt held back once the folder opened again");
             Assert.False(kept.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").CheckState);
-            Assert.Equal(CommitView.HeldBackGroup, kept.Rows.OfType<CommitGroup>().Single().Name);
+            Assert.Equal(["Changes", CommitView.HeldBackGroup], kept.Rows.OfType<CommitGroup>().Select(g => g.Name));
             kept.Message = "The first change alone";
             Assert.True(Ui.Landed(kept.CommitAsync(false), "the commit"), again.Status);
             Assert.Equal("ONE\ntwo\nthree\nfour\nfive\n", TestGit.Run(folder, "show", "HEAD:Notes.txt"));
@@ -147,7 +147,7 @@ public sealed class PartialCommitTests : IDisposable
             IDiffHost host = Ui.Landed(window.ShowDiffAsync(PathOf("Notes.txt")), "the diff")!;
             Ui.Click(Boxes(OpenDiffs.ViewOf(host))[1]);
             host.Close();
-            Ui.Landed(() => HeldNames(commit) == "Notes.txt Other.txt", "Notes.txt in part and Other.txt under Held Back");
+            Ui.Landed(() => HeldNames(commit) == "Other.txt", "Notes.txt in part under Changes and Other.txt under Held Back");
             string root = window.Vcs.Repository!.Root;
 
             TestGit.Run(folder, "stash");
@@ -175,11 +175,11 @@ public sealed class PartialCommitTests : IDisposable
 
         void StillHeld(string when)
         {
-            Ui.Landed(() => HeldNames(window.CommitView) == "Notes.txt Other.txt", $"Notes.txt and Other.txt back under Held Back {when}");
+            Ui.Landed(() => HeldNames(window.CommitView) == "Other.txt", $"Other.txt back under Held Back {when}");
             Ui.Settle();
             CommitRow[] rows = [.. window.CommitView.Rows.OfType<CommitRow>()];
             string root = window.Vcs.Repository!.Root;
-            Assert.True(HeldNames(window.CommitView) == "Notes.txt Other.txt" && rows.Single(r => r.Change.Name == "Other.txt").CheckState == false
+            Assert.True(HeldNames(window.CommitView) == "Other.txt" && rows.Single(r => r.Change.Name == "Other.txt").CheckState == false
                 && rows.Single(r => r.Change.Name == "Notes.txt").CheckState is null && window.Session.HeldBack.Of(root, "Other.txt") is { Changes: null }
                 && window.Session.HeldBack.Of(root, "Notes.txt") is { Changes.Count: 1 }, $"A hold was lost {when}");
         }
@@ -271,9 +271,9 @@ public sealed class PartialCommitTests : IDisposable
     }
 
     /// <summary>Each box the person sets moves its file at once, the group's heading agreeing with its boxes: Other.txt
-    /// unticked goes under Held Back and ticked again back under Changes; Notes.txt with a change unticked in its diff goes
-    /// under Held Back in part, and a click on its box, showing part, ticks it whole, holding nothing back, where it held the
-    /// whole file back; and a click on Held Back's box, showing part, ticks every file under it whole.</summary>
+    /// unticked goes under Held Back and ticked again back under Changes; Notes.txt with a change unticked in its diff stays
+    /// under Changes in part, saying how many go in (#3615), and a click on its box, showing part, ticks it whole, holding nothing back, where it held the
+    /// whole file back; and a click on a group's box ticks every file under it whole.</summary>
     private void A_box_set_moves_its_file_between_Changes_and_Held_Back_and_a_box_showing_part_ticks_whole()
     {
         MainWindow window = Ui.OpenFolder(folder);
@@ -295,19 +295,24 @@ public sealed class PartialCommitTests : IDisposable
 
             IDiffHost host = Ui.Landed(window.ShowDiffAsync(PathOf("Notes.txt")), "the diff")!;
             Ui.Click(Boxes(OpenDiffs.ViewOf(host))[1]);
-            Ui.Landed(() => HeldNames(commit) == "Notes.txt" && notes.CheckState is null, "Notes.txt in part, under Held Back");
+            Ui.Landed(() => HeldNames(commit) == string.Empty && notes.CheckState is null, "Notes.txt in part, still under Changes");
+            string part = VcsWords.ChangesGoingIn(taken: 1, all: 2).Shown;
+            Assert.True(Ui.Row(list, notes).GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == part), $"Notes.txt's row does not say {part} beside its name");
             Ui.Click(BoxOf(list, notes));
-            Ui.Landed(() => HeldNames(commit) == string.Empty && notes.CheckState == true, "Notes.txt's box, showing part, ticked whole and back under Changes");
+            Ui.Landed(() => HeldNames(commit) == string.Empty && notes.CheckState == true, "Notes.txt's box, showing part, ticked whole");
+            Assert.False(Ui.Row(list, notes).GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == part), $"Notes.txt goes in whole and its row still says {part}");
             Assert.Null(window.Session.HeldBack.Of(root, "Notes.txt"));
 
             Ui.Click(BoxOf(list, other));
             Ui.Click(Boxes(OpenDiffs.ViewOf(host))[1]);
-            Ui.Landed(() => HeldNames(commit) == "Notes.txt Other.txt", "Notes.txt in part and Other.txt under Held Back");
-            CommitGroup heldBack = commit.Rows.OfType<CommitGroup>().Single(g => g.Name == CommitView.HeldBackGroup);
-            Assert.Null(heldBack.IsChosen);
-            Ui.Click(BoxOf(list, heldBack));
-            Ui.Landed(() => HeldNames(commit) == string.Empty && notes.CheckState == true && other.CheckState == true, "Held Back's box, showing part, ticked every file under it whole");
-            Assert.True(window.Session.HeldBack.Of(root, "Notes.txt") is null && window.Session.HeldBack.Of(root, "Other.txt") is null, "Files ticked whole by Held Back's box are still held back");
+            Ui.Landed(() => HeldNames(commit) == "Other.txt" && notes.CheckState is null, "Notes.txt in part under Changes and Other.txt under Held Back");
+            Ui.Click(BoxOf(list, commit.Rows.OfType<CommitGroup>().Single(g => g.Name == CommitView.HeldBackGroup)));
+            Ui.Landed(() => HeldNames(commit) == string.Empty && other.CheckState == true, "Held Back's box ticked every file under it");
+            CommitGroup changes = commit.Rows.OfType<CommitGroup>().Single();
+            Assert.Null(changes.IsChosen);
+            Ui.Click(BoxOf(list, changes));
+            Ui.Landed(() => notes.CheckState == true && other.CheckState == true, "Changes' box, showing part, ticked every file under it whole");
+            Assert.True(window.Session.HeldBack.Of(root, "Notes.txt") is null && window.Session.HeldBack.Of(root, "Other.txt") is null, "Files ticked whole by their groups' boxes are still held back");
             host.Close();
         }
         finally
@@ -373,8 +378,8 @@ public sealed class PartialCommitTests : IDisposable
             Ui.Click(boxes[1]);
             Assert.Null(row.CheckState);
             Assert.Contains(window.CommitView.GetVisualDescendants().OfType<CheckBox>(), b => ReferenceEquals(b.DataContext, row) && b.IsChecked is null);
-            Ui.Landed(() => window.CommitView.Rows.OfType<CommitGroup>().SingleOrDefault(g => g.Name == CommitView.HeldBackGroup) is { IsChosen: null },
-                "Notes.txt in part and Other.txt unticked under Held Back, its box showing part");
+            Ui.Landed(() => window.CommitView.Rows.OfType<CommitGroup>().SingleOrDefault(g => g.Name == CommitView.HeldBackGroup) is { IsChosen: false } && window.CommitView.Rows.OfType<CommitGroup>().Single(g => g.Name == "Changes").IsChosen is null,
+                "Other.txt unticked under Held Back, and Notes.txt in part under Changes, its box showing part");
             window.CommitView.Message = "Only the first change";
             Assert.True(Ui.Landed(window.CommitView.CommitAsync(false), "the partial commit"), window.Status);
             Assert.Equal("ONE\ntwo\nthree\nfour\nfive\n", TestGit.Run(folder, "show", "HEAD:Notes.txt"));
