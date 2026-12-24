@@ -469,6 +469,7 @@ public sealed class ProjectEvaluationTests : IDisposable
         const int Many = 160;
         Costs few = CostsIn(Solution("few", Few), Few);
         Costs many = CostsIn(Solution("many", Many), Many);
+        TestContext.Current.TestOutputHelper?.WriteLine($"In a solution of {Few} projects: {few}; of {Many}: {many}");
         long each = (many.Landing - few.Landing) / (Many - Few);
         Assert.True(each <= EachOtherProject,
             $"A batch of one project's evaluation landing allocated {many.Landing} bytes on the window's thread in a solution of {Many} projects and {few.Landing} in one of {Few}: "
