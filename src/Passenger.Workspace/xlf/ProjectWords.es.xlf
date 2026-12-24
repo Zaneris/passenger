@@ -137,6 +137,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} no se lee como XML</target>
         <note>Why a project file was not changed: it does not read.</note>
       </trans-unit>
+      <trans-unit id="ChangedMeanwhile">
+        <source>{file} changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ha cambiado entretanto</target>
+        <note>Why a project file was not changed: its text on disk is no longer the one the change was made for.</note>
+      </trans-unit>
       <trans-unit id="NotProjectFile">
         <source>{file} is not a project file</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} no es un archivo de proyecto</target>

@@ -888,6 +888,14 @@
     <value>Edit Project File</value>
     <comment>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="ProjectProperties" xml:space="preserve">
+    <value>Project Properties…</value>
+    <comment>The title of the action app.explorer.projectProperties, as Find Action and its tips show it: a project's settings in a form.</comment>
+  </data>
+  <data name="ProjectPropertiesInMenu" xml:space="preserve">
+    <value>Properties…</value>
+    <comment>Project Properties' name in a project row's menu.</comment>
+  </data>
   <data name="EditSolutionFile" xml:space="preserve">
     <value>Edit Solution File</value>
     <comment>The title of the action app.explorer.editSolutionFile, as the menus, Find Action and its tips show it: the open solution's .sln or .slnx opened in the editor.</comment>

@@ -1097,6 +1097,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Editar Arquivo de Projeto</target>
         <note>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="ProjectProperties">
+        <source>Project Properties…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Propriedades do Projeto…</target>
+        <note>The title of the action app.explorer.projectProperties, as Find Action and its tips show it: a project's settings in a form.</note>
+      </trans-unit>
+      <trans-unit id="ProjectPropertiesInMenu">
+        <source>Properties…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Propriedades…</target>
+        <note>Project Properties' name in a project row's menu.</note>
+      </trans-unit>
       <trans-unit id="EditSolutionFile">
         <source>Edit Solution File</source>
         <target state="translated" state-qualifier="leveraged-mt">Editar Arquivo de Solução</target>

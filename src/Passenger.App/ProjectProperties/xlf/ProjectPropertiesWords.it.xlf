@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../ProjectPropertiesWords.resx">
+    <body>
+      <trans-unit id="Title">
+        <source>{project} Properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proprietà di {project}</target>
+        <note>The title of the dialog of a project's settings, opened by Properties… on its row in the Explorer; {project} is the project's name, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="Reading">
+        <source>Reading the project…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lettura del progetto…</target>
+        <note>In a project's Properties, while MSBuild evaluates the project.</note>
+      </trans-unit>
+      <trans-unit id="NotRead">
+        <source>{project} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile leggere {project}: {why}</target>
+        <note>In a project's Properties, where MSBuild could not evaluate it; {why} is MSBuild's own words.</note>
+      </trans-unit>
+      <trans-unit id="BuildGroup">
+        <source>Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Build</target>
+        <note>A heading in a project's Properties over what it is built for and into: target framework, output type, assembly name, root namespace, icon.</note>
+      </trans-unit>
+      <trans-unit id="CodeGroup">
+        <source>Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codice</target>
+        <note>A heading in a project's Properties over what its compiler is told: language version, nullable, implicit usings, unsafe code, warnings as errors, documentation file.</note>
+      </trans-unit>
+      <trans-unit id="PackageGroup">
+        <source>Version and package</source>
+        <target state="translated" state-qualifier="leveraged-mt">Versione e pacchetto</target>
+        <note>A link in a project's Properties that folds and unfolds the version, the authors, the company and the package's details.</note>
+      </trans-unit>
+      <trans-unit id="TargetFramework">
+        <source>Target framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">Framework di destinazione</target>
+        <note>A row in a project's Properties: the .NET it is built for (the project file's TargetFramework).</note>
+      </trans-unit>
+      <trans-unit id="TargetFrameworks">
+        <source>Target frameworks</source>
+        <target state="translated" state-qualifier="leveraged-mt">Framework di destinazione</target>
+        <note>A row in the Properties of a project built for several .NETs, a check box for each (TargetFrameworks).</note>
+      </trans-unit>
+      <trans-unit id="OutputType">
+        <source>Output type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tipo di output</target>
+        <note>A row in a project's Properties: a library or a program (OutputType).</note>
+      </trans-unit>
+      <trans-unit id="AssemblyName">
+        <source>Assembly name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nome dell’assembly</target>
+        <note>A row in a project's Properties: the name of the .dll or .exe it makes (AssemblyName).</note>
+      </trans-unit>
+      <trans-unit id="RootNamespace">
+        <source>Root namespace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Spazio dei nomi radice</target>
+        <note>A row in a project's Properties: the namespace its new files begin with (RootNamespace).</note>
+      </trans-unit>
+      <trans-unit id="Icon">
+        <source>Icon</source>
+        <target state="translated" state-qualifier="leveraged-mt">Icona</target>
+        <note>A row in a project's Properties: the .ico file of the program (ApplicationIcon).</note>
+      </trans-unit>
+      <trans-unit id="LanguageVersion">
+        <source>{language} version</source>
+        <target state="translated" state-qualifier="leveraged-mt">Versione di {language}</target>
+        <note>A row in a project's Properties: the version of the language its compiler takes (LangVersion); {language} is C# or F#.</note>
+      </trans-unit>
+      <trans-unit id="Nullable">
+        <source>Nullable reference types</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tipi riferimento nullable</target>
+        <note>A row in a project's Properties: whether the compiler warns of null (Nullable). Use the term Microsoft's documentation uses in the language.</note>
+      </trans-unit>
+      <trans-unit id="OptionStrict">
+        <source>Option Strict</source>
+        <target state="translated" state-qualifier="leveraged-mt">Option Strict</target>
+        <note>A row in a Visual Basic project's Properties. Option Strict is Visual Basic's own keyword: keep it in English.</note>
+      </trans-unit>
+      <trans-unit id="ImplicitUsings">
+        <source>Implicit usings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Direttive using implicite</target>
+        <note>A row in a project's Properties: whether common namespaces need no using (ImplicitUsings). using is C#'s keyword.</note>
+      </trans-unit>
+      <trans-unit id="UnsafeCode">
+        <source>Unsafe code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codice unsafe</target>
+        <note>A row in a project's Properties: whether C#'s unsafe code (pointers) is allowed (AllowUnsafeBlocks).</note>
+      </trans-unit>
+      <trans-unit id="WarningsAsErrors">
+        <source>Warnings as errors</source>
+        <target state="translated" state-qualifier="leveraged-mt">Avvisi come errori</target>
+        <note>A row in a project's Properties: whether a warning fails the build (TreatWarningsAsErrors).</note>
+      </trans-unit>
+      <trans-unit id="DocumentationFile">
+        <source>Documentation file</source>
+        <target state="translated" state-qualifier="leveraged-mt">File di documentazione</target>
+        <note>A row in a project's Properties: whether a build writes the XML file of the code's documentation comments (GenerateDocumentationFile).</note>
+      </trans-unit>
+      <trans-unit id="Version">
+        <source>Version</source>
+        <target state="translated" state-qualifier="leveraged-mt">Versione</target>
+        <note>A row in a project's Properties: the version of its assembly and package (Version).</note>
+      </trans-unit>
+      <trans-unit id="Authors">
+        <source>Authors</source>
+        <target state="translated" state-qualifier="leveraged-mt">Autori</target>
+        <note>A row in a project's Properties: who wrote it, for its package (Authors).</note>
+      </trans-unit>
+      <trans-unit id="Company">
+        <source>Company</source>
+        <target state="translated" state-qualifier="leveraged-mt">Società</target>
+        <note>A row in a project's Properties: the company its assembly names (Company).</note>
+      </trans-unit>
+      <trans-unit id="Description">
+        <source>Description</source>
+        <target state="translated" state-qualifier="leveraged-mt">Descrizione</target>
+        <note>A row in a project's Properties: what the package is, in a sentence (Description).</note>
+      </trans-unit>
+      <trans-unit id="Copyright">
+        <source>Copyright</source>
+        <target state="translated" state-qualifier="leveraged-mt">Copyright</target>
+        <note>A row in a project's Properties: the copyright line its assembly and package carry (Copyright).</note>
+      </trans-unit>
+      <trans-unit id="License">
+        <source>License</source>
+        <target state="translated" state-qualifier="leveraged-mt">Licenza</target>
+        <note>A row in a project's Properties: the package's licence by its short name, such as MIT (PackageLicenseExpression).</note>
+      </trans-unit>
+      <trans-unit id="ProjectAddress">
+        <source>Project address</source>
+        <target state="translated" state-qualifier="leveraged-mt">Indirizzo del progetto</target>
+        <note>A row in a project's Properties: the address of the project's web page, for its package (PackageProjectUrl).</note>
+      </trans-unit>
+      <trans-unit id="Default">
+        <source>Default ({value})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Predefinito ({value})</target>
+        <note>The first choice of a list in a project's Properties: what applies with no line in the project file; {value} is that, one of the list's other choices or a value as MSBuild has it (net10.0).</note>
+      </trans-unit>
+      <trans-unit id="DefaultAlone">
+        <source>Default</source>
+        <target state="translated" state-qualifier="leveraged-mt">Predefinito</target>
+        <note>The first choice of a list in a project's Properties where what applies without a line in the project file isn't known.</note>
+      </trans-unit>
+      <trans-unit id="Library">
+        <source>Library</source>
+        <target state="translated" state-qualifier="leveraged-mt">Libreria</target>
+        <note>A choice of a project's output type: a class library, which other projects use (Library).</note>
+      </trans-unit>
+      <trans-unit id="Program">
+        <source>Program</source>
+        <target state="translated" state-qualifier="leveraged-mt">Programma</target>
+        <note>A choice of a project's output type: a program that runs, in a terminal or as a service (Exe).</note>
+      </trans-unit>
+      <trans-unit id="WindowedProgram">
+        <source>Program without a console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Programma senza console</target>
+        <note>A choice of a project's output type: a program with windows of its own, which opens no console on Windows (WinExe).</note>
+      </trans-unit>
+      <trans-unit id="On">
+        <source>On</source>
+        <target state="translated" state-qualifier="leveraged-mt">Attivato</target>
+        <note>A choice in a project's Properties: the setting is on.</note>
+      </trans-unit>
+      <trans-unit id="Off">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Disattivato</target>
+        <note>A choice in a project's Properties: the setting is off.</note>
+      </trans-unit>
+      <trans-unit id="NullableWarnings">
+        <source>Warnings only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo avvisi</target>
+        <note>A choice of nullable reference types: the compiler warns, but types aren't marked (warnings).</note>
+      </trans-unit>
+      <trans-unit id="NullableAnnotations">
+        <source>Annotations only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo annotazioni</target>
+        <note>A choice of nullable reference types: types may be marked, but nothing is warned of (annotations).</note>
+      </trans-unit>
+      <trans-unit id="Latest">
+        <source>Latest</source>
+        <target state="translated" state-qualifier="leveraged-mt">La più recente</target>
+        <note>A choice of the language version: the latest released one the compiler knows (latest).</note>
+      </trans-unit>
+      <trans-unit id="Preview">
+        <source>Preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">Anteprima</target>
+        <note>A choice of the language version: what is still in preview too (preview).</note>
+      </trans-unit>
+      <trans-unit id="Sets">
+        <source>{file} sets {setting} = {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} imposta {setting} = {value}</target>
+        <note>Under a row of a project's Properties, a link to the line: a shared file sets the value. {file} is its way from the open folder (./Directory.Build.props), {setting} the name in the file, {value} its value; each kept as written.</note>
+      </trans-unit>
+      <trans-unit id="SetsAfter">
+        <source>{file} sets {setting} = {value} after the project file, so it can't be changed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} imposta {setting} = {value} dopo il file di progetto, quindi qui non si può modificare</target>
+        <note>Under a greyed row of a project's Properties, a link to the line: a file read after the project (Directory.Build.targets) has the last word.</note>
+      </trans-unit>
+      <trans-unit id="SetsWhere">
+        <source>{file} sets {setting} = {value} where {condition}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} imposta {setting} = {value} se {condition}</target>
+        <note>Under a row of a project's Properties, a link to the line: the project file sets the value under a condition. {condition} is MSBuild's own text, such as '$(Configuration)' == 'Release', kept as written.</note>
+      </trans-unit>
+      <trans-unit id="Writes">
+        <source>{file} works {setting} out from {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ricava {setting} da {value}</target>
+        <note>Under a greyed row of a project's Properties, a link to the line: the project file's value is made of another property. {value} is the text as written, such as $(VersionPrefix)-beta.</note>
+      </trans-unit>
+      <trans-unit id="MakesIt">
+        <source>MSBuild makes it {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild lo trasforma in {value}</target>
+        <note>Under a row of a project's Properties: the build turns the value given into another one.</note>
+      </trans-unit>
+      <trans-unit id="LeavesEmpty">
+        <source>MSBuild leaves it empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild lo lascia vuoto</target>
+        <note>Under a row of a project's Properties: the value typed comes out as nothing.</note>
+      </trans-unit>
+      <trans-unit id="OnFramework">
+        <source>On .NET Framework: {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">In .NET Framework: {action}</target>
+        <note>Under the greyed target framework of a project on .NET Framework, a link that runs {action}, the command that upgrades it, named as in the menus.</note>
+      </trans-unit>
+      <trans-unit id="AnswerFirst">
+        <source>Choose OK or Cancel first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli prima OK o Annulla</target>
+        <note>Why a link in a project's Properties is greyed: rows have been changed.</note>
+      </trans-unit>
+      <trans-unit id="NamespaceNote">
+        <source>The code keeps the namespaces it has; only new files take this one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il codice mantiene i suoi spazi dei nomi; solo i nuovi file prendono questo</target>
+        <note>Under the root namespace of a project's Properties, once it is changed.</note>
+      </trans-unit>
+      <trans-unit id="AssemblyNote">
+        <source>Code that names {name} still names it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il codice che nomina {name} continua a nominarlo</target>
+        <note>Under the assembly name of a project's Properties, once it is changed; {name} is the old name.</note>
+      </trans-unit>
+      <trans-unit id="AssemblyFriends">
+        <source>Code that names {name} still names it, and {count, plural, one {{projects} opens its internals to it} other {{projects} open their internals to it}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il codice che nomina {name} continua a nominarlo, e {count, plural, one {{projects} gli apre} many {{projects} gli aprono} other {{projects} gli aprono}} i membri interni</target>
+        <note>Under the assembly name of a project's Properties, once it is changed; {name} is the old name, {projects} one project or several, listed. Internals are what C#'s internal keyword marks.</note>
+      </trans-unit>
+      <trans-unit id="NoFramework">
+        <source>Check at least one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Spuntane almeno uno</target>
+        <note>Under the target frameworks of a project's Properties, while none is checked.</note>
+      </trans-unit>
+      <trans-unit id="FixFirst">
+        <source>A value can't be taken yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un valore non può ancora essere accettato</target>
+        <note>Why OK is greyed in a project's Properties: a row says what is wrong with it.</note>
+      </trans-unit>
+      <trans-unit id="Checking">
+        <source>Checking the change…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Controllo della modifica…</target>
+        <note>Why OK is greyed in a project's Properties for a moment: MSBuild evaluates the project as it would be written.</note>
+      </trans-unit>
+      <trans-unit id="IconTitle">
+        <source>Icon of {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Icona di {project}</target>
+        <note>The title of the system's panel that picks a program's .ico file.</note>
+      </trans-unit>
+      <trans-unit id="IconFiles">
+        <source>Icons</source>
+        <target state="translated" state-qualifier="leveraged-mt">Icone</target>
+        <note>The kind of file (.ico) the system's panel offers.</note>
+      </trans-unit>
+      <trans-unit id="Command">
+        <source>Change Properties of {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modifica proprietà di {project}</target>
+        <note>What Undo and Local History name a change made in a project's Properties.</note>
+      </trans-unit>
+      <trans-unit id="Done">
+        <source>Changed the properties of {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proprietà di {project} modificate</target>
+        <note>The status bar, once a project's Properties wrote the project file.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

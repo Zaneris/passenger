@@ -773,6 +773,26 @@ The databases its files name</value>
     <value>{name} is no file of a shared project</value>
     <comment>A row of the Explorer (named as it is shown) that Exclude from Project was asked of, which is no file a shared project's items file names.</comment>
   </data>
+  <data name="OneProjectAlone" xml:space="preserve">
+    <value>Choose one project</value>
+    <comment>Why Properties… is greyed with several projects chosen in the Explorer.</comment>
+  </data>
+  <data name="ProgramSettings" xml:space="preserve">
+    <value>{file} keeps its settings in its own #:property lines</value>
+    <comment>Why Properties… is greyed on a program of one C# file, which has no project file. #:property is kept as written.</comment>
+  </data>
+  <data name="UnityWritesProject" xml:space="preserve">
+    <value>Unity writes {project}</value>
+    <comment>Why a Unity project's own .csproj can't be changed: Unity writes it anew each time it compiles.</comment>
+  </data>
+  <data name="ClassicProject" xml:space="preserve">
+    <value>{project} is in the old project format: use {action}</value>
+    <comment>Why Properties… is greyed on a .NET Framework project of the old format; {action} is the command that converts it, named as in the menus.</comment>
+  </data>
+  <data name="NotEvaluatedYet" xml:space="preserve">
+    <value>{project} hasn''t been read yet</value>
+    <comment>Why an action on a project is greyed while the project hasn't been evaluated.</comment>
+  </data>
   <data name="SharedProject" xml:space="preserve">
     <value>{name} is a shared project: its files build in the projects importing it</value>
     <comment>A shared project (named as it is shown), which an action on a project that builds was asked of.</comment>

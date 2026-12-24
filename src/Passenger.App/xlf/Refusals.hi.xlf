@@ -962,6 +962,31 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{name} किसी शेयर्ड प्रोजेक्ट की फ़ाइल नहीं है</target>
         <note>A row of the Explorer (named as it is shown) that Exclude from Project was asked of, which is no file a shared project's items file names.</note>
       </trans-unit>
+      <trans-unit id="OneProjectAlone">
+        <source>Choose one project</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक ही प्रोजेक्ट चुनें</target>
+        <note>Why Properties… is greyed with several projects chosen in the Explorer.</note>
+      </trans-unit>
+      <trans-unit id="ProgramSettings">
+        <source>{file} keeps its settings in its own #:property lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} अपनी सेटिंग्स अपनी ही #:property लाइनों में रखता है</target>
+        <note>Why Properties… is greyed on a program of one C# file, which has no project file. #:property is kept as written.</note>
+      </trans-unit>
+      <trans-unit id="UnityWritesProject">
+        <source>Unity writes {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} को Unity लिखता है</target>
+        <note>Why a Unity project's own .csproj can't be changed: Unity writes it anew each time it compiles.</note>
+      </trans-unit>
+      <trans-unit id="ClassicProject">
+        <source>{project} is in the old project format: use {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पुराने प्रोजेक्ट फ़ॉर्मेट में है: {action} का उपयोग करें</target>
+        <note>Why Properties… is greyed on a .NET Framework project of the old format; {action} is the command that converts it, named as in the menus.</note>
+      </trans-unit>
+      <trans-unit id="NotEvaluatedYet">
+        <source>{project} hasn''t been read yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} अभी पढ़ा नहीं गया है</target>
+        <note>Why an action on a project is greyed while the project hasn't been evaluated.</note>
+      </trans-unit>
       <trans-unit id="SharedProject">
         <source>{name} is a shared project: its files build in the projects importing it</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} एक शेयर्ड प्रोजेक्ट है: इसकी फ़ाइलें इसे इम्पोर्ट करने वाले प्रोजेक्ट में बिल्ड होती हैं</target>

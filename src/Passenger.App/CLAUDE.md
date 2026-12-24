@@ -113,7 +113,8 @@ What the window, its actions, its state and its words keep to.
   `NuGetSettings.RefuseTooDeep`; what a package brings in vulnerable `BroughtVulnerabilities` (`TransitiveFix.Of`,
   `NuGetView.WithBrought`); its own icon only through `PackageIcons` (its file from the cache or the feed that listed
   it, never the nuspec's `iconUrl`). `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add
-  reference`; a step that moves a solution on is an `ISolutionStep`, shown by `SolutionStepDialog` and written only by
+  reference`; a project's Properties is a `ProjectSetting` a row, read by `ProjectSettings` from the evaluation and
+  checked by another before it is written; what a file says over a row is a `SaidOver`, whose line leads there; a step that moves a solution on is an `ISolutionStep`, shown by `SolutionStepDialog` and written only by
   `MainWindow.MakeStepAsync`, a classic project converted only by `ClassicConversion`, held to `Differs` over the
   host's `makes` (#3268), moved to modern .NET only by `FrameworkUpgrade`, to a release `ModernTypes.Knows` alone (one
   without a table of what it lacks would find nothing missing), what is left for a person kept in `UpgradeNotes`

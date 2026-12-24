@@ -28,7 +28,7 @@ internal static class BuildReads
     /// <summary>Properties naming a file the build reads that may be no item a build reads (an icon, a key, a manifest).</summary>
     private static readonly string[] FileProperties =
     [
-        "ApplicationIcon", "ApplicationManifest", "Win32Resource", "Win32Manifest", "KeyOriginatorFile", "AssemblyOriginatorKeyFile",
+        MSBuildNames.ApplicationIcon, "ApplicationManifest", "Win32Resource", "Win32Manifest", "KeyOriginatorFile", "AssemblyOriginatorKeyFile",
         "CodeAnalysisRuleSet", "UserRuntimeConfig", "AppConfig",
     ];
 

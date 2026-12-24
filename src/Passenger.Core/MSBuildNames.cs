@@ -95,6 +95,26 @@ public static class MSBuildNames
     public const string DefineConstants = "DefineConstants";
     public const string LangVersion = "LangVersion";
 
+    // The compiler's switches and what a build makes besides an assembly, as a project sets them.
+    public const string AllowUnsafeBlocks = "AllowUnsafeBlocks";
+    public const string TreatWarningsAsErrors = "TreatWarningsAsErrors";
+    public const string GenerateDocumentationFile = "GenerateDocumentationFile";
+    public const string ApplicationIcon = "ApplicationIcon";
+
+    /// <summary>Visual Basic's check of every conversion ("On", "Off").</summary>
+    public const string OptionStrict = "OptionStrict";
+
+    // Who made a project's assembly and package, and what it is.
+    public const string Authors = "Authors";
+    public const string Company = "Company";
+    public const string Description = "Description";
+    public const string Copyright = "Copyright";
+    public const string PackageLicenseExpression = "PackageLicenseExpression";
+    public const string PackageProjectUrl = "PackageProjectUrl";
+
+    /// <summary>The items naming the assemblies a project opens its internals to.</summary>
+    public const string InternalsVisibleTo = "InternalsVisibleTo";
+
     // The items a project lists its files by. Compile is also the target that compiles them, after CoreCompile.
     public const string Compile = "Compile";
     public const string CoreCompile = "CoreCompile";

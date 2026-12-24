@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>{project} Properties</value>
+    <comment>The title of the dialog of a project's settings, opened by Properties… on its row in the Explorer; {project} is the project's name, kept as written.</comment>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Reading the project…</value>
+    <comment>In a project's Properties, while MSBuild evaluates the project.</comment>
+  </data>
+  <data name="NotRead" xml:space="preserve">
+    <value>{project} could not be read: {why}</value>
+    <comment>In a project's Properties, where MSBuild could not evaluate it; {why} is MSBuild's own words.</comment>
+  </data>
+  <data name="BuildGroup" xml:space="preserve">
+    <value>Build</value>
+    <comment>A heading in a project's Properties over what it is built for and into: target framework, output type, assembly name, root namespace, icon.</comment>
+  </data>
+  <data name="CodeGroup" xml:space="preserve">
+    <value>Code</value>
+    <comment>A heading in a project's Properties over what its compiler is told: language version, nullable, implicit usings, unsafe code, warnings as errors, documentation file.</comment>
+  </data>
+  <data name="PackageGroup" xml:space="preserve">
+    <value>Version and package</value>
+    <comment>A link in a project's Properties that folds and unfolds the version, the authors, the company and the package's details.</comment>
+  </data>
+  <data name="TargetFramework" xml:space="preserve">
+    <value>Target framework</value>
+    <comment>A row in a project's Properties: the .NET it is built for (the project file's TargetFramework).</comment>
+  </data>
+  <data name="TargetFrameworks" xml:space="preserve">
+    <value>Target frameworks</value>
+    <comment>A row in the Properties of a project built for several .NETs, a check box for each (TargetFrameworks).</comment>
+  </data>
+  <data name="OutputType" xml:space="preserve">
+    <value>Output type</value>
+    <comment>A row in a project's Properties: a library or a program (OutputType).</comment>
+  </data>
+  <data name="AssemblyName" xml:space="preserve">
+    <value>Assembly name</value>
+    <comment>A row in a project's Properties: the name of the .dll or .exe it makes (AssemblyName).</comment>
+  </data>
+  <data name="RootNamespace" xml:space="preserve">
+    <value>Root namespace</value>
+    <comment>A row in a project's Properties: the namespace its new files begin with (RootNamespace).</comment>
+  </data>
+  <data name="Icon" xml:space="preserve">
+    <value>Icon</value>
+    <comment>A row in a project's Properties: the .ico file of the program (ApplicationIcon).</comment>
+  </data>
+  <data name="LanguageVersion" xml:space="preserve">
+    <value>{language} version</value>
+    <comment>A row in a project's Properties: the version of the language its compiler takes (LangVersion); {language} is C# or F#.</comment>
+  </data>
+  <data name="Nullable" xml:space="preserve">
+    <value>Nullable reference types</value>
+    <comment>A row in a project's Properties: whether the compiler warns of null (Nullable). Use the term Microsoft's documentation uses in the language.</comment>
+  </data>
+  <data name="OptionStrict" xml:space="preserve">
+    <value>Option Strict</value>
+    <comment>A row in a Visual Basic project's Properties. Option Strict is Visual Basic's own keyword: keep it in English.</comment>
+  </data>
+  <data name="ImplicitUsings" xml:space="preserve">
+    <value>Implicit usings</value>
+    <comment>A row in a project's Properties: whether common namespaces need no using (ImplicitUsings). using is C#'s keyword.</comment>
+  </data>
+  <data name="UnsafeCode" xml:space="preserve">
+    <value>Unsafe code</value>
+    <comment>A row in a project's Properties: whether C#'s unsafe code (pointers) is allowed (AllowUnsafeBlocks).</comment>
+  </data>
+  <data name="WarningsAsErrors" xml:space="preserve">
+    <value>Warnings as errors</value>
+    <comment>A row in a project's Properties: whether a warning fails the build (TreatWarningsAsErrors).</comment>
+  </data>
+  <data name="DocumentationFile" xml:space="preserve">
+    <value>Documentation file</value>
+    <comment>A row in a project's Properties: whether a build writes the XML file of the code's documentation comments (GenerateDocumentationFile).</comment>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>Version</value>
+    <comment>A row in a project's Properties: the version of its assembly and package (Version).</comment>
+  </data>
+  <data name="Authors" xml:space="preserve">
+    <value>Authors</value>
+    <comment>A row in a project's Properties: who wrote it, for its package (Authors).</comment>
+  </data>
+  <data name="Company" xml:space="preserve">
+    <value>Company</value>
+    <comment>A row in a project's Properties: the company its assembly names (Company).</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description</value>
+    <comment>A row in a project's Properties: what the package is, in a sentence (Description).</comment>
+  </data>
+  <data name="Copyright" xml:space="preserve">
+    <value>Copyright</value>
+    <comment>A row in a project's Properties: the copyright line its assembly and package carry (Copyright).</comment>
+  </data>
+  <data name="License" xml:space="preserve">
+    <value>License</value>
+    <comment>A row in a project's Properties: the package's licence by its short name, such as MIT (PackageLicenseExpression).</comment>
+  </data>
+  <data name="ProjectAddress" xml:space="preserve">
+    <value>Project address</value>
+    <comment>A row in a project's Properties: the address of the project's web page, for its package (PackageProjectUrl).</comment>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Default ({value})</value>
+    <comment>The first choice of a list in a project's Properties: what applies with no line in the project file; {value} is that, one of the list's other choices or a value as MSBuild has it (net10.0).</comment>
+  </data>
+  <data name="DefaultAlone" xml:space="preserve">
+    <value>Default</value>
+    <comment>The first choice of a list in a project's Properties where what applies without a line in the project file isn't known.</comment>
+  </data>
+  <data name="Library" xml:space="preserve">
+    <value>Library</value>
+    <comment>A choice of a project's output type: a class library, which other projects use (Library).</comment>
+  </data>
+  <data name="Program" xml:space="preserve">
+    <value>Program</value>
+    <comment>A choice of a project's output type: a program that runs, in a terminal or as a service (Exe).</comment>
+  </data>
+  <data name="WindowedProgram" xml:space="preserve">
+    <value>Program without a console</value>
+    <comment>A choice of a project's output type: a program with windows of its own, which opens no console on Windows (WinExe).</comment>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>On</value>
+    <comment>A choice in a project's Properties: the setting is on.</comment>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Off</value>
+    <comment>A choice in a project's Properties: the setting is off.</comment>
+  </data>
+  <data name="NullableWarnings" xml:space="preserve">
+    <value>Warnings only</value>
+    <comment>A choice of nullable reference types: the compiler warns, but types aren't marked (warnings).</comment>
+  </data>
+  <data name="NullableAnnotations" xml:space="preserve">
+    <value>Annotations only</value>
+    <comment>A choice of nullable reference types: types may be marked, but nothing is warned of (annotations).</comment>
+  </data>
+  <data name="Latest" xml:space="preserve">
+    <value>Latest</value>
+    <comment>A choice of the language version: the latest released one the compiler knows (latest).</comment>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Preview</value>
+    <comment>A choice of the language version: what is still in preview too (preview).</comment>
+  </data>
+  <data name="Sets" xml:space="preserve">
+    <value>{file} sets {setting} = {value}</value>
+    <comment>Under a row of a project's Properties, a link to the line: a shared file sets the value. {file} is its way from the open folder (./Directory.Build.props), {setting} the name in the file, {value} its value; each kept as written.</comment>
+  </data>
+  <data name="SetsAfter" xml:space="preserve">
+    <value>{file} sets {setting} = {value} after the project file, so it can't be changed here</value>
+    <comment>Under a greyed row of a project's Properties, a link to the line: a file read after the project (Directory.Build.targets) has the last word.</comment>
+  </data>
+  <data name="SetsWhere" xml:space="preserve">
+    <value>{file} sets {setting} = {value} where {condition}</value>
+    <comment>Under a row of a project's Properties, a link to the line: the project file sets the value under a condition. {condition} is MSBuild's own text, such as '$(Configuration)' == 'Release', kept as written.</comment>
+  </data>
+  <data name="Writes" xml:space="preserve">
+    <value>{file} works {setting} out from {value}</value>
+    <comment>Under a greyed row of a project's Properties, a link to the line: the project file's value is made of another property. {value} is the text as written, such as $(VersionPrefix)-beta.</comment>
+  </data>
+  <data name="MakesIt" xml:space="preserve">
+    <value>MSBuild makes it {value}</value>
+    <comment>Under a row of a project's Properties: the build turns the value given into another one.</comment>
+  </data>
+  <data name="LeavesEmpty" xml:space="preserve">
+    <value>MSBuild leaves it empty</value>
+    <comment>Under a row of a project's Properties: the value typed comes out as nothing.</comment>
+  </data>
+  <data name="OnFramework" xml:space="preserve">
+    <value>On .NET Framework: {action}</value>
+    <comment>Under the greyed target framework of a project on .NET Framework, a link that runs {action}, the command that upgrades it, named as in the menus.</comment>
+  </data>
+  <data name="AnswerFirst" xml:space="preserve">
+    <value>Choose OK or Cancel first</value>
+    <comment>Why a link in a project's Properties is greyed: rows have been changed.</comment>
+  </data>
+  <data name="NamespaceNote" xml:space="preserve">
+    <value>The code keeps the namespaces it has; only new files take this one</value>
+    <comment>Under the root namespace of a project's Properties, once it is changed.</comment>
+  </data>
+  <data name="AssemblyNote" xml:space="preserve">
+    <value>Code that names {name} still names it</value>
+    <comment>Under the assembly name of a project's Properties, once it is changed; {name} is the old name.</comment>
+  </data>
+  <data name="AssemblyFriends" xml:space="preserve">
+    <value>Code that names {name} still names it, and {count, plural, one {{projects} opens its internals to it} other {{projects} open their internals to it}}</value>
+    <comment>Under the assembly name of a project's Properties, once it is changed; {name} is the old name, {projects} one project or several, listed. Internals are what C#'s internal keyword marks.</comment>
+  </data>
+  <data name="NoFramework" xml:space="preserve">
+    <value>Check at least one</value>
+    <comment>Under the target frameworks of a project's Properties, while none is checked.</comment>
+  </data>
+  <data name="FixFirst" xml:space="preserve">
+    <value>A value can't be taken yet</value>
+    <comment>Why OK is greyed in a project's Properties: a row says what is wrong with it.</comment>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Checking the change…</value>
+    <comment>Why OK is greyed in a project's Properties for a moment: MSBuild evaluates the project as it would be written.</comment>
+  </data>
+  <data name="IconTitle" xml:space="preserve">
+    <value>Icon of {project}</value>
+    <comment>The title of the system's panel that picks a program's .ico file.</comment>
+  </data>
+  <data name="IconFiles" xml:space="preserve">
+    <value>Icons</value>
+    <comment>The kind of file (.ico) the system's panel offers.</comment>
+  </data>
+  <data name="Command" xml:space="preserve">
+    <value>Change Properties of {project}</value>
+    <comment>What Undo and Local History name a change made in a project's Properties.</comment>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Changed the properties of {project}</value>
+    <comment>The status bar, once a project's Properties wrote the project file.</comment>
+  </data>
+</root>

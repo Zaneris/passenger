@@ -47,6 +47,9 @@ public static class TypingPauses
     /// <summary>Before a web language server's file has its diagnostics and colours asked for again, or ESLint checks it.</summary>
     public static TimeSpan WebChecks => Of(TimeSpan.FromMilliseconds(400));
 
+    /// <summary>Before the defaults a project's Properties shows are evaluated again, as a field they follow is typed in.</summary>
+    public static TimeSpan ProjectDefaults => Of(TimeSpan.FromMilliseconds(400));
+
     /// <summary>Before a project file is evaluated again with its text as typed.</summary>
     public static TimeSpan ProjectFile => Of(TimeSpan.FromMilliseconds(400));
 

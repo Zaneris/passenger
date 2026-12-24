@@ -120,6 +120,10 @@
     <value>{file} does not read as XML</value>
     <comment>Why a project file was not changed: it does not read.</comment>
   </data>
+  <data name="ChangedMeanwhile" xml:space="preserve">
+    <value>{file} changed meanwhile</value>
+    <comment>Why a project file was not changed: its text on disk is no longer the one the change was made for.</comment>
+  </data>
   <data name="NotProjectFile" xml:space="preserve">
     <value>{file} is not a project file</value>
     <comment>Why a project file was not changed: its root is no Project element.</comment>

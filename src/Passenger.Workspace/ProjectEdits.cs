@@ -7,6 +7,14 @@ using Passenger.Text;
 
 namespace Passenger.Workspace;
 
+/// <summary>A property to set in a project file, or to take out of it with no value.</summary>
+public sealed record PropertyChange(string Name, string? Value);
+
+/// <summary>A line of a project file that sets a property: its name as asked for, its line (from 1), its value as written with
+/// XML's entities read, the conditions it stands under joined by MSBuild's And (null for none), and whether it is a plain
+/// value, naming no other property or item, on one line with no comment inside.</summary>
+public sealed record PropertyLine(string Name, int Line, string Value, string? Condition, bool Plain);
+
 /// <summary>Add Reference and Remove on a project or assembly reference, a package reference added (or its central version set), its
 /// paths following a file moved, an existing file added or linked, an empty folder kept by a Folder item, and a property set (Add &gt; Docker Support's container properties), made to the project file's text through
 /// <see cref="XmlText"/>: a reference goes beside the project's others, or in an item group of its own before
@@ -525,10 +533,15 @@ public static class ProjectEdits
         return problem;
     }
 
-    /// <summary>A project file's text with a property set: where an unconditioned property group sets it already, its value
-    /// there; else at the end of the first unconditioned property group, indented as that group's last property; else in a
-    /// property group of its own before &lt;/Project&gt;. The text, else why not.</summary>
-    public static (string? Text, Words? Problem) WithProperty(string text, string project, string name, string value)
+    /// <summary>A project file's text with a property set, as <see cref="WithProperties"/> sets it. The text, else why not.</summary>
+    public static (string? Text, Words? Problem) WithProperty(string text, string project, string name, string value) => WithProperties(text, project, [new(name, value)]);
+
+    /// <summary>A project file's text with properties set or taken out, only the lines concerned changed. A value goes where
+    /// the last line under no condition sets the property already, the spaces around it kept; else on a line of its own at the
+    /// end of the first property group under none, before any line that sets it under one, which goes on saying over it; else
+    /// in a group of its own. Null takes out every line under no condition, with the group that leaves empty. The text, else
+    /// why not.</summary>
+    public static (string? Text, Words? Problem) WithProperties(string text, string project, IReadOnlyList<PropertyChange> changes)
     {
         if (Read(text) is not { } xml)
         {
@@ -538,32 +551,132 @@ public static class ProjectEdits
         {
             return (null, ProjectWords.NotProjectFile(Path.GetFileName(project)));
         }
-        string written = XmlEntities.Encode(value);
-        List<XElement> groups = PropertyGroups(xml);
-        foreach (XElement group in groups)
+        foreach ((string name, string? value) in changes)
         {
-            if (group.Elements().FirstOrDefault(e => e.Name.LocalName == name && !e.HasElements) is not { } set)
+            if (value is null)
+            {
+                TakeOut(xml, name);
+            }
+            else if (Setting(xml, name).LastOrDefault() is { } set)
+            {
+                SetValue(xml, set, value);
+            }
+            else
+            {
+                AddProperty(xml, name, value);
+            }
+        }
+        return (xml.Text, null);
+    }
+
+    /// <summary>Sets properties in a project file or takes them out (<see cref="WithProperties"/>), only while its text is still
+    /// <paramref name="was"/>. Null once done, else why not.</summary>
+    public static Words? SetProperties(string project, string was, IReadOnlyList<PropertyChange> changes)
+    {
+        ProjectText file = new(project);
+        if (file.Text != was)
+        {
+            return ProjectWords.ChangedMeanwhile(Path.GetFileName(project));
+        }
+        (string? text, Words? problem) = WithProperties(was, project, changes);
+        if (text is not null && text != was)
+        {
+            file.Write(text);
+        }
+        return problem;
+    }
+
+    /// <summary>The lines of a project file that set properties of these names as it is evaluated, in its order; none where the
+    /// text does not read as XML.</summary>
+    public static IReadOnlyList<PropertyLine> PropertyLines(string text, IReadOnlyCollection<string> names)
+    {
+        if (Read(text) is not { } xml)
+        {
+            return [];
+        }
+        List<PropertyLine> found = [];
+        foreach (XElement set in xml.Root.Descendants().Where(e => e.Parent?.Name.LocalName == "PropertyGroup" && !e.Ancestors().Any(a => a.Name.LocalName == "Target")))
+        {
+            if (names.FirstOrDefault(n => n.Equals(set.Name.LocalName, StringComparison.OrdinalIgnoreCase)) is not { } name)
             {
                 continue;
             }
-            if (xml.InnerOf(set) is not { } inner)
-            {
-                xml.Replace(set, $"<{name}>{written}</{name}>");
-            }
-            else if (xml.Written(inner) != written)
-            {
-                xml.Apply([(inner.Start, inner.Length, written)]);
-            }
-            return (xml.Text, null);
+            string[] conditions = [.. set.AncestorsAndSelf().Reverse().Select(e => e.Name.LocalName == "Otherwise" ? "Otherwise" : ConditionOf(e)).OfType<string>()];
+            string written = set.Value.Trim();
+            bool plain = set.Nodes().All(n => n is XText and not XCData) && written.IndexOfAny(['\r', '\n']) < 0
+                && !written.Contains("$(", StringComparison.Ordinal) && !written.Contains("@(", StringComparison.Ordinal) && !written.Contains("%(", StringComparison.Ordinal);
+            found.Add(new PropertyLine(name, ((IXmlLineInfo)set).LineNumber, written, conditions.Length == 0 ? null : string.Join(" And ", conditions), plain));
         }
-        string line = $"<{name}>{written}</{name}>";
-        if (groups.FirstOrDefault() is { } first)
+        return found;
+    }
+
+    /// <summary>The assemblies a project file opens its internals to by an InternalsVisibleTo item, a list's each apart, under a
+    /// condition or not; none where the text does not read as XML.</summary>
+    public static IReadOnlyList<string> Friends(string text) =>
+        Read(text) is { } xml
+            ? [.. xml.Root.Descendants().Where(e => e.Name.LocalName == MSBuildNames.InternalsVisibleTo).SelectMany(e => ((string?)e.Attribute("Include") ?? string.Empty).Split(';'))
+                .Select(f => f.Split(',')[0].Trim()).Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)]
+            : [];
+
+    private static string? ConditionOf(XElement element) =>
+        element.Attributes().FirstOrDefault(a => a.Name.LocalName.Equals("Condition", StringComparison.OrdinalIgnoreCase))?.Value.Trim();
+
+    /// <summary>The elements that set a property under no condition of their own or their group's, in the file's order.</summary>
+    private static IEnumerable<XElement> Setting(XmlText xml, string name) =>
+        PropertyGroups(xml).SelectMany(g => g.Elements()).Where(e => e.Name.LocalName.Equals(name, StringComparison.OrdinalIgnoreCase) && !e.HasElements && !ProjectItems.Conditioned(e));
+
+    /// <summary>A property's element given another value, what stands around the one it had kept.</summary>
+    private static void SetValue(XmlText xml, XElement set, string value)
+    {
+        string encoded = XmlEntities.Encode(value);
+        if (xml.InnerOf(set) is not { } inner)
         {
-            xml.Append(first, line);
-            return (xml.Text, null);
+            xml.Replace(set, $"<{set.Name.LocalName}>{encoded}</{set.Name.LocalName}>");
+            return;
         }
-        InGroupOfItsOwn(xml, line, "PropertyGroup");
-        return (xml.Text, null);
+        string written = xml.Written(inner);
+        if (written.Trim() != encoded)
+        {
+            xml.Apply([(inner.Start + (written.Length - written.TrimStart().Length), written.Trim().Length, encoded)]);
+        }
+    }
+
+    /// <summary>A property's lines under no condition taken out, and each group that leaves with nothing in it.</summary>
+    private static void TakeOut(XmlText xml, string name)
+    {
+        while (Setting(xml, name).LastOrDefault() is { Parent: { } group } set)
+        {
+            bool alone = group.Elements().Count() == 1 && !group.Nodes().OfType<XComment>().Any();
+            xml.Remove(alone ? group : set, spaced: alone);
+        }
+    }
+
+    /// <summary>A line of its own for a property no line sets under no condition yet, where <see cref="WithProperties"/> says.</summary>
+    private static void AddProperty(XmlText xml, string name, string value)
+    {
+        string line = $"<{name}>{XmlEntities.Encode(value)}</{name}>";
+        XElement? conditioned = xml.Root.Elements().SelectMany(e => e.DescendantsAndSelf())
+            .FirstOrDefault(e => e.Name.LocalName.Equals(name, StringComparison.OrdinalIgnoreCase) && e.Parent?.Name.LocalName == "PropertyGroup" && !e.Ancestors().Any(a => a.Name.LocalName == "Target"));
+        // The root's own child that holds the first line under a condition.
+        XElement? holder = conditioned?.AncestorsAndSelf().First(e => e.Parent == xml.Root);
+        XElement? group = PropertyGroups(xml).FirstOrDefault(g => g.HasElements);
+        if (conditioned is not null && holder == group)
+        {
+            xml.Before(conditioned, line);
+        }
+        else if (group is not null && (holder is null || group.IsBefore(holder)))
+        {
+            xml.Append(group, line);
+        }
+        else if (holder is not null)
+        {
+            string outer = xml.IndentIn(xml.Root);
+            xml.Before(holder, $"<PropertyGroup>{xml.NewLine}{outer}{xml.Unit}{line}{xml.NewLine}{outer}</PropertyGroup>{xml.NewLine}");
+        }
+        else
+        {
+            InGroupOfItsOwn(xml, line, "PropertyGroup");
+        }
     }
 
     /// <summary>The frameworks a project file's TargetFramework and TargetFrameworks elements name, under a condition or not,

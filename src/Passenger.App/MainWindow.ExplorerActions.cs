@@ -70,6 +70,7 @@ public partial class MainWindow
         // A shared project's file is its items file, which names its files.
         Row(A.EditProjectFile, ActionTitles.EditProjectFile, row => OpenFile(row.IsShared ? Passenger.Workspace.SharedProjects.ItemsFileOf(row.Path!) : row.Path!),
             row => row is { Kind: NodeKind.Project, Path: not null } ? null : Refusals.NotAProject(row.Name));
+        AddProjectProperties();
         // The solution's row, and Find Action wherever a solution is open: its .sln or .slnx, as Edit Project File opens a project's.
         actions!.Add(new IdeAction(A.EditSolutionFile, ActionTitles.EditSolutionFile, ActionGroups.Explorer, _ => OpenFile(Solution!.Path))
         {
@@ -436,7 +437,7 @@ public partial class MainWindow
         {
             bool unloaded = node.Path is { } project && Explorer.Tree.Unloaded.Contains(project);
             entries.AddRange([new MenuEntry(null, MainMenu.TargetFrameworks), separator]);
-            entries.AddRange([Item(A.ManageNuGet), Item(A.ManageUserSecrets), Item(A.EditProjectFile), .. FrameworkIn(node.Path) ? [Item(A.UpgradeFramework)] : (MenuEntry[])[],
+            entries.AddRange([Item(A.ManageNuGet), Item(A.ManageUserSecrets), Item(A.EditProjectFile), Item(A.ProjectProperties), .. FrameworkIn(node.Path) ? [Item(A.UpgradeFramework)] : (MenuEntry[])[],
                 Item(unloaded ? A.ReloadProject : A.UnloadProject), separator]);
         }
         if (node is { Kind: NodeKind.File, Shared: not null })
