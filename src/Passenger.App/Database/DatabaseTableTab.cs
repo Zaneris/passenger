@@ -541,13 +541,26 @@ public sealed class DatabaseTableTab : IDatabaseTab
         {
             return;
         }
+        string? text;
+        if (write.Clears)
+        {
+            text = table.Fits[write.Column].Cleared;
+            if (table.Fits[write.Column].WhyNot(text) is { } neither)
+            {
+                Say(Refusals.UnfitAt(table.RowNumber(row), neither));
+                return;
+            }
+        }
         // The box held the cell as shown, a secret in it masked: what the masks hid goes back where they still stand.
-        if (ContainerSecrets.Unmasked(table.Whole(row, write.Column), write.Text) is not { } unmasked)
+        else if (ContainerSecrets.Unmasked(table.Whole(row, write.Column), write.Text) is { } unmasked)
+        {
+            text = unmasked == "NULL" ? null : unmasked;
+        }
+        else
         {
             Say(Refusals.MaskedPartChanged);
             return;
         }
-        string? text = unmasked == "NULL" ? null : unmasked;
         if (table.IsNewRow(row))
         {
             Edit(edits.WriteAdded(++added, write.Column, text));
@@ -603,8 +616,14 @@ public sealed class DatabaseTableTab : IDatabaseTab
         shown = new PendingTable(page, edits, editable: WhyNotEdited is null)
         {
             Noun = Noun,
-            Fits = [.. page.Columns.Select(name => new ColumnFit(connection.Kind, name, page.Schema?.Columns.FirstOrDefault(c => c.Name == name)?.Type ?? string.Empty))],
+            Fits = [.. page.Columns.Select(FitOf)],
         };
+
+        ColumnFit FitOf(string name)
+        {
+            DatabaseColumn? column = page.Schema?.Columns.FirstOrDefault(c => c.Name == name);
+            return new ColumnFit(connection.Kind, name, column?.Type ?? string.Empty, nullable: column?.Nullable != false);
+        }
     }
 
     private void Follow()

@@ -292,6 +292,10 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
 
     public override bool IsAbsent(int row, int column) => Rows[row][column] is AbsentField;
 
+    public override bool IsNull(int row, int column) => Rows[row][column] is null;
+
+    public override Words UnsortedTitle => TableWords.TableOrder;
+
     public override CellValue ValueOf(int row, int column) => Rows[row][column] switch
     {
         null or AbsentField => new CellValue(CellKind.Empty),

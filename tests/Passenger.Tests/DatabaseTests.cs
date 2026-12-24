@@ -396,6 +396,7 @@ public sealed partial class DatabaseTests
                 Write(window, grid, (0, 1), "New product");
                 Write(window, grid, (1, 2), "a note");
                 Assert.Equal(CellMark.Changed, data.Shown!.MarkOf(0, 1));
+                Assert.True(data.Shown.IsNull(2, 2) && !data.Shown.IsNull(1, 2) && !data.Shown.IsNull(100, 2), "NULL is not told from a value, or an empty row's cell is taken for it");
                 Assert.Equal("Product 1", Scalar(folder, "SELECT Name FROM Products WHERE Id=1"));
                 Assert.True(data.Document.HasPending, "A table with changes not written shows no mark on its tab");
                 grid.Choose((3, 0), (3, 0));
@@ -1146,7 +1147,7 @@ public sealed partial class DatabaseTests
             {
                 string imports = TestFolders.Create("database-unfit-");
                 List<string> told = Told(window);
-                Sql(folder, "CREATE TABLE Orchards (Id INTEGER PRIMARY KEY, Name TEXT, Acres REAL); INSERT INTO Orchards VALUES (1, 'North', 2.5), (2, 'South', 4)");
+                Sql(folder, "CREATE TABLE Orchards (Id INTEGER PRIMARY KEY, Name TEXT, Acres REAL, Rows INTEGER NOT NULL DEFAULT 1); INSERT INTO Orchards VALUES (1, 'North', 2.5, 3), (2, 'South', 4, 5)");
                 DatabaseSource shop = window.Database.Sources.Single(s => s.Name == "Shop");
                 Ui.Await(Explorer(window).ReadAgainAsync(shop, shop.Database), "Shop read again with its new table");
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Orchards"));
@@ -1155,6 +1156,13 @@ public sealed partial class DatabaseTests
                 DatabaseTableTab data = Data(window)!;
                 CellGrid grid = Tab<CellGrid>(window, "DatabaseTabResults");
 
+                // The order with no sort is a table's, never a file's.
+                grid.Focus();
+                grid.RaiseEvent(new ContextRequestedEventArgs());
+                Ui.Settle();
+                Assert.Contains(grid.Menu!.Items.OfType<MenuItem>(), item => item.Header as string == TableWords.TableOrder.Shown);
+                grid.Menu.Close();
+                Ui.Settle();
                 grid.Focus();
                 Ui.Press(window, Ui.Shortcut(EditorActions.SelectAll));
                 window.KeyTextInput("1");
@@ -1165,6 +1173,23 @@ public sealed partial class DatabaseTests
                 Assert.True(data.Edits.IsEmpty, $"Delete over the whole table chosen left {data.EditsSaid.English}");
                 Assert.Equal(Refusals.DeleteClearsOneCell(data.Shown!.DeleteTitle(2)!).Shown, window.Status);
 
+                // Delete clears one cell to what its column takes: NULL a number, empty text a text, and a number that takes no NULL says so.
+                void Clear(int column)
+                {
+                    grid.Focus();
+                    grid.Choose((1, column), (1, column));
+                    Ui.Press(window, Ui.Shortcut(EditorActions.Delete));
+                }
+                Clear(2);
+                Clear(1);
+                Assert.True(data.Shown!.IsNull(1, 2) && data.Shown.ValueAt(1, 1) is "", $"Delete left the cells holding {data.Shown.ValueAt(1, 1) ?? "NULL"} and {data.Shown.ValueAt(1, 2) ?? "NULL"}");
+                PendingEdits cleared = data.Edits;
+                Clear(3);
+                Assert.Equal(Refusals.UnfitAt(2, new ColumnFit(DatabaseKind.Sqlite, "Rows", "INTEGER", nullable: false).WhyNot(string.Empty)!).Shown, window.Status);
+                Clear(0);
+                Assert.Equal(Refusals.KeyCellNotWritten("Id").Shown, window.Status);
+                Assert.Same(cleared, data.Edits);
+                Assert.True(window.Perform(EditorActions.Undo) && window.Perform(EditorActions.Undo) && data.Edits.IsEmpty, "Undo did not take back the cells cleared");
                 Write(window, grid, (1, 2), "tall");
                 Words why = new ColumnFit(DatabaseKind.Sqlite, "Acres", "REAL").WhyNot("tall")!;
                 Assert.Equal(why, data.Shown!.WhyUnfit(1, 2));

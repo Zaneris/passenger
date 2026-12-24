@@ -76,6 +76,12 @@ public abstract class Table
     /// <summary>Whether a cell stands for a field its row lacks (a document's), drawn muted apart from any value, null too.</summary>
     public virtual bool IsAbsent(int row, int column) => false;
 
+    /// <summary>Whether a cell holds no value at all, whose NULL is drawn muted and in italics, apart from a text of those letters.</summary>
+    public virtual bool IsNull(int row, int column) => false;
+
+    /// <summary>What its rows' order with no sort is called, as the cells' menu offers it.</summary>
+    public virtual Words UnsortedTitle => TableWords.FileOrder;
+
     /// <summary>The column its rows are sorted by and which way; null in the file's own order.</summary>
     public virtual (int Column, bool Descending)? Sort => null;
 

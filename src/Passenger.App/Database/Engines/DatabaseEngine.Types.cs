@@ -55,6 +55,11 @@ public abstract partial class DatabaseEngine
     /// domain's, an array's, one that holds any).</summary>
     public virtual ColumnTakes? Takes(string type) => null;
 
+    /// <summary>Whether a column of the type named holds text, so empty text too, by its name; no array of it does.</summary>
+    public virtual bool IsText(string type) => !type.EndsWith(']') && TextNames.Any(name => type.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+    private static readonly string[] TextNames = ["char", "text", "string", "clob"];
+
     /// <summary>Whether a column of numbers may read a text as one, a <paramref name="whole"/> one with no fraction: false only
     /// where it surely doesn't.</summary>
     public virtual bool ReadsNumber(string text, bool whole)

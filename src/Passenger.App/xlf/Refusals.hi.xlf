@@ -2838,9 +2838,9 @@ Godot का हेडलेस एडिटर
         <note>A DynamoDB attribute of bytes written with text that is no Base64.</note>
       </trans-unit>
       <trans-unit id="UnfitValue">
-        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} other {''{text}''}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} में {takes, select, whole {पूर्णांक} number {संख्या} truth {true या false} date {तारीख़} moment {तारीख़ और समय} time {समय} guid {GUID} other {Base64 या 0x-hex बाइट}} ({type}) आता है, {empty, select, true {ख़ाली टेक्स्ट नहीं: कोई मान न होने के लिए NULL है} other {''{text}'' नहीं}}</target>
-        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text; {text} the value as written.</note>
+        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} neither {empty text, and it takes no NULL} other {''{text}''}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} में {takes, select, whole {पूर्णांक} number {संख्या} truth {true या false} date {तारीख़} moment {तारीख़ और समय} time {समय} guid {GUID} other {Base64 या 0x-hex बाइट}} ({type}) आता है, {empty, select, true {ख़ाली टेक्स्ट नहीं: कोई मान न होने के लिए NULL है} neither {ख़ाली टेक्स्ट नहीं, और यह NULL भी नहीं लेता} other {''{text}'' नहीं}}</target>
+        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text, neither where the column takes no NULL either; {text} the value as written.</note>
       </trans-unit>
       <trans-unit id="UnfitAt">
         <source>Row {row, number}: {why}</source>

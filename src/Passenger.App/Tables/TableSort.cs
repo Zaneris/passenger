@@ -105,6 +105,10 @@ public sealed class SortedTable(Table source, int by, bool descending, int[] ord
 
     public override bool IsAbsent(int row, int column) => source.IsAbsent(order[row], column);
 
+    public override bool IsNull(int row, int column) => source.IsNull(order[row], column);
+
+    public override Words UnsortedTitle => source.UnsortedTitle;
+
     public override Words? DeleteTitle(int rows) => source.DeleteTitle(rows);
 
     public override CellMark MarkOf(int row, int column) => source.MarkOf(order[row], column);

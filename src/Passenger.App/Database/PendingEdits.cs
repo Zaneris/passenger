@@ -261,6 +261,11 @@ public sealed class PendingTable(DatabaseRows page, PendingEdits edits, bool edi
             && Enumerable.Range(0, Page.RowCount).Any(r => Page.IsNumber(r, column));
     }
 
+    /// <summary>A cell as it stands: one written NULL, one not written as read, a new row's not written yet none.</summary>
+    public override bool IsNull(int row, int column) => ValueAt(row, column) is null && !IsAbsent(row, column) && Cell(row, column).Length > 0;
+
+    public override Words UnsortedTitle => Page.UnsortedTitle;
+
     public override CellValue ValueOf(int row, int column) => IsRead(row) ? Page.ValueOf(row, column) : new CellValue(CellKind.Text);
 
     /// <summary>A field a read document lacks, until a cell is written in it.</summary>

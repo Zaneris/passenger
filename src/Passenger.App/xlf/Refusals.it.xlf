@@ -2838,9 +2838,9 @@ I database indicati dai suoi file</target>
         <note>A DynamoDB attribute of bytes written with text that is no Base64.</note>
       </trans-unit>
       <trans-unit id="UnfitValue">
-        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} other {''{text}''}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} è {takes, select, whole {un numero intero} number {un numero} truth {true o false} date {una data} moment {una data con ora} time {un’ora} guid {un GUID} other {una serie di byte in Base64 o esadecimale 0x}} ({type}), non {empty, select, true {un testo vuoto: NULL indica che non c’è valore} other {«{text}»}}</target>
-        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text; {text} the value as written.</note>
+        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} neither {empty text, and it takes no NULL} other {''{text}''}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} è {takes, select, whole {un numero intero} number {un numero} truth {true o false} date {una data} moment {una data con ora} time {un’ora} guid {un GUID} other {una serie di byte in Base64 o esadecimale 0x}} ({type}), non {empty, select, true {un testo vuoto: NULL indica che non c’è valore} neither {un testo vuoto, e non accetta nemmeno NULL} other {«{text}»}}</target>
+        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text, neither where the column takes no NULL either; {text} the value as written.</note>
       </trans-unit>
       <trans-unit id="UnfitAt">
         <source>Row {row, number}: {why}</source>

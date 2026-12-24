@@ -18,17 +18,25 @@ public sealed partial class ColumnFit
 
     /// <param name="type">The column's type as its database names it.</param>
     /// <param name="inFile">Whether the text is a file's, which holds bytes as Base64 or 0x-hex.</param>
-    public ColumnFit(DatabaseKind kind, string column, string type, bool inFile = false)
+    /// <param name="nullable">Whether the column takes NULL.</param>
+    public ColumnFit(DatabaseKind kind, string column, string type, bool inFile = false, bool nullable = true)
     {
         engine = kind.Engine;
         Column = column;
         Type = type;
+        Nullable = nullable;
         takes = inFile && ImportTypes.IsBinary(typeof(object), type) ? ColumnTakes.Bytes : engine.Takes(type);
     }
 
     public string Column { get; }
 
     public string Type { get; }
+
+    public bool Nullable { get; }
+
+    /// <summary>What a cell of it cleared holds: empty text where it holds text, else NULL where it takes that, else empty text,
+    /// which may not fit.</summary>
+    public string? Cleared => engine.IsText(Type) || !Nullable ? string.Empty : null;
 
     /// <summary>Whether any text can be told not to fit it.</summary>
     public bool Judges => takes is not null;

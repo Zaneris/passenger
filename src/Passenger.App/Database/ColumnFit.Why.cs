@@ -18,5 +18,5 @@ public sealed partial class ColumnFit
             ColumnTakes.Time => "time",
             ColumnTakes.Guid => "guid",
             _ => "bytes",
-        }, Type, text!.Length == 0 ? "true" : "false", TextCuts.To(ContainerSecrets.InSaid(text), 61));
+        }, Type, text!.Length > 0 ? "false" : Nullable ? "true" : "neither", TextCuts.To(ContainerSecrets.InSaid(text), 61));
 }

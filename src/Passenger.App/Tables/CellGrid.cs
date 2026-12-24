@@ -61,6 +61,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
     private double charWidth;
     private Typeface plain = new(CodeEditor.CodeFont);
     private Typeface bold = new(CodeEditor.CodeFont, FontStyle.Normal, FontWeight.SemiBold);
+    private Typeface italic = new(CodeEditor.CodeFont, FontStyle.Italic);
     private Vector scroll;
     private bool updatingBars;
     private Palette? palette;
@@ -301,7 +302,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         if (cells && (at is not { } place || place.X >= gutter))
         {
             int column = at is { } pointer ? ColumnAt(pointer.X - gutter + scroll.X) : caret.Column;
-            (Words Title, (int Column, bool Descending)? Sort)[] sorts = [(TableWords.SortAscending, (column, false)), (TableWords.SortDescending, (column, true)), (TableWords.FileOrder, null)];
+            (Words Title, (int Column, bool Descending)? Sort)[] sorts = [(TableWords.SortAscending, (column, false)), (TableWords.SortDescending, (column, true)), (table.UnsortedTitle, null)];
             for (int i = 0; i < sorts.Length; i++)
             {
                 (int Column, bool Descending)? sort = sorts[i].Sort;
@@ -550,14 +551,22 @@ public sealed partial class CellGrid : Control, IOwnKeys
                 Choose((0, 0), (table.RowCount - 1, table.ColumnCount - 1));
                 return true;
             case EditorActions.Delete or EditorActions.Backspace:
-                // A cell, never the text under the table, is what the keys clear.
+                // A cell, never the text under the table, is what the keys clear; one holding nothing stays as it is.
                 if (ChoseWhole)
                 {
                     WriteRefused?.Invoke(this, WhyNotCleared());
                 }
-                else if (table is { RowCount: > 0 } shown && shown.IsEditable(caret.Row, caret.Column) && !shown.IsNewRow(caret.Row) && shown.Cell(caret.Row, caret.Column).Length > 0)
+                else if (table is { RowCount: > 0 } shown && !shown.IsNewRow(caret.Row) && shown.Cell(caret.Row, caret.Column).Length > 0
+                    && !shown.IsNull(caret.Row, caret.Column) && !shown.IsAbsent(caret.Row, caret.Column))
                 {
-                    CellWritten?.Invoke(this, new CellWrite(shown, [shown.FileRow(caret.Row)], caret.Column, string.Empty));
+                    if (shown.IsEditable(caret.Row, caret.Column))
+                    {
+                        CellWritten?.Invoke(this, new CellWrite(shown, [shown.FileRow(caret.Row)], caret.Column, string.Empty) { Clears = true });
+                    }
+                    else
+                    {
+                        WriteRefused?.Invoke(this, shown.WhyNotWritten(caret.Row, caret.Column));
+                    }
                 }
                 return true;
         }
@@ -925,10 +934,9 @@ public sealed partial class CellGrid : Control, IOwnKeys
             e.Handled = true;
             return;
         }
-        if (ChoseWhole && ListKeys.Removes(e))
+        if (ListKeys.Removes(e) || AppActions.Presses(EditorActions.Backspace, e))
         {
-            WriteRefused?.Invoke(this, WhyNotCleared());
-            e.Handled = true;
+            e.Handled = Execute(EditorActions.Delete);
             return;
         }
         KeyModifiers command = Keystroke.Command;
@@ -1118,6 +1126,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         }
         plain = new Typeface(font);
         bold = new Typeface(font, FontStyle.Normal, FontWeight.SemiBold);
+        italic = new Typeface(font, FontStyle.Italic);
         charWidth = CodeEditor.MeasureFont(plain, TypeRamp.Code).CharWidth;
         Fit();
         scroll = ClampScroll(scroll);
@@ -1255,9 +1264,11 @@ public sealed partial class CellGrid : Control, IOwnKeys
             FindMarks.Draw(context, place.Deflate(1), Spot((row, column)) == currentMatch, colours.SearchMatch, colours.SearchCurrent, colours.CaretPen);
         }
         bool number = table!.IsNumber(row, column);
-        // A number on a change's ground stands as numbers do, in the text's colour, which every such ground is read with.
-        IBrush brush = table.IsAbsent(row, column) ? colours.Muted : number && table.MarkOf(row, column) == CellMark.None ? colours.Number : colours.Text;
-        if (Text(row, column, place.Width, plain, brush) is { } text)
+        bool nothing = table.IsNull(row, column);
+        // On a change's ground a number and NULL take the text's colour, which every such ground is read with.
+        bool marked = table.MarkOf(row, column) != CellMark.None;
+        IBrush brush = table.IsAbsent(row, column) || nothing && !marked ? colours.Muted : number && !marked ? colours.Number : colours.Text;
+        if (Text(row, column, place.Width, nothing ? italic : plain, brush) is { } text)
         {
             DrawText(context, text, place, number);
             DrawUnfit(TextLeft(text, place, number), Math.Min(text.WidthIncludingTrailingWhitespace, place.Width - (2 * Pad)));
@@ -1410,4 +1421,8 @@ public sealed partial class CellGrid : Control, IOwnKeys
 
 /// <summary>Cells written, or rows taken out, in a table as it was shown: the rows by their places in the file's order, the
 /// column and the text written (empty for rows taken out).</summary>
-public sealed record CellWrite(Table Table, IReadOnlyList<int> Rows, int Column, string Text);
+public sealed record CellWrite(Table Table, IReadOnlyList<int> Rows, int Column, string Text)
+{
+    /// <summary>Whether the cell was cleared (the Delete key), its text the table's to choose where empty text is none of its values.</summary>
+    public bool Clears { get; init; }
+}

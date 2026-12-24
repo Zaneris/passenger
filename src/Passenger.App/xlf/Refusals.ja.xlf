@@ -2838,9 +2838,9 @@ Git 構成が指定するプログラム
         <note>A DynamoDB attribute of bytes written with text that is no Base64.</note>
       </trans-unit>
       <trans-unit id="UnfitValue">
-        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} other {''{text}''}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} は {takes, select, whole {整数} number {数値} truth {true または false} date {日付} moment {日付と時刻} time {時刻} guid {GUID} other {Base64 または 0x 形式の 16 進数のバイト}} ({type}) の列で、{empty, select, true {空のテキストは入りません: 値がないことは NULL で表します} other {「{text}」は入りません}}</target>
-        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text; {text} the value as written.</note>
+        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} neither {empty text, and it takes no NULL} other {''{text}''}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} は {takes, select, whole {整数} number {数値} truth {true または false} date {日付} moment {日付と時刻} time {時刻} guid {GUID} other {Base64 または 0x 形式の 16 進数のバイト}} ({type}) の列で、{empty, select, true {空のテキストは入りません: 値がないことは NULL で表します} neither {空のテキストも NULL も入りません} other {「{text}」は入りません}}</target>
+        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text, neither where the column takes no NULL either; {text} the value as written.</note>
       </trans-unit>
       <trans-unit id="UnfitAt">
         <source>Row {row, number}: {why}</source>

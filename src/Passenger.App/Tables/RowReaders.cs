@@ -155,6 +155,8 @@ public sealed class TextRows(IReadOnlyList<string> columns, IReadOnlyList<string
 
     public override object? ValueAt(int row, int column) => column < rows[row].Length ? rows[row][column] : null;
 
+    public override bool IsNull(int row, int column) => ValueAt(row, column) is null;
+
     /// <summary>What says why a column's text doesn't fit where it goes, by column; none for a column nothing is known of.</summary>
     public IReadOnlyDictionary<int, Func<string?, Words?>>? WhyNot { get; init; }
 

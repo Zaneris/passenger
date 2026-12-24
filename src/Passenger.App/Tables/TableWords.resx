@@ -52,6 +52,10 @@
     <value>File Order</value>
     <comment>A table's menu choice showing its rows in the file's own order.</comment>
   </data>
+  <data name="TableOrder" xml:space="preserve">
+    <value>Table's Own Order</value>
+    <comment>A database table's or a query result's menu choice, beside Sort Ascending and Sort Descending: its rows in the order the database gives them.</comment>
+  </data>
   <data name="DeleteKeys" xml:space="preserve">
     <value>{count, plural, one {Delete Key} other {Delete Keys}}</value>
     <comment>A resource table's menu item taking the chosen rows' keys out of the file; {count} counts them.</comment>
