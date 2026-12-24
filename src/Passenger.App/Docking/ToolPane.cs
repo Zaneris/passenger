@@ -232,6 +232,19 @@ internal sealed class ToolPane : DockPanel
         Classes.Add(StyleClasses.ToolPane);
         IsVisible = false;
         AddHandler(KeyDownEvent, OnKeyDown);
+        AddHandler(PointerPressedEvent, OnUsed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerWheelChangedEvent, OnUsed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyDownEvent, OnUsed, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    /// <summary>A press, a turn of the wheel or a key in the window: one that came by itself is the person's from then, but where
+    /// it is on Stop, which ends what the window came for.</summary>
+    private void OnUsed(object? sender, RoutedEventArgs e)
+    {
+        if (Window is { } window && !((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { } button && ActionTips.ActionOf(button) == AppActions.Stop))
+        {
+            host.Took(window);
+        }
     }
 
     /// <summary>Focus Editor's keys (Escape) that nothing in the window took for its own (a search's words, a rename, a

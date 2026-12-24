@@ -313,7 +313,7 @@ public sealed partial class BuildRunController
         session.InTerminal = null;
         parts.Views.Run.Links.Forget();
         parts.Views.Run.SetRunning(true);
-        parts.Dock.Show(how == RunStart.Debug ? ToolWindowIds.Debug : ToolWindowIds.Run);
+        parts.Dock.Come(how == RunStart.Debug ? ToolWindowIds.Debug : ToolWindowIds.Run);
         if (how == RunStart.Debug)
         {
             parts.Views.Debug.ShowTab(console: true);

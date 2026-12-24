@@ -1894,6 +1894,16 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Passenger.App.Docking.DockHost dock = window.DockHost;
         Assert.True(dock.IsShown(ToolWindowIds.Toolbox) && dock.IsShown(ToolWindowIds.Properties),
             $"The form's design showed without its Toolbox and Properties beside it: {string.Join(", ", dock.Windows.Where(w => w.IsShown).Select(w => w.Id))} shown");
+        // They came by themselves, so they go with the last design, stay as another file shows beside it, and come with the next (#3686).
+        window.OpenFile(app.PathOf("Program.cs"));
+        Ui.Settle();
+        Assert.True(dock.IsShown(ToolWindowIds.Toolbox) && dock.IsShown(ToolWindowIds.Properties), "Another file shown took the Toolbox or Properties away, the form's design open still");
+        Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Find(app.PathOf("MainForm.cs"))!), "The form's tab did not close");
+        Ui.Settle();
+        Assert.True(!dock.IsShown(ToolWindowIds.Toolbox) && !dock.IsShown(ToolWindowIds.Properties), "With no design open the Toolbox or Properties, which came by themselves, stay");
+        window.OpenFile(app.PathOf("MainForm.cs"));
+        pane = Drawn(window);
+        Assert.True(dock.IsShown(ToolWindowIds.Toolbox) && dock.IsShown(ToolWindowIds.Properties), "The form's design opened again came without its Toolbox and Properties");
         DesignedBox count = Component(pane, "Count");
         Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
         FormProperties properties = window.FormProperties ?? throw new Xunit.Sdk.XunitException("The Properties window shows no properties of the chosen component");

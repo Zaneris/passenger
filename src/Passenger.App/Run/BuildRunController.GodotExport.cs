@@ -153,7 +153,7 @@ public sealed partial class BuildRunController
             session.InTerminal = null;
             ran = $"Export {request.Preset}";
             parts.Views.Run.SetRunning(true);
-            parts.Dock.Show(ToolWindowIds.Run);
+            parts.Dock.Come(ToolWindowIds.Run);
             work.Say(BuildWords.Exporting(request.Debug ? "debug" : "release", request.Preset));
             parts.Say(BuildWords.ExportingWith(request.Preset, plan.Version ?? string.Empty));
             void OnLine(object? sender, string line)

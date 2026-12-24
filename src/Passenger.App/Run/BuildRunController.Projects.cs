@@ -219,7 +219,7 @@ public sealed partial class BuildRunController
             if (tabs.Any(t => t is not null))
             {
                 parts.Views.RunWindow.ShowParts(partRuns);
-                parts.Dock.Show(ToolWindowIds.Run);
+                parts.Dock.Come(ToolWindowIds.Run);
             }
             List<string> inTabs = [];
             List<INamedRun> ran = [];

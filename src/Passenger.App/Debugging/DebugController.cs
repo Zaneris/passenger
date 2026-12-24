@@ -3336,8 +3336,13 @@ public sealed partial class DebugController : IDisposable
         if (session.State == DebugState.Ended && !disposed && !view.Sessions.Any(t => t.IsLive))
         {
             view.ShowWritten();
+            AllEnded?.Invoke(this, view.ShownSnapshot is not null || view.Sessions.Any(t => t.Console.Sink.HasWritten));
         }
     }
+
+    /// <summary>The last program debugged ended, its end shown: whether the Debug window has anything of them left to read (what
+    /// one wrote, a snapshot shown).</summary>
+    public event EventHandler<bool>? AllEnded;
 
     /// <summary>The chosen tab's session as it now is, in the window: the toolbar for its state, and its stop shown, or the
     /// last one's let go a moment after it runs on, or its end.</summary>

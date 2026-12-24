@@ -651,6 +651,14 @@ public partial class MainWindow
             }
         };
         debugger.StateChanged += (_, _) => WhileBound(next, () => OnDebugStateChanged());
+        // With nothing left to read in it, the Debug window that came for what was debugged goes back.
+        debugger.AllEnded += (_, leftToRead) => WhileBound(next, () =>
+        {
+            if (!leftToRead)
+            {
+                Dock.Go(ToolWindowIds.Debug);
+            }
+        });
         debugger.Stopped += (_, stopped) =>
         {
             if (session == next && next.Debug == debugger)

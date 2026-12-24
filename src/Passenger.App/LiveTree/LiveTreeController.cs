@@ -685,6 +685,7 @@ public sealed partial class LiveTreeController
                 ShowMonitors(null);
                 Picking(false);
                 ShowStatus(LiveTreeWords.Sentence(Ended()), null);
+                parts.Dock.Go(window.Id);
                 break;
             default:
                 ShowStatus(null, Words.Verbatim($"{app.Name} · {app.Framework}"));
@@ -950,7 +951,7 @@ public sealed partial class LiveTreeController
     /// and the element chosen in the Properties window.</summary>
     private void ShowWindow()
     {
-        parts.Dock.ShowBeside(window.Id, ToolWindowIds.Game, ToolWindowIds.Properties);
+        parts.Dock.ComeBeside(window.Id, ToolWindowIds.Game, ToolWindowIds.Properties);
         if (app is { State: not LiveAppState.Ended })
         {
             ShowInProperties();

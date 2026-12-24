@@ -397,7 +397,7 @@ public sealed partial class BuildRunController
         Choose(run, name, debug: true);
         run.AttachedRunning.Remove(run.KeyOf(service));
         await run.HoldAsync(service, RunStart.Debug, work.Stopping);
-        parts.Dock.Show(ToolWindowIds.Debug);
+        parts.Dock.Come(ToolWindowIds.Debug);
         parts.Views.Debug.ShowTab(console: true);
         // One the run left unstarted is started now, held.
         return run.LeftUnstarted(service)
@@ -422,7 +422,7 @@ public sealed partial class BuildRunController
         }
         if (run.SessionOf(session.Debug, service) is { } debugged && session.Debug.TabOf(debugged) is { IsLive: true } tab)
         {
-            parts.Dock.Show(ToolWindowIds.Debug);
+            parts.Dock.Come(ToolWindowIds.Debug);
             await session.Debug.ChooseAsync(tab);
             return Done(null, LaunchWords.DebuggedAlready(run.ReplicaOf(service) ?? name, run.Name));
         }
@@ -437,7 +437,7 @@ public sealed partial class BuildRunController
         }
         await EndSessionsAsync(run, [service]);
         run.AttachedRunning.Add(run.KeyOf(service));
-        parts.Dock.Show(ToolWindowIds.Debug);
+        parts.Dock.Come(ToolWindowIds.Debug);
         List<Words> notes = [];
         Words? refused = await AttachAsync(run, service, Task.CompletedTask, notes, work.Stopping, RunStart.Debug);
         if (refused is not null || run.SessionOf(session.Debug, service) is not { State: not Debugging.DebugState.Ended })
@@ -465,7 +465,7 @@ public sealed partial class BuildRunController
         {
             return Said(Refusals.NotRunning(service.Name, run.Name));
         }
-        parts.Dock.Show(ToolWindowIds.Debug);
+        parts.Dock.Come(ToolWindowIds.Debug);
         if (await session.Debug.DebugQuietAsync(quiet, run.Group, program.App) is { } refused)
         {
             return Said(refused);

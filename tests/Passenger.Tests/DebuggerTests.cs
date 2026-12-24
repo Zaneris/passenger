@@ -121,6 +121,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             ResetWindow(casesWindow);
             Flow.Step("a stop on a thread other than main names it in the status bar and the threads list marks it", () => A_stop_on_a_thread_other_than_main_names_it_in_the_status_bar_and_the_threads_list_marks_it(casesWindow));
             ResetWindow(casesWindow);
+            Flow.Step("a Debug window that came by itself goes with nothing to read and one the person opened stays", () => A_Debug_window_that_came_by_itself_goes_with_nothing_to_read_and_one_the_person_opened_stays(casesWindow));
+            ResetWindow(casesWindow);
             Flow.Step("a breakpoint set while debugging starts reaches the program and stops it", () => A_breakpoint_set_while_debugging_starts_reaches_the_program_and_stops_it(casesWindow));
         }
         finally
@@ -2663,6 +2665,33 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && window.DockHost.IsShown(ToolWindowIds.Debug), "the program to stop at the breakpoint, in the Debug window");
             Ui.Settle();
             Assert.False(debug.IsConsoleShown, "The stop did not bring the Debugger page");
+        }
+    }
+
+    /// <summary>The Debug window that came for a program that writes nothing goes back as it is stopped, by the window's own Stop
+    /// too, which makes it no one's to keep; one the person opened stays (#3686).</summary>
+    private void A_Debug_window_that_came_by_itself_goes_with_nothing_to_read_and_one_the_person_opened_stays(MainWindow window)
+    {
+        string file = SelectCase(window, "silent", "Silent.cs");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "turns++;"), 0));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        window.DockHost.Hide(ToolWindowIds.Debug);
+        Stopped();
+        Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.Stop));
+        WaitDebugging(window, () => !window.Debugger.IsDebugging, "the session to end");
+        Ui.WaitFor(() => !window.DockHost.IsShown(ToolWindowIds.Debug), () => $"the Debug window, which came by itself and has nothing to read, to go, its console saying \"{window.BottomPanel.Debug.Console.Document.Snapshot}\"");
+        window.DockHost.Show(ToolWindowIds.Debug);
+        Stopped();
+        Ui.Run(window, AppActions.Stop);
+        WaitDebugging(window, () => !window.Debugger.IsDebugging, "the session to end");
+        Ui.Settle();
+        Assert.True(window.DockHost.IsShown(ToolWindowIds.Debug), "The Debug window the person opened went as the session ended");
+
+        void Stopped()
+        {
+            StartDebugging(window);
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && window.DockHost.IsShown(ToolWindowIds.Debug), "the program to stop at the breakpoint, in the Debug window");
+            Ui.Settle();
         }
     }
 
@@ -6433,6 +6462,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
                 switch (args[0])
                 {
                     case "auditor": CaseAuditor.Runner.Run(); break;
+                    case "silent": CaseSilent.Runner.Run(); break;
                     case "branches": CaseBranches.Runner.Run(); break;
                     case "hover": CaseHover.Runner.Run(); break;
                     case "held-start": CaseHeldStart.Runner.Run(); break;
@@ -6492,6 +6522,23 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
                     case "debug-trace-burst": CaseDebugTraceBurst.Runner.Run(); break;
                     case "needs-terminal": CaseNeedsTerminal.Runner.Run(); break;
                     case "child-process": CaseChildProcess.Runner.Run(); break;
+                }
+
+                """);
+            WriteCase("Silent.cs", """
+                namespace CaseSilent;
+
+                public static class Runner
+                {
+                    public static void Run()
+                    {
+                        long turns = 0;
+                        while (true)
+                        {
+                            Thread.Sleep(10);
+                            turns++;
+                        }
+                    }
                 }
 
                 """);

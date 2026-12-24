@@ -92,7 +92,14 @@ public partial class MainWindow
             ExpandAll = () => ToolboxWindow.ExpandAll(),
             CollapseAll = () => ToolboxWindow.CollapseAll(),
         });
-        Editors.Closed += (_, document) => EndDesign(document);
+        Editors.Closed += (_, document) =>
+        {
+            EndDesign(document);
+            if (designs.Count == 0)
+            {
+                Dock.Go(ToolWindowIds.Toolbox);
+            }
+        };
         Closed += (_, _) =>
         {
             foreach (OpenDocument document in designs.Keys.ToList())

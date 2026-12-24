@@ -18,6 +18,11 @@ public partial class MainWindow
             Action = A.ShowProperties,
         });
         Editors.ActiveChanged += (_, _) => FollowSceneProperties();
+        Editors.Closed += (_, document) =>
+        {
+            listedFor.Remove(document);
+            LeaveProperties();
+        };
     }
 
     /// <summary>The Properties window's view, built as it is first shown or asked for.</summary>
@@ -25,12 +30,16 @@ public partial class MainWindow
 
     /// <summary>A design's list of properties shown in the Properties window, which shows itself beside the design the first
     /// time one is; a list the person only looks at (<paramref name="offer"/> false: a bare preview's) waits for the window to
-    /// be shown.</summary>
-    private void ShowProperties(Control list, bool offer = true)
+    /// be shown. One of a program <paramref name="running"/> is no open file's.</summary>
+    private void ShowProperties(Control list, bool offer = true, bool running = false)
     {
         PropertiesWindow.Show(list);
         if (offer)
         {
+            if (!running && Editors.Active is { } shown)
+            {
+                listedFor.Add(shown);
+            }
             Dock.Offer(ToolWindowIds.Properties);
         }
     }
@@ -41,6 +50,20 @@ public partial class MainWindow
         if (list is not null && Dock[ToolWindowIds.Properties].IsBuilt)
         {
             PropertiesWindow.LetGo(list);
+            LeaveProperties();
+        }
+    }
+
+    /// <summary>The open files whose design the Properties window came for: it stays while one is open, however the person goes
+    /// between a form and its code.</summary>
+    private readonly HashSet<Workspace.OpenDocument> listedFor = [];
+
+    /// <summary>The Properties window goes back where it came by itself, nothing listed in it and no design open any more.</summary>
+    private void LeaveProperties()
+    {
+        if (listedFor.Count == 0 && Dock[ToolWindowIds.Properties] is { IsBuilt: true } && PropertiesWindow.Shown is null)
+        {
+            Dock.Go(ToolWindowIds.Properties);
         }
     }
 }

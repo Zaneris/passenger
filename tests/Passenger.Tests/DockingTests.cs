@@ -55,6 +55,7 @@ public sealed class DockingTests
     public void The_layout_left_is_the_one_the_window_opens_on_until_Restore_Default_Layout()
     {
         Flow.StepApart<DockingTests>("the persons window opens on the layout they left with each windows change", t => t.The_persons_window_opens_on_the_layout_they_left_with_each_windows_change());
+        Flow.StepApart<DockingTests>("a window that came by itself goes back with what it came for and no layout keeps it until the person does anything in it", t => t.A_window_that_came_by_itself_goes_back_with_what_it_came_for_and_no_layout_keeps_it_until_the_person_does_anything_in_it());
         Flow.StepApart<DockingTests>("areas kept on a larger screen leave the editor its share of a smaller window and come back on a larger", t => t.Areas_kept_on_a_larger_screen_leave_the_editor_its_share_of_a_smaller_window_and_come_back_on_a_larger());
         Flow.StepApart<DockingTests>("a wide window runs its sides the whole height by itself until it is narrow again each layout keeping its sizes through a restart", t => t.A_wide_window_runs_its_sides_the_whole_height_by_itself_until_it_is_narrow_again_each_layout_keeping_its_sizes_through_a_restart());
         Flow.StepApart<DockingTests>("a place with every window off the stripe is on its stripes checklist through a restart until Restore Default Layout", t => t.A_place_with_every_window_off_the_stripe_is_on_its_stripes_checklist_through_a_restart_until_Restore_Default_Layout());
@@ -500,6 +501,54 @@ public sealed class DockingTests
         Assert.False(hidden.TryGetTarget(out _), "The floating window hidden by its button is still alive, held by its tool window");
         Assert.False(closed.TryGetTarget(out _), "The floating window the system closed is still alive, held by its tool window");
         Assert.Contains(window.DebugWindow, dock.GetVisualDescendants());
+        window.Close();
+    }
+
+    /// <summary>#3686: Debug, come for a program over Run, which the person had open, goes back as the program ends and Run is
+    /// there again; meanwhile the layout kept is the person's. A press in it, a move or an area sized makes it theirs, as a
+    /// window open already is; one hidden is not offered again, one gone back by itself is.</summary>
+    private void A_window_that_came_by_itself_goes_back_with_what_it_came_for_and_no_layout_keeps_it_until_the_person_does_anything_in_it()
+    {
+        MainWindow window = Open();
+        DockHost dock = window.DockHost;
+        dock.Show(ToolWindowIds.Run);
+        bool Kept(string id) => dock.Capture().Windows[id].Shown;
+        bool Shown(string id) => dock.IsShown(id);
+        dock.Come(ToolWindowIds.Debug);
+        Ui.Settle();
+        Assert.True(Shown(ToolWindowIds.Debug) && !Shown(ToolWindowIds.Run) && !Kept(ToolWindowIds.Debug) && Kept(ToolWindowIds.Run), "Debug did not come over Run, or the layout keeps it as the person's");
+        dock.Go(ToolWindowIds.Debug);
+        Ui.Settle();
+        Assert.True(!Shown(ToolWindowIds.Debug) && Shown(ToolWindowIds.Run) && Kept(ToolWindowIds.Run), "Debug did not go back, or Run did not stand in its place again");
+
+        Cases.Each<(string How, Action Does)>(
+        [
+            ("pressed in", () => Ui.Click(dock[ToolWindowIds.Debug].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane)))),
+            ("moved", () => dock.Move(dock[ToolWindowIds.Debug], ToolAnchor.BottomRight)),
+            ("opened by hand", () => dock.Show(ToolWindowIds.Debug)),
+        ], row =>
+        {
+            dock.Hide(ToolWindowIds.Debug);
+            dock.Come(ToolWindowIds.Debug);
+            Ui.Settle();
+            Assert.False(Kept(ToolWindowIds.Debug), "Debug came by itself and the layout keeps it");
+            row.Does();
+            Ui.Settle();
+            Assert.True(Kept(ToolWindowIds.Debug), $"{row.How}, Debug is not kept as the person's");
+            dock.Go(ToolWindowIds.Debug);
+            Assert.True(Shown(ToolWindowIds.Debug), $"{row.How}, Debug went all the same");
+        });
+        dock.Come(ToolWindowIds.Debug);
+        dock.Go(ToolWindowIds.Debug);
+        Assert.True(Shown(ToolWindowIds.Debug), "Debug, open as the program started, went as it ended");
+
+        dock.Offer(ToolWindowIds.Properties);
+        dock.Go(ToolWindowIds.Properties);
+        dock.Offer(ToolWindowIds.Properties);
+        Assert.True(Shown(ToolWindowIds.Properties), "Properties, gone back by itself, was not offered again");
+        dock.Hide(ToolWindowIds.Properties);
+        dock.Offer(ToolWindowIds.Properties);
+        Assert.False(Shown(ToolWindowIds.Properties), "Properties was offered again though the person hid it");
         window.Close();
     }
 

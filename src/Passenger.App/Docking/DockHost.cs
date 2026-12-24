@@ -140,9 +140,9 @@ public sealed class DockHost : Grid
         Place(leftEdge, 0, 0, rowSpan: 4);
         Place(rightEdge, 0, 6, rowSpan: 4);
         Place(bottomEdge, 3, 1, columnSpan: 5);
-        leftDivider = Divider(GridResizeDirection.Columns);
-        rightDivider = Divider(GridResizeDirection.Columns);
-        bottomDivider = Divider(GridResizeDirection.Rows);
+        leftDivider = Divider(GridResizeDirection.Columns, leftArea);
+        rightDivider = Divider(GridResizeDirection.Columns, rightArea);
+        bottomDivider = Divider(GridResizeDirection.Rows, bottomArea);
         Place(leftArea, 0, 1);
         Place(leftDivider, 0, 2);
         Place(center, 0, 3);
@@ -197,7 +197,11 @@ public sealed class DockHost : Grid
         foreach (Grid side in (Grid[])[leftArea, rightArea])
         {
             HairlineDivider halves = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1, BetweenPanels = true };
-            halves.Splitter.DragCompleted += (_, _) => SplitSide(side);
+            halves.Splitter.DragCompleted += (_, _) =>
+            {
+                SplitSide(side);
+                TookArea(side);
+            };
             side.Children.Add(halves);
             // Its halves are shared by its height.
             side.SizeChanged += (_, _) => SplitSide(side);
@@ -481,7 +485,7 @@ public sealed class DockHost : Grid
         DockLayout? over = null;
         foreach (ToolWindow window in windows)
         {
-            (bool shown, bool closed) = (window.IsShown && window != peeked, window.IsClosed);
+            (bool shown, bool closed) = (Stays(window), window.Visit?.WasClosed ?? window.IsClosed);
             if (window.Told is var told && told == (shown, closed))
             {
                 continue;
@@ -493,6 +497,10 @@ public sealed class DockHost : Grid
         }
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Whether a window is open in the layout as the person has it: shown in its place, not over the editors nor come by
+    /// itself (<see cref="Come"/>), or standing back for one that did.</summary>
+    private bool Stays(ToolWindow window) => window.IsShown ? window != peeked && window.Visit is null : windows.Any(w => w.Visit?.InPlaceOf == window);
 
     /// <summary>Marks a window just moved, or given another View Mode, as put there by hand
     /// (<see cref="ToolWindow.PlacedByHand"/>), but where the default puts it there itself.</summary>
@@ -653,6 +661,7 @@ public sealed class DockHost : Grid
             return;
         }
         DockLayout now = Capture();
+        string[] visiting = [.. windows.Where(w => w.Visit is not null).Select(w => w.Id)];
         DockLayout after = Default();
         Dictionary<string, DockedWindow> placed = new(now.Windows);
         // Only the windows serving the folder take the new default; the others keep their places for when they serve.
@@ -705,6 +714,10 @@ public sealed class DockHost : Grid
                 wideNow.BottomHeight == WideOf(before).BottomHeight ? WideOf(after).BottomHeight : wideNow.BottomHeight) : null,
         });
         LayoutChanged?.Invoke(this, EventArgs.Empty);
+        foreach (string id in visiting)
+        {
+            Come(id);
+        }
 
         static bool Follows(ToolWindow window) => window is { PlacedByHand: false, Unserved: null };
     }
@@ -730,12 +743,12 @@ public sealed class DockHost : Grid
     /// windowed one already open stays where it is, and one opened comes without the keys (an agent's asking).</summary>
     public void ShowBehind([IdentifierOf(typeof(ToolWindowIds))] string id) => Show(id, forward: false);
 
-    /// <summary>Shows a window as <see cref="Show(string)"/> does, but never in the place of one that is to stay in view
+    /// <summary>Shows a window as <see cref="Come(string)"/> does, but never in the place of one that is to stay in view
     /// (<see cref="PlaceBeside"/>).</summary>
-    public void ShowBeside([IdentifierOf(typeof(ToolWindowIds))] string id, [IdentifierOf(typeof(ToolWindowIds))] params IReadOnlyList<string> stays)
+    public void ComeBeside([IdentifierOf(typeof(ToolWindowIds))] string id, [IdentifierOf(typeof(ToolWindowIds))] params IReadOnlyList<string> stays)
     {
         PlaceBeside(id, stays);
-        Show(id);
+        Come(id);
     }
 
     /// <summary>Moves a docked window out of a place where one that is to stay in view stands docked open, to the nearest
@@ -759,8 +772,73 @@ public sealed class DockHost : Grid
         }
     }
 
-    /// <summary>Shows a window behind, where the layout keeps it, as what it serves first comes (a design's Toolbox and
-    /// Properties, a running app's element chosen), once in the layout: hidden, closed or moved after, it stays as the person
+    /// <summary>Shows a window for what it serves now (a program started under the debugger), as <see cref="Show(string)"/> does,
+    /// but as a visit: it goes back once that is over (<see cref="Go"/>), unless the person did anything in it or with it by
+    /// then, and no layout keeps it. One open already stays the person's.</summary>
+    public void Come([IdentifierOf(typeof(ToolWindowIds))] string id) => Come(id, forward: !AgentAsks.Beside);
+
+    private void Come(string id, bool forward)
+    {
+        ToolWindow window = this[id];
+        ToolWindow? there = window.Mode is ToolMode.Docked
+            ? windows.FirstOrDefault(w => w != window && w != peeked && w.Anchor == window.Anchor && w is { IsShown: true, Mode: ToolMode.Docked }) : null;
+        coming = window.IsShown && window != peeked ? window.Visit : new ToolVisit(there?.Visit is { } before ? before.InPlaceOf : there, window.IsClosed);
+        try
+        {
+            Show(id, forward);
+        }
+        finally
+        {
+            coming = null;
+        }
+    }
+
+    /// <summary>The visit the show under way begins, or null.</summary>
+    private ToolVisit? coming;
+
+    /// <summary>A window that came by itself goes back, what it came for being over: hidden, the window whose place it took
+    /// there again, and offered anew the next time (<see cref="Offer"/>). One the person opened, moved, sized or worked in
+    /// stays.</summary>
+    public void Go([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        ToolWindow window = this[id];
+        if (window.Visit is not { } visit)
+        {
+            return;
+        }
+        (window.Offered, window.IsClosed) = (false, visit.WasClosed);
+        if (window.Mode is ToolMode.Docked && visit.InPlaceOf is { IsClosed: false, Unserved: null, Mode: ToolMode.Docked } back && back.Anchor == window.Anchor)
+        {
+            Show(back.Id, forward: false);
+        }
+        else
+        {
+            Hide(id);
+        }
+    }
+
+    /// <summary>The person did something in a window that came by itself, or with it (a press, a key or a turn of the wheel in
+    /// it, a drag of its edge): it is theirs from now.</summary>
+    internal void Took(ToolWindow window)
+    {
+        if (window.Visit is not null && !AgentAsks.Inputting)
+        {
+            window.Visit = null;
+            Tell();
+        }
+    }
+
+    /// <summary>The person sized an area: the windows docked open in it are theirs (<see cref="Took"/>).</summary>
+    private void TookArea(Grid area)
+    {
+        foreach (ToolWindow sized in windows.Where(w => w is { IsShown: true, Mode: ToolMode.Docked } && Area(w.Anchor).Area == area).ToList())
+        {
+            Took(sized);
+        }
+    }
+
+    /// <summary>Shows a window behind, where the layout keeps it, as what it serves comes (a design's Toolbox and
+    /// Properties, a running app's element chosen), as a visit (<see cref="Come"/>): hidden, closed or moved after, it stays as the person
     /// leaves it, and one closed off its stripe already stays closed, but for one the default layout closes, which joins its
     /// place's foot. A window docked open in its place stays: it goes to the nearest place where none is
     /// (<see cref="Nearest"/>), else waits to be offered again. Restore Default Layout offers it again.</summary>
@@ -784,7 +862,7 @@ public sealed class DockHost : Grid
         window.Offered = true;
         if (window is { IsShown: false } && !closed)
         {
-            ShowBehind(id);
+            Come(id, forward: false);
             return;
         }
         Tell();
@@ -832,6 +910,7 @@ public sealed class DockHost : Grid
             }
         }
         window.IsShown = true;
+        window.Visit = coming;
         Active = window;
         if (window.Mode == ToolMode.Editor)
         {
@@ -1189,6 +1268,7 @@ public sealed class DockHost : Grid
         {
             return;
         }
+        Took(target);
         Remember();
         maximized = (target, leftWidth, rightWidth, bottomHeight);
         double width = Bounds.Width - Stripes - 80;
@@ -1424,12 +1504,12 @@ public sealed class DockHost : Grid
         // Each layout's sizes: the one standing's as they stand, the other's as kept apart.
         (double left, double right, double bottom) = wide ? apart!.Value : standing;
         AreaSizes? wideSizes = (wide ? standing : apart) is { } kept ? new AreaSizes(kept.Left, kept.Right, kept.Bottom) : null;
-        // A window over the editors is kept as hidden, its place's state.
-        Dictionary<string, DockedWindow> placed = windows.ToDictionary(w => w.Id, w => new DockedWindow(w.Anchor, w.Order, w.IsShown && w != peeked)
+        // A window over the editors, or one that came by itself, is kept as hidden, its place's state.
+        Dictionary<string, DockedWindow> placed = windows.ToDictionary(w => w.Id, w => new DockedWindow(w.Anchor, w.Order, Stays(w))
         {
             Mode = w.Mode,
-            Closed = w.IsClosed,
-            Offered = w.Offered,
+            Closed = w.Visit?.WasClosed ?? w.IsClosed,
+            Offered = w.Offered && w.Visit is null,
             PlacedByHand = w.PlacedByHand,
             OpenedByHand = w.OpenedByHand,
             ClosedByHand = w.ClosedByHand,
@@ -1468,6 +1548,7 @@ public sealed class DockHost : Grid
                 window.Anchor = placed.Anchor;
                 window.Order = placed.Order;
                 window.IsShown = placed.Shown;
+                window.Visit = null;
                 window.Mode = placed.Mode;
                 window.IsClosed = placed.Closed && !placed.Shown;
                 window.Offered = placed.Offered;
@@ -2186,12 +2267,13 @@ public sealed class DockHost : Grid
     }
 
     /// <summary>An area's divider: a tool window's ground beside the editor's, told apart by shade, so no line.</summary>
-    private HairlineDivider Divider(GridResizeDirection direction)
+    private HairlineDivider Divider(GridResizeDirection direction, Grid area)
     {
         HairlineDivider divider = new(direction, drawn: false);
         divider.Splitter.DragCompleted += (_, _) =>
         {
             Remember();
+            TookArea(area);
             Tell();
         };
         return divider;

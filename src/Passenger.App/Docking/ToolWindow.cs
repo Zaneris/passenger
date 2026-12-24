@@ -315,16 +315,25 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     public bool IsShown
     {
         get => isShown;
-        internal set => Set(ref isShown, value);
+        internal set
+        {
+            // Hidden, its visit is over, whoever hid it.
+            Visit = value ? Visit : null;
+            Set(ref isShown, value);
+        }
     }
+
+    /// <summary>What it left as it came by itself (<see cref="DockHost.Come"/>), while the person did nothing in it nor with
+    /// it: it goes back by itself, and no layout keeps it. Null for one the person has open.</summary>
+    internal ToolVisit? Visit { get; set; }
 
     /// <summary>Off its stripe and its place's tabs, closed by its × while the dock takes closed windows off
     /// (<see cref="DockHost.ClosesOffStripe"/>) or unchecked on its stripe's checklist, until it is opened or checked
     /// again.</summary>
     public bool IsClosed { get; internal set; }
 
-    /// <summary>Shown once by itself as what it serves first came (<see cref="DockHost.Offer"/>), so in this layout it never
-    /// is again.</summary>
+    /// <summary>Shown by itself as what it serves first came (<see cref="DockHost.Offer"/>), so in this layout it never
+    /// is again, but where it went back by itself too (<see cref="DockHost.Go"/>).</summary>
     public bool Offered { get; internal set; }
 
     /// <summary>Whether it was put where it stands (its place, its order there, its View Mode) otherwise than by the default
@@ -378,3 +387,7 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
         _ => DockingWords.BottomRight,
     };
 }
+
+/// <summary>A window's coming by itself: the docked window whose place it took, if one stood there, and whether it was closed
+/// off its stripe until then.</summary>
+internal sealed record ToolVisit(ToolWindow? InPlaceOf, bool WasClosed);

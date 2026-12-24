@@ -286,6 +286,11 @@ public sealed partial class BuildRunController
         ran = string.Empty;
         RunningChanged?.Invoke(this, EventArgs.Empty);
         parts.Say(said, StatusPlace.Window(parts.Dock, ToolWindowIds.Run));
+        // A window that came for a program with nothing to read in it goes back; what one wrote stays to be read.
+        if (partRuns.Count == 0 && parts.Views.Run is { Offered: null } console && !console.Sink.HasWritten)
+        {
+            parts.Dock.Go(ToolWindowIds.Run);
+        }
     }
 
     /// <summary>A program started or ended, or a launch was refused: the toolbar's Stop follows.</summary>
@@ -1668,7 +1673,7 @@ public sealed partial class BuildRunController
             }
             session.InTerminal = null;
             parts.Views.Run.SetRunning(true);
-            parts.Dock.Show(ToolWindowIds.Run);
+            parts.Dock.Come(ToolWindowIds.Run);
             foreach (Words note in plan.Notes)
             {
                 parts.Views.Run.Say(note);
@@ -1768,7 +1773,7 @@ public sealed partial class BuildRunController
             if (!inTerminal)
             {
                 parts.Views.RunWindow.ShowParts(partRuns);
-                parts.Dock.Show(ToolWindowIds.Run);
+                parts.Dock.Come(ToolWindowIds.Run);
             }
             List<string> started = [];
             for (int copy = 1; copy <= count; copy++)
@@ -2010,7 +2015,7 @@ public sealed partial class BuildRunController
             Follow(tab);
             parts.Views.RunWindow.ShowParts(partRuns);
             parts.Views.RunWindow.ShowPart(tab);
-            parts.Dock.Show(ToolWindowIds.Run);
+            parts.Dock.Come(ToolWindowIds.Run);
             if (await RunCopyAsync(chosen, plan, tab, reloaded, work, edits) is { } refused)
             {
                 tab.Set(PartState.Ended);
@@ -3312,7 +3317,7 @@ public sealed partial class BuildRunController
             return await DebugPackageAsync(plan, package, work, edits);
         }
         work.Say(LaunchWords.StartingDebugged(chosen.Name));
-        parts.Dock.Show(ToolWindowIds.Debug);
+        parts.Dock.Come(ToolWindowIds.Debug);
         parts.Views.Debug.ShowTab(console: true);
         // Before the session clears the Debug window's console, which forgets the links the last one's output had.
         DebugProject = Path.GetDirectoryName(plan.Project);
@@ -3385,7 +3390,7 @@ public sealed partial class BuildRunController
     private async Task<Words?> DebugFunctionsAsync(LaunchPlan plan, Working work, BuiltEdits? edits)
     {
         work.Say(LaunchWords.StartingByFunc(plan.Name));
-        parts.Dock.Show(ToolWindowIds.Debug);
+        parts.Dock.Come(ToolWindowIds.Debug);
         parts.Views.Debug.ShowTab(console: true);
         DebugProject = Path.GetDirectoryName(plan.Project);
         Words? refused = await session.Debug.StartThroughAsync(Aspire.FunctionsHost.Debugged(plan), Aspire.FunctionsHost.StartedWorkerAsync, Aspire.FunctionsHost.NoWorker, edits,
@@ -3409,7 +3414,7 @@ public sealed partial class BuildRunController
             return unregistered;
         }
         work.Say(LaunchWords.StartingHeld(plan.Name));
-        parts.Dock.Show(ToolWindowIds.Debug);
+        parts.Dock.Come(ToolWindowIds.Debug);
         parts.Views.Debug.ShowTab(console: true);
         DebugProject = Path.GetDirectoryName(plan.Project);
         (LaunchPlan launched, LiveApp? inspected) = session.Inspected(plan);

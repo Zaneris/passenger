@@ -140,7 +140,7 @@ public sealed partial class BuildRunController
             return (relay is null ? unrelayed : Canceled(plan.Name), null);
         }
         say(LaunchWords.StartingOnDevice(app is MacCatalystApp ? "mac" : "device", plan.Name));
-        parts.Dock.Show(ToolWindowIds.Debug);
+        parts.Dock.Come(ToolWindowIds.Debug);
         parts.Views.Debug.ShowTab(console: true);
         DebugProject = Path.GetDirectoryName(plan.Project);
         Process shell;

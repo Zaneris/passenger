@@ -110,7 +110,7 @@ public partial class MainWindow
         caretRested?.Restart();
         if (LiveApp is { State: LiveAppState.Connected })
         {
-            Dock.ShowBehind(ToolWindowIds.LiveTree);
+            Dock.Come(ToolWindowIds.LiveTree);
         }
     }
 

@@ -62,7 +62,7 @@ public sealed partial class BuildRunController
         ShowInRun(null);
         session.InTerminal = null;
         parts.Views.Run.SetRunning(true);
-        parts.Dock.Show(ToolWindowIds.Run);
+        parts.Dock.Come(ToolWindowIds.Run);
         foreach (Words note in notes)
         {
             parts.Views.Run.Say(note);

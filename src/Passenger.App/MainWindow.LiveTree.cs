@@ -47,7 +47,7 @@ public partial class MainWindow
     private void AddLiveTree()
     {
         liveTree = new LiveTreeController(new LiveTreeParts(Dock, actions!, text => Say(text), why => Refuse(why), NavigateTo, Editors, async (name, changes) => await Assist.ApplyFileChangesAsync(name, changes),
-            popups.ShowUnder, () => popups.Close(), list => ShowProperties(list), LetGoOfProperties, UnityMessengerPlay));
+            popups.ShowUnder, () => popups.Close(), list => ShowProperties(list, running: true), LetGoOfProperties, UnityMessengerPlay));
         bindingValues = new BindingValuesController(Editors, liveTree);
         godotValues = new Godot.GodotLiveValues(Editors, liveTree) { On = settings.GodotLiveValues };
         overlays = new OverlaysCommands(new OverlaysParts(Bottom, actions!, text => Say(text), why => Refuse(why)));
