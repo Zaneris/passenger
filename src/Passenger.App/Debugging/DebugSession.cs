@@ -2478,7 +2478,18 @@ public sealed class DebugSession
         if (!closed)
         {
             closed = true;
-            IdeErrors.Observe(connection.DisposeAsync().AsTask());
+            IdeErrors.Observe(LetGoAsync());
+        }
+    }
+
+    /// <summary>The adapter let go of, then a recorder's region it left named, ended before the program it was made for opened
+    /// it (<see cref="RecorderRegion.LetGoOfLeft"/>).</summary>
+    private async Task LetGoAsync()
+    {
+        await connection.DisposeAsync();
+        if (Engine == DebugEngine.Managed)
+        {
+            await BackgroundWork.Run(RecorderRegion.LetGoOfLeft);
         }
     }
 

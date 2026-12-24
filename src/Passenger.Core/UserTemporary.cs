@@ -185,7 +185,7 @@ public static partial class UserTemporary
     }
 
     /// <summary>The process an entry of a state's folder is named for (its id, then a dash, a dot or nothing); null for none.</summary>
-    private static int? OwnerOf(ReadOnlySpan<char> name)
+    internal static int? OwnerOf(ReadOnlySpan<char> name)
     {
         int end = name.IndexOfAny('-', '.');
         return int.TryParse(end < 0 ? name : name[..end], NumberStyles.None, CultureInfo.InvariantCulture, out int owner) ? owner : null;

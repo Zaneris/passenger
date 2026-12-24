@@ -293,6 +293,74 @@ public class LaunchTests(ITestOutputHelper testOutputHelper)
         Assert.Contains("it ended before its runtime told the debugger it had started (the program had ended, with exit code 3)", failed.Reason, StringComparison.Ordinal);
     }
 
+    /// <summary>The memory a recorded program shares with its debugger is let go of however the two end before the program
+    /// opened it, which held it until the machine restarted (#3553): a session stopped as the program's runtime starts, one
+    /// whose client went, a program with no runtime that ends at once; and what a debugger killed there leaves goes at the
+    /// next look, as Passenger starts, one a running process made staying.</summary>
+    [Fact]
+    public async Task A_recorders_region_goes_however_its_session_ends_before_the_program_opened_it()
+    {
+        Assert.SkipWhen(RecorderRegion.Names() is null, "Windows' sections go with the last process holding them");
+        int adapter;
+        int program;
+        using (StartHold hold = new())
+        {
+            await using DebugSession stopped = DebugSession.ForLaunch(testOutputHelper);
+            (adapter, program) = await RecordedAsync(stopped, Debuggees.Program("DebuggableConsoleApp"), hold);
+            Assert.True(await stopped.DisconnectAsync(TimeSpan.FromSeconds(10)), "The disconnect went unanswered 10 s while the program's runtime was starting");
+        }
+        Assert.True(Regions(adapter) is [], $"A session stopped as its program started left {string.Join(", ", Regions(adapter))}");
+
+        using (StartHold hold = new())
+        {
+            await using DebugSession left = DebugSession.ForLaunch(testOutputHelper);
+            (adapter, program) = await RecordedAsync(left, Debuggees.Program("DebuggableConsoleApp"), hold);
+            left.GoWithoutDisconnecting();
+        }
+        Assert.True(Regions(adapter) is [], $"A session whose client went as its program started left {string.Join(", ", Regions(adapter))}");
+
+        await using (DebugSession ended = DebugSession.ForLaunch(testOutputHelper))
+        {
+            adapter = ended.AdapterId;
+            await ended.InitializeAsync().LaunchAsync("/bin/sh", stopAtEntry: false, justMyCode: true, ["-c", "exit 3"]).WaitForInitializedEvent();
+            await ended.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
+            await Assert.ThrowsAsync<DapException>(() => ended.ConfigurationDoneAsync());
+        }
+        Assert.True(Regions(adapter) is [], $"A program that ended before any runtime started left {string.Join(", ", Regions(adapter))}");
+
+        using RecorderRegion running = RecorderRegion.Make(ringSize: RecorderRegion.SmallestRingSize)!;
+        using (StartHold hold = new())
+        {
+            await using DebugSession killed = DebugSession.ForLaunch(testOutputHelper);
+            (adapter, program) = await RecordedAsync(killed, Debuggees.Program("DebuggableConsoleApp"), hold);
+            killed.Kill();
+        }
+        // The runtime's start is told over two FIFOs dbgshim makes on macOS, which a debugger killed cannot take away.
+        await Waiting.UntilAsync(() => !Processes.IsRunning(program), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken, TimeSpan.FromMilliseconds(100));
+        foreach (string pipe in Directory.EnumerateFiles(Path.GetTempPath(), $"clr-debug-pipe-{program}-*"))
+        {
+            File.Delete(pipe);
+        }
+        string name = "/" + Assert.Single(Regions(adapter));
+        RecorderRegion.LetGoOfLeft();
+        using RecorderRegion? opened = RecorderRegion.Open(name);
+        Assert.True(Regions(adapter) is [] && opened is null, $"The next look left the region {name} of a debugger that was killed, its memory held until a restart");
+        using RecorderRegion? kept = RecorderRegion.Open(running.Name);
+        Assert.True(kept is not null, "A look for regions left took one whose maker runs");
+
+        static async Task<(int Adapter, int Program)> RecordedAsync(DebugSession host, string started, StartHold hold)
+        {
+            await host.InitializeAsync().LaunchAsync(started, stopAtEntry: false, justMyCode: true, environment: hold.Environment).WaitForInitializedEvent();
+            await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
+            _ = host.Send(DapCommands.ConfigurationDone);
+            int held = await hold.Held();
+            Assert.True(Regions(host.AdapterId) is [_], $"The debugger of a program started to record made {Regions(host.AdapterId).Length} regions before its runtime ran, not 1");
+            return (host.AdapterId, held);
+        }
+
+        static string[] Regions(int maker) => Directory.Exists(RecorderRegion.Names()) ? [.. Directory.EnumerateFiles(RecorderRegion.Names()!, $"psr-{maker}-*").Select(f => Path.GetFileName(f))] : [];
+    }
+
     /// <summary>A program asked to end that the runtime holds for an event by the time the debugger lets it run on (on Windows
     /// its word of the Ctrl+Break itself), or that has ended by then, is answered as asked and ends of itself: the debugger
     /// once let it go in that event's place, which failed as the program went, so its client took it for one not asked.</summary>

@@ -120,6 +120,8 @@ public partial class App : Application
                 IdeErrors.Observe(Program.EndUnlessStartedAsync(window, desktop.Shutdown));
                 // The process asks for the latest release once, in this window, which hands the watch on as it closes.
                 IdeErrors.Observe(SayUpdatesAsync(updater, notUpdating));
+                // Not held: memory an earlier Passenger's recorder left, which nothing drawn waits for.
+                IdeErrors.Observe(BackgroundWork.Unheld(RecorderRegion.LetGoOfLeft));
                 window.WatchForUpdates();
                 // The notes of a version updated to, once; one an agent started to work in leaves them to the person's next start.
                 if (Mcp.McpProxy.StartedForAgent)

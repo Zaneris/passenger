@@ -106,6 +106,9 @@ public sealed class DebugSession : IAsyncDisposable
 
     public DapConnection Connection { get; }
 
+    /// <summary>The adapter's process.</summary>
+    public int AdapterId => adapter.Id;
+
     /// <summary>What <see cref="Progress"/> holds for the end of the debugger's long work.</summary>
     public const string ProgressEnded = "ended";
 

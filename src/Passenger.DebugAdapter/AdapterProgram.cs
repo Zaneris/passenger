@@ -135,6 +135,7 @@ public static class AdapterProgram
             StandardOutput.Log.WriteLine($"The program was not let go within {Durations.Said(limit)} of the client's end: the adapter exits without it");
             Log("Abort: not done in time; exiting without it");
         }
+        Passenger.Core.RecorderRegion.LetGoOfHeld();
         Log("Exiting");
         logWriter?.Dispose();
         // A read of standard input cannot be cancelled, and the client may hold its end open: exit rather than wait.
