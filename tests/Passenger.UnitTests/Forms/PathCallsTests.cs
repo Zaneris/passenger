@@ -61,8 +61,6 @@ public sealed class PathCallsTests
     private static readonly Type[] LeftArguments =
     [
         typeof(ZipFileCreationOptions), typeof(ZipExtractionOptions), typeof(ZipEncryptionMethod),
-        // Asks by a dialog of Windows' own, which no other system has.
-        typeof(UIOption),
     ];
 
     private static string Written(string type, string member, IEnumerable<Type> arguments) => $"{type}.{member}({string.Join(", ", arguments)})";

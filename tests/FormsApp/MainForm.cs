@@ -1,3 +1,6 @@
+using Microsoft.VisualBasic.FileIO;
+using VisualBasic = Microsoft.VisualBasic.FileIO.FileSystem;
+
 namespace FormsApp;
 
 /// <summary>A form with a menu, buttons and a surface of its own, which says what comes to each.</summary>
@@ -114,6 +117,36 @@ internal sealed class MainForm : Form
                     saved.Position = 0;
                     using Icon read = new(saved);
                     Program.Say($"icon of {read.Width} by {read.Height}");
+                }
+                break;
+            case "sh":
+                // sh KIND FROM FROM TO, as a program that calls the shell itself.
+                Program.Operation operation = new() { Kind = uint.Parse(asked[1]), From = asked[2] + '\0' + asked[3] + "\0\0", To = asked[4] + "\0\0" };
+                Program.Say($"sh said {(Program.SHFileOperation(ref operation) == 0 ? "done" : "not done")}{(operation.Aborted ? ", some left" : "")}");
+                break;
+            case "trash":
+                VisualBasic.DeleteFile(asked[1], UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                Program.Say("trashed");
+                break;
+            case "copies":
+                foreach ((string what, Action does) in new (string, Action)[]
+                {
+                    ("without a question", () => VisualBasic.CopyFile(asked[1] + "\\new.txt", asked[1] + "\\old.txt", UIOption.OnlyErrorDialogs)),
+                    ("asked, and no", () => VisualBasic.CopyFile(asked[1] + "\\other.txt", asked[1] + "\\old.txt", UIOption.AllDialogs, UICancelOption.DoNothing)),
+                    ("a folder, all replaced", () => VisualBasic.CopyDirectory(asked[1] + "\\from", asked[1] + "\\to", UIOption.AllDialogs)),
+                    ("deleted, and no", () => VisualBasic.DeleteFile(asked[1] + "\\other.txt", UIOption.AllDialogs, RecycleOption.DeletePermanently)),
+                    ("moved", () => VisualBasic.MoveDirectory(asked[1] + "\\from", asked[1] + "\\Made\\there", UIOption.OnlyErrorDialogs)),
+                })
+                {
+                    try
+                    {
+                        does();
+                        Program.Say($"{what}: done");
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        Program.Say($"{what}: left");
+                    }
                 }
                 break;
             case "thread":

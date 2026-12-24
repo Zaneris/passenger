@@ -21,7 +21,7 @@ public static class Starting
     {
         if (OperatingSystem.IsMacOS())
         {
-            AppContext.SetData(App.ServesData, (Action<Thread>)(main => Serve(platform, hasPopups, main)));
+            AppContext.SetData(WindowsForms.App.ServesData, (Action<Thread>)(main => Serve(platform, hasPopups, main)));
             return;
         }
         using ManualResetEventSlim ready = new();
@@ -68,7 +68,7 @@ public static class Starting
     /// <summary>The threads the app has started, with windows or not yet.</summary>
     private static Thread[] Started()
     {
-        if (AppContext.GetData(App.StartedData) is not List<Thread> started)
+        if (AppContext.GetData(WindowsForms.App.StartedData) is not List<Thread> started)
         {
             return [];
         }

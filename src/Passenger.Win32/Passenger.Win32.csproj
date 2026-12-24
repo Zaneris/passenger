@@ -27,6 +27,7 @@
   <ItemGroup>
     <!-- Which language the person's system speaks, found as Passenger itself finds it; it stands by itself. -->
     <Compile Include="../Passenger.Core/SystemLanguages.cs" Link="Controls/SystemLanguages.cs" />
+    <Compile Include="../Passenger.App/MacObjC.cs" Link="System/MacObjC.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -8,6 +8,7 @@ namespace Passenger.Tests.Forms;
 /// says, take the mouse and the keys, and move, size and close as the system has it, the app hearing of each as on Windows.
 /// Once on a platform that shows nothing, on every system, and on Linux in an X server's own windows with its own input.</summary>
 [Collection(Beside.Name)]
+[AboutMacOS]
 public sealed class FormsWindowsTests
 {
     [Theory]
@@ -262,6 +263,90 @@ public sealed class FormsWindowsTests
         }
         await app.SaysAsync("paths end");
         Assert.Equal(0, await app.EndsAsync());
+    }
+
+    /// <summary>Visual Basic's copies and deletes with the system's questions: done with none where the app wants only errors shown, else asked
+    /// once before anything is touched, and a no leaves what is there.</summary>
+    [Fact]
+    public async Task Files_are_copied_and_deleted_as_a_person_answers_and_nothing_is_lost_by_a_no()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows asks itself");
+        string folder = PathNames.Canonical(TestFolders.Create("forms-copies-"));
+        Dictionary<string, string> made = new() { ["new.txt"] = "new", ["old.txt"] = "old", ["other.txt"] = "other", ["from/a.txt"] = "a", ["from/b.txt"] = "b", ["from/In/c.txt"] = "c", ["to/a.txt"] = "was a", ["to/b.txt"] = "was b" };
+        foreach ((string name, string text) in made)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(folder, name))!);
+            await File.WriteAllTextAsync(Path.Combine(folder, name), text, TestContext.Current.CancellationToken);
+        }
+        string home = PathNames.Canonical(TestFolders.Create("forms-trash-"));
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home, []))!;
+        await app.SaysAsync("there");
+        if (OperatingSystem.IsLinux())
+        {
+            await app.AskAsync($"trash {Path.Combine(folder, "old.txt")}");
+            await app.SaysAsync("trashed");
+            Assert.Equal("old", await File.ReadAllTextAsync(Path.Combine(home, "data", "Trash", "files", "old.txt"), TestContext.Current.CancellationToken));
+            Assert.False(File.Exists(Path.Combine(folder, "old.txt")), "what went to the Trash is still where it was");
+            await File.WriteAllTextAsync(Path.Combine(folder, "old.txt"), "old", TestContext.Current.CancellationToken);
+        }
+        else if (OperatingSystem.IsMacOS() && TestRun.OnRunner)
+        {
+            // The Trash of whoever runs this, so only a runner's, and nothing of it is left there.
+            string name = $"passenger-{Guid.NewGuid():N}.txt";
+            await File.WriteAllTextAsync(Path.Combine(folder, name), "trash", TestContext.Current.CancellationToken);
+            await app.AskAsync($"trash {Path.Combine(folder, name)}");
+            await app.SaysAsync("trashed");
+            Assert.False(File.Exists(Path.Combine(folder, name)), "what went to the Trash is still where it was");
+            string[] went = [.. new[] { home, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }.Select(each => Path.Combine(each, ".Trash", name)).Where(File.Exists)];
+            TestContext.Current.SendDiagnosticMessage($"in the Trash: {string.Join(", ", went)}");
+            Array.ForEach(went, File.Delete);
+        }
+        await app.AskAsync($"copies {folder}");
+        await app.SaysAsync("without a question: done");
+        Assert.Equal("new", Text("old.txt"));
+        await AnswerAsync("N");
+        await app.SaysAsync("asked, and no: done");
+        Assert.Equal("new", Text("old.txt"));
+        await AnswerAsync("Y");
+        await app.SaysAsync("a folder, all replaced: done");
+        Assert.Equal("a b c", $"{Text("to/a.txt")} {Text("to/b.txt")} {Text("to/In/c.txt")}");
+        await AnswerAsync("N");
+        await app.SaysAsync("deleted, and no: left");
+        Assert.Equal("other", Text("other.txt"));
+        await app.SaysAsync("moved: done");
+        Assert.Equal("c", Text("Made/there/In/c.txt"));
+        Assert.False(Directory.Exists(Path.Combine(folder, "from")), "what was moved is still where it was");
+        await TwoOfOneNameAsync("N", first: "first", second: "second", says: "sh said done, some left");
+        await TwoOfOneNameAsync("Y", first: "second", second: null, says: "sh said done");
+        Assert.Empty(Directory.GetFiles(folder, "*.tmp", SearchOption.AllDirectories));
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+
+        // Moves two files of one name into a folder: only the person may have one of them replace the other.
+        async Task TwoOfOneNameAsync(string letter, string first, string? second, string says)
+        {
+            const int Move = 1;
+            string at = Directory.CreateDirectory(Path.Combine(folder, "two" + letter)).FullName;
+            foreach (string name in new[] { "first", "second" })
+            {
+                Directory.CreateDirectory(Path.Combine(at, name));
+                await File.WriteAllTextAsync(Path.Combine(at, name, "x.txt"), name, TestContext.Current.CancellationToken);
+            }
+            string goes = Directory.CreateDirectory(Path.Combine(at, "goes")).FullName;
+            await app.AskAsync($"sh {Move} {at}/first/x.txt {at}/second/x.txt {goes}");
+            await AnswerAsync(letter);
+            await app.SaysAsync(says);
+            Assert.Equal(first, Text($"two{letter}/goes/x.txt"));
+            Assert.Equal(second, File.Exists(Path.Combine(at, "second", "x.txt")) ? Text($"two{letter}/second/x.txt") : null);
+        }
+
+        string Text(string name) => File.ReadAllText(Path.Combine(folder, name));
+
+        async Task AnswerAsync(string letter)
+        {
+            await UntilAsync(async () => (await app.Hands.WindowsAsync()).Count == 2, "no question came up");
+            await app.Hands.KeyAsync(letter, letter.ToLowerInvariant());
+        }
     }
 
     /// <summary>An app started from the desktop has an error output nobody reads: what its author is to know is in a file beside its data then,

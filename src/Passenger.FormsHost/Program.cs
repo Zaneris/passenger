@@ -47,7 +47,7 @@ public static class Program
         Assembly.SetEntryAssembly(run);
         MethodInfo main = run.EntryPoint ?? throw new InvalidOperationException($"{program} has no entry point");
         object?[]? given = main.GetParameters().Length == 0 ? null : [args[1..]];
-        return App.Run(() => main.Invoke(null, BindingFlags.DoNotWrapExceptions, null, given, null) is int code ? code : Environment.ExitCode);
+        return WindowsForms.App.Run(() => main.Invoke(null, BindingFlags.DoNotWrapExceptions, null, given, null) is int code ? code : Environment.ExitCode);
     }
 
     /// <summary>What a program's calls go through, and Windows Forms' own: this host's, or the program's where that is newer.</summary>

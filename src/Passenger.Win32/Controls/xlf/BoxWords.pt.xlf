@@ -57,6 +57,71 @@
         <target state="translated" state-qualifier="leveraged-mt">Erro</target>
         <note>A message box's title where the app gives it none.</note>
       </trans-unit>
+      <trans-unit id="Copy">
+        <source>Copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">Copiar</target>
+        <note>A message box's title, over a question about copying files.</note>
+      </trans-unit>
+      <trans-unit id="Move">
+        <source>Move</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mover</target>
+        <note>A message box's title, over a question about moving files.</note>
+      </trans-unit>
+      <trans-unit id="Delete">
+        <source>Delete</source>
+        <target state="translated" state-qualifier="leveraged-mt">Excluir</target>
+        <note>A message box's title, over a question about deleting files.</note>
+      </trans-unit>
+      <trans-unit id="Replace">
+        <source>There is already a file named “{name}”. Replace it?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Já existe um arquivo chamado “{name}”. Substituir?</target>
+        <note>Asked before a file is copied or moved to where one of its name is; answered Yes, No or Cancel. {name} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceOrKeep">
+        <source>There is already a file named “{name}”. Replace it? “No” keeps it and goes on with the rest.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Já existe um arquivo chamado “{name}”. Substituir? “Não” o mantém e continua com os demais.</target>
+        <note>Asked before a file is copied or moved to where one of its name is, or goes first; answered Yes, No or Cancel, and the No it names is the button's word. {name} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="SecondOfAName">
+        <source>Another file of the same name went there first, so this one stays where it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Outro arquivo com o mesmo nome chegou lá antes, por isso este fica onde está.</target>
+        <note>Why a file was not moved: another in the same move has its name and took its place. Said below MoveFailed.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceMany">
+        <source>Files with the same names are already there: {count}. Replace them all? “No” keeps them and goes on with the rest.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Já existem arquivos com os mesmos nomes: {count}. Substituir todos? “Não” os mantém e continua com os demais.</target>
+        <note>Asked once before files are copied or moved to where some of their names are; No keeps those and takes the rest, and the No it names is the button's word. {count} is their number, 2 or more.</note>
+      </trans-unit>
+      <trans-unit id="DeleteForGood">
+        <source>Delete “{name}” for good? This can’t be undone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Excluir “{name}” definitivamente? Isso não pode ser desfeito.</target>
+        <note>Asked before a file or folder is deleted, not put in the Trash; answered Yes or No. {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="DeleteManyForGood">
+        <source>Items to delete for good: {count}. This can’t be undone. Delete them?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Itens a excluir definitivamente: {count}. Isso não pode ser desfeito. Excluir?</target>
+        <note>Asked before files or folders are deleted, not put in the Trash; answered Yes or No. {count} is their number, 2 or more.</note>
+      </trans-unit>
+      <trans-unit id="CopyFailed">
+        <source>“{name}” couldn’t be copied.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível copiar “{name}”.</target>
+        <note>Said where a file could not be copied, the reason below it. {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="MoveFailed">
+        <source>“{name}” couldn’t be moved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível mover “{name}”.</target>
+        <note>Said where a file could not be moved, the reason below it. {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="DeleteFailed">
+        <source>“{name}” couldn’t be deleted.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível excluir “{name}”.</target>
+        <note>Said where a file could not be deleted, the reason below it. {name} is its name.</note>
+      </trans-unit>
+      <trans-unit id="TrashFailed">
+        <source>“{name}” couldn’t be put in the Trash, so it stays where it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível mover “{name}” para a lixeira, então ele continua onde está.</target>
+        <note>Said where a file could not be put in the Trash, the reason below it. {name} is its name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

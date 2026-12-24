@@ -4,7 +4,7 @@ using Passenger.Core;
 
 namespace Passenger.Win32;
 
-/// <summary>What a message box's buttons say, and its title where a program gives none (BoxWords.resx, by their keys), in the language
+/// <summary>What a message box's buttons say, its title where a program gives none, and what the system itself asks in one (BoxWords.resx, by their keys), in the language
 /// of the person's system, whatever the program speaks: on Windows they are the system's own words. English where none of the
 /// languages the person asks for is here, as in an app that takes only some along.</summary>
 internal static class BoxWords
@@ -12,10 +12,19 @@ internal static class BoxWords
     public const string Ok = nameof(Ok), Cancel = nameof(Cancel), Abort = nameof(Abort), Retry = nameof(Retry), Ignore = nameof(Ignore), Yes = nameof(Yes), No = nameof(No), TryAgain = nameof(TryAgain),
         Continue = nameof(Continue), Help = nameof(Help), Error = nameof(Error);
 
+    /// <summary>What copying, moving and deleting files asks and says, and its titles.</summary>
+    public const string Copy = nameof(Copy), Move = nameof(Move), Delete = nameof(Delete), Replace = nameof(Replace), ReplaceOrKeep = nameof(ReplaceOrKeep), SecondOfAName = nameof(SecondOfAName), ReplaceMany = nameof(ReplaceMany), DeleteForGood = nameof(DeleteForGood),
+        DeleteManyForGood = nameof(DeleteManyForGood), CopyFailed = nameof(CopyFailed), MoveFailed = nameof(MoveFailed), DeleteFailed = nameof(DeleteFailed), TrashFailed = nameof(TrashFailed);
+
     private static readonly ResourceManager Held = new("Passenger.Win32.Controls.BoxWords", typeof(BoxWords).Assembly);
     private static readonly Lazy<CultureInfo> Language = new(() => Of(SystemLanguages.Read()));
 
     public static string Of(string key) => Of(key, Language.Value);
+
+    /// <summary>Words with a file's name in them, or with how many there are.</summary>
+    public static string With(string key, string name) => Of(key).Replace("{name}", name, StringComparison.Ordinal);
+
+    public static string With(string key, int count) => Of(key).Replace("{count}", count.ToString(Language.Value), StringComparison.Ordinal);
 
     internal static string Of(string key, CultureInfo language) => Held.GetString(key, language) ?? key;
 

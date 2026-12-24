@@ -60,6 +60,23 @@ internal static class Program
         Say("late ends");
     }
 
+    /// <summary>SHFILEOPSTRUCTW, as programs declare it for .NET.</summary>
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    internal struct Operation
+    {
+        public nint Owner;
+        public uint Kind;
+        public string From;
+        public string To;
+        public ushort Flags;
+        public bool Aborted;
+        public nint Names;
+        public string? Title;
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32", EntryPoint = "SHFileOperationW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    internal static extern int SHFileOperation(ref Operation operation);
+
     /// <summary>A function of Windows' that no one answers, called by a program that takes whatever comes of it.</summary>
     [System.Runtime.InteropServices.DllImport("user32", EntryPoint = "PassengerAnswersNoSuchFunction")]
     private static extern int NoSuchFunction();
