@@ -617,6 +617,11 @@ public static partial class DotnetProcesses
         return [.. found.DistinctBy(f => f.Process.Id).OrderBy(f => f.Depth).Select(f => f.Process)];
     }
 
+    /// <summary>The program of a name among those a process started (<see cref="Under(int)"/>): the app dotnet watch runs now, which
+    /// it ends and starts again as another process; null while it runs none.</summary>
+    public static int? Under(int ancestor, string program) =>
+        Under(ancestor).FirstOrDefault(p => p.Program.Equals(program, StringComparison.OrdinalIgnoreCase))?.Id;
+
     /// <summary>What a process started, and what that started in turn, in its own process group on macOS and Linux: what a
     /// terminal's Ctrl+C would reach with it. None on Windows.</summary>
     internal static IReadOnlyList<int> UnderInGroup(int process)

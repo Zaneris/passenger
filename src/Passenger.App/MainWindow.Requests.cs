@@ -43,7 +43,20 @@ public partial class MainWindow
     /// <summary>A program whose requests are followed: what it is known by, what the window calls it, its project when known,
     /// its process id where it runs, and where that is when not on this machine (a container's tools), with the container's
     /// name as the Containers window shows it (<paramref name="In"/>).</summary>
-    private sealed record RequestTarget(string Key, string Name, string? Project, int Process, ProfilePlace? Place, string? In = null);
+    private sealed record RequestTarget(string Key, string Name, string? Project, int Process, ProfilePlace? Place, string? In = null)
+    {
+        /// <summary>The dotnet watch that runs it, under Hot Reload: the process Run started, which serves no request itself.</summary>
+        public int? Watch { get; init; }
+    }
+
+    /// <summary>How often the app is looked for that dotnet watch has yet to start, or to start again: nothing tells of its start.</summary>
+    private static readonly TimeSpan LookForWatched = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Whether a look for the app under dotnet watch is due already.</summary>
+    private bool lookingForWatched;
+
+    /// <summary>The program dotnet watch had yet to start as the last pass looked for it; null where none was missing.</summary>
+    private string? unstartedByWatch;
 
     /// <summary>The Requests window's view, built as it is first shown or asked for; what it lists is <see cref="RequestLog"/>,
     /// kept while it is not.</summary>
@@ -109,10 +122,19 @@ public partial class MainWindow
     private async Task<IReadOnlyList<RequestTarget>> RequestTargetsAsync()
     {
         List<RequestTarget> targets = [];
+        unstartedByWatch = null;
         foreach (RunningProgram program in session.Running)
         {
             if (program.Kind != RunningKind.Service)
             {
+                if (program is { Kind: RunningKind.Run, Process: int watch, Plan: { } plan } && buildRun.WatchesHotReload)
+                {
+                    if (await WatchedTargetAsync(program, watch, plan.ProgramName) is { } watched)
+                    {
+                        targets.Add(watched);
+                    }
+                    continue;
+                }
                 if (program.Process is int process)
                 {
                     targets.Add(new RequestTarget(program.Kind == RunningKind.Debug ? $"debug:{program.Name}" : program.Kind == RunningKind.Run ? "run" : "profile",
@@ -146,6 +168,40 @@ public partial class MainWindow
             }
         }
         return [.. targets.DistinctBy(t => t.Place is null ? string.Create(CultureInfo.InvariantCulture, $"process {t.Process}") : t.Key)];
+    }
+
+    /// <summary>The app dotnet watch runs now, as it is followed already or as it is found under it; null while it has started
+    /// none, or its last ended and is yet to start again, when it is looked for again a moment later.</summary>
+    private async Task<RequestTarget?> WatchedTargetAsync(RunningProgram program, int watch, string app)
+    {
+        if (followedRequests.TryGetValue("run", out (RequestTarget Target, LiveRequests Live) known) && known.Target.Watch == watch && !known.Live.Ended.IsCompleted)
+        {
+            return known.Target;
+        }
+        if (await BackgroundWork.Run(() => DotnetProcesses.Under(watch, app)) is int process)
+        {
+            return new RequestTarget("run", program.Name, program.Project, process, null) { Watch = watch };
+        }
+        unstartedByWatch = program.Name;
+        IdeErrors.Observe(LookForWatchedAgainAsync());
+        return null;
+    }
+
+    /// <summary>Another pass a moment from now, while someone looks: not held as background work, as a build that fails under dotnet
+    /// watch leaves the app unstarted until it is mended.</summary>
+    private async Task LookForWatchedAgainAsync()
+    {
+        if (lookingForWatched)
+        {
+            return;
+        }
+        lookingForWatched = true;
+        await Task.Delay(LookForWatched);
+        lookingForWatched = false;
+        if (RequestsLooked && buildRun.WatchesHotReload)
+        {
+            await FollowRequestsAsync();
+        }
     }
 
     /// <summary>Follows the programs due (none while the window is hidden), letting go of those no longer due, one pass at a
@@ -184,7 +240,7 @@ public partial class MainWindow
                 {
                     await FollowAsync(target);
                 }
-                SayFollowed(due.Count == 0 ? null : Words.Verbatim(string.Empty));
+                SayFollowed(unstartedByWatch is { } unstarted ? WindowWords.WaitingForWatch(unstarted) : due.Count == 0 ? null : Words.Verbatim(string.Empty));
             }
             while (followRequestsAgain);
         }
@@ -219,6 +275,11 @@ public partial class MainWindow
                         {
                             followedRequests.Remove(target.Key);
                             SayFollowed(WindowWords.TargetEnded(target.Name));
+                            if (target.Watch is not null)
+                            {
+                                // dotnet watch starts it again after an edit it can't apply.
+                                IdeErrors.Observe(FollowRequestsAsync());
+                            }
                         }
                     }), TaskScheduler.Default));
                     return;
@@ -226,6 +287,10 @@ public partial class MainWindow
                 catch (ProfilingException failed)
                 {
                     // Tools in a container that answered have said why: asking again would only say it again.
+                    if (target.Watch is not null && !DotnetProcesses.Runs(target.Process))
+                    {
+                        IdeErrors.Observe(LookForWatchedAgainAsync());
+                    }
                     if (target.Place is not null || !SessionStarts.AskAgain(failed, Stopwatch.GetElapsedTime(first), HeldStart.PortLimit))
                     {
                         RequestLog.Following = RefusedException.Of(failed);
@@ -253,7 +318,7 @@ public partial class MainWindow
     /// (a service's process in its run is the pass's to find again).</summary>
     private bool MayBeDue(RequestTarget target) => RequestsLooked && session.Running.Any(program => program.Kind == RunningKind.Service
         ? $"{program.Services!.Name}:{program.Service!.Name}" == target.Key
-        : program.Process == target.Process);
+        : program.Process == (target.Watch ?? target.Process));
 
     /// <summary>The requests heard, for an agent: the window shown first (which follows the running apps), the last ones
     /// as lines, each request's method, path, status, time, route and handler, then its commands, repeated and slow ones

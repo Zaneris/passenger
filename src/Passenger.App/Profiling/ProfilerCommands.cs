@@ -874,7 +874,7 @@ public sealed class ProfilerCommands
         {
             if (target.Watched is { } app)
             {
-                int? started = await BackgroundWork.Run(() => DotnetProcesses.Under(target.ProcessId).FirstOrDefault(p => p.Program.Equals(app, StringComparison.OrdinalIgnoreCase))?.Id);
+                int? started = await BackgroundWork.Run(() => DotnetProcesses.Under(target.ProcessId, app));
                 if (started is not int process)
                 {
                     Words why = ProfilingWords.WatchYetToStart(target.Name, app);

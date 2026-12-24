@@ -2319,6 +2319,11 @@ La codificación «{encoding}» no admite algunos caracteres del texto, el prime
         <target state="translated" state-qualifier="leveraged-mt">{name} terminó</target>
         <note>The Requests window's line once the program it followed ended.</note>
       </trans-unit>
+      <trans-unit id="WaitingForWatch">
+        <source>Waiting for dotnet watch to start {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esperando a que dotnet watch inicie {name}…</target>
+        <note>The Requests window's line while the program runs with Hot Reload and dotnet watch has yet to build and start it, or to start it again after an edit.</note>
+      </trans-unit>
       <trans-unit id="WaitingForDiagnosticPort">
         <source>Waiting for {name}'s runtime to open its diagnostic port…</source>
         <target state="translated" state-qualifier="leveraged-mt">Esperando a que el runtime de {name} abra su puerto de diagnóstico…</target>

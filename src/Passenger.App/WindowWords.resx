@@ -1856,6 +1856,10 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>{name} ended</value>
     <comment>The Requests window's line once the program it followed ended.</comment>
   </data>
+  <data name="WaitingForWatch" xml:space="preserve">
+    <value>Waiting for dotnet watch to start {name}…</value>
+    <comment>The Requests window's line while the program runs with Hot Reload and dotnet watch has yet to build and start it, or to start it again after an edit.</comment>
+  </data>
   <data name="WaitingForDiagnosticPort" xml:space="preserve">
     <value>Waiting for {name}'s runtime to open its diagnostic port…</value>
     <comment>The Requests window's line while the program's runtime has not opened its diagnostic port.</comment>
