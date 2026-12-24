@@ -35,6 +35,7 @@
     <Project Path="src/Passenger.Vcs/Passenger.Vcs.csproj" />
     <Project Path="src/Passenger.Workspace/Passenger.Workspace.csproj" />
     <Project Path="src/Passenger.Win32/Passenger.Win32.csproj" />
+    <Project Path="src/Passenger.WindowsForms/Passenger.WindowsForms.csproj" />
     <Project Path="src/Passenger.WinFormsDesigner/Passenger.WinFormsDesigner.csproj" />
     <Project Path="src/Passenger.WpfPreview/Passenger.WpfPreview.csproj" />
     <Project Path="src/Passenger.Xaml/Passenger.Xaml.csproj" />
@@ -52,6 +53,7 @@
     <Project Path="tools/Passenger.GodotSweep/Passenger.GodotSweep.csproj" />
     <Project Path="tools/Passenger.Notices/Passenger.Notices.csproj" />
     <Project Path="tools/Passenger.RoslynPatch/Passenger.RoslynPatch.csproj" />
+    <Project Path="tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" />
     <Project Path="tools/Passenger.WinFormsPatch/Passenger.WinFormsPatch.csproj" />
   </Folder>
   <Folder Name="/tests/AspireGraphs/">
@@ -106,6 +108,8 @@
     <Project Path="tests/Debuggees/AsyncTopLevelStatementsConsoleApp/AsyncTopLevelStatementsConsoleApp.csproj" />
     <Project Path="tests/Debuggees/DebuggableConsoleApp/DebuggableConsoleApp.csproj" />
     <Project Path="tests/Debuggees/EdgeThread/EdgeThread.csproj" />
+    <Project Path="tests/Debuggees/EditedConsoleApp/EditedConsoleApp.csproj" />
+    <Project Path="tests/Debuggees/EditedLibrary/EditedLibrary.csproj" />
     <Project Path="tests/Debuggees/LinkedLibrary/LinkedLibrary.csproj" />
     <Project Path="tests/Debuggees/LoopingConsoleApp/LoopingConsoleApp.csproj" />
     <Project Path="tests/Debuggees/LoopingConsoleAppOptimized/LoopingConsoleAppOptimized.csproj" />

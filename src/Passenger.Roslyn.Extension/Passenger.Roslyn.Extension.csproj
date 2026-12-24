@@ -59,6 +59,14 @@
     <Compile Include="../Passenger.Core/Sorted.cs" Link="Sorted.cs" />
     <Compile Include="../Passenger.Text/XmlEntities.cs" Link="XmlEntities.cs" />
     <Compile Include="../Passenger.Lsp/EmbeddedText.cs" Link="EmbeddedText.cs" />
+    <!-- How a Windows Forms app's build changes its calls so that they work off Windows, which an edit's go through too. -->
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/ChangedAssemblies.cs" Link="OffWindows/ChangedAssemblies.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/ChangedAssembly.cs" Link="OffWindows/ChangedAssembly.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/Helpers.cs" Link="OffWindows/Helpers.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/Members.cs" Link="OffWindows/Members.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/Swaps.cs" Link="OffWindows/Swaps.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/Instructions.cs" Link="OffWindows/Instructions.cs" />
+    <Compile Include="../../tools/Passenger.WindowsForms.Build/EditException.cs" Link="OffWindows/EditException.cs" />
     <!-- Unity's messages, one list for the suppressor Passenger gives a Unity project and the completion that writes them. -->
     <Compile Include="../Passenger.Unity.Analyzers/UnityScriptMessages.cs" Link="UnityScriptMessages.cs" />
   </ItemGroup>

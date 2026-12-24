@@ -8,6 +8,7 @@ using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
+using Debuggees = Passenger.Tests.Debugging.Helpers.Debuggees;
 
 namespace Passenger.Tests;
 
@@ -24,6 +25,8 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
     private readonly Greetings project;
     private readonly Plugins plugins;
     private readonly Spins spins;
+    private readonly OffWindows offWindows;
+    private readonly OffWindows fewNames;
 
     public HotReloadTests(Projects all)
     {
@@ -31,9 +34,13 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
         project = all.Greetings;
         plugins = all.Plugins;
         spins = all.Spins;
+        offWindows = all.OffWindows;
+        fewNames = all.FewNames;
         project.Reset();
         plugins.Reset();
         spins.Reset();
+        offWindows.Reset();
+        fewNames.Reset();
     }
 
     /// <summary>Greets once every 100 ms, numbered, until stopped.</summary>
@@ -78,6 +85,8 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
         Flow.StepApart("with apply on save a saved edit reaches the program and a breakpoint on a line it added stops there", () => new HotReloadTests(all), t => t.With_apply_on_save_a_saved_edit_reaches_the_program_and_a_breakpoint_on_a_line_it_added_stops_there());
         Flow.StepApart("an edit to a file saved since the build the program runs applies nothing and says why in Roslyns words", () => new HotReloadTests(all), t => t.An_edit_to_a_file_saved_since_the_build_the_program_runs_applies_nothing_and_says_why_in_Roslyns_words());
         Flow.StepApart("commenting out a statement passes Program to both update handlers", () => new HotReloadTests(all), t => t.Commenting_out_a_statement_passes_Program_to_both_update_handlers());
+        Flow.StepApart("edits to a program its build changed so that it runs off Windows reach what they name", () => new HotReloadTests(all), t => t.Edits_to_a_program_its_build_changed_reach_what_they_name());
+        Flow.StepApart("an edit whose call the build left nothing to go to is not applied but restarts the program with it", () => new HotReloadTests(all), t => t.An_edit_whose_call_has_nothing_to_go_to_restarts_the_program());
         Flow.StepApart("a rude edit is named at its line and restarts the program with it and with always restart off asks until never", () => new HotReloadTests(all), t => t.A_rude_edit_is_named_at_its_line_and_restarts_the_program_with_it_and_with_always_restart_off_asks_until_never());
         Flow.StepApart("a module loaded after an update takes the edits to its project from then on", () => new HotReloadTests(all), t => t.A_module_loaded_after_an_update_takes_the_edits_to_its_project_from_then_on());
     }
@@ -159,6 +168,72 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
             Ui.WaitFor(() => Output(window).Split('\n').Any(line => line.Trim() == "update:Greeter"), "the next batch to contain only Greeter");
             Assert.Contains("clear:Greeter", Output(window), StringComparison.Ordinal);
             Assert.DoesNotContain("update:null", Output(window), StringComparison.Ordinal);
+        }
+        finally
+        {
+            End(window);
+        }
+    }
+
+    /// <summary>An app and a library it references, built as a Windows Forms app that runs off Windows is, so calls of both go elsewhere
+    /// than they are written: the library's method that calls nothing of the kind is edited twice, a member added each time, and
+    /// what its other methods call, first run only after that, is still what it was.</summary>
+    private void Edits_to_a_program_its_build_changed_reach_what_they_name()
+    {
+        MainWindow window = offWindows.Open(null);
+        try
+        {
+            Ui.Run(window, AppActions.Debug);
+            Ui.WaitFor(() => Output(window).Contains("Hello 1", StringComparison.Ordinal), $"the program to start ({Output(window)})");
+            window.OpenFile(offWindows.PathOf(Path.Combine("Library", "Speaker.cs")));
+            HotReloadOutcome? before = null;
+            foreach ((string was, string now, string member) in new[] { ("Hello", "Howdy", "Once"), ("Howdy", "Bonjour", "Twice") })
+            {
+                Replace(window, $"$\"{was} {{i}}\"", $"{member}(i)");
+                Replace(window, "    public static string Apart()", $"    static string {member}(int i) => string.Concat(\"{now} \", i.ToString(System.Globalization.CultureInfo.InvariantCulture));\n\n    public static string Apart()");
+                Ui.Run(window, AppActions.ApplyHotReloadChanges);
+                before = Applied(window, before);
+                Assert.True(before.Result == HotReloadResult.Applied, $"the edit to the library was not applied: {before.Said} {string.Join("; ", before.Problems.Select(problem => problem.Message))}");
+                Ui.WaitFor(() => Output(window).Contains($"{now} ", StringComparison.Ordinal), $"\"{now}\" to come of the edit ({Tail(window)})");
+                Replace(window, $"{member}(i));", $"$\"{now} {{i}}\");");
+            }
+            Ui.WaitFor(() => Output(window).Contains("apart STA", StringComparison.Ordinal), $"the library's thread to be of the apartment it asked for ({Tail(window)})");
+            // The app itself calls nothing of the kind until this edit.
+            window.OpenFile(offWindows.PathOf(Path.Combine("App", "Greeter.cs")));
+            Replace(window, "return $\"app {i}\";", "Thread typed = new(() => { }); typed.SetApartmentState(ApartmentState.STA); return $\"typed {typed.GetApartmentState()}\";");
+            Ui.Run(window, AppActions.ApplyHotReloadChanges);
+            before = Applied(window, before);
+            Assert.True(before.Result == HotReloadResult.Applied, $"the edit to the app was not applied: {before.Said} {string.Join("; ", before.Problems.Select(problem => problem.Message))}");
+            Ui.WaitFor(() => Output(window).Contains("typed STA", StringComparison.Ordinal), $"a call typed while the program runs to go where the build has the others go ({Tail(window)})");
+        }
+        finally
+        {
+            End(window);
+        }
+
+        static string Tail(MainWindow window) => Output(window) is var said && said.Length > 600 ? said[^600..] : Output(window);
+    }
+
+    /// <summary>What an edit calls stands in for nothing the program's assembly names, so the call would go to Windows' own: the edit is
+    /// refused at its line, never applied so, and the program built and started again has it.</summary>
+    private void An_edit_whose_call_has_nothing_to_go_to_restarts_the_program()
+    {
+        const string Refused = "PWF0003";
+        MainWindow window = fewNames.Open(null);
+        try
+        {
+            Ui.Run(window, AppActions.Debug);
+            Ui.WaitFor(() => Output(window).Contains("app 1", StringComparison.Ordinal), $"the program to start ({Output(window)})");
+            string greeter = fewNames.PathOf(Path.Combine("App", "Greeter.cs"));
+            window.OpenFile(greeter);
+            Replace(window, "return $\"app {i}\";", "Thread typed = new(() => { }); return $\"typed {typed.TrySetApartmentState(ApartmentState.STA)}\";");
+            Ui.Run(window, AppActions.ApplyHotReloadChanges);
+            Ui.WaitFor(() => window.LastHotReloadRestart is not null, "the program to be restarted for the edit");
+            HotReloadOutcome outcome = window.Debugger.LastApplied ?? throw new InvalidOperationException("Hot Reload said nothing");
+            Assert.True(outcome.Result == HotReloadResult.RestartNeeded, $"the edit is not said to need a restart: {outcome.Said}");
+            Passenger.App.Run.Problem refused = Assert.Single(outcome.Problems, problem => problem.Severity == Passenger.App.Run.ProblemSeverity.Error);
+            Assert.Equal((Refused, greeter, 4), (refused.Code, refused.Path, refused.Position.Line));
+            Ui.WaitFor(() => Output(window).Contains("typed True", StringComparison.Ordinal), $"the restarted program to run the edit ({Output(window)})");
         }
         finally
         {
@@ -780,15 +855,23 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
 
         public Spins Spins { get; } = new();
 
+        public OffWindows OffWindows { get; } = new(namesAll: true);
+
+        public OffWindows FewNames { get; } = new(namesAll: false);
+
         public async ValueTask InitializeAsync() => await Task.WhenAll(
             Greetings.InitializeAsync().AsTask(),
             Plugins.InitializeAsync().AsTask(),
-            Spins.InitializeAsync().AsTask());
+            Spins.InitializeAsync().AsTask(),
+            OffWindows.InitializeAsync().AsTask(),
+            FewNames.InitializeAsync().AsTask());
 
         public async ValueTask DisposeAsync() => await Task.WhenAll(
             Greetings.DisposeAsync().AsTask(),
             Plugins.DisposeAsync().AsTask(),
-            Spins.DisposeAsync().AsTask());
+            Spins.DisposeAsync().AsTask(),
+            OffWindows.DisposeAsync().AsTask(),
+            FewNames.DisposeAsync().AsTask());
     }
 
     /// <summary>A program that greets for ever, Greeter's one method printing each greeting.</summary>
@@ -844,6 +927,55 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
                 """);
             Directory.CreateDirectory(PathOf("bin"));
         }
+    }
+
+    /// <summary>A program whose library greets for ever, both changed by the program's build so that they run off Windows
+    /// (Passenger.WindowsForms.targets), given the names of all that stands in for a call or only of what they use: after a hundred greetings the library starts a thread of one apartment and says which.</summary>
+    public sealed class OffWindows : SharedProject
+    {
+        public OffWindows(bool namesAll)
+            : base(namesAll ? "hotreload-off-windows-" : "hotreload-few-names-")
+        {
+            File.WriteAllText(PathOf("OffWindows.slnx"), "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Library/Library.csproj\" />\n</Solution>\n");
+            Directory.CreateDirectory(PathOf("App"));
+            Directory.CreateDirectory(PathOf("Library"));
+            File.WriteAllText(PathOf(Path.Combine("App", "App.csproj")), TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<NoWarn>CA1416</NoWarn>", "<PassengerFormsOffWindows>true</PassengerFormsOffWindows>",
+                    $"<PassengerWindowsFormsNames>{(namesAll ? "true" : "false")}</PassengerWindowsFormsNames>",
+                    $"<PassengerFormsHelpers>{Built("Passenger.WindowsForms")}</PassengerFormsHelpers>", $"<PassengerFormsBuild>{Built("Passenger.WindowsForms.Build")}</PassengerFormsBuild>")
+                .With("  <ItemGroup>\n    <ProjectReference Include=\"../Library/Library.csproj\" />\n  </ItemGroup>\n"
+                    + $"  <Import Project=\"{Path.Combine(Debuggees.Root, "src", "Passenger.WindowsForms", "build", "Passenger.WindowsForms.targets")}\" />\n"));
+            File.WriteAllText(PathOf(Path.Combine("App", "Program.cs")), "for (int i = 1; ; i++)\n{\n    Speaker.Speak(i);\n    Console.WriteLine(Greeter.Greet(i));\n    Thread.Sleep(100);\n}\n");
+            File.WriteAllText(PathOf(Path.Combine("App", "Greeter.cs")), "public static class Greeter\n{\n    public static string Greet(int i)\n    {\n        return $\"app {i}\";\n    }\n}\n");
+            File.WriteAllText(PathOf(Path.Combine("Library", "Library.csproj")), TestProjects.Library("<ImplicitUsings>enable</ImplicitUsings>", "<NoWarn>CA1416</NoWarn>"));
+            File.WriteAllText(PathOf(Path.Combine("Library", "Speaker.cs")), """
+                public static class Speaker
+                {
+                    public static void Speak(int i)
+                    {
+                        Console.WriteLine($"Hello {i}");
+                        if (i % 100 == 0)
+                        {
+                            Console.WriteLine(Apart());
+                        }
+                    }
+
+                    public static string Apart()
+                    {
+                        Thread thread = new(() => { });
+                        thread.SetApartmentState(ApartmentState.STA);
+                        return $"apart {thread.GetApartmentState()}";
+                    }
+                }
+
+                """);
+            Directory.CreateDirectory(PathOf(Path.Combine("App", "bin")));
+            Directory.CreateDirectory(PathOf(Path.Combine("Library", "bin")));
+        }
+
+        private static string Built(string name) => Path.Combine(Debuggees.Root, "artifacts", "bin", name, Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), name + ".dll");
+
+        /// <summary>Restored by the real path, by which the app's reference reaches the library and the solution's restore would not.</summary>
+        public override ValueTask InitializeAsync() => new(PrepareAsync(byRealPath: true));
     }
 
     /// <summary>A program that greets for ever and, once "load" is typed into its console, loads a plugin from its build,

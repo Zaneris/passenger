@@ -498,6 +498,10 @@ public static class Wordings
             nameof(SignatureNeedsRestart), Text("kind", what), Text("member", member), Text("file", file), Text("line", line));
     }
 
+    public static Wording OffWindowsNeedsRestart(string assembly) =>
+        Of($"Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows",
+            nameof(OffWindowsNeedsRestart), Text("assembly", assembly));
+
     private static Wording Of(string english, string key, params WordingArgument[] arguments) => new(english, key, arguments.Length == 0 ? null : arguments);
 
     private static WordingArgument Text(string name, string text) => new(name, Text: text);

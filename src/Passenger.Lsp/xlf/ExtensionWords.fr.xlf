@@ -842,6 +842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">La modification de la signature {kind, select, constructor {du constructeur} operator {de l’opérateur} indexer {de l’indexeur} property {de la propriété} event {de l’événement} other {de la méthode}} « {member} » nécessite le redémarrage de l’application : {file}:{line} l’appelle encore avec l’ancienne signature</target>
         <note>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</note>
       </trans-unit>
+      <trans-unit id="OffWindowsNeedsRestart">
+        <source>Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’application de cette modification nécessite le redémarrage de l’application : ses appels dans {assembly} n’ont pas pu être adaptés pour fonctionner hors de Windows</target>
+        <note>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

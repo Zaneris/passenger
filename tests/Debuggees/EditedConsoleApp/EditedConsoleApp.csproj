@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A program changed after it is compiled as a Windows Forms app built to run off Windows is, on every system: debugged, its
+       lines and its Main are still where its source has them, and run on Windows its threads are what it asks for. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PassengerFormsOffWindows>true</PassengerFormsOffWindows>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../EditedLibrary/EditedLibrary.csproj" />
+  </ItemGroup>
+  <Import Project="../../OffWindows.targets" />
+</Project>

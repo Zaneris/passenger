@@ -1,0 +1,13 @@
+<Project>
+  <!-- A test's program built as an app that references Passenger.WindowsForms is: its targets, with the helpers and the step taken
+       from their projects in place of the package. -->
+  <PropertyGroup>
+    <PassengerFormsHelpers>$(ArtifactsPath)/bin/Passenger.WindowsForms/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.dll</PassengerFormsHelpers>
+    <PassengerFormsBuild>$(ArtifactsPath)/bin/Passenger.WindowsForms.Build/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Passenger.WindowsForms/Passenger.WindowsForms.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+  <Import Project="../src/Passenger.WindowsForms/build/Passenger.WindowsForms.targets" />
+</Project>

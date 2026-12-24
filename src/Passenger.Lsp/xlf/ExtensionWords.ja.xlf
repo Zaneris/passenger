@@ -842,6 +842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, constructor {コンストラクター} operator {演算子} indexer {インデクサー} property {プロパティ} event {イベント} other {メソッド}}「{member}」のシグネチャの変更にはアプリケーションの再起動が必要です: {file}:{line} はまだ変更前の形で呼び出しています</target>
         <note>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</note>
       </trans-unit>
+      <trans-unit id="OffWindowsNeedsRestart">
+        <source>Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">この変更の適用にはアプリケーションの再起動が必要です: {assembly} 内の呼び出しを Windows 以外で動作するように変更できませんでした</target>
+        <note>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

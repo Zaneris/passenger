@@ -1,0 +1,55 @@
+<Project>
+  <!-- What a reference to Passenger.WindowsForms adds to the build of a Windows Forms app that is to run off Windows: once the app
+       is compiled, calls only Windows takes go through Passenger.WindowsForms.dll, which goes with the app and does the
+       original where it runs on Windows, and the app starts there, as macOS wants an app's windows on its main thread. The
+       projects the app references are changed in copies of its own. A build for Windows, and one on Windows for no system
+       named, has none of it. PassengerWindowsFormsEdits=false leaves every assembly as it was compiled. -->
+  <PropertyGroup>
+    <PassengerFormsOffWindows Condition="'$(PassengerFormsOffWindows)' == '' And '$(RuntimeIdentifier)' != ''">$([MSBuild]::ValueOrDefault('$(RuntimeIdentifier)', '').StartsWith('win').Equals(false))</PassengerFormsOffWindows>
+    <PassengerFormsOffWindows Condition="'$(PassengerFormsOffWindows)' == ''">$([MSBuild]::IsOSPlatform('Windows').Equals(false))</PassengerFormsOffWindows>
+    <PassengerWindowsFormsEdits Condition="'$(PassengerWindowsFormsEdits)' == ''">true</PassengerWindowsFormsEdits>
+    <!-- The package's own files, beside these targets; a build of Passenger's own tests says where its are. -->
+    <PassengerFormsHelpers Condition="'$(PassengerFormsHelpers)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.dll</PassengerFormsHelpers>
+    <PassengerFormsBuild Condition="'$(PassengerFormsBuild)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
+    <!-- Code edited while the app runs may call any of them, where such an edit can be: in a build that is not optimized. -->
+    <PassengerWindowsFormsNames Condition="'$(PassengerWindowsFormsNames)' == '' And '$(Optimize)' != 'true'">true</PassengerWindowsFormsNames>
+    <PassengerFormsNames Condition="'$(PassengerWindowsFormsNames)' == 'true'">names </PassengerFormsNames>
+    <PassengerFormsHost>$(DOTNET_HOST_PATH)</PassengerFormsHost>
+    <PassengerFormsHost Condition="'$(PassengerFormsHost)' == ''">dotnet</PassengerFormsHost>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true'">
+    <Reference Include="Passenger.WindowsForms" HintPath="$(PassengerFormsHelpers)" Private="true" Visible="false" />
+  </ItemGroup>
+
+  <!-- Once for each time the compiler writes the assembly: one it left alone was changed already. -->
+  <Target Name="EditForOffWindows" AfterTargets="CoreCompile" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(IntermediateAssembly);$(PassengerFormsBuild);$(PassengerFormsHelpers)" Outputs="$(IntermediateOutputPath)$(TargetName).off-windows">
+    <PropertyGroup>
+      <PassengerFormsStart Condition="'$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe'"> start</PassengerFormsStart>
+      <PassengerFormsWork>$(PassengerFormsNames)app</PassengerFormsWork>
+      <PassengerFormsWork Condition="'$(PassengerWindowsFormsEdits)' != 'true'">tell</PassengerFormsWork>
+      <PassengerFormsStart Condition="'$(PassengerWindowsFormsEdits)' != 'true'"></PassengerFormsStart>
+    </PropertyGroup>
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; $(PassengerFormsWork) &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;$(PassengerFormsHelpers)&quot;$(PassengerFormsStart)" StandardOutputImportance="high" />
+    <Touch Files="$(IntermediateOutputPath)$(TargetName).off-windows" AlwaysCreate="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)$(TargetName).off-windows" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The assemblies of the projects it references: each that needs it is taken from its changed copy as the app's files are
+       gathered. -->
+  <Target Name="EditOthersForOffWindows" AfterTargets="ResolveAssemblyReferences" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe')">
+    <ItemGroup>
+      <PassengerFormsOther Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' And '%(Extension)' == '.dll'" />
+    </ItemGroup>
+    <Exec Condition="'@(PassengerFormsOther)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; $(PassengerFormsNames)others &quot;$(IntermediateOutputPath)off-windows&quot; &quot;$(PassengerFormsHelpers)&quot; @(PassengerFormsOther->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
+    <ItemGroup>
+      <PassengerFormsChanged Include="@(PassengerFormsOther)" Condition="Exists('$(IntermediateOutputPath)off-windows/%(Filename)%(Extension)')" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsChanged)" />
+      <ReferenceCopyLocalPaths Include="@(PassengerFormsChanged->'$(IntermediateOutputPath)off-windows/%(Filename)%(Extension)')" />
+      <FileWrites Include="@(PassengerFormsChanged->'$(IntermediateOutputPath)off-windows/%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+</Project>

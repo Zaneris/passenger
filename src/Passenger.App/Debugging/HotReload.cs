@@ -315,7 +315,8 @@ public sealed class HotReload
                 [.. state.ActiveStatements.Select(s => new HotReloadActiveStatement(s.Module, s.Token, s.Version, s.ILOffset, s.Document,
                     s.StartLine, s.StartColumn, s.EndLine, s.EndColumn, s.Flags))],
                 [.. state.Modules.Where(m => !m.Editable).Select(m => new HotReloadLockedModule(m.Mvid, m.WhyNot?.Format ?? $"{m.Name} cannot be edited"))],
-                Ungiven(), markup));
+                Ungiven(), markup,
+                [.. state.Modules.Select(m => m.Path).OfType<string>().Where(FoundPaths.Askable).Select(Path.GetDirectoryName).OfType<string>().Distinct(PathNames.Comparer)]));
         }
         catch (LanguageServerFailed failed)
         {

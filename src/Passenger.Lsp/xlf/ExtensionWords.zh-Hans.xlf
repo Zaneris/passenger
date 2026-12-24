@@ -842,6 +842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">更改{kind, select, constructor {构造函数} operator {运算符} indexer {索引器} property {属性} event {事件} other {方法}}“{member}”的签名需要重新启动应用：{file}:{line} 仍按原来的签名调用它</target>
         <note>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</note>
       </trans-unit>
+      <trans-unit id="OffWindowsNeedsRestart">
+        <source>Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用此更改需要重新启动应用：无法使其在 {assembly} 中的调用在 Windows 以外的系统上运行</target>
+        <note>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

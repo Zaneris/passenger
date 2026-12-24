@@ -52,6 +52,7 @@
     <ProjectReference Include="../../src/Passenger.Text/Passenger.Text.csproj" />
     <ProjectReference Include="../../src/Passenger.Vcs/Passenger.Vcs.csproj" />
     <ProjectReference Include="../../src/Passenger.Win32/Passenger.Win32.csproj" />
+    <ProjectReference Include="../../src/Passenger.WindowsForms/Passenger.WindowsForms.csproj" />
     <ProjectReference Include="../../src/Passenger.Workspace/Passenger.Workspace.csproj" />
     <ProjectReference Include="../../src/Passenger.Xaml/Passenger.Xaml.csproj" />
     <!-- The compiler's arguments Unity's editor gives a project it generated, read from its response files as Passenger's
@@ -81,6 +82,8 @@
     <Compile Include="../../src/Passenger.Roslyn.Extension/WordingFormat.cs" Link="Roslyn/WordingFormat.cs" />
     <!-- Under an alias, since the tool compiles in Core's JsonMembers, which the tests take from Core. -->
     <ProjectReference Include="../../tools/Passenger.NodePackages/Passenger.NodePackages.csproj" Aliases="NodePackages" />
+    <!-- The step a Windows Forms app's build takes to run off Windows, over programs compiled in memory. -->
+    <ProjectReference Include="../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" />
     <!-- Passenger's own rules, referenced as well as run over these tests (Directory.Build.props), so each is held to what
          it flags in code compiled in memory; under an alias, since the analyzer compiles in Core's Plural. -->
     <ProjectReference Update="$(MSBuildThisFileDirectory)../../src/Passenger.Analyzers/Passenger.Analyzers.csproj" ReferenceOutputAssembly="true" Aliases="Analyzers" />

@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.EditAndContinue;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Core;
+using Passenger.WindowsForms.Build;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -80,8 +81,18 @@ internal static class HotReload
         Debugger debugger = new([.. message.Capabilities]);
         Originals originals = new();
         originals.Take(message.Originals);
-        DebuggingSessionId id = service.StartDebuggingSession(solution, debugger, originals, reportDiagnostics: false);
-        sessions[id.Ordinal] = new Session(service, id, debugger, originals) { Committed = solution };
+        OffWindowsEdits offWindows = new();
+        DebuggingSessionId id;
+        // The service hands each session it starts the outputs' provider it has then.
+        lock (sessions)
+        {
+            if (service is EditAndContinueService own)
+            {
+                own.GetTestAccessor().SetOutputProvider(offWindows.OutputsOf);
+            }
+            id = service.StartDebuggingSession(solution, debugger, originals, reportDiagnostics: false);
+        }
+        sessions[id.Ordinal] = new Session(service, id, debugger, originals, offWindows) { Committed = solution };
         return new HotReloadStarted(id.Ordinal, null);
     }
 
@@ -147,6 +158,7 @@ internal static class HotReload
     {
         session.Debugger.Take(message);
         session.Originals.Take(message.Originals);
+        session.OffWindows.Take(message.Folders ?? []);
         // A new edit session, which reads the active statements again: paused or held, Edit and Continue; running, Hot Reload.
         session.Service.BreakStateOrCapabilitiesChanged(session.Id, message.Paused || message.Held);
         EmitSolutionUpdateResults results = await session.Service.EmitSolutionUpdateAsync(session.Id, solution,
@@ -189,7 +201,18 @@ internal static class HotReload
         List<HotReloadModuleUpdate> updates = [];
         foreach (ManagedHotReloadUpdate update in results.ModuleUpdates.Updates)
         {
-            updates.Add(Update(update, await FirstChangesAsync(session.Committed.GetProject(update.ProjectId), pending.GetProject(update.ProjectId), cancel).ConfigureAwait(false)));
+            IReadOnlyList<HotReloadFirstChange> first = await FirstChangesAsync(session.Committed.GetProject(update.ProjectId), pending.GetProject(update.ProjectId), cancel).ConfigureAwait(false);
+            try
+            {
+                updates.Add(Update(update, session.OffWindows.Through(update, pending.GetProject(update.ProjectId)), first));
+            }
+            catch (EditException refused)
+            {
+                session.Service.DiscardSolutionUpdate(session.Id);
+                session.Baselines.Discard();
+                session.OffWindows.Discard();
+                return new HotReloadEmitted(null, "blocked", [], [.. problems, OffWindowsEdits.Problem(update.ModuleName, first, refused)], changed);
+            }
         }
         lock (session)
         {
@@ -271,6 +294,7 @@ internal static class HotReload
             session.Committed = pending;
             session.Pending = null;
             session.Baselines.Commit();
+            session.OffWindows.Commit();
         }
         return new HotReloadDone(null);
     }
@@ -290,6 +314,7 @@ internal static class HotReload
             session.Service.DiscardSolutionUpdate(session.Id);
             session.Pending = null;
             session.Baselines.Discard();
+            session.OffWindows.Discard();
         }
         return new HotReloadDone(null);
     }
@@ -424,11 +449,11 @@ internal static class HotReload
             project);
     }
 
-    private static HotReloadModuleUpdate Update(ManagedHotReloadUpdate update, IReadOnlyList<HotReloadFirstChange> firstChanges) => new(
+    private static HotReloadModuleUpdate Update(ManagedHotReloadUpdate update, byte[] il, IReadOnlyList<HotReloadFirstChange> firstChanges) => new(
         update.Module,
         update.ModuleName,
         [.. update.MetadataDelta],
-        [.. update.ILDelta],
+        il,
         [.. update.PdbDelta],
         [.. update.UpdatedMethods],
         [.. update.UpdatedTypes],
@@ -438,12 +463,13 @@ internal static class HotReload
         [.. update.RequiredCapabilities],
         firstChanges);
 
-    private sealed class Session(IEditAndContinueService service, DebuggingSessionId id, Debugger debugger, Originals originals)
+    private sealed class Session(IEditAndContinueService service, DebuggingSessionId id, Debugger debugger, Originals originals, OffWindowsEdits offWindows)
     {
         public IEditAndContinueService Service { get; } = service;
         public DebuggingSessionId Id { get; } = id;
         public Debugger Debugger { get; } = debugger;
         public Originals Originals { get; } = originals;
+        public OffWindowsEdits OffWindows { get; } = offWindows;
         /// <summary>The projects whose modules the program has loaded, with what they build on, as its emits have said them;
         /// null until one names a project's module.</summary>
         public HashSet<ProjectId>? Projects { get; set; }

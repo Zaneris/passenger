@@ -842,6 +842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, constructor {Oluşturucu} operator {İşleç} indexer {Dizin oluşturucu} property {Özellik} event {Olay} other {Yöntem}} “{member}” imzasını değiştirmek uygulamanın yeniden başlatılmasını gerektirir: {file}:{line} onu hâlâ eski hâliyle çağırıyor</target>
         <note>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</note>
       </trans-unit>
+      <trans-unit id="OffWindowsNeedsRestart">
+        <source>Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu değişikliği uygulamak uygulamanın yeniden başlatılmasını gerektirir: {assembly} içindeki çağrıları Windows dışında çalışacak hâle getirilemedi</target>
+        <note>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

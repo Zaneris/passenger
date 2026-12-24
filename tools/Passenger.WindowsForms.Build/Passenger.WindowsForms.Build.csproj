@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The step a Windows Forms app's build takes once its code is compiled to run off Windows (Passenger.WindowsForms.targets):
+       it adds a few names to the end of the app's assembly and has some of its calls go by them, so nothing in it moves: its
+       module, its symbols and every line a breakpoint is on stay what the compiler wrote. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Passenger.WindowsForms.Build</RootNamespace>
+    <UseAppHost>false</UseAppHost>
+    <!-- Run by whichever SDK builds the app. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Passenger.UnitTests" />
+  </ItemGroup>
+</Project>

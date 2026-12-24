@@ -9,4 +9,6 @@
     <UseAppHost>false</UseAppHost>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+
+  <Import Project="../OffWindows.targets" />
 </Project>

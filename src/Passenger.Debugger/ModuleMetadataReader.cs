@@ -362,6 +362,11 @@ public partial class ModuleMetadataReader : IDisposable
         {
             return null;
         }
+        // A program a tool has start at a method of its own is entered, to its author, at the Main its symbols name.
+        if (_pdbMetadataReader?.DebugMetadataHeader is { EntryPoint: { IsNil: false } main } && !Points(entryPointToken).Any(point => !point.IsHidden))
+        {
+            entryPointToken = MetadataTokens.GetToken(main);
+        }
 
         Handle entryPointHandle = MetadataTokens.Handle(entryPointToken);
         if (entryPointHandle.Kind is not HandleKind.MethodDefinition)

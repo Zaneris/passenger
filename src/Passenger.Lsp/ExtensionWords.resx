@@ -684,4 +684,8 @@
     <value>Changing the signature of {kind, select, constructor {constructor} operator {operator} indexer {indexer} property {property} event {event} other {method}} ''{member}'' requires restarting the application: {file}:{line} still calls it as it was</value>
     <comment>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</comment>
   </data>
+  <data name="OffWindowsNeedsRestart" xml:space="preserve">
+    <value>Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows</value>
+    <comment>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</comment>
+  </data>
 </root>

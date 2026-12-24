@@ -51,7 +51,7 @@ public sealed record HotReloadActiveStatement(
 /// held stopped for the update, or running; the edits its runtime can take (as it says them now), the modules it has
 /// loaded whose code can be edited (by their MVIDs) and, paused or held, the statements its threads are in. A .NET MAUI
 /// app's carries its XAML files' texts (<see cref="Markup"/>, empty while none was edited), whose code MAUI's source
-/// generator writes; any other program's, none.</summary>
+/// generator writes; any other program's, none. The folders its modules were loaded from are this machine's own.</summary>
 public sealed record HotReloadEmit(
     [property: JsonPropertyName("session")] int Session,
     [property: JsonPropertyName("paused")] bool Paused,
@@ -61,7 +61,8 @@ public sealed record HotReloadEmit(
     [property: JsonPropertyName("activeStatements")] IReadOnlyList<HotReloadActiveStatement> ActiveStatements,
     [property: JsonPropertyName("locked")] IReadOnlyList<HotReloadLockedModule> Locked,
     [property: JsonPropertyName("originals")] IReadOnlyList<HotReloadOriginal> Originals,
-    [property: JsonPropertyName("markup")] IReadOnlyList<HotReloadMarkup>? Markup = null);
+    [property: JsonPropertyName("markup")] IReadOnlyList<HotReloadMarkup>? Markup = null,
+    [property: JsonPropertyName("folders")] IReadOnlyList<string>? Folders = null);
 
 /// <summary>A XAML file of a .NET MAUI app, whose code MAUI's source generator writes: its text as the editor has it, and the
 /// text the app holds, which MAUI's patch of its open pages is made from.</summary>

@@ -584,6 +584,12 @@
           "SkiaSharp": "[4.159.0, )"
         }
       },
+      "passenger.windowsforms": {
+        "type": "Project"
+      },
+      "passenger.windowsforms.build": {
+        "type": "Project"
+      },
       "passenger.workspace": {
         "type": "Project",
         "dependencies": {

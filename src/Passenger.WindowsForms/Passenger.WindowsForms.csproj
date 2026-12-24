@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What a Windows Forms app built to run off Windows has beside it: where its own code calls something that only Windows
+       does as it needs it, its build has the call come here (Passenger.WindowsForms.Build), which does the original on Windows
+       and what stands for it elsewhere; and its Main run beside its windows where the system wants them on the main thread.
+       It names no other assembly of Passenger's: what shows the windows gives itself through AppContext. -->
+  <PropertyGroup>
+    <RootNamespace>Passenger.WindowsForms</RootNamespace>
+    <!-- The oldest .NET whose apps it goes with. -->
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+</Project>
