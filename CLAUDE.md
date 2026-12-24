@@ -569,14 +569,17 @@ pointer's "never" is a rule.
 - **Build and run.** `BuildRunController`, `LaunchPlan` (one resolution for Run, Debug, Profile, Hot Reload and a
   debugged test host), `UpToDate`. The build configuration and platform are one choice (`BuildConfigurationChoices`):
   command lines take it through `WorkspaceModel.BuildArgumentsFor`/`PublishArgumentsFor`, evaluations through
-  `ProjectModels.Properties`/`Each`, never a `-c` written elsewhere; an MSBuild question is `MSBuildQuestions.AskAsync`,
-  never a `-getProperty` of one's own, a build's switches by the folder's SDK `BuildOutput.TakenBy`; a start reads the
-  projects as written (`ProjectSession.ProjectsAsWrittenAsync`, `WorkspaceOfAsync`), never `session.Workspace`. Every
-  console goes through `ConsoleSink.PumpAsync` and `OutputView.ConsoleEditor`, its links `ConsoleLinks`; a Node script
-  runs by its own package manager (`ScriptRuns`), never npm for another's package; a solution's launch profiles
-  `SolutionLaunch`; a configuration's working folder `RunConfiguration.WorkingFolderOf`; a program's need of a terminal
-  `TerminalNeeds`, Run with Hot Reload there attached quietly, never under dotnet watch; a Passenger it launches keeps
-  its state in `sandbox/`. Godot: `GodotLaunch`, `GodotGame`; a new C# game targets the newest .NET its Godot builds
+  `ProjectModels.Properties`/`Each`, never a `-c` written elsewhere; an MSBuild question is
+  `MSBuildQuestions.AskAsync`, never a `-getProperty` of one's own, a build's switches by the folder's SDK
+  `BuildOutput.TakenBy`; a start reads the projects as written (`ProjectSession.ProjectsAsWrittenAsync`,
+  `WorkspaceOfAsync`), never `session.Workspace`; a program's runtime configuration is read only through
+  `RuntimeConfig` (its `.dev.json` laid over it), a start's `LaunchPlan.Configured`, and what a build turned off is
+  turned on only in a `ConfigurationCopy`, never for Run or Debug (#3547). Every console goes through
+  `ConsoleSink.PumpAsync` and `OutputView.ConsoleEditor`, its links `ConsoleLinks`; a Node script runs by its own
+  package manager (`ScriptRuns`), never npm for another's package; a solution's launch profiles `SolutionLaunch`; a
+  configuration's working folder `RunConfiguration.WorkingFolderOf`; a program's need of a terminal `TerminalNeeds`,
+  Run with Hot Reload there attached quietly, never under dotnet watch; a Passenger it launches keeps its state in
+  `sandbox/`. Godot: `GodotLaunch`, `GodotGame`; a new C# game targets the newest .NET its Godot builds
   (`GodotEditorDotnet.TargetsOf`), never Passenger's own; the Game window is an owned window, never a child; export
   templates only from a `.tpz` the person picks. Mobile: whether this machine builds Android `AndroidHosts`; every
   workload install through `MainWindow.InstallWorkloadsAsync`; an app on a device a `LaunchPlan.Device`
@@ -793,15 +796,16 @@ Each names the class that handles it, whose own comments say more.
   (`ConfigureAwaitOptions.ForceYielding`); a closing session's end must not await there (`MainWindow.Ended`); work every
   window shares runs on the thread pool, never the asking thread. A test runner calls the log it is handed on threads of
   its own (VSTest's handlers, a test host's notifications), so it is given `UiThread.Marshal(log)`, never a console's own.
-- **.NET.** A lambda shares its method's closure, so a handler outliving a session is a method, and one capturing a loop's
-  local allocates at every pass, one that continues at once too, so such work is a method of its own; a record whose list
-  member is new each read is never equal; `HashCode` is seeded anew per process; `ArrayPool.Shared` loses a thread's
-  arrays at a Gen 2; `GC.GetAllocatedBytesForCurrentThread` counts an allocation context's unused rest at a background
-  collection, so the unit tests collect blocking (#1355); on macOS the process culture comes from `LANG`/`LC_ALL`, and
-  FileStream's shared flock is refused by a POSIX lock (`DatabaseFiles.KindOf`); DuckDB.NET keeps one instance per data
-  source in its first open's configuration; a variable leaves the process's own environment only through
-  `OwnEnvironment.Set`, Porta.Pty drops an empty one (`TerminalSession.Unsetting`); iOS has no Unix sockets, and
-  `OperatingSystem.IsMacOS()` is false there.
+- **.NET.** A lambda shares its method's closure, so a handler outliving a session is a method, and one capturing a
+  loop's local allocates at every pass, one that continues at once too, so such work is a method of its own; a record
+  whose list member is new each read is never equal; `HashCode` is seeded anew per process; `ArrayPool.Shared` loses a
+  thread's arrays at a Gen 2; `GC.GetAllocatedBytesForCurrentThread` counts an allocation context's unused rest at a
+  background collection, so the unit tests collect blocking (#1355); on macOS the process culture comes from
+  `LANG`/`LC_ALL`, and FileStream's shared flock is refused by a POSIX lock (`DatabaseFiles.KindOf`); DuckDB.NET keeps
+  one instance per data source in its first open's configuration; a variable leaves the process's own environment only
+  through `OwnEnvironment.Set`, Porta.Pty drops an empty one (`TerminalSession.Unsetting`); a shell's `&` starts a
+  program with Ctrl+C's signal ignored, which all it starts inherit, so `ChildProcesses.TakeInterruptBack` stays the
+  first thing in `Program.Start` (#3549); iOS has no Unix sockets, and `OperatingSystem.IsMacOS()` is false there.
 - **Browsers and the cloud.** Chrome runs a new-document script only once `Page.enable` came, writes no
   DevToolsActivePort for a fixed port, wakes the machine's updater unless `--disable-updater-scheduler`
   (`BrowserRun.Quiet`) and waits on a keychain where HOME has none (`--use-mock-keychain`); .NET's browser proxy drops a
