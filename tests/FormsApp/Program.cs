@@ -7,7 +7,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] arguments)
     {
-        const string FormOnceMainEnds = "late", EachColorMode = "modes";
+        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered";
         ApplicationConfiguration.Initialize();
         Application.ThreadException += (_, thrown) => Say($"failed {thrown.Exception}");
         if (arguments is [FormOnceMainEnds])
@@ -32,6 +32,15 @@ internal static class Program
             }
             return;
         }
+        if (arguments is [CallsUnanswered])
+        {
+            Swallows();
+            Swallows();
+            Asks();
+            Asks();
+            Say("goes on");
+            return;
+        }
         Application.Run(new MainForm());
         Say("Main ends");
     }
@@ -44,6 +53,31 @@ internal static class Program
         Thread.CurrentThread.Join(WellPast);
         Application.Run(new Asking { Text = "Late", Name = "late" });
         Say("late ends");
+    }
+
+    /// <summary>A function of Windows' that no one answers, called by a program that takes whatever comes of it.</summary>
+    [System.Runtime.InteropServices.DllImport("user32", EntryPoint = "PassengerAnswersNoSuchFunction")]
+    private static extern int NoSuchFunction();
+
+    /// <summary>Has Windows Forms call one that no one answers: what it gives back is that it isn't there.</summary>
+    private static void Asks()
+    {
+        System.Windows.Forms.VisualStyles.VisualStyleRenderer button = new("BUTTON", 1, 1);
+        using Bitmap picture = new(20, 20);
+        using Graphics g = Graphics.FromImage(picture);
+        button.HitTestBackground(g, new Rectangle(0, 0, 20, 20), new Point(5, 5), System.Windows.Forms.VisualStyles.HitTestOptions.BackgroundSegment);
+        Say($"asked, {button.LastHResult:X}");
+    }
+
+    private static void Swallows()
+    {
+        try
+        {
+            _ = NoSuchFunction();
+        }
+        catch (EntryPointNotFoundException)
+        {
+        }
     }
 
     public static void Say(string what)

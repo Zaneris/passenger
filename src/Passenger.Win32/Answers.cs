@@ -31,7 +31,7 @@ public static unsafe class Answers
     {
         "user32", "gdi32", "gdiplus", "uxtheme", "comctl32", "comdlg32", "kernel32", "ntdll", "advapi32", "ole32", "oleaut32", "shell32", "shlwapi", "shcore", "imm32",
         "dwmapi", "msimg32", "msftedit", "riched20", "oleacc", "uiautomationcore", "wtsapi32", "winspool.drv", "powrprof", "hhctrl.ocx", "api-ms-win-shcore-scaling-l1-1-1",
-        "api-ms-win-core-winrt-l1-1-0", "api-ms-win-core-winrt-string-l1-1-0",
+        "api-ms-win-core-winrt-l1-1-0", "api-ms-win-core-winrt-string-l1-1-0", "crypt32", "cryptui", "wevtapi", "winmm",
     };
 
     /// <summary>Loads the native library at a path and fills its table, once: every later call leaves it as it is.</summary>
@@ -42,7 +42,9 @@ public static unsafe class Answers
             if (library == 0)
             {
                 nint loaded = NativeLibrary.Load(path);
-                Entries.Fill(((delegate* unmanaged<nint, nint*>)NativeLibrary.GetExport(loaded, "passenger_win32_table"))(Entries.Count));
+                nint* table = ((delegate* unmanaged<nint, nint*>)NativeLibrary.GetExport(loaded, "passenger_win32_table"))(Entries.Count);
+                Entries.Fill(table);
+                table[Entries.Count] = Unanswered.Start(NativeLibrary.GetExport(loaded, "passenger_win32_lost"));
                 library = loaded;
             }
         }
@@ -54,6 +56,9 @@ public static unsafe class Answers
     /// <summary>Where each answer's failure, each unknown message and each answer that never varies is written, once each.</summary>
     public static Action<string>? Log { get => Failures.Log; set => Failures.Log = value; }
 
+    /// <summary>Hears of each function called that nobody answers, once: its name, and what it is for.</summary>
+    public static Action<string, string>? Missing { get; set; }
+
     /// <summary>An answered function's own address, as GetProcAddress gives it; zero for one not answered.</summary>
-    internal static nint Address(string name) => NativeLibrary.TryGetExport(library, name, out nint found) ? found : 0;
+    internal static nint Address(string name) => !Unanswered.Holds(name) && NativeLibrary.TryGetExport(library, name, out nint found) ? found : 0;
 }

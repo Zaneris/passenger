@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using Passenger.Core;
 using SkiaSharp;
 
 namespace Passenger.Tests.Forms;
@@ -223,6 +225,50 @@ public sealed class FormsWindowsTests
         await app.SaysAsync("System goes on");
         await app.SaysAsync("Dark goes on, dark");
         Assert.Equal(0, await app.EndsAsync());
+    }
+
+    /// <summary>One that Windows Forms calls fails as Windows' own would, one that the program declares itself throws; both are told of once,
+    /// with the program's own method that led there.</summary>
+    [Fact]
+    public async Task A_windows_function_nobody_answers_is_named_once_with_who_called_it_and_the_program_goes_on()
+    {
+        const string NotImplemented = "80004001";
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows answers its own functions");
+        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen: false, "unanswered");
+        Assert.Contains(NotImplemented, await app!.SaysAsync("asked, "), StringComparison.Ordinal);
+        await app.SaysAsync("goes on");
+        IReadOnlyList<string> told = await app.ErrorsAsync();
+        Assert.True(told.Count == 2, $"each function is not told of once: {string.Join('\n', told)}");
+        foreach ((string line, string function, string caller) in new[] { (told[0], "PassengerAnswersNoSuchFunction", "FormsApp.Program.Swallows"), (told[1], "HitTestThemeBackground", "FormsApp.Program.Asks") })
+        {
+            Assert.True(line.Contains(function, StringComparison.Ordinal) && line.Contains(caller, StringComparison.Ordinal), $"{function} or who called it isn't named: {line}");
+        }
+    }
+
+    /// <summary>An app started from the desktop has an error output nobody reads: what its author is to know is in a file beside its data then,
+    /// of the last start alone, and there is none where the error output is read.</summary>
+    [Fact]
+    public async Task What_nobody_reads_on_the_error_output_is_kept_in_a_file_beside_the_apps_data()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows answers its own functions");
+        string home = PathNames.Canonical(TestFolders.Create("forms-log-"));
+        string[] kept = [];
+        foreach (string where in new[] { "2>&1", "2>/dev/null", "2>/dev/null" })
+        {
+            ProcessStartInfo app = FormsAppRun.Command("unanswered"), start = new("/bin/sh") { ArgumentList = { "-c", $"exec \"$0\" \"$@\" {where}", app.FileName } };
+            Array.ForEach([.. app.ArgumentList], start.ArgumentList.Add);
+            foreach ((string name, string? value) in app.Environment)
+            {
+                start.Environment[name] = value;
+            }
+            FormsAppRun.AtHome(start, home);
+            ChildResult ended = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
+            Assert.True(ended.ExitCode == 0, $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
+            kept = [.. Directory.EnumerateFiles(home, "passenger-forms.log", SearchOption.AllDirectories)];
+            Assert.True(kept.Length == (where == "2>&1" ? 0 : 1), $"with {where} there are {kept.Length} files");
+        }
+        string[] lines = await File.ReadAllLinesAsync(kept[0], TestContext.Current.CancellationToken);
+        Assert.True(lines.Length == 2 && lines[1].Contains("HitTestThemeBackground", StringComparison.Ordinal), $"the file does not hold the last start's two lines: {string.Join('\n', lines)}");
     }
 
     /// <summary>A press as a person makes one on what has just come up: once the mouse is over it and it shows that.</summary>

@@ -236,7 +236,7 @@ public sealed class TestRun : IAsyncDisposable
             }
         }
         // Nor the person's Godot user folders: every Godot a window starts keeps its settings, logs and user:// in the run's.
-        PersonsGodot.Begin();
+        PersonsFolders.BeginAll();
         Environment.SetEnvironmentVariable(Passenger.App.Godot.GodotUserFolders.HomeVariable, Path.Combine(Root, "godot"));
         // Nor the person's Unity preferences and caches: the editor New Project starts keeps them in the run's (its licence still the person's licensing client's).
         Environment.SetEnvironmentVariable(Passenger.App.Unity.UnityUserFolders.HomeVariable, Path.Combine(Root, "unity"));
@@ -525,7 +525,7 @@ public sealed class TestRun : IAsyncDisposable
         End(waiting: true);
         // Once more after the log's own last flush, which it hooked after the run began, and so runs before this.
         AppDomain.CurrentDomain.ProcessExit += (_, _) => End(waiting: false);
-        if (PersonsGodot.Written("after the run's last test") is { } written)
+        if (PersonsFolders.AnyWritten("after the run's last test") is { } written)
         {
             throw new InvalidOperationException(written);
         }
@@ -761,7 +761,7 @@ public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
             {
                 throw new InvalidOperationException(unlike);
             }
-            if (PersonsGodot.Written($"as {test.TestDisplayName} ran") is { } written)
+            if (PersonsFolders.AnyWritten($"as {test.TestDisplayName} ran") is { } written)
             {
                 throw new InvalidOperationException(written);
             }

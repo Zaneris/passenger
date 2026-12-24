@@ -18,7 +18,7 @@ public static class Program
                     return 0;
                 case ["entries", { } answers, { } file, .. { Length: > 0 } callers]:
                     Signatures.Check(answers, callers);
-                    EntryNames.Write(answers, file);
+                    EntryNames.Write(answers, file, callers);
                     return 0;
                 case ["dependencies", { } deps, { } folder, .. { Length: > 0 } packages]:
                     Dependencies.Write(deps, folder, packages);

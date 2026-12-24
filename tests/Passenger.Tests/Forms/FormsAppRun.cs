@@ -30,6 +30,14 @@ internal sealed class FormsAppRun : IAsyncDisposable
 
     private static string Built(string name) => Path.Combine(Debuggees.Root, "artifacts", "bin", name, Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), name + ".dll");
 
+    /// <summary>The app with nothing that shows its windows.</summary>
+    public static ProcessStartInfo Command(params string[] arguments) => ChildProcesses.FormsCommand(Built("FormsApp"), arguments);
+
+    /// <summary>Gives a start a home of the test's, where the app's own drives and data are. A Mac names those folders by the account, whatever
+    /// HOME says, unless Core Foundation is told of another.</summary>
+    public static void AtHome(ProcessStartInfo start, string home) =>
+        (start.Environment["HOME"], start.Environment["XDG_DATA_HOME"], start.Environment["CFFIXED_USER_HOME"]) = (home, Path.Combine(home, "data"), home);
+
     /// <summary>The app on the off-screen platform, or in the windows of an X server that draws to memory; null where there is no such server.</summary>
     public static async Task<FormsAppRun?> StartAsync(bool seen, params string[] arguments)
     {
@@ -46,6 +54,7 @@ internal sealed class FormsAppRun : IAsyncDisposable
         (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);
         string pipe = $"unseen-{Guid.NewGuid():N}"[..20];
         start.Environment[seen ? DisplayVariable : PipeVariable] = seen ? display : pipe;
+        AtHome(start, PathNames.Canonical(TestFolders.Create("forms-home-")));
         IHands hands = seen ? new XHands(display!) : new UnseenHands(pipe);
         return new FormsAppRun(await ChildProcesses.StartAsync(start), hands);
     }
@@ -89,6 +98,14 @@ internal sealed class FormsAppRun : IAsyncDisposable
     {
         int[] at = [.. told.Split(' ').First(word => word.Count(c => c == ',') == 3).Split(',').Select(part => int.Parse(part, CultureInfo.InvariantCulture))];
         return SKRectI.Create(at[0], at[1], at[2], at[3]);
+    }
+
+    /// <summary>What the program and its host wrote to standard error by its end.</summary>
+    public async Task<IReadOnlyList<string>> ErrorsAsync()
+    {
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(Most.Scaled(), TestContext.Current.CancellationToken);
+        await heard;
+        return [.. errors];
     }
 
     public async Task<int> EndsAsync()
