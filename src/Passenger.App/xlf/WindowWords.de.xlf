@@ -4,62 +4,62 @@
     <body>
       <trans-unit id="ToolWindowRegion">
         <source>{window}, tool window</source>
-        <target state="translated" state-qualifier="leveraged-mt">{window}, Toolfenster</target>
+        <target state="translated">{window}, Toolfenster</target>
         <note>What a screen reader is told as Next Region enters a tool window, or one is opened from its edge tab; {window} is its name.</note>
       </trans-unit>
       <trans-unit id="ToolWindowOver">
         <source>{window}, tool window over the editors</source>
-        <target state="translated" state-qualifier="leveraged-mt">{window}, Toolfenster über den Editoren</target>
+        <target state="translated">{window}, Toolfenster über den Editoren</target>
         <note>What a screen reader is told as a tool window opens over the editors from its edge tab.</note>
       </trans-unit>
       <trans-unit id="ToolWindowHidden">
         <source>{window} hidden</source>
-        <target state="translated" state-qualifier="leveraged-mt">{window} ausgeblendet</target>
+        <target state="translated">{window} ausgeblendet</target>
         <note>What a screen reader is told as a tool window opened from its edge tab is put away.</note>
       </trans-unit>
       <trans-unit id="EditorRegion">
         <source>{file}, editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}, Editor</target>
+        <target state="translated">{file}, Editor</target>
         <note>What a screen reader is told as Next Region enters the editors; {file} is the file shown.</note>
       </trans-unit>
       <trans-unit id="TitleBarRegion">
         <source>Title bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Titelleiste</target>
+        <target state="translated">Titelleiste</target>
         <note>What a screen reader is told as Next Region enters the title bar, where the toolbar stands in a row of its own under it.</note>
       </trans-unit>
       <trans-unit id="ToolbarRegion">
         <source>Toolbar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbolleiste</target>
+        <target state="translated">Symbolleiste</target>
         <note>What a screen reader is told as Next Region enters the toolbar.</note>
       </trans-unit>
       <trans-unit id="StatusBarRegion">
         <source>Status bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Statusleiste</target>
+        <target state="translated">Statusleiste</target>
         <note>What a screen reader is told as Next Region enters the status bar.</note>
       </trans-unit>
       <trans-unit id="SearchRules">
         <source>Search rules by name or id</source>
-        <target state="translated" state-qualifier="leveraged-mt">Regeln nach Name oder ID suchen</target>
+        <target state="translated">Regeln nach Name oder ID suchen</target>
         <note>Run Inspection by Name's search field.</note>
       </trans-unit>
       <trans-unit id="InspectionFoundNone">
         <source>{rule} {title}: no place in {projects, plural, one {# project} other {# projects}} running it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{rule} {title}: keine Fundstelle in {projects, plural, one {# Projekt, das sie ausführt} other {# Projekten, die sie ausführen}}</target>
+        <target state="translated">{rule} {title}: keine Fundstelle in {projects, plural, one {# Projekt} other {# Projekten}} mit dieser Regel</target>
         <note>What Run Inspection by Name came to where the rule reported nothing: {rule} its id (CA1822), {title} its title, {projects} how many projects ran it.</note>
       </trans-unit>
       <trans-unit id="InspectionFound">
         <source>{rule} {title}: {places, plural, one {# place} other {# places}} in {files, plural, one {# file} other {# files}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{rule} {title}: {places, plural, one {# Fundstelle} other {# Fundstellen}} in {files, plural, one {# Datei} other {# Dateien}}</target>
+        <target state="translated">{rule} {title}: {places, plural, one {# Fundstelle} other {# Fundstellen}} in {files, plural, one {# Datei} other {# Dateien}}</target>
         <note>What Run Inspection by Name came to: {rule} the rule's id (CA1822), {title} its title, {places} how many places it reported, in how many {files}.</note>
       </trans-unit>
       <trans-unit id="InspectionStopped">
         <source>Run Inspection by Name stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Prüfung nach Namen ausführen“ wurde beendet</target>
+        <target state="translated">„Prüfung nach Namen ausführen“ wurde abgebrochen</target>
         <note>The status bar as a run of one rule over the solution is stopped.</note>
       </trans-unit>
       <trans-unit id="ReadingRules">
         <source>Reading the analyzers' rules…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Regeln der Analysetools werden gelesen…</target>
+        <target state="translated">Regeln der Analysetools werden gelesen…</target>
         <note>Run Inspection by Name while it reads the rules the C# language server's analyzers have.</note>
       </trans-unit>
       <trans-unit id="SearchCopied">
@@ -123,12 +123,12 @@
       </trans-unit>
       <trans-unit id="OccurrenceStepped">
         <source>{said} ({place} of {count, plural, one {# occurrence} other {# occurrences}})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} ({place} von {count, plural, one {# Vorkommen} other {# Vorkommen}})</target>
+        <target state="translated">{said} ({place} von {count, plural, one {# Vorkommen} other {# Vorkommen}})</target>
         <note>The status bar as Next or Previous Occurrence goes to a result: {said} the usage's or match's line, or the problem's message; {place} which it is, counted from one; {count} how many there are.</note>
       </trans-unit>
       <trans-unit id="SolutionErrorStepped">
         <source>{said} ({place} of {count, plural, one {# error} other {# errors}} in the solution)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} ({place} von {count, plural, one {# Fehler} other {# Fehlern}} in der Projektmappe)</target>
+        <target state="translated">{said} ({place} von {count, plural, one {# Fehler} other {# Fehlern}} in der Projektmappe)</target>
         <note>The status bar as Next or Previous Error in Solution goes to an error: {said} its message; {place} which it is, counted from one; {count} how many errors the solution has.</note>
       </trans-unit>
       <trans-unit id="ClickToStartAgain">
@@ -143,74 +143,74 @@
       </trans-unit>
       <trans-unit id="VimModeTip">
         <source>Vim mode's mode, and a command typed so far ({place})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Modus des Vim-Modus und bisher eingegebener Befehl ({place})</target>
+        <target state="translated">Aktueller Vim-Modus und bisher eingegebener Befehl ({place})</target>
         <note>The tip of the status bar's Vim mode: its mode and the command typed so far; the place is Vim mode's row in Settings.</note>
       </trans-unit>
       <trans-unit id="NothingReplacedLeft">
         <source>Nothing replaced; not replaced: {files}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts ersetzt; nicht ersetzt: {files}</target>
+        <target state="translated">Nichts ersetzt; ausgelassen: {files}</target>
         <note>The status bar after Replace in Files found nothing it could replace: {files} lists each file left with why (Kit.cs (read-only)).</note>
       </trans-unit>
       <trans-unit id="ReplaceAsked">
         <source>Replace {what} with ''{replacement}''? A closed file is written; one Undo takes back every file's change.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} durch „{replacement}“ ersetzen? Eine geschlossene Datei wird geschrieben; ein einziges Rückgängig nimmt die Änderungen aller Dateien zurück.</target>
+        <target state="translated">{what} durch „{replacement}“ ersetzen? Dateien, die nicht geöffnet sind, werden direkt auf dem Datenträger geändert. Mit einem einzigen „Rückgängig“ nimmst du die Änderungen in allen Dateien zurück.</target>
         <note>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them.</note>
       </trans-unit>
       <trans-unit id="ReplaceAskedLeaving">
         <source>Replace {what} with ''{replacement}''? A closed file is written; one Undo takes back every file's change. Not replaced: {files}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} durch „{replacement}“ ersetzen? Eine geschlossene Datei wird geschrieben; ein einziges Rückgängig nimmt die Änderungen aller Dateien zurück. Nicht ersetzt: {files}.</target>
+        <target state="translated">{what} durch „{replacement}“ ersetzen? Dateien, die nicht geöffnet sind, werden direkt auf dem Datenträger geändert. Mit einem einzigen „Rückgängig“ nimmst du die Änderungen in allen Dateien zurück. Ausgelassen werden: {files}.</target>
         <note>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them, {files} lists each file it leaves with why (Kit.cs (read-only)).</note>
       </trans-unit>
       <trans-unit id="Replaced">
         <source>Replaced {what}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} ersetzt</target>
+        <target state="translated">{what} ersetzt</target>
         <note>The status bar after Replace in Files: {what} counts the matches and files it replaced (3 matches in 2 files).</note>
       </trans-unit>
       <trans-unit id="NothingReplaced">
         <source>Nothing replaced</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts ersetzt</target>
+        <target state="translated">Nichts ersetzt</target>
         <note>The status bar after Replace in Files replaced nothing.</note>
       </trans-unit>
       <trans-unit id="SeeInErrors">
         <source>see it in IDE Internal Errors</source>
-        <target state="translated" state-qualifier="leveraged-mt">es unter „Interne IDE-Fehler“ anzuzeigen</target>
+        <target state="translated">es unter „Interne IDE-Fehler“ anzuzeigen</target>
         <note>Where a click on the status bar's words goes, as its tip says after Click to: IDE Internal Errors, the latest error chosen.</note>
       </trans-unit>
       <trans-unit id="ShowInFileManager">
         <source>show {file} in {fileManager}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} in {fileManager} anzuzeigen</target>
+        <target state="translated">{file} im {fileManager} anzuzeigen</target>
         <note>Where a click on the status bar's words goes, as its tip says after Click to: a state file set aside, chosen in the file manager; {fileManager} is Finder, Explorer or File Manager.</note>
       </trans-unit>
       <trans-unit id="OpenWhereItStops">
         <source>open {file} where it stops reading</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} dort zu öffnen, wo das Lesen abbricht</target>
+        <target state="translated">{file} an der Stelle zu öffnen, an der das Lesen abbricht</target>
         <note>Where a click on the status bar's words goes, as its tip says after Click to: a solution that does not read, opened where its reader stopped.</note>
       </trans-unit>
       <trans-unit id="ShowLogIn">
         <source>show the log in {fileManager}</source>
-        <target state="translated" state-qualifier="leveraged-mt">das Protokoll in {fileManager} anzuzeigen</target>
+        <target state="translated">das Protokoll im {fileManager} anzuzeigen</target>
         <note>Where a click on the status bar's words goes, as its tip says after Click to: Passenger's log chosen in the file manager; {fileManager} is Finder, Explorer or File Manager.</note>
       </trans-unit>
       <trans-unit id="DownloadThisComputers">
         <source>download the Passenger built for this computer</source>
-        <target state="translated" state-qualifier="leveraged-mt">das für diesen Computer erstellte Passenger herunterzuladen</target>
+        <target state="translated">die passende Passenger-Version für diesen Computer herunterzuladen</target>
         <note>Where a click on the status bar's words goes, as its tip says after Click to: the latest Passenger for this computer's own processor.</note>
       </trans-unit>
       <trans-unit id="RestartWithoutDebugger">
         <source>restart {service} without the debugger</source>
-        <target state="translated" state-qualifier="leveraged-mt">{service} ohne Debugger neu zu starten</target>
+        <target state="translated">{service} ohne Debugger neu zu starten</target>
         <note>Where a click on the status bar's words goes, as its tip says after Click to: a run's service Detach could not let go of (Hot Reload changed it), restarted without the debugger.</note>
       </trans-unit>
       <trans-unit id="StartItAgain">
         <source>start it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">ihn erneut zu starten</target>
+        <target state="translated">ihn erneut zu starten</target>
         <note>Where a click on the status bar's words goes, as its tip says after Click to: a language server left stopped, started again.</note>
       </trans-unit>
       <trans-unit id="ClickTo">
         <source>{said}
 
 Click to {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said}
+        <target state="translated">{said}
 
 Klicken, um {place}</target>
         <note>The tip of the status bar's words while a click on them goes somewhere: the words whole, then a paragraph naming where the click goes ({place}, as see it in Problems or start it again).</note>
@@ -272,7 +272,7 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="IdeError">
         <source>IDE error: {message}</source>
-        <target state="translated" state-qualifier="leveraged-mt">IDE-Fehler: {message}</target>
+        <target state="translated">IDE-Fehler: {message}</target>
         <note>The status bar as Passenger catches an error of its own and keeps running: the error's own message, as the runtime words it.</note>
       </trans-unit>
       <trans-unit id="FolderItemsFollowed">
@@ -287,32 +287,32 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="FileClean">
         <source>No errors or warnings in {file}: click to open Problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Fehler oder Warnungen in {file}: Klicken, um „Probleme“ zu öffnen</target>
+        <target state="translated">Keine Fehler oder Warnungen in {file}: Klicken, um „Probleme“ zu öffnen</target>
         <note>The tip of the status bar's counts of the file shown, which has no error or warning.</note>
       </trans-unit>
       <trans-unit id="FileWarnings">
         <source>{count, plural, one {# warning} other {# warnings}} in {file}: click to go to the next and open Problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Warnung} other {# Warnungen}} in {file}: Klicken, um zur nächsten zu springen und „Probleme“ zu öffnen</target>
+        <target state="translated">{count, plural, one {# Warnung} other {# Warnungen}} in {file}: Klicken, um zur nächsten zu springen und „Probleme“ zu öffnen</target>
         <note>The tip of the status bar's counts of the file shown, which has warnings and no error: a click goes to the next one and opens Problems.</note>
       </trans-unit>
       <trans-unit id="FileErrors">
         <source>{count, plural, one {# error} other {# errors}} in {file}: click to go to the next and open Problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Fehler} other {# Fehler}} in {file}: Klicken, um zum nächsten zu springen und „Probleme“ zu öffnen</target>
+        <target state="translated">{count, plural, one {# Fehler} other {# Fehler}} in {file}: Klicken, um zum nächsten zu springen und „Probleme“ zu öffnen</target>
         <note>The tip of the status bar's counts of the file shown, which has errors and no warning: a click goes to the next one and opens Problems.</note>
       </trans-unit>
       <trans-unit id="FileErrorsAndWarnings">
         <source>{errors, plural, one {# error} other {# errors}} and {warnings, plural, one {# warning} other {# warnings}} in {file}: click to go to the next and open Problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">{errors, plural, one {# Fehler} other {# Fehler}} und {warnings, plural, one {# Warnung} other {# Warnungen}} in {file}: Klicken, um zum nächsten Problem zu springen und „Probleme“ zu öffnen</target>
+        <target state="translated">{errors, plural, one {# Fehler} other {# Fehler}} und {warnings, plural, one {# Warnung} other {# Warnungen}} in {file}: Klicken, um zum nächsten Problem zu springen und „Probleme“ zu öffnen</target>
         <note>The tip of the status bar's counts of the file shown, which has errors and warnings: a click goes to the next one and opens Problems.</note>
       </trans-unit>
       <trans-unit id="SendRoute">
         <source>Send {route}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{route} senden</target>
+        <target state="translated">{route} senden</target>
         <note>An item of the menu of a route's icon in the editor's gutter, which sends a request to it; {route} is the route as its method and path (GET /weather).</note>
       </trans-unit>
       <trans-unit id="SendRouteTo">
         <source>Send {route} to {app}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{route} an {app} senden</target>
+        <target state="translated">{route} an {app} senden</target>
         <note>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which sends a request to it in one of them; {route} is the route as its method and path (GET /v1/orders), {app} the name of the app's project (Web).</note>
       </trans-unit>
       <trans-unit id="SolutionNotClosed">
@@ -475,57 +475,57 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="IdeInternalErrors">
         <source>IDE Internal Errors</source>
-        <target state="translated" state-qualifier="leveraged-mt">Interne IDE-Fehler</target>
+        <target state="translated">Interne IDE-Fehler</target>
         <note>The title of the popup listing the errors Passenger caught of its own and kept running.</note>
       </trans-unit>
       <trans-unit id="ErrorsCaught">
         <source>Passenger caught these and kept running. Each is in the log with its details.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger hat diese abgefangen und lief weiter. Jeder steht mit seinen Details im Protokoll.</target>
+        <target state="translated">Passenger hat diese Fehler abgefangen und läuft weiter. Die Details zu jedem Fehler stehen im Protokoll.</target>
         <note>What the popup of IDE Internal Errors says over its list.</note>
       </trans-unit>
       <trans-unit id="ErrorsCaughtMore">
         <source>Passenger caught these and kept running. Each is in the log with its details, as are {more, number} more that came after the first {limit, number}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger hat diese abgefangen und lief weiter. Jeder steht mit seinen Details im Protokoll, ebenso {more, number} weitere, die nach den ersten {limit, number} kamen.</target>
+        <target state="translated">Passenger hat diese Fehler abgefangen und läuft weiter. Die Details zu jedem Fehler stehen im Protokoll, ebenso {more, number} weitere, die nach den ersten {limit, number} kamen.</target>
         <note>What the popup of IDE Internal Errors says over its list once more came than it lists: {more} how many only the log has, {limit} how many it lists.</note>
       </trans-unit>
       <trans-unit id="ClearAll">
         <source>Clear All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle löschen</target>
+        <target state="translated">Alle löschen</target>
         <note>The button of the popup of IDE Internal Errors that forgets them all.</note>
       </trans-unit>
       <trans-unit id="ReportError">
         <source>Report…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Melden…</target>
+        <target state="translated">Melden…</target>
         <note>The button of the popup of IDE Internal Errors that opens GitHub's new issue page for Passenger in the person's browser, filled in with the chosen error, for them to read, change and submit.</note>
       </trans-unit>
       <trans-unit id="ReportErrorTip">
         <source>Opens GitHub's new issue page in your browser, filled in with this error and what Passenger runs on, for you to read, change and submit: nothing is sent until you do</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnet die GitHub-Seite für ein neues Issue in deinem Browser, ausgefüllt mit diesem Fehler und dem System, auf dem Passenger läuft, damit du sie liest, änderst und absendest: Nichts wird gesendet, bevor du das tust</target>
+        <target state="translated">Öffnet in deinem Browser die GitHub-Seite für ein neues Issue, bereits ausgefüllt mit diesem Fehler und Angaben zu dem System, auf dem Passenger läuft. Du kannst alles lesen, ändern und dann absenden: Vorher wird nichts gesendet</target>
         <note>The tip of IDE Internal Errors' Report button.</note>
       </trans-unit>
       <trans-unit id="ReportOpened">
         <source>GitHub's new issue page is open in your browser, filled in for you to read, change and submit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die GitHub-Seite für ein neues Issue ist in deinem Browser geöffnet, ausgefüllt, damit du sie liest, änderst und absendest</target>
+        <target state="translated">In deinem Browser ist die GitHub-Seite für ein neues Issue geöffnet, bereits ausgefüllt: Du kannst alles lesen, ändern und dann absenden</target>
         <note>The status bar once Report a Problem (Help's, or IDE Internal Errors' Report) has handed GitHub's new issue page, filled in, to the person's browser.</note>
       </trans-unit>
       <trans-unit id="ErrorTimes">
         <source>{count, plural, one {# time} other {# times}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Mal} other {# Mal}}</target>
+        <target state="translated">{count, plural, one {# Mal} other {# Mal}}</target>
         <note>Beside an error in the popup of IDE Internal Errors: how many times it came, shown only once it came more than once.</note>
       </trans-unit>
       <trans-unit id="ErrorRow">
         <source>{at, time, medium}  {kind}: {message}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{at, time, medium}  {kind}: {message}</target>
+        <target state="translated">{at, time, medium}  {kind}: {message}</target>
         <note>An error in the popup of IDE Internal Errors: when it first came, its kind (the exception's type) and its message.</note>
       </trans-unit>
       <trans-unit id="OccurredOnce">
         <source>Occurred once, at {at, time, medium}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einmal aufgetreten, um {at, time, medium}</target>
+        <target state="translated">Einmal aufgetreten, um {at, time, medium}</target>
         <note>Over an error's details in the popup of IDE Internal Errors: it came once, at that time.</note>
       </trans-unit>
       <trans-unit id="OccurredTimes">
         <source>{count, plural, one {Occurred # time, from {at, time, medium} to {last, time, medium}} other {Occurred # times, from {at, time, medium} to {last, time, medium}}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Mal aufgetreten, von {at, time, medium} bis {last, time, medium}} other {# Mal aufgetreten, von {at, time, medium} bis {last, time, medium}}}</target>
+        <target state="translated">{count, plural, one {# Mal aufgetreten, von {at, time, medium} bis {last, time, medium}} other {# Mal aufgetreten, von {at, time, medium} bis {last, time, medium}}}</target>
         <note>Over an error's details in the popup of IDE Internal Errors: how many times it came, between its first and its last.</note>
       </trans-unit>
       <trans-unit id="Browse">
@@ -580,22 +580,22 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="AnalysedAs">
         <source>{file} is analyzed as {context}: click to choose another target framework</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wird als {context} analysiert: Klicken, um ein anderes Zielframework auszuwählen</target>
+        <target state="translated">{file} wird als {context} analysiert: Klicken, um ein anderes Zielframework auszuwählen</target>
         <note>The tip of the status bar's widget of the context a file in several projects is analysed in; {context} is the project and target framework (Lib (net10.0)).</note>
       </trans-unit>
       <trans-unit id="TargetFrameworkNamed">
         <source>Target framework: {context}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zielframework: {context}</target>
+        <target state="translated">Zielframework: {context}</target>
         <note>The accessible name of the status bar's widget of the context a file in several projects is analysed in.</note>
       </trans-unit>
       <trans-unit id="Carets">
         <source>{count, plural, one {# caret} other {# carets}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Cursor} other {# Cursor}}</target>
+        <target state="translated">{count, plural, one {# Cursor} other {# Cursor}}</target>
         <note>The status bar's caret widget while the editor has several carets.</note>
       </trans-unit>
       <trans-unit id="CaretSelected">
         <source>{line}:{column} ({count, plural, other {# chars}})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{line}:{column} ({count, plural, one {# Zeichen} other {# Zeichen}})</target>
+        <target state="translated">{line}:{column} ({count, plural, one {# Zeichen} other {# Zeichen}})</target>
         <note>The status bar's caret widget while text is selected: the caret's line and column, then how many characters are selected.</note>
       </trans-unit>
       <trans-unit id="TrustAsked">
@@ -800,27 +800,27 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="UnwrapNamed">
         <source>Unwrap ''{name}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">„{name}“ auflösen</target>
+        <target state="translated">„{name}“ auflösen</target>
         <note>One of Unwrap's choices where the caret is inside several statements it can unwrap: the one named (if, try, a block).</note>
       </trans-unit>
       <trans-unit id="Unwrapped">
         <source>Unwrapped {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} aufgelöst</target>
+        <target state="translated">„{name}“ aufgelöst</target>
         <note>The status bar once Unwrap took a statement away and kept what it held: the statement's kind (if, try, a block).</note>
       </trans-unit>
       <trans-unit id="IndentingLines">
         <source>Indenting lines of {file}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilen von {file} werden eingezogen…</target>
+        <target state="translated">Zeilen in {file} werden eingezogen…</target>
         <note>Auto-Indent Lines' work.</note>
       </trans-unit>
       <trans-unit id="LinesLeftAsTheyWere">
         <source>Auto-Indent Lines left the lines of {file} as they were</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Zeilen automatisch einziehen“ hat die Zeilen von {file} unverändert gelassen</target>
+        <target state="translated">„Zeilen automatisch einziehen“ hat an den Zeilen in {file} nichts geändert</target>
         <note>What Auto-Indent Lines came to where nothing laid the file's lines out (the language server failed, or nothing lays its language out).</note>
       </trans-unit>
       <trans-unit id="IndentedLines">
         <source>Indented {count, plural, one {# line} other {# lines}} of {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Zeile} other {# Zeilen}} von {file} eingezogen</target>
+        <target state="translated">{count, plural, one {# Zeile} other {# Zeilen}} in {file} eingezogen</target>
         <note>What Auto-Indent Lines came to.</note>
       </trans-unit>
       <trans-unit id="WaitingToLoadSolution">
@@ -830,32 +830,32 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="FindingClones">
         <source>Finding code clones in {searched}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Suche nach Codeklonen in {searched}…</target>
+        <target state="translated">Suche nach Codeklonen in {searched}…</target>
         <note>Find Code Clones' work; {searched} is what it searches (the solution, a project, a folder, a file or the selection).</note>
       </trans-unit>
       <trans-unit id="FindClonesStopped">
         <source>Find Code Clones stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Codeklone suchen“ wurde beendet</target>
+        <target state="translated">„Codeklone suchen“ wurde abgebrochen</target>
         <note>The status bar as Find Code Clones is stopped.</note>
       </trans-unit>
       <trans-unit id="ExtractingFromClones">
         <source>Extracting a method from {count, plural, one {# clone} other {# clones}}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Methode wird aus {count, plural, one {# Klon} other {# Klonen}} extrahiert…</target>
+        <target state="translated">Methode wird aus {count, plural, one {# Klon} other {# Klonen}} extrahiert…</target>
         <note>Extract Method from Clones' work.</note>
       </trans-unit>
       <trans-unit id="ExtractedFromClones">
         <source>Extracted a method from {count, plural, one {# clone} other {# clones}} in {files, plural, one {# file} other {# files}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Methode aus {count, plural, one {# Klon} other {# Klonen}} in {files, plural, one {# Datei} other {# Dateien}} extrahiert</target>
+        <target state="translated">Methode aus {count, plural, one {# Klon} other {# Klonen}} in {files, plural, one {# Datei} other {# Dateien}} extrahiert</target>
         <note>What Extract Method from Clones came to.</note>
       </trans-unit>
       <trans-unit id="ExtractFromClones">
         <source>Extract Method from Clones</source>
-        <target state="translated" state-qualifier="leveraged-mt">Methode aus Klonen extrahieren</target>
+        <target state="translated">Methode aus Klonen extrahieren</target>
         <note>The name Undo and Local History give Extract Method from Clones' change.</note>
       </trans-unit>
       <trans-unit id="ClonesCompared">
         <source>{left}:{leftLine} vs {right}:{rightLine}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{left}:{leftLine} vs. {right}:{rightLine}</target>
+        <target state="translated">{left}:{leftLine} vs. {right}:{rightLine}</target>
         <note>The title of a diff comparing two clones side by side: each clone's file and first line.</note>
       </trans-unit>
       <trans-unit id="NewItemTitle">
@@ -994,32 +994,32 @@ Schreibschutz aufheben?</target>
       </trans-unit>
       <trans-unit id="OccurrencesOf">
         <source>Occurrences of ''{text}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorkommen von „{text}“</target>
+        <target state="translated">Vorkommen von „{text}“</target>
         <note>The title of the Find window's tab keeping a search's matches: the text searched for.</note>
       </trans-unit>
       <trans-unit id="OccurrencesKept">
         <source>Occurrences of ''{text}'' kept in the Find window: {matches}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorkommen von „{text}“ im Fenster „Suchen“ behalten: {matches}</target>
+        <target state="translated">Vorkommen von „{text}“ im Fenster „Suchen“ behalten: {matches}</target>
         <note>The status bar once a search's matches are kept in a tab of the Find window; {matches} is as 3 matches, or 1,000+ matches where the search stopped at its most.</note>
       </trans-unit>
       <trans-unit id="RecentFilesPlaceholder">
         <source>A file's name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Dateiname</target>
+        <target state="translated">Dateiname</target>
         <note>The placeholder of Recent Files' search field.</note>
       </trans-unit>
       <trans-unit id="ShowEditedOnly">
         <source>Show edited only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur bearbeitete anzeigen</target>
+        <target state="translated">Nur bearbeitete anzeigen</target>
         <note>Recent Files' check box listing only the files edited, the latest first.</note>
       </trans-unit>
       <trans-unit id="FindingEveryMatch">
         <source>Finding every match to replace…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle zu ersetzenden Treffer werden gesucht…</target>
+        <target state="translated">Alle zu ersetzenden Treffer werden gesucht…</target>
         <note>What Replace in Files is doing while it finds the matches past its list's limit.</note>
       </trans-unit>
       <trans-unit id="FindingEveryMatchStopped">
         <source>Stopped finding every match to replace: nothing was replaced</source>
-        <target state="translated" state-qualifier="leveraged-mt">Suche nach allen zu ersetzenden Treffern beendet: Nichts wurde ersetzt</target>
+        <target state="translated">Suche nach allen zu ersetzenden Treffern abgebrochen: Es wurde nichts ersetzt</target>
         <note>Replace in Files stopped while it found every match to replace.</note>
       </trans-unit>
       <trans-unit id="TooManyCarets">
@@ -1084,117 +1084,117 @@ Schreibschutz aufheben?</target>
       </trans-unit>
       <trans-unit id="NoRowsTo">
         <source>{window} has no rows to {verb, select, open {open} other {close}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{window} hat keine Zeilen zum {verb, select, open {Ausklappen} other {Einklappen}}</target>
+        <target state="translated">{window} hat keine Zeilen zum {verb, select, open {Ausklappen} other {Einklappen}}</target>
         <note>Why Expand All (open) or Collapse All (close) is greyed: the tool window with the keys lists no rows that open or close.</note>
       </trans-unit>
       <trans-unit id="NoTreeHasKeys">
         <source>No tool window with rows to {verb, select, open {open} other {close}} has the keys</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Toolfenster mit Zeilen zum {verb, select, open {Ausklappen} other {Einklappen}} hat den Tastaturfokus</target>
+        <target state="translated">Kein Toolfenster mit Zeilen zum {verb, select, open {Ausklappen} other {Einklappen}} hat den Tastaturfokus</target>
         <note>Why Expand All (open) or Collapse All (close) is greyed where no tool window has the keys.</note>
       </trans-unit>
       <trans-unit id="MainMenuTip">
         <source>Main menu</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hauptmenü</target>
+        <target state="translated">Hauptmenü</target>
         <note>The tip and accessible name of the toolbar's button opening the main menu.</note>
       </trans-unit>
       <trans-unit id="NoRecentFile">
         <source>{file, select, shown {No other file opened yet} other {No file opened yet}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file, select, shown {Noch keine andere Datei geöffnet} other {Noch keine Datei geöffnet}}</target>
+        <target state="translated">{file, select, shown {Noch keine andere Datei geöffnet} other {Noch keine Datei geöffnet}}</target>
         <note>Recent Files before anything is typed, where no file but the one shown (shown), or none at all (other), has been opened in the folder.</note>
       </trans-unit>
       <trans-unit id="NoRecentEdit">
         <source>{file, select, shown {No other file edited yet} other {No file edited yet}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file, select, shown {Noch keine andere Datei bearbeitet} other {Noch keine Datei bearbeitet}}</target>
+        <target state="translated">{file, select, shown {Noch keine andere Datei bearbeitet} other {Noch keine Datei bearbeitet}}</target>
         <note>Recent Files with Show edited only on, before anything is typed, where no file but the one shown (shown), or none at all (other), has been edited in the folder.</note>
       </trans-unit>
       <trans-unit id="EveryFileSaved">
         <source>Every file is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Dateien sind gespeichert</target>
+        <target state="translated">Alle Dateien sind gespeichert</target>
         <note>Why Save All is greyed.</note>
       </trans-unit>
       <trans-unit id="NoCodeBehind">
         <source>{file} has no code-behind or markup beside it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} hat weder Code-Behind noch Markup daneben</target>
+        <target state="translated">Neben {file} liegt weder eine Code-Behind- noch eine Markupdatei</target>
         <note>Why Go to Related is greyed on a file with no partner beside it.</note>
       </trans-unit>
       <trans-unit id="RestartingCSharpServer">
         <source>Starting the C# language server again…</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Sprachserver wird neu gestartet…</target>
+        <target state="translated">C#-Sprachserver wird neu gestartet…</target>
         <note>What Restart C# Language Server is doing until the server has started.</note>
       </trans-unit>
       <trans-unit id="RestartingCSharpServerSaid">
         <source>Starting the C# language server again</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Sprachserver wird neu gestartet</target>
+        <target state="translated">C#-Sprachserver wird neu gestartet</target>
         <note>The status bar as Restart C# Language Server begins.</note>
       </trans-unit>
       <trans-unit id="NoProjectChosen">
         <source>No project is chosen in the Explorer or open in the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Explorer ist kein Projekt ausgewählt und im Editor keines geöffnet</target>
+        <target state="translated">Im Explorer ist kein Projekt ausgewählt und im Editor keines geöffnet</target>
         <note>Why Build Selected Projects and its kin are greyed.</note>
       </trans-unit>
       <trans-unit id="NoTestProjectChosen">
         <source>No project chosen in the Explorer holds tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein im Explorer ausgewähltes Projekt enthält Tests</target>
+        <target state="translated">Kein im Explorer ausgewähltes Projekt enthält Tests</target>
         <note>Why Run Tests is greyed where the Explorer has the keys on rows holding no tests.</note>
       </trans-unit>
       <trans-unit id="NoTestAtCaret">
         <source>No test is at the caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">Am Cursor befindet sich kein Test</target>
+        <target state="translated">Am Cursor befindet sich kein Test</target>
         <note>Why Run Tests is greyed in an editor whose caret is in no test.</note>
       </trans-unit>
       <trans-unit id="NoTestsRunning">
         <source>No unit tests are running</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es werden keine Komponententests ausgeführt</target>
+        <target state="translated">Es werden keine Komponententests ausgeführt</target>
         <note>Why Stop Tests is greyed.</note>
       </trans-unit>
       <trans-unit id="ValueOrigins">
         <source>Value Origins</source>
-        <target state="translated" state-qualifier="leveraged-mt">Herkunft des Werts</target>
+        <target state="translated">Herkunft des Werts</target>
         <note>Inspect This's choice showing where a value comes from, in the Hierarchy window.</note>
       </trans-unit>
       <trans-unit id="ValueOriginsOf">
         <source>where {name}'s value comes from</source>
-        <target state="translated" state-qualifier="leveraged-mt">woher der Wert von {name} kommt</target>
+        <target state="translated">woher der Wert von {name} kommt</target>
         <note>What Inspect This's Value Origins shows: the symbol at the caret.</note>
       </trans-unit>
       <trans-unit id="ValueDestinations">
         <source>Value Destinations</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ziele des Werts</target>
+        <target state="translated">Ziele des Werts</target>
         <note>Inspect This's choice showing where a value goes, in the Hierarchy window.</note>
       </trans-unit>
       <trans-unit id="ValueDestinationsOf">
         <source>where {name}'s value goes</source>
-        <target state="translated" state-qualifier="leveraged-mt">wohin der Wert von {name} geht</target>
+        <target state="translated">wohin der Wert von {name} geht</target>
         <note>What Inspect This's Value Destinations shows: the symbol at the caret.</note>
       </trans-unit>
       <trans-unit id="CallersOf">
         <source>what calls {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">wodurch {name} aufgerufen wird</target>
+        <target state="translated">von wo {name} aufgerufen wird</target>
         <note>What Inspect This's Callers shows: the symbol at the caret.</note>
       </trans-unit>
       <trans-unit id="CalleesOf">
         <source>what {name} calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">was von {name} aufgerufen wird</target>
+        <target state="translated">was von {name} aufgerufen wird</target>
         <note>What Inspect This's Callees shows: the symbol at the caret.</note>
       </trans-unit>
       <trans-unit id="SupertypesOf">
         <source>what {name} derives from</source>
-        <target state="translated" state-qualifier="leveraged-mt">wovon {name} abgeleitet ist</target>
+        <target state="translated">wovon {name} abgeleitet ist</target>
         <note>What Inspect This's Supertypes shows: the type at the caret.</note>
       </trans-unit>
       <trans-unit id="SubtypesOf">
         <source>what derives from {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">was von {name} abgeleitet ist</target>
+        <target state="translated">was von {name} abgeleitet ist</target>
         <note>What Inspect This's Subtypes shows: the type at the caret.</note>
       </trans-unit>
       <trans-unit id="NoCallableAtCaret">
         <source>No method, property or event at the caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Methode, keine Eigenschaft und kein Ereignis am Cursor</target>
+        <target state="translated">Keine Methode, keine Eigenschaft und kein Ereignis am Cursor</target>
         <note>Why Call Hierarchy showed nothing.</note>
       </trans-unit>
       <trans-unit id="NoTypeAtCaret">
         <source>No type at the caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Typ am Cursor</target>
+        <target state="translated">Kein Typ am Cursor</target>
         <note>Why Type Hierarchy showed nothing.</note>
       </trans-unit>
       <trans-unit id="AlreadyThere">
@@ -2206,132 +2206,132 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="NoRequestChosen">
         <source>No request is chosen in the Endpoints window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Fenster „Endpunkte“ ist keine Anforderung ausgewählt</target>
+        <target state="translated">Im Fenster „Endpunkte“ ist keine Anforderung ausgewählt</target>
         <note>Why Test Endpoint is greyed.</note>
       </trans-unit>
       <trans-unit id="NoWebProjectChosen">
         <source>No web project is chosen in the Endpoints window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Fenster „Endpunkte“ ist kein Webprojekt ausgewählt</target>
+        <target state="translated">Im Fenster „Endpunkte“ ist kein Webprojekt ausgewählt</target>
         <note>Why Generate Requests from OpenAPI and Name OpenAPI Document are greyed.</note>
       </trans-unit>
       <trans-unit id="GenerateRequestCommand">
         <source>Generate Request</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anforderung generieren</target>
+        <target state="translated">Anforderung generieren</target>
         <note>The name Undo gives a route's request written into its project's .http file.</note>
       </trans-unit>
       <trans-unit id="RequestNotWritten">
         <source>No request could be written for {route} in {file}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für {route} konnte keine Anforderung in {file} geschrieben werden: {why}</target>
+        <target state="translated">Für {route} konnte keine Anforderung in {file} geschrieben werden: {why}</target>
         <note>Why a route's request was not written.</note>
       </trans-unit>
       <trans-unit id="RequestWritten">
         <source>Wrote a request for {route} in {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anforderung für {route} in {file} geschrieben</target>
+        <target state="translated">Anforderung für {route} in {file} geschrieben</target>
         <note>The status bar once a route's request was written.</note>
       </trans-unit>
       <trans-unit id="ReadingOpenApi">
         <source>Reading {project}'s OpenAPI document…</source>
-        <target state="translated" state-qualifier="leveraged-mt">OpenAPI-Dokument von {project} wird gelesen…</target>
+        <target state="translated">OpenAPI-Dokument von {project} wird gelesen…</target>
         <note>What Generate Requests from OpenAPI is doing first.</note>
       </trans-unit>
       <trans-unit id="ReadingBuiltOpenApi">
         <source>Reading the OpenAPI document {project}'s build wrote…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das vom Build von {project} geschriebene OpenAPI-Dokument wird gelesen…</target>
+        <target state="translated">Das beim Build von {project} geschriebene OpenAPI-Dokument wird gelesen…</target>
         <note>What Generate Requests from OpenAPI is doing where the app does not run.</note>
       </trans-unit>
       <trans-unit id="OpenApiNotFound">
         <source>{project}'s OpenAPI document could not be found: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das OpenAPI-Dokument von {project} wurde nicht gefunden: {why}</target>
+        <target state="translated">Das OpenAPI-Dokument von {project} wurde nicht gefunden: {why}</target>
         <note>Why Generate Requests from OpenAPI wrote nothing: its build's document was not found.</note>
       </trans-unit>
       <trans-unit id="OpenApiStopped">
         <source>Generating requests from {project}'s OpenAPI document was stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Generieren von Anforderungen aus dem OpenAPI-Dokument von {project} wurde beendet</target>
+        <target state="translated">Generieren von Anforderungen aus dem OpenAPI-Dokument von {project} abgebrochen</target>
         <note>What Generate Requests from OpenAPI came to when stopped.</note>
       </trans-unit>
       <trans-unit id="NoOpenApiDocument">
         <source>{project} has no OpenAPI document to read: run it, where MapOpenApi serves one at {path}, or have its build write one (Microsoft.Extensions.ApiDescription.Server)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} hat kein lesbares OpenAPI-Dokument: Führe es aus, wenn MapOpenApi eines unter {path} bereitstellt, oder lass seinen Build eines schreiben (Microsoft.Extensions.ApiDescription.Server)</target>
+        <target state="translated">{project} hat kein OpenAPI-Dokument, das gelesen werden kann: Führe das Projekt aus, wenn MapOpenApi eines unter {path} bereitstellt, oder lass es beim Build schreiben (Microsoft.Extensions.ApiDescription.Server)</target>
         <note>Why Generate Requests from OpenAPI wrote nothing: no document was found.</note>
       </trans-unit>
       <trans-unit id="GenerateOpenApiCommand">
         <source>Generate Requests from OpenAPI</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anforderungen aus OpenAPI generieren</target>
+        <target state="translated">Anforderungen aus OpenAPI generieren</target>
         <note>The name Undo gives Generate Requests from OpenAPI.</note>
       </trans-unit>
       <trans-unit id="OpenApiRequestsNotWritten">
         <source>No request could be written from {project}'s OpenAPI document in {file}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus dem OpenAPI-Dokument von {project} konnte keine Anforderung in {file} geschrieben werden: {why}</target>
+        <target state="translated">Aus dem OpenAPI-Dokument von {project} konnte keine Anforderung in {file} geschrieben werden: {why}</target>
         <note>Why Generate Requests from OpenAPI wrote nothing.</note>
       </trans-unit>
       <trans-unit id="OpenApiRequestsThere">
         <source>Every operation of {project}'s OpenAPI document has a request in {file} already</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jeder Vorgang des OpenAPI-Dokuments von {project} hat bereits eine Anforderung in {file}</target>
+        <target state="translated">Für jeden Vorgang im OpenAPI-Dokument von {project} gibt es in {file} bereits eine Anforderung</target>
         <note>What Generate Requests from OpenAPI came to where nothing was missing.</note>
       </trans-unit>
       <trans-unit id="OpenApiRequestsWritten">
         <source>Wrote {count, plural, one {# request} other {# requests}} from {project}'s OpenAPI document in {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Anforderung} other {# Anforderungen}} aus dem OpenAPI-Dokument von {project} in {file} geschrieben</target>
+        <target state="translated">{count, plural, one {# Anforderung} other {# Anforderungen}} aus dem OpenAPI-Dokument von {project} in {file} geschrieben</target>
         <note>What Generate Requests from OpenAPI came to.</note>
       </trans-unit>
       <trans-unit id="HeldToOpenApi">
         <source>{project}'s answers are held to the OpenAPI document at {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Antworten von {project} werden mit dem OpenAPI-Dokument unter {path} abgeglichen</target>
+        <target state="translated">Die Antworten von {project} werden mit dem OpenAPI-Dokument unter {path} abgeglichen</target>
         <note>The status bar once Name OpenAPI Document named the document.</note>
       </trans-unit>
       <trans-unit id="TargetEnded">
         <source>{name} ended</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde beendet</target>
+        <target state="translated">{name} wurde beendet</target>
         <note>The Requests window's line once the program it followed ended.</note>
       </trans-unit>
       <trans-unit id="WaitingForDiagnosticPort">
         <source>Waiting for {name}'s runtime to open its diagnostic port…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warten, bis die Runtime von {name} ihren Diagnoseport öffnet…</target>
+        <target state="translated">Warten, bis die Runtime von {name} ihren Diagnoseport öffnet…</target>
         <note>The Requests window's line while the program's runtime has not opened its diagnostic port.</note>
       </trans-unit>
       <trans-unit id="FollowingTargets">
         <source>Following {targets}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verfolgte Programme: {targets}</target>
+        <target state="translated">Verfolgte Programme: {targets}</target>
         <note>The Requests window's line: the programs whose requests it lists.</note>
       </trans-unit>
       <trans-unit id="TargetInProcess">
         <source>{name} in {place} (process {id})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} in {place} (Prozess {id})</target>
+        <target state="translated">{name} in {place} (Prozess {id})</target>
         <note>A program the Requests window follows, running in a container or elsewhere: its name, where, and its process's number.</note>
       </trans-unit>
       <trans-unit id="TargetProcess">
         <source>{name} (process {id})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} (Prozess {id})</target>
+        <target state="translated">{name} (Prozess {id})</target>
         <note>A program the Requests window follows: its name and its process's number.</note>
       </trans-unit>
       <trans-unit id="NothingRunsForRequests">
         <source>Nothing runs: Run, Debug or Profile a web app, or start its containers or AppHost, to see its requests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts läuft: Starte eine Web-App mit „Ausführen“, „Debuggen“ oder „Profil erstellen“ oder starte ihre Container oder ihren AppHost, um ihre Anforderungen zu sehen</target>
+        <target state="translated">Es läuft nichts: Starte eine Web-App mit „Ausführen“, „Debuggen“ oder „Profil erstellen“ oder starte ihre Container oder ihren AppHost, um ihre Anforderungen zu sehen</target>
         <note>The Requests window's line while no web app runs.</note>
       </trans-unit>
       <trans-unit id="ReachedNoRoute">
         <source>{method} {path} reached no route of the folder's code</source>
-        <target state="translated" state-qualifier="leveraged-mt">{method} {path} hat keine Route im Code des Ordners erreicht</target>
+        <target state="translated">Zu {method} {path} gibt es im Code des Ordners keine Route</target>
         <note>Why Go to Route found nothing for a request.</note>
       </trans-unit>
       <trans-unit id="TheCommand">
         <source>The command</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Befehl</target>
+        <target state="translated">Der Befehl</target>
         <note>A database command a request ran, as what could not be opened.</note>
       </trans-unit>
       <trans-unit id="OpeningCommandConsole">
         <source>Opening the command in a query console of {database}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Befehl wird in einer Abfragekonsole von {database} geöffnet…</target>
+        <target state="translated">Befehl wird in einer Abfragekonsole von {database} geöffnet…</target>
         <note>What Open in SQL Console is doing.</note>
       </trans-unit>
       <trans-unit id="OpenedCommandConsole">
         <source>Opened the command in a query console of {database}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Befehl in einer Abfragekonsole von {database} geöffnet</target>
+        <target state="translated">Befehl in einer Abfragekonsole von {database} geöffnet</target>
         <note>What Open in SQL Console came to.</note>
       </trans-unit>
       <trans-unit id="TheQuerySql">
         <source>The query's SQL</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das SQL der Abfrage</target>
+        <target state="translated">Das SQL der Abfrage</target>
         <note>An EF Core query's SQL, as what could not be opened.</note>
       </trans-unit>
       <trans-unit id="NotOpened">
@@ -2488,7 +2488,7 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="RouteIsGrpc">
         <source>{route} is a gRPC method: it takes a gRPC client, not an HTTP request</source>
-        <target state="translated" state-qualifier="leveraged-mt">{route} ist eine gRPC-Methode und erfordert einen gRPC-Client, keine HTTP-Anforderung</target>
+        <target state="translated">{route} ist eine gRPC-Methode und erfordert einen gRPC-Client, keine HTTP-Anforderung</target>
         <note>Why a route's Send did not send: the route is a gRPC service's method.</note>
       </trans-unit>
       <trans-unit id="NoLongerConfiguration">
@@ -2588,12 +2588,12 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="UsagesFound">
         <source>{title}: {count, number} found</source>
-        <target state="translated" state-qualifier="leveraged-mt">{title}: {count, number} gefunden</target>
+        <target state="translated">{title}: {count, number} gefunden</target>
         <note>The status bar once Find Usages (or a search like it) showed what it found: its title and how many.</note>
       </trans-unit>
       <trans-unit id="UsagesFoundGenerated">
         <source>{title}: {count, number} found, {generated, number} in generated code</source>
-        <target state="translated" state-qualifier="leveraged-mt">{title}: {count, number} gefunden, davon {generated, number} in generiertem Code</target>
+        <target state="translated">{title}: {count, number} gefunden, davon {generated, number} in generiertem Code</target>
         <note>The status bar once Find Usages showed what it found: its title, how many, and how many of them are in generated code.</note>
       </trans-unit>
       <trans-unit id="NotTextFile">
@@ -2688,87 +2688,87 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="VimNormal">
         <source>NORMAL</source>
-        <target state="translated" state-qualifier="leveraged-mt">NORMAL</target>
+        <target state="translated">NORMAL</target>
         <note>Vim mode's mode in the status bar, as Vim names it: Normal mode. Written in capitals, as Vim writes its modes.</note>
       </trans-unit>
       <trans-unit id="VimInsert">
         <source>INSERT</source>
-        <target state="translated" state-qualifier="leveraged-mt">EINFÜGEN</target>
+        <target state="translated">EINFÜGEN</target>
         <note>Vim mode's mode in the status bar, as Vim names it (-- INSERT -- in Vim): Insert mode.</note>
       </trans-unit>
       <trans-unit id="VimVisual">
         <source>VISUAL</source>
-        <target state="translated" state-qualifier="leveraged-mt">VISUELL</target>
+        <target state="translated">VISUELL</target>
         <note>Vim mode's mode in the status bar, as Vim names it (-- VISUAL -- in Vim): Visual mode, characters chosen.</note>
       </trans-unit>
       <trans-unit id="VimVisualLine">
         <source>VISUAL LINE</source>
-        <target state="translated" state-qualifier="leveraged-mt">VISUELLE ZEILE</target>
+        <target state="translated">VISUELLE ZEILE</target>
         <note>Vim mode's mode in the status bar, as Vim names it (-- VISUAL LINE -- in Vim): Visual mode, whole lines chosen.</note>
       </trans-unit>
       <trans-unit id="VimVisualBlock">
         <source>VISUAL BLOCK</source>
-        <target state="translated" state-qualifier="leveraged-mt">VISUELLER BLOCK</target>
+        <target state="translated">VISUELLER BLOCK</target>
         <note>Vim mode's mode in the status bar, as Vim names it (-- VISUAL BLOCK -- in Vim): Visual mode, a block chosen.</note>
       </trans-unit>
       <trans-unit id="VimReplace">
         <source>REPLACE</source>
-        <target state="translated" state-qualifier="leveraged-mt">ERSETZEN</target>
+        <target state="translated">ERSETZEN</target>
         <note>Vim mode's mode in the status bar, as Vim names it (-- REPLACE -- in Vim): Replace mode.</note>
       </trans-unit>
       <trans-unit id="VimModeTyping">
         <source>{mode} {keys}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{mode} {keys}</target>
+        <target state="translated">{mode} {keys}</target>
         <note>Vim mode's mode in the status bar with the keys of a command typed so far (NORMAL 2d).</note>
       </trans-unit>
       <trans-unit id="AnalysisOffTip">
         <source>Solution-wide analysis is off: click to analyze every file of the solution and list its problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse ist ausgeschaltet: Klicken, um jede Datei der Projektmappe zu analysieren und ihre Probleme aufzulisten</target>
+        <target state="translated">Die projektmappenweite Analyse ist ausgeschaltet: Klicken, um jede Datei der Projektmappe zu analysieren und ihre Probleme aufzulisten</target>
         <note>The tip of the status bar's solution-wide analysis button while the analysis is off.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayErrorsTip">
         <source>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: click to list them in Problems as it finds them. Its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft, bisher {count, plural, one {# Fehler} other {# Fehler}}: Klicken, um sie in „Probleme“ aufzulisten, sobald sie gefunden werden. Über ihr Menü lässt sie sich ausschalten</target>
+        <target state="translated">Die projektmappenweite Analyse läuft, bisher {count, plural, one {# Fehler} other {# Fehler}}: Klicken, um sie laufend in „Probleme“ anzuzeigen. Ausschalten kannst du die Analyse über das Kontextmenü</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses, {count} errors found so far.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayTip">
         <source>Solution-wide analysis is under way: click to list what it finds in Problems as it goes. Its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft: Klicken, um in „Probleme“ aufzulisten, was sie findet, sobald sie es findet. Über ihr Menü lässt sie sich ausschalten</target>
+        <target state="translated">Die projektmappenweite Analyse läuft: Klicken, um gefundene Probleme laufend in „Probleme“ anzuzeigen. Ausschalten kannst du die Analyse über das Kontextmenü</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses and has found no error yet.</note>
       </trans-unit>
       <trans-unit id="AnalysisNoErrorsTip">
         <source>Solution-wide analysis: no errors. Click to open its list in Problems; its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: keine Fehler. Klicken, um ihre Liste in „Probleme“ zu öffnen; ihr Menü schaltet sie aus</target>
+        <target state="translated">Projektmappenweite Analyse: keine Fehler. Klicken, um die Liste in „Probleme“ zu öffnen; ausschalten kannst du die Analyse über das Kontextmenü</target>
         <note>The tip of the status bar's solution-wide analysis button once it found no error.</note>
       </trans-unit>
       <trans-unit id="AnalysisErrorsTip">
         <source>Solution-wide analysis: {count, plural, one {# error} other {# errors}}. Click to list them in Problems; its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: {count, plural, one {# Fehler} other {# Fehler}}. Klicken, um sie in „Probleme“ aufzulisten; ihr Menü schaltet sie aus</target>
+        <target state="translated">Projektmappenweite Analyse: {count, plural, one {# Fehler} other {# Fehler}}. Klicken, um sie in „Probleme“ aufzulisten; ausschalten kannst du die Analyse über das Kontextmenü</target>
         <note>The tip of the status bar's solution-wide analysis button once it found {count} errors.</note>
       </trans-unit>
       <trans-unit id="ProblemsLookingAgain">
         <source>Looking at the files on disk again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Dateien auf dem Datenträger werden erneut geprüft</target>
+        <target state="translated">Die Dateien auf dem Datenträger werden erneut geprüft</target>
         <note>Refresh Problems' first stage, said in the status bar and its button's tip: the folder's files are looked at again for changes the IDE may not have heard.</note>
       </trans-unit>
       <trans-unit id="ProblemsLoadingAgain">
         <source>Loading {count, plural, one {# changed project} other {# changed projects}} again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# geändertes Projekt wird} other {# geänderte Projekte werden}} neu geladen</target>
+        <target state="translated">{count, plural, one {# geändertes Projekt wird} other {# geänderte Projekte werden}} neu geladen</target>
         <note>Refresh Problems' second stage: {count} projects whose packages or references changed are loaded again by the C# language server.</note>
       </trans-unit>
       <trans-unit id="ProblemsAnalysingAnew">
         <source>Analyzing the solution anew</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe wird neu analysiert</target>
+        <target state="translated">Die Projektmappe wird neu analysiert</target>
         <note>Refresh Problems' last stage: every file of the solution is analyzed again for its errors and warnings.</note>
       </trans-unit>
       <trans-unit id="ProblemsRefreshed">
         <source>Problems refreshed: {count, plural, =0 {no errors} one {# error} other {# errors}} in the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Probleme aktualisiert: {count, plural, =0 {keine Fehler} one {# Fehler} other {# Fehler}} in der Projektmappe</target>
+        <target state="translated">Probleme aktualisiert: {count, plural, =0 {keine Fehler} one {# Fehler} other {# Fehler}} in der Projektmappe</target>
         <note>What Refresh Problems tells once done, {count} being the solution's errors it lists then.</note>
       </trans-unit>
       <trans-unit id="ProblemsRefreshedUnanalysed">
         <source>Problems refreshed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Probleme aktualisiert</target>
+        <target state="translated">Probleme aktualisiert</target>
         <note>What Refresh Problems tells once done with solution-wide analysis off, which lists no solution's errors to count.</note>
       </trans-unit>
       <trans-unit id="OptionMatchCase">
@@ -2808,7 +2808,7 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
       </trans-unit>
       <trans-unit id="CountAndMore">
         <source>{count, number}+</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number}+</target>
+        <target state="translated">{count, number}+</target>
         <note>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</note>
       </trans-unit>
       <trans-unit id="HideBanner">
