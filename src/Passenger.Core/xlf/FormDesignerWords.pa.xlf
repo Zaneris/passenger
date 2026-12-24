@@ -87,6 +87,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms ਵਿੱਚ ਹੁਣ {type} ਨਹੀਂ ਹੈ, Windows 'ਤੇ ਵੀ ਨਹੀਂ: ਇਸ ਦੀ ਥਾਂ {instead} ਹੈ</target>
         <note>Why a Windows Forms design does not draw a control of .NET Framework's that today's .NET keeps by name alone, failing as it is made; {type} that type (MainMenu) and {instead} the one that took its place (MenuStrip), both as code names them.</note>
       </trans-unit>
+      <trans-unit id="BuiltOnGone">
+        <source>{type} is built on {on}, which Windows Forms no longer has, on Windows either: {instead} takes its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type}, {on} 'ਤੇ ਬਣਿਆ ਹੈ, ਜੋ ਹੁਣ Windows Forms ਵਿੱਚ ਨਹੀਂ ਹੈ, Windows 'ਤੇ ਵੀ ਨਹੀਂ: ਇਸ ਦੀ ਥਾਂ {instead} ਹੈ</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn: a library's control derived from one of .NET Framework's that today's .NET keeps by name alone; {type} the control's type, {on} the one it derives from (DataGrid) and {instead} the one that took its place (DataGridView), as code names them.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkOnly">
+        <source>{type} uses {missing}, which only .NET Framework has</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type}, {missing} ਵਰਤਦਾ ਹੈ, ਜੋ ਸਿਰਫ਼ .NET Framework ਵਿੱਚ ਹੈ</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn: a control built for .NET Framework uses a type of its that modern .NET does not have; {type} the control's type, {missing} the missing type's full name, as code names them.</note>
+      </trans-unit>
       <trans-unit id="Failed">
         <source>{type} failed: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} ਅਸਫਲ ਰਿਹਾ: {why}</target>

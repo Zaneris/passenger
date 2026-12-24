@@ -458,7 +458,8 @@ public static partial class FormEdits
             return null;
         }
         IReadOnlySet<string> within = Gone(model, [component]);
-        List<DesignerStatement> statements = [.. Enumerable.Range(0, model.Statements.Count).Where(i => within.Contains(model.Owner(i))).Select(i => model.Statements[i])];
+        // The font and the scale the form's numbers are written at go with them, which a form they are pasted into has to share.
+        List<DesignerStatement> statements = [.. Enumerable.Range(0, model.Statements.Count).Where(i => within.Contains(model.Owner(i)) || Metric(model, i)).Select(i => model.Statements[i])];
         if (statements.Any(s => model.ReadsLocal(s.Value) || (s.Arguments ?? []).Any(model.ReadsLocal)) || model.Code.Method(statements) is not { } lines)
         {
             return null;
@@ -475,11 +476,11 @@ public static partial class FormEdits
     /// them: each renamed after its type where the form has its name (its Text too where that was its name), its handlers
     /// left behind, the holding control centred in the holder's client area (<paramref name="room"/>), bumped by the grid off a
     /// control standing just there, its tab index after the holder's others; then <see cref="Inserted"/>. Null for no copy of
-    /// one control in the form's style, and where <see cref="Inserted"/> refuses.</summary>
+    /// one control in the form's style, font and scale, and where <see cref="Inserted"/> refuses.</summary>
     public static (IReadOnlyList<DesignerChange> Changes, string Name)? Pasted(FormModel model, FormModel copy, string holder, (int Width, int Height) room)
     {
         (FormModel Model, IReadOnlyList<DesignerField> Fields) source = (copy, copy.Fields);
-        if (copy.Code.Qualified != model.Code.Qualified || !DefaultFont(model, holder) || TopOf(copy) is not { } top
+        if (copy.Code.Qualified != model.Code.Qualified || holder.Length > 0 && model.SetAt(holder, "Font") is not null || !Metrics(copy).SequenceEqual(Metrics(model)) || TopOf(copy) is not { } top
             || FormModel.PairOf(source.Model.ValueOf(top, "Location")) is not { } at || FormModel.PairOf(source.Model.ValueOf(top, "Size")) is not { } size)
         {
             return null;
@@ -498,7 +499,7 @@ public static partial class FormEdits
         for (int i = 0; i < source.Model.Statements.Count; i++)
         {
             DesignerStatement statement = source.Model.Statements[i];
-            if (statement.Act == DesignerAct.Hook)
+            if (statement.Act == DesignerAct.Hook || Metric(source.Model, i))
             {
                 continue;
             }
@@ -514,6 +515,12 @@ public static partial class FormEdits
         bool sizing = set.ValueOf(names[top], "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: var auto } ? auto == "true" : FormKinds.SizesItself(set.TypeOf(names[top]));
         return Inserted(model, set, names[top], holder, sizing) is { } changes ? (changes, names[top]) : null;
     }
+
+    /// <summary>Whether a statement gives the form the font or the scale its numbers are written at.</summary>
+    private static bool Metric(FormModel model, int at) => model.Statements[at].Act == DesignerAct.Assign && model.Owner(at).Length == 0 && model.MemberOf(at) is "Font" or "AutoScaleDimensions";
+
+    private static IEnumerable<string?> Metrics(FormModel model) =>
+        Enumerable.Range(0, model.Statements.Count).Where(i => Metric(model, i)).Select(i => model.Code.Statement(model.Statements[i])).Order(StringComparer.Ordinal);
 
     /// <summary>The control a copy is of: the one component no other's statement names; null for a copy of several.</summary>
     private static string? TopOf(FormModel copy)

@@ -80,6 +80,14 @@
     <value>Windows Forms no longer has {type}, on Windows either: {instead} takes its place</value>
     <comment>Why a Windows Forms design does not draw a control of .NET Framework's that today's .NET keeps by name alone, failing as it is made; {type} that type (MainMenu) and {instead} the one that took its place (MenuStrip), both as code names them.</comment>
   </data>
+  <data name="BuiltOnGone" xml:space="preserve">
+    <value>{type} is built on {on}, which Windows Forms no longer has, on Windows either: {instead} takes its place</value>
+    <comment>Said in a control's place in a Windows Forms design where the control is not drawn: a library's control derived from one of .NET Framework's that today's .NET keeps by name alone; {type} the control's type, {on} the one it derives from (DataGrid) and {instead} the one that took its place (DataGridView), as code names them.</comment>
+  </data>
+  <data name="FrameworkOnly" xml:space="preserve">
+    <value>{type} uses {missing}, which only .NET Framework has</value>
+    <comment>Said in a control's place in a Windows Forms design where the control is not drawn: a control built for .NET Framework uses a type of its that modern .NET does not have; {type} the control's type, {missing} the missing type's full name, as code names them.</comment>
+  </data>
   <data name="Failed" xml:space="preserve">
     <value>{type} failed: {why}</value>
     <comment>Said in a control's place in a Windows Forms design where the control is not drawn: its own code threw an error as its window was made or drawn; {type} the control's type, {why} the error's words.</comment>

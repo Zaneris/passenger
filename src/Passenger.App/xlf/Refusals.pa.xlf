@@ -153,8 +153,8 @@
         <note>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</note>
       </trans-unit>
       <trans-unit id="NotCopiedOrPasted">
-        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into the form, a panel or a tab page of a form in its default font</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਕੋਈ ਕੰਟਰੋਲ ਅਤੇ ਉਸ ਵਿੱਚ ਰੱਖੀਆਂ ਚੀਜ਼ਾਂ ਕਾਪੀ ਹੁੰਦੀਆਂ ਹਨ, ਅਜਿਹੇ ਫ਼ਾਰਮ ਤੋਂ ਜੋ ਲੋਕਲਾਈਜ਼ ਕਰਨਯੋਗ ਨਹੀਂ ਹੈ, ਅਤੇ ਡਿਫ਼ਾਲਟ ਫ਼ੌਂਟ ਵਾਲੇ ਫ਼ਾਰਮ ਵਿੱਚ, ਕਿਸੇ ਪੈਨਲ ਵਿੱਚ ਜਾਂ ਕਿਸੇ ਟੈਬ ਪੇਜ ਵਿੱਚ ਪੇਸਟ ਹੁੰਦੀਆਂ ਹਨ</target>
+        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਕੋਈ ਕੰਟਰੋਲ ਅਤੇ ਉਸ ਵਿੱਚ ਰੱਖੀਆਂ ਚੀਜ਼ਾਂ ਕਾਪੀ ਹੁੰਦੀਆਂ ਹਨ, ਅਜਿਹੇ ਫ਼ਾਰਮ ਤੋਂ ਜੋ ਲੋਕਲਾਈਜ਼ ਕਰਨਯੋਗ ਨਹੀਂ ਹੈ, ਅਤੇ ਉਸੇ ਫ਼ੌਂਟ ਅਤੇ ਸਕੇਲ ਵਾਲੇ ਫ਼ਾਰਮ ਵਿੱਚ, ਜਾਂ ਉਸਦੇ ਕਿਸੇ ਪੈਨਲ ਜਾਂ ਟੈਬ ਪੇਜ ਵਿੱਚ ਪੇਸਟ ਹੁੰਦੀਆਂ ਹਨ</target>
         <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
       <trans-unit id="KeptAsWritten">

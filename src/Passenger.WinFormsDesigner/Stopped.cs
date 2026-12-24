@@ -86,6 +86,10 @@ internal static partial class Stopped
             {
                 case PlatformNotSupportedException when Gone.TryGetValue(type, out string? instead):
                     return DesignerSays.Gone(type, instead);
+                case PlatformNotSupportedException when new StackTrace(at, false).GetFrame(0)?.GetMethod()?.DeclaringType?.Name is { } on && Gone.TryGetValue(on, out string? instead):
+                    return DesignerSays.BuiltOnGone(type, on, instead);
+                case TypeLoadException when Quoted().Matches(at.Message) is [var missing, var assembly, ..] && Framework().IsMatch(assembly.Groups[1].Value):
+                    return DesignerSays.FrameworkOnly(type, missing.Groups[1].Value);
                 case EntryPointNotFoundException when Quoted().Matches(at.Message) is [var function, var library, ..]:
                     return DesignerSays.CallsAbsent(type, function.Groups[1].Value, library.Groups[1].Value);
                 case DllNotFoundException when Quoted().Match(at.Message) is { Success: true } library:
@@ -103,6 +107,11 @@ internal static partial class Stopped
     /// <summary>A name as the runtime writes it in a failure's words, which it says in English alone off Windows.</summary>
     [GeneratedRegex("'([^']+)'", RegexOptions.CultureInvariant)]
     private static partial Regex Quoted();
+
+    /// <summary>One of .NET Framework's own assemblies as a library built for it names it, by its version, which modern .NET answers
+    /// for with those types it still has.</summary>
+    [GeneratedRegex(@"^(mscorlib|System(\.[\w.]+)?), Version=4\.0\.0\.0,", RegexOptions.CultureInvariant)]
+    private static partial Regex Framework();
 }
 
 /// <summary>What Windows Forms' designers tell the person at a desk of their own, written to the log: no one sees a box of a

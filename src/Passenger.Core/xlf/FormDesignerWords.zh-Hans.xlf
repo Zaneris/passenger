@@ -87,6 +87,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms 已不再有 {type}，在 Windows 上也没有：由 {instead} 取代</target>
         <note>Why a Windows Forms design does not draw a control of .NET Framework's that today's .NET keeps by name alone, failing as it is made; {type} that type (MainMenu) and {instead} the one that took its place (MenuStrip), both as code names them.</note>
       </trans-unit>
+      <trans-unit id="BuiltOnGone">
+        <source>{type} is built on {on}, which Windows Forms no longer has, on Windows either: {instead} takes its place</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 基于 {on}，而 Windows Forms 已不再有它，在 Windows 上也没有：由 {instead} 取代</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn: a library's control derived from one of .NET Framework's that today's .NET keeps by name alone; {type} the control's type, {on} the one it derives from (DataGrid) and {instead} the one that took its place (DataGridView), as code names them.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkOnly">
+        <source>{type} uses {missing}, which only .NET Framework has</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} 使用了只有 .NET Framework 才有的 {missing}</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn: a control built for .NET Framework uses a type of its that modern .NET does not have; {type} the control's type, {missing} the missing type's full name, as code names them.</note>
+      </trans-unit>
       <trans-unit id="Failed">
         <source>{type} failed: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} 失败：{why}</target>

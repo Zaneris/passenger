@@ -38,8 +38,9 @@ public static class Program
                 {
                     AppContext.SetData(property, value);
                 }
-                ProjectDependencies.Of(path, options.Packages).Use();
             }
+            // A .NET Framework build names its dependencies in no file: they lie beside it.
+            ProjectDependencies.Of(path, options.Packages).Use();
             project = PreviewWire.Project(path, PreviewWire.ByName);
             if (project is null)
             {

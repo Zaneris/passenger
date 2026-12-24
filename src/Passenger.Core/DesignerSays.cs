@@ -53,6 +53,12 @@ public static class DesignerSays
 
     public static DesignerSaid Gone(string type, string instead) => Of($"Windows Forms no longer has {type}, on Windows either: {instead} takes its place", nameof(Gone), Text("type", type), Text("instead", instead));
 
+    public static DesignerSaid BuiltOnGone(string type, string on, string instead) =>
+        Of($"{type} is built on {on}, which Windows Forms no longer has, on Windows either: {instead} takes its place", nameof(BuiltOnGone), Text("type", type), Text("on", on), Text("instead", instead));
+
+    public static DesignerSaid FrameworkOnly(string type, string missing) =>
+        Of($"{type} uses {missing}, which only .NET Framework has", nameof(FrameworkOnly), Text("type", type), Text("missing", missing));
+
     public static DesignerSaid Failed(string type, string why) => Of($"{type} failed: {why}", nameof(Failed), Text("type", type), Text("why", why));
 
     public static DesignerSaid MadeNull(string field) => Of($"{field} was made null", nameof(MadeNull), Text("field", field));
