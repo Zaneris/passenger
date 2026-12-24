@@ -14,6 +14,9 @@ namespace Passenger.App.Vcs;
 /// remotes, and whether it opens on another remote than the one tracked (Push to…) or where Push… sends the branch.</summary>
 public sealed record PushStart(string Branch, string? UpstreamRemote, string? UpstreamBranch, IReadOnlyList<string> Remotes, bool Elsewhere = false)
 {
+    /// <summary>Whether it is the branch checked out, which Update brings up to what it tracks.</summary>
+    public bool IsCurrent { get; init; }
+
     /// <summary>What it tracks, as remote/branch; null for none.</summary>
     public string? Upstream => UpstreamRemote is null || UpstreamBranch is null ? null : $"{UpstreamRemote}/{UpstreamBranch}";
 
@@ -31,13 +34,17 @@ public sealed record PushStart(string Branch, string? UpstreamRemote, string? Up
 /// <summary>The Push dialog, of Push… and Push to…: a local branch pushed to any remote, under its own name or another, and
 /// whether it tracks that branch from then on; under them what it will do before anything runs, read from the remote as
 /// last fetched: the commits it sends, listed, a branch it makes there, commits the remote has that git would refuse to
-/// push over, and what the branch tracks after, in words and in git's. Push closes it with the plan, greyed with why
-/// while git would refuse it; Force Push, apart at the footer's left, closes it with the plan forced under a lease, greyed
+/// push over, listed with who made them, others' first, and what the branch tracks after, in words and in git's. Push
+/// closes it with the plan; where git would refuse it, it is Update and Push for the branch checked out and what it tracks,
+/// the default where others' commits come in, else greyed with why; Force Push, apart at the footer's left, closes it with the plan forced under a lease, greyed
 /// with why while there is nothing of the remote's to replace.</summary>
 public sealed class PushDialog : IdeWindow
 {
     /// <summary>How many of the commits it sends show at once; the list scrolls to the rest.</summary>
     private const int RowsShown = 8;
+
+    /// <summary>How many of those a force push would replace.</summary>
+    private const int ReplacedShown = 4;
 
     private readonly PushStart start;
     private readonly Func<string, string, string, Task<PushPreview?>> previewOf;
@@ -47,6 +54,10 @@ public sealed class PushDialog : IdeWindow
     private readonly TextBlock sendsTitle = new() { Classes = { StyleClasses.PaneTitle } };
     private readonly ListBox sends = new() { Classes = { StyleClasses.Tree }, Focusable = false, MaxHeight = ListRow.Height * RowsShown };
     private readonly StackPanel sendsPane;
+    private readonly TextBlock replacesTitle = new() { Classes = { StyleClasses.PaneTitle } };
+    private readonly ListBox replaces = new() { Classes = { StyleClasses.Tree }, Focusable = false, MaxHeight = ListRow.Height * ReplacedShown };
+    private readonly StackPanel replacesPane;
+    private readonly Button cancel;
     private readonly GitPreview whatItDoes = new();
 
     /// <summary>Why what a push would send could not be read, as last looked up; null where it was.</summary>
@@ -95,13 +106,9 @@ public sealed class PushDialog : IdeWindow
             Spacing = FormRows.Between,
             Children = { FormRows.Of(VcsWords.ToLabel, remote), FormRows.Of(VcsWords.AsLabel, remoteBranch), FormRows.Of(null, track) },
         };
-        ReusedRows.Use(sends, Row);
-        Grid.SetIsSharedSizeScope(sends, true);
-        sendsPane = new StackPanel
-        {
-            Spacing = Gaps.Tight,
-            Children = { sendsTitle, new Border { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = sends } },
-        };
+        sendsPane = Commits(sendsTitle, sends);
+        replacesPane = Commits(replacesTitle, replaces);
+        cancel = DialogFooter.Cancel(() => Close(null));
         PushButton = DialogFooter.Default(VcsWords.PushButton);
         PushButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
         ForceButton = new Button { [ShownWords.ContentProperty] = VcsWords.ForcePushButton };
@@ -116,11 +123,11 @@ public sealed class PushDialog : IdeWindow
                 Classes = { StyleClasses.Muted },
                 [ShownWords.TextProperty] = start.Upstream is { } upstream ? VcsWords.PushAboutTracks(pushed, Words.Verbatim(upstream)) : VcsWords.PushAboutUntracked(pushed),
             },
-            new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, whatItDoes.Framed() } },
-            DialogFooter.OkCancel(PushButton, () => Close(null), left));
-        // Where it pushes is filled in and seldom changed: the keys on Push, so Enter is seen to push.
-        FirstKeys = PushButton;
+            new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, replacesPane, whatItDoes.Framed() } },
+            DialogFooter.Bar(DialogFooter.Of(PushButton, cancel), left));
         Lay();
+        // Where it pushes is filled in and seldom changed: the keys on Push, so Enter is seen to push, where it is the default.
+        FirstKeys = PushButton.IsDefault && PushButton.IsEnabled ? PushButton : cancel;
         Opened += (_, _) =>
         {
             if (!Current)
@@ -146,6 +153,12 @@ public sealed class PushDialog : IdeWindow
     /// <summary>The commits it sends as listed, newest first; none while it sends none or is still reading.</summary>
     public IReadOnlyList<CommitInfo> Sends => Current && looked.Preview is { } preview ? preview.Sends : [];
 
+    /// <summary>The remote's commits a force push would replace as listed, others' first.</summary>
+    public IReadOnlyList<CommitInfo> Replaces => Current && looked.Preview is { } preview ? preview.Replaces : [];
+
+    /// <summary>Whether the plan it closed with is for once the branch has been updated from what it tracks (Update and Push).</summary>
+    public bool UpdatesFirst { get; private set; }
+
     /// <summary>What it will do, a sentence each, as the preview says it.</summary>
     public IReadOnlyList<string> WhatItDoes => whatItDoes.Sentences;
 
@@ -168,8 +181,9 @@ public sealed class PushDialog : IdeWindow
             looking.Stop();
             await LookAsync();
         }
-        if (Planned() is { } plan && (!force || WhyNotForce() is null))
+        if (Planned() is { } plan && (force ? WhyNotForce() : WhyNotPush()) is null)
         {
+            UpdatesFirst = !force && Updates;
             Plan = plan with { Force = force };
             Close(Plan);
         }
@@ -215,7 +229,7 @@ public sealed class PushDialog : IdeWindow
         Words? why = WhyNot();
         // With no remote nothing in the dialog can clear the way, so it is said from the first.
         problem[ShownWords.TextProperty] = touched || start.Remotes.Count == 0 ? why : null;
-        PushButton.IsEnabled = why is null;
+        ToolButtons.Grey(PushButton, why ?? WhyNotPush());
         ToolButtons.Grey(ForceButton, why ?? WhyNotForce());
         return why is null ? new PushPlan(start.Branch, Remote, RemoteBranch, Tracks && !TrackedAlready) : null;
     }
@@ -225,6 +239,14 @@ public sealed class PushDialog : IdeWindow
         : RefNames.WhyNot(RemoteBranch, "branch") is { } badName ? badName
         : !Current ? VcsWords.ReadingRemoteLastFetched
         : null;
+
+    /// <summary>Whether the remote's branch has commits the branch lacks, as last fetched, over which git refuses a push.</summary>
+    private bool Behind => Current && looked.Preview is { RemoteAhead: > 0 };
+
+    /// <summary>Whether Update brings those in: it updates the branch checked out from what it tracks.</summary>
+    private bool Updates => Behind && start.IsCurrent && TrackedAlready;
+
+    private Words? WhyNotPush() => Behind && !Updates ? VcsWords.RemoteHasNewer(Words.Verbatim($"{Remote}/{RemoteBranch}"), looked.Preview!.RemoteAhead) : null;
 
     /// <summary>Why Force Push has nothing to do where Push would push: nothing of the remote's branch is replaced, as last
     /// fetched, so it would push as Push does.</summary>
@@ -247,6 +269,14 @@ public sealed class PushDialog : IdeWindow
         sendsPane.IsVisible = preview is { Sends.Count: > 0 };
         sendsTitle[ShownWords.TextProperty] = preview is null ? null : preview.Sends.Count < preview.SendsCount
             ? VcsWords.NewestSent(preview.Sends.Count, preview.SendsCount) : VcsWords.AllSent(preview.SendsCount);
+        replaces.ItemsSource = preview?.Replaces ?? [];
+        replacesPane.IsVisible = preview is { Replaces.Count: > 0 };
+        replacesTitle[ShownWords.TextProperty] = preview is null ? null : VcsWords.ReplacedByForce(preview.RemoteAhead, there, preview.Others);
+        PushButton[ShownWords.ContentProperty] = Updates ? VcsWords.UpdateAndPushButton : VcsWords.PushButton;
+        // The person's own rewritten (an amend) is no reason to bring the old ones back, so nothing is the default there.
+        bool chosen = !Behind || looked.Preview!.Others > 0;
+        PushButton.IsDefault = chosen;
+        PushButton.Classes.Set(StyleClasses.Primary, chosen);
         whatItDoes.Show(Sentences(plan), plan is null ? null : Words.Verbatim(GitSaid(plan)));
     }
 
@@ -265,7 +295,7 @@ public sealed class PushDialog : IdeWindow
             : preview.SendsCount == 0 ? VcsWords.MakesBranchAt(remoteBranch, remote, branch) : VcsWords.MakesBranchSending(remoteBranch, remote, preview.SendsCount);
         if (preview.RemoteAhead > 0)
         {
-            yield return VcsWords.RemoteAhead(there, preview.RemoteAhead, branch);
+            yield return VcsWords.RemoteAhead(there, preview.RemoteAhead, branch, preview.Others);
         }
         yield return plan.Track ? VcsWords.TracksFromNow(branch, there)
             : start.Upstream is { } upstream ? VcsWords.KeepsTracking(branch, Words.Verbatim(upstream))
@@ -277,7 +307,15 @@ public sealed class PushDialog : IdeWindow
     private static string GitSaid(PushPlan plan) =>
         $"git push{(plan.Track ? " -u" : string.Empty)} {plan.Remote} {(plan.RemoteBranch == plan.Branch ? plan.Branch : $"{plan.Branch}:{plan.RemoteBranch}")}";
 
-    /// <summary>A commit it sends: its short hash, subject and author (<see cref="ShownCommit"/>), the hashes and authors lined up
+    /// <summary>A list of commits under its title.</summary>
+    private static StackPanel Commits(TextBlock title, ListBox list)
+    {
+        ReusedRows.Use(list, Row);
+        Grid.SetIsSharedSizeScope(list, true);
+        return new StackPanel { Spacing = Gaps.Tight, Children = { title, new Border { Classes = { StyleClasses.Framed }, ClipToBounds = true, Child = list } } };
+    }
+
+    /// <summary>A commit it sends or replaces: its short hash, subject and author (<see cref="ShownCommit"/>), the hashes and authors lined up
     /// across the rows.</summary>
     private static Control Row()
     {

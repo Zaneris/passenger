@@ -18,9 +18,16 @@ public sealed record PushPlan(string Branch, string Remote, string RemoteBranch,
 /// <summary>What a push would send, as this repository last fetched the remote: the commits the remote's branch lacks
 /// (those no branch of the remote has where it has none of the name yet), newest first and at most
 /// <see cref="MostListed"/> of them, how many in all, whether it has one of the name, and how many commits it has that
-/// the branch lacks, which git refuses to push over but for a force push.</summary>
+/// the branch lacks, which git refuses to push over but for a force push, which replaces them (<see cref="Replaces"/>).</summary>
 public sealed record PushPreview(IReadOnlyList<CommitInfo> Sends, int SendsCount, bool RemoteHasBranch, int RemoteAhead)
 {
+    /// <summary>The commits of the remote's branch the branch lacks, others' before the person's own, then the newest first, at
+    /// most <see cref="MostListed"/>.</summary>
+    public IReadOnlyList<CommitInfo> Replaces { get; init; } = [];
+
+    /// <summary>How many of them others made, by the e-mail git's config gives the person.</summary>
+    public int Others { get; init; }
+
     /// <summary>How many of the commits it sends are listed at most, however many it sends.</summary>
     public const int MostListed = 1000;
 }
@@ -83,7 +90,17 @@ public sealed partial class Git
         IReadOnlyList<CommitInfo> sends = await LogAsync(most, [$"{there}..{local}"]);
         // The commits only the branch has, then those only the remote's branch has.
         string[] counts = Sure(await RunAsync(Root, ["rev-list", "--left-right", "--count", "--end-of-options", $"{local}...{there}", "--"])).Output.Split('\t', StringSplitOptions.TrimEntries);
-        return new PushPreview(sends, counts.Length == 2 && Count(counts[0]) is { } ahead ? ahead : sends.Count, true, counts.Length == 2 ? Count(counts[1]) ?? 0 : 0);
+        PushPreview preview = new(sends, counts.Length == 2 && Count(counts[0]) is { } ahead ? ahead : sends.Count, true, counts.Length == 2 ? Count(counts[1]) ?? 0 : 0);
+        if (preview.RemoteAhead == 0)
+        {
+            return preview;
+        }
+        IReadOnlyList<CommitInfo> lacked = await LogAsync(most, [$"{local}..{there}"]);
+        // 1 says the config names none, and every commit is then somebody's.
+        GitResult named = await RunAsync(Root, ["config", "--get", GitConfigKeys.UserEmail], answers: [1]);
+        string own = named.Code == 1 ? string.Empty : Sure(named).Output.Trim();
+        bool Own(CommitInfo commit) => own.Length > 0 && commit.Email.Equals(own, StringComparison.OrdinalIgnoreCase);
+        return preview with { Replaces = [.. lacked.OrderBy(Own)], Others = lacked.Count(c => !Own(c)) };
     }
 
     private static int? Count(string said) => int.TryParse(said.Trim(), System.Globalization.CultureInfo.InvariantCulture, out int count) ? count : null;

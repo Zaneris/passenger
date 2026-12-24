@@ -233,6 +233,18 @@ public sealed record GitResult(int Code, string Output, string Error, string? Un
     /// <summary><see cref="Said"/> to stand inside a sentence: of git's words, its first line alone.</summary>
     public Words SaidInLine => !Succeeded && Why is { } why ? why : Words.Verbatim(Bare(ChildResult.FirstLineOf(Message)));
 
+    /// <summary>Why git, or the remote, refused a push, as git's summary of it says: its line of the branch refused, where the
+    /// first line it writes names only the remote; else <see cref="SaidInLine"/>.</summary>
+    public Words PushRefused => !Succeeded && Why is null && RefusedRef is { } line ? Words.Verbatim(line[2..].Trim()) : SaidInLine;
+
+    /// <summary>Whether a push was refused as the remote's branch has commits it lacks, fetched or not, or stands otherwise
+    /// than the lease of a force push says.</summary>
+    public bool RefusedAsBehind => !Succeeded && RefusedRef is { } line
+        && (line.EndsWith("(non-fast-forward)", StringComparison.Ordinal) || line.EndsWith("(fetch first)", StringComparison.Ordinal) || line.EndsWith("(stale info)", StringComparison.Ordinal));
+
+    /// <summary>The line of a push's summary that names a ref refused: " ! [rejected]        main -> main (fetch first)".</summary>
+    private string? RefusedRef => Error.Split('\n').Select(l => l.TrimEnd()).FirstOrDefault(l => l.StartsWith(" ! [", StringComparison.Ordinal));
+
     /// <summary>A line git said, less "error: " or "fatal: " before it.</summary>
     internal static string Bare(string line) =>
         line.StartsWith("error: ", StringComparison.Ordinal) || line.StartsWith("fatal: ", StringComparison.Ordinal) ? line[7..] : line;

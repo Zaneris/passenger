@@ -125,7 +125,7 @@ public partial class MainWindow
                 return;
             }
             string? tracked = pushed.UpstreamBranch is { } full && full.StartsWith("refs/heads/", StringComparison.Ordinal) ? full["refs/heads/".Length..] : pushed.UpstreamBranch;
-            start = new PushStart(pushed.Name, pushed.UpstreamRemote, tracked, await vcs.RemotesAsync(), elsewhere);
+            start = new PushStart(pushed.Name, pushed.UpstreamRemote, tracked, await vcs.RemotesAsync(), elsewhere) { IsCurrent = pushed.IsCurrent };
             first = start.Remote is { } remote && RefNames.WhyNot(start.RemoteBranch, "branch") is null ? await vcs.PushPreviewAsync(start.Branch, remote, start.RemoteBranch) : null;
         }
         PushDialog dialog = new(start, vcs.PushPreviewAsync, first);
@@ -140,6 +140,16 @@ public partial class MainWindow
         {
             return;
         }
-        await vcs.PushToAsync(plan);
+        if (dialog.UpdatesFirst && !(await vcs.UpdateAsync()).Succeeded)
+        {
+            return;
+        }
+        VcsOutcome pushedTo = await vcs.PushToAsync(plan);
+        if (pushedTo.UpdateFirst)
+        {
+            // Update brings in what the branch checked out tracks, so it is the way on for a push of that alone.
+            bool updates = vcs == session.Vcs && start.IsCurrent && start.UpstreamRemote == plan.Remote && start.UpstreamBranch == plan.RemoteBranch;
+            status.Say(pushedTo.Said, Run.ProblemSeverity.Error, updates ? new StatusPlace(ActionTitles.UpdateProject.TrimmedEnd('…'), () => Request(AppActions.UpdateProject)) : null);
+        }
     }
 }

@@ -1826,14 +1826,14 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(
             [
                 "Sends 1 commit to origin/main, as last fetched.",
-                "origin/main has 1 commit main lacks, as after a rebase or an amend: git refuses Push until it is brought in (merge or rebase onto origin/main), "
-                    + "and Force Push replaces it, only while origin/main stands as last fetched.",
+                VcsWords.RemoteAhead(Passenger.Core.Words.Verbatim("origin/main"), 1, Passenger.Core.Words.Verbatim("main"), others: 0).Shown,
                 "main keeps tracking origin/main.",
             ], refused.WhatItDoes);
         Assert.True(refused.ForceButton.IsEnabled, "Force Push is greyed where origin/main has a commit main lacks");
-        Ui.ClickButton(refused, "Push");
-        Ui.Landed(() => window.Status?.StartsWith("main was not pushed to origin/main", StringComparison.Ordinal) == true, "the plain push of a rewritten branch refused");
-        Assert.Equal(pushed, TestGit.Run(served, "rev-parse", "main").Trim());
+        // The person's own commit, amended: it can be brought back in, but that is no default (#3602).
+        Assert.True(Ui.WordsOf(refused.PushButton) == VcsWords.UpdateAndPushButton.Shown && !refused.PushButton.IsDefault && refused.Replaces.Count == 1,
+            $"Over one's own amended commit the dialog offers {Ui.WordsOf(refused.PushButton)}, {(refused.PushButton.IsDefault ? "the default" : "no default")}, listing {refused.Replaces.Count} to replace");
+        Ui.ClickButton(refused, "Cancel");
 
         Ui.ClickButton(PushAsked(window), "Force Push");
         Ui.Settle();
@@ -1852,13 +1852,26 @@ public sealed partial class VcsTests : IDisposable
         string elsewhere = TestFolders.Create("git-elsewhere-");
         TestGit.Run(elsewhere, "clone", "-q", "-b", "main", served, ".");
         TestGit.Author(elsewhere);
-        TestGit.Run(elsewhere, "commit", "-q", "--allow-empty", "-m", "Theirs");
+        TestGit.Run(elsewhere, "commit", "-q", "--allow-empty", "--author", "Bo <bo@example.com>", "-m", "Theirs");
         TestGit.Run(elsewhere, "push", "-q", "origin", "main");
         string theirs = TestGit.Run(elsewhere, "rev-parse", "HEAD").Trim();
         Git("commit", "-q", "--amend", "-m", "Rewritten again");
         Ui.ClickButton(PushAsked(window), "Force Push");
-        Ui.Landed(() => window.Status?.StartsWith("main was not force pushed to origin/main", StringComparison.Ordinal) == true, "the force push refused by its lease");
+        string newer = VcsWords.RemoteHasNewer(Passenger.Core.Words.Verbatim("origin/main"), 2).Shown;
+        Ui.Landed(() => window.Status == newer, "the force push refused by its lease, saying what the remote has");
         Assert.Equal(theirs, TestGit.Run(served, "rev-parse", "main").Trim());
+        Assert.True(window.StatusPlace is not null, "A push refused for commits on the remote leads nowhere, where Update brings them in");
+
+        // Fetched as it was refused, somebody else's commit is listed with who made it, and bringing it in is the default.
+        Git("reset", "-q", "--hard", "origin/main~1");
+        Git("commit", "-q", "--allow-empty", "-m", "Mine");
+        PushDialog behind = PushAsked(window);
+        Assert.True(behind.Replaces is [{ Subject: "Theirs", Author: "Bo" }] && Ui.WordsOf(behind.PushButton) == VcsWords.UpdateAndPushButton.Shown && behind.PushButton.IsDefault,
+            $"With somebody else's commit there the dialog lists [{string.Join(", ", behind.Replaces.Select(c => $"{c.Subject} by {c.Author}"))}] and offers {Ui.WordsOf(behind.PushButton)}");
+        Git("config", "pull.rebase", "false");
+        Ui.Press(behind, "ENTER");
+        Ui.Landed(() => TestGit.Run(served, "rev-parse", "main").Trim() == Git("rev-parse", "HEAD").Trim(), "the branch updated, then pushed");
+        Assert.Contains("Theirs", Git("log", "--format=%s"), StringComparison.Ordinal);
     }
 
     /// <summary>The Push dialog Push… opened, once it shows, held to the dialogs' rule.</summary>

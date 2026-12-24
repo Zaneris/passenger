@@ -680,6 +680,10 @@
     <value>{branch} was not force pushed to {there}: {why}</value>
     <comment>The Push dialog's force push failed; {why} is git's words.</comment>
   </data>
+  <data name="RemoteHasNewer" xml:space="preserve">
+    <value>{there} has {count, plural, =0 {commits} one {# commit} other {# commits}} you don't have: update first</value>
+    <comment>Why a push was refused, and why the Push dialog's Push is greyed: {there} is the remote's branch (origin/main); =0 where how many is not known.</comment>
+  </data>
   <data name="PushedTo" xml:space="preserve">
     <value>Pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</value>
     <comment>What the Push dialog's push did.</comment>
@@ -1518,6 +1522,14 @@ Undo brings it back while git keeps its commit.</value>
     <value>Push</value>
     <comment>The Push dialog's button.</comment>
   </data>
+  <data name="UpdateAndPushButton" xml:space="preserve">
+    <value>Update and Push</value>
+    <comment>The Push dialog's button where the remote has commits the branch lacks: they are brought in first, as Update Project does.</comment>
+  </data>
+  <data name="ReplacedByForce" xml:space="preserve">
+    <value>{count, plural, one {Force Push replaces # commit on {there}} other {Force Push replaces # commits on {there}}}{others, plural, =0 {, all yours} one {, # by somebody else} other {, # by others}}</value>
+    <comment>The Push dialog's title over the remote's commits the branch lacks, others' listed first.</comment>
+  </data>
   <data name="ForcePushButton" xml:space="preserve">
     <value>Force Push</value>
     <comment>The Push dialog's button that forces.</comment>
@@ -1583,7 +1595,7 @@ Undo brings it back while git keeps its commit.</value>
     <comment>The Push dialog's preview.</comment>
   </data>
   <data name="RemoteAhead" xml:space="preserve">
-    <value>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, as after a rebase or an amend: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</value>
+    <value>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, {others, plural, =0 {all yours, as after a rebase or an amend} one {# by somebody else} other {# by others}}: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</value>
     <comment>The Push dialog's preview where the remote has commits the branch lacks.</comment>
   </data>
   <data name="TracksFromNow" xml:space="preserve">

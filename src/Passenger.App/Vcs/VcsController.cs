@@ -1389,7 +1389,11 @@ public sealed class VcsController : IDisposable
         {
             return Report(false, VcsWords.PushStopped);
         }
-        return Report(pushed.Succeeded, pushed.Succeeded ? VcsWords.PushedBranch(Words.Verbatim(Branch ?? string.Empty)) : VcsWords.PushFailed(pushed.Said));
+        if (pushed.RefusedAsBehind && (await LocalBranchesAsync()).FirstOrDefault(b => b.IsCurrent) is { UpstreamRemote: { } tracked, UpstreamBranch: { } full } current)
+        {
+            return await BehindAsync(repository, work, new PushPlan(current.Name, tracked, full.StartsWith("refs/heads/", StringComparison.Ordinal) ? full["refs/heads/".Length..] : full, Track: false));
+        }
+        return Report(pushed.Succeeded, pushed.Succeeded ? VcsWords.PushedBranch(Words.Verbatim(Branch ?? string.Empty)) : VcsWords.PushFailed(pushed.PushRefused));
     }
 
     /// <summary>Asks which of several remotes to take, given the question's words ("Push feature to") and the remotes; null
@@ -2668,11 +2672,26 @@ public sealed class VcsController : IDisposable
         }
         using Working? held = work;
         GitResult? pushed = await RemoteAsync(work, (stopping, asker) => repository.PushToAsync(plan, stopping, asker));
+        if (pushed is { RefusedAsBehind: true })
+        {
+            return await BehindAsync(repository, work, plan);
+        }
         await RefreshAsync();
         string track = plan.Track ? "true" : "false";
         return pushed is null ? Report(false, plan.Force ? VcsWords.ForcePushStopped : VcsWords.PushStopped)
-            : !pushed.Succeeded ? Report(false, plan.Force ? VcsWords.NotForcePushedTo(branch, there, pushed.Said) : VcsWords.NotPushedTo(branch, there, pushed.Said))
+            : !pushed.Succeeded ? Report(false, plan.Force ? VcsWords.NotForcePushedTo(branch, there, pushed.PushRefused) : VcsWords.NotPushedTo(branch, there, pushed.PushRefused))
             : Report(true, plan.Force ? VcsWords.ForcePushedTo(branch, there, track) : VcsWords.PushedTo(branch, there, track));
+    }
+
+    /// <summary>What a push came to that was refused as the remote's branch has commits the branch lacks: how many, once they are
+    /// fetched, so the next look at it knows them, and that Update comes first.</summary>
+    private async Task<VcsOutcome> BehindAsync(Git repository, Working? work, PushPlan plan)
+    {
+        work?.Say(VcsWords.FetchingRemote(Words.Verbatim(plan.Remote)));
+        GitResult? fetched = await RemoteAsync(work, (stopping, asker) => repository.FetchRemoteAsync(plan.Remote, stopping, asker));
+        int newer = fetched is { Succeeded: true } ? (await repository.PushPreviewAsync(plan.Branch, plan.Remote, plan.RemoteBranch)).RemoteAhead : 0;
+        await RefreshAsync();
+        return Report(false, VcsWords.RemoteHasNewer(Words.Verbatim($"{plan.Remote}/{plan.RemoteBranch}"), newer)) with { UpdateFirst = true };
     }
 
     /// <summary>The files a Show Diff with Working Tree tab lists: those that differ between a branch or tag and the
@@ -3562,6 +3581,9 @@ public sealed record TagPush(VcsOutcome Outcome, bool RemoteHasAnother);
 /// words when it did not), the words the status bar is told as it lands.</summary>
 public sealed record VcsOutcome(bool Succeeded, Words Said)
 {
+    /// <summary>Whether a push was refused as the remote has commits the branch lacks, which an update brings in.</summary>
+    public bool UpdateFirst { get; init; }
+
     /// <summary>What it came to in English, as an agent's answer and a log say it.</summary>
     public string Message => Said.English;
 
