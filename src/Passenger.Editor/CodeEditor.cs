@@ -96,6 +96,7 @@ public sealed partial class CodeEditor : Control
         Cursor = IbeamCursor;
         stripe = new ErrorStripe(this);
         codeMap = new CodeMap(this) { IsVisible = false };
+        sticky = new StickyRows(this);
         overlay = new Painted(DrawOverlay);
         activeGuide = new Painted(DrawActiveGuide);
         rulerBelow = new Painted(DrawRulerBelow);
@@ -560,6 +561,8 @@ public sealed partial class CodeEditor : Control
         ForgetSplitBlocks();
         ForgetTypedClosers();
         guides.Forget();
+        sought.Forget();
+        caretSeen = false;
         document = value;
         document.ChangedFirst += OnChangedFirst;
         document.Changed += OnDocumentChanged;
@@ -614,6 +617,7 @@ public sealed partial class CodeEditor : Control
             toldShowing = null;
             colouring++;
             guides.Forget();
+            sought.Forget();
             codeMap.Forget();
             Redraw();
         }
@@ -698,8 +702,8 @@ public sealed partial class CodeEditor : Control
     /// text beyond them.</summary>
     private const int StillMargin = 2;
 
-    /// <summary>Whether an offset's row stands in a view whose top is at <paramref name="top"/>, clear of its edges by
-    /// <see cref="StillMargin"/> rows (fewer in a view too short for them).</summary>
+    /// <summary>Whether an offset's row stands in a view whose top is at <paramref name="top"/>, clear of the lines pinned
+    /// there and of its edges by <see cref="StillMargin"/> rows (fewer in a view too short for them).</summary>
     private bool StandsInView(int offset, double top)
     {
         if (Bounds.Height <= 0 || pendingGoTo is not null || awaitedY is not null)
@@ -708,8 +712,10 @@ public sealed partial class CodeEditor : Control
         }
         double row = RowOfOffset(document.Snapshot, offset, LeansBack(offset)).Row * metrics.LineHeight;
         double usable = Viewport.Height - horizontal.DesiredSize.Height;
-        double margin = Math.Min(StillMargin * metrics.LineHeight, Math.Max(0, (usable - metrics.LineHeight) / 2));
-        double above = top > 0 ? margin : 0;
+        Span<int> lines = stackalloc int[MostStickyLines];
+        double pinned = StickyAt(top, lines) * metrics.LineHeight;
+        double margin = Math.Min(StillMargin * metrics.LineHeight, Math.Max(0, (usable - pinned - metrics.LineHeight) / 2));
+        double above = pinned + (top > 0 ? margin : 0);
         double below = top < MaxScrollY ? margin : 0;
         return row >= top + above && row + metrics.LineHeight <= top + usable - below;
     }
@@ -903,6 +909,7 @@ public sealed partial class CodeEditor : Control
         {
             return;
         }
+        viewScrolled |= clamped.Y != scroll.Y;
         scroll = clamped;
         awaitedY = null;
         HideFoldPreview();
@@ -917,6 +924,7 @@ public sealed partial class CodeEditor : Control
         vertical.Measure(availableSize);
         horizontal.Measure(availableSize);
         standing.Measure(availableSize);
+        sticky.Measure(availableSize);
         double width = double.IsInfinity(availableSize.Width) ? 600 : availableSize.Width;
         double height = double.IsInfinity(availableSize.Height) ? 400 : availableSize.Height;
         return new Size(width, height);
@@ -930,6 +938,7 @@ public sealed partial class CodeEditor : Control
         vertical.Arrange(bar);
         stripe.Arrange(bar);
         standing.Arrange(new Rect(finalSize));
+        sticky.Arrange(new Rect(finalSize));
         ArrangeCodeMap(bar);
         horizontal.Arrange(new Rect(GutterWidth, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - GutterWidth - RightRoom), barHeight));
         UpdateScrollBars();
@@ -1082,12 +1091,9 @@ public sealed partial class CodeEditor : Control
         double y = scroll.Y;
         Size viewport = Viewport;
         double usable = viewport.Height - horizontal.DesiredSize.Height;
-        double pinned = (sticky?.Count ?? 0) * metrics.LineHeight;
-        if (top < y + pinned)
+        if (top < y || (top < y + (StickyRoom * metrics.LineHeight) && top < y + StickyHeight))
         {
-            // Come up to a line's first row, the rows above it come into view with it.
-            int line = text.GetLineFromOffset(offset);
-            y = Math.Max(0, top - PinnedOver(line) * metrics.LineHeight - (Rows.RowOf(line) == row ? Rows.AboveOf(line) * metrics.LineHeight : 0));
+            y = TopShowing(row, text.GetLineFromOffset(offset));
         }
         else if (top + metrics.LineHeight > y + usable)
         {
@@ -1105,6 +1111,7 @@ public sealed partial class CodeEditor : Control
         }
         widestLine = Math.Max(widestLine, caretX);
         ScrollTo(new Vector(x, y));
+        HoldClear(offset);
     }
 
     private void RestartBlink()
@@ -1207,6 +1214,8 @@ public sealed partial class CodeEditor : Control
         }
         // What the highlighter tells of brackets and strings may have moved with its colours: the guides are read again.
         guides.Recoloured(within?.Start ?? 0);
+        sought.Recoloured(within?.Start ?? 0);
+        sticky.Recolour();
         if (within is { } range)
         {
             // Only the rows the change reached are made again; the map, showing more lines than the view, paints its own.

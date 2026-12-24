@@ -57,6 +57,10 @@ public sealed class CodeBlocks
     private readonly List<int> stack = [];
     private readonly List<int> widths = [];
     private readonly List<int> holding = [];
+
+    /// <summary>The line each block's heading begins on, by the block's place; <see cref="Unsought"/> until asked for.</summary>
+    private readonly List<int> headings = [];
+    private const int Unsought = -2;
     private int first;
 
     /// <summary>The blocks read by indentation that begin above the first line read and hold it, outermost first, and what
@@ -70,34 +74,84 @@ public sealed class CodeBlocks
 
     public IReadOnlyList<CodeBlock> Blocks => blocks;
 
-    /// <summary>The nearest enclosing headers, returned in reading order. An opening still on screen
-    /// stays in the document alone. The caller supplies the room available in the view, and
-    /// <paramref name="hidden"/> counts the outer headers it has no room for.</summary>
-    public int Headers(int line, Span<int> destination, out int hidden)
+    /// <summary>The lines the headings of the blocks holding a line begin on, outermost first: as many of the innermost as
+    /// <paramref name="into"/> has room for. Blocks with one heading between them count once, one with none not at all.</summary>
+    public int Headings(TextSnapshot text, int line, int tab, Span<int> into)
     {
         int count = 0;
         int inner = -1;
-        hidden = 0;
-        for (int i = blocks.Count - 1; i >= 0; i--)
+        for (int i = blocks.Count - 1; i >= 0 && count < into.Length; i--)
         {
             CodeBlock block = blocks[i];
-            // Two blocks may open on one line, which is one header.
-            if (block.Opening >= line || line > block.Last || block.Opening == inner)
+            if (block.Opening >= line || line > block.Last || HeadingOf(text, i, tab) is not (>= 0 and int heading) || heading == inner)
             {
                 continue;
             }
-            inner = block.Opening;
-            if (count < destination.Length)
+            inner = heading;
+            into[count++] = heading;
+        }
+        into[..count].Reverse();
+        return count;
+    }
+
+    /// <summary>The most lines a heading is looked for above its block's opening.</summary>
+    private const int MostHeading = 64;
+
+    /// <summary>The line a block's heading begins on, looked for once a reading: its opening line, or above one that only
+    /// goes on or closes what a line before began (a signature over several lines, a brace of its own) the nearest indented
+    /// no deeper than the block that does not; -1 for a block with none (a bare pair of brackets).</summary>
+    private int HeadingOf(TextSnapshot text, int index, int tab)
+    {
+        while (headings.Count < blocks.Count)
+        {
+            headings.Add(Unsought);
+        }
+        if (headings[index] == Unsought)
+        {
+            headings[index] = FindHeading(text, blocks[index], tab);
+        }
+        return headings[index];
+    }
+
+    private static int FindHeading(TextSnapshot text, CodeBlock block, int tab)
+    {
+        Span<char> buffer = stackalloc char[PrefixLength];
+        bool bare = false;
+        for (int line = block.Opening; line >= Math.Max(0, block.Opening - MostHeading); line--)
+        {
+            LineSpan span = text.GetLine(line);
+            Span<char> part = buffer[..Math.Min(span.Length, buffer.Length)];
+            text.CopyTo(span.Start, part);
+            ReadOnlySpan<char> code = part.TrimStart(" \t");
+            int width = Columns(part[..(part.Length - code.Length)], tab);
+            code = code.TrimEnd();
+            if (code.IsEmpty)
             {
-                destination[count++] = block.Opening;
+                continue;
             }
-            else
+            if (bare && code[^1] is ';' or ',' or '{' or '}' or '[' or ']')
             {
-                hidden++;
+                return -1;
+            }
+            bare = code is "{" or "[";
+            if (!bare && width <= block.Column && !GoesOn(code))
+            {
+                return line;
             }
         }
-        destination[..count].Reverse();
-        return count;
+        return -1;
+    }
+
+    /// <summary>Whether a line begins by closing what a line above opened, with nothing of its own after it: a signature's
+    /// or a call's last line, where <c>} else {</c> is a heading itself.</summary>
+    private static bool GoesOn(ReadOnlySpan<char> code)
+    {
+        if (code[0] is ')' or ']' or '>' || code.StartsWith("/>"))
+        {
+            return true;
+        }
+        ReadOnlySpan<char> after = code[0] == '}' ? code[1..].TrimStart() : code;
+        return code[0] == '}' && (after.IsEmpty || !char.IsLetter(after[0]));
     }
 
     /// <summary>A line's indent in columns, where it is read (int.MaxValue for a blank line, which every guide passes).</summary>
@@ -122,6 +176,7 @@ public sealed class CodeBlocks
         widths.Clear();
         stack.Clear();
         blocks.Clear();
+        headings.Clear();
         if (reading == BlockReading.None)
         {
             return;

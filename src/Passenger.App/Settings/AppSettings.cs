@@ -217,7 +217,11 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// it on and off for one file).</summary>
     public bool ShowWhitespaces { get; init; }
 
-    public bool StickyLines { get; init; }
+    /// <summary>"Show sticky lines": the headings of the blocks the first line in sight is inside stay at the editor's top as
+    /// it scrolls, on at first.</summary>
+    public bool StickyLines { get; init; } = true;
+
+    /// <summary>"Maximum sticky lines": the innermost of them, never more than a third of the view.</summary>
     public int StickyLineCount { get; init; } = 3;
 
     /// <summary>"Indentation guides": a line down each block, the caret's stronger, coloured by level at first, each in its

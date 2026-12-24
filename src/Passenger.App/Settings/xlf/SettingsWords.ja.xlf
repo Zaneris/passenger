@@ -4665,29 +4665,39 @@
         <note>What a click on the status bar's words does, worded after "Click to": opens the page of Settings {place} names.</note>
       </trans-unit>
       <trans-unit id="StickyLinesLabel">
-        <source>Keep scope headers visible while scrolling</source>
-        <target state="translated" state-qualifier="leveraged-mt">スクロール中もブロックの先頭行を表示</target>
-        <note>Editor settings for sticky lines. StickyLinesLabel.</note>
+        <source>Show sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">固定行を表示</target>
+        <note>Settings row label: StickyLines, the first lines of the blocks the code in sight is inside (its class, method, if), which stay at the editor's top as it scrolls.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesNote">
+        <source>The type, member and blocks you are inside stay at the editor's top as you scroll. Click one to go to it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">現在の位置を囲む型、メンバー、ブロックの先頭行が、スクロール中もエディターの上部に残ります。クリックするとその行へ移動します。</target>
+        <note>Settings: the note under Show sticky lines.</note>
       </trans-unit>
       <trans-unit id="StickyLinesWords">
-        <source>sticky lines scroll pin enclosing blocks</source>
-        <target state="translated" state-qualifier="leveraged-mt">固定行 スクロール ブロック</target>
-        <note>Editor settings for sticky lines. StickyLinesWords.</note>
+        <source>sticky lines scroll pinned headers scope enclosing blocks class method top</source>
+        <target state="translated" state-qualifier="leveraged-mt">固定行 固定 スクロール 見出し スコープ ブロック クラス メソッド 上部 スティッキー</target>
+        <note>Settings' search: the words that find the row “Show sticky lines”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="StickyLineCountLabel">
         <source>Maximum sticky lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">固定する行の最大数</target>
-        <note>Editor settings for sticky lines. StickyLineCountLabel.</note>
+        <target state="translated" state-qualifier="leveraged-mt">固定行の最大数</target>
+        <note>Settings row label: StickyLineCount, the most lines that stay at the editor's top.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountNote">
+        <source>They never take more than a third of the editor. The innermost blocks come first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">エディターの 3 分の 1 を超えることはありません。内側のブロックが優先されます。</target>
+        <note>Settings: the note under Maximum sticky lines; where there are more blocks than that, the outermost are left out.</note>
       </trans-unit>
       <trans-unit id="StickyLineCountWords">
-        <source>sticky scroll limit pinned headers</source>
-        <target state="translated" state-qualifier="leveraged-mt">上限 固定 見出し</target>
-        <note>Editor settings for sticky lines. StickyLineCountWords.</note>
+        <source>sticky lines scroll limit number pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">固定行 スクロール 上限 数 見出し スティッキー</target>
+        <note>Settings' search: the words that find the row “Maximum sticky lines”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="StickyLinesOff">
-        <source>Sticky lines are off.</source>
-        <target state="translated" state-qualifier="leveraged-mt">行の固定はオフです。</target>
-        <note>Editor settings for sticky lines. StickyLinesOff.</note>
+        <source>Sticky lines are off</source>
+        <target state="translated" state-qualifier="leveraged-mt">固定行はオフです</target>
+        <note>Why the row Maximum sticky lines is greyed.</note>
       </trans-unit>
     </body>
   </file>

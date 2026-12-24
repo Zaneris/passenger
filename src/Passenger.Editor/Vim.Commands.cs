@@ -790,11 +790,11 @@ public sealed partial class Vim
     private VimResult ScrolledLines(TextSnapshot text, SelectionSet selections, int lines, bool down, IVimView view)
     {
         view.Scroll(down ? lines : -lines);
-        int edge = view.LineShown(text, down ? VimScreenLine.Top : VimScreenLine.Bottom, 1);
         int line = text.GetLineFromOffset(selections.Primary.Caret);
-        int away = ShownLinesBetween(line, edge);
-        return down ? (line >= edge ? VimResult.Held : Vertically(text, selections, away, rows: false, view))
-            : (line <= edge ? VimResult.Held : Vertically(text, selections, -away, rows: false, view));
+        int top = view.LineShown(text, VimScreenLine.Top, 1);
+        int foot = view.LineShown(text, VimScreenLine.Bottom, 1);
+        return line < top ? Vertically(text, selections, ShownLinesBetween(line, top), rows: false, view)
+            : line > foot ? Vertically(text, selections, -ShownLinesBetween(line, foot), rows: false, view) : VimResult.Held;
     }
 
     /// <summary>CTRL-F and CTRL-B: the view scrolled a page down or up for each of <paramref name="pages"/>, two lines
@@ -809,7 +809,7 @@ public sealed partial class Vim
         {
             return VimResult.Held;
         }
-        int page = Math.Max(1, view.RowsShown(text) - 2);
+        int page = view.PageRows(text, down);
         long rows = view.LineShown(text, VimScreenLine.Bottom, 1) >= last && down ? text.LineCount : (long)page * pages;
         view.Scroll((int)Math.Min(rows, text.LineCount) * (down ? 1 : -1));
         int edge = view.LineShown(text, down ? VimScreenLine.Top : VimScreenLine.Bottom, 1);

@@ -64,17 +64,19 @@ public sealed partial class CodeEditor
     /// <summary>How many rows the editor has drawn, each with its gutter: what a frame records.</summary>
     public long RowsDrawn { get; private set; }
 
-    /// <summary>The rows' layer, the caret's block's guide and the line length guide below the rows, the overlay and what
-    /// the host stands in the gutter, under the scroll bars and the stripe.</summary>
+    /// <summary>The rows' layer, the caret's block's guide and the line length guide below the rows, what the host stands in
+    /// the gutter, the sticky lines and the overlay, under the scroll bars and the stripe.</summary>
     private void AddLayers()
     {
         rowsClip.Add(rowsLayer);
         rowsClip.Add(rulerBelow);
         rowsClip.Add(activeGuide);
         VisualChildren.Insert(0, rowsClip);
-        VisualChildren.Insert(1, overlay);
-        VisualChildren.Insert(2, standing);
+        VisualChildren.Insert(1, standing);
+        VisualChildren.Insert(2, sticky);
+        VisualChildren.Insert(3, overlay);
         LogicalChildren.Add(standing);
+        LogicalChildren.Add(sticky);
     }
 
     /// <summary>Asks the next frame to draw every row again: what a change to what they show needs.</summary>
@@ -153,11 +155,6 @@ public sealed partial class CodeEditor
             }
             return;
         }
-        if (sticky is not null && (rowsStale || gutter != drawnWith.Gutter || metrics != drawnWith.Metrics ||
-            palette != drawnWith.Palette || lineNumbers != drawnWith.Numbers))
-        {
-            sticky.Text = null;
-        }
         rowsStale = false;
         rowsChanged = false;
         overlayStale = false;
@@ -223,7 +220,6 @@ public sealed partial class CodeEditor
         rowsClip.Place(new Rect(0, 0, Math.Max(0, size.Width - MapRoom), size.Height));
         rowsLayer.Place(new Rect(0, -scroll.Y, size.Width, size.Height));
         PlaceGuides(stale);
-        RefreshSticky(text, guides.Count > 0 ? guides : null);
         overlay.Place(new Rect(size));
         overlay.Redraw();
         PlaceStanding();
@@ -240,6 +236,10 @@ public sealed partial class CodeEditor
         }
         RefreshStripe();
         RefreshMap();
+        if (PlaceSticky())
+        {
+            PrepareFrame();
+        }
     }
 
     /// <summary>Gives each row shown a slot: the one that drew it, if all need not be drawn again, which draws it again only
@@ -448,7 +448,8 @@ public sealed partial class CodeEditor
         double gutter = frameGutter;
         Size size = frameSize;
         double left = TextLeft - scroll.X;
-        using (context.PushClip(new Rect(gutter, 0, Math.Max(0, size.Width - MapRoom - gutter), size.Height)))
+        double pinned = sticky.Reach;
+        using (context.PushClip(new Rect(gutter, pinned, Math.Max(0, size.Width - MapRoom - gutter), Math.Max(0, size.Height - pinned))))
         {
             if (frameFocused && caretOn)
             {
@@ -480,10 +481,6 @@ public sealed partial class CodeEditor
         }
         TextSnapshot before = change.Before;
         (int first, int last, int shift, int lines) = Reach(change);
-        if (sticky is { Count: > 0 } pinned && pinned.Text == before && first > pinned.HeaderEnd)
-        {
-            pinned.Text = change.After;
-        }
         FollowAboveSlots(change, first, last, lines);
         foreach (RowSlot slot in slots)
         {

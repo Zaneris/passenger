@@ -114,7 +114,32 @@ public sealed partial class CodeEditor
             Edited(offset);
         }
 
-        public CodeBlocks? At(int line) => PartOf(line) is int part and >= 0 ? Parts[part].Blocks : null;
+        /// <summary>Whether the page was read of the text an editor shows, as it is folded, coloured and indented now.</summary>
+        public bool IsOf(CodeEditor editor) => ReferenceEquals(Text, editor.document.Snapshot) && ReferenceEquals(Folds, editor.FoldRegions)
+            && ReferenceEquals(Code, editor.highlighter as IBraceMatcher) && Reading == editor.guideReading && Tab == Math.Max(1, editor.Indent.TabWidth);
+
+        /// <summary>Begins the page anew for the text an editor shows, with no lines yet (<see cref="Include"/>).</summary>
+        public void Begin(CodeEditor editor, bool levels)
+        {
+            IBraceMatcher? code = editor.highlighter as IBraceMatcher;
+            if (Code != code)
+            {
+                Edited(0);
+            }
+            (Text, Folds, Code, Levels, Reading, Tab) = (editor.document.Snapshot, editor.FoldRegions, code, levels, editor.guideReading, Math.Max(1, editor.Indent.TabWidth));
+            Read++;
+            Count = 0;
+        }
+
+        /// <summary>Reads the blocks of the lines included.</summary>
+        public void ReadParts()
+        {
+            for (int p = 0; p < Count; p++)
+            {
+                (int first, int last, CodeBlocks blocks) = Parts[p];
+                blocks.Read(Text!, Folds!, Reading, first, last, Tab, Code, Levels);
+            }
+        }
 
         public bool Covers(List<RowSpan> rows)
         {
@@ -150,30 +175,17 @@ public sealed partial class CodeEditor
     private void ReadGuides(TextSnapshot text, List<RowSpan> shown)
     {
         GuidePage page = guides;
-        int tab = Math.Max(1, Indent.TabWidth);
         if ((guideStyle == GuideStyle.Off && stickyLimit == 0) || guideReading == BlockReading.None || shown.Count == 0)
         {
             page.Forget();
             return;
         }
-        IBraceMatcher? code = highlighter as IBraceMatcher;
         bool levels = guideStyle == GuideStyle.Levels;
-        if (page.Code != code)
-        {
-            page.Edited(0);
-        }
-        if (page.Text == text && page.Folds == FoldRegions && page.Code == code && page.Levels == levels && page.Reading == guideReading && page.Tab == tab && page.Covers(shown))
+        if (page.IsOf(this) && page.Levels == levels && page.Covers(shown))
         {
             return;
         }
-        page.Text = text;
-        page.Folds = FoldRegions;
-        page.Code = code;
-        page.Levels = levels;
-        page.Reading = guideReading;
-        page.Tab = tab;
-        page.Read++;
-        page.Count = 0;
+        page.Begin(this, levels);
         int first = Math.Max(0, shown[0].Line - GuideMargin);
         for (int i = 1; i < shown.Count; i++)
         {
@@ -184,11 +196,7 @@ public sealed partial class CodeEditor
             }
         }
         page.Include(first, Math.Min(text.LineCount - 1, shown[^1].Line + GuideMargin));
-        for (int p = 0; p < page.Count; p++)
-        {
-            (int First, int Last, CodeBlocks Blocks) part = page.Parts[p];
-            part.Blocks.Read(text, page.Folds, page.Reading, part.First, part.Last, tab, code, levels);
-        }
+        page.ReadParts();
     }
 
     /// <summary>Whether a block's guide passes a row: below its opening line, down to its last, where the row leaves its

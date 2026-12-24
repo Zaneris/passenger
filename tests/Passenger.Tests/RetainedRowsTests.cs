@@ -232,17 +232,27 @@ public sealed class RetainedRowsTests
         rig.PlaceCaret(rig.Document.Snapshot.GetLineStart(rig.Document.Snapshot.GetLineFromOffset(At("Reset();")) + 1));
         rig.Press("BACK_SPACE");
         See(seen, rig, "The brace closing Clear joined to its last line");
+        editor.ScrollTo(new Vector(0, 9 * editor.LineHeight));
+        rig.PlaceCaret(At("Next(i);"));
+        rig.Type("y");
+        See(seen, rig, "A letter typed below the lines pinned at the view's top");
+        editor.Selections = SelectionSet.Single(new Selection(At("int count"), At("int count") + 3));
+        rig.Type("long");
+        editor.ScrollTo(new Vector(0, 9 * editor.LineHeight));
+        See(seen, rig, "A pinned line's own words changed");
+        Assert.True(editor.StickyLines.Count > 0, "No line is pinned over the blocks scrolled past");
         foreach (Seen one in seen)
         {
             AssertDrawnAsAfresh(one, Guided);
         }
     }
 
-    /// <summary>Guides by level down the blocks of C#, the line length guide at column 40.</summary>
+    /// <summary>Guides by level down the blocks of C#, the line length guide at column 40, three sticky lines.</summary>
     private static void Guided(CodeEditor editor)
     {
         editor.SetGuideSource(BlockReading.Brackets, "40");
         editor.SetGuides(GuideStyle.Levels, 0);
+        editor.StickyLineLimit = 3;
     }
 
     private static readonly string[] Nested =

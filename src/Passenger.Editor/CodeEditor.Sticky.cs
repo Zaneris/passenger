@@ -1,186 +1,403 @@
 using System.Globalization;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
-using Passenger.Core;
+using Avalonia.Rendering;
 using Passenger.Text;
 
 namespace Passenger.Editor;
 
+/// <summary>The sticky lines: the headings of the blocks holding the first line in sight, pinned at the view's top once they
+/// are scrolled out of it. They stand over rows of the view, so whatever brings a row into sight, turns a page or asks what
+/// is in sight goes through the members here that know them: <see cref="StickyAt"/>, <see cref="TopShowing"/>,
+/// <see cref="PageRows"/>, <see cref="ScrollDownKeeping"/>.</summary>
 public sealed partial class CodeEditor
 {
-    private const int MostSticky = 5;
-    private int stickyLimit;
-    private StickyRows? sticky;
+    public const int MostStickyLines = 5;
 
-    /// <summary>Zero disables sticky lines. The host enables them only for views with a code language.</summary>
+    private readonly StickyRows sticky;
+    private int stickyLimit;
+
+    /// <summary>The blocks of lines the frame last drawn read none of, as a jump asks what will be pinned over its place.</summary>
+    private readonly GuidePage sought = new();
+
+    /// <summary>Whether the caret's row stood clear of the sticky lines, as the last frame drawn showed it or a scroll brought
+    /// it (<see cref="HoldClear"/>), and whether the view has been scrolled since.</summary>
+    private bool caretSeen;
+    private bool viewScrolled;
+
+    /// <summary>The most sticky lines the editor pins, 0 for none; never more than a third of the view.</summary>
     public int StickyLineLimit
     {
         get => stickyLimit;
         set
         {
-            int limit = Math.Clamp(value, 0, MostSticky);
-            if (stickyLimit == limit)
+            int limit = Math.Clamp(value, 0, MostStickyLines);
+            if (stickyLimit != limit)
             {
-                return;
+                stickyLimit = limit;
+                RedrawChanged();
             }
-            stickyLimit = limit;
-            if (limit == 0 && sticky is { } old)
-            {
-                VisualChildren.Remove(old.Layer);
-                sticky = null;
-            }
-            RedrawChanged();
         }
     }
 
-    private sealed class StickyRows(CodeEditor editor)
-    {
-        public readonly Painted Layer = new(editor.DrawSticky);
-        public readonly int[] Lines = new int[MostSticky];
-        public int Count;
-        public int Hidden;
-        public TextSnapshot? Text;
-        public int Colouring;
-        public int First;
-        public int HeaderEnd;
-    }
+    /// <summary>The lines pinned in the last frame drawn (from zero), outermost first.</summary>
+    internal IReadOnlyList<int> StickyLines => sticky.Lines;
 
-    // Leave room for a jump, which puts its target a third of the way down the view.
-    private int StickyCapacity => Math.Min(stickyLimit, Math.Max(0, (int)(Viewport.Height / (3 * LineHeight))));
+    /// <summary>How many rows may be pinned in the view as high as it is: a jump puts its place a third of the way down. A
+    /// Markdown file has none, its preview led by the line at the view's top.</summary>
+    private int StickyRoom => stickyLimit == 0 || guideReading is BlockReading.None or BlockReading.Fenced ? 0
+        : Math.Clamp((int)(Viewport.Height / (3 * metrics.LineHeight)), 0, stickyLimit);
 
-    /// <summary>The first line in sight under so many pinned rows.</summary>
-    private int LineUnder(int pinned)
+    /// <summary>How far down the view the sticky lines reach, where what is in sight begins.</summary>
+    private double StickyHeight
     {
-        // Half a pixel keeps a scroll to a row's very top from reading as the row above it.
-        int row = (int)((scroll.Y + 0.5) / LineHeight) + pinned;
-        return rowsShown[Math.Min(Sorted.FirstAtOrAfter(rowsShownAt, static at => at, row), rowsShown.Count - 1)].Line;
-    }
-
-    /// <summary>The rows pinned once a line stands right under them.</summary>
-    private int PinnedOver(int line)
-    {
-        Span<int> lines = stackalloc int[MostSticky];
-        return guides.Text == document.Snapshot && guides.At(line) is { } blocks
-            ? blocks.Headers(line, lines[..StickyCapacity], out _) : StickyCapacity;
-    }
-
-    /// <summary>Pins the headers of the first line in sight under them, not of the line they cover: the fewest rows
-    /// that hold every header of the line below them.</summary>
-    private void RefreshSticky(TextSnapshot text, GuidePage? scopes)
-    {
-        if (stickyLimit == 0)
+        get
         {
-            return;
+            Span<int> lines = stackalloc int[MostStickyLines];
+            return StickyAt(scroll.Y, lines) * metrics.LineHeight;
         }
-        // A worker may still be reading the new page. Keep the old drawing across nearby scroll
-        // steps or an edit below its headers. Never retain it across a jump or a document change.
-        if (scopes is null && sticky is { Count: > 0 } previous && previous.Text == text &&
-            guideReading != BlockReading.None && rowsShown.Count > 0 &&
-            LineUnder(previous.Count) is int under && under > previous.Lines[previous.Count - 1] && Math.Abs(under - previous.First) <= 8)
+    }
+
+    /// <summary>The row at a height of the rows, half a pixel's rounding left out.</summary>
+    private int RowAtTop(double y) => (int)((y + 0.5) / metrics.LineHeight);
+
+    /// <summary>How many rows are pinned in a view whose top is at <paramref name="y"/>, and their lines: the headings of the
+    /// first line in sight below them, the fewest rows that hold them all, never over the text's last row.</summary>
+    private int StickyAt(double y, Span<int> lines)
+    {
+        int first = RowAtTop(y);
+        int room = Math.Min(StickyRoom, RowCount - 1 - first);
+        if (room <= 0 || y <= 0)
         {
-            return;
+            return 0;
         }
-        Span<int> lines = stackalloc int[MostSticky];
+        RowMap rows = Rows;
         int count = 0;
-        int hidden = 0;
-        int capacity = StickyCapacity;
-        for (int rows = 0; scopes is not null && rows <= capacity; rows++)
+        for (int pinned = 0; pinned <= room; pinned++)
         {
-            int line = LineUnder(rows);
-            count = scopes.At(line)?.Headers(line, lines[..capacity], out hidden) ?? 0;
-            if (count <= rows)
+            count = HeadingsOver(rows.LineOfRow(first + pinned).Line, lines[..room]);
+            if (count <= pinned)
             {
                 break;
             }
         }
-        if (sticky is null)
+        return count;
+    }
+
+    /// <summary>The headings of the blocks holding a line, outermost first, as many of the innermost as there is room for.</summary>
+    private int HeadingsOver(int line, Span<int> into)
+    {
+        TextSnapshot text = document.Snapshot;
+        GuidePage page = guides;
+        if (!page.IsOf(this) || page.PartOf(line) < 0)
+        {
+            page = sought;
+            if (!page.IsOf(this) || page.PartOf(line) < 0)
+            {
+                page.Begin(this, levels: false);
+                page.Include(line, Math.Min(text.LineCount - 1, line + GuideMargin));
+                page.ReadParts();
+            }
+        }
+        return page.Parts[page.PartOf(line)].Blocks.Headings(text, line, page.Tab, into);
+    }
+
+    /// <summary>How far down the rows the view's top goes to show a row of a line right under what is then pinned, the rows
+    /// above the line with its first.</summary>
+    private double TopShowing(int row, int line)
+    {
+        Span<int> lines = stackalloc int[MostStickyLines];
+        int above = Rows.RowOf(line) == row ? Rows.AboveOf(line) : 0;
+        return Math.Max(0, row - above - HeadingsOver(line, lines[..StickyRoom])) * metrics.LineHeight;
+    }
+
+    /// <summary>How many rows a page down or up turns, so that <paramref name="kept"/> rows of the page left are in sight in
+    /// the next, below the lines pinned there.</summary>
+    private int PageRows(bool down, int kept)
+    {
+        int shown = Math.Max(1, (int)(Viewport.Height / metrics.LineHeight));
+        Span<int> lines = stackalloc int[MostStickyLines];
+        int pinned = 0;
+        if (StickyRoom > 0)
+        {
+            int last = Math.Clamp(RowAtTop(scroll.Y) + shown - kept, 0, RowCount - 1);
+            pinned = down ? HeadingsOver(Rows.LineOfRow(last).Line, lines[..StickyRoom]) : StickyAt(scroll.Y, lines);
+        }
+        return Math.Max(1, shown - kept - pinned);
+    }
+
+    /// <summary>Scrolls down by <paramref name="by"/>, or as far as leaves an offset's row in sight.</summary>
+    public void ScrollDownKeeping(int offset, double by)
+    {
+        TextSnapshot text = document.Snapshot;
+        double most = TopShowing(RowOfOffset(text, offset, LeansBack(offset)).Row, text.GetLineFromOffset(offset));
+        ScrollTo(new Vector(scroll.X, Math.Min(scroll.Y + by, Math.Max(scroll.Y, most))));
+        HoldClear(offset);
+    }
+
+    /// <summary>The next frame keeps the caret's line clear of what it pins, a scroll having brought it (or an offset on its
+    /// line) into sight: blocks read from other lines, or folds come since, may pin more than the scroll counted.</summary>
+    private void HoldClear(int offset)
+    {
+        TextSnapshot text = document.Snapshot;
+        if (text.GetLineFromOffset(offset) == text.GetLineFromOffset(selections.Primary.Caret))
+        {
+            (caretSeen, viewScrolled) = (true, false);
+        }
+    }
+
+    /// <summary>Pins the lines of the view as it stands. Whether more were pinned over the caret's line, which was in sight,
+    /// with no scroll since (an edit opened a block, the language's folds came): the view then stands clear of them.</summary>
+    private bool PlaceSticky()
+    {
+        Span<int> lines = stackalloc int[MostStickyLines];
+        int count = StickyAt(scroll.Y, lines);
+        sticky.Pin(lines[..count]);
+        bool seen = caretSeen && !viewScrolled;
+        viewScrolled = false;
+        caretSeen = false;
+        if (StickyRoom == 0)
+        {
+            return false;
+        }
+        TextSnapshot text = document.Snapshot;
+        int caret = selections.Primary.Caret;
+        int row = RowNear(text, caret, LeansBack(caret));
+        int first = RowAtTop(scroll.Y);
+        if (seen && row >= first && row < first + count)
+        {
+            ScrollTo(new Vector(scroll.X, TopShowing(row, text.GetLineFromOffset(caret))));
+            return true;
+        }
+        caretSeen = row >= first + count && (row + 1) * metrics.LineHeight <= scroll.Y + Viewport.Height + 0.5;
+        return false;
+    }
+
+    /// <summary>A pinned line pressed: the caret at its code, the line right under what stays pinned.</summary>
+    private void GoToSticky(int line)
+    {
+        TextSnapshot text = document.Snapshot;
+        if (line >= text.LineCount)
+        {
+            return;
+        }
+        Focus();
+        CancelChoices();
+        LineSpan span = text.GetLine(line);
+        GoTo(new TextPosition(line, TextNavigation.IndentEnd(text, span) - span.Start));
+        ScrollTo(new Vector(scroll.X, TopShowing(Rows.RowOf(line), line)));
+        HoldClear(span.Start);
+    }
+
+    /// <summary>The pinned lines over the rows and what stands in the gutter beside them, which take the pointer from what they
+    /// cover: each its number and its code from its indent, however far the text is scrolled sideways, laid out again only
+    /// where its words, colours or number changed. Nothing here is read to a screen reader, whose text is the document's.</summary>
+    private sealed class StickyRows(CodeEditor editor) : Control, ICustomHitTest
+    {
+        private readonly int[] lines = new int[MostStickyLines];
+        private readonly Row[] rows = [.. Enumerable.Range(0, MostStickyLines).Select(_ => new Row())];
+        private int count;
+        private double gutter;
+        private double width;
+        private int over = -1;
+
+        /// <summary>One pinned line as laid out: its words, their colours, and its number.</summary>
+        private sealed class Row
+        {
+            public string Words = string.Empty;
+            public LineRun[] Runs = [];
+            public TextLine? Code;
+            public TextLine? Number;
+            public (int Value, bool From) Numbered = (-1, false);
+        }
+
+        public IReadOnlyList<int> Lines => new ArraySegment<int>(lines, 0, count);
+
+        /// <summary>How far down the view the lines pinned in the last frame reach.</summary>
+        public double Reach => count * editor.metrics.LineHeight;
+
+        /// <summary>The line pinned at a point, null where none is.</summary>
+        public int? LineAt(Point point) => HitTest(point) ? lines[Math.Min(count - 1, (int)(point.Y / editor.metrics.LineHeight))] : null;
+
+        public bool HitTest(Point point) => point.Y >= 0 && point.Y < Reach && point.X >= 0 && point.X < Bounds.Width - editor.MapRoom;
+
+        /// <summary>Pins lines, drawing again only where one, its words or its number changed.</summary>
+        public void Pin(ReadOnlySpan<int> pinned)
+        {
+            double across = Math.Max(0, Bounds.Width - editor.MapRoom);
+            bool changed = pinned.Length != count || gutter != editor.GutterWidth || width != across;
+            (gutter, width) = (editor.GutterWidth, across);
+            for (int i = 0; i < pinned.Length; i++)
+            {
+                bool another = i >= count || lines[i] != pinned[i];
+                lines[i] = pinned[i];
+                changed |= Lay(rows[i], pinned[i], colours: another) || another;
+            }
+            count = pinned.Length;
+            if (changed)
+            {
+                InvalidateVisual();
+            }
+        }
+
+        /// <summary>The highlighter's colours moved: a pinned line whose own did is laid out again, off screen as it is.</summary>
+        public void Recolour()
+        {
+            bool changed = false;
+            TextSnapshot text = editor.document.Snapshot;
+            for (int i = 0; i < count && lines[i] < text.LineCount; i++)
+            {
+                // One an edit moved is laid out with the next frame, which finds it where it stands.
+                changed |= Shows(rows[i], text, text.GetLine(lines[i])) && Lay(rows[i], lines[i], colours: true);
+            }
+            if (changed)
+            {
+                InvalidateVisual();
+            }
+        }
+
+        /// <summary>Everything laid out again at the next frame: another look.</summary>
+        public void Forget()
+        {
+            foreach (Row row in rows)
+            {
+                row.Code?.Dispose();
+                row.Number?.Dispose();
+                (row.Code, row.Number, row.Words) = (null, null, string.Empty);
+            }
+            InvalidateVisual();
+        }
+
+        /// <summary>Lays a row out for a line where its words, its colours (looked at only where <paramref name="colours"/>
+        /// says they may be others) or its number are not those it shows; whether they were not.</summary>
+        private bool Lay(Row row, int line, bool colours)
+        {
+            TextSnapshot text = editor.document.Snapshot;
+            LineSpan span = text.GetLine(line);
+            int length = Length(text, span);
+            bool laid = false;
+            bool same = Shows(row, text, span);
+            if (!same || colours)
+            {
+                IReadOnlyList<SyntaxSpan> spans = editor.Colours(text, span.Start, length);
+                int index = 0;
+                if (!same || !SameRuns(spans, ref index, span.Start, span.Start + length, row.Runs))
+                {
+                    index = 0;
+                    row.Words = same ? row.Words : text.GetText(span.Start, length);
+                    row.Runs = Runs(spans, ref index, span.Start, span.Start + length);
+                    row.Code?.Dispose();
+                    row.Code = editor.Format(row.Words, row.Runs, null);
+                    laid = true;
+                }
+            }
+            (int Value, bool From) numbered = editor.NumberOf(line, editor.frameNumberedFrom);
+            if (editor.ShowsNumbers && (row.Number is null || numbered != row.Numbered))
+            {
+                row.Numbered = numbered;
+                row.Number?.Dispose();
+                row.Number = editor.Format(numbered.Value.ToString(CultureInfo.InvariantCulture), [], editor.numberRuns.Other);
+                laid = true;
+            }
+            return laid;
+        }
+
+        /// <summary>How much of a line is laid out: a long one no further than a formatted line goes.</summary>
+        private static int Length(TextSnapshot text, LineSpan line) => line.Length <= LongLineLength ? line.Length
+            : char.IsHighSurrogate(text[line.Start + LongLineLength - 1]) ? LongLineLength - 1 : LongLineLength;
+
+        /// <summary>Whether a row shows a line's words as they are, read with nothing made.</summary>
+        private static bool Shows(Row row, TextSnapshot text, LineSpan line)
+        {
+            (int start, int length, string words) = (line.Start, Length(text, line), row.Words);
+            if (row.Code is null || length != words.Length)
+            {
+                return false;
+            }
+            Span<char> part = stackalloc char[256];
+            for (int at = 0; at < length; at += part.Length)
+            {
+                Span<char> read = part[..Math.Min(part.Length, length - at)];
+                text.CopyTo(start + at, read);
+                if (!words.AsSpan(at, read.Length).SequenceEqual(read))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        public override void Render(DrawingContext context)
         {
             if (count == 0)
             {
                 return;
             }
-            sticky = new StickyRows(this);
-            VisualChildren.Insert(VisualChildren.IndexOf(overlay) + 1, sticky.Layer);
-        }
-        StickyRows held = sticky;
-        held.First = count > 0 ? LineUnder(count) : 0;
-        if (held.Count == count && held.Hidden == hidden && held.Text == text && held.Colouring == colouring &&
-            held.Layer.Bounds.Width == frameSize.Width && held.Layer.Bounds.Height == count * LineHeight &&
-            lines[..count].SequenceEqual(held.Lines.AsSpan(0, count)))
-        {
-            return;
-        }
-        lines[..count].CopyTo(held.Lines);
-        held.Count = count;
-        held.Hidden = hidden;
-        held.HeaderEnd = count == 0 ? 0 : text.GetLine(lines[count - 1]).End;
-        held.Text = text;
-        held.Colouring = colouring;
-        held.Layer.Place(new Rect(0, 0, frameSize.Width, count * LineHeight));
-        held.Layer.Redraw();
-    }
-
-    private void DrawSticky(DrawingContext context)
-    {
-        if (sticky is not { Count: > 0, Text: { } text } held || text != document.Snapshot)
-        {
-            return;
-        }
-        double height = held.Count * LineHeight;
-        double width = frameSize.Width;
-        context.FillRectangle(palette.Background, new Rect(0, 0, width, height));
-        context.FillRectangle(palette.Gutter, new Rect(0, 0, frameGutter, height));
-        for (int i = 0; i < held.Count; i++)
-        {
-            LineSpan line = text.GetLine(held.Lines[i]);
-            double y = i * LineHeight;
-            if (ShowsNumbers)
+            Palette palette = editor.palette;
+            double line = editor.metrics.LineHeight;
+            double height = Reach;
+            context.FillRectangle(palette.Background, new Rect(0, 0, width, height));
+            context.FillRectangle(palette.Gutter, new Rect(0, 0, gutter, height));
+            for (int i = 0; i < count; i++)
             {
-                using TextLine number = Format((line.Line + 1).ToString(CultureInfo.InvariantCulture), [], numberRuns.Other);
-                number.Draw(context, new Point(NumbersRight - number.WidthIncludingTrailingWhitespace, y + (LineHeight - number.Height) / 2));
-                if (i == 0 && held.Hidden > 0)
+                Row row = rows[i];
+                double y = i * line;
+                if (i == over)
                 {
-                    // In the room between the number and the code, so the header keeps its column.
-                    using TextLine more = Format("↑+" + held.Hidden.ToString(CultureInfo.InvariantCulture), [], hintRun ??= HintRun());
-                    double pad = metrics.CharWidth / 4;
-                    Rect badge = DrawChip(context, NumbersRight + pad + 2, more.WidthIncludingTrailingWhitespace + 2 * pad, y);
-                    more.Draw(context, new Point(badge.X + pad, y + (LineHeight - more.Height) / 2));
+                    context.FillRectangle(palette.CurrentLine, new Rect(0, y, width, line));
+                }
+                if (editor.ShowsNumbers && row.Number is { } number)
+                {
+                    number.Draw(context, new Point(editor.NumbersRight - number.WidthIncludingTrailingWhitespace, y + ((line - number.Height) / 2)));
+                }
+                if (row.Code is { } code)
+                {
+                    using (context.PushClip(new Rect(gutter, y, Math.Max(0, width - gutter), line)))
+                    {
+                        code.Draw(context, new Point(editor.TextLeft, y + ((line - code.Height) / 2)));
+                    }
                 }
             }
-            // Bound shaping even when a minified file starts a block on a very long line.
-            int length = Math.Min(LongLineLength, line.Length);
-            if (length < line.Length && char.IsHighSurrogate(text[line.Start + length - 1]))
-            {
-                length--;
-            }
-            int index = 0;
-            LineRun[] runs = Runs(Colours(text, line.Start, length), ref index, line.Start, line.Start + length);
-            using TextLine header = Format(text.GetText(line.Start, length), runs, null);
-            using (context.PushClip(new Rect(frameGutter, y, Math.Max(0, width - frameGutter), LineHeight)))
-            {
-                // Keep the declaration readable while the user scrolls far along a body line.
-                header.Draw(context, new Point(TextLeft, y + (LineHeight - header.Height) / 2));
-            }
+            context.FillRectangle(palette.MapEdge, new Rect(0, height - 1, width, 1));
         }
-        context.DrawLine(palette.PenOf(palette.Whitespace, 1), new(0, height - 0.5), new(width, height - 0.5));
-    }
 
-    private bool PressSticky(Point point)
-    {
-        if (sticky is not { Count: > 0, Text: { } text } held || text != document.Snapshot ||
-            point.Y < 0 || point.Y >= held.Count * LineHeight)
+        protected override void OnPointerMoved(PointerEventArgs e)
         {
-            return false;
+            base.OnPointerMoved(e);
+            Cursor = HandCursor;
+            Over(RowOf(e));
         }
-        int pressed = (int)(point.Y / LineHeight);
-        LineSpan line = text.GetLine(held.Lines[pressed]);
-        // The headers around the one pressed stay where they are, as many as there is room for.
-        int above = Math.Min(held.Hidden + pressed, StickyCapacity);
-        Focus();
-        CancelChoices();
-        GoTo(new TextPosition(line.Line, TextNavigation.IndentEnd(text, line) - line.Start));
-        ScrollTo(new Vector(scroll.X, (Rows.RowOf(line.Line) - above) * LineHeight));
-        return true;
+
+        protected override void OnPointerExited(PointerEventArgs e)
+        {
+            base.OnPointerExited(e);
+            Over(-1);
+        }
+
+        /// <summary>A press is the pinned line's, whichever button's: none reaches the text or the gutter's marks under it.</summary>
+        protected override void OnPointerPressed(PointerPressedEventArgs e)
+        {
+            base.OnPointerPressed(e);
+            e.Handled = true;
+            int row = RowOf(e);
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && row >= 0 && row < count)
+            {
+                editor.GoToSticky(lines[row]);
+            }
+        }
+
+        private int RowOf(PointerEventArgs e) => (int)(e.GetPosition(this).Y / editor.metrics.LineHeight);
+
+        private void Over(int row)
+        {
+            if (row != over)
+            {
+                over = row;
+                InvalidateVisual();
+            }
+        }
     }
 }

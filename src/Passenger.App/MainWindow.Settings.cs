@@ -416,7 +416,6 @@ public partial class MainWindow
         editor.LineSpacing = with.EditorLineSpacing;
         editor.Ligatures = with.Ligatures;
         editor.RainbowBraces = with.RainbowBraces;
-        editor.StickyLineLimit = with.StickyLines ? with.StickyLineCount : 0;
         editor.SetGuides(with.IndentGuides, with.ShowRuler ? with.RulerColumn : -1);
         editor.ZoomsWithWheel = with.WheelZoom;
         editor.MiddleClickScrolls = with.MiddleClick == MiddleClick.Autoscroll;
@@ -424,6 +423,7 @@ public partial class MainWindow
         if (taken == EditorSettingsTaken.Whole)
         {
             editor.LineNumbers = with.LineNumbers;
+            editor.StickyLineLimit = with.StickyLines ? with.StickyLineCount : 0;
             editor.ShowCodeMap = with.ShowCodeMap;
             editor.CodeMapWidth = with.CodeMapWidth;
             editor.ShowParameterHints = with.ParameterHints;

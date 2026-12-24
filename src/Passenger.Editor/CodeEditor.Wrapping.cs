@@ -715,7 +715,7 @@ public sealed partial class CodeEditor
         int caret = selections.Primary.Caret;
         int line = text.GetLineFromOffset(caret);
         int sub = rows.Folds.IsHidden(line) ? 0 : SubRowOf(rows.Wraps?[line], Math.Min(caret, text.GetLine(line).End) - text.GetLineStart(line), LeansBack(caret));
-        return HeldInSight.Sees(scroll.Y, (rows.RowOf(line) + sub) * metrics.LineHeight, metrics.LineHeight, height - horizontal.DesiredSize.Height);
+        return HeldInSight.Sees(scroll.Y + sticky.Reach, (rows.RowOf(line) + sub) * metrics.LineHeight, metrics.LineHeight, height - sticky.Reach - horizontal.DesiredSize.Height);
     }
 
     /// <summary>Ahead of everyone who hears of an edit (<see cref="TextDocument.ChangedFirst"/>): the decorations' hints and

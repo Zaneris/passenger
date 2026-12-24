@@ -214,11 +214,6 @@ public sealed partial class CodeEditor
             return;
         }
         PointerPoint point = e.GetCurrentPoint(this);
-        if (point.Properties.IsLeftButtonPressed && PressSticky(point.Position))
-        {
-            e.Handled = true;
-            return;
-        }
         if (PressAbove(point.Position, e.KeyModifiers, point.Properties.IsRightButtonPressed))
         {
             Focus();
@@ -406,9 +401,9 @@ public sealed partial class CodeEditor
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (drag.Mode == DragMode.None && e.Source is CodeMap)
+        if (drag.Mode == DragMode.None && e.Source is CodeMap or StickyRows)
         {
-            // The text goes on under the map: a pointer over it is over no code.
+            // The text goes on under the map and the sticky lines: a pointer over them is over no code.
             LeaveText();
             return;
         }
@@ -437,6 +432,12 @@ public sealed partial class CodeEditor
         if (overshoot != 0)
         {
             ScrollTo(scroll + new Vector(0, overshoot));
+        }
+        if (drag.Mode == DragMode.Gutter && position.Y < StickyHeight)
+        {
+            // A mark dragged up to the sticky lines goes to the lines in sight below them, a row at a time.
+            ScrollTo(scroll - new Vector(0, metrics.LineHeight));
+            position = position.WithY(StickyHeight);
         }
         TextSnapshot text = document.Snapshot;
         int offset = OffsetAt(position, out bool beforeWrap);

@@ -835,12 +835,15 @@ public sealed partial class CodeEditor
 
         public int RowsShown(TextSnapshot text) => Math.Max(1, (int)Math.Floor(editor.Bounds.Height / editor.metrics.LineHeight));
 
+        public int PageRows(TextSnapshot text, bool down) => editor.PageRows(down, kept: 2);
+
         public void Scroll(int rows) => editor.ScrollTo(editor.scroll + new Vector(0, rows * editor.metrics.LineHeight));
 
         public int LineShown(TextSnapshot text, VimScreenLine at, int count)
         {
             double height = editor.metrics.LineHeight;
-            int first = (int)Math.Ceiling(editor.scroll.Y / height);
+            Span<int> pinned = stackalloc int[MostStickyLines];
+            int first = (int)Math.Ceiling(editor.scroll.Y / height) + editor.StickyAt(editor.scroll.Y, pinned);
             int last = Math.Min((int)Math.Floor((editor.scroll.Y + editor.Bounds.Height) / height) - 1, editor.RowCount - 1);
             last = Math.Max(first, last);
             int row = at switch

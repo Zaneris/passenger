@@ -299,6 +299,7 @@ public sealed partial class CodeEditor
         labels.Clear();
         rowGaps.Clear();
         numbers.Clear();
+        sticky.Forget();
         advances = null;
     }
 

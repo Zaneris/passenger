@@ -3742,23 +3742,31 @@
     <comment>What a click on the status bar's words does, worded after &quot;Click to&quot;: opens the page of Settings {place} names.</comment>
   </data>
   <data name="StickyLinesLabel" xml:space="preserve">
-    <value>Keep scope headers visible while scrolling</value>
-    <comment>Editor settings for sticky lines. StickyLinesLabel.</comment>
+    <value>Show sticky lines</value>
+    <comment>Settings row label: StickyLines, the first lines of the blocks the code in sight is inside (its class, method, if), which stay at the editor's top as it scrolls.</comment>
+  </data>
+  <data name="StickyLinesNote" xml:space="preserve">
+    <value>The type, member and blocks you are inside stay at the editor's top as you scroll. Click one to go to it.</value>
+    <comment>Settings: the note under Show sticky lines.</comment>
   </data>
   <data name="StickyLinesWords" xml:space="preserve">
-    <value>sticky lines scroll pin enclosing blocks</value>
-    <comment>Editor settings for sticky lines. StickyLinesWords.</comment>
+    <value>sticky lines scroll pinned headers scope enclosing blocks class method top</value>
+    <comment>Settings' search: the words that find the row “Show sticky lines”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="StickyLineCountLabel" xml:space="preserve">
     <value>Maximum sticky lines</value>
-    <comment>Editor settings for sticky lines. StickyLineCountLabel.</comment>
+    <comment>Settings row label: StickyLineCount, the most lines that stay at the editor's top.</comment>
+  </data>
+  <data name="StickyLineCountNote" xml:space="preserve">
+    <value>They never take more than a third of the editor. The innermost blocks come first.</value>
+    <comment>Settings: the note under Maximum sticky lines; where there are more blocks than that, the outermost are left out.</comment>
   </data>
   <data name="StickyLineCountWords" xml:space="preserve">
-    <value>sticky scroll limit pinned headers</value>
-    <comment>Editor settings for sticky lines. StickyLineCountWords.</comment>
+    <value>sticky lines scroll limit number pinned headers</value>
+    <comment>Settings' search: the words that find the row “Maximum sticky lines”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="StickyLinesOff" xml:space="preserve">
-    <value>Sticky lines are off.</value>
-    <comment>Editor settings for sticky lines. StickyLinesOff.</comment>
+    <value>Sticky lines are off</value>
+    <comment>Why the row Maximum sticky lines is greyed.</comment>
   </data>
 </root>

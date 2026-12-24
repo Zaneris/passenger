@@ -63,12 +63,14 @@ public sealed partial class CodeEditor
                 MoveVertically(1, extend);
                 return true;
             case EditorActions.PageUp:
-                ScrollTo(scroll - new Vector(0, PageLines * metrics.LineHeight));
-                MoveVertically(-PageLines, extend);
+                int up = PageRows(down: false, kept: 1);
+                ScrollTo(scroll - new Vector(0, up * metrics.LineHeight));
+                MoveVertically(-up, extend);
                 return true;
             case EditorActions.PageDown:
-                ScrollTo(scroll + new Vector(0, PageLines * metrics.LineHeight));
-                MoveVertically(PageLines, extend);
+                int down = PageRows(down: true, kept: 1);
+                ScrollTo(scroll + new Vector(0, down * metrics.LineHeight));
+                MoveVertically(down, extend);
                 return true;
             case EditorActions.ScrollUp:
                 ScrollTo(scroll - new Vector(0, metrics.LineHeight));
@@ -317,8 +319,6 @@ public sealed partial class CodeEditor
         TextSnapshot text = document.Snapshot;
         return at => matcher.ClosesWhole(text, at);
     }
-
-    private int PageLines => Math.Max(1, (int)(Viewport.Height / metrics.LineHeight) - 1);
 
     /// <summary>Applies a plan an edit by the code's structure made (Move Statement's lines), as one undo step, what keeps
     /// offsets in the text it moves going with it.</summary>

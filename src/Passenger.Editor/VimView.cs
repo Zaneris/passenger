@@ -46,6 +46,10 @@ public interface IVimView
     /// <summary>CTRL-D and CTRL-U: how many rows the view shows whole, half of which they scroll unless a count says.</summary>
     int RowsShown(TextSnapshot text);
 
+    /// <summary>CTRL-F and CTRL-B: how many rows a page <paramref name="down"/> or up turns, two rows of the page left in
+    /// sight in the next.</summary>
+    int PageRows(TextSnapshot text, bool down);
+
     /// <summary>CTRL-D and CTRL-U: the view scrolled <paramref name="rows"/> rows down (up where negative), as far as the
     /// text goes.</summary>
     void Scroll(int rows);
@@ -154,6 +158,8 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
 
     /// <summary>Every line, as no screen cuts the text short.</summary>
     public int RowsShown(TextSnapshot text) => VimMotions.LastLine(text, KeepsFinalLineBreak) + 1;
+
+    public int PageRows(TextSnapshot text, bool down) => Math.Max(1, RowsShown(text) - 2);
 
     public void Scroll(int rows)
     {

@@ -29,3 +29,6 @@ Passenger.Text is here too.
   again for a key; a highlighter keeps colours an edit didn't reach (`KeptColours`); a row is a retained visual
   (`CodeEditor.Rows.cs`) drawn again only where its key changed. A view drawn beside the text from it (the code map)
   reads a line only as far as it shows it, its reads counted in `CodeEditor.CharactersMeasured` (LongTextTests).
+- **The sticky lines stand over rows of the text** (`CodeEditor.Sticky.cs`, on by default): a place is brought into
+  sight only through `GoTo`, `Select`, `Reveal` or `ScrollDownKeeping`, a page turned through `PageRows`, and what is in
+  sight begins at `StickyHeight`, never at `scroll.Y`; StickyLinesTests holds every way there.

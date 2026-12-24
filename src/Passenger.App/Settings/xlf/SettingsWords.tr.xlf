@@ -4665,29 +4665,39 @@
         <note>What a click on the status bar's words does, worded after "Click to": opens the page of Settings {place} names.</note>
       </trans-unit>
       <trans-unit id="StickyLinesLabel">
-        <source>Keep scope headers visible while scrolling</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kaydırırken blok başlıklarını görünür tut</target>
-        <note>Editor settings for sticky lines. StickyLinesLabel.</note>
+        <source>Show sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sabit satırları göster</target>
+        <note>Settings row label: StickyLines, the first lines of the blocks the code in sight is inside (its class, method, if), which stay at the editor's top as it scrolls.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesNote">
+        <source>The type, member and blocks you are inside stay at the editor's top as you scroll. Click one to go to it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">İçinde bulunduğunuz tür, üye ve bloklar kaydırırken düzenleyicinin üstünde kalır. Birine gitmek için tıklayın.</target>
+        <note>Settings: the note under Show sticky lines.</note>
       </trans-unit>
       <trans-unit id="StickyLinesWords">
-        <source>sticky lines scroll pin enclosing blocks</source>
-        <target state="translated" state-qualifier="leveraged-mt">sabit satırlar kaydırma bloklar</target>
-        <note>Editor settings for sticky lines. StickyLinesWords.</note>
+        <source>sticky lines scroll pinned headers scope enclosing blocks class method top</source>
+        <target state="translated" state-qualifier="leveraged-mt">sabit yapışkan satırlar kaydırma başlıklar kapsam bloklar sınıf metot üst sticky</target>
+        <note>Settings' search: the words that find the row “Show sticky lines”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="StickyLineCountLabel">
         <source>Maximum sticky lines</source>
         <target state="translated" state-qualifier="leveraged-mt">En fazla sabit satır sayısı</target>
-        <note>Editor settings for sticky lines. StickyLineCountLabel.</note>
+        <note>Settings row label: StickyLineCount, the most lines that stay at the editor's top.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountNote">
+        <source>They never take more than a third of the editor. The innermost blocks come first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Düzenleyicinin üçte birinden fazlasını hiçbir zaman kaplamazlar. En içteki bloklar önceliklidir.</target>
+        <note>Settings: the note under Maximum sticky lines; where there are more blocks than that, the outermost are left out.</note>
       </trans-unit>
       <trans-unit id="StickyLineCountWords">
-        <source>sticky scroll limit pinned headers</source>
-        <target state="translated" state-qualifier="leveraged-mt">sınır sabit başlıklar</target>
-        <note>Editor settings for sticky lines. StickyLineCountWords.</note>
+        <source>sticky lines scroll limit number pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">sabit satırlar kaydırma sınır sayı başlıklar sticky</target>
+        <note>Settings' search: the words that find the row “Maximum sticky lines”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="StickyLinesOff">
-        <source>Sticky lines are off.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sabit satırlar kapalı.</target>
-        <note>Editor settings for sticky lines. StickyLinesOff.</note>
+        <source>Sticky lines are off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sabit satırlar kapalı</target>
+        <note>Why the row Maximum sticky lines is greyed.</note>
       </trans-unit>
     </body>
   </file>

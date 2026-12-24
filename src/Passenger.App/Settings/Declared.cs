@@ -232,10 +232,10 @@ public static class Declared
         new(D.EditorPage, SettingsWords.ShowWhitespacesLabel, SettingsWords.ShowWhitespacesWords));
 
     public static readonly ToggleSetting StickyLines = new(s => s.StickyLines, (s, v) => s with { StickyLines = v },
-        new(D.EditorPage, SettingsWords.StickyLinesLabel, SettingsWords.StickyLinesWords));
+        new(D.EditorPage, SettingsWords.StickyLinesLabel, SettingsWords.StickyLinesWords, SettingsWords.StickyLinesNote));
 
-    public static readonly NumberSetting StickyLineCount = new(s => s.StickyLineCount, (s, v) => s with { StickyLineCount = (int)v }, 1, 5, 1,
-        new(D.EditorPage, SettingsWords.StickyLineCountLabel, SettingsWords.StickyLineCountWords)
+    public static readonly NumberSetting StickyLineCount = new(s => s.StickyLineCount, (s, v) => s with { StickyLineCount = (int)v }, 1, Editor.CodeEditor.MostStickyLines, 1,
+        new(D.EditorPage, SettingsWords.StickyLineCountLabel, SettingsWords.StickyLineCountWords, SettingsWords.StickyLineCountNote)
         {
             When = new(s => s.StickyLines, SettingsWords.StickyLinesOff),
         });

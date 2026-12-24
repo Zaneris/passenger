@@ -4664,6 +4664,41 @@
         <target state="translated" state-qualifier="leveraged-mt">открыть страницу «{place}»</target>
         <note>What a click on the status bar's words does, worded after "Click to": opens the page of Settings {place} names.</note>
       </trans-unit>
+      <trans-unit id="StickyLinesLabel">
+        <source>Show sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показывать закреплённые строки</target>
+        <note>Settings row label: StickyLines, the first lines of the blocks the code in sight is inside (its class, method, if), which stay at the editor's top as it scrolls.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesNote">
+        <source>The type, member and blocks you are inside stay at the editor's top as you scroll. Click one to go to it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Заголовки типа, члена типа и блоков, внутри которых вы находитесь, остаются вверху редактора при прокрутке. Щёлкните строку, чтобы перейти к ней.</target>
+        <note>Settings: the note under Show sticky lines.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesWords">
+        <source>sticky lines scroll pinned headers scope enclosing blocks class method top</source>
+        <target state="translated" state-qualifier="leveraged-mt">закреплённые липкие строки прокрутка заголовки область блоки класс метод вверху sticky</target>
+        <note>Settings' search: the words that find the row “Show sticky lines”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountLabel">
+        <source>Maximum sticky lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Максимум закреплённых строк</target>
+        <note>Settings row label: StickyLineCount, the most lines that stay at the editor's top.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountNote">
+        <source>They never take more than a third of the editor. The innermost blocks come first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Они никогда не занимают больше трети редактора. Самые внутренние блоки показываются в первую очередь.</target>
+        <note>Settings: the note under Maximum sticky lines; where there are more blocks than that, the outermost are left out.</note>
+      </trans-unit>
+      <trans-unit id="StickyLineCountWords">
+        <source>sticky lines scroll limit number pinned headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">закреплённые строки прокрутка ограничение количество заголовки sticky</target>
+        <note>Settings' search: the words that find the row “Maximum sticky lines”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="StickyLinesOff">
+        <source>Sticky lines are off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Закреплённые строки выключены</target>
+        <note>Why the row Maximum sticky lines is greyed.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
