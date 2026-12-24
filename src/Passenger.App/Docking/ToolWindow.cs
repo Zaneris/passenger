@@ -111,6 +111,10 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
         }
         if (shown.FirstOrDefault(c => c.Focusable && c is not (Button or ComboBox or Thumb)) is { } text && text.Focus(method))
         {
+            if (text is ListBox)
+            {
+                PassOnceFilled(text, method);
+            }
             return true;
         }
         if (view.Focusable)
@@ -125,6 +129,7 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
             LetGo(view, new RoutedEventArgs());
             return false;
         }
+        PassOnceFilled(view, method);
         return true;
 
         void LetGo(object? sender, RoutedEventArgs e)
@@ -134,6 +139,40 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
         }
 
         bool Shown(Control control) => view.IsVisualAncestorOf(control) && control.IsEffectivelyVisible && control.IsEffectivelyEnabled;
+    }
+
+    /// <summary>A view shown before its list was filled holds the keys itself, or its empty list does: once a list in it shows
+    /// rows they pass on to its chosen one (<see cref="TakeKeys"/>), unless the person has moved them elsewhere by then.</summary>
+    private void PassOnceFilled(Control holder, NavigationMethod method)
+    {
+        Control view = Content;
+        view.LayoutUpdated += Look;
+        holder.LostFocus += Leave;
+
+        void Leave(object? sender, RoutedEventArgs e)
+        {
+            view.LayoutUpdated -= Look;
+            holder.LostFocus -= Leave;
+        }
+
+        void Look(object? sender, EventArgs e)
+        {
+            if (view.GetVisualDescendants().OfType<ListBox>().Any(list => list.ItemCount > 0 && list.IsEffectivelyVisible))
+            {
+                view.LayoutUpdated -= Look;
+                // Raised within the layout pass, where nothing may be laid out: once it is done.
+                UiThread.Post(() =>
+                {
+                    if (holder.IsFocused)
+                    {
+                        Leave(null, new RoutedEventArgs());
+                        hadKeys = null;
+                        hadRow = null;
+                        TakeKeys(method);
+                    }
+                });
+            }
+        }
     }
 
     /// <summary>Whether its view has been built: what only looks among the views made (which one holds the keys) passes

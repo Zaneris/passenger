@@ -378,6 +378,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Show_usages_lists_them_in_a_popup_under_the_caret_goes_to_the_one_chosen_and_hands_them_to_the_find_window(window, defaults);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("Structure opened by its shortcut the first time takes the arrows once its members come", () =>
+            {
+                Structure_opened_by_its_shortcut_the_first_time_takes_the_arrows_once_its_members_come(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("Find Usages gives its results the keys, so Down and Enter open the next usage", () =>
             {
                 Find_usages_gives_its_results_the_keys_so_Down_and_Enter_open_the_next_usage(window);
@@ -6439,6 +6444,26 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 File.Delete(useTriangle);
             }
         }
+    }
+
+    /// <summary>Structure opened by its shortcut takes the arrows the first time, its list filled after it had the keys: they
+    /// pass on to the row it chose, and Enter goes where Down went (#3574).</summary>
+    private void Structure_opened_by_its_shortcut_the_first_time_takes_the_arrows_once_its_members_come(MainWindow window)
+    {
+        Open(window, "Shapes.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Select(new Passenger.Text.TextRange(0, 0));
+        editor.Focus();
+        Assert.False(window.DockHost.IsShown(ToolWindowIds.Structure), "Structure stood open before its shortcut opened it");
+        Ui.Run(window, AppActions.ShowStructure);
+        ListBox list = window.StructureView.GetVisualDescendants().OfType<ListBox>().First();
+        Ui.WaitFor(() => list.ItemCount > 1 && list.IsKeyboardFocusWithin, () => $"Structure's list of {list.ItemCount} members to take the keys, on {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}");
+        int chosen = list.SelectedIndex;
+        Ui.Press(window, "DOWN");
+        Assert.True(list.SelectedIndex == chosen + 1, $"Down in Structure went from row {chosen} to {list.SelectedIndex}");
+        Ui.Press(window, "ENTER");
+        Assert.True(editor.CaretPosition.Line > 0, "Enter on Structure's row went to no member");
+        window.DockHost.Hide(ToolWindowIds.Structure);
     }
 
     /// <summary>Find Usages' keys put the keys on its results, the first usage chosen, so Down goes on to the next usage
