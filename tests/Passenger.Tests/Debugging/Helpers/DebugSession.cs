@@ -248,10 +248,14 @@ public sealed class DebugSession : IAsyncDisposable
     /// <summary>The time a wait for the adapter's events has, from its start (<see cref="EventLimit"/>), begun again where it
     /// runs out while the engine does the IDE's work the stop waits for: decompiles symbols (<see cref="Decompiling"/>), or
     /// tries a condition at a loop's turn after turn (<see cref="PassedOver"/>), slow on a loaded machine; one whose
-    /// evaluation never came back passes over no more.</summary>
+    /// evaluation never came back passes over no more. Begun again <see cref="MostAgain"/> times at most, as a condition a
+    /// program's loop never meets is tried for as long as the program runs.</summary>
     private sealed class EventWait(DebugSession session) : IDisposable
     {
+        private const int MostAgain = 4;
+
         private CancellationTokenSource limit = Limited();
+        private int again;
         private int passed = session.PassedOver();
 
         /// <summary>The next event, or null once the wait's time has run out with none of that work done in it.</summary>
@@ -266,10 +270,11 @@ public sealed class DebugSession : IAsyncDisposable
                 catch (OperationCanceledException) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
                 {
                     int now = session.PassedOver();
-                    if (!session.Decompiling() && now == passed)
+                    if (again == MostAgain || (!session.Decompiling() && now == passed))
                     {
                         return null;
                     }
+                    again++;
                     passed = now;
                     limit.Dispose();
                     limit = Limited();
