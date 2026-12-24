@@ -32,7 +32,7 @@ public sealed partial class PassengerTools
             at == 0 ? string.Join("; ", p.Changes.Select(Said)) : write.After is null ? "deleted" : null)))];
         if (describe || agreed.Count == 0)
         {
-            return new RefactorAnswer(ConvertToSdk, $"{StepWords.ConvertCommand.English} would convert {Plural.Of(agreed.Count, "project")}, as one command of Undo, and build {(agreed.Count == 1 ? "it" : "them")}", files, stays);
+            return new RefactorAnswer(ConvertToSdk, $"{StepWords.ConvertCommand.English} would convert {Plural.Of(agreed.Count, "project")}, as one command of Undo, and build {Plural.Agreeing(agreed.Count, "it", "them")}", files, stays);
         }
         Words? said = await window.MakeStepAsync(agreed, StepWords.ConvertCommand);
         bool written = said != null && agreed.All(p => window.TextNow(p.Project) == p.Writes[0].After);
