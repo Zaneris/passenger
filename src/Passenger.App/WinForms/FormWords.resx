@@ -76,6 +76,10 @@
     <value>open {file} at line {line}</value>
     <comment>What a click on the status bar does where it says why a design's change was not made, after "Click to"; {file} the form's designer file, {line} the line that keeps it from being made.</comment>
   </data>
+  <data name="DoubleClickFor" xml:space="preserve">
+    <value>Double-click for {handler}</value>
+    <comment>Shown muted under an event's name in the Properties window, for an event with no handler: what a double click on the row makes; {handler} the name the handler is given, as button2_Click.</comment>
+  </data>
   <data name="NotesMore" xml:space="preserve">
     <value>{notes}
 {count, plural, other {… and # more}}</value>

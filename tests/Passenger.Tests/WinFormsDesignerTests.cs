@@ -1608,6 +1608,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         properties.ShowsEvents = true;
         Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "MouseEnter"), () => $"Count's events to be listed, not \"{properties.Said}\"");
         Assert.Equal("OnCount", properties.Rows.First(r => r.Name == "Click").Event?.Handler);
+        Assert.Equal(["Count_MouseEnter", "OnCount", "OnHelp"], pane.Design.HandlersOf(properties.Rows.First(r => r.Name == "MouseEnter").Event!));
         properties.Choose("MouseEnter");
         ListBox rows = properties.GetVisualDescendants().OfType<ListBox>().First();
         Keyed(rows, properties.Chosen!);
@@ -1631,6 +1632,30 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "MouseLeave"), () => $"Count's events to be listed again, not \"{properties.Said}\"");
         Type(window, properties, "MouseLeave", "OnCount");
         Ui.WaitFor(() => File.ReadAllText(designer).Contains("Count.MouseLeave += OnCount;", StringComparison.Ordinal), () => $"MouseLeave to be hooked to OnCount, where the status bar says {window.Status}");
+
+        // One taken from the list its row opens is hooked too, and a double click on a row makes the one it names.
+        Ui.Press(window, "shift F7");
+        pane = Drawn(window);
+        Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
+        properties.ShowsEvents = true;
+        Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "MouseHover"), () => $"Count's events to be listed, not \"{properties.Said}\"");
+        properties.Choose("MouseHover");
+        rows = properties.GetVisualDescendants().OfType<ListBox>().First();
+        Keyed(rows, properties.Chosen!);
+        Ui.Press(window, "ENTER");
+        ComboBox handlers = rows.GetVisualDescendants().OfType<ComboBox>().First(c => c is { IsEditable: true, IsVisible: true });
+        Ui.WaitFor(() => handlers.IsDropDownOpen && handlers.ContainerFromItem("OnCount") is not null, "the handlers that fit MouseHover to be listed");
+        Ui.Click((Control)handlers.ContainerFromItem("OnCount")!);
+        Ui.WaitFor(() => File.ReadAllText(designer).Contains("Count.MouseHover += OnCount;", StringComparison.Ordinal), () => $"MouseHover to be hooked to OnCount from the list, where the status bar says {window.Status}");
+        Ui.Press(window, "shift F7");
+        pane = Drawn(window);
+        Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
+        properties.ShowsEvents = true;
+        Ui.WaitFor(() => properties.Rows.Any(r => r.Name == "MouseMove"), () => $"Count's events to be listed, not \"{properties.Said}\"");
+        properties.Choose("MouseMove");
+        Ui.Settle();
+        Ui.DoubleClick((Control)rows.ContainerFromItem(properties.Chosen!)!, new Point(20, 8));
+        Ui.WaitFor(() => File.ReadAllText(designer).Contains("Count.MouseMove += Count_MouseMove;", StringComparison.Ordinal), () => $"a double click on MouseMove to make its handler, where the status bar says {window.Status}");
 
         // A double click on a label no event of which is hooked: its events read as the Properties window lists them, its Click hooked.
         Ui.Press(window, "shift F7");

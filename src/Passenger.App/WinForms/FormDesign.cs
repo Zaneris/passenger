@@ -1251,6 +1251,23 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         property.Choices?.Contains(text) == true && (model.Components.Contains(text) && text.Length > 0 || text == property.Default)
             ? new DesignerValue(DesignerValueKinds.Name) { Name = text } : null;
 
+    /// <summary>The designer's name for an event's handler: the component's (the form's class's for the form) and the event's.</summary>
+    private static string Usual(string cls, string component, string raised) =>
+        $"{(component.Length == 0 ? cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] : component[(component.LastIndexOf('.') + 1)..])}_{raised}";
+
+    /// <summary>The name a handler made for an event of the component inspected is given.</summary>
+    public string UsualHandler(DesignEvent raised) => Usual(Files.Class, inspected ?? string.Empty, raised.Name);
+
+    /// <summary>What an event of the component inspected may be handled by: the handler that would be made for it, or is, then
+    /// the form's own methods that fit it, by name.</summary>
+    public IReadOnlyList<string> HandlersOf(DesignEvent raised)
+    {
+        UiThread.Check();
+        IEnumerable<string> fitting = raised is { Returns: { } returns, Parameters: { } parameters }
+            ? new[] { Files.Code, Files.Designer }.Distinct(PathNames.Comparer).Select(texts).OfType<TextSnapshot>().SelectMany(t => DesignerCode.Handling(t.ToString(), Files.Class, returns, parameters)) : [];
+        return [.. fitting.Order(StringComparer.OrdinalIgnoreCase).Prepend(UsualHandler(raised)).Distinct(StringComparer.Ordinal)];
+    }
+
     /// <summary>A handler hooked to an event: the one named, else the one hooked, else the designer's name for it (the
     /// component's, the form's class's for the form, and the event's), declared as the event's delegate takes it.</summary>
     private static IReadOnlyList<DesignerChange>? Hooked(FormModel model, string cls, string component, DesignEdit edit, Inspection listed, out (string Method, string Declaration)? handler)
@@ -1260,8 +1277,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return null;
         }
-        string owner = component.Length == 0 ? cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] : component[(component.LastIndexOf('.') + 1)..];
-        string method = edit.Text is { Length: > 0 } named ? named : FormEdits.HandlerOf(model, component, raised) ?? $"{owner}_{raised}";
+        string method = edit.Text is { Length: > 0 } named ? named : FormEdits.HandlerOf(model, component, raised) ?? Usual(cls, component, raised);
         handler = (method, $"private {returns} {method}({parameters})");
         return FormEdits.Hook(model, component, raised, method, hooked.Delegate, listed.EventOrder);
     }

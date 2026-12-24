@@ -82,6 +82,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ਨੂੰ ਲਾਈਨ {line} 'ਤੇ ਖੋਲ੍ਹੋ</target>
         <note>What a click on the status bar does where it says why a design's change was not made, after "Click to"; {file} the form's designer file, {line} the line that keeps it from being made.</note>
       </trans-unit>
+      <trans-unit id="DoubleClickFor">
+        <source>Double-click for {handler}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{handler} ਲਈ ਡਬਲ-ਕਲਿੱਕ ਕਰੋ</target>
+        <note>Shown muted under an event's name in the Properties window, for an event with no handler: what a double click on the row makes; {handler} the name the handler is given, as button2_Click.</note>
+      </trans-unit>
       <trans-unit id="NotesMore">
         <source>{notes}
 {count, plural, other {… and # more}}</source>

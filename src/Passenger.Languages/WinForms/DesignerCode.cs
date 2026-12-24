@@ -165,6 +165,20 @@ public static partial class DesignerCode
         return null;
     }
 
+    /// <summary>The methods a file's declarations of a class declare that an event of a return type and parameters (as the
+    /// designer lists them, <c>object? sender, EventArgs e</c>) takes for its handler, in their order: each type the event's own
+    /// by its short name, or one every handler may take in its place (object, EventArgs).</summary>
+    public static IReadOnlyList<string> Handling(string text, string fullName, string returns, string parameters)
+    {
+        string[] given = [.. parameters.Split(", ", StringSplitOptions.RemoveEmptyEntries).Select(p => Short(p[..Math.Max(0, p.LastIndexOf(' '))]))];
+        return [.. Classes((CompilationUnitSyntax)CSharpParsing.Parse(text).GetRoot()).Where(type => FullName(type) == fullName).SelectMany(type => type.Members.OfType<MethodDeclarationSyntax>())
+            .Where(m => m.TypeParameterList is null && Short(m.ReturnType.ToString()) == Short(returns) && m.ParameterList.Parameters.Count == given.Length
+                && m.ParameterList.Parameters.Select((p, i) => Short(p.Type?.ToString() ?? string.Empty) is var taken && (taken == given[i] || taken is "object" or "Object" || taken == "EventArgs" && given[i].EndsWith("EventArgs", StringComparison.Ordinal))).All(fits => fits))
+            .Select(m => m.Identifier.ValueText).Distinct(StringComparer.Ordinal)];
+
+        static string Short(string type) => type.TrimEnd('?') is var bare && bare.Contains('<') ? bare : bare[(bare.LastIndexOfAny(['.', ':']) + 1)..];
+    }
+
     /// <summary>Where a file's text ends a class's last declaration there, by its full name: its closing brace's offset, and the
     /// indentation of its members (its first member's, else its brace's and four spaces); null where it declares none.</summary>
     public static (int Brace, string Indent)? ClassEnd(string text, string fullName)

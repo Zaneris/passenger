@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.App.LiveTree;
 using Passenger.App.ToolWindows;
 using Passenger.App.Xaml;
@@ -55,8 +56,8 @@ public sealed class FormPropertyRow(DesignProperty? property, DesignEvent? raise
 /// sets in bold, its category under it, a value of parts (a Point, a Font, FlatAppearance) opening to them. A value is typed
 /// in its row (Enter, Enter again writing it), chosen from its list, turned on and off flag by flag (Anchor), picked as a
 /// colour, a list of words edited a line an item, a collection given an item of a type it takes; Reset in a row's menu puts
-/// it back to its default. An event's row hooks a handler, written into the form's code where it declares none, and goes
-/// to it, or one typed by name; Remove Handler unhooks it. Each change asked of the window as an edit of the design.</summary>
+/// it back to its default. An event's row double-clicked hooks a handler, written into the form's code where it declares none, and
+/// goes to it; Enter types one over a list of those that fit; Remove Handler unhooks it. Each change asked of the window as an edit of the design.</summary>
 public sealed class FormProperties : DockPanel
 {
     private const string PropertiesKey = "properties";
@@ -97,7 +98,7 @@ public sealed class FormProperties : DockPanel
         {
             Open(row);
             return true;
-        }, properties.Keys with { Open = null, Source = null });
+        }, properties.Keys with { Open = () => Doubled(Chosen), Enter = () => Entered(Chosen), Source = null });
         Children.Add(properties);
         Show(null);
     }
@@ -176,7 +177,7 @@ public sealed class FormProperties : DockPanel
     public FormPropertyRow? Chosen => list.SelectedItem as FormPropertyRow;
 
     /// <summary>The box a row's value is typed in, while one is.</summary>
-    public TextBox? Typing => list.GetLogicalDescendants().OfType<TextBox>()
+    public TextBox? Typing => list.GetVisualDescendants().OfType<TextBox>()
         .FirstOrDefault(t => t.IsEffectivelyVisible && (t.DataContext as FormPropertyRow)?.Name == typing);
 
     /// <summary>The editor a row shows in its value's place, for a test to drive: its list, its flags' toggles, its colour's
@@ -247,6 +248,27 @@ public sealed class FormProperties : DockPanel
         else
         {
             Toggle(row);
+        }
+    }
+
+    private void Entered(FormPropertyRow? row)
+    {
+        if (row is not null)
+        {
+            Open(row);
+        }
+    }
+
+    /// <summary>A row double-clicked: an event's handler gone to, made with the designer's name where it has none; any other's opened.</summary>
+    private void Doubled(FormPropertyRow? row)
+    {
+        if (row?.Event is { } raised)
+        {
+            HookRequested?.Invoke(this, (raised.Name, null));
+        }
+        else
+        {
+            Entered(row);
         }
     }
 
@@ -405,6 +427,42 @@ public sealed class FormProperties : DockPanel
             }
         };
         grid.InValue(picture);
+        // An event's handler is typed over a list of those it may have, the one a double click makes first.
+        ToolDropDown handlers = new() { IsEditable = true, HorizontalAlignment = HorizontalAlignment.Stretch, MaxDropDownHeight = 320, IsVisible = false };
+        ReusedRows.Use(handlers, () =>
+        {
+            TextBlock handler = new() { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            return handler.Showing<string>(name => handler.Text = name);
+        });
+        grid.InValue(handlers);
+        handlers.DropDownClosed += (_, _) =>
+        {
+            // One taken from the list is chosen as it closes; closed otherwise, the field keeps what is typed.
+            if (!showing && grid.DataContext is FormPropertyRow { Event: not null } hooked && typing == hooked.Name && handlers.SelectedItem is string picked && picked == handlers.Text)
+            {
+                Typed(hooked, picked);
+                ListKeys.Hold(list);
+            }
+        };
+        handlers.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (grid.DataContext is not FormPropertyRow shown || e.Key is not (Key.Enter or Key.Escape))
+            {
+                return;
+            }
+            e.Handled = true;
+            // Enter, which closes an open list on what the field holds, takes that, where the list closing has not.
+            if (e.Key == Key.Enter && typing == shown.Name)
+            {
+                Typed(shown, handlers.Text ?? string.Empty);
+            }
+            else if (e.Key == Key.Escape)
+            {
+                typing = null;
+                Refreshed?.Invoke();
+            }
+            ListKeys.Hold(list);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         grid.Tag = new Control[] { choices, flags, colour, items, adds, picture };
         TextBox box = grid.Box;
         box.KeyDown += (_, e) =>
@@ -444,11 +502,13 @@ public sealed class FormProperties : DockPanel
             grid.Label.Classes.Set(StyleClasses.Strong, row.Property?.Set == true || row.Event?.Handler is not null);
             string text = row.Property?.Text ?? row.Event?.Handler ?? string.Empty;
             grid.Value.Text = text;
+            // An event with no handler says how one is made, where one that has it says what kind of event it is.
+            Words? made = row.Event is { Handler: null } unhooked && Shown is { } design ? FormWords.DoubleClickFor(Words.Verbatim(design.UsualHandler(unhooked))) : null;
             ShownWords.Set(grid.Label, ToolTip.TipProperty, (row.Property?.Description ?? row.Event?.Description) is { } described ? Words.Verbatim(described) : null);
             ShownWords.Set(grid.Value, ToolTip.TipProperty, text.Length > 0 ? Words.Verbatim(text) : null);
             ShownWords.Set(grid.Source, TextBlock.TextProperty, row.Property is { Drawn: { } drawn } ? FormWords.DrawnAt(Words.Verbatim(drawn))
-                : Words.Verbatim(row.Property is { } property ? $"{property.Category} · {property.Type}" : row.Event!.Category));
-            ShownWords.Set(grid.Source, ToolTip.TipProperty, row.Property is not { Drawn: not null } sized ? null : sized.DrawnByLayout ? FormWords.DrawnByLayout : FormWords.DrawnByScale);
+                : made ?? Words.Verbatim(row.Property is { } property ? $"{property.Category} · {property.Type}" : row.Event!.Category));
+            ShownWords.Set(grid.Source, ToolTip.TipProperty, made is not null ? made : row.Property is not { Drawn: not null } sized ? null : sized.DrawnByLayout ? FormWords.DrawnByLayout : FormWords.DrawnByScale);
             bool typed = typing == row.Name;
             bool editable = !typed && row.Property is { ReadOnly: false };
             bool listed = editable && row.Property is { Flags: null, Argb: null, Choices.Count: > 0, Exclusive: true };
@@ -483,18 +543,41 @@ public sealed class FormProperties : DockPanel
             adds.IsVisible = adding;
             bool pictured = !typed && row.Property is { Picture: true };
             picture.IsVisible = pictured;
+            bool handling = typed && row.Event is not null;
+            if (handling && !handlers.IsVisible)
+            {
+                IReadOnlyList<string> offered = Shown?.HandlersOf(row.Event!) ?? [];
+                handlers.ItemsSource = offered;
+                handlers.SelectedItem = null;
+                handlers.Text = text;
+                UiThread.Post(() =>
+                {
+                    if (handlers.GetVisualDescendants().OfType<TextBox>().FirstOrDefault() is { } field)
+                    {
+                        field.Focus();
+                        field.SelectAll();
+                    }
+                    handlers.IsDropDownOpen = handlers.IsVisible && offered.Count > 1;
+                });
+            }
+            else if (!handling && handlers.IsVisible)
+            {
+                handlers.IsDropDownOpen = false;
+            }
+            handlers.IsVisible = handling;
+            typed &= !handling;
             if (typed && !box.IsVisible)
             {
                 box.Text = text;
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                UiThread.Post(() =>
                 {
                     box.Focus();
                     box.SelectAll();
                 });
             }
             box.IsVisible = typed;
-            grid.Value.IsVisible = !typed && !listed && !flagged && !coloured && !lined && !adding && !pictured;
-            grid.SplitFor(editor: listed || typed || flagged || coloured || lined || adding || pictured);
+            grid.Value.IsVisible = !typed && !handling && !listed && !flagged && !coloured && !lined && !adding && !pictured;
+            grid.SplitFor(editor: listed || typed || handling || flagged || coloured || lined || adding || pictured);
             grid.Value.Classes.Set(StyleClasses.Muted, row.Property is { ReadOnly: true });
             showing = false;
         }
