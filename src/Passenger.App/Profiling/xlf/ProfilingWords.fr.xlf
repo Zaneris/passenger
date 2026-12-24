@@ -919,6 +919,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{why, select, off {{setting} était désactivé quand cette exécution a commencé ; ses opérations asynchrones n’ont donc pas été enregistrées} other {Aucune opération asynchrone n’a été enregistrée : le programme n’a attendu aucune tâche encore inachevée, ou sa trace ne contient aucun événement de tâche}}</target>
         <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings: its page, then its label, as Settings names them.</note>
       </trans-unit>
+      <trans-unit id="EventSourcesOff">
+        <source>{what, select, async {No async operations were recorded} other {No Avalonia frames were recorded}}: the program's build turns .NET's event sources off, as PublishAot does.{how, select, attached { Profile starts the program with them on, which attaching to it cannot.} other { EventSourceSupport set to true in its project turns them on.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, async {Aucune opération asynchrone n’a été enregistrée} other {Aucune image Avalonia n’a été enregistrée}} : la génération du programme désactive les sources d’événements de .NET, comme le fait PublishAot.{how, select, attached { Profiler démarre le programme avec ces sources activées, ce que l’attachement ne permet pas.} other { EventSourceSupport à true dans son projet les active.}}</target>
+        <note>The Profiler's Async page (what is async) or its Frames page (other) where it lists nothing, as the program's own build turned off what it would be told by; {how} is attached where the profiler was attached to a program already running, Profile being the command that starts one. PublishAot and EventSourceSupport are project properties.</note>
+      </trans-unit>
       <trans-unit id="AwaitedUnnamedTask">
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
         <target state="translated" state-qualifier="leveraged-mt">Une tâche dont le runtime ne nomme aucune opération : celle d’une E/S, d’un verrou, d’une méthode runtime async</target>

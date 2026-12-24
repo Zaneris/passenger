@@ -407,6 +407,8 @@ public sealed class ContinuousTests : IDisposable
             work?.Say(TestingWords.ContinuousBuilding(project.Name));
             ChildResult build = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
                 ["build", project.Path, "-nologo", "-nodeReuse:false", PropertySwitch.Of(MSBuildNames.UseArtifactsOutput, "true"), PropertySwitch.Of(MSBuildNames.ArtifactsPath, built),
+                    // This build is Passenger's own, whose hook tells which lines each test ran, whatever the project turns off in its own.
+                    PropertySwitch.Of(MSBuildNames.StartupHookSupport, "true"),
                     .. model?.BuildArgumentsFor(project.Path) ?? []], opened), cancel: cancel);
             if (!build.Succeeded)
             {

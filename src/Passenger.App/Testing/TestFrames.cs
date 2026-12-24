@@ -20,6 +20,10 @@ internal static class TestFrames
         return File.Exists(Path.Combine(folder, "Avalonia.Headless.dll")) && File.Exists(Path.Combine(folder, "xunit.v3.core.dll")) && File.Exists(HookPath);
     }
 
+    /// <summary>Whether a test assembly's build calls the hook: not one that turned startup hooks off, as one published with
+    /// AOT, whose failing tests' windows are then not drawn.</summary>
+    public static bool GoesInto(string assembly) => RuntimeConfig.Read(assembly)?.Switch(RuntimeSwitches.StartupHooks) != false;
+
     /// <summary>A run's environment with the hook first among its startup hooks, those the project's launch profile or the
     /// IDE's own environment name after it.</summary>
     public static IReadOnlyDictionary<string, string> With(IReadOnlyDictionary<string, string> environment)

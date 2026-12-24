@@ -66,10 +66,11 @@ public sealed class UpdateHandlerHook : IDisposable
     public bool Connected => stream is not null;
 
     /// <summary>The hook for a plan's program and the plan that loads it, or null where it cannot be loaded: its program on
-    /// a .NET older than the hook's (8), its build without the hook, or no socket of its own to be made.</summary>
+    /// a .NET older than the hook's (8) or built to call no startup hook, Passenger's build without the hook, or no socket of
+    /// its own to be made.</summary>
     public static (UpdateHandlerHook Hook, Run.LaunchPlan Plan)? For(Run.LaunchPlan plan)
     {
-        if (plan.RunsOn is not { } framework || Listen(framework, plan.Name, plan.Environment) is not ({ } hook, { } variables))
+        if (plan.RunsOn is not { } framework || !plan.TakesHooks() || Listen(framework, plan.Name, plan.Environment) is not ({ } hook, { } variables))
         {
             return null;
         }
@@ -95,6 +96,16 @@ public sealed class UpdateHandlerHook : IDisposable
         return new Dictionary<string, string>(environment) { [RuntimeVariables.StartupHooks] = StartupHooks.First(environment, HookPath) };
     }
 
+    /// <summary><see cref="Placing(string?, IReadOnlyDictionary{string, string})"/> for a plan's program started with
+    /// <paramref name="environment"/>; as given for one built to call no startup hook, where <see cref="PlacingIn"/> does it.</summary>
+    public static IReadOnlyDictionary<string, string> Placing(Run.LaunchPlan plan, IReadOnlyDictionary<string, string> environment) =>
+        plan.TakesHooks() ? Placing(plan.RunsOn, environment) : environment;
+
+    /// <summary><see cref="PlacingAt"/> the Main of a plan's program built to call no startup hook, so recorded it starts its
+    /// threads as one that <see cref="Placing(string?, IReadOnlyDictionary{string, string})"/> does; null for any other.</summary>
+    public static DapFirstCall? PlacingIn(Run.LaunchPlan plan) =>
+        !plan.TakesHooks() && plan.Built is { } built && AssemblyFacts.EntryOf(built) is { } entry ? PlacingAt(Path.GetFileNameWithoutExtension(built), entry.Type, entry.Method) : null;
+
     /// <summary>What a debugger evaluates in a program that runs no startup hook, at the first call of <paramref name="type"/>'s
     /// <paramref name="method"/> in <paramref name="assembly"/>, before any code of the program's own: the hook loaded and its
     /// way of making the entry each thread starts through run there, as <see cref="Placing"/>'s hook runs it before Main, on
@@ -105,14 +116,15 @@ public sealed class UpdateHandlerHook : IDisposable
 
     /// <summary><see cref="Placing"/> for the test host a test assembly runs in, on the .NET its runtimeconfig.json names.</summary>
     public static IReadOnlyDictionary<string, string> PlacingInTestHost(string assembly, IReadOnlyDictionary<string, string> environment) =>
-        Placing(RuntimeConfig.Read(assembly)?.TargetFramework, environment);
+        RuntimeConfig.Read(assembly) is { } config && config.Switch(RuntimeSwitches.StartupHooks) != false ? Placing(config.TargetFramework, environment) : environment;
 
     /// <summary>The hook for the test host a test assembly runs in, debugged with Hot Reload, and the variables its host is
     /// started with for both (its runtime's modifiable assemblies, the hook and its socket), over <paramref name="environment"/>;
-    /// null where it cannot be loaded: the assembly on a .NET older than the hook's, as its runtimeconfig.json says.</summary>
+    /// null where it cannot be loaded: the assembly on a .NET older than the hook's or built to call no startup hook, as its
+    /// runtimeconfig.json says.</summary>
     public static (UpdateHandlerHook Hook, IReadOnlyDictionary<string, string> Variables)? ForTestHost(string assembly, IReadOnlyDictionary<string, string> environment)
     {
-        if (RuntimeConfig.Read(assembly)?.TargetFramework is not { } framework || Listen(framework, Path.GetFileNameWithoutExtension(assembly), environment) is not ({ } hook, { } variables))
+        if (RuntimeConfig.Read(assembly) is not { TargetFramework: { } framework } config || config.Switch(RuntimeSwitches.StartupHooks) == false || Listen(framework, Path.GetFileNameWithoutExtension(assembly), environment) is not ({ } hook, { } variables))
         {
             return null;
         }

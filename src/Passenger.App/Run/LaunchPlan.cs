@@ -56,6 +56,13 @@ public sealed partial record LaunchPlan
     /// null for any other.</summary>
     public string? X86Dotnet { get; init; }
 
+    /// <summary>Whether its project is published with AOT or trimmed, for which .NET's SDK builds it to call no startup hook
+    /// where the project does not say (<see cref="MSBuildNames.StartupHookSupport"/>), and dotnet watch applies nothing to it.</summary>
+    public bool LimitsHooks { get; init; }
+
+    /// <summary>The .NET installation its apphost takes its runtime from (<see cref="ByAppHost"/>); null for any other program.</summary>
+    public string? AppHostRoot { get; init; }
+
     /// <summary>Whether its program is known to run on Windows as a 32-bit x86 process, by its build
     /// (<see cref="X86Dotnet"/>) or by its own native header (a test host's apphost a runner names), never a .NET
     /// assembly's, whose machine is not its processor: the debugger follows it from its 32-bit host
@@ -315,6 +322,35 @@ public sealed partial record LaunchPlan
     public DesktopProgram? DesktopApp() =>
         DesktopPrograms.Started(ByAppHost && Built is { } assembly ? assembly : Program, Arguments, WorkingDirectory, Built, Target, DesktopProject, NamedProject);
 
+    /// <summary>The runtime configuration its program starts on, read from its build as it stands; null for a program of an
+    /// engine or a device, which this machine's .NET host does not start, or one with none.</summary>
+    public RuntimeConfig? Configured() => Device is not null || MacCatalyst is not null || Godot is not null || Unity is not null ? null
+        : DesktopPrograms.Configured(ByAppHost && Built is { } assembly ? assembly : Program, Arguments, WorkingDirectory);
+
+    /// <summary>Whether its program calls the startup hooks its environment names: not where its build turned them off
+    /// (<see cref="RuntimeSwitches.StartupHooks"/>), when they would only reach the .NET programs it starts in turn.</summary>
+    public bool TakesHooks() => Configured()?.Switch(RuntimeSwitches.StartupHooks) != false;
+
+    /// <summary>The plan with its program started on <paramref name="configuration"/> in place of its build's own, by the
+    /// <c>dotnet</c> its apphost would take its runtime from; null where no <c>dotnet</c> starts it as its own start does: a
+    /// program that carries its runtime, a 32-bit one, one its project's RunCommand names, or a .NET with no dotnet in it.</summary>
+    public LaunchPlan? StartedOn(ConfigurationCopy configuration)
+    {
+        bool dotnet = DesktopPrograms.IsDotnet(Program) && Built is not null && Leading == 1 && Arguments is [var run, ..] && PathNames.Same(run, Built);
+        if (Built is not { } assembly || !(ByAppHost || dotnet) || X86Dotnet is not null || Configured() is not { SelfContained: false })
+        {
+            return null;
+        }
+        string host = ByAppHost ? System.IO.Path.Combine(AppHostRoot ?? string.Empty, Dotnet.HostName) : Program;
+        if (ByAppHost && !Programs.Runs(host))
+        {
+            return null;
+        }
+        string dependencies = System.IO.Path.ChangeExtension(assembly, ".deps.json");
+        string[] starts = ["exec", "--runtimeconfig", configuration.Path, .. File.Exists(dependencies) ? ["--depsfile", dependencies] : (string[])[], assembly];
+        return this with { Program = host, ByAppHost = false, Arguments = [.. starts, .. OwnArguments], Leading = starts.Length };
+    }
+
     /// <summary>Works out what a configuration launches among the open folder's projects (of <paramref name="workspace"/>,
     /// whose solution's properties MSBuild is given), asking MSBuild, with no build, where the project builds, where and how
     /// dotnet run runs it, and any property its values name; a Passenger it launches keeps its state in its sandbox/, a Godot
@@ -415,6 +451,7 @@ public sealed partial record LaunchPlan
         }
         HashSet<string> names = new([CarriedProperties.TargetPath, MSBuildNames.ProjectDir, MSBuildNames.RunWorkingDirectory, MSBuildNames.RunArguments, .. AppHosts.Properties],
             StringComparer.OrdinalIgnoreCase);
+        names.UnionWith([MSBuildNames.PublishAot, MSBuildNames.PublishTrimmed]);
         if (project.GodotFolder is not null)
         {
             names.UnionWith([MSBuildNames.GodotSdkVersion, MSBuildNames.Configuration, MSBuildNames.TargetFramework]);
@@ -531,6 +568,8 @@ public sealed partial record LaunchPlan
             Name = configuration.Name,
             Program = program,
             ByAppHost = host is not null,
+            LimitsHooks = Array.Exists([MSBuildNames.PublishAot, MSBuildNames.PublishTrimmed], name => "true".Equals(properties.GetValueOrDefault(name), StringComparison.OrdinalIgnoreCase)),
+            AppHostRoot = host is null ? null : environment.First(v => v.Key.Equals(host.RootVariable, StringComparison.OrdinalIgnoreCase)).Value,
             X86Dotnet = x86,
             Arguments = arguments,
             Leading = leading,

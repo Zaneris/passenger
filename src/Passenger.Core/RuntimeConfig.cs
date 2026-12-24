@@ -10,7 +10,8 @@ namespace Passenger.Core;
 /// it was built for (net10.0), the shared frameworks it runs on with their versions (its one framework, its several, or
 /// those a self-contained build carries), and its configProperties as text, the form .NET's host gives the runtime them
 /// in, which Passenger's helper host gives a helper. Another program's JSON, read leniently (comments and trailing commas
-/// taken). Read off the window's thread.</summary>
+/// taken), with the properties of the development one a Debug build may write beside it (.runtimeconfig.dev.json) over it,
+/// as .NET's host lays them: .NET 11's SDK turns startup hooks back on there. Read off the window's thread.</summary>
 public sealed record RuntimeConfig(string? TargetFramework, IReadOnlyList<(string Name, string? Version)> Frameworks, IReadOnlyDictionary<string, string> Properties)
 {
     /// <summary>Whether the build carries its runtime (its frameworks those it includes), so no installation's is taken.</summary>
@@ -24,11 +25,37 @@ public sealed record RuntimeConfig(string? TargetFramework, IReadOnlyList<(strin
 
     /// <summary>The configuration of a built assembly (an app's dll or apphost, the SDK's dotnet.dll); null for one with
     /// none, or one that does not read.</summary>
-    public static RuntimeConfig? Read(string assembly)
+    public static RuntimeConfig? Read(string assembly) => ReadFile(FileOf(assembly));
+
+    /// <summary>The configuration an assembly runs on, started by <paramref name="host"/>'s words, those a <c>dotnet</c> takes
+    /// before it: the one its <c>--runtimeconfig</c> names, else its own (<see cref="Read"/>).</summary>
+    public static RuntimeConfig? OfRun(string assembly, IEnumerable<string> host) =>
+        ReadFile(host.TakeWhile(word => !word.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).SkipWhile(word => word != "--runtimeconfig").ElementAtOrDefault(1) ?? FileOf(assembly));
+
+    /// <summary>The configuration at <paramref name="path"/>, the development one beside it laid over it.</summary>
+    private static RuntimeConfig? ReadFile(string path)
+    {
+        if (ReadAlone(path) is not { } config)
+        {
+            return null;
+        }
+        if (ReadAlone(DevelopmentOf(path)) is not { Properties.Count: > 0 } development)
+        {
+            return config;
+        }
+        Dictionary<string, string> properties = new(config.Properties, StringComparer.Ordinal);
+        foreach ((string name, string value) in development.Properties)
+        {
+            properties[name] = value;
+        }
+        return config with { Properties = properties };
+    }
+
+    private static RuntimeConfig? ReadAlone(string path)
     {
         try
         {
-            using FileStream stream = File.OpenRead(PathOf(assembly));
+            using FileStream stream = File.OpenRead(path);
             using JsonDocument read = JsonDocument.Parse(stream, LenientJson.Document);
             JsonElement? options = JsonMembers.Object(read.RootElement, "runtimeOptions");
             List<JsonElement> named = [.. JsonMembers.Items(options, "frameworks"), .. JsonMembers.Items(options, "includedFrameworks")];
@@ -97,8 +124,9 @@ public sealed record RuntimeConfig(string? TargetFramework, IReadOnlyList<(strin
     public bool? Switch(string name) => Properties.TryGetValue(name, out string? value) && bool.TryParse(value, out bool on) ? on : null;
 
     /// <summary>The runtimeconfig.json of a built assembly with each of <paramref name="switches"/> its build turns off turned
-    /// on, and the rest as the build wrote it, for a program Passenger runs on the build's configuration but which is not the
-    /// build's own; null where the build turns none of them off, or has no configuration that reads.</summary>
+    /// on, and the rest as the build wrote it, for a program Passenger starts for what it does itself (the development one
+    /// goes beside it, <see cref="DevelopmentOf"/>); null where the build turns none of them off, or has no configuration
+    /// that reads.</summary>
     public static byte[]? TurnedOn(string assembly, IReadOnlyList<string> switches)
     {
         if (Read(assembly) is not { } config || switches.Where(name => config.Switch(name) == false).ToList() is not { Count: > 0 } off)
@@ -107,7 +135,7 @@ public sealed record RuntimeConfig(string? TargetFramework, IReadOnlyList<(strin
         }
         try
         {
-            JsonNode? root = JsonNode.Parse(File.ReadAllText(PathOf(assembly)), documentOptions: LenientJson.Document);
+            JsonNode? root = JsonNode.Parse(File.ReadAllText(FileOf(assembly)), documentOptions: LenientJson.Document);
             JsonNode properties = root!["runtimeOptions"]!["configProperties"]!;
             foreach (string name in off)
             {
@@ -122,6 +150,11 @@ public sealed record RuntimeConfig(string? TargetFramework, IReadOnlyList<(strin
         }
     }
 
-    /// <summary>Where a built assembly's runtime configuration is.</summary>
-    private static string PathOf(string assembly) => Path.ChangeExtension(assembly, ".runtimeconfig.json");
+    /// <summary>Where a built program's runtime configuration is, named as its assembly: an apphost has no extension but
+    /// Windows' .exe, whatever dots its name holds.</summary>
+    public static string FileOf(string program) =>
+        (Path.GetExtension(program).ToUpperInvariant() is ".DLL" or ".EXE" ? program[..^4] : program) + ".runtimeconfig.json";
+
+    /// <summary>The development configuration .NET's host reads beside <paramref name="path"/>.</summary>
+    public static string DevelopmentOf(string path) => Path.ChangeExtension(path, ".dev.json");
 }

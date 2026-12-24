@@ -87,6 +87,11 @@
         <target state="translated" state-qualifier="leveraged-mt">WinUI 会将其 XAML 编译为应用中的代码，该代码不指向 XAML 的任何行，因此其中的断点都无法停止：请在它调用的 C# 中设置断点</target>
         <note>A breakpoint in a debugged WinUI app's XAML file, which the debugger cannot bind.</note>
       </trans-unit>
+      <trans-unit id="XamlMakesNoCode">
+        <source>XAML changes to {files} cannot reach {app} as it runs: its project sets PublishAot, so it makes no code as it runs, in Debug too, and its XAML is loaded by making code. It shows a change once built and run again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">对 {files} 的 XAML 更改无法在 {app} 运行时到达它：其项目设置了 PublishAot，因此它在运行时不会生成代码，在 Debug 中也是如此，而其 XAML 需要通过生成代码来加载。应用重新生成并运行后才会显示更改。</target>
+        <note>What XAML Hot Reload came to for a running Avalonia app ({app}) whose project is published with AOT: the XAML files edited are {files}. PublishAot is a project property; Debug is the build configuration.</note>
+      </trans-unit>
       <trans-unit id="MauiXamlNotOnWindows">
         <source>XAML changes to {files} cannot reach {app} as it runs: a .NET MAUI app takes its XAML's edits on Android, an iOS simulator or Mac Catalyst, not on Windows, where it runs as a WinUI app</source>
         <target state="translated" state-qualifier="leveraged-mt">对 {files} 的 XAML 更改无法在 {app} 运行时到达它：.NET MAUI 应用在 Android、iOS 模拟器或 Mac Catalyst 上接收其 XAML 的编辑，而在 Windows 上不会，它在 Windows 上作为 WinUI 应用运行</target>

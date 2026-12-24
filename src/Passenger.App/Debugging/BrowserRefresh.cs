@@ -76,6 +76,10 @@ public sealed class BrowserRefresh : IDisposable
         {
             return (null, plan, DebuggingWords.BrowserUnkeptOldRuntime(name, framework));
         }
+        if (!plan.TakesHooks())
+        {
+            return (null, plan, LaunchWords.BuiltWithoutHooks(without: "browser", program: name));
+        }
         (string? middleware, bool? forwarded) = await BackgroundWork.Run(() => MiddlewareOf(web.Sdk));
         if (middleware is null || forwarded is null)
         {

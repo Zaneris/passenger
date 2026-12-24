@@ -140,7 +140,10 @@ public sealed class DesktopProgramsTests : IDisposable
         Write("app/Avalonia.Controls.dll");
         Assert.Null(DesktopPrograms.Started(Dotnet, [built], root, built, built, null)?.PastHooks);
         Write("app/App.runtimeconfig.json", """{ "runtimeOptions": { "configProperties": { "System.StartupHookProvider.IsSupported": false } } }""");
-        Assert.NotNull(DesktopPrograms.Started(Dotnet, [built], root, built, built, null)?.PastHooks);
+        Assert.True(DesktopPrograms.Started(Dotnet, [built], root, built, built, null) is { PastHooks: not null, BuiltWithout: true });
+        string on = Write("on.json", """{ "runtimeOptions": { "configProperties": { "System.StartupHookProvider.IsSupported": true } } }""");
+        Assert.True(DesktopPrograms.Started(Dotnet, ["exec", "--runtimeconfig", on, built], root, built, built, null) is { PastHooks: null } own && own.File == built,
+            "A program started on a configuration that calls startup hooks reads as one that calls none");
         Write("app/App.runtimeconfig.json", """{ "runtimeOptions": { "configProperties": { "System.StartupHookProvider.IsSupported": true } } }""");
         Assert.Null(DesktopPrograms.Started(Dotnet, [built], root, built, built, null)?.PastHooks);
     }

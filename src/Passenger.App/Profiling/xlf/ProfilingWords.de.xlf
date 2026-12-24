@@ -919,6 +919,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{why, select, off {{setting} war ausgeschaltet, als diese Ausführung begann, daher wurden ihre asynchronen Vorgänge nicht aufgezeichnet} other {Es wurden keine asynchronen Vorgänge aufgezeichnet: Das Programm hat auf keinen Task gewartet, der noch nicht abgeschlossen war, oder sein Trace enthält keine Task-Ereignisse}}</target>
         <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings: its page, then its label, as Settings names them.</note>
       </trans-unit>
+      <trans-unit id="EventSourcesOff">
+        <source>{what, select, async {No async operations were recorded} other {No Avalonia frames were recorded}}: the program's build turns .NET's event sources off, as PublishAot does.{how, select, attached { Profile starts the program with them on, which attaching to it cannot.} other { EventSourceSupport set to true in its project turns them on.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, async {Es wurden keine asynchronen Vorgänge aufgezeichnet} other {Es wurden keine Avalonia-Frames aufgezeichnet}}: Der Build des Programms deaktiviert die Ereignisquellen von .NET, wie es PublishAot tut.{how, select, attached { „Profil erstellen“ startet das Programm mit aktivierten Ereignisquellen, was beim Anhängen nicht möglich ist.} other { Mit EventSourceSupport auf true im Projekt werden sie aktiviert.}}</target>
+        <note>The Profiler's Async page (what is async) or its Frames page (other) where it lists nothing, as the program's own build turned off what it would be told by; {how} is attached where the profiler was attached to a program already running, Profile being the command that starts one. PublishAot and EventSourceSupport are project properties.</note>
+      </trans-unit>
       <trans-unit id="AwaitedUnnamedTask">
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
         <target state="translated" state-qualifier="leveraged-mt">Ein Task, zu dem die Runtime keinen Vorgang nennt: der einer E/A, einer Sperre oder einer Runtime-Async-Methode</target>

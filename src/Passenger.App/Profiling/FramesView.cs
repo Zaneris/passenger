@@ -55,6 +55,15 @@ public sealed class FramesView : DockPanel
     /// <summary>Why a run in a container has no frames: Passenger puts its inspector, which records them, in no container.</summary>
     public static Words InContainer(string where) => ProfilingWords.AvaloniaFramesInContainer(where);
 
+    /// <summary>Why a run holds no frames, where what kept them out is known: it ran in a container, or an Avalonia app's
+    /// build turned off the event sources they are told by, or the startup hooks the inspector telling them goes in by; null
+    /// otherwise.</summary>
+    public static Words? WhyNone(Snapshot snapshot) => snapshot.Place is { } elsewhere ? InContainer(elsewhere.Where)
+        : !UiFrames.RanAvalonia(snapshot.HotSpots) ? null
+        : AsyncView.EventSourcesOff(snapshot) ? ProfilingWords.EventSourcesOff(what: "frames", how: snapshot.Attached ? "attached" : "other")
+        : snapshot.Configured is var (program, on) && on.Switch(RuntimeSwitches.StartupHooks) == false ? Run.LaunchWords.BuiltWithoutHooks(without: "other", program: program)
+        : null;
+
     /// <summary>A control's row opened (double-click, Enter): its XAML, or its place in the Live Visual Tree.</summary>
     public event EventHandler<UiControl>? ControlOpened;
 

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 
 namespace Passenger.Core;
@@ -55,6 +56,34 @@ public sealed record AssemblyFacts(
             List<(string, Version)> references = [.. metadata.AssemblyReferences.Select(r => metadata.GetAssemblyReference(r))
                 .Select(r => (metadata.GetString(r.Name), r.Version))];
             return new AssemblyFacts(pairs, informational, optimized, references, image.PEHeaders.CorHeader is { EntryPointTokenOrRelativeVirtualAddress: not 0 });
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The method a program's assembly starts at, by its type's full name and its own (the compiler's, for a Main
+    /// that awaits or statements of no class); null for one with none, or that does not read.</summary>
+    public static (string Type, string Method)? EntryOf(string path)
+    {
+        try
+        {
+            using FileStream file = File.OpenRead(path);
+            using PEReader image = new(file);
+            if (!image.HasMetadata || image.PEHeaders.CorHeader is not { EntryPointTokenOrRelativeVirtualAddress: not 0 and var token })
+            {
+                return null;
+            }
+            MetadataReader metadata = image.GetMetadataReader();
+            if (MetadataTokens.EntityHandle(token) is not { Kind: HandleKind.MethodDefinition } handle)
+            {
+                return null;
+            }
+            MethodDefinition method = metadata.GetMethodDefinition((MethodDefinitionHandle)handle);
+            TypeDefinition type = metadata.GetTypeDefinition(method.GetDeclaringType());
+            string name = metadata.GetString(type.Name);
+            return (type.Namespace.IsNil ? name : $"{metadata.GetString(type.Namespace)}.{name}", metadata.GetString(method.Name));
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
         {

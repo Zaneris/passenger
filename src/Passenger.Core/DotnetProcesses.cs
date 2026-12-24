@@ -35,6 +35,10 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
     /// Unity editor by its project), or null.</summary>
     public string? Known { get; init; }
 
+    /// <summary>The runtime configuration the program was started on, read from its file as that stands now; null where its
+    /// command line names its assembly by no full path, or it has none.</summary>
+    public RuntimeConfig? Configured() => Assembly is { } own && Path.IsPathFullyQualified(own) ? RuntimeConfig.OfRun(own, IsHosted ? CommandWords : []) : null;
+
     /// <summary>What the program is to a person: what it is <see cref="Known"/> by, the .dll the dotnet host runs ("Shop.Api"
     /// for "dotnet Shop.Api.dll"), else the executable's name without its extension.</summary>
     public string Program => Known ?? (IsHosted && Assembly is { } dll ? Named(dll) : Executable);

@@ -997,10 +997,12 @@ public sealed partial class DebugController : IDisposable
         // Recorded without it, the hook only places the entry each thread starts through, which recording moves.
         else if (!elsewhere && place is null && RecordsStarts)
         {
-            plan = plan with { Environment = UpdateHandlerHook.Placing(plan.RunsOn, plan.Environment) };
+            plan = plan with { Environment = UpdateHandlerHook.Placing(plan, plan.Environment) };
         }
-        // A Godot game runs no startup hook: the debugger has the hook place that entry as Godot first calls into the game's .NET.
-        DapFirstCall? firstCall = plan.Godot is not null && !elsewhere && place is null && (hook is not null || RecordsStarts) ? Godot.GodotDebugging.ThreadStarts : null;
+        // A Godot game runs no startup hook, nor a program built without: the debugger has the hook place that entry as its .NET is first called into.
+        DapFirstCall? firstCall = elsewhere || place is not null ? null
+            : plan.Godot is not null ? hook is not null || RecordsStarts ? Godot.GodotDebugging.ThreadStarts : null
+            : hotReloadOn || RecordsStarts ? UpdateHandlerHook.PlacingIn(plan) : null;
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
         (BrowserRefresh? browser, Run.LaunchPlan refreshed, Words? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
         return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, OwnOf(refreshed), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,

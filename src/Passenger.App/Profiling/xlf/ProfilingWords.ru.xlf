@@ -919,6 +919,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{why, select, off {Настройка «{setting}» была отключена в начале этого запуска, поэтому его асинхронные операции не записывались} other {Асинхронные операции не записаны: программа не ожидала ни одной незавершённой задачи, либо в её трейсе нет событий задач}}</target>
         <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings: its page, then its label, as Settings names them.</note>
       </trans-unit>
+      <trans-unit id="EventSourcesOff">
+        <source>{what, select, async {No async operations were recorded} other {No Avalonia frames were recorded}}: the program's build turns .NET's event sources off, as PublishAot does.{how, select, attached { Profile starts the program with them on, which attaching to it cannot.} other { EventSourceSupport set to true in its project turns them on.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, async {Асинхронные операции не записаны} other {Кадры Avalonia не записаны}}: сборка программы отключает источники событий .NET, как это делает PublishAot.{how, select, attached { Команда «Профилировать» запускает программу с включёнными источниками, а при подключении к работающей программе включить их нельзя.} other { Чтобы включить их, задайте в проекте EventSourceSupport со значением true.}}</target>
+        <note>The Profiler's Async page (what is async) or its Frames page (other) where it lists nothing, as the program's own build turned off what it would be told by; {how} is attached where the profiler was attached to a program already running, Profile being the command that starts one. PublishAot and EventSourceSupport are project properties.</note>
+      </trans-unit>
       <trans-unit id="AwaitedUnnamedTask">
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
         <target state="translated" state-qualifier="leveraged-mt">Задача, для которой среда выполнения не называет операцию: задача ввода-вывода, блокировки или метода runtime-async</target>

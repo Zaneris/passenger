@@ -3502,6 +3502,11 @@
         <target state="translated" state-qualifier="leveraged-mt">そのビルドはスタートアップ フックをオフにしている (StartupHookSupport) ため、それを Avalonia のヘッドレス プラットフォームに載せるインスペクターを組み込めません</target>
         <note>Why an Avalonia app cannot start where nobody sees it: its build turned .NET's startup hooks off.</note>
       </trans-unit>
+      <trans-unit id="BuiltWithoutHooks">
+        <source>{without, select, browser {Hot Reload: the browser is not kept up: } frames {The windows of failing tests are not drawn: } other {Passenger cannot look into it as it runs: }}{program}'s build turns .NET's startup hooks off, as PublishAot and PublishTrimmed do. StartupHookSupport set to true in its project, for Debug alone if you like, lets Passenger in.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{without, select, browser {ホット リロード: ブラウザーは更新されません: } frames {失敗したテストのウィンドウは描画されません: } other {実行中の内部を Passenger が調べることはできません: }}{program} のビルドは、PublishAot や PublishTrimmed と同じく .NET のスタートアップ フックをオフにしています。プロジェクトで StartupHookSupport を true にすると (Debug だけでもかまいません)、Passenger が入れるようになります。</target>
+        <note>What a program ({program}) goes without because its own build turned off what Passenger comes in by; {without} is what is missing: browser, a web app's pages kept up with its edits (a Debug console's line); frames, pictures of a failing test's windows (the Build console's line, {program} the test project's); other, the Live Visual Tree and what else looks into a running app (that window's text, {program} the app). PublishAot, PublishTrimmed and StartupHookSupport are project properties; Debug is the build configuration.</note>
+      </trans-unit>
       <trans-unit id="WatchStartsUninspected">
         <source>dotnet watch starts it without the inspector that puts it on Avalonia's headless platform, which a run without Hot Reload gives it</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet watch は、それを Avalonia のヘッドレス プラットフォームに載せるインスペクターなしで開始します。ホット リロードなしの実行ではインスペクターが付きます</target>

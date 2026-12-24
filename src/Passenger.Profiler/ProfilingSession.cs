@@ -129,6 +129,14 @@ public sealed class ProfilingSession : IAsyncDisposable
     /// <summary>Whether the run records the runtime's task events, which the Async page reads: as asked at its start.</summary>
     public bool RecordsAsync { get; }
 
+    /// <summary>The program and the runtime configuration it was started on (<see cref="Snapshot.Configured"/>); null for a
+    /// program elsewhere, or one of no .NET code.</summary>
+    private (string Program, RuntimeConfig On)? Configured { get; init; }
+
+    /// <summary><see cref="Configured"/> of a process of this machine, read while it runs.</summary>
+    private static Task<(string Program, RuntimeConfig On)?> ConfiguredAsync(int processId) => BackgroundWork.Run<(string, RuntimeConfig)?>(() =>
+        DotnetProcesses.Describe(processId) is { Assembly: { } own } described && described.Configured() is { } on ? (Path.GetFileNameWithoutExtension(own), on) : null);
+
     /// <summary>What a run asks EventPipe for, here and in a container alike (<see cref="InContainer.TraceAsync"/>): the
     /// sampler, the runtime's events (verbose for the GC's allocation ticks, a type and a stack every 100 KB or so
     /// allocated), the frames of an Avalonia app with Passenger's inspector in it, and with <paramref name="tasks"/> the
@@ -219,7 +227,7 @@ public sealed class ProfilingSession : IAsyncDisposable
             session = await client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation);
             Task copying = Copy(session, trace);
             client.ResumeRuntime();
-            return new ProfilingSession(process, connector, session, copying, reading, trace, port, tasks: tasks);
+            return new ProfilingSession(process, connector, session, copying, reading, trace, port, tasks: tasks) { Configured = await ConfiguredAsync(process.Id) };
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -351,7 +359,7 @@ public sealed class ProfilingSession : IAsyncDisposable
                 // Recorded either way: a runtime not held at its start may refuse what it never waits for, and runs.
                 _ = await HeldStart.LetGoAsync(processId);
             }
-            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null, tasks: tasks);
+            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null, tasks: tasks) { Configured = await ConfiguredAsync(processId) };
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -610,6 +618,8 @@ public sealed class ProfilingSession : IAsyncDisposable
         snapshot.Place = Place;
         // A run of no .NET code (a game of GDScript alone) records no task events whatever Settings says.
         snapshot.AsyncRecorded = Samples ? RecordsAsync : null;
+        snapshot.Configured = Configured;
+        snapshot.Attached = Attached;
         return snapshot;
     }
 

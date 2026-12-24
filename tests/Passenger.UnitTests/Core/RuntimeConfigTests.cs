@@ -17,6 +17,8 @@ public sealed class RuntimeConfigTests : IDisposable
         ("a wpf apps configuration written with comments reads its framework as dotnet 8 its desktop framework and its switches", test => test.A_wpf_apps_configuration_written_with_comments_reads_its_framework_as_dotnet_8_its_desktop_framework_and_its_switches()),
         ("each property reads as the host gives it an object or a list as its json written whole on one line", test => test.Each_property_reads_as_the_host_gives_it_an_object_or_a_list_as_its_json_written_whole_on_one_line()),
         ("a configuration is given with the switches asked for on and all else as its build wrote it", test => test.A_configuration_is_given_with_the_switches_asked_for_on_and_all_else_as_its_build_wrote_it()),
+        ("a debug builds development configuration is laid over its own as the host lays it", test => test.A_debug_builds_development_configuration_is_laid_over_its_own_as_the_host_lays_it()),
+        ("a run is on the configuration dotnet is given and an apphost with a dot in its name on its own", test => test.A_run_is_on_the_configuration_dotnet_is_given_and_an_apphost_with_a_dot_in_its_name_on_its_own()),
         ("a self contained build runs on the frameworks it carries and one with no configuration reads as none", test => test.A_self_contained_build_runs_on_the_frameworks_it_carries_and_one_with_no_configuration_reads_as_none()));
 
     private void A_wpf_apps_configuration_written_with_comments_reads_its_framework_as_dotnet_8_its_desktop_framework_and_its_switches()
@@ -101,6 +103,37 @@ public sealed class RuntimeConfigTests : IDisposable
         Assert.Null(RuntimeConfig.TurnedOn(copy, asked));
         Assert.Null(RuntimeConfig.TurnedOn(assembly, ["System.GC.Server"]));
         Assert.Null(RuntimeConfig.TurnedOn(Path.Combine(root, "None.dll"), asked));
+    }
+
+    private const string HooksOff = """{ "runtimeOptions": { "tfm": "net10.0", "configProperties": { "System.StartupHookProvider.IsSupported": false, "Kept": 1 } } }""";
+
+    private const string HooksOn = """{ "runtimeOptions": { "configProperties": { "System.StartupHookProvider.IsSupported": true } } }""";
+
+    private void A_debug_builds_development_configuration_is_laid_over_its_own_as_the_host_lays_it()
+    {
+        string assembly = Path.Combine(root, "App.dll");
+        File.WriteAllText(Path.Combine(root, "App.runtimeconfig.json"), HooksOff);
+        File.WriteAllText(Path.Combine(root, "App.runtimeconfig.dev.json"), HooksOn);
+
+        RuntimeConfig read = RuntimeConfig.Read(assembly)!;
+
+        Assert.True(read.Switch(RuntimeSwitches.StartupHooks), "A Debug build of an app published with AOT, whose hooks .NET 11's SDK turns back on, reads as one no inspector goes into");
+        Assert.Equal(("net10.0", "1"), (read.TargetFramework, read.Properties["Kept"]));
+        Assert.Null(RuntimeConfig.TurnedOn(assembly, [RuntimeSwitches.StartupHooks]));
+        File.Delete(Path.Combine(root, "App.runtimeconfig.json"));
+        Assert.Null(RuntimeConfig.Read(assembly));
+    }
+
+    private void A_run_is_on_the_configuration_dotnet_is_given_and_an_apphost_with_a_dot_in_its_name_on_its_own()
+    {
+        string assembly = Path.Combine(root, "Shop.Api.dll");
+        File.WriteAllText(Path.Combine(root, "Shop.Api.runtimeconfig.json"), HooksOff);
+        string given = Path.Combine(root, "given.json");
+        File.WriteAllText(given, HooksOn);
+
+        Assert.True(RuntimeConfig.OfRun(assembly, ["exec", "--runtimeconfig", given, "--depsfile", "x", assembly, "--runtimeconfig", "none"])?.Switch(RuntimeSwitches.StartupHooks));
+        Assert.False(RuntimeConfig.OfRun(assembly, [assembly, "--runtimeconfig", given])?.Switch(RuntimeSwitches.StartupHooks), "A program's own argument was read as its host's");
+        Assert.False(RuntimeConfig.Read(Path.Combine(root, "Shop.Api"))?.Switch(RuntimeSwitches.StartupHooks), "The apphost of Shop.Api was read as Shop's");
     }
 
     private void A_self_contained_build_runs_on_the_frameworks_it_carries_and_one_with_no_configuration_reads_as_none()

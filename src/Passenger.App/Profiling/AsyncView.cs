@@ -66,10 +66,16 @@ public sealed class AsyncView : DockPanel
     /// <summary>What the page says in place of operations offers, or null while it offers nothing.</summary>
     public string? Offered => placeholder.IsVisible ? placeholder.Offered : null;
 
-    /// <summary>Why a run lists no async operations: one begun with Profile async operations off (<paramref name="recorded"/>
-    /// false) names that setting's place; any other recorded none, or its trace holds no task events.</summary>
-    public static Words NoneRecorded(bool? recorded) => ProfilingWords.NoAsyncOperations(why: recorded == false ? "off" : "none",
-        setting: SettingsDialog.PlaceOf(SettingsDialog.RunPage, SettingsWords.ProfileAsyncOperationsLabel));
+    /// <summary>Why a run lists no async operations: one begun with Profile async operations off names that setting's place; a
+    /// program whose build turned its event sources off, that; any other recorded none, or its trace holds no task events.</summary>
+    public static Words NoneRecorded(Snapshot? snapshot) => snapshot?.AsyncRecorded != false && EventSourcesOff(snapshot)
+        ? ProfilingWords.EventSourcesOff(what: "async", how: snapshot!.Attached ? "attached" : "other")
+        : ProfilingWords.NoAsyncOperations(why: snapshot?.AsyncRecorded == false ? "off" : "none",
+            setting: SettingsDialog.PlaceOf(SettingsDialog.RunPage, SettingsWords.ProfileAsyncOperationsLabel));
+
+    /// <summary>Whether a run's program had .NET's event sources turned off by its build, so neither its tasks nor the frames
+    /// of its Avalonia app told of themselves.</summary>
+    internal static bool EventSourcesOff(Snapshot? snapshot) => snapshot?.Configured?.On.Switch(RuntimeSwitches.EventSource) == false;
 
     /// <summary>What a read past its room left out, said over the page and to agents.</summary>
     public static Words LeftOut(AsyncCut cut) => ProfilingWords.AsyncLeftOut(room: Sizes.Words(cut.Room), runs: cut.Runs, awaits: cut.Awaits,
@@ -109,7 +115,7 @@ public sealed class AsyncView : DockPanel
         // A read that left out all it read still says so, over no rows.
         shown.IsVisible = operations.Count > 0 || snapshot.AsyncLeftOut is not null;
         placeholder.IsVisible = !shown.IsVisible;
-        placeholder.Say(NoneRecorded(snapshot.AsyncRecorded));
+        placeholder.Say(NoneRecorded(snapshot));
         placeholder.Offer(snapshot.AsyncRecorded == false && RecordsNow?.Invoke() == false ? AppActions.ProfileAsyncOperations : null, ActionTitles.ProfileAsyncOperations);
         ShownWords.Set(summary, TextBlock.TextProperty, operations.Count == 0 ? Words.Verbatim(string.Empty)
             : ProfilingWords.AsyncSummary(operations.Sum(o => o.Count), operations.Count, operations.Sum(o => o.Unended), snapshot.LostEvents));

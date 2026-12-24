@@ -919,6 +919,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{why, select, off {यह रन शुरू होते समय {setting} बंद था, इसलिए इसके एसिंक ऑपरेशन रिकॉर्ड नहीं हुए} other {कोई एसिंक ऑपरेशन रिकॉर्ड नहीं हुआ: प्रोग्राम ने ऐसे किसी टास्क की प्रतीक्षा नहीं की जो अभी पूरा न हुआ हो, या इसके ट्रेस में कोई टास्क इवेंट नहीं है}}</target>
         <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings: its page, then its label, as Settings names them.</note>
       </trans-unit>
+      <trans-unit id="EventSourcesOff">
+        <source>{what, select, async {No async operations were recorded} other {No Avalonia frames were recorded}}: the program's build turns .NET's event sources off, as PublishAot does.{how, select, attached { Profile starts the program with them on, which attaching to it cannot.} other { EventSourceSupport set to true in its project turns them on.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, async {कोई एसिंक ऑपरेशन रिकॉर्ड नहीं हुआ} other {कोई Avalonia फ़्रेम रिकॉर्ड नहीं हुआ}}: प्रोग्राम का बिल्ड .NET के इवेंट स्रोत बंद करता है, जैसा PublishAot करता है।{how, select, attached { प्रोफ़ाइल करें प्रोग्राम को इन्हें चालू रखकर शुरू करता है, जो अटैच करने से नहीं हो सकता।} other { इसके प्रोजेक्ट में EventSourceSupport को true करने से ये चालू हो जाते हैं।}}</target>
+        <note>The Profiler's Async page (what is async) or its Frames page (other) where it lists nothing, as the program's own build turned off what it would be told by; {how} is attached where the profiler was attached to a program already running, Profile being the command that starts one. PublishAot and EventSourceSupport are project properties.</note>
+      </trans-unit>
       <trans-unit id="AwaitedUnnamedTask">
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
         <target state="translated" state-qualifier="leveraged-mt">ऐसा टास्क जिसके किसी ऑपरेशन का नाम रनटाइम नहीं बताता: I/O का, लॉक का, रनटाइम एसिंक मेथड का</target>

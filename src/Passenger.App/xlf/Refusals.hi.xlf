@@ -87,6 +87,11 @@
         <target state="translated" state-qualifier="leveraged-mt">WinUI अपना XAML ऐप में ऐसे कोड के रूप में कंपाइल करता है जो उसकी किसी पंक्ति का नाम नहीं लेता, इसलिए उसमें कोई ब्रेकपॉइंट नहीं रुक सकता: उस C# में ब्रेकपॉइंट सेट करें जिसे यह कॉल करता है</target>
         <note>A breakpoint in a debugged WinUI app's XAML file, which the debugger cannot bind.</note>
       </trans-unit>
+      <trans-unit id="XamlMakesNoCode">
+        <source>XAML changes to {files} cannot reach {app} as it runs: its project sets PublishAot, so it makes no code as it runs, in Debug too, and its XAML is loaded by making code. It shows a change once built and run again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} में XAML बदलाव चलते हुए {app} तक नहीं पहुँच सकते: इसका प्रोजेक्ट PublishAot सेट करता है, इसलिए यह चलते समय कोड नहीं बनाता, Debug में भी नहीं, और इसका XAML कोड बनाकर लोड होता है। यह बदलाव तभी दिखाता है जब इसे बिल्ड करके फिर से चलाया जाए।</target>
+        <note>What XAML Hot Reload came to for a running Avalonia app ({app}) whose project is published with AOT: the XAML files edited are {files}. PublishAot is a project property; Debug is the build configuration.</note>
+      </trans-unit>
       <trans-unit id="MauiXamlNotOnWindows">
         <source>XAML changes to {files} cannot reach {app} as it runs: a .NET MAUI app takes its XAML's edits on Android, an iOS simulator or Mac Catalyst, not on Windows, where it runs as a WinUI app</source>
         <target state="translated" state-qualifier="leveraged-mt">{files} में XAML बदलाव चलते हुए {app} तक नहीं पहुँच सकते: .NET MAUI ऐप अपने XAML के संपादन Android, iOS सिम्युलेटर या Mac Catalyst पर लेता है, Windows पर नहीं, जहाँ यह WinUI ऐप के रूप में चलता है</target>

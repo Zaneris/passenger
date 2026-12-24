@@ -933,8 +933,8 @@ public sealed partial class PassengerTools
         }
         AgentCall.Say(seconds is { } lasting ? string.Create(CultureInfo.InvariantCulture, $"Profiling for {Math.Clamp(lasting, 1, 3600)} s") : "Profiling until the program ends (10 minutes at most)");
         Passenger.Profiler.ProfilingSession running = Session.Profiling!;
-        // An Avalonia app's inspector, which records its frames; null for any other program.
-        LiveTree.LiveApp? inspected = Session.ProfiledApp;
+        // An Avalonia app's inspector, which records its frames; null for any other program, and for one Profile did not start.
+        LiveTree.LiveApp? inspected = attach ? null : Session.ProfiledApp;
         IReadOnlyList<HeapTypeInfo>? heap = null;
         string? heapNote = null;
         if (seconds is { } limit)
@@ -995,8 +995,8 @@ public sealed partial class PassengerTools
         {
             HeapNote = heapNote,
             CutShort = snapshot.CutShort is null ? null : read.Message.English,
-            Frames = snapshot.Place is { } elsewhere && Passenger.Profiler.UiFrames.RanAvalonia(snapshot.HotSpots)
-                ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = Profiling.FramesView.InContainer(elsewhere.Where).English }
+            Frames = snapshot.UiFrames.Count == 0 && Passenger.Profiler.UiFrames.RanAvalonia(snapshot.HotSpots) && Profiling.FramesView.WhyNone(snapshot) is { } unrecorded
+                ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = unrecorded.English }
                 : UiFramesOf(snapshot.UiFrames, Math.Clamp(top, 1, 200), inspected),
             Godot = GameFramesOf(snapshot, Math.Clamp(top, 1, 200)),
             Async = AsyncOf(),
@@ -1024,7 +1024,7 @@ public sealed partial class PassengerTools
         // The async operations, the longest first; what the first few awaited, a few deep, each level's longest few.
         AsyncOperationsInfo AsyncOf()
         {
-            Words? none = operations.Count > 0 ? null : Profiling.AsyncView.NoneRecorded(snapshot.AsyncRecorded);
+            Words? none = operations.Count > 0 ? null : Profiling.AsyncView.NoneRecorded(snapshot);
             return new AsyncOperationsInfo(snapshot.Async.Sum(o => o.Count), snapshot.Async.Count, [.. operations.Select((o, i) => AsyncOperation(o, i < AsyncOpened ? AsyncDepth : 0))])
             {
                 Why = none?.English,

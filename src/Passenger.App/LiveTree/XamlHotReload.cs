@@ -127,11 +127,12 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
         }
         Words named = Words.Names([.. files.Select(f => Path.GetFileName(f))]).Aggregate(Clauses.Beside);
         string changes = Changes(files);
-        if (Compiled)
+        if (Compiled || app.MakesNoCode)
         {
             files.ForEach(f => edited.Remove(f));
             return new HotReloadOutcome(HotReloadResult.Failed,
-                app.Plan?.BuildsMaui == true ? Refusals.MauiXamlNotOnWindows(named, app.Name) : Refusals.XamlCompiledIntoApp(named, app.Name));
+                app.MakesNoCode ? Refusals.XamlMakesNoCode(named, app.Name)
+                : app.Plan?.BuildsMaui == true ? Refusals.MauiXamlNotOnWindows(named, app.Name) : Refusals.XamlCompiledIntoApp(named, app.Name));
         }
         if (ThroughCode)
         {

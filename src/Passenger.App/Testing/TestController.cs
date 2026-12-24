@@ -667,6 +667,10 @@ public sealed class TestController : IAsyncDisposable
                 // Each test project's tests run with its launch profile's environment, so projects whose differ run apart.
                 Dictionary<string, IReadOnlyDictionary<string, string>> environments = tests.Select(t => t.Project).Distinct(StringComparer.Ordinal)
                     .ToDictionary(p => p, p => containerized.Contains(p) ? WithDockerHost(EnvironmentOf(p), dockerHost) : EnvironmentOf(p), StringComparer.Ordinal);
+                foreach (TestAssembly undrawn in environments.Keys.SelectMany(ResolvedOf).Where(a => TestFrames.Draws(a.Path) && !TestFrames.GoesInto(a.Path)))
+                {
+                    log(Run.LaunchWords.BuiltWithoutHooks(without: "frames", program: undrawn.Project.Name));
+                }
                 foreach (string game in games)
                 {
                     environments[game] = GodotTestRuns.With(environments[game], godot);
@@ -1323,7 +1327,7 @@ public sealed class TestController : IAsyncDisposable
             && Run.LaunchProfile.Read(built).FirstOrDefault(p => p.RunsProject) is { } profile
             ? profile.EnvironmentVariables
             : new Dictionary<string, string>();
-        return its.Any(a => TestFrames.Draws(a.Path)) ? TestFrames.With(environment) : environment;
+        return its.Any(a => TestFrames.Draws(a.Path) && TestFrames.GoesInto(a.Path)) ? TestFrames.With(environment) : environment;
     }
 
     /// <summary>A Testcontainers project's environment with the engine's context's endpoint as <see cref="EngineVariables.DockerHost"/>, in

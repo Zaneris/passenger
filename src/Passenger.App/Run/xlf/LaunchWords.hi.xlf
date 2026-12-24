@@ -3502,6 +3502,11 @@
         <target state="translated" state-qualifier="leveraged-mt">इसका बिल्ड स्टार्टअप हुक बंद करता है (StartupHookSupport), इसलिए इसे Avalonia के headless प्लेटफ़ॉर्म पर रखने वाला इंस्पेक्टर अंदर नहीं जा सकता</target>
         <note>Why an Avalonia app cannot start where nobody sees it: its build turned .NET's startup hooks off.</note>
       </trans-unit>
+      <trans-unit id="BuiltWithoutHooks">
+        <source>{without, select, browser {Hot Reload: the browser is not kept up: } frames {The windows of failing tests are not drawn: } other {Passenger cannot look into it as it runs: }}{program}'s build turns .NET's startup hooks off, as PublishAot and PublishTrimmed do. StartupHookSupport set to true in its project, for Debug alone if you like, lets Passenger in.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{without, select, browser {Hot Reload: ब्राउज़र अपडेट नहीं रखा जाता: } frames {विफल टेस्ट की विंडो नहीं बनाई जातीं: } other {चलते समय Passenger इसके अंदर नहीं देख सकता: }}{program} का बिल्ड .NET के स्टार्टअप हुक बंद करता है, जैसा PublishAot और PublishTrimmed करते हैं। इसके प्रोजेक्ट में StartupHookSupport को true करने से, चाहें तो केवल Debug के लिए, Passenger अंदर जा सकता है।</target>
+        <note>What a program ({program}) goes without because its own build turned off what Passenger comes in by; {without} is what is missing: browser, a web app's pages kept up with its edits (a Debug console's line); frames, pictures of a failing test's windows (the Build console's line, {program} the test project's); other, the Live Visual Tree and what else looks into a running app (that window's text, {program} the app). PublishAot, PublishTrimmed and StartupHookSupport are project properties; Debug is the build configuration.</note>
+      </trans-unit>
       <trans-unit id="WatchStartsUninspected">
         <source>dotnet watch starts it without the inspector that puts it on Avalonia's headless platform, which a run without Hot Reload gives it</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet watch इसे उस इंस्पेक्टर के बिना शुरू करता है जो इसे Avalonia के headless प्लेटफ़ॉर्म पर रखता है, जिसे Hot Reload के बिना रन इसे देता है</target>

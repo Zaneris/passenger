@@ -2812,6 +2812,10 @@
     <value>Its build turns startup hooks off (StartupHookSupport), so the inspector that puts it on Avalonia's headless platform cannot go in</value>
     <comment>Why an Avalonia app cannot start where nobody sees it: its build turned .NET's startup hooks off.</comment>
   </data>
+  <data name="BuiltWithoutHooks" xml:space="preserve">
+    <value>{without, select, browser {Hot Reload: the browser is not kept up: } frames {The windows of failing tests are not drawn: } other {Passenger cannot look into it as it runs: }}{program}'s build turns .NET's startup hooks off, as PublishAot and PublishTrimmed do. StartupHookSupport set to true in its project, for Debug alone if you like, lets Passenger in.</value>
+    <comment>What a program ({program}) goes without because its own build turned off what Passenger comes in by; {without} is what is missing: browser, a web app's pages kept up with its edits (a Debug console's line); frames, pictures of a failing test's windows (the Build console's line, {program} the test project's); other, the Live Visual Tree and what else looks into a running app (that window's text, {program} the app). PublishAot, PublishTrimmed and StartupHookSupport are project properties; Debug is the build configuration.</comment>
+  </data>
   <data name="WatchStartsUninspected" xml:space="preserve">
     <value>dotnet watch starts it without the inspector that puts it on Avalonia's headless platform, which a run without Hot Reload gives it</value>
     <comment>Why an Avalonia app run with Hot Reload cannot start where nobody sees it: dotnet watch starts it past Passenger's inspector.</comment>

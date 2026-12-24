@@ -252,7 +252,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>Its name as words: the run configuration's as written, a XAML file's preview's in each reader's language.</summary>
     public Words Named { get; }
 
-    /// <summary>The socket's file, while it waits for the app.</summary>
+    /// <summary>The socket's file, while it waits for the app; empty for an app its build keeps the inspector out of.</summary>
     public string SocketPath { get; }
 
     public LiveAppState State { get; private set; }
@@ -294,10 +294,26 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>The app said it could not tell more than it had said (<see cref="Untold"/>).</summary>
     public event EventHandler? UntoldChanged;
 
+    /// <summary>An app whose build keeps the inspector out: refused from the start, saying why, its plan as it was.</summary>
+    private LiveApp(LaunchPlan plan, LiveAppKind kind)
+    {
+        Named = plan.Name;
+        SocketPath = string.Empty;
+        Overlays = [];
+        Kind = kind;
+        Plan = plan;
+        State = LiveAppState.Refused;
+        Problem = LaunchWords.BuiltWithoutHooks(without: "other", program: plan.Name);
+    }
+
+    /// <summary>Whether it is an Avalonia app that makes no code as it runs, as its build says of one published with AOT: no
+    /// XAML loads in it but what its build compiled.</summary>
+    public bool MakesNoCode { get; private init; }
+
     /// <summary>The live app for a plan whose program on this machine takes an inspector (<see cref="Inspected"/>), or that runs
     /// an Avalonia or MAUI app on a device (<see cref="OnDevice"/>), showing these renderer debug overlays from its first window; null
-    /// for any other plan. One whose socket could not be made is refused, saying why, its plan carrying the inspector all the
-    /// same, which lets the app run on without it.</summary>
+    /// for any other plan. One whose build calls no startup hook is refused, saying so; one whose socket could not be made
+    /// too, its plan carrying the inspector all the same, which lets the app run on without it.</summary>
     public static LiveApp? For(LaunchPlan plan, IReadOnlyList<string>? overlays = null, bool wpf = true)
     {
         if (plan.Device is not null)
@@ -308,12 +324,19 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             return OnMacCatalyst(plan, catalyst, overlays ?? []);
         }
-        if (Inspected(plan, wpf) is not { Kind: var kind })
+        if (Served(plan, wpf) is not { App: var started, Kind: var kind } || started is { PastHooks: not null, BuiltWithout: false })
         {
             return null;
         }
+        if (started.BuiltWithout)
+        {
+            return new LiveApp(plan, kind);
+        }
         (string socket, Socket? listener, Words? problem) = Listen(plan.Name);
-        return new LiveApp(plan.Name, socket, listener, plan, overlays ?? [], kind, problem);
+        return new LiveApp(plan.Name, socket, listener, plan, overlays ?? [], kind, problem)
+        {
+            MakesNoCode = kind == LiveAppKind.Avalonia && plan.Configured()?.Switch(RuntimeSwitches.DynamicCode) == false,
+        };
     }
 
     /// <summary>The program a plan's start hands a startup hook to, as it runs (<see cref="LaunchPlan.DesktopApp"/>), where it is
@@ -322,12 +345,25 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// WPF's), else on Windows a WinUI or Windows Forms app; null for any other program, one taking Avalonia.Base alone too,
     /// one on .NET Framework, or one its start goes past hooks for.</summary>
     public static (string File, LiveAppKind Kind)? Inspected(LaunchPlan plan, bool wpf = true) =>
-        plan.DesktopApp() is not { PastHooks: null, File: var started } || Run.BuildRunController.NotDebugged(plan, plan.Name) is not null ? null
-        : DesktopPrograms.BesideAvalonia(started) && File.Exists(InspectorPath) ? (started, LiveAppKind.Avalonia)
-        : wpf && OperatingSystem.IsWindows() && File.Exists(WpfInspectorPath) && IsWpf(started) ? (started, LiveAppKind.Wpf)
-        : OperatingSystem.IsWindows() && DesktopPrograms.BesideWinUI(started) && WinUIInspectorPath(plan.Program) is { } winui && File.Exists(winui) ? (started, LiveAppKind.WinUI)
-        : OperatingSystem.IsWindows() && File.Exists(WinFormsInspectorPath) && IsWinForms(started) ? (started, LiveAppKind.WinForms)
-        : null;
+        Served(plan, wpf) is { App: { PastHooks: null } app, Kind: var kind } ? (app.File, kind) : null;
+
+    /// <summary>Whether a plan's program is one <see cref="Inspected"/> would find, but that its build calls no startup hook.</summary>
+    public static bool KeptOut(LaunchPlan plan, bool wpf = true) => Served(plan, wpf) is { App.BuiltWithout: true };
+
+    /// <summary>The program <see cref="Inspected"/> finds, whatever its start or its build does with a hook.</summary>
+    private static (DesktopProgram App, LiveAppKind Kind)? Served(LaunchPlan plan, bool wpf)
+    {
+        if (plan.DesktopApp() is not { File: var started } app || Run.BuildRunController.NotDebugged(plan, plan.Name) is not null)
+        {
+            return null;
+        }
+        LiveAppKind? kind = DesktopPrograms.BesideAvalonia(started) && File.Exists(InspectorPath) ? LiveAppKind.Avalonia
+            : wpf && OperatingSystem.IsWindows() && File.Exists(WpfInspectorPath) && IsWpf(started) ? LiveAppKind.Wpf
+            : OperatingSystem.IsWindows() && DesktopPrograms.BesideWinUI(started) && WinUIInspectorPath(plan.Program) is { } winui && File.Exists(winui) ? LiveAppKind.WinUI
+            : OperatingSystem.IsWindows() && File.Exists(WinFormsInspectorPath) && IsWinForms(started) ? LiveAppKind.WinForms
+            : null;
+        return kind is { } served ? (app, served) : null;
+    }
 
     /// <summary>The live app for a plan that runs an app on a device whose build deployed Avalonia or .NET MAUI (its controls'
     /// assembly among the assemblies its Debug build deployed, Avalonia's first): the framework's inspector, with the files it
@@ -995,7 +1031,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         closing.Cancel();
         listener?.Dispose();
         stream?.Dispose();
-        if (Device is null)
+        if (Device is null && SocketPath.Length > 0)
         {
             Forget(SocketPath);
         }

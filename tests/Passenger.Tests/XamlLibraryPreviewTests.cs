@@ -22,11 +22,12 @@ internal static class XamlLibraryPreviewTests
             Directory.Delete(Path.Combine(folder, head), recursive: true);
         }
         File.WriteAllText(Path.Combine(folder, "XApp.slnx"), "<Solution>\n  <Project Path=\"XApp.Desktop/XApp.Desktop.csproj\" />\n  <Project Path=\"XApp/XApp.csproj\" />\n</Solution>\n");
-        // What PublishAot turns off in a Debug build too, set by itself: the AOT compiler's packages are in no feed of the tests'.
+        // What PublishAot turns off in a Debug build of .NET 10's SDK, set by itself: the AOT compiler's packages are in no feed of the tests'.
         string desktop = Path.Combine(folder, "XApp.Desktop", "XApp.Desktop.csproj");
         string project = File.ReadAllText(desktop);
         File.WriteAllText(desktop, project.Insert(project.IndexOf("</PropertyGroup>", StringComparison.Ordinal),
-            "  <DynamicCodeSupport>false</DynamicCodeSupport>\n    <StartupHookSupport>false</StartupHookSupport>\n  "));
+            "  <DynamicCodeSupport>false</DynamicCodeSupport>\n    <StartupHookSupport>false</StartupHookSupport>\n"
+            + "    <EnableHotReloadInRuntimeConfigDevFile>false</EnableHotReloadInRuntimeConfigDevFile>\n  "));
         string library = Path.Combine(folder, "XApp", "XApp.csproj");
         TimeSpan buildLimit = TimeSpan.FromMinutes(2);
         ChildResult built = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(

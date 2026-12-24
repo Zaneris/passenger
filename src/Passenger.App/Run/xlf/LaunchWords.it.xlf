@@ -3502,6 +3502,11 @@
         <target state="translated" state-qualifier="leveraged-mt">La sua build disattiva gli hook di avvio (StartupHookSupport), quindi l’ispettore che la mette sulla piattaforma headless di Avalonia non può entrarvi</target>
         <note>Why an Avalonia app cannot start where nobody sees it: its build turned .NET's startup hooks off.</note>
       </trans-unit>
+      <trans-unit id="BuiltWithoutHooks">
+        <source>{without, select, browser {Hot Reload: the browser is not kept up: } frames {The windows of failing tests are not drawn: } other {Passenger cannot look into it as it runs: }}{program}'s build turns .NET's startup hooks off, as PublishAot and PublishTrimmed do. StartupHookSupport set to true in its project, for Debug alone if you like, lets Passenger in.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{without, select, browser {Ricaricamento rapido: il browser non viene mantenuto aggiornato: } frames {Le finestre dei test non riusciti non vengono disegnate: } other {Passenger non può guardarvi dentro durante l’esecuzione: }}la build di {program} disattiva gli hook di avvio di .NET, come fanno PublishAot e PublishTrimmed. Con StartupHookSupport impostato su true nel suo progetto, solo per Debug se si preferisce, Passenger può entrare.</target>
+        <note>What a program ({program}) goes without because its own build turned off what Passenger comes in by; {without} is what is missing: browser, a web app's pages kept up with its edits (a Debug console's line); frames, pictures of a failing test's windows (the Build console's line, {program} the test project's); other, the Live Visual Tree and what else looks into a running app (that window's text, {program} the app). PublishAot, PublishTrimmed and StartupHookSupport are project properties; Debug is the build configuration.</note>
+      </trans-unit>
       <trans-unit id="WatchStartsUninspected">
         <source>dotnet watch starts it without the inspector that puts it on Avalonia's headless platform, which a run without Hot Reload gives it</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet watch la avvia senza l’ispettore che la mette sulla piattaforma headless di Avalonia, che le fornisce un’esecuzione senza Ricaricamento rapido</target>

@@ -524,7 +524,7 @@ public sealed class ProfilerView : DockPanel
         spotsTable.IsVisible = snapshot.HotSpots.Count > 0;
         flame.SampleMs = snapshot.SampleMs;
         flame.Root = snapshot.All;
-        frames.Show(snapshot.UiFrames, whole.StartMs, snapshot.Place is { } elsewhere ? FramesView.InContainer(elsewhere.Where) : null);
+        frames.Show(snapshot.UiFrames, whole.StartMs, FramesView.WhyNone(snapshot));
         // A Godot game's run shows Godot's own frames on the page, an Avalonia app's (or none) every other's.
         game.IsVisible = whole.Game is not null;
         frames.IsVisible = whole.Game is null;

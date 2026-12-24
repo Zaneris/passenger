@@ -22,6 +22,8 @@ public sealed class McpIdeProfilingTests(RestoredFolders folders) : McpRig(folde
     public async Task An_agent_profiles_a_running_program_and_says_why_one_has_no_heap_or_is_held_by_the_debugger()
     {
         await TakeFolderAsync();
+        // Its build turns .NET's event sources off, as one published with AOT, which Profile's recording of its async operations needs on.
+        Write("Sum.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<EventSourceSupport>false</EventSourceSupport>"));
         (string program, string helper) = SnapshotSum();
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
 
@@ -128,6 +130,8 @@ public sealed class McpIdeProfilingTests(RestoredFolders folders) : McpRig(folde
         }
         Assert.True(at.GetProperty("longestMs").GetDouble() >= 1100, $"The slow call reads: {at}");
         Assert.Contains("runtime async", operations.GetProperty("unlisted").GetString(), StringComparison.Ordinal);
+        string built = Path.Combine(Folder, "bin", "Debug", TestProjects.Framework, "Sum.dll");
+        Assert.True(RuntimeConfig.Read(built)?.Switch(RuntimeSwitches.EventSource) == false, "The program's own build was changed to profile it, or never turned its event sources off");
     }
 
     /// <summary>An agent's profile of a program the debugger holds answers at once rather than waiting on it: refused while

@@ -315,6 +315,25 @@ public sealed class Snapshot
 
     private bool? asyncRecorded;
 
+    /// <summary>The program that ran, by its assembly's name, and the runtime configuration it was started on, which says what
+    /// its build had turned off; null where it is not known: a snapshot opened from its file, a program in a container.</summary>
+    public (string Program, RuntimeConfig On)? Configured
+    {
+        get => ReferenceEquals(Whole, this) ? configured : Whole.Configured;
+        internal set => configured = value;
+    }
+
+    private (string Program, RuntimeConfig On)? configured;
+
+    /// <summary>Whether the profiler was attached to the program as it ran, rather than having started it.</summary>
+    public bool Attached
+    {
+        get => ReferenceEquals(Whole, this) ? attached : Whole.Attached;
+        internal set => attached = value;
+    }
+
+    private bool attached;
+
     /// <summary>What the read of the async operations left out past its room, the whole run's; null where it kept them all.</summary>
     public AsyncCut? AsyncLeftOut => Whole.tasks?.Cut;
 

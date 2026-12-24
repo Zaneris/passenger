@@ -1582,6 +1582,11 @@ public sealed partial class BuildRunController
                     ["DOTNET_WATCH_SUPPRESS_EMOJIS"] = "1", ["DOTNET_WATCH_RESTART_ON_RUDE_EDIT"] = "true", ["DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER"] = "1",
                 }
                 : new Dictionary<string, string>(launched.Environment);
+            if (watched && launched.LimitsHooks)
+            {
+                // A variable is a property its build takes where the project gives none of its own, for the build dotnet watch makes to run alone.
+                variables[MSBuildNames.StartupHookSupport] = "true";
+            }
             if (heldStart)
             {
                 // Held at its runtime's start until the debugger attaches, so each of its modules takes Edit and Continue as it loads.
@@ -2187,7 +2192,7 @@ public sealed partial class BuildRunController
             console?.Say(line, error);
             parts.Say(line);
         }, cancellation: work.Stopping, edits: edits, handlers: handlers, browser: browser, app: app, builds: ProgramBuild.Of(started), own: session.Debug.OwnOf(started),
-            firstCall: started.Godot is not null ? Godot.GodotDebugging.ThreadStarts : null);
+            firstCall: started.Godot is not null ? Godot.GodotDebugging.ThreadStarts : UpdateHandlerHook.PlacingIn(started));
         if (refused is null)
         {
             Running(work, running);
@@ -3418,7 +3423,7 @@ public sealed partial class BuildRunController
             variables[name] = value;
         }
         // Recorded, it takes the hook that places the entry each thread starts through, which recording moves, as a launch does.
-        IReadOnlyDictionary<string, string> given = recording is null ? variables : UpdateHandlerHook.Placing(launched.RunsOn, variables);
+        IReadOnlyDictionary<string, string> given = recording is null ? variables : UpdateHandlerHook.Placing(launched, variables);
         string started = WindowsPackages.StartedFile();
         LaunchPlan starter = launched with
         {

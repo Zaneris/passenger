@@ -9,7 +9,11 @@ namespace Passenger.App.Run;
 
 /// <summary>A desktop app a start runs: what it is in words, the file it runs from, and what keeps a startup hook given to
 /// the start from reaching it, in words; null where the hook goes in with it.</summary>
-public sealed record DesktopProgram(Words Called, string File, Words? PastHooks = null);
+public sealed record DesktopProgram(Words Called, string File, Words? PastHooks = null)
+{
+    /// <summary>Whether it is its own build that keeps startup hooks out, the start handing them on.</summary>
+    public bool BuiltWithout { get; init; }
+}
 
 /// <summary>What desktop app a program's start runs, read from the start itself: the program it names, the assembly a
 /// <c>dotnet</c> is given, the project a <c>dotnet run</c> builds or its arguments name. A native program reads by a Mac's
@@ -254,7 +258,7 @@ public static class DesktopPrograms
         {
             if (Of(file) is { } called)
             {
-                return new DesktopProgram(called, file, HooksOff(file));
+                return Hooked(called, file, Configured(program, arguments, folder));
             }
             // A .NET program (an assembly, an apphost) takes a hook given to the start out of whatever it starts in turn.
             if ((built is null || !PathNames.Same(file, built)) && (IsDotnet(program) || RuntimeConfig.Read(file) is not null))
@@ -262,7 +266,7 @@ public static class DesktopPrograms
                 return null;
             }
         }
-        return built is not null && (Of(built) ?? declared) is { } wrapped ? new DesktopProgram(wrapped, built, HooksOff(built)) : null;
+        return built is not null && (Of(built) ?? declared) is { } wrapped ? Hooked(wrapped, built, RuntimeConfig.Read(built)) : null;
     }
 
     /// <summary>Whether a program is the <c>dotnet</c> host.</summary>
@@ -284,7 +288,15 @@ public static class DesktopPrograms
         return at < arguments.Count && arguments[at].EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? Path.Combine(folder, arguments[at]) : null;
     }
 
-    /// <summary>What keeps startup hooks out of a program: a build that turned them off in its runtime configuration; null
-    /// where they go in.</summary>
-    private static Words? HooksOff(string file) => RuntimeConfig.Read(file)?.Switch(RuntimeSwitches.StartupHooks) == false ? LaunchWords.HooksOff : null;
+    /// <summary>A program a start hands its hooks to, which go in unless its runtime configuration turns them off.</summary>
+    private static DesktopProgram Hooked(Words called, string file, RuntimeConfig? configured)
+    {
+        bool without = configured?.Switch(RuntimeSwitches.StartupHooks) == false;
+        return new DesktopProgram(called, file, without ? LaunchWords.HooksOff : null) { BuiltWithout = without };
+    }
+
+    /// <summary>The runtime configuration the program a start runs is started on, as <see cref="Runs"/> finds it: the one a
+    /// <c>dotnet</c> is given, else its build's; null for a program with none.</summary>
+    public static RuntimeConfig? Configured(string program, IReadOnlyList<string> arguments, string folder) =>
+        Runs(program, arguments, folder) is { } file ? RuntimeConfig.OfRun(file, IsDotnet(program) ? arguments : []) : null;
 }

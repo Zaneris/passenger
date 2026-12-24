@@ -235,6 +235,9 @@ public static class MSBuildNames
     public const string DockerLaunchBrowser = "DockerLaunchBrowser";
     public const string DockerComposeProjectName = "DockerComposeProjectName";
 
+    /// <summary>Whether a program's build lets its runtime call startup hooks (<see cref="RuntimeSwitches.StartupHooks"/>).</summary>
+    public const string StartupHookSupport = "StartupHookSupport";
+
     // A publish and its profile's (.pubxml).
     public const string PublishProfile = "PublishProfile";
     public const string LastUsedBuildConfiguration = "LastUsedBuildConfiguration";

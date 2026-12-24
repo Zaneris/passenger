@@ -60,9 +60,8 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// it, so what the project's own code asks for as it is drawn answers as in the app.</summary>
     private static readonly string[] Needed = [RuntimeSwitches.DynamicCode, RuntimeSwitches.StartupHooks];
 
-    /// <summary>The folder of the runtime configuration made for the previewer (<see cref="ConfigurationAsync"/>); null where it
-    /// runs on the build's own.</summary>
-    private string? configured;
+    /// <summary>The runtime configuration made for the previewer; null where it runs on the build's own.</summary>
+    private ConfigurationCopy? configured;
 
     private AvaloniaPreviewHost(XamlPreview preview, PreviewedBuild build)
     {
@@ -121,7 +120,8 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         listening = new BsonTcpTransport().Listen(IPAddress.Loopback, port, Accepted);
         string folder = Path.GetDirectoryName(output)!;
         string name = Path.GetFileNameWithoutExtension(output);
-        string configuration = await ConfigurationAsync(Path.Combine(folder, name + ".runtimeconfig.json"));
+        configured = await ConfigurationCopy.OfAsync(output, Needed);
+        string configuration = configured?.Path ?? RuntimeConfig.FileOf(output);
         ProcessStartInfo start = ChildProcesses.DotnetCommand(["exec", "--runtimeconfig", configuration,
             "--depsfile", Path.Combine(folder, name + ".deps.json"), designer, "--transport", string.Create(CultureInfo.InvariantCulture, $"tcp-bson://127.0.0.1:{port}/"), "--method", "avalonia-remote",
             "--session-id", Guid.NewGuid().ToString("N"), output], folder);
@@ -152,31 +152,6 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         starting = Stopwatch.StartNew();
         preview.Say(XamlWords.StartingPreviewerOn(Words.Verbatim(Path.GetFileName(output))));
         preview.Hold();
-    }
-
-    /// <summary>The runtime configuration the previewer runs on: <paramref name="own"/>, the build's, or where that turns off
-    /// what the previewer needs (<see cref="Needed"/>), a copy of it with that on, in a folder of the previewer's own, and
-    /// beside it the build's development one, which .NET's host reads by the name of the first.</summary>
-    private async Task<string> ConfigurationAsync(string own)
-    {
-        if (await BackgroundWork.Run(() => RuntimeConfig.TurnedOn(output, Needed)) is not { } lifted)
-        {
-            return own;
-        }
-        configured = ChildPreviewHost.NewCopy();
-        string copy = Path.Combine(configured, Path.GetFileName(own));
-        await BackgroundWork.Run(() =>
-        {
-            ChildPreviewHost.SweepCopies();
-            Directory.CreateDirectory(configured);
-            AtomicFile.Write(copy, lifted);
-            string development = Path.ChangeExtension(own, ".dev.json");
-            if (File.Exists(development))
-            {
-                File.Copy(development, Path.ChangeExtension(copy, ".dev.json"));
-            }
-        });
-        return copy;
     }
 
     public void Update()
@@ -509,11 +484,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             ChildProcesses.Kill(running);
             running.Dispose();
         }
-        if (configured is { } made)
-        {
-            // Read as the previewer's process started, and held by nothing since.
-            configured = null;
-            ChildPreviewHost.Forget(made);
-        }
+        configured?.Dispose();
+        configured = null;
     }
 }

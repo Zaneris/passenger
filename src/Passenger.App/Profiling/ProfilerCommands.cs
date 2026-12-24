@@ -336,6 +336,12 @@ public sealed class ProfilerCommands
         {
             return problem;
         }
+        ConfigurationCopy? copied = null;
+        if (plan is not null)
+        {
+            (plan, copied) = await RecordableAsync(plan);
+        }
+        using ConfigurationCopy? startedOn = copied;
         parts.Dock.Show(ToolWindowIds.Profiler);
         if ((plan is null ? problem : plan.Functions ? Refusals.FunctionsUnprofiled(plan.Name)
             : plan.MacCatalyst is not null ? Refusals.MacCatalystUnprofiled(plan.Name)
@@ -362,7 +368,7 @@ public sealed class ProfilerCommands
         {
             ProfileTarget target = new(launched.Program, launched.Arguments, launched.WorkingDirectory, launched.Environment)
             {
-                Called = launched.Godot is not null || launched.ByAppHost ? launched.ProgramName : null,
+                Called = launched.Godot is not null || launched.ByAppHost || startedOn is not null ? launched.ProgramName : null,
                 OwnDesktop = launched.OnOwnDesktop ? launched.OwnDesktopWhy : null,
                 Leaving = start => launched.Leaving(start),
             };
@@ -500,6 +506,36 @@ public sealed class ProfilerCommands
             }
             dashboard?.Dispose();
         }
+    }
+
+    /// <summary>The plan as Profile starts it: on a copy of its runtime configuration where its build turned off what the
+    /// recording asked for comes by, the event sources that tell of async operations and of an Avalonia app's frames, and the
+    /// startup hooks the frames' inspector goes in by; every other limit of the build's stands. As it was, with no copy,
+    /// for any other program, or one that starts on its own configuration alone (<see cref="LaunchPlan.StartedOn"/>).</summary>
+    private async Task<(LaunchPlan Plan, ConfigurationCopy? Configuration)> RecordableAsync(LaunchPlan plan)
+    {
+        bool framed = LiveApp.KeptOut(plan, wpf: false) || LiveApp.Inspected(plan, wpf: false) is not null;
+        string[] needed = framed ? [RuntimeSwitches.EventSource, RuntimeSwitches.StartupHooks] : Tasks ? [RuntimeSwitches.EventSource] : [];
+        if (needed.Length == 0 || plan.Built is not { } assembly || plan.Configured() is null)
+        {
+            return (plan, null);
+        }
+        try
+        {
+            if (await ConfigurationCopy.OfAsync(assembly, needed) is { } copy)
+            {
+                if (plan.StartedOn(copy) is { } started)
+                {
+                    return (started, copy);
+                }
+                copy.Dispose();
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            IdeErrors.Write($"{plan.Name} is profiled as its build made it, without what that turned off: {error.Message}");
+        }
+        return (plan, null);
     }
 
     /// <summary>Starts a program to profile in a tab of the Terminal window, shown, its keys going to it: held at its start by
