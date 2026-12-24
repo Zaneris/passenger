@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Workspace;
+using Passenger.Xaml.Localization;
 
 namespace Passenger.App.Explorer;
 
@@ -103,6 +104,22 @@ public static partial class FileNesting
 
     public static string EnvironmentChildren => AppSettingsFiles.Of("*");
 
+    /// <summary>A form's .resx for a language (Form1.de.resx) goes under the form's code beside its neutral one, which no suffix
+    /// rule says; a language's of no code of its name stays beside the neutral one.</summary>
+    public const string LanguageParent = "Form1.cs, Form1.vb";
+
+    public const string LanguageChildren = "Form1.de.resx";
+
+    private static string? Spoken(string name, Dictionary<string, string> named)
+    {
+        if (!name.EndsWith(".resx", StringComparison.OrdinalIgnoreCase) || ResourceFiles.CultureOf(name[..^".resx".Length]) is not { Length: > 0 } culture)
+        {
+            return null;
+        }
+        string stem = name[..^(culture.Length + 1 + ".resx".Length)];
+        return !named.ContainsKey(stem + ".resx") ? null : named.GetValueOrDefault(stem + ".cs") ?? named.GetValueOrDefault(stem + ".vb");
+    }
+
     /// <summary>A compose file's override (docker-compose.api.override.yml, compose.override.yaml) goes under the compose
     /// file of its name without .override, of its extension else the other, which no suffix rule says alone.</summary>
     public const string ComposeParent = "docker-compose.api.yml, compose.yaml";
@@ -163,6 +180,10 @@ public static partial class FileNesting
                 if (AppSettingsFiles.EnvironmentOf(name) is not null && named.TryGetValue(EnvironmentParent, out string? settings) && !found.Contains(settings))
                 {
                     found.Add(settings);
+                }
+                if (Spoken(name, named) is { } spoken && !found.Contains(spoken))
+                {
+                    found.Add(spoken);
                 }
                 if (Overridden(name, named) is { } overridden && overridden != file && !found.Contains(overridden))
                 {

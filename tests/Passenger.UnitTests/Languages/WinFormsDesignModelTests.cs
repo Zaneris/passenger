@@ -231,7 +231,7 @@ public sealed class WinFormsDesignModelTests
             m => FormEdits.Extended(m, "button1", "toolTip1", "ToolTip", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Press it" }),
             m => FormEdits.Given(m, "button1", "BackColor", new DesignerValue(DesignerValueKinds.Name) { Name = "Color.Red" }));
         FormModel model = Model(plain, cls);
-        Collapsed made = FormLocalization.Collapsed(model, cls, FormLocalization.Values(null), null, null, KindOf, out _) ?? throw new InvalidOperationException("The form was not made localizable");
+        Collapsed made = FormLocalization.Collapsed(model, cls, FormLocalization.Values(null), null, null, model, KindOf, out _) ?? throw new InvalidOperationException("The form was not made localizable");
         string localized = Rewritten(plain, cls, made.Statements);
         Assert.Contains("        components = new System.ComponentModel.Container();\n"
             + "        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Blank));\n", localized);
@@ -260,16 +260,19 @@ public sealed class WinFormsDesignModelTests
         FormModel back = Model(localized, cls);
         IReadOnlyList<DesignerStatement> expanded = FormLocalization.Expanded(back, FormLocalization.Values(resx), KindOf, out _) ?? throw new InvalidOperationException("The form was not read back");
         Assert.Equal(model.Code.Method(model.Statements), back.Code.Method(expanded));
-        // In French a text of its own, every control's tool tip with it, the neutral .resx as it was.
+        // In French a text of its own: the neutral .resx and the code as they were, ApplyResources where the code had it, Windows Forms' own place in French or not.
         string french = Edited(Rewritten(localized, cls, expanded), m => FormEdits.Given(m, "button1", "Text", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Appuyer" }), cls);
-        Collapsed spoken = FormLocalization.Collapsed(Model(french, cls), cls, FormLocalization.Values(resx), null, "fr", KindOf, out _) ?? throw new InvalidOperationException("The French form was not written");
+        Collapsed spoken = FormLocalization.Collapsed(Model(french, cls), cls, FormLocalization.Values(resx), null, "fr", back, KindOf, out _) ?? throw new InvalidOperationException("The French form was not written");
         Assert.DoesNotContain(spoken.Resources, r => r is { Kind: "data", Culture: "" });
         string fr = ResourceFiles.WithElements(null, [.. spoken.Resources.Where(r => r.Culture == "fr")], "\n");
         Assert.Contains("<data name=\"button1.Text\" xml:space=\"preserve\">\n    <value>Appuyer</value>\n  </data>", fr);
-        Assert.Contains("<data name=\"$this.ToolTip\" xml:space=\"preserve\">\n    <value />\n  </data>", fr);
-        Assert.DoesNotContain("button1.ToolTip", fr);
+        Assert.DoesNotContain(".ToolTip", fr);
         Assert.DoesNotContain("button1.Location", fr);
-        Assert.Contains("        Name = \"Blank\";\n        toolTip1.SetToolTip(this, resources.GetString(\"$this.ToolTip\"));\n", Rewritten(localized, cls, spoken.Statements));
+        Assert.Equal(localized, Rewritten(localized, cls, spoken.Statements));
+        string elsewhere = localized.Replace("        button1.BackColor = Color.Red;\n        resources.ApplyResources(button1, \"button1\");\n", "        resources.ApplyResources(button1, \"button1\");\n        button1.BackColor = Color.Red;\n", StringComparison.Ordinal);
+        Assert.NotEqual(localized, elsewhere);
+        Collapsed standing = FormLocalization.Collapsed(Model(french, cls), cls, FormLocalization.Values(resx), null, "fr", Model(elsewhere, cls), KindOf, out _) ?? throw new InvalidOperationException("The French form was not written");
+        Assert.Equal(elsewhere, Rewritten(elsewhere, cls, standing.Statements));
         // A French value reset is French's own taken out, so the neutral one shows again; one French does not keep changes nothing.
         Assert.Equal([new DesignResourceChange("data", "button1.Text", null) { Culture = "fr" }], FormLocalization.Unspoken(FormLocalization.Values(fr), "fr", "button1", "Text"));
         Assert.Empty(FormLocalization.Unspoken(FormLocalization.Values(fr), "fr", "button1", "Size"));

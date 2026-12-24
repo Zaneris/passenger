@@ -582,6 +582,13 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         DesignerSource source = DesignerCode.Read(File.ReadAllText(file), cls) ?? throw new Xunit.Sdk.XunitException($"The form after {what} was not read");
         IReadOnlyList<string> ours = new FormModel(source.Statements, source.Fields, source.Layout.Qualified).Code.Method(source.Statements) ?? [];
         IReadOnlyList<string> declared = [.. source.Fields.Where(f => f.Name != FormModel.Container).Select(FormCode.Field)];
+        // A language's edit leaves the code's lines where they are, where Windows Forms moves every ApplyResources and adds tool tips.
+        bool speaking = pane.Design.Language is not null and not "(Default)";
+        if (speaking)
+        {
+            ours = [.. ours.Order(StringComparer.Ordinal)];
+            lines = [.. lines.Where(l => ours.Contains(l) || !l.Contains(".SetToolTip(", StringComparison.Ordinal)).Order(StringComparer.Ordinal)];
+        }
         if (Unlike(ours, lines) is { } line)
         {
             unlike.Add($"{what}: {line}; Windows Forms writes:\n{string.Join("\n", lines)}");
@@ -594,7 +601,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         foreach (string culture in resources.Select(r => r.Culture).Append(string.Empty).Distinct())
         {
             string resx = culture.Length == 0 ? $"{stem}.resx" : $"{stem}.{culture}.resx";
-            if (ResxDiffers(File.Exists(resx) ? File.ReadAllText(resx) : null, resources.FirstOrDefault(r => r.Culture == culture)?.Text) is { } differs)
+            if (ResxDiffers(File.Exists(resx) ? File.ReadAllText(resx) : null, resources.FirstOrDefault(r => r.Culture == culture)?.Text, speaking, changes: culture.Length > 0) is { } differs)
             {
                 unlike.Add($"{what}: {Path.GetFileName(resx)} {differs}");
             }
@@ -609,8 +616,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     }
 
     /// <summary>What a form's .resx holds otherwise than Windows Forms writes (its values, metadata and assemblies, a picture by
-    /// its pixels), none of either counting as no file; null where they hold the same.</summary>
-    private static string? ResxDiffers(string? ours, string? theirs)
+    /// its pixels), none of either counting as no file; designed in a language (<paramref name="speaking"/>), the empty tool tips it
+    /// gives every control aside, and of a language's file, only what Windows Forms would change (<paramref name="changes"/>), which is all
+    /// it writes of one. Null where they hold the same.</summary>
+    private static string? ResxDiffers(string? ours, string? theirs, bool speaking, bool changes)
     {
         Dictionary<(string, string), XElement> mine = Elements(ours);
         Dictionary<(string, string), XElement> written = Elements(theirs);
@@ -618,10 +627,18 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         {
             if (!mine.TryGetValue(key, out XElement? own))
             {
+                if (speaking && key.Name.EndsWith(".ToolTip", StringComparison.Ordinal) && written[key].Element("value")?.Value.Length == 0)
+                {
+                    continue;
+                }
                 return $"lacks {key.Kind} {key.Name}, which Windows Forms writes as {written[key]}";
             }
             if (!written.TryGetValue(key, out XElement? its))
             {
+                if (changes)
+                {
+                    continue;
+                }
                 return $"holds {key.Kind} {key.Name}, which Windows Forms writes none of: {own}";
             }
             bool pictures = own.Attribute("mimetype")?.Value == "application/x-microsoft.net.object.bytearray.base64" && own.Attribute("type")?.Value == its.Attribute("type")?.Value;
@@ -845,10 +862,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     /// one's shown again; back in the default language a text goes to the neutral .resx, and the form is made plain again.</summary>
     private void A_localizable_forms_edits_in_its_default_language_and_in_french_are_written_as_windows_forms_writes_them()
     {
-        (string designer, string code) = DesignedForms.Blank("Local");
+        (string designer, string blank) = DesignedForms.Blank("Local");
         string file = app.PathOf("Local.Designer.cs");
         File.WriteAllText(file, designer);
-        File.WriteAllText(app.PathOf("Local.cs"), code);
+        File.WriteAllText(app.PathOf("Local.cs"), blank);
         MainWindow window = app.Open(app.PathOf("Local.cs"), languageServer: false);
         FormDesignPane pane = Drawn(window);
         List<string> unlike = [];
@@ -910,11 +927,15 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 Assert.True(window.Perform(AppActions.FormBringToFront), "Bring to Front did not run on label1");
             });
             Spoken("French");
+            string code = File.ReadAllText(file);
+            string neutral = File.ReadAllText(app.PathOf("Local.resx"));
             Typed("button1", "Text", "Appuyer");
             Keyed("button1", "RIGHT");
             Keyed("button1", "shift DOWN");
             Typed("label1", "Text", "Une étiquette");
             Typed("button1", "ToolTip", "Appuyez");
+            Assert.True(code == File.ReadAllText(file), $"French's texts and places changed the form's code, which was:\n{code}\nand is:\n{File.ReadAllText(file)}");
+            Assert.True(neutral == File.ReadAllText(app.PathOf("Local.resx")), "French's texts and places changed the neutral .resx");
             Typed("button1", "BackColor", "Blue");
             // French's own text taken out, which shows the neutral one again where Windows Forms' own designer changes nothing.
             string french = app.PathOf("Local.fr.resx");

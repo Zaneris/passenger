@@ -784,7 +784,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         Dictionary<string, LocalizedKind?> kinds = new(localized, StringComparer.Ordinal);
         int? unwritten = null;
         (string Text, IReadOnlyList<DesignResourceChange> Resources)? written = await BackgroundWork.Run(() =>
-            FormLocalization.Collapsed(madePlain, cls, neutral, spoken, culture, k => kinds.GetValueOrDefault(k), out unwritten) is { } collapsed && Rewritten(after, edited, collapsed.Statements) is { } text
+            FormLocalization.Collapsed(madePlain, cls, neutral, spoken, culture, model, k => kinds.GetValueOrDefault(k), out unwritten) is { } collapsed && Written(after, edited, collapsed.Statements) is { } text
                 ? (text, collapsed.Resources) : ((string, IReadOnlyList<DesignResourceChange>)?)null);
         if (written is not var (localizedText, localizedResources))
         {
@@ -801,6 +801,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         changes.AddRange(Declared(made));
         changes.AddRange(Resourced(files, [.. own, .. localizedResources], newline));
         return await WrittenAsync(made, changes, name, write);
+
+        // Code that says what the file's says already leaves the file as it is written.
+        string? Written(string after, DesignerSource edited, IReadOnlyList<DesignerStatement> statements) =>
+            edited.Fields.Select(FormCode.Field).SequenceEqual(source.Fields.Select(FormCode.Field)) && model.Code.Body(statements) is { } lines && model.Code.Body(source.Statements) is { } held
+                && lines.SequenceEqual(held) ? was : Rewritten(after, edited, statements);
     }
 
     /// <summary>Whether a .resx value's name is a component's localizable property's (<c>pictureBox1.Image</c>).</summary>

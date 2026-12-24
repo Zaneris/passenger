@@ -121,13 +121,13 @@ public static class FormLocalization
         return Reads(expanded) ? expanded : [.. expanded.Where(s => s is not { Act: DesignerAct.Other, Target: Manager })];
     }
 
-    /// <summary>A plain form's statements written back as Windows Forms' localizing serializers write the localizable form, with
-    /// what its .resx files keep then: in its default language (<paramref name="culture"/> none) the neutral one each value; in
-    /// another the neutral one the values it has, the language's those that differ, and every string a component gives the
-    /// form's controls (a tool tip's), as Windows Forms writes every localizable value there. Null where a component's kind or
-    /// a value is one the model does not know, the statement setting it in <paramref name="unread"/>.</summary>
+    /// <summary>A plain form's statements written back as the localizable form, with what its .resx files keep then: in its default
+    /// language (<paramref name="culture"/> none) the neutral one each value, as Windows Forms' serializers write it; in another
+    /// the neutral one the values it has, the language's those that differ, each ApplyResources where <paramref name="before"/>,
+    /// the file's own code, has it, so a language's edit leaves the code's lines alone. Null where a component's kind or a
+    /// value is one the model does not know, the statement setting it in <paramref name="unread"/>.</summary>
     public static Collapsed? Collapsed(FormModel plain, string cls, IReadOnlyDictionary<string, ResxValue> neutral, IReadOnlyDictionary<string, ResxValue>? spoken,
-        string? culture, Func<string, LocalizedKind?> kindOf, out int? unread)
+        string? culture, FormModel before, Func<string, LocalizedKind?> kindOf, out int? unread)
     {
         unread = null;
         List<string> components = [.. plain.Components.Where(c => !c.Contains('.'))];
@@ -213,14 +213,14 @@ public static class FormLocalization
                 neutralKept[name] = kept.Xml;
             }
         }
-        // In another language every string a provider gives the form's controls is written, an empty one too where the neutral .resx has none.
+        // A string a provider gives a control in the file's code is still read there where this language's is empty.
         if (culture is not null)
         {
             foreach (string provider in components.Where(c => kinds[c].Gives.Count > 0))
             {
                 foreach (LocalizedProperty gives in kinds[provider].Gives.Where(g => g.Resx is null))
                 {
-                    foreach (string control in components.Where(c => c.Length == 0 || kinds[c].Control))
+                    foreach (string control in components.Where(c => before.Statements.Any(s => Gives(s, provider, gives.Property.Name, c))))
                     {
                         string name = $"{Key(control)}.{gives.Property.Name}";
                         string text = valued[control].GetValueOrDefault(gives.Property.Name).Text ?? string.Empty;
@@ -251,12 +251,21 @@ public static class FormLocalization
         }
         foreach (string component in components.Where(applied.Contains))
         {
-            // Written where the first property the serializer keeps in the .resx sorts: in another language every localizable one.
-            IEnumerable<string> own = kinds[component].Properties.Select(p => p.Property.Name);
-            IEnumerable<string> kept = culture is null ? valued[component].Keys.Where(own.Contains) : own;
-            statements = Applied(statements, plain, cls, component, kept.Order(Comparer<string>.Create(FormModel.Compare)).First());
+            // Written where the first property the serializer keeps in the neutral .resx sorts.
+            HashSet<string> own = [.. kinds[component].Properties.Select(p => p.Property.Name)];
+            string first = valued[component].Keys.Where(own.Contains).Order(Comparer<string>.Create(FormModel.Compare)).First();
+            statements = Applied(statements, plain, cls, component, (culture is null ? null : StandsAfter(before, component)) ?? first);
         }
         return new Collapsed(statements, resources);
+    }
+
+    /// <summary>The name the statement before a component's ApplyResources in its section is sorted by, empty where it stands
+    /// first; null where the code has none.</summary>
+    private static string? StandsAfter(FormModel before, string component)
+    {
+        int applied = Enumerable.Range(0, before.Statements.Count).FirstOrDefault(i => AppliedTo(before, i)?.Component == component, -1);
+        int last = Enumerable.Range(0, Math.Max(0, applied)).LastOrDefault(i => before.SectionHolder(i) == component && before.Statements[i].Act != DesignerAct.Hook, -1);
+        return applied < 0 ? null : last < 0 ? string.Empty : before.KeyOf(last);
     }
 
     /// <summary>What a localizable form's .resx files keep of it once it is no longer localizable: each value and component's

@@ -13,6 +13,7 @@ using Passenger.Languages.WinForms;
 using Passenger.Text;
 using Passenger.Workspace.WinForms;
 using Passenger.Xaml.Features;
+using Passenger.Xaml.Localization;
 
 namespace Passenger.Tests;
 
@@ -436,6 +437,75 @@ public sealed class WinFormsDesignEditsTests : IDisposable
                 Assert.Equal(1, next.Split("\n        SuspendLayout();").Length - 1);
                 Assert.Equal(1, next.Split("AutoScaleDimensions = ").Length - 1);
             }
+        }
+    }
+
+    /// <summary>A form edited in French as Passenger writes it, each ApplyResources where the file had it, is drawn as the one
+    /// Windows Forms' own serializers write of it, which move them, in French and in the default language: every component's
+    /// box and the picture, texts, places, sizes, an anchor and an AutoSize translated.</summary>
+    [AvaloniaFact]
+    public void A_form_edited_in_french_is_drawn_as_the_one_windows_forms_writes_of_it()
+    {
+        string french = Path.Combine(folder, "Form1.fr.resx");
+        File.WriteAllText(french, string.Empty);
+        static DesignEdit Set(string component, string member, string text) => new(DesignEditKinds.Set) { Components = [component], Member = member, Text = text };
+        void Edit(DesignEdit edit)
+        {
+            string told = $"{edit.Kind} {string.Join(',', edit.Components)}{edit.Type} {edit.Member} {edit.Text}";
+            Words? refused = Made(edit, told).Refused;
+            Assert.True(refused is null, $"{told} was refused: {refused?.English}");
+        }
+        Drawn(OwnTemplates.All.Single(t => t.ShortName == OwnTemplates.WindowsFormsItems[0]).Own!.Beside.Single().Text("Form1", new OwnStyle("App", FileScoped: true, ImplicitUsings: true)));
+        foreach (string kind in new[] { "Panel", "Label", "Button", "TextBox" })
+        {
+            Edit(new DesignEdit(DesignEditKinds.Add) { Type = $"System.Windows.Forms.{kind}", Parent = string.Empty });
+            Edit(new DesignEdit(DesignEditKinds.Move) { Components = [$"{char.ToLowerInvariant(kind[0])}{kind[1..]}1"], X = 20 * kind.Length, Y = 25 * kind.Length });
+        }
+        Edit(new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.ToolTip", Parent = string.Empty });
+        Edit(Set("button1", "ToolTip", "Press it"));
+        Edit(Set("button1", "BackColor", "Red"));
+        Edit(Set("panel1", "BackColor", "Yellow"));
+        Edit(Set(string.Empty, "Localizable", "True"));
+        string code = texts[file];
+        string neutral = texts[resources];
+        Afresh(() => design.Speak("French"));
+        foreach (DesignEdit edit in new[]
+        {
+            Set("button1", "Text", "Appuyer ici"), Set("button1", "AutoSize", "True"), Set("button1", "Anchor", "Bottom, Right"), Set("label1", "Text", "Une étiquette plus longue"),
+            new DesignEdit(DesignEditKinds.Move) { Components = ["label1"], X = 9, Y = 4 }, Set("textBox1", "Size", "160, 23"), Set("panel1", "Dock", "Bottom"), Set(string.Empty, "Text", "Fenêtre"), Set("button1", "ToolTip", "Appuyez"),
+        })
+        {
+            Edit(edit);
+            Assert.Equal(code, texts[file]);
+            Assert.Equal(neutral, texts[resources]);
+        }
+        Dictionary<string, string> drawn = [];
+        foreach (string? language in new[] { "French", null })
+        {
+            if (design.Language != language)
+            {
+                Afresh(() => design.Speak(language));
+            }
+            string ours = Shown();
+            Assert.True(drawn.TryAdd(ours, language ?? "its default language"), "The form is drawn alike in French and in its default language, so its French is not compared");
+            Dictionary<string, string> held = new(texts, PathNames.Comparer);
+            design.AskWritten();
+            Ui.WaitFor(() => design.WindowsFormsWrote is not null, () => $"the designer to write the form, not {design.Status.English}", TimeSpan.FromMinutes(1));
+            (IReadOnlyList<string> lines, _, IReadOnlyList<DesignResourceFile> written) = design.WindowsFormsWrote!.Value;
+            foreach (DesignResourceFile resx in written)
+            {
+                // Windows Forms writes the neutral .resx whole, of a language's only what it would change.
+                texts[resx.Culture.Length == 0 ? resources : french] = resx.Culture.Length == 0 ? resx.Text : ResourceFiles.WithElements(texts[french],
+                    [.. System.Xml.Linq.XDocument.Parse(resx.Text).Root!.Elements("data").Select(d => new DesignResourceChange("data", d.Attribute("name")!.Value, d.ToString()))], "\n");
+            }
+            string theirs = Drawn(TextEdit.Applied(texts[file], [DesignerWriter.Body(texts[file], DesignerCode.Read(texts[file], RandomDesigns.Class)!, lines)]));
+            Assert.True(language is null || texts[file] != held[file], "Windows Forms writes the French form as Passenger does, so nothing is compared");
+            Assert.True(ours == theirs, $"The form in {language ?? "its default language"} is drawn otherwise than the one Windows Forms writes:\n{Difference(theirs, ours)}\nWindows Forms wrote:\n{texts[file]}\nPassenger:\n{held[file]}");
+            foreach ((string path, string text) in held)
+            {
+                texts[path] = text;
+            }
+            Drawn(held[file]);
         }
     }
 
