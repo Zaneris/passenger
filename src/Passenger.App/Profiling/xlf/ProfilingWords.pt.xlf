@@ -479,6 +479,11 @@
         <target state="translated" state-qualifier="leveraged-mt">A configuração escolhida é executada sob o criador de perfil; Obter Instantâneo mostra onde o tempo dela foi gasto</target>
         <note>The Profiler window before anything is profiled.</note>
       </trans-unit>
+      <trans-unit id="RecordingHoldsNoMemory">
+        <source>This recording holds no memory snapshot: one is taken while the program runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta gravação não contém nenhum instantâneo de memória: ele é obtido enquanto o programa está em execução</target>
+        <note>The Profiler window's Memory page once a run has ended with none taken, above a link to Profile.</note>
+      </trans-unit>
       <trans-unit id="ProfileOffer">
         <source>Profile</source>
         <target state="translated" state-qualifier="leveraged-mt">Criar Perfil</target>

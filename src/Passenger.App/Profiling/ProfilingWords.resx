@@ -393,6 +393,10 @@
     <value>The chosen configuration runs under the profiler; Get Snapshot shows where its time went</value>
     <comment>The Profiler window before anything is profiled.</comment>
   </data>
+  <data name="RecordingHoldsNoMemory" xml:space="preserve">
+    <value>This recording holds no memory snapshot: one is taken while the program runs</value>
+    <comment>The Profiler window's Memory page once a run has ended with none taken, above a link to Profile.</comment>
+  </data>
   <data name="ProfileOffer" xml:space="preserve">
     <value>Profile</value>
     <comment>The Profiler window's offer to profile the chosen configuration.</comment>

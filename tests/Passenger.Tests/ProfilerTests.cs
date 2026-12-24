@@ -169,6 +169,14 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Ui.WaitFor(() => window.ProfilerView.Snapshot is not null, "the program's end to show its snapshot", TimeSpan.FromMinutes(2));
         Ui.Settle();
 
+        // Profile is ready again as soon as the recording is in, with nothing clicked, and the Memory page says what it lacks (#3627).
+        Button profile = window.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ProfileButton");
+        Assert.True(profile.IsEnabled, $"With the recording read, the toolbar's Profile is greyed: {ToolTip.GetTip(profile)}");
+        window.ProfilerView.ShowPage(Passenger.App.Profiling.ProfilerPage.Memory);
+        Assert.Equal(Passenger.App.Profiling.ProfilingWords.RecordingHoldsNoMemory.Shown, window.ProfilerView.Placeholder);
+        window.ProfilerView.ShowPage(Passenger.App.Profiling.ProfilerPage.CallTree);
+        Ui.Settle();
+
         Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
         Snapshot snapshot = view.Snapshot!;
         Assert.True(snapshot.CutShort is null, $"The trace of a program that ended by itself was read as cut short: {snapshot.CutShort}");

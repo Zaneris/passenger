@@ -479,6 +479,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Die gewählte Konfiguration läuft unter dem Profiler; „Momentaufnahme erstellen“ zeigt, wofür ihre Zeit verwendet wurde</target>
         <note>The Profiler window before anything is profiled.</note>
       </trans-unit>
+      <trans-unit id="RecordingHoldsNoMemory">
+        <source>This recording holds no memory snapshot: one is taken while the program runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Aufzeichnung enthält keine Speichermomentaufnahme: Eine wird aufgenommen, während das Programm läuft</target>
+        <note>The Profiler window's Memory page once a run has ended with none taken, above a link to Profile.</note>
+      </trans-unit>
       <trans-unit id="ProfileOffer">
         <source>Profile</source>
         <target state="translated" state-qualifier="leveraged-mt">Profil erstellen</target>

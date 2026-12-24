@@ -274,11 +274,12 @@ public sealed class ProfilerCommands
         }
         finally
         {
-            work.Dispose();
             if (launching == profiled)
             {
                 launching = null;
             }
+            // Last, as its end is what the toolbar's buttons follow.
+            work.Dispose();
         }
     }
 

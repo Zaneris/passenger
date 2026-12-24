@@ -84,6 +84,9 @@ public sealed class ProfilerView : DockPanel
     private string? keptFolder;
     private readonly TextBlock status;
     private readonly EmptyState placeholder;
+
+    /// <summary>What the window's middle says of a page with nothing to show, the run as it stands.</summary>
+    private Words nothing = ProfilingWords.ProfilePlaceholder;
     private readonly Button stop;
     private readonly Button kill;
     private readonly ToolTabs.Strip<ProfilerPage> pages = new();
@@ -397,13 +400,9 @@ public sealed class ProfilerView : DockPanel
         stop.IsVisible = true;
         kill.IsVisible = killable;
         heap.IsVisible = true;
-        placeholder.Say(ProfilingWords.ProfilingUntilSnapshot(name));
-        placeholder.Offer(null, null);
+        nothing = ProfilingWords.ProfilingUntilSnapshot(name);
         ticking.Start();
-        if (Snapshot is null)
-        {
-            ShowPage(ProfilerPage.CallTree);
-        }
+        ShowPage(Snapshot is null ? ProfilerPage.CallTree : Page);
     }
 
     /// <summary>The run is over, or never began; when it found nothing to show, says why, in the window's middle while
@@ -414,16 +413,16 @@ public sealed class ProfilerView : DockPanel
         stop.IsVisible = false;
         kill.IsVisible = false;
         heap.IsVisible = false;
-        placeholder.Offer(AppActions.Profile, ProfilingWords.ProfileOffer);
+        nothing = why ?? ProfilingWords.ProfilePlaceholder;
         if (why is not null)
         {
             ShownWords.Set(status, TextBlock.TextProperty, why);
             if (Snapshot is null)
             {
-                placeholder.Say(why);
                 ShowPage(ProfilerPage.CallTree);
             }
         }
+        SayNothing(Page == ProfilerPage.Memory);
     }
 
     /// <summary>Kill shown or not whatever the run: the program Profile started goes on after its snapshot, until it ends.</summary>
@@ -735,6 +734,16 @@ public sealed class ProfilerView : DockPanel
         _ => null,
     };
 
+    /// <summary>What the window's middle says and offers: on the Memory page a memory snapshot while the program runs, and once a
+    /// run is read that its recording holds none.</summary>
+    private void SayNothing(bool memoryPage)
+    {
+        bool following = IsFollowing;
+        placeholder.Say(!memoryPage ? nothing : following ? ProfilingWords.GetMemorySnapshotFirst : Snapshot is not null ? ProfilingWords.RecordingHoldsNoMemory : nothing);
+        (string Action, Words Title)[] offers = !following ? [(AppActions.Profile, ProfilingWords.ProfileOffer)] : memoryPage ? [(AppActions.MemorySnapshot, ActionTitles.MemorySnapshot)] : [];
+        placeholder.Offer(offers);
+    }
+
     /// <summary>Shows a page; the placeholder's words when it has nothing to show.</summary>
     public void ShowPage(ProfilerPage page)
     {
@@ -753,6 +762,7 @@ public sealed class ProfilerView : DockPanel
             views[i].IsVisible = showing;
             shown |= showing;
         }
+        SayNothing(page == ProfilerPage.Memory);
         placeholder.IsVisible = !shown;
         TreeShownChanged?.Invoke(this, EventArgs.Empty);
         // The run's timeline goes with its views, not with the list of runs; the Frames page has its frames' own.

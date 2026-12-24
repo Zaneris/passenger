@@ -1444,7 +1444,15 @@ public sealed class ProjectSession : IAsyncDisposable
     }
 
     /// <summary>The run being profiled, or null.</summary>
-    public ProfilingSession? Profiling { get; set; }
+    public ProfilingSession? Profiling
+    {
+        get;
+        set
+        {
+            field = value;
+            ProfiledChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>The program Profile started, from its hand-over until its end has landed in the Run console, its snapshot
     /// taken or not: Kill, Stop and the folder's end end it.</summary>
@@ -1460,7 +1468,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
     private ProfiledProgram? profiled;
 
-    /// <summary>Profile's program was handed over or has ended: the toolbar's Stop follows.</summary>
+    /// <summary>Profile's program was handed over or has ended, or the run recorded has: the toolbar's Stop and Profile follow.</summary>
     public event EventHandler? ProfiledChanged;
 
     /// <summary>Ends the Profile still starting (its program running, not yet at the profiler, so not yet <see cref="Profiling"/>),

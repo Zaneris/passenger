@@ -479,6 +479,11 @@
         <target state="translated" state-qualifier="leveraged-mt">所选配置会在探查器下运行；“获取快照”会显示其时间花在了哪里</target>
         <note>The Profiler window before anything is profiled.</note>
       </trans-unit>
+      <trans-unit id="RecordingHoldsNoMemory">
+        <source>This recording holds no memory snapshot: one is taken while the program runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">此记录不含内存快照：快照需在程序运行时获取</target>
+        <note>The Profiler window's Memory page once a run has ended with none taken, above a link to Profile.</note>
+      </trans-unit>
       <trans-unit id="ProfileOffer">
         <source>Profile</source>
         <target state="translated" state-qualifier="leveraged-mt">探查</target>

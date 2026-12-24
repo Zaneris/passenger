@@ -479,6 +479,11 @@
         <target state="translated" state-qualifier="leveraged-mt">選択した構成がプロファイラーの下で実行されます。[スナップショットの取得] で時間の使われ方が表示されます</target>
         <note>The Profiler window before anything is profiled.</note>
       </trans-unit>
+      <trans-unit id="RecordingHoldsNoMemory">
+        <source>This recording holds no memory snapshot: one is taken while the program runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">この記録にはメモリ スナップショットがありません。スナップショットはプログラムの実行中に取得します</target>
+        <note>The Profiler window's Memory page once a run has ended with none taken, above a link to Profile.</note>
+      </trans-unit>
       <trans-unit id="ProfileOffer">
         <source>Profile</source>
         <target state="translated" state-qualifier="leveraged-mt">プロファイル</target>

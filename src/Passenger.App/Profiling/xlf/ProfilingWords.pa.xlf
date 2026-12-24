@@ -479,6 +479,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਚੁਣੀ ਕੌਨਫਿਗਰੇਸ਼ਨ ਪ੍ਰੋਫਾਈਲਰ ਹੇਠ ਚੱਲਦੀ ਹੈ; ਸਨੈਪਸ਼ਾਟ ਲਓ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਇਸ ਦਾ ਸਮਾਂ ਕਿੱਥੇ ਗਿਆ</target>
         <note>The Profiler window before anything is profiled.</note>
       </trans-unit>
+      <trans-unit id="RecordingHoldsNoMemory">
+        <source>This recording holds no memory snapshot: one is taken while the program runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਰਿਕਾਰਡਿੰਗ ਵਿੱਚ ਮੈਮੋਰੀ ਦਾ ਕੋਈ ਸਨੈਪਸ਼ਾਟ ਨਹੀਂ ਹੈ: ਉਹ ਪ੍ਰੋਗਰਾਮ ਦੇ ਚੱਲਦੇ ਸਮੇਂ ਲਿਆ ਜਾਂਦਾ ਹੈ</target>
+        <note>The Profiler window's Memory page once a run has ended with none taken, above a link to Profile.</note>
+      </trans-unit>
       <trans-unit id="ProfileOffer">
         <source>Profile</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਫਾਈਲ ਕਰੋ</target>
