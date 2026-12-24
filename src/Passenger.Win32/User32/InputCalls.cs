@@ -66,9 +66,6 @@ internal static unsafe class InputCalls
 
     public static int GetPhysicalCursorPos(Point* into) => GetCursorPos(into);
 
-    [Same]
-    public static int SetCursorPos(int x, int y) => 1;
-
     /// <summary>How many times more the cursor was shown than hidden.</summary>
     [Same]
     public static int ShowCursor(int show) => 0;

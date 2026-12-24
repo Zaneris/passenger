@@ -41,16 +41,18 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("button click");
             SKRectI other = parts["other"];
             await PressAsync(hands, other.MidX, other.MidY);
-            await app.SaysAsync("button leave");
             await app.SaysAsync("other enter");
+            await app.SaysAsync("button leave");
             await app.SaysAsync("other click");
         });
         await Flow.StepAsync("a control that draws itself hears each press, turn and move at its own points", async () =>
         {
             SKRectI surface = parts["surface"];
             (int x, int y) = (surface.Left + 41, surface.Top + 31);
+            List<string> since = [];
             await hands.ButtonAsync("Left", down: true, x, y);
-            string at = (await app.SaysAsync("surface down Left "))["surface down Left ".Length..];
+            string at = (await app.SaysAsync("surface down Left ", since))["surface down Left ".Length..];
+            Assert.False(since.Contains("button enter"), "a button the mouse has left hears that it is over it again");
             await hands.MoveAsync(x + 600, y + 500);
             Assert.StartsWith("surface move Left 6", await app.SaysAsync("surface move Left 6"));
             await hands.ButtonAsync("Left", down: false, x, y);

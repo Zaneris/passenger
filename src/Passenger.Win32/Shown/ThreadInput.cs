@@ -3,7 +3,7 @@ namespace Passenger.Win32;
 /// <summary>What the person does to one thread's windows: which of them has the keys, the front and the mouse, the keys as they
 /// were at the message taken last, and what waits to be made into messages. A thing done becomes a message only as it is
 /// taken, as whom it is for depends on what the ones before it did; the windows on the way are asked and told first, in the
-/// order Microsoft documents. All but <see cref="Add"/> belongs to the thread itself.</summary>
+/// order Windows does it in (tests/Win32Asks' clicks). All but <see cref="Add"/> belongs to the thread itself.</summary>
 internal sealed class ThreadInput
 {
     /// <summary>How many keys there are, each by its number (VK_).</summary>
@@ -22,6 +22,12 @@ internal sealed class ThreadInput
 
     /// <summary>The window told once the mouse leaves its client area, and the one told once it rests there.</summary>
     private nint leaves;
+
+    /// <summary>The window the mouse was over, in its client area, as it was told of last.</summary>
+    private nint over;
+
+    /// <summary>How far a double click's number is from its press's.</summary>
+    private const uint Twice = 2;
 
     private (nint Window, uint Since, uint After, Point At)? rests;
     private (nint Window, PointerButton Button, uint Time, Point At)? pressed;
@@ -65,6 +71,26 @@ internal sealed class ThreadInput
                 waiting.RemoveLast();
             }
             waiting.AddLast(input);
+        }
+    }
+
+    /// <summary>No window holds the mouse any more: the one it is over is told of it, as Windows does with no move of the mouse, or the one
+    /// it left that it is gone. Where it is, is where this thread has heard of it last, before all that waits: what the person has done
+    /// since is newer, and a move waiting next tells of it already.</summary>
+    public void LetGoOfMouse()
+    {
+        Window? top = Desk.TopAt(At);
+        if (top is not null && top.Thread != Environment.CurrentManagedThreadId)
+        {
+            return;
+        }
+        HeldKeys held = (down[VirtualKey.Shift] ? HeldKeys.Shift : 0) | (down[VirtualKey.Control] ? HeldKeys.Control : 0) | (down[VirtualKey.Alt] ? HeldKeys.Alt : 0);
+        lock (gate)
+        {
+            if (waiting.First?.Value is not PointerMoved)
+            {
+                waiting.AddFirst(top is null ? new PointerLeft() : new PointerMoved(At) { Window = top.Handle, Held = held });
+            }
         }
     }
 
@@ -130,6 +156,7 @@ internal sealed class ThreadInput
         {
             waiting.Remove(input);
         }
+        over = input is PointerLeft ? 0 : over;
         Set(VirtualKey.Shift, HeldKeys.Shift);
         Set(VirtualKey.Control, HeldKeys.Control);
         Set(VirtualKey.Alt, HeldKeys.Alt);
@@ -145,7 +172,7 @@ internal sealed class ThreadInput
 
         void Set(int key, HeldKeys held)
         {
-            if (input is not (CloseRequest or PointerLeft or MouseReleased))
+            if (input is not (CloseRequest or PointerLeft))
             {
                 down[key] = input.Held.HasFlag(held);
             }
@@ -163,7 +190,6 @@ internal sealed class ThreadInput
         CloseRequest => Desk.Of(input.Window) is { } top && (top.IsEnabled || !Desk.ToModal(top)) ? new Meaning(new Message { Window = top.Handle, Number = Wm.SystemCommand, W = SystemCommand.Close }, top) : null,
         PointerLeft when Capture != 0 => null,
         PointerLeft => Leaving(),
-        MouseReleased => Desk.Of(leaves) is { } left && !IsOn(left) ? Leaving() : null,
         KeyPressed key => MeaningOf(key),
         PointerInput pointer => MeaningOf(pointer),
         _ => null,
@@ -184,7 +210,7 @@ internal sealed class ThreadInput
         bool system = (alt && !input.Held.HasFlag(HeldKeys.Control)) || key == VirtualKey.F10 || Focus == 0;
         bool extended = input.Key is VirtualKey.RightControl or VirtualKey.RightAlt or (>= VirtualKey.PageUp and <= VirtualKey.Down) or VirtualKey.Insert or VirtualKey.Delete or VirtualKey.Divide;
         bool before = !input.IsDown || down[key];
-        uint told = Repeat | (extended ? Extended : 0) | (alt && key != VirtualKey.Alt ? WithAlt : 0) | (before ? Before : 0) | (input.IsDown ? 0 : Up);
+        uint told = Repeat | (extended ? Extended : 0) | (alt && (input.IsDown || key != VirtualKey.Alt) ? WithAlt : 0) | (before ? Before : 0) | (input.IsDown ? 0 : Up);
         return new Meaning(new Message { Window = window.Handle, Number = (input.IsDown ? Wm.KeyDown : Wm.KeyUp) + (system ? ToSystem : 0), W = key, L = (nint)told }, window);
     }
 
@@ -207,18 +233,21 @@ internal sealed class ThreadInput
         }
         if (!top.IsEnabled)
         {
+            if (Leaving() is { } gone)
+            {
+                return gone with { Waits = true };
+            }
+            if (input is PointerMoved or PointerPressed)
+            {
+                Desk.Send(top, Wm.SetCursor, top.Handle, WindowKeeper.Pair(Hit.Error, (int)(input is PointerPressed press ? NumberOf(press, top, Hit.Client) : Wm.MouseMove)));
+            }
             if (input is PointerPressed { IsDown: true })
             {
                 Desk.ToModal(top);
             }
-            return Leaving() is { } gone ? gone with { Waits = true } : null;
+            return null;
         }
-        (Window For, int Hit)? found = Find(top, input.At);
-        if (leaves != 0 && (found?.For.Handle != leaves || found?.Hit != Hit.Client))
-        {
-            return Leaving() is { } left ? left with { Waits = true } : null;
-        }
-        return found is var (window, hit) ? Said(input, window, hit) : null;
+        return Find(top, input.At) is var (window, hit) ? Said(input, window, hit) : Leaving() is { } left ? left with { Waits = true } : null;
     }
 
     /// <summary>The window a point is on, asked of each on the way (WM_NCHITTEST): what one holds before itself, one that lets the
@@ -265,7 +294,7 @@ internal sealed class ThreadInput
 
     private uint NumberOf(PointerPressed input, Window window, int hit)
     {
-        const uint Up = 1, Twice = 2;
+        const uint Up = 1;
         uint number = input.Button switch { PointerButton.Left => Wm.LeftButtonDown, PointerButton.Right => Wm.RightButtonDown, PointerButton.Middle => Wm.MiddleButtonDown, _ => Wm.SideButtonDown };
         return !input.IsDown ? number + Up : IsSecond(input, window, hit) ? number + Twice : number;
     }
@@ -315,12 +344,25 @@ internal sealed class ThreadInput
         bool isPress = input is PointerPressed { IsDown: true };
         if (Capture == 0)
         {
-            nint where = WindowKeeper.Pair(meaning.Hit, (int)number);
-            if (isPress && !BringsForward(window, number, pointer.At, where))
+            over = meaning.Hit == Hit.Client ? window.Handle : 0;
+            if (Leaving() is { } left && (leaves != window.Handle || meaning.Hit != Hit.Client))
+            {
+                // The window the mouse left hears so once the one it is on has been told of it.
+                Desk.Queue(left.For.Thread).Post(left.Message with { Time = input.Time, At = pointer.At });
+                leaves = 0;
+                rests = null;
+            }
+            // A double click's second press is asked about as any press, and a wheel is none of the cursor's.
+            uint asks = input is PointerPressed { IsDown: true } second && IsSecond(second, window, meaning.Hit) ? number - Twice : number;
+            nint where = WindowKeeper.Pair(meaning.Hit, (int)asks);
+            if (isPress && !BringsForward(window, asks, pointer.At, where))
             {
                 return false;
             }
-            Desk.Send(window, Wm.SetCursor, window.Handle, where);
+            if (input is not WheelTurned)
+            {
+                Desk.Send(window, Wm.SetCursor, window.Handle, where);
+            }
         }
         if (isPress)
         {
@@ -330,8 +372,8 @@ internal sealed class ThreadInput
         return !window.Destroyed;
     }
 
-    /// <summary>A press on a window is told to those it stands in (WM_PARENTNOTIFY), and brings the top one to the front where it is not,
-    /// unless it says not to (WM_MOUSEACTIVATE); whether the press goes on to it.</summary>
+    /// <summary>A press on a window is told to those it stands in (WM_PARENTNOTIFY); the window is asked what it does (WM_MOUSEACTIVATE), in
+    /// front already or not, and its top one brought to the front unless it says not to; whether the press goes on to it.</summary>
     private static bool BringsForward(Window window, uint number, Point at, nint where)
     {
         const nint ActivateAndEat = 2, NoActivate = 3, NoActivateAndEat = 4;
@@ -339,14 +381,10 @@ internal sealed class ThreadInput
         {
             Desk.Send(holder, Wm.ParentNotify, (nint)number, Within(holder, at));
         }
-        if (Desk.Active == window.Top.Handle)
-        {
-            return true;
-        }
         nint does = Desk.Send(window, Wm.MouseActivate, window.Top.Handle, where);
-        if (does is not (NoActivate or NoActivateAndEat) && !window.Top.HasExtended(ExtendedStyle.NoActivate) && !window.Destroyed)
+        if (Desk.Active != window.Top.Handle && does is not (NoActivate or NoActivateAndEat) && !window.Top.HasExtended(ExtendedStyle.NoActivate) && !window.Destroyed)
         {
-            Desk.Activate(window.Top);
+            Desk.Activate(window.Top, byPress: true);
         }
         return does is not (ActivateAndEat or NoActivateAndEat);
     }
@@ -394,7 +432,7 @@ internal sealed class ThreadInput
     /// not on it.</summary>
     public void Track(Window window, bool leaving, bool resting, uint after)
     {
-        bool isOn = Capture == window.Handle || IsOn(window);
+        bool isOn = Capture == window.Handle || over == window.Handle;
         if (leaving && !isOn)
         {
             Desk.Queue(window.Thread).Post(new Message { Window = window.Handle, Number = Wm.MouseLeave, Time = Ticks.Now, At = KeysNow.At });
@@ -403,8 +441,6 @@ internal sealed class ThreadInput
         leaves = leaving ? window.Handle : leaves;
         rests = resting && isOn ? (window.Handle, Ticks.Now, after, KeysNow.At) : rests;
     }
-
-    private static bool IsOn(Window window) => Desk.TopAt(KeysNow.At) is { } top && Find(top, KeysNow.At) is var (under, hit) && under == window && hit == Hit.Client;
 
     public void Untrack(Window window, bool leaving, bool resting)
     {
@@ -438,6 +474,7 @@ internal sealed class ThreadInput
         Active = Active == window ? 0 : Active;
         Capture = Capture == window ? 0 : Capture;
         leaves = leaves == window ? 0 : leaves;
+        over = over == window ? 0 : over;
         rests = rests?.Window == window ? null : rests;
         lock (gate)
         {

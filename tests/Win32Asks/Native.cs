@@ -35,6 +35,17 @@ internal static unsafe partial class Native
     [StructLayout(LayoutKind.Sequential)]
     public struct SCROLLINFO { public uint Size, Mask; public int Min, Max; public uint Page; public int Pos, Track; }
 
+    /// <summary>One thing done with the mouse or a key; a key's number and flags lie where the mouse's place does.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct INPUT { public uint Type; private readonly uint padding; public int X, Y, MouseData; public uint Flags, Time; public nint Extra; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct TRACKMOUSEEVENT { public uint Size, Flags; public nint Window; public uint HoverTime; }
+
+    [LibraryImport("user32")] public static partial int SetCursorPos(int x, int y);
+    [LibraryImport("user32")] public static partial uint SendInput(uint count, INPUT* inputs, int size);
+    [LibraryImport("user32")] public static partial int TrackMouseEvent(TRACKMOUSEEVENT* asked);
+    [LibraryImport("user32")] public static partial int TranslateMessage(MSG* message);
     [LibraryImport("user32")] public static partial ushort RegisterClassW(WNDCLASSW* described);
     [LibraryImport("user32", StringMarshalling = StringMarshalling.Utf16)] public static partial int UnregisterClassW(string name, nint instance);
     [LibraryImport("user32", StringMarshalling = StringMarshalling.Utf16)] public static partial int GetClassInfoW(nint instance, string name, WNDCLASSW* into);

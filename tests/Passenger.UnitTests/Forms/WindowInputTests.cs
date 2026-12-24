@@ -32,7 +32,8 @@ public sealed unsafe class WindowInputTests
     public void What_a_person_does_reaches_the_window_windows_gives_it_to() => Cases.All(
         ("A press goes to the child under it once its window is in front", () => Alone(A_press_goes_to_the_child_under_it_once_its_window_is_in_front)),
         ("Only a second press near the first is a double click", () => Alone(Only_a_second_press_near_the_first_is_a_double_click)),
-        ("The mouse a window holds goes to it wherever it is and one that left is told before the next hears of it", () => Alone(The_mouse_a_window_holds_goes_to_it_wherever_it_is_and_one_that_left_is_told_before_the_next_hears_of_it)),
+        ("The mouse a window holds goes to it wherever it is and the one it left is told once the next has heard of it", () => Alone(The_mouse_a_window_holds_goes_to_it_wherever_it_is_and_the_one_it_left_is_told_once_the_next_has_heard_of_it)),
+        ("A window that lets go of the mouse is told where it was before what the person did since", () => Alone(A_window_that_lets_go_of_the_mouse_is_told_where_it_was_before_what_the_person_did_since)),
         ("A wheel and a right click nothing takes are passed to the window round it", () => Alone(A_wheel_and_a_right_click_nothing_takes_are_passed_to_the_window_round_it)),
         ("A key goes to the window with the keys and what it types comes right behind it", () => Alone(A_key_goes_to_the_window_with_the_keys_and_what_it_types_comes_right_behind_it)),
         ("A key is down to a program from its own message on and to one that asks of this moment at once", () => Alone(A_key_is_down_to_a_program_from_its_own_message_on_and_to_one_that_asks_of_this_moment_at_once)),
@@ -156,14 +157,15 @@ public sealed unsafe class WindowInputTests
         Assert.Equal("top activate 0 | top no focus", Told());
         Press(top, 15, 20, down: true);
         Press(top, 15, 20, down: false);
-        Assert.Equal("top parent told | one activates | top activates | top activate 1 | top focus | one down 5,10 1 | one up 5,10 0", Told());
+        Assert.Equal("top parent told | one activates | top activates | top activate 2 | top focus | one down 5,10 1 | one up 5,10 0", Told());
         Press(top, 55, 20, down: true);
-        Assert.Equal("top parent told | one down 45,10 1", Told());
+        // In front already, it is asked all the same.
+        Assert.Equal("top parent told | one activates | top activates | one down 45,10 1", Told());
         Heard.Activated(top, false);
         Told();
         eats = true;
         Press(top, 15, 20, down: true);
-        Assert.Equal("top parent told | one activates", Told().Split(" | top activate 1")[0]);
+        Assert.Equal("top parent told | one activates", Told().Split(" | top activate 2")[0]);
     }
 
     private void Only_a_second_press_near_the_first_is_a_double_click()
@@ -178,7 +180,7 @@ public sealed unsafe class WindowInputTests
         Assert.Equal(["one down 5,10 1", "one double 6,10 1", "one down 6,10 1", "one down 30,10 1"], presses);
     }
 
-    private void The_mouse_a_window_holds_goes_to_it_wherever_it_is_and_one_that_left_is_told_before_the_next_hears_of_it()
+    private void The_mouse_a_window_holds_goes_to_it_wherever_it_is_and_the_one_it_left_is_told_once_the_next_has_heard_of_it()
     {
         (nint top, nint one, _) = Shown();
         Heard.Moved(top, new Point(15, 20), HeldKeys.None);
@@ -186,7 +188,7 @@ public sealed unsafe class WindowInputTests
         InputCalls.Tracking leaves = new() { Asked = 2, Window = one };
         InputCalls.TrackMouseEvent(&leaves);
         Heard.Moved(top, new Point(125, 20), HeldKeys.None);
-        Assert.Equal("one leave | two move 5,10 0", Told());
+        Assert.Equal("two move 5,10 0 | one leave", Told());
         InputCalls.SetCapture(one);
         InputCalls.TrackMouseEvent(&leaves);
         Heard.Moved(top, new Point(-50, 900), HeldKeys.Shift);
@@ -198,6 +200,38 @@ public sealed unsafe class WindowInputTests
         Heard.Moved(top, new Point(2, 2), HeldKeys.None);
         Heard.Moved(top, new Point(3, 3), HeldKeys.None);
         Assert.Equal("top move 3,3 0", Told());
+    }
+
+    /// <summary>What a quick hand did before a button lets go of the mouse waits behind it: the window is told of the place the thread heard
+    /// of last, before all of that. Told of it after, it would light up again with the mouse gone, or swallow the move to the next.</summary>
+    private void A_window_that_lets_go_of_the_mouse_is_told_where_it_was_before_what_the_person_did_since()
+    {
+        (nint top, nint one, _) = Shown();
+        InputCalls.Tracking leaves = new() { Asked = 2, Window = one };
+        foreach ((string name, Action since, string told) in new (string, Action, string)[]
+        {
+            ("nothing", () => { }, "one move 5,10 0"),
+            ("a press", () => Press(top, 15, 20, down: true), "one move 5,10 0 | top parent told | one activates | one down 5,10 1"),
+            ("a move", () => Heard.Moved(top, new Point(125, 20), HeldKeys.None), "two move 5,10 0 | one leave"),
+            ("a move and a press", () =>
+            {
+                Heard.Moved(top, new Point(125, 20), HeldKeys.None);
+                Press(top, 125, 20, down: true);
+            }, "two move 5,10 0 | one leave | top parent told | two activates | two down 5,10 1"),
+        })
+        {
+            Heard.Moved(top, new Point(15, 20), HeldKeys.None);
+            Told();
+            InputCalls.TrackMouseEvent(&leaves);
+            InputCalls.SetCapture(one);
+            since();
+            InputCalls.ReleaseCapture();
+            string heard = Told().Replace("top activates | ", string.Empty, StringComparison.Ordinal);
+            Assert.True(heard == $"one capture lost | {told}", $"{name} since: {heard}");
+            Press(top, 125, 20, down: false);
+            Heard.Moved(top, new Point(15, 20), HeldKeys.None);
+            Told();
+        }
     }
 
     private void A_wheel_and_a_right_click_nothing_takes_are_passed_to_the_window_round_it()
@@ -219,7 +253,7 @@ public sealed unsafe class WindowInputTests
         Heard.Key(top, 'C', HeldKeys.Control, true, "c");
         Heard.Key(top, 'X', HeldKeys.Alt, true, "x");
         Heard.Key(top, 0x14, HeldKeys.None, true, string.Empty);
-        Assert.Equal("one key 41 | one char 61 | one key up 41 | one key 43 | one char 3 | one alt key 58 | one alt char 78 | top command F100 | one key 14", Told());
+        Assert.Equal("one key 41 | one char 61 | one key up 41 | one key 43 | one char 3 | one alt key 58 | one alt char 78 | one command F100 | one key 14", Told());
     }
 
     private void A_key_is_down_to_a_program_from_its_own_message_on_and_to_one_that_asks_of_this_moment_at_once()

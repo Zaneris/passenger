@@ -96,7 +96,7 @@ internal static unsafe class DefaultProcedure
             case Wm.ContextMenu:
                 return window.Parent is { } around ? Desk.Send(around, message, w, l) : 0;
             case Wm.KeyDown or Wm.SystemKeyDown or Wm.KeyUp or Wm.SystemKeyUp or Wm.SystemChar:
-                Key(window, message, (int)w);
+                Key(window, message, (int)w, withAlt: (l & (1 << 29)) != 0);
                 return 0;
             case Wm.SetIcon:
                 return SetIcon(window, w, l);
@@ -152,12 +152,12 @@ internal static unsafe class DefaultProcedure
 
     /// <summary>The keys the system takes: Alt+F4 closes, the menu key and Shift+F10 ask for a menu where the keys are, Alt or F10 alone,
     /// and Alt with a letter, for the window's own.</summary>
-    private static void Key(Window window, uint message, int key)
+    private static void Key(Window window, uint message, int key, bool withAlt)
     {
         switch (message)
         {
-            case Wm.SystemChar when key != VirtualKey.Enter:
-                Desk.Send(window.Top, Wm.SystemCommand, SystemCommand.KeyMenu, key);
+            case Wm.SystemChar when withAlt && key != VirtualKey.Enter:
+                Desk.Send(window, Wm.SystemCommand, SystemCommand.KeyMenu, key);
                 break;
             case Wm.SystemKeyDown or Wm.KeyDown:
                 opensMenu = message == Wm.SystemKeyDown && key is VirtualKey.Alt or VirtualKey.F10 && InputCalls.GetKeyState(VirtualKey.Shift) >= 0;

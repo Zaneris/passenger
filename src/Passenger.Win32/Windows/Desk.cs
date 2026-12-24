@@ -130,20 +130,21 @@ internal static unsafe class Desk
         {
             Send(lost, Wm.CaptureChanged, 0, handle);
         }
-        if (before != 0 && handle == 0 && WindowSystem.It is not null)
+        if (before != 0 && handle == 0)
         {
-            Mine.Add(new MouseReleased());
+            Mine.Input.LetGoOfMouse();
+            Mine.Wake();
         }
         return before;
     }
 
     /// <summary>The window in front from now on, each of the two told (WM_NCACTIVATE, WM_ACTIVATE), on its own thread; one of
-    /// another thread's that was in front of it is told there.</summary>
-    public static void Activate(Window window)
+    /// another thread's that was in front of it is told there. A press of the mouse that brings it there is told apart.</summary>
+    public static void Activate(Window window, bool byPress = false)
     {
         if (window.Thread != Environment.CurrentManagedThreadId)
         {
-            Queue(window.Thread).Tell(() => Activate(window));
+            Queue(window.Thread).Tell(() => Activate(window, byPress));
             return;
         }
         if (window.Destroyed)
@@ -176,7 +177,7 @@ internal static unsafe class Desk
         if (Active == window.Handle)
         {
             Send(window, Wm.NcActivate, 1);
-            Send(window, Wm.Activate, 1, before);
+            Send(window, Wm.Activate, byPress ? 2 : 1, before);
         }
     }
 

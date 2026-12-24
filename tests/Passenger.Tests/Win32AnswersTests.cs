@@ -43,6 +43,7 @@ public sealed partial class Win32AnswersTests
     [Theory]
     [InlineData("windows")]
     [InlineData("fronts")]
+    [InlineData("clicks")]
     [InlineData("controls")]
     [InlineData("theme")]
     [InlineData("drawing")]

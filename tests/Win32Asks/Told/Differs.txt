@@ -27,3 +27,8 @@ pictures | button-system-long | a second line's words lie a pixel to the right
 pictures | rich-marked | a rich text box shows its words without their marks
 pictures | drawn-text | one bit a pixel letters are not hinted
 pictures | drawn-labels | GDI's text on a bitmap with alpha loses its smooth edges on Windows
+clicks | press on a child of the other window | Windows has the mouse move again once a window comes to the front under it, and takes the move to it and the press as one; here the move is told first and no other after
+clicks | press on a disabled child | the same move after its window came to the front
+clicks | a key with Alt | Windows waits in the window's menu for the next key until that ends, and tells of the mouse again after; the menu of the system's own frame is not the program's here
+clicks | Alt alone, then Escape | the same menu, which Escape leaves
+clicks | Alt with Control | Alt let go with Control held is told as SYSKEYUP or KEYUP on Windows, one or the other from run to run

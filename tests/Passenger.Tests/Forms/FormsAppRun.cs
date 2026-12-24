@@ -50,10 +50,10 @@ internal sealed class FormsAppRun : IAsyncDisposable
         return new FormsAppRun(await ChildProcesses.StartAsync(start), hands);
     }
 
-    /// <summary>What the app says next that begins so, all before it passed over.</summary>
-    public async Task<string> SaysAsync(string begins)
+    /// <summary>What the app says next that begins so; all before it is passed over, into a list where one is given.</summary>
+    public async Task<string> SaysAsync(string begins, List<string>? before = null)
     {
-        List<string> before = [];
+        before ??= [];
         string? found = null;
         bool came = await Waiting.UntilAsync(() =>
         {

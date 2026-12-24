@@ -33,7 +33,7 @@ internal static class Wm
 /// <summary>Where on a window a point is (HT).</summary>
 internal static class Hit
 {
-    public const int Transparent = -1, Client = 1, Across = 6, Down = 7, Border = 18;
+    public const int Error = -2, Transparent = -1, Client = 1, Across = 6, Down = 7, Border = 18;
 }
 
 /// <summary>What a window's frame or its keys ask of it (SC_).</summary>

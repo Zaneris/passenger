@@ -11,6 +11,7 @@ internal static class Program
     {
         ["windows"] = Windows.Ask,
         ["fronts"] = Fronts.Ask,
+        ["clicks"] = Clicks.Ask,
         ["controls"] = Controls.Ask,
         ["theme"] = Theme.Ask,
         ["drawing"] = Drawing.Ask,

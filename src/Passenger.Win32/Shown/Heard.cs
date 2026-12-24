@@ -52,7 +52,7 @@ internal static class Heard
         Add(window, new KeyPressed(key, down, text) { Held = held });
     }
 
-    private static void Point(nint window, Point at, HeldKeys held, Func<Point, Input> made)
+    private static void Point(nint window, Point at, HeldKeys held, Func<Point, PointerInput> made)
     {
         if (Desk.Of(window) is not { } top)
         {
@@ -60,13 +60,27 @@ internal static class Heard
         }
         Rect face = Shown.FaceOf(top);
         Point screen = new(top.Bounds.Left + face.Left + at.X, top.Bounds.Top + face.Top + at.Y);
-        Input input = made(screen) with { Held = held };
-        KeysNow.At = screen;
+        Add(top, made(screen) with { Held = held });
+    }
+
+    /// <summary>What a program does with the mouse itself, at a point of the screen: done to its window there, else to the one in front.</summary>
+    public static void OnScreen(PointerInput input)
+    {
+        if ((Desk.TopAt(input.At) ?? Desk.Of(Desk.Foreground)) is { } top)
+        {
+            Add(top, input with { Held = KeysNow.Held });
+        }
+        KeysNow.At = input.At;
+    }
+
+    private static void Add(Window top, PointerInput input)
+    {
+        KeysNow.At = input.At;
         if (input is PointerPressed pressed)
         {
             KeysNow.Press(ThreadInput.KeyOf(pressed.Button), pressed.IsDown);
         }
-        Desk.Queue(top.Thread).Add(input with { Window = window });
+        Desk.Queue(top.Thread).Add(input with { Window = top.Handle });
     }
 
     private static void Add(nint window, Input input)
@@ -132,9 +146,6 @@ internal sealed record WheelTurned(Point At, int Turned, bool IsAcross) : Pointe
 
 internal sealed record PointerLeft : Input;
 
-/// <summary>No window holds the mouse any more: one it went from meanwhile hears so, as Windows tells it with no move of the mouse.</summary>
-internal sealed record MouseReleased : Input;
-
 internal sealed record KeyPressed(int Key, bool IsDown, string Text) : Input;
 
 internal sealed record CloseRequest : Input;
@@ -149,6 +160,9 @@ internal static class KeysNow
     private static readonly bool[] Pressed = new bool[ThreadInput.Keys];
 
     public static Point At { get; set; } = new(Away, Away);
+
+    /// <summary>The keys that change what another means, as they are held.</summary>
+    public static HeldKeys Held => (Down[VirtualKey.Shift] ? HeldKeys.Shift : 0) | (Down[VirtualKey.Control] ? HeldKeys.Control : 0) | (Down[VirtualKey.Alt] ? HeldKeys.Alt : 0);
 
     public static void Press(int key, bool down)
     {
