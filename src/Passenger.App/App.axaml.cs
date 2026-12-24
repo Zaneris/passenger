@@ -54,6 +54,7 @@ public partial class App : Application
         MenuShadow.Install();
         MenuKeys.Install();
         AgentAsks.Install();
+        PressedKeys.Install();
         DropDownSearch.Install();
         DropDown.Install();
         ChosenInSight.Install();

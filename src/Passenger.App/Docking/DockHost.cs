@@ -855,8 +855,8 @@ public sealed class DockHost : Grid
         }
     }
 
-    /// <summary>The keys were in a window that was hidden, or on what the person pressed to hide it: whoever holds the file
-    /// shown gives them to it, so what is typed next goes somewhere.</summary>
+    /// <summary>The keys were in a window that was hidden: whoever holds the file shown gives them to it, so what is typed next
+    /// goes somewhere.</summary>
     public event EventHandler? KeysLeft;
 
     /// <summary>Whether a window shown has the keys: something in its view, or its header or tabs round it.</summary>
@@ -872,17 +872,6 @@ public sealed class DockHost : Grid
         {
             UpdateLayout();
             this[id].TakeKeys();
-        }
-    }
-
-    /// <summary>Hides a window as a press on its button or its tab does: the press put the keys there, so they go to the file
-    /// shown (<see cref="KeysLeft"/>), but for an agent's, which moves none.</summary>
-    public void HidePressed([IdentifierOf(typeof(ToolWindowIds))] string id)
-    {
-        Hide(id);
-        if (!AgentAsks.Beside && !AgentAsks.Inputting)
-        {
-            KeysLeft?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -1036,7 +1025,7 @@ public sealed class DockHost : Grid
     {
         if (peeked == window)
         {
-            HidePressed(window.Id);
+            Hide(window.Id);
         }
         else if (PeeksAt(window))
         {
@@ -1362,7 +1351,7 @@ public sealed class DockHost : Grid
     {
         if (this[id].IsShown)
         {
-            HidePressed(id);
+            Hide(id);
         }
         else
         {

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
@@ -329,6 +330,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Flow.Step("Every tool windows toolbar buttons have the one icon size and never take the keys", () =>
             {
                 Every_tool_windows_toolbar_buttons_have_the_one_icon_size_and_never_take_the_keys(window);
+                ResetWindow(window, 1400, 880);
+            });
+            Flow.Step("A press on any button or edge of the window leaves the keys where they are and Tab still reaches it", () =>
+            {
+                A_press_on_any_button_or_edge_of_the_window_leaves_the_keys_where_they_are_and_Tab_still_reaches_it(window);
                 ResetWindow(window, 1400, 880);
             });
             Flow.Step("Every label that asks more ends in the one ellipsis never three dots", () =>
@@ -1822,6 +1828,51 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             ?? throw new Xunit.Sdk.XunitException("More opened no menu of the buttons it holds");
         Assert.Equal(cut, menu.Items.OfType<MenuItem>().Select(i => ((string)i.Header!, i.InputGesture is not null)));
         menu.Close();
+    }
+
+    /// <summary>A press leaves the keys in the code on every button of the window, a stripe's, a tab pressed as one, a link and
+    /// an edge between panels among them, each tool window's own too, so a Space typed for the code or a program never
+    /// presses it again (#3583, #3573, #3555); Tab reaches each all the same. A check box and a radio button are fields, which
+    /// take the keys (<see cref="PressedKeys"/>).</summary>
+    private void A_press_on_any_button_or_edge_of_the_window_leaves_the_keys_where_they_are_and_Tab_still_reaches_it(MainWindow window)
+    {
+        window.OpenFile(project.PathOf("Program.cs"));
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        HashSet<Control> seen = [];
+        SortedDictionary<string, int> kinds = new(StringComparer.Ordinal);
+        List<string> faults = [];
+        foreach (Passenger.App.Docking.ToolWindow tool in window.DockHost.Windows.Where(w => w.Unserved is null).ToList())
+        {
+            window.DockHost.Show(tool.Id);
+            Ui.Settle();
+            foreach (Control control in window.GetVisualDescendants().OfType<Control>().Where(c => c.Focusable && c.IsEffectivelyVisible && c.IsEffectivelyEnabled).ToList().Where(seen.Add))
+            {
+                if (control is CheckBox or RadioButton || !(control is Button or GridSplitter
+                    || ControlAutomationPeer.CreatePeerForElement(control).GetAutomationControlType() is AutomationControlType.Button or AutomationControlType.Hyperlink or AutomationControlType.SplitButton))
+                {
+                    continue;
+                }
+                kinds[control.GetType().Name] = kinds.GetValueOrDefault(control.GetType().Name) + 1;
+                string what = $"{control.GetType().Name} {control.Name ?? AutomationProperties.GetName(control)} ({tool.Title} shown)";
+                // The code has them, or, behind a tool window shown among the editors, whatever had them last.
+                editor.Focus();
+                IInputElement? held = window.FocusManager?.GetFocusedElement();
+                control.Focus(NavigationMethod.Pointer);
+                if (window.FocusManager?.GetFocusedElement() != held)
+                {
+                    faults.Add($"{what} takes the keys as it is pressed");
+                }
+                if (!control.Focus(NavigationMethod.Tab))
+                {
+                    faults.Add($"{what} takes no keys by Tab");
+                }
+            }
+        }
+        editor.Focus();
+        Assert.True(faults.Count == 0, string.Join("\n", faults));
+        Assert.True(kinds.Values.Sum() >= 40 && kinds.ContainsKey(nameof(HairlineSplitter)) && kinds.ContainsKey(nameof(ToggleButton)) && kinds.ContainsKey(nameof(Button)),
+            $"Only {string.Join(", ", kinds.Select(k => $"{k.Value} {k.Key}"))} were found to press in the window");
     }
 
     /// <summary>Every tool window's toolbar buttons are made one way (ToolButtons): each icon of the one size every icon has,

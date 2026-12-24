@@ -88,7 +88,7 @@ public sealed class KeysPlaceTests : IDisposable
     }
 
     /// <summary>A tool window shown by a press takes the keys as its shortcut gives them, and one hidden by a press gives them
-    /// to the editor, where a stripe's button kept them (#3555): by its stripe's button, its header's Hide, and under titled
+    /// to the editor, where the stripe's button kept them (#3555): by its stripe's button, its header's Hide, and under titled
     /// tabs its edge's or its place's tab. The keys of another window stay as one beside it is hidden, and an agent's press
     /// takes them to none.</summary>
     internal void A_press_that_shows_a_tool_window_gives_it_the_keys_and_one_that_hides_it_gives_them_to_the_editor()
@@ -182,6 +182,42 @@ public sealed class KeysPlaceTests : IDisposable
 
         Button HideOf(string id) => dock[id].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane)).GetVisualDescendants().OfType<Button>()
             .First(b => b.Name == AppActions.HideToolWindow && b.IsEffectivelyVisible);
+    }
+
+    /// <summary>A drag of any edge, the Explorer's, the Terminal's and the line between two editors, leaves the keys in the
+    /// code or the shell they were in (#3573); the edge is still a stop of Tab the arrows move.</summary>
+    internal void A_drag_of_a_panels_edge_leaves_the_keys_where_they_were()
+    {
+        TestFolders.Write(folder, "Notes.txt", "one\ntwo\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile("Notes.txt");
+        Assert.True(window.Perform(AppActions.SplitRight), "Split Right did not run");
+        Ui.Settle();
+        Ui.Run(window, AppActions.ShowTerminal);
+        GridSplitter[] edges = [.. window.GetVisualDescendants().OfType<GridSplitter>().Where(s => s.IsEffectivelyVisible && s.IsEffectivelyEnabled)];
+        Assert.True(edges.Length >= 3, $"The Explorer, the Terminal and two editors shown have {edges.Length} edges to drag between them");
+        List<string> wrong = [];
+        foreach (Control holder in (Control[])[window.EditorArea.CodeEditor, window.TerminalPanel.View])
+        {
+            foreach (GridSplitter edge in edges)
+            {
+                holder.Focus();
+                Point from = Ui.Centre(edge, window);
+                bool across = edge.ResizeDirection == GridResizeDirection.Columns;
+                Ui.Drag(window, from, from + (across ? new Vector(-24, 0) : new Vector(0, -24)));
+                if (Math.Abs(across ? Ui.Centre(edge, window).X - from.X : Ui.Centre(edge, window).Y - from.Y) < 8)
+                {
+                    wrong.Add($"A drag of the edge at {from} did not move it");
+                }
+                if (!holder.IsFocused)
+                {
+                    wrong.Add($"A drag of the edge at {from} took the keys from {holder.GetType().Name} to {Describe(window.FocusManager?.GetFocusedElement())}");
+                }
+            }
+        }
+        Assert.True(edges[0].Focus(Avalonia.Input.NavigationMethod.Tab) && edges[0].IsFocused, "An edge no longer takes the keys as by Tab, so nobody without a mouse can move it");
+        window.Close();
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
     }
 
     /// <summary>Escape in a tool window with nothing of its own to cancel gives the editor the keys, the window still shown;

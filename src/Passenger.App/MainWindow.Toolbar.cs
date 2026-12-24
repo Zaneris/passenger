@@ -9,7 +9,6 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.VisualTree;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -180,8 +179,7 @@ public partial class MainWindow
     private readonly Button undoButton = new() { Name = "UndoButton" };
     private readonly Button redoButton = new() { Name = "RedoButton" };
 
-    /// <summary>The row, with More after its last button in sight, a press on a button leaving the keys where they are, and
-    /// Left and Right taking them along it as Tab does, once Next Region gave them to it.</summary>
+    /// <summary>The row, with More after its last button in sight, and Left and Right taking them along it as Tab does, once Next Region gave them to it.</summary>
     private ShrinkingRow MadeTools()
     {
         Button more = null!;
@@ -212,7 +210,6 @@ public partial class MainWindow
         AutomationProperties.SetControlTypeOverride(row, AutomationControlType.ToolBar);
         row[ShownWords.NameProperty] = WindowWords.ToolbarRegion;
         WindowDecorationProperties.SetElementRole(row, WindowDecorationsElementRole.User);
-        row.AddHandler(PointerPressedEvent, LeaveKeys, RoutingStrategies.Tunnel, handledEventsToo: true);
         row.AddHandler(KeyDownEvent, (_, e) => RowKeys.Step(row, [.. row.Children.Select(c => c is PassingTool place ? place.Button : c).OfType<Button>(), more], e), RoutingStrategies.Bubble);
         return row;
     }
@@ -245,17 +242,6 @@ public partial class MainWindow
                 row.Children.Add(rule);
             }
             row.Children.AddRange(group);
-        }
-    }
-
-    /// <summary>A press on one of the row's buttons leaves the keys where they are, so what is undone, saved or run is what
-    /// the person works in and they type on: the button takes none until the press has passed.</summary>
-    private static void LeaveKeys(object? sender, PointerPressedEventArgs e)
-    {
-        if ((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { Focusable: true, IsKeyboardFocusWithin: false } pressed)
-        {
-            pressed.Focusable = false;
-            UiThread.Post(() => pressed.Focusable = true);
         }
     }
 
