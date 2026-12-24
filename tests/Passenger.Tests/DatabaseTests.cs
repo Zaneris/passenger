@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Passenger.App;
@@ -320,6 +321,11 @@ public sealed partial class DatabaseTests
                 // Completion's own keys list every column where nothing is typed yet.
                 condition.Text = string.Empty;
                 Ui.Settle();
+                Ui.Press(window, Ui.Shortcut(AppActions.Complete));
+                ListBox offered = window.GetLogicalDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseFilterColumns");
+                Assert.Equal(["Id", "Name", "Note"], offered.Items.OfType<string>());
+                Ui.Press(window, "ESCAPE");
+                Assert.True(!offered.IsAttachedToVisualTree() && condition.IsKeyboardFocusWithin && condition.Text!.Length == 0, "Escape did more than close the columns offered");
                 Ui.Press(window, Ui.Shortcut(AppActions.Complete));
                 Ui.Press(window, "TAB");
                 Assert.Equal("Id", condition.Text);

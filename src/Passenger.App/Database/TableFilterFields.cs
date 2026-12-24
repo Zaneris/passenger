@@ -10,10 +10,13 @@ namespace Passenger.App.Database;
 
 /// <summary>The table filter's two ways of entering a condition share one space. The simple filter's value takes
 /// what's left after its two choices, so switching modes leaves the buttons in place.</summary>
-internal sealed class TableFilterFields : Panel
+internal sealed class TableFilterFields : Panel, IOwnKeys
 {
     public TextBox Sql { get; } = SearchBox.InPopup(DatabaseWords.FilterCondition, DatabaseWords.FilterCondition);
     private readonly DockPanel simple = new() { HorizontalSpacing = Gaps.Tight };
+
+    /// <summary>The columns offered in the SQL field; null where the kind takes no SQL.</summary>
+    private Popup? offered;
 
     public TableFilterFields(ToolDropDown column, ToolDropDown comparison, TextBox value, DatabaseKind kind, Func<IReadOnlyList<DatabaseColumn>> columns)
     {
@@ -37,6 +40,9 @@ internal sealed class TableFilterFields : Panel
         Sql.IsVisible = show;
     }
 
+    /// <summary>Completion's keys list the columns here, where the IDE's own would ask an editor, and Escape closes them.</summary>
+    public bool TakesKey(KeyEventArgs e) => Sql.IsKeyboardFocusWithin && (AppActions.Presses(AppActions.Complete, e) || offered is { IsOpen: true } && e.Key == Key.Escape);
+
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = Math.Min(availableSize.Width, PopupFrame.Medium);
@@ -51,7 +57,7 @@ internal sealed class TableFilterFields : Panel
             Name = "DatabaseFilterColumns", Classes = { StyleClasses.Tree }, MaxHeight = ListRow.Height * 8,
             [ShownWords.NameProperty] = DatabaseWords.ColumnsGroup,
         };
-        Popup popup = new()
+        Popup popup = offered = new()
         {
             PlacementTarget = field, Placement = PlacementMode.BottomEdgeAlignedLeft,
             Child = new Border { Classes = { StyleClasses.Popup }, Child = list, Width = PopupFrame.Narrow },
