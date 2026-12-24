@@ -76,7 +76,8 @@ public sealed class EmptyState : StackPanel
     }
 
     /// <summary>A link's words as its template lays them out (Shell.axaml): wrapping, centred as the words over it, with no
-    /// break inside the keys in brackets among them, wherever the language puts them.</summary>
+    /// break inside the keys in brackets among them, wherever the language puts them; where a line has no room for the keys,
+    /// without them, as its tip has them.</summary>
     public static IValueConverter OfLink { get; } = new FuncValueConverter<object?, object?>(content =>
     {
         if (content is not string words)
@@ -85,7 +86,12 @@ public sealed class EmptyState : StackPanel
         }
         int keys = words.LastIndexOf('(');
         int end = keys < 0 ? -1 : words.IndexOf(')', keys);
-        return new WrappingWords { Text = end < 0 ? words : words[..keys] + words[keys..end].Replace(' ', '\u00a0') + words[end..], TextAlignment = TextAlignment.Center };
+        return new WrappingWords
+        {
+            Text = end < 0 ? words : words[..keys] + words[keys..end].Replace(' ', '\u00a0') + words[end..],
+            Short = end < 0 ? null : $"{words[..keys].TrimEnd()} {words[(end + 1)..].TrimStart()}".TrimEnd(),
+            TextAlignment = TextAlignment.Center,
+        };
     });
 
     /// <summary>The first link's words, naming the action offered and its keys, or null while none is.</summary>

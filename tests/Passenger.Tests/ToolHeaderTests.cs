@@ -55,6 +55,7 @@ public sealed class ToolHeaderTests : IDisposable
             Flow.Step("a view choosers name is cut last and stands at a width as it did whichever way its side is dragged to it",
                 () => A_view_choosers_name_is_cut_last_and_stands_at_a_width_as_it_did_whichever_way_its_side_is_dragged_to_it(window));
             ResetDock(window);
+            Flow.Step("an empty windows link keeps its keys whole on one line and leaves them to its tip where none has room", An_empty_windows_link_keeps_its_keys_whole_on_one_line_and_leaves_them_to_its_tip_where_none_has_room);
             Flow.Step("at its places first width every tool windows header gives way in one order in every language the same changed to it as laid out anew",
                 () => At_its_places_first_width_every_tool_windows_header_gives_way_in_one_order_in_every_language_the_same_changed_to_it_as_laid_out_anew(window));
         }
@@ -322,19 +323,33 @@ public sealed class ToolHeaderTests : IDisposable
         Assert.True(wrong.Count == 0, $"{wrong.Count} headers stand wrong at their first width: {string.Join("; ", wrong.Take(12))}");
     }
 
+    /// <summary>A link's keys written out, as on Windows and Linux, are longer than a narrow window's line: they stand whole on
+    /// one line where one has room for them, and where none has, the title stands without them, cut no more (#3617).</summary>
+    private static void An_empty_windows_link_keeps_its_keys_whole_on_one_line_and_leaves_them_to_its_tip_where_none_has_room()
+    {
+        WrappingWords link = Assert.IsType<WrappingWords>(EmptyState.OfLink.Convert("Show Coverage (Ctrl+Shift+Alt+F11)", typeof(object), null, System.Globalization.CultureInfo.InvariantCulture));
+        double keys = link.LeastWidth;
+        bool Uncut() => link.TextLayout.TextLines.All(l => !l.HasCollapsed);
+        link.Measure(new Size(keys + 1, double.PositiveInfinity));
+        Assert.True(!link.IsShort && Uncut(), $"With {keys + 1:0} of room for keys {keys:0} wide, the link leaves them out or is cut");
+        link.Measure(new Size(keys - 1, double.PositiveInfinity));
+        Assert.True(link.IsShort && Uncut() && link.TextLayout.TextLines.Sum(l => l.Length) <= "Show Coverage".Length + link.TextLayout.TextLines.Count,
+            $"With {keys - 1:0} of room for keys {keys:0} wide, the link is {(Uncut() ? "whole, its keys in it" : "cut")}");
+    }
+
     /// <summary>The links under what an empty window says that are cut, stand past its words' margins or break the keys they
-    /// name, added to <paramref name="wrong"/>; how many it has.</summary>
+    /// name, which are left to the tip where no line has room for them, added to <paramref name="wrong"/>; how many it has.</summary>
     private static int LinksWrong(EmptyState empty, string where, List<string> wrong)
     {
         Button[] links = [.. empty.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains(StyleClasses.Link) && b.IsEffectivelyVisible)];
         foreach (Button link in links)
         {
-            TextBlock words = link.GetVisualDescendants().OfType<TextBlock>().Single();
+            WrappingWords words = link.GetVisualDescendants().OfType<WrappingWords>().Single();
             Rect place = Placed(link, empty);
-            string text = words.Text ?? string.Empty;
+            string text = (words.IsShort ? words.Short : words.Text) ?? string.Empty;
             string[] lines = [.. words.TextLayout.TextLines.Select(l => text.Substring(l.FirstTextSourceIndex, Math.Min(l.Length, text.Length - l.FirstTextSourceIndex)))];
             string? keys = ActionTips.Keys(link.Name!)?.Shown.Replace(' ', '\u00a0');
-            if (!Whole(words) || place.X < Gaps.Group - 0.5 || place.Right > empty.Bounds.Width - Gaps.Group + 0.5 || (keys is not null && !lines.Any(l => l.Contains($"{keys}", StringComparison.Ordinal))))
+            if (!Whole(words) || place.X < Gaps.Group - 0.5 || place.Right > empty.Bounds.Width - Gaps.Group + 0.5 || (keys is not null && !words.IsShort && !lines.Any(l => l.Contains($"{keys}", StringComparison.Ordinal))))
             {
                 wrong.Add($"{where}, shows its link as [{string.Join(" | ", lines)}] from {place.X:0} to {place.Right:0} of {empty.Bounds.Width:0}{(Whole(words) ? string.Empty : ", cut")}");
             }
