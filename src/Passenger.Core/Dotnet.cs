@@ -426,10 +426,15 @@ public static partial class Dotnet
     /// <summary>The folder of a home Microsoft's install script puts .NET in.</summary>
     public const string InstallScriptFolder = ".dotnet";
 
-    /// <summary>Where Microsoft's installers, the package managers, then dotnetup (<see cref="DotnetupFolder"/>) and the install
-    /// script put the .NET command line, the person's own under <paramref name="home"/>.</summary>
+    /// <summary>Where dotnetup puts the .NET command line (<see cref="DotnetupFolder"/>), first, as somebody installs it to
+    /// choose their .NET over the system's; then Microsoft's installers, the package managers and the install script, that
+    /// one's under <paramref name="home"/> too.</summary>
     private static IEnumerable<string> Installed(string name, string home)
     {
+        if (DotnetupFolder(home, Environment.GetEnvironmentVariable) is { } dotnetup)
+        {
+            yield return Path.Combine(dotnetup, name);
+        }
         if (OperatingSystem.IsWindows())
         {
             yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet", name);
@@ -446,10 +451,6 @@ public static partial class Dotnet
             {
                 yield return Path.Combine(folder, name);
             }
-        }
-        if (DotnetupFolder(home, Environment.GetEnvironmentVariable) is { } dotnetup)
-        {
-            yield return Path.Combine(dotnetup, name);
         }
         yield return Path.Combine(home, InstallScriptFolder, name);
     }

@@ -392,6 +392,16 @@
         <target state="translated" state-qualifier="leveraged-mt">.NET ਨੂੰ ਸ਼ੈੱਲ ਦੇ PATH ਵਿੱਚ ਜੋੜੋ…</target>
         <note>The title of the action app.dotnet.addToPath, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="TakeOutDotnetLines">
+        <source>Take Old .NET Lines out of the Shell's Startup File…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੈੱਲ ਦੀ ਸਟਾਰਟਅੱਪ ਫ਼ਾਈਲ ਵਿੱਚੋਂ ਪੁਰਾਣੀਆਂ .NET ਲਾਈਨਾਂ ਹਟਾਓ…</target>
+        <note>The title of the action app.dotnet.takeOutLines, as the menus, Find Action and its tips show it: lines an earlier Passenger wrote there.</note>
+      </trans-unit>
+      <trans-unit id="DotnetInUse">
+        <source>Show the .NET in Use</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਰਤੋਂ ਵਿੱਚ .NET ਦਿਖਾਓ</target>
+        <note>The title of the action app.dotnet.inUse, as the menus, Find Action and its tips show it: the status bar then says which .NET installation Passenger uses, and why.</note>
+      </trans-unit>
       <trans-unit id="AddCommand">
         <source>Add the {command} Command…</source>
         <target state="translated" state-qualifier="leveraged-mt">{command} ਕਮਾਂਡ ਜੋੜੋ…</target>

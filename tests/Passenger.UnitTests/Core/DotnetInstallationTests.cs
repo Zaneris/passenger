@@ -61,6 +61,7 @@ public sealed class DotnetInstallationTests : IDisposable
         ("a folder whose projects target a dotnet the first installation builds none of takes the next whose newest SDK builds it where no global json version decides", test => test.A_folder_whose_projects_target_a_dotnet_the_first_installation_builds_none_of_takes_the_next_whose_newest_SDK_builds_it_where_no_global_json_version_decides()),
         ("a program starts on the first installation of its processor holding every framework its build names and none is said with those looked in", test => test.A_program_starts_on_the_first_installation_holding_every_framework_its_build_names_and_none_is_said_with_those_looked_in()),
         ("dotnetups folder is its documentations on each system the variable naming its data folder first", test => test.Dotnetups_folder_is_its_documentations_on_each_system_the_variable_naming_its_data_folder_first()),
+        ("homebrews dotnet is named by the link that outlives its upgrade", test => test.Homebrews_dotnet_is_named_by_the_link_that_outlives_its_upgrade()),
         ("the homes own dotnet is looked for after DOTNET ROOT the PATH and the installers places", test => test.The_homes_own_dotnet_is_looked_for_after_DOTNET_ROOT_the_PATH_and_the_installers_places()));
 
     private void The_installation_chosen_comes_before_the_dotnet_running_this_program_while_its_dotnet_is_there()
@@ -240,6 +241,21 @@ public sealed class DotnetInstallationTests : IDisposable
         {
             Assert.Equal(Path.Join(data, "dotnetup", "dotnet"), Dotnet.DotnetupFolder(home, name => name == XdgFolders.DataVariable ? data : null));
         }
+    }
+
+    private void Homebrews_dotnet_is_named_by_the_link_that_outlives_its_upgrade()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Homebrew keeps no .NET on Windows");
+        string version = Directory.CreateDirectory(Path.Join(root, "Cellar", "dotnet", "11.0.100", "libexec")).Parent!.FullName;
+        string libexec = Path.Join(version, "libexec");
+        Assert.Equal(libexec, Dotnet.Lasting(libexec));
+        Directory.CreateDirectory(Path.Join(root, "opt"));
+        Directory.CreateSymbolicLink(Path.Join(root, "opt", "dotnet"), version);
+        Assert.Equal(Path.Join(root, "opt", "dotnet", "libexec"), Dotnet.Lasting(libexec));
+        // The link leads to another version than the one asked of.
+        string older = Directory.CreateDirectory(Path.Join(root, "Cellar", "dotnet", "10.0.100", "libexec")).FullName;
+        Assert.Equal(older, Dotnet.Lasting(older));
+        Assert.Equal("/usr/share/dotnet", Dotnet.Lasting("/usr/share/dotnet"));
     }
 
     /// <summary>An installation under the test's folder holding these SDKs, each with its runtime, as one dotnet finds.</summary>

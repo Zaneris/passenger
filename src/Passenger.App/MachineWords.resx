@@ -24,6 +24,34 @@
     <value>Open global.json</value>
     <comment>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</comment>
   </data>
+  <data name="EarlierLinesSaid" xml:space="preserve">
+    <value>{found, select, true {Lines an earlier Passenger wrote in {file} put the .NET in {root} before the one in {other}} other {Lines an earlier Passenger wrote in {file} name a .NET that is gone, in {root}}}</value>
+    <comment>The banner over the window where old lines in a shell's startup file ({file}) stand in the way: {root} the .NET folder they name; {found} is true where another .NET is found, in {other}.</comment>
+  </data>
+  <data name="AskingToTakeOutLines" xml:space="preserve">
+    <value>Asking to take old .NET lines out of {file}</value>
+    <comment>Take Old .NET Lines out of the Shell's Startup File's work while its question waits: {file} is the startup file.</comment>
+  </data>
+  <data name="TakeOutLinesAsked" xml:space="preserve">
+    <value>Take these lines out of {file}?</value>
+    <comment>The title of Take Old .NET Lines out of the Shell's Startup File's question: {file} is the startup file.</comment>
+  </data>
+  <data name="TakeOutLinesSays" xml:space="preserve">
+    <value>An earlier Passenger wrote them. The rest of the file stays as it is.</value>
+    <comment>Take Old .NET Lines out of the Shell's Startup File's question, over the lines it takes out.</comment>
+  </data>
+  <data name="TakeOutLines" xml:space="preserve">
+    <value>Take Out</value>
+    <comment>The answer of Take Old .NET Lines out of the Shell's Startup File's question that makes the change.</comment>
+  </data>
+  <data name="LinesTakenOut" xml:space="preserve">
+    <value>Took the lines out of {file}. Terminals open now keep them until you open a new one</value>
+    <comment>What Take Old .NET Lines out of the Shell's Startup File came to: {file} is the startup file.</comment>
+  </data>
+  <data name="DotnetUsed" xml:space="preserve">
+    <value>Passenger uses the .NET SDK {sdk} in {root}: {why, select, root {DOTNET_ROOT names it} path {it is the first on the PATH} paths {global.json's paths name it} asked {it has the SDK global.json asks for} target {it builds the .NET a project targets, which the one in {first} does not} runtime {Passenger itself runs on it} translated {it is the x64 one Passenger can load} other {it was found where .NET is installed, as neither DOTNET_ROOT nor the PATH names one}}</value>
+    <comment>The status bar after Show the .NET in Use: {sdk} a version, {root} the installation's folder, {why} why that one, {first} the folder of the .NET that would be used otherwise. DOTNET_ROOT, PATH, global.json and paths are names.</comment>
+  </data>
   <data name="AskingToAddToPath" xml:space="preserve">
     <value>Asking to add .NET to your shell's PATH</value>
     <comment>Add .NET to the Shell's PATH's work while its question waits.</comment>

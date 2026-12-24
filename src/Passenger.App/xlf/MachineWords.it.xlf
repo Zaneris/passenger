@@ -17,6 +17,41 @@
         <target state="translated" state-qualifier="leveraged-mt">Apri global.json</target>
         <note>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</note>
       </trans-unit>
+      <trans-unit id="EarlierLinesSaid">
+        <source>{found, select, true {Lines an earlier Passenger wrote in {file} put the .NET in {root} before the one in {other}} other {Lines an earlier Passenger wrote in {file} name a .NET that is gone, in {root}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{found, select, true {Alcune righe scritte da un Passenger precedente in {file} mettono il .NET in {root} prima di quello in {other}} other {Alcune righe scritte da un Passenger precedente in {file} indicano un .NET che non c’è più, in {root}}}</target>
+        <note>The banner over the window where old lines in a shell's startup file ({file}) stand in the way: {root} the .NET folder they name; {found} is true where another .NET is found, in {other}.</note>
+      </trans-unit>
+      <trans-unit id="AskingToTakeOutLines">
+        <source>Asking to take old .NET lines out of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Richiesta di togliere le vecchie righe .NET da {file}</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File's work while its question waits: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLinesAsked">
+        <source>Take these lines out of {file}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Togliere queste righe da {file}?</target>
+        <note>The title of Take Old .NET Lines out of the Shell's Startup File's question: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLinesSays">
+        <source>An earlier Passenger wrote them. The rest of the file stays as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le ha scritte un Passenger precedente. Il resto del file rimane com’è.</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File's question, over the lines it takes out.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLines">
+        <source>Take Out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Togli</target>
+        <note>The answer of Take Old .NET Lines out of the Shell's Startup File's question that makes the change.</note>
+      </trans-unit>
+      <trans-unit id="LinesTakenOut">
+        <source>Took the lines out of {file}. Terminals open now keep them until you open a new one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Righe tolte da {file}. I terminali già aperti le mantengono finché non ne apri uno nuovo</target>
+        <note>What Take Old .NET Lines out of the Shell's Startup File came to: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="DotnetUsed">
+        <source>Passenger uses the .NET SDK {sdk} in {root}: {why, select, root {DOTNET_ROOT names it} path {it is the first on the PATH} paths {global.json's paths name it} asked {it has the SDK global.json asks for} target {it builds the .NET a project targets, which the one in {first} does not} runtime {Passenger itself runs on it} translated {it is the x64 one Passenger can load} other {it was found where .NET is installed, as neither DOTNET_ROOT nor the PATH names one}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger usa l’SDK .NET {sdk} in {root}: {why, select, root {lo indica DOTNET_ROOT} path {è il primo nel PATH} paths {lo indicano i percorsi (paths) di global.json} asked {ha l’SDK richiesto da global.json} target {compila il .NET a cui è destinato un progetto, cosa che quello in {first} non fa} runtime {Passenger stesso viene eseguito su di esso} translated {è quello x64 che Passenger può caricare} other {è stato trovato dove si installa .NET, perché né DOTNET_ROOT né il PATH ne indicano uno}}</target>
+        <note>The status bar after Show the .NET in Use: {sdk} a version, {root} the installation's folder, {why} why that one, {first} the folder of the .NET that would be used otherwise. DOTNET_ROOT, PATH, global.json and paths are names.</note>
+      </trans-unit>
       <trans-unit id="AskingToAddToPath">
         <source>Asking to add .NET to your shell's PATH</source>
         <target state="translated" state-qualifier="leveraged-mt">Richiesta di aggiungere .NET al PATH della shell</target>

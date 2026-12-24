@@ -43,6 +43,41 @@ public static partial class Dotnet
     /// <summary>Where dotnetup keeps .NET below the person's local data.</summary>
     public static string DotnetupBelow => Path.Combine("dotnetup", "dotnet");
 
+    /// <summary>The dotnet dotnetup keeps for the person whose home is <paramref name="home"/>; null where it keeps none.</summary>
+    internal static string? DotnetupHost(string home) =>
+        DotnetupFolder(home, Environment.GetEnvironmentVariable) is { } folder && Programs.Runs(Path.Combine(folder, HostName)) ? Path.Combine(folder, HostName) : null;
+
+    /// <summary>An installation by the folder that outlives its upgrade: Homebrew's <c>opt/dotnet/libexec</c>, a link, for the
+    /// one version's folder in its Cellar it leads to, which the next upgrade takes away; any other as it is.</summary>
+    public static string Lasting(string root)
+    {
+        string[] parts = root.Split('/');
+        int cellar = Array.LastIndexOf(parts, "Cellar");
+        if (cellar < 0 || parts.Length < cellar + 3)
+        {
+            return root;
+        }
+        string link = string.Join('/', [.. parts[..cellar], "opt", parts[cellar + 1], .. parts[(cellar + 3)..]]);
+        return Directory.Exists(link) && PathNames.Same(PathNames.Canonical(link), PathNames.Canonical(root)) ? link : root;
+    }
+
+    /// <summary>Has this process and what it starts from now on take no installation in <paramref name="root"/> by name, as a
+    /// startup file no longer names it: off the PATH, and out of DOTNET_ROOT where it named it.</summary>
+    public static void LetGo(string root)
+    {
+        if (Chosen is { } own && PathNames.Same(own, PathNames.Canonical(root)))
+        {
+            Chosen = null;
+        }
+        OwnEnvironment.Set("PATH", string.Join(Path.PathSeparator,
+            (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator).Where(at => at.Length == 0 || !PathNames.Same(at, root))));
+        if (PathNames.Same(Environment.GetEnvironmentVariable(RuntimeVariables.Root) ?? string.Empty, root))
+        {
+            OwnEnvironment.Set(RuntimeVariables.Root, null);
+        }
+        ForgetSdks();
+    }
+
     /// <summary>The folder dotnetup keeps .NET in, by its own documentation: <c>dotnet</c> in its data folder, which
     /// <see cref="RuntimeVariables.DotnetupData"/> names, else dotnetup's below the person's local data (Application Support on a Mac,
     /// XDG_DATA_HOME's elsewhere) under <paramref name="home"/>; null where none names a full path.</summary>

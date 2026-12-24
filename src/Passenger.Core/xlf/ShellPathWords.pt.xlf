@@ -7,9 +7,14 @@
         <target state="translated" state-qualifier="leveraged-mt">coloca {root} em primeiro lugar no seu Path de usuário e define seu DOTNET_ROOT como essa pasta, para os programas que você iniciar a partir de agora</target>
         <note>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on Windows, for an installed .NET; {root} its folder; Path and DOTNET_ROOT are variables' names.</note>
       </trans-unit>
-      <trans-unit id="AddsLinesFirst">
-        <source>adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {root} first on the PATH of the shells you start from now on</source>
-        <target state="translated" state-qualifier="leveraged-mt">adiciona {count, plural, one {# linha} many {# de linhas} other {# linhas}} ao final de {file}, {count, plural, one {que coloca} many {que colocam} other {que colocam}} {root} em primeiro lugar no PATH dos shells que você iniciar a partir de agora</target>
+      <trans-unit id="EarlierLinesMoved">
+        <source>the lines are no longer in {file} as they were shown</source>
+        <target state="translated" state-qualifier="leveraged-mt">as linhas não estão mais em {file} como foram mostradas</target>
+        <note>Why Passenger's old lines were not taken out of a shell's startup file ({file}): it changed since the question showed them.</note>
+      </trans-unit>
+      <trans-unit id="AddsLinesWhereNone">
+        <source>adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {root} on the PATH of the shells you start from now on, unless something else there names a .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">adiciona {count, plural, one {# linha} other {# linhas}} ao final de {file}, que colocam {root} no PATH dos shells iniciados a partir de agora, a menos que algo mais ali indique um .NET</target>
         <note>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on macOS and Linux, for an installed .NET; {count} how many lines, {file} the shell's startup file, {root} the .NET folder.</note>
       </trans-unit>
       <trans-unit id="AddsToUserPath">

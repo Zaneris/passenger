@@ -392,6 +392,16 @@
         <target state="translated" state-qualifier="leveraged-mt">シェルの PATH に .NET を追加…</target>
         <note>The title of the action app.dotnet.addToPath, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="TakeOutDotnetLines">
+        <source>Take Old .NET Lines out of the Shell's Startup File…</source>
+        <target state="translated" state-qualifier="leveraged-mt">シェルの起動ファイルから古い .NET の行を取り除く…</target>
+        <note>The title of the action app.dotnet.takeOutLines, as the menus, Find Action and its tips show it: lines an earlier Passenger wrote there.</note>
+      </trans-unit>
+      <trans-unit id="DotnetInUse">
+        <source>Show the .NET in Use</source>
+        <target state="translated" state-qualifier="leveraged-mt">使用中の .NET を表示</target>
+        <note>The title of the action app.dotnet.inUse, as the menus, Find Action and its tips show it: the status bar then says which .NET installation Passenger uses, and why.</note>
+      </trans-unit>
       <trans-unit id="AddCommand">
         <source>Add the {command} Command…</source>
         <target state="translated" state-qualifier="leveraged-mt">{command} コマンドの追加…</target>

@@ -190,6 +190,8 @@ public sealed class TestRun : IAsyncDisposable
         // Before anything is started, which inherits it.
         Nice.Normal();
         MachineNeeds.Begin();
+        // No window reads the person's own startup files, for lines an earlier Passenger wrote there.
+        ShellPath.HomeStandIn = Path.Combine(Root, "shell-home");
         // What the IDE has in flight is recorded from the first window on, for the quiet wait (Ui.Settle) to wait out.
         Passenger.Core.InFlight.Watched = true;
         // The programs the run starts, by which a failure names one that left its runtime files.

@@ -392,6 +392,16 @@
         <target state="translated">.NET zum PATH der Shell hinzufügen…</target>
         <note>The title of the action app.dotnet.addToPath, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="TakeOutDotnetLines">
+        <source>Take Old .NET Lines out of the Shell's Startup File…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alte .NET-Zeilen aus der Startdatei der Shell entfernen…</target>
+        <note>The title of the action app.dotnet.takeOutLines, as the menus, Find Action and its tips show it: lines an earlier Passenger wrote there.</note>
+      </trans-unit>
+      <trans-unit id="DotnetInUse">
+        <source>Show the .NET in Use</source>
+        <target state="translated" state-qualifier="leveraged-mt">Verwendetes .NET anzeigen</target>
+        <note>The title of the action app.dotnet.inUse, as the menus, Find Action and its tips show it: the status bar then says which .NET installation Passenger uses, and why.</note>
+      </trans-unit>
       <trans-unit id="AddCommand">
         <source>Add the {command} Command…</source>
         <target state="translated">Befehl {command} hinzufügen…</target>

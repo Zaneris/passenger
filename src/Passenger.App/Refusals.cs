@@ -191,6 +191,9 @@ public static partial class Refusals
     /// <summary>The person's shell PATH is theirs: Add .NET to the Shell's PATH is the person's, in the banner or the Tools menu.</summary>
     public static Words AgentChangesPath => AgentChangesPathAt(MainMenu.PlaceOf("Tools", ActionTitles.AddDotnetToPath));
 
+    /// <summary>An agent's Take Old .NET Lines out of the Shell's Startup File: the file is the person's.</summary>
+    public static Words AgentTakesOutLines => AgentChangesPathAt(MainMenu.PlaceOf("Tools", ActionTitles.TakeOutDotnetLines));
+
     /// <summary>A remote's branch, which Git's Fetch brings up to date where Update brings a local branch.</summary>
     public static Words FetchedNotUpdated(string branch) => FetchedNotUpdatedBy(branch, MainMenu.PlaceOf("Git", ActionTitles.Fetch));
 

@@ -5,10 +5,11 @@ namespace Passenger.Core;
 /// <summary>What puts a folder on the PATH of the shells a person starts outside Passenger: a .NET installation (with
 /// DOTNET_ROOT naming it) or the folder of a command (<see cref="ForCommands"/>). On macOS and Linux, lines added to the
 /// end of their login shell's startup file (zsh's .zshrc; bash's on macOS the first of .bash_profile, .bash_login and
-/// .profile there, as a login shell reads only that one, and .bashrc elsewhere; fish's conf.d; else .profile); on Windows,
+/// .profile there, as a login shell reads only that one, and .bashrc elsewhere; fish's conf.d; else .profile), .NET's
+/// naming it only where nothing else names one (<see cref="Of"/>); on Windows,
 /// the folder put on the user's Path (<see cref="UserEnvironment"/>), first for .NET's, which also names it as their
 /// DOTNET_ROOT. <see cref="Change"/> says it in a line before it is made.</summary>
-public sealed record ShellPath(string Root, string? File, string Lines, Words Change)
+public sealed partial record ShellPath(string Root, string? File, string Lines, Words Change)
 {
     /// <summary>A test's stand-in for the home folder whose startup files take the lines, ZDOTDIR passed over; null for the
     /// person's own.</summary>
@@ -40,9 +41,10 @@ public sealed record ShellPath(string Root, string? File, string Lines, Words Ch
                 ? null
                 : new ShellPath(root, null, root, ShellPathWords.PutsFirstOnUserPath(root));
         }
+        root = Dotnet.Lasting(root);
         (string file, string lines) = Of(ShellKinds.Of(ShellEnvironment.LoginShell()), Home, root, OperatingSystem.IsMacOS(), Zdotdir, System.IO.File.Exists);
         return Written(file, lines) ? null
-            : new ShellPath(root, file, lines, ShellPathWords.AddsLinesFirst(Count(lines), PathNames.Shown(file, null), PathNames.Shown(root, null)));
+            : new ShellPath(root, file, lines, ShellPathWords.AddsLinesWhereNone(Count(lines), PathNames.Shown(file, null), PathNames.Shown(root, null)));
     }
 
     /// <summary>The change putting <paramref name="folder"/>, where <paramref name="command"/> is, on the PATH of the shells
@@ -86,13 +88,14 @@ public sealed record ShellPath(string Root, string? File, string Lines, Words Ch
     /// <summary>The startup file and its lines for a shell of a kind (zsh, bash, fish, any other taking .profile) in
     /// <paramref name="home"/>, bash's on macOS the first of its login files that <paramref name="exists"/>: DOTNET_ROOT
     /// naming <paramref name="root"/> (from $HOME where it is under it), quoted so the shell reads it as written, and the
-    /// PATH with it first.</summary>
+    /// PATH with it first, only while that holds a dotnet and neither names another, so a .NET set up before or after wins.</summary>
     public static (string File, string Lines) Of(ShellKind shell, string home, string root, bool macOS, string? zdotdir, Func<string, bool> exists)
     {
-        const string Said = "# The .NET SDK Passenger installed";
-        return shell == ShellKind.Fish
-            ? (Startup(shell, home, macOS, zdotdir, exists, "dotnet"), $"{Said}\nset -gx DOTNET_ROOT \"{Inside(root, home, FishRead)}\"\nset -gx PATH \"$DOTNET_ROOT\" $PATH\n")
-            : (Startup(shell, home, macOS, zdotdir, exists, "dotnet"), $"{Said}\nexport DOTNET_ROOT=\"{Inside(root, home, PosixRead)}\"\nexport PATH=\"$DOTNET_ROOT:$PATH\"\n");
+        const string Said = "# The .NET Passenger found, where nothing else names one";
+        string folder = Inside(root, home, shell == ShellKind.Fish ? FishRead : PosixRead);
+        return (Startup(shell, home, macOS, zdotdir, exists, "dotnet"), shell == ShellKind.Fish
+            ? $"{Said}\nif test -z \"$DOTNET_ROOT\"; and test -x \"{folder}/dotnet\"; and not command -sq dotnet\n    set -gx DOTNET_ROOT \"{folder}\"\n    set -gx PATH \"$DOTNET_ROOT\" $PATH\nend\n"
+            : $"{Said}\nif [ -z \"${{DOTNET_ROOT:-}}\" ] && [ -x \"{folder}/dotnet\" ] && ! command -v dotnet > /dev/null 2>&1; then\n    export DOTNET_ROOT=\"{folder}\"\n    export PATH=\"$DOTNET_ROOT:$PATH\"\nfi\n");
     }
 
     /// <summary>The startup file and its lines putting <paramref name="folder"/>, where <paramref name="command"/> is, first

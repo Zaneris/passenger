@@ -25,6 +25,8 @@ public sealed partial class PassengerCommandTests : IDisposable
     /// <summary>The project the launches name, its name holding what a command line's shell or cmd.exe would read.</summary>
     private const string Project = "R&D 100%";
 
+    private readonly string? shellHome = ShellPath.HomeStandIn;
+
     private string Home => Path.Combine(folder, "home");
 
     private string Link => Path.Combine(Home, ".local", "bin", PassengerCommand.Name);
@@ -37,7 +39,7 @@ public sealed partial class PassengerCommandTests : IDisposable
 
     public void Dispose()
     {
-        ShellPath.HomeStandIn = null;
+        ShellPath.HomeStandIn = shellHome;
         PassengerCommand.BundleStandIn = null;
         PassengerCommand.InstallStandIn = null;
         TestFolders.Delete(folder);

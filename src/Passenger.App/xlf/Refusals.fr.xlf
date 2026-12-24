@@ -637,6 +637,16 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Aucun SDK .NET trouvé, et les réglages de votre shell n’ont pas pu être lus. Quittez Passenger et lancez-le depuis un terminal pour les utiliser.</target>
         <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
       </trans-unit>
+      <trans-unit id="NoEarlierLines">
+        <source>No old line of Passenger's in your shell's startup files stands in the way of another .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune ancienne ligne de Passenger dans les fichiers de démarrage de votre shell ne gêne un autre .NET</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File greyed: there is nothing to take out.</note>
+      </trans-unit>
+      <trans-unit id="ShellNamesAnother">
+        <source>Your shell names a .NET already, in {root}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Votre shell nomme déjà un .NET, dans {root}</target>
+        <note>Add .NET to the Shell's PATH greyed where the open folder uses another .NET than the shell's: {root} is the folder of the one the shell names.</note>
+      </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">Un agent ne modifie jamais le PATH du shell de la personne : demandez à la personne, qui le fait avec la bannière au-dessus de la fenêtre de Passenger, ou {place}</target>

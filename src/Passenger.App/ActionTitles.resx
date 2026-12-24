@@ -324,6 +324,14 @@
     <value>Add .NET to the Shell's PATH…</value>
     <comment>The title of the action app.dotnet.addToPath, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="TakeOutDotnetLines" xml:space="preserve">
+    <value>Take Old .NET Lines out of the Shell's Startup File…</value>
+    <comment>The title of the action app.dotnet.takeOutLines, as the menus, Find Action and its tips show it: lines an earlier Passenger wrote there.</comment>
+  </data>
+  <data name="DotnetInUse" xml:space="preserve">
+    <value>Show the .NET in Use</value>
+    <comment>The title of the action app.dotnet.inUse, as the menus, Find Action and its tips show it: the status bar then says which .NET installation Passenger uses, and why.</comment>
+  </data>
   <data name="AddCommand" xml:space="preserve">
     <value>Add the {command} Command…</value>
     <comment>The title of the action app.command.add; {command} is the command's name, passenger-ide.</comment>

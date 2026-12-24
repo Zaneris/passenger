@@ -20,6 +20,14 @@ public partial class MainWindow
     /// <summary>What would put the installation found on the shell's PATH, read with it; null where it is there already.</summary>
     private ShellPath? shellPath;
 
+    /// <summary>The .NET found first, read with it, which the folder's projects may take another than.</summary>
+    private DotnetFound? firstDotnet;
+
+    /// <summary>Lines an earlier Passenger wrote in a startup file that stand in the way of another .NET, read with it; null for none.</summary>
+    private EarlierLines? earlierLines;
+
+    private Button? linesLink;
+
     private Button? systemsOwnLink;
     private Button? globalJsonLink;
     private Button? pathLink;
@@ -62,17 +70,32 @@ public partial class MainWindow
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.AgentChangesPath
                 : machine?.Found is not { } found ? Refusals.DotnetNotFound
-                : shellPath is null ? Refusals.OnPathAlready(found.Root)
+                : shellPath is null ? firstDotnet is { Place: not DotnetPlace.Installed } named && found.Place == DotnetPlace.Installed
+                    ? Refusals.ShellNamesAnother(PathNames.Shown(named.Root, null)) : Refusals.OnPathAlready(found.Root)
                 : null,
             Menus = [new MenuPlace("Tools", 1, 0)],
             Words = ["dotnet", RuntimeVariables.Root],
             Works = AppActions.AddDotnetToPath,
         });
+        actions.Add(new IdeAction(AppActions.TakeOutDotnetLines, ActionTitles.TakeOutDotnetLines, ActionGroups.Ide, _ => IdeErrors.Observe(TakeOutLinesAsync()))
+        {
+            WhyNot = context => AskedByAgent(context) ? Refusals.AgentTakesOutLines : earlierLines is null ? Refusals.NoEarlierLines : null,
+            Menus = [new MenuPlace("Tools", 1, 4)],
+            Words = ["dotnet", RuntimeVariables.Root, "PATH"],
+            Works = AppActions.TakeOutDotnetLines,
+        });
+        actions.Add(new IdeAction(AppActions.DotnetInUse, ActionTitles.DotnetInUse, ActionGroups.Ide, _ => status.Say(DotnetUsed()!, null))
+        {
+            WhyNot = _ => DotnetUsed() is null ? WithoutSdk() ?? Refusals.DotnetNotFound : null,
+            Menus = [new MenuPlace("Tools", 1, 5)],
+            Words = ["dotnet", RuntimeVariables.Root, "PATH", "SDK"],
+        });
         systemsOwnLink = DotnetBanner.Link(OperatingSystem.IsMacOS() ? MachineWords.DownloadForAppleSilicon : MachineWords.DownloadForArm64, () => SystemsOwnPlace.Go());
         globalJsonLink = DotnetBanner.Link(MachineWords.OpenGlobalJson, OpenGlobalJson);
         pathLink = DotnetBanner.Link(actions[AppActions.AddDotnetToPath]!.Title, () => Request(AppActions.AddDotnetToPath));
         logLink = DotnetBanner.Link(ActionTitles.ShowLog(FileManager.Name), ShowLog);
-        hideLink = HideLink(DotnetBanner, () => machine?.Found is { } found ? OffPathKey(found) : null, ShowDotnet);
+        linesLink = DotnetBanner.Link(ActionTitles.TakeOutDotnetLines, () => Request(AppActions.TakeOutDotnetLines));
+        hideLink = HideLink(DotnetBanner, () => linesLink.IsVisible ? LinesKey(earlierLines!) : machine?.Found is { } found ? OffPathKey(found) : null, ShowDotnet);
         Activated += (_, _) => ReadDotnet();
         // A C# file of no project shown or left changes what the banner says of it.
         Editors.ActiveChanged += (_, _) =>
@@ -87,6 +110,9 @@ public partial class MainWindow
 
     /// <summary>What the off-PATH word of an installation is hidden by: the installation, as Hide on it hides it for.</summary>
     private static string OffPathKey(DotnetFound found) => HiddenBanner.Key(HiddenBanner.Dotnet, found.Root);
+
+    /// <summary>What the word of old lines in a startup file is hidden by: the file and the installation they name.</summary>
+    private static string LinesKey(EarlierLines lines) => HiddenBanner.Key(HiddenBanner.Dotnet, $"{lines.File}\n{lines.Root}");
 
     /// <summary>Whether the person hid the off-PATH word of the installation found, here or, kept, in any window.</summary>
     private bool OffPathHidden => machine?.Found is { } found && BannerHidden(OffPathKey(found));
@@ -114,7 +140,7 @@ public partial class MainWindow
     private async Task<bool> ReadingDotnetAsync(int mine, bool taking)
     {
         string? folder = Folder;
-        (DotnetMachine read, ShellPath? change) = await BackgroundWork.Run(() =>
+        (DotnetMachine read, ShellPath? change, DotnetFound? foundFirst, EarlierLines? earlier) = await BackgroundWork.Run(() =>
         {
             DotnetFound? first = Dotnet.Find();
             // One no PATH names is taken by what Passenger starts as one on the PATH would be.
@@ -124,7 +150,8 @@ public partial class MainWindow
             }
             // The folder's projects may take another, which its global.json asks for and the first lacks.
             DotnetMachine found = DotnetMachine.Read(folder);
-            return (found, found.Found is { Place: DotnetPlace.Installed } there ? ShellPath.For(there.Root) : null);
+            // Only a shell that names none is offered one: the folder's own may be another than the shell's.
+            return (found, first is { Place: DotnetPlace.Installed } unnamed ? ShellPath.For(unnamed.Root) : null, first, ShellPath.InTheWay());
         });
         if (mine != dotnetReads)
         {
@@ -135,7 +162,7 @@ public partial class MainWindow
         bool came = machine is { NewestSdk: null } or { SystemsOwn: not null } && read is { NewestSdk: not null, SystemsOwn: null };
         bool moved = session.Models.MissingSdk is not null && machine?.Found is { } before && read.Found is { } after && !PathNames.Same(before.Root, after.Root);
         machine = read;
-        shellPath = change;
+        (shellPath, firstDotnet, earlierLines) = (change, foundFirst, earlier);
         ShowDotnet();
         if (came)
         {
@@ -194,7 +221,14 @@ public partial class MainWindow
         {
             said = SharedWords.Sentences(said, Refusals.LooseWithoutSdk(loose));
         }
+        EarlierLines? inTheWay = said is null && earlierLines is { } lines && !BannerHidden(LinesKey(lines)) ? lines : null;
+        if (inTheWay is not null)
+        {
+            said = MachineWords.EarlierLinesSaid(found: inTheWay.Other is null ? "false" : "true", file: PathNames.Shown(inTheWay.File, null),
+                root: PathNames.Shown(inTheWay.Root, null), other: inTheWay.Other is { } other ? PathNames.Shown(other.Root, null) : string.Empty);
+        }
         DotnetBanner.Say(said);
+        linesLink!.IsVisible = inTheWay is not null;
         if (actions![AppActions.NewSolution] is not null)
         {
             newSolutionWhyNot = actions.WhyNot(AppActions.NewSolution, actions.Context())?.Shown;
@@ -205,8 +239,8 @@ public partial class MainWindow
         }
         systemsOwnLink!.IsVisible = DotnetWant.Lack == DotnetLack.OtherProcessor;
         globalJsonLink!.IsVisible = said is not null && DotnetWant.GlobalJson is not null;
-        pathLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath && shellPath is not null;
-        hideLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath;
+        pathLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath && shellPath is not null && inTheWay is null;
+        hideLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath || inTheWay is not null;
         // Why the shell's settings could not be read is in it.
         logLink!.IsVisible = ShellEnvironment.Unread && DotnetWant is { Lack: DotnetLack.NoDotnet or DotnetLack.RuntimeOnly or DotnetLack.OtherProcessor, SystemsOwn: null };
         // The status bar's word of the folder's want, said before the machine's .NET was read, in the banner's words.
@@ -315,6 +349,71 @@ public partial class MainWindow
             Words? said = await MakePathAsync(change);
             await ReadDotnetAsync();
             Told(adding, said is not null && shellPath is null, said is not null ? MachineWords.OnPath(PathNames.Shown(change.Root, null), said) : MachineWords.PathLeft);
+        }
+    }
+
+    /// <summary>Which .NET the open folder's projects are loaded, built and run with, and why that one; null with none.</summary>
+    private Words? DotnetUsed()
+    {
+        if (machine is not { Found: { } found, NewestSdk: { } newest } || firstDotnet is not { } first)
+        {
+            return null;
+        }
+        string why = found.Place == DotnetPlace.GlobalJson ? "paths"
+            : !PathNames.Same(found.Root, first.Root) ? session.Models.SdkAsked is { Version: not null } ? "asked" : "target"
+            : found.Place switch
+            {
+                DotnetPlace.Root => "root",
+                DotnetPlace.Path => "path",
+                DotnetPlace.Runtime => "runtime",
+                DotnetPlace.Translated => "translated",
+                _ => "installed",
+            };
+        return MachineWords.DotnetUsed(sdk: session.Models.SdkVersion ?? newest, root: PathNames.Shown(found.Root, null), why: why, first: PathNames.Shown(first.Root, null));
+    }
+
+    /// <summary>Take Old .NET Lines out of the Shell's Startup File: the lines shown as they stand there and asked of, then taken
+    /// out, and the .NET they named let go of here too, so the one they outweighed is used at once. Refused to an agent's input.</summary>
+    private async Task TakeOutLinesAsync()
+    {
+        UiThread.Check();
+        if (RefusedToAgentsInput(Refusals.AgentTakesOutLines) || earlierLines is not { } lines
+            || work.Begin(AppActions.TakeOutDotnetLines, MachineWords.AskingToTakeOutLines(PathNames.Shown(lines.File, null)), stoppable: false) is not { } taking)
+        {
+            return;
+        }
+        using (taking)
+        {
+            string file = PathNames.Shown(lines.File, null);
+            ColouredCode shown = ColouredCode.Of(lines.Lines.TrimEnd('\n'), Languages.Language.Shell);
+            if (!await ConfirmAsync(MachineWords.TakeOutLinesAsked(file), MachineWords.TakeOutLinesSays, MachineWords.TakeOutLines, shown, lasting: true, Refusals.AgentTakesOutLines))
+            {
+                Told(taking, false, MachineWords.PathLeft);
+                return;
+            }
+            Words? failed = await BackgroundWork.Run(() =>
+            {
+                try
+                {
+                    lines.TakeOut();
+                    Dotnet.LetGo(lines.Root);
+                    return null;
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or RefusedOperationException)
+                {
+                    return RefusedException.Of(error);
+                }
+            });
+            if (failed is not null)
+            {
+                status.Say(MachineWords.PathUnchanged(failed), ProblemSeverity.Error, null);
+            }
+            else
+            {
+                DotnetCame();
+            }
+            await ReadDotnetAsync();
+            Told(taking, failed is null, failed is null ? MachineWords.LinesTakenOut(file) : MachineWords.PathLeft);
         }
     }
 

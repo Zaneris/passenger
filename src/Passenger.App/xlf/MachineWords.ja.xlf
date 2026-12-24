@@ -17,6 +17,41 @@
         <target state="translated" state-qualifier="leveraged-mt">global.json を開く</target>
         <note>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</note>
       </trans-unit>
+      <trans-unit id="EarlierLinesSaid">
+        <source>{found, select, true {Lines an earlier Passenger wrote in {file} put the .NET in {root} before the one in {other}} other {Lines an earlier Passenger wrote in {file} name a .NET that is gone, in {root}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{found, select, true {以前の Passenger が {file} に書き込んだ行により、{root} の .NET が {other} の .NET より優先されています} other {以前の Passenger が {file} に書き込んだ行が、{root} にあった、もう存在しない .NET を指定しています}}</target>
+        <note>The banner over the window where old lines in a shell's startup file ({file}) stand in the way: {root} the .NET folder they name; {found} is true where another .NET is found, in {other}.</note>
+      </trans-unit>
+      <trans-unit id="AskingToTakeOutLines">
+        <source>Asking to take old .NET lines out of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} から古い .NET の行を取り除くか確認しています</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File's work while its question waits: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLinesAsked">
+        <source>Take these lines out of {file}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} からこれらの行を取り除きますか?</target>
+        <note>The title of Take Old .NET Lines out of the Shell's Startup File's question: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLinesSays">
+        <source>An earlier Passenger wrote them. The rest of the file stays as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">以前の Passenger が書き込んだものです。ファイルの残りの部分はそのままです。</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File's question, over the lines it takes out.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLines">
+        <source>Take Out</source>
+        <target state="translated" state-qualifier="leveraged-mt">取り除く</target>
+        <note>The answer of Take Old .NET Lines out of the Shell's Startup File's question that makes the change.</note>
+      </trans-unit>
+      <trans-unit id="LinesTakenOut">
+        <source>Took the lines out of {file}. Terminals open now keep them until you open a new one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} から行を取り除きました。開いているターミナルでは、新しいターミナルを開くまで有効です</target>
+        <note>What Take Old .NET Lines out of the Shell's Startup File came to: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="DotnetUsed">
+        <source>Passenger uses the .NET SDK {sdk} in {root}: {why, select, root {DOTNET_ROOT names it} path {it is the first on the PATH} paths {global.json's paths name it} asked {it has the SDK global.json asks for} target {it builds the .NET a project targets, which the one in {first} does not} runtime {Passenger itself runs on it} translated {it is the x64 one Passenger can load} other {it was found where .NET is installed, as neither DOTNET_ROOT nor the PATH names one}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger は {root} の .NET SDK {sdk} を使用しています: {why, select, root {DOTNET_ROOT で指定されています} path {PATH の先頭にあります} paths {global.json の paths で指定されています} asked {global.json が求める SDK があります} target {プロジェクトが対象とする .NET をビルドできますが、{first} のものはできません} runtime {Passenger 自体がこの上で動作しています} translated {Passenger が読み込める x64 版です} other {DOTNET_ROOT も PATH も .NET を指定していないため、.NET がインストールされる場所で見つかったものです}}</target>
+        <note>The status bar after Show the .NET in Use: {sdk} a version, {root} the installation's folder, {why} why that one, {first} the folder of the .NET that would be used otherwise. DOTNET_ROOT, PATH, global.json and paths are names.</note>
+      </trans-unit>
       <trans-unit id="AskingToAddToPath">
         <source>Asking to add .NET to your shell's PATH</source>
         <target state="translated" state-qualifier="leveraged-mt">シェルの PATH への .NET の追加を確認しています</target>

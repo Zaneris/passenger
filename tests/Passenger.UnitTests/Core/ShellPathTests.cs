@@ -24,7 +24,8 @@ public class ShellPathTests
     {
         (string file, string lines) = ShellPath.Of(ShellKind.Zsh, Home, Installed, macOS: true, zdotdir: null, NoneThere);
         Assert.Equal(Path.Combine(Home, ".zshrc"), file);
-        Assert.Equal("# The .NET SDK Passenger installed\nexport DOTNET_ROOT=\"$HOME/.dotnet\"\nexport PATH=\"$DOTNET_ROOT:$PATH\"\n", lines);
+        Assert.EndsWith("if [ -z \"${DOTNET_ROOT:-}\" ] && [ -x \"$HOME/.dotnet/dotnet\" ] && ! command -v dotnet > /dev/null 2>&1; then\n"
+            + "    export DOTNET_ROOT=\"$HOME/.dotnet\"\n    export PATH=\"$DOTNET_ROOT:$PATH\"\nfi\n", lines, StringComparison.Ordinal);
         Assert.Equal(Path.Combine(Home, "zsh", ".zshrc"), ShellPath.Of(ShellKind.Zsh, Home, Installed, macOS: true, zdotdir: Path.Combine(Home, "zsh"), NoneThere).File);
     }
 
@@ -44,7 +45,33 @@ public class ShellPathTests
     {
         (string file, string lines) = ShellPath.Of(ShellKind.Fish, Home, Installed, macOS: false, zdotdir: null, NoneThere);
         Assert.Equal(Path.Combine(Home, ".config", "fish", "conf.d", "dotnet.fish"), file);
-        Assert.Equal("# The .NET SDK Passenger installed\nset -gx DOTNET_ROOT \"$HOME/.dotnet\"\nset -gx PATH \"$DOTNET_ROOT\" $PATH\n", lines);
+        Assert.EndsWith("if test -z \"$DOTNET_ROOT\"; and test -x \"$HOME/.dotnet/dotnet\"; and not command -sq dotnet\n"
+            + "    set -gx DOTNET_ROOT \"$HOME/.dotnet\"\n    set -gx PATH \"$DOTNET_ROOT\" $PATH\nend\n", lines, StringComparison.Ordinal);
+    }
+
+    /// <summary>What Passenger 0.5 wrote, for a POSIX shell and for fish, is found with the folder it names, and nothing a person
+    /// changed in it, nor the lines written now.</summary>
+    [Fact]
+    public void The_lines_an_earlier_Passenger_wrote_are_found_only_as_it_wrote_them()
+    {
+        const string Said = "# The .NET SDK Passenger installed\n";
+        const string Posix = Said + "export DOTNET_ROOT=\"/opt/homebrew/Cellar/dotnet/11.0.100/libexec\"\nexport PATH=\"$DOTNET_ROOT:$PATH\"\n";
+        const string Below = Said + "export DOTNET_ROOT=\"$HOME/dot\\$net\"\nexport PATH=\"$DOTNET_ROOT:$PATH\"\n";
+        const string Fish = Said + "set -gx DOTNET_ROOT \"/opt/dot net\"\nset -gx PATH \"$DOTNET_ROOT\" $PATH\n";
+        Assert.Equal([(Posix, "/opt/homebrew/Cellar/dotnet/11.0.100/libexec"), (Below, Path.Combine(Home, "dot$net")), (Fish, "/opt/dot net")],
+            ShellPath.EarlierIn($"alias l='ls -l'\n\n{Posix}export EDITOR=vi\n{Below}{Fish}", Home));
+        foreach (string persons in (string[])
+        [
+            Posix.Replace("export PATH=\"$DOTNET_ROOT:$PATH\"", "export PATH=\"$PATH:$DOTNET_ROOT\"", StringComparison.Ordinal),
+            Posix.Replace("11.0.100", "$VERSION", StringComparison.Ordinal),
+            Posix.Replace(Said, Said + "\n", StringComparison.Ordinal),
+            Posix.Replace("export DOTNET_ROOT", "  export DOTNET_ROOT", StringComparison.Ordinal),
+            Posix[..^1],
+            ShellPath.Of(ShellKind.Zsh, Home, Installed, macOS: true, zdotdir: null, NoneThere).Lines,
+        ])
+        {
+            Assert.True(!ShellPath.EarlierIn(persons, Home).Any(), $"Lines Passenger 0.5 never wrote so were taken for its own, to be taken out of a person's file:\n{persons}");
+        }
     }
 
     [Fact]

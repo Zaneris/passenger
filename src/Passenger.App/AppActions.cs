@@ -213,6 +213,10 @@ public static class AppActions
     // The .NET found where no PATH names it put on the person's shell's PATH: no key of Rider's.
     public const string AddDotnetToPath = "app.dotnet.addToPath";
 
+    // Lines Passenger 0.5 wrote into a shell's startup file, which outweigh another .NET, taken out, and the .NET in use said: no keys of Rider's.
+    public const string TakeOutDotnetLines = "app.dotnet.takeOutLines";
+    public const string DotnetInUse = "app.dotnet.inUse";
+
     // The passenger-ide command on macOS, linked in ~/.local/bin and taken away again: no keys of Rider's.
     public const string AddCommand = "app.command.add";
     public const string RemoveCommand = "app.command.remove";

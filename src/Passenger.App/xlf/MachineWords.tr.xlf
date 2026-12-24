@@ -17,6 +17,41 @@
         <target state="translated" state-qualifier="leveraged-mt">global.json’ı Aç</target>
         <note>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</note>
       </trans-unit>
+      <trans-unit id="EarlierLinesSaid">
+        <source>{found, select, true {Lines an earlier Passenger wrote in {file} put the .NET in {root} before the one in {other}} other {Lines an earlier Passenger wrote in {file} name a .NET that is gone, in {root}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{found, select, true {Önceki bir Passenger sürümünün {file} dosyasına yazdığı satırlar {root} içindeki .NET’i {other} içindekinin önüne koyuyor} other {Önceki bir Passenger sürümünün {file} dosyasına yazdığı satırlar {root} içindeki, artık var olmayan bir .NET’i belirtiyor}}</target>
+        <note>The banner over the window where old lines in a shell's startup file ({file}) stand in the way: {root} the .NET folder they name; {found} is true where another .NET is found, in {other}.</note>
+      </trans-unit>
+      <trans-unit id="AskingToTakeOutLines">
+        <source>Asking to take old .NET lines out of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eski .NET satırlarının {file} dosyasından çıkarılması soruluyor</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File's work while its question waits: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLinesAsked">
+        <source>Take these lines out of {file}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu satırlar {file} dosyasından çıkarılsın mı?</target>
+        <note>The title of Take Old .NET Lines out of the Shell's Startup File's question: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLinesSays">
+        <source>An earlier Passenger wrote them. The rest of the file stays as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bunları önceki bir Passenger sürümü yazdı. Dosyanın geri kalanı olduğu gibi kalır.</target>
+        <note>Take Old .NET Lines out of the Shell's Startup File's question, over the lines it takes out.</note>
+      </trans-unit>
+      <trans-unit id="TakeOutLines">
+        <source>Take Out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çıkar</target>
+        <note>The answer of Take Old .NET Lines out of the Shell's Startup File's question that makes the change.</note>
+      </trans-unit>
+      <trans-unit id="LinesTakenOut">
+        <source>Took the lines out of {file}. Terminals open now keep them until you open a new one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satırlar {file} dosyasından çıkarıldı. Açık terminaller, yeni bir terminal açana kadar bunları korur</target>
+        <note>What Take Old .NET Lines out of the Shell's Startup File came to: {file} is the startup file.</note>
+      </trans-unit>
+      <trans-unit id="DotnetUsed">
+        <source>Passenger uses the .NET SDK {sdk} in {root}: {why, select, root {DOTNET_ROOT names it} path {it is the first on the PATH} paths {global.json's paths name it} asked {it has the SDK global.json asks for} target {it builds the .NET a project targets, which the one in {first} does not} runtime {Passenger itself runs on it} translated {it is the x64 one Passenger can load} other {it was found where .NET is installed, as neither DOTNET_ROOT nor the PATH names one}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger, {root} içindeki .NET SDK {sdk} sürümünü kullanıyor: {why, select, root {DOTNET_ROOT onu belirtiyor} path {PATH içinde ilk sırada} paths {global.json içindeki paths onu belirtiyor} asked {global.json dosyasının istediği SDK onda var} target {bir projenin hedeflediği .NET’i derliyor, {first} içindeki derlemiyor} runtime {Passenger’ın kendisi onun üzerinde çalışıyor} translated {Passenger’ın yükleyebildiği x64 sürümü} other {ne DOTNET_ROOT ne de PATH bir .NET belirttiğinden, .NET’in yüklendiği yerde bulundu}}</target>
+        <note>The status bar after Show the .NET in Use: {sdk} a version, {root} the installation's folder, {why} why that one, {first} the folder of the .NET that would be used otherwise. DOTNET_ROOT, PATH, global.json and paths are names.</note>
+      </trans-unit>
       <trans-unit id="AskingToAddToPath">
         <source>Asking to add .NET to your shell's PATH</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET’i kabuğunuzun PATH’ine eklemek için soruluyor</target>

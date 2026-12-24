@@ -759,7 +759,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(unknown.IsError == true && Text(unknown).Contains("No action is called app.no.such: ide_actions lists them", StringComparison.Ordinal),
             $"ide_action of an action there is not answered: {Text(unknown)}");
 
-        foreach ((string action, string why) in ((string, string)[])[(AppActions.AddDotnetToPath, Refusals.AgentChangesPath.English), (AppActions.InstallWorkloads, Refusals.AgentInstallsMobile.English),
+        foreach ((string action, string why) in ((string, string)[])[(AppActions.AddDotnetToPath, Refusals.AgentChangesPath.English), (AppActions.TakeOutDotnetLines, Refusals.AgentTakesOutLines.English), (AppActions.InstallWorkloads, Refusals.AgentInstallsMobile.English),
             (AppActions.InstallAndroidDependencies, Refusals.AgentInstallsMobile.English), (AppActions.RestartToUpdate, Refusals.RestartIsThePersons.English),
             (AppActions.AddCommand, Refusals.CommandIsThePersons.English), (AppActions.RemoveCommand, Refusals.CommandIsThePersons.English),
             (AppActions.CloseSolution, Refusals.CloseSolutionIsThePersons.English), (AppActions.ReportProblem, Refusals.ReportIsThePersons.English)])

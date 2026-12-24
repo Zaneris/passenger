@@ -7,9 +7,14 @@
         <target state="translated" state-qualifier="leveraged-mt">добавляет {root} первым в ваш пользовательский Path и указывает этот путь в вашем DOTNET_ROOT — для программ, которые вы запустите с этого момента</target>
         <note>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on Windows, for an installed .NET; {root} its folder; Path and DOTNET_ROOT are variables' names.</note>
       </trans-unit>
-      <trans-unit id="AddsLinesFirst">
-        <source>adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {root} first on the PATH of the shells you start from now on</source>
-        <target state="translated" state-qualifier="leveraged-mt">добавляет {count, plural, one {# строку} few {# строки} many {# строк} other {# строки}} в конец {file}, чтобы {root} стоял первым в PATH оболочек, запущенных с этого момента</target>
+      <trans-unit id="EarlierLinesMoved">
+        <source>the lines are no longer in {file} as they were shown</source>
+        <target state="translated" state-qualifier="leveraged-mt">строк в {file} уже нет в том виде, в котором они были показаны</target>
+        <note>Why Passenger's old lines were not taken out of a shell's startup file ({file}): it changed since the question showed them.</note>
+      </trans-unit>
+      <trans-unit id="AddsLinesWhereNone">
+        <source>adds {count, plural, one {# line} other {# lines}} to the end of {file}, which put {root} on the PATH of the shells you start from now on, unless something else there names a .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">добавляет в конец {file} {count, plural, one {# строку} few {# строки} many {# строк} other {# строки}}, которые помещают {root} в PATH запускаемых отныне оболочек, если там ничто другое не указывает .NET</target>
         <note>What Passenger does to put a folder on the PATH, as a clause after "Passenger" ("Passenger adds…"); on macOS and Linux, for an installed .NET; {count} how many lines, {file} the shell's startup file, {root} the .NET folder.</note>
       </trans-unit>
       <trans-unit id="AddsToUserPath">

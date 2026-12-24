@@ -20,6 +20,7 @@ namespace Passenger.Tests;
 /// same; an SDK where no PATH names it is found and named. It changes what Passenger finds and the process's PATH and
 /// DOTNET_ROOT, so it runs alone.</summary>
 [Collection(ProcessAlone.Name)]
+[AboutMacOS]
 public sealed class NoDotnetTests : IAsyncDisposable
 {
     private static readonly string DotnetName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
@@ -37,6 +38,8 @@ public sealed class NoDotnetTests : IAsyncDisposable
 
     /// <summary>A .NET installation's folder of the test's own, the one Passenger is told to use.</summary>
     private string Installs => Path.Combine(folder, "user-dotnet");
+
+    private readonly string? shellHome = ShellPath.HomeStandIn;
 
     private string Home => Path.Combine(folder, "home");
 
@@ -77,7 +80,7 @@ public sealed class NoDotnetTests : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Dotnet.PlacesStandIn = null;
-        ShellPath.HomeStandIn = null;
+        ShellPath.HomeStandIn = shellHome;
         ShellPath.UserStandIn = null;
         OwnEnvironment.Set("PATH", path);
         OwnEnvironment.Set(RuntimeVariables.Root, root);
@@ -327,6 +330,101 @@ public sealed class NoDotnetTests : IAsyncDisposable
         Ui.WaitFor(() => window.Actions.Work.Of(AppActions.AddDotnetToPath) is null && window.DotnetSaid is null, () => $"the banner to go once the PATH has it ({window.Status})", TimeSpan.FromMinutes(1));
         Assert.Equal(Refusals.OnPathAlready(own).Shown, window.Actions.WhyNot(AppActions.AddDotnetToPath, window.Actions.Context())?.Shown);
         window.Close();
+    }
+
+    /// <summary>What Passenger 0.5 wrote into a startup file, naming <paramref name="root"/>.</summary>
+    private static string Earlier(string root) => $"# The .NET SDK Passenger installed\nexport DOTNET_ROOT=\"{root}\"\nexport PATH=\"$DOTNET_ROOT:$PATH\"\n";
+
+    /// <summary>What somebody's own set-up of a .NET (dotnetup's) writes into one.</summary>
+    private static string SetUp(string root) => $"export DOTNET_ROOT=\"{root}\"\nexport PATH=\"{root}:$PATH\"\n";
+
+    /// <summary>The .NET somebody sets up in their login shell is the one Passenger reads there, whether before Passenger's lines
+    /// or after them; the lines of 0.5 outweighed one set up before (#3618). With none set up, the lines name theirs.</summary>
+    [Fact]
+    public async Task A_dotnet_set_up_in_the_login_shell_wins_over_Passengers_lines_wherever_they_stand()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no login shell");
+        string passengers = Path.Combine(folder, "found", "libexec");
+        string persons = Path.Combine(folder, "person's own");
+        foreach (string root in (string[])[passengers, persons])
+        {
+            StandInProgram.Write(Path.Combine(root, DotnetName), "#!/bin/sh\n");
+        }
+        string[] shells = [.. ((string[])["/bin/zsh", "/bin/bash", "/usr/bin/zsh", "/usr/bin/bash"]).Where(File.Exists).DistinctBy(Path.GetFileName)];
+        Assert.NotEmpty(shells);
+        foreach (string shell in shells)
+        {
+            (string file, string lines) = ShellPath.Of(ShellKinds.Of(shell), Home, passengers, OperatingSystem.IsMacOS(), null, File.Exists);
+            // Linux's bash reads .bashrc from its login file, as every distribution's does.
+            TestFolders.Write(Home, ".profile", ShellKinds.Of(shell) == ShellKind.Bash && !OperatingSystem.IsMacOS() ? ". \"$HOME/.bashrc\"\n" : string.Empty);
+            await File.WriteAllTextAsync(file, string.Empty, TestContext.Current.CancellationToken);
+            ShellRead bare = await ReadAsync(shell);
+            // A machine whose own login files name a .NET, as the system's installer has a Mac's do, needs none of Passenger's.
+            bool named = bare.Variables?.GetValueOrDefault("PATH")?.Split(':').Any(at => File.Exists(Path.Combine(at, DotnetName))) == true;
+            foreach ((string startup, string wins, string which) in new[]
+            {
+                (SetUp(persons) + "\n" + lines, persons, "set up before Passenger's lines"),
+                (lines + "\n" + SetUp(persons), persons, "set up after Passenger's lines"),
+                (lines, named ? string.Empty : passengers, named ? "in the system's own login files" : "set up nowhere else"),
+                (SetUp(persons) + "\n" + Earlier(passengers), passengers, "set up before the lines of Passenger 0.5, which outweigh it"),
+            })
+            {
+                await File.WriteAllTextAsync(file, startup, TestContext.Current.CancellationToken);
+                ShellRead read = await ReadAsync(shell);
+                Assert.True(read.Variables is { } given && (given.GetValueOrDefault(RuntimeVariables.Root) ?? string.Empty) == wins && (wins.Length == 0 || given["PATH"].StartsWith(wins + ":", StringComparison.Ordinal)),
+                    $"In {shell}, with a .NET {which}, DOTNET_ROOT is {read.Variables?.GetValueOrDefault(RuntimeVariables.Root)} and the PATH {read.Variables?.GetValueOrDefault("PATH")}, not {wins}'s ({read.Why})");
+            }
+            File.Delete(file);
+        }
+
+        Task<ShellRead> ReadAsync(string shell) => ShellEnvironment.OfAsync(shell, TimeSpan.FromSeconds(30).Scaled(),
+            new Dictionary<string, string> { ["HOME"] = Home, ["ZDOTDIR"] = Home, ["PATH"] = "/usr/bin:/bin", [RuntimeVariables.Root] = string.Empty });
+    }
+
+    /// <summary>Lines of Passenger 0.5 that put their .NET before one the person set up (#3618) are named in the banner, shown as
+    /// they stand in the question and, agreed to, taken out alone, the rest of the file as it was; the person's .NET is used
+    /// from then on, and said to be, with why.</summary>
+    [AvaloniaFact]
+    public void Lines_of_an_earlier_Passenger_in_the_way_of_the_persons_dotnet_are_shown_and_taken_out_of_the_startup_file()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Passenger 0.5 wrote no lines on Windows");
+        string persons = Path.Combine(folder, "persons");
+        string earlier = Path.Combine(folder, "earlier");
+        Unpack(Archive.Value.Path, persons);
+        Unpack(Archive.Value.Path, earlier);
+        string startup = Path.Combine(Home, ".zshrc");
+        string before = "# mine\n" + SetUp(persons) + "\n";
+        const string After = "alias l='ls -l' # é\n";
+        File.WriteAllText(startup, before + Earlier(earlier) + After);
+        // As the login shell of that home gives them.
+        OwnEnvironment.Set("PATH", $"{earlier}:{persons}:{Environment.GetEnvironmentVariable("PATH")}");
+        OwnEnvironment.Set(RuntimeVariables.Root, earlier);
+        Dotnet.ForgetSdks();
+        MainWindow window = Ui.OpenFolder(Shop(folder), languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.DotnetSaid is not null, "the banner to name the old lines");
+            Assert.Equal(MachineWords.EarlierLinesSaid(found: "true", file: PathNames.Shown(startup, null), root: PathNames.Shown(earlier, null), other: PathNames.Shown(persons, null)).Shown, window.DotnetSaid);
+
+            Ui.ClickButton(window, ActionTitles.TakeOutDotnetLines.Shown);
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question");
+            ConfirmDialog dialog = DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
+            Assert.Equal(Earlier(earlier).TrimEnd('\n'), Assert.Single(dialog.GetVisualDescendants().OfType<ColouredCode>()).Code);
+            Assert.Equal(before + Earlier(earlier) + After, File.ReadAllText(startup));
+            Ui.ClickButton(dialog, MachineWords.TakeOutLines.Shown);
+            Ui.WaitFor(() => window.Actions.Work.Of(AppActions.TakeOutDotnetLines) is null && window.DotnetSaid is null, () => $"the banner to go with the lines ({window.Status})", TimeSpan.FromMinutes(1));
+
+            Assert.Equal(before + After, File.ReadAllText(startup));
+            Assert.True(PathNames.Same(Dotnet.Root(), persons), $"With the lines gone Passenger uses the .NET in {Dotnet.Root()}, not the person's in {persons}");
+            Assert.Equal(Refusals.NoEarlierLines.Shown, window.Actions.WhyNot(AppActions.TakeOutDotnetLines, window.Actions.Context())?.Shown);
+            window.Perform(AppActions.DotnetInUse);
+            Ui.Settle();
+            Assert.Equal(MachineWords.DotnetUsed(sdk: Archive.Value.Version, root: PathNames.Shown(persons, null), why: "path", first: PathNames.Shown(persons, null)).Shown, window.Status);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A C# file of no project shown with no .NET at all has the banner say, after what is missing, that it knows no
