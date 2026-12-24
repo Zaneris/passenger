@@ -320,7 +320,7 @@ public sealed class ExplorerFilesTests : IDisposable
 
         Assert.Null(window.CreateClass(models, "Order"));
         string order = Path.Combine(models, "Order.cs");
-        Assert.Equal("namespace Shop.Models;\n\npublic class Order\n{\n}\n", File.ReadAllText(order));
+        Assert.Equal("namespace Shop.Models;\n\npublic class Order\n{\n    \n}\n", File.ReadAllText(order));
         Assert.Equal("Order.cs", window.EditorArea.Active?.Name);
         Assert.Contains(window.ExplorerView.Tree.Rows, r => r.Name == "Order.cs");
         Assert.Equal("Order.cs is already there", window.CreateFile(models, "Order.cs", string.Empty)?.English);
@@ -359,7 +359,7 @@ public sealed class ExplorerFilesTests : IDisposable
         Assert.Null(window.CreateType(project, "Shapes/Circle.cs", "Class"));
         string circle = Path.Combine(project, "Shapes", "Circle.cs");
         Assert.True(File.Exists(circle), $"Shapes/Circle.cs made no Shapes/Circle.cs, but {string.Join(", ", Directory.EnumerateFiles(project, "*.cs", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(project, f)))}");
-        Assert.Equal("namespace Shop.Shapes;\n\npublic class Circle\n{\n}\n", File.ReadAllText(circle));
+        Assert.Equal("namespace Shop.Shapes;\n\npublic class Circle\n{\n    \n}\n", File.ReadAllText(circle));
         Assert.Equal(PathNames.Canonical(circle), window.EditorArea.Active?.Path);
 
         Assert.Equal("Circle.Shape is not a C# name", window.CreateType(project, "Circle.Shape", "Class")?.English);
@@ -377,7 +377,7 @@ public sealed class ExplorerFilesTests : IDisposable
 
         Assert.Null(window.CreateClass(models, "Order"));
         string written = File.ReadAllText(Path.Combine(models, "Order.cs"));
-        Assert.True(written == "namespace Shop.Core.Models;\n\npublic class Order\n{\n}\n",
+        Assert.True(written == "namespace Shop.Core.Models;\n\npublic class Order\n{\n    \n}\n",
             $"New Class took a namespace other than the project's RootNamespace and the folder's:\n{written}");
     }
 

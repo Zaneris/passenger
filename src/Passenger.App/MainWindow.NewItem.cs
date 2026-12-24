@@ -88,10 +88,11 @@ public partial class MainWindow
         string code = Path.Combine(full, "Code.cs");
         bool takes = Editors.ParseOptions(code).LanguageVersion >= LanguageVersion.CSharp10;
         // A value's word before any severity (block_scoped:warning).
-        bool braces = EditorConfig.Word(EditorConfig.For(code)["csharp_style_namespace_declarations"])?.Split(':')[0] == "block_scoped";
+        EditorConfig config = EditorConfig.For(code);
+        bool braces = EditorConfig.Word(config["csharp_style_namespace_declarations"])?.Split(':')[0] == "block_scoped";
         bool implicitUsings = ProjectOf(full)?.Property(MSBuildNames.ImplicitUsings) is { } given
             && (given.Equals("enable", StringComparison.OrdinalIgnoreCase) || given.Equals("true", StringComparison.OrdinalIgnoreCase));
-        return new OwnStyle(NamespaceFor(full), takes && !braces, implicitUsings);
+        return new OwnStyle(NamespaceFor(full), takes && !braces, implicitUsings) { Indent = (config.Indent(new IndentOptions()) ?? new IndentOptions()).Unit };
     }
 
     /// <summary>The folder whose SDK's templates are read: the solution's, else the open folder, else the one given.</summary>
@@ -248,6 +249,10 @@ public partial class MainWindow
         foreach (string file in Enumerable.Reverse(made.Own.Count > 0 ? [.. files.Take(1)] : files))
         {
             OpenFile(file);
+        }
+        if (made.Caret is { } caret && files.Count > 0)
+        {
+            PlaceCaretIn(files[0], caret);
         }
         if (files.Count > 0)
         {

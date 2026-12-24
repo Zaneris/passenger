@@ -92,8 +92,9 @@ public partial class MainWindow
     /// <summary>Makes a file in a folder (folders in its name made too) and opens it; null when it worked, else why not. One
     /// made in a project that names its files is given its item, a shared project's in its items file, and one made in a
     /// folder its project keeps empty takes the folder's item out (<see cref="KeepFolders"/>), and a Unity script's .meta
-    /// (<paramref name="meta"/>) is made beside it, each with the file one command Undo takes back whole.</summary>
-    public Words? CreateFile(string into, string name, string text, string? meta = null)
+    /// (<paramref name="meta"/>) is made beside it, each with the file one command Undo takes back whole. The caret stands at
+    /// <paramref name="caret"/> in it, its start where none is given.</summary>
+    public Words? CreateFile(string into, string name, string text, string? meta = null, TextPosition? caret = null)
     {
         if (WhyNotMade(into, name, out string path) is { } problem)
         {
@@ -133,8 +134,21 @@ public partial class MainWindow
             status.Text = unshared;
         }
         OpenFile(path);
+        if (caret is { } at)
+        {
+            PlaceCaretIn(PathNames.Canonical(path), at);
+        }
         Explorer.Reveal(PathNames.Canonical(path));
         return null;
+    }
+
+    /// <summary>The caret of a file just made and opened put where what is typed next goes, where the file came to be shown.</summary>
+    private void PlaceCaretIn(string path, TextPosition at)
+    {
+        if (Editors.Active?.FilePath == path)
+        {
+            Editors.CodeEditor.GoTo(at);
+        }
     }
 
     /// <summary>Makes a folder in a folder (folders in its name made too); null when it worked, else why not. One made in a
@@ -221,7 +235,7 @@ public partial class MainWindow
         bool apart = named && !PathNames.Same(own.PlacedIn(into), into);
         into = named ? into : own.PlacedIn(into);
         (string path, string text) = own.Files(into, bare, OwnStyleFor(into))[0];
-        Words? refused = CreateFile(into, bare + own.Extension, text, own.Companions(path) is [(_, { } meta)] ? meta : null);
+        Words? refused = CreateFile(into, bare + own.Extension, text, own.Companions(path) is [(_, { } meta)] ? meta : null, own.CaretIn(text));
         if (refused is null && apart)
         {
             status.Text = WindowWords.EditorScriptOutsideEditor(name: bare + own.Extension, folder: UnityScripts.EditorFolder);

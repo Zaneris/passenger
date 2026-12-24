@@ -1,4 +1,5 @@
 using Passenger.Core;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.App.Templates;
@@ -6,7 +7,11 @@ namespace Passenger.App.Templates;
 /// <summary>How a folder's C# is written, as Passenger's own templates write it: the namespace its code takes, whether
 /// a namespace is file-scoped (C# 10 and later, unless its .editorconfig asks for braces), and whether the SDK's implicit
 /// usings bring a UI's namespaces in (<c>ImplicitUsings</c>).</summary>
-public sealed record OwnStyle(string Namespace, bool FileScoped, bool ImplicitUsings);
+public sealed record OwnStyle(string Namespace, bool FileScoped, bool ImplicitUsings)
+{
+    /// <summary>One indent, as its .editorconfig asks for it, else four spaces.</summary>
+    public string Indent { get; init; } = "    ";
+}
 
 /// <summary>An item template of Passenger's own: a file of the name given with this extension, its text made from that
 /// name and the folder's style (<see cref="Text"/>), the files made beside it (<see cref="Beside"/>: a form's designer
@@ -16,6 +21,12 @@ public sealed record OwnTemplate(string Extension, Func<string, OwnStyle, string
 {
     /// <summary>The files it makes beside its own, each by what follows the name and its text.</summary>
     public IReadOnlyList<(string Extension, Func<string, OwnStyle, string> Text)> Beside { get; init; } = [];
+
+    /// <summary>Where in its text the caret stands as the file opens, for what is typed next; null for its start.</summary>
+    public Func<string, int>? Caret { get; init; }
+
+    /// <summary>Where the caret stands in a file of <paramref name="text"/> as it opens (<see cref="Caret"/>); null for its start.</summary>
+    public TextPosition? CaretIn(string text) => Caret is { } at ? TextSnapshot.From(text).GetPosition(at(text)) : null;
 
     /// <summary>Whether only a project of a kind takes it, which lists it first (<see cref="ItemKinds.FirstOf"/>), and no other.</summary>
     public bool OfKind { get; init; }
@@ -75,29 +86,42 @@ public static class OwnTemplates
     /// items of a Windows Forms project and of a WPF one (<see cref="DesktopItems"/>).</summary>
     public static IReadOnlyList<ProjectTemplate> All { get; } = [.. Types, TextFile(), .. DesktopItems()];
 
-    /// <summary>A C# file declaring a type of a kind (<see cref="TypeKinds"/>), in its folder's namespace as its style writes one.</summary>
+    /// <summary>A C# file declaring a type of a kind (<see cref="TypeKinds"/>), in its folder's namespace as its style writes
+    /// one, its body an indented empty line to type in (<see cref="TypeCaret"/>), a record's its parameters' brackets.</summary>
     public static string TypeText(string kind, string name, OwnStyle style)
     {
+        const string body = "\n{\n    \n}\n";
         string declaration = kind switch
         {
-            "Interface" => $"public interface {name}\n{{\n}}\n",
+            "Interface" => $"public interface {name}{body}",
             "Record" => $"public record {name}();\n",
-            "Struct" => $"public struct {name}\n{{\n}}\n",
-            "Enum" => $"public enum {name}\n{{\n}}\n",
-            _ => $"public class {name}\n{{\n}}\n",
+            "Struct" => $"public struct {name}{body}",
+            "Enum" => $"public enum {name}{body}",
+            _ => $"public class {name}{body}",
         };
         return InNamespace(style, [], declaration);
     }
 
-    /// <summary>C# code in a namespace as a style writes it, after its usings: file-scoped, or the code indented in braces.</summary>
+    /// <summary>Where what a new type holds is typed first (<see cref="TypeText"/>): the end of its body's line, the one line
+    /// that ends in its indent, or between a record's brackets.</summary>
+    private static int TypeCaret(string text) => text.IndexOf("();", StringComparison.Ordinal) is >= 0 and int brackets ? brackets + 1
+        : Math.Max(text.IndexOf(" \n", StringComparison.Ordinal), text.IndexOf("\t\n", StringComparison.Ordinal)) + 1;
+
+    /// <summary>C# code, its indents written as four spaces, in a namespace as a style writes it, after its usings:
+    /// file-scoped, or the code indented in braces.</summary>
     private static string InNamespace(OwnStyle style, IReadOnlyList<string> usings, string code)
     {
+        code = string.Join('\n', code.Split('\n').Select(line =>
+        {
+            int depth = (line.Length - line.TrimStart(' ').Length) / 4;
+            return string.Concat(Enumerable.Repeat(style.Indent, depth)) + line[(depth * 4)..];
+        }));
         string head = usings.Count == 0 ? string.Empty : string.Concat(usings.Select(u => $"using {u};\n")) + "\n";
         if (style.FileScoped)
         {
             return $"{head}namespace {style.Namespace};\n\n{code}";
         }
-        string indented = string.Concat(code.Split('\n').SkipLast(1).Select(line => line.Length == 0 ? "\n" : $"    {line}\n"));
+        string indented = string.Concat(code.Split('\n').SkipLast(1).Select(line => line.Length == 0 ? "\n" : $"{style.Indent}{line}\n"));
         return $"{head}namespace {style.Namespace}\n{{\n{indented}}}\n";
     }
 
@@ -202,7 +226,7 @@ public static class OwnTemplates
         TemplateVariant variant = new($"Passenger.{kind}.CSharp", "C#", 0, TemplateWords.TypeDescription(kind), null, [], null, []);
         return new ProjectTemplate(kind, [lower], "Passenger", ["Common", "Code"], kind, [variant])
         {
-            Own = new OwnTemplate(".cs", (name, style) => TypeText(kind, name, style), DeclaresType: true),
+            Own = new OwnTemplate(".cs", (name, style) => TypeText(kind, name, style), DeclaresType: true) { Caret = TypeCaret },
             Titled = TemplateWords.OwnItemName(kind),
         };
     }

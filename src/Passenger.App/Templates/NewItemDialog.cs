@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 
 namespace Passenger.App.Templates;
 
@@ -31,6 +32,9 @@ public sealed record MadeItem(string Name, Words Template, IReadOnlyList<string>
 {
     /// <summary>What a game engine keeps beside its own file, written with it and never opened (<see cref="OwnTemplate.Companions"/>).</summary>
     public IReadOnlyList<(string Path, string Text)> Companions { get; init; } = [];
+
+    /// <summary>Where the caret stands in its own file as it opens (<see cref="OwnTemplate.CaretIn"/>); null for its start.</summary>
+    public TextPosition? Caret { get; init; }
 }
 
 /// <summary>The New Item dialog: the item templates for the folder's project's language and those of none, dotnet new's
@@ -321,7 +325,7 @@ public sealed class NewItemDialog : IdeWindow
             name = own.Bare(name);
             string into = own.PlacedIn(target.Folder);
             IReadOnlyList<(string Path, string Text)> files = own.Files(into, name, target.Style with { Namespace = Namespace });
-            Made = new MadeItem(name, template.Titled, [], [], files) { Companions = own.Companions(files[0].Path) };
+            Made = new MadeItem(name, template.Titled, [], [], files) { Companions = own.Companions(files[0].Path), Caret = own.CaretIn(files[0].Text) };
             Close(Made);
             return;
         }

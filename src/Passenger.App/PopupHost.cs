@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.App.Debugging;
 using Passenger.App.Editors;
 
@@ -234,15 +235,18 @@ public sealed class PopupHost
     }
 
     /// <summary>Closes the popup: what had the keys as it opened has them again (a list's chosen row where a row of it
-    /// had them), else, where that is gone from a window of the editors', the editor shown.</summary>
+    /// had them), else, where that is gone from a window of the editors', the editor shown. Where what it did gave them to
+    /// another place meanwhile, to a file made from the Explorer, they stay there.</summary>
     public void Close()
     {
+        bool given = IsOpen && over is { } opened && opened.Window.FocusManager?.GetFocusedElement() is Control holder
+            && holder != opened.Had && holder != opened.Window && holder != Layers.Layer && !Layers.Layer.IsVisualAncestorOf(holder);
         Layers.Layer.IsVisible = false;
         Layers.Host.Content = null;
         handed = null;
         (TopLevel Window, Control? Had, RowWithKeys? Row)? was = over;
         over = null;
-        if (was is { } back && GiveBack(back.Window, back.Had, back.Row))
+        if (given || (was is { } back && GiveBack(back.Window, back.Had, back.Row)))
         {
             return;
         }

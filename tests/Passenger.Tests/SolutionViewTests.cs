@@ -983,11 +983,11 @@ public sealed class SolutionViewTests : IDisposable
 
         string[] declarations =
         [
-            "public class Invoice\n{\n}\n",
-            "public interface IInvoice\n{\n}\n",
+            "public class Invoice\n{\n    \n}\n",
+            "public interface IInvoice\n{\n    \n}\n",
             "public record InvoiceLine();\n",
-            "public struct Money\n{\n}\n",
-            "public enum Status\n{\n}\n",
+            "public struct Money\n{\n    \n}\n",
+            "public enum Status\n{\n    \n}\n",
         ];
         string[] names = ["Invoice", "IInvoice", "InvoiceLine", "Money", "Status"];
         for (int kind = 0; kind < names.Length; kind++)
@@ -1000,8 +1000,26 @@ public sealed class SolutionViewTests : IDisposable
             string written = Path.Combine(models, names[kind] + ".cs");
             Assert.Equal($"namespace Shop.App.Models;\n\n{declarations[kind]}", File.ReadAllText(written));
             Assert.Equal(written, window.EditorArea.Active?.Path);
+            // Typed at once, a member goes in the type's body, a record's parameter in its brackets (#3558).
+            window.KeyTextInput("a");
+            string typed = declarations[kind].Replace("    \n", "    a\n", StringComparison.Ordinal).Replace("()", "(a)", StringComparison.Ordinal);
+            string now = window.EditorArea.CodeEditor.Document.Snapshot.ToString();
+            Assert.True(now == $"namespace Shop.App.Models;\n\n{typed}", $"The first key typed in a new {MainWindow.TypeKinds[kind]} left:\n{now}");
+            Ui.Press(window, "ESCAPE");
+            Ui.Run(window, EditorActions.Undo);
         }
         Assert.Equal(["Class", "Interface", "Record", "Struct", "Enum"], MainWindow.TypeKinds);
+        // Asked for from the Explorer's row, which had the keys, it is typed in all the same.
+        Ui.Run(window, AppActions.FocusExplorer);
+        Assert.True(window.ExplorerView.IsKeyboardFocusWithin && window.Perform(AppActions.NewType), "Class/Interface did not run on the Explorer's row");
+        Ui.Settle();
+        window.KeyTextInput("Parcel");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("a");
+        Assert.True(window.EditorArea.Active?.Name == "Parcel.cs" && window.EditorArea.CodeEditor.Document.Snapshot.ToString().Contains("{\n    a\n}", StringComparison.Ordinal),
+            $"A class made from the Explorer's row is {window.EditorArea.Active?.Name}, and the first key typed in it left:\n{window.EditorArea.CodeEditor.Document.Snapshot}");
+        Ui.Press(window, "ESCAPE");
+        Ui.Run(window, EditorActions.Undo);
         foreach ((string name, string made) in new[] { ("Notes", "Notes.txt"), ("Drafts/Plan.txt", "Drafts/Plan.txt") })
         {
             NamePopup popup = AskedName(window, Show(window, models), "Add", "New", "Text File");
