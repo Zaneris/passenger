@@ -34,6 +34,7 @@ public sealed class IndentationTests : IDisposable
         Flow.StepApart<IndentationTests>("a file of two spaces with no .editorconfig keeps two spaces for Enter, Tab, Shift+Tab and a paste", t => t.A_file_of_two_spaces_with_no_editorconfig_keeps_two_spaces_for_enter_tab_shift_tab_and_a_paste());
         Flow.StepApart<IndentationTests>("a tab .editorconfig over a file of spaces has enter tab and a paste write tabs and the status bar say so", t => t.A_tab_editorconfig_over_a_file_of_spaces_has_enter_tab_and_a_paste_write_tabs_and_the_status_bar_say_so());
         Flow.StepApart<IndentationTests>("a pasted block moves to the level it lands on as a step of Undo of its own, and stays as it came as plain text or with the setting off", t => t.A_pasted_block_moves_to_the_level_it_lands_on_as_a_step_of_undo_of_its_own_and_stays_as_it_came_as_plain_text_or_with_the_setting_off());
+        Flow.StepApart<IndentationTests>("a pasted block's strings hold what they held as its tabs become the file's spaces and its spaces the file's tabs", t => t.A_pasted_blocks_strings_hold_what_they_held_as_its_tabs_become_the_files_spaces_and_its_spaces_the_files_tabs());
         Flow.StepApart<IndentationTests>("the nearest matching section decides and a nested root .editorconfig stops the search", t => t.The_nearest_matching_section_decides_and_a_nested_root_editorconfig_stops_the_search());
         Flow.StepApart<IndentationTests>("an .editorconfig written or deleted on disk changes how the open file indents", t => t.An_editorconfig_written_or_deleted_on_disk_changes_how_the_open_file_indents());
         Flow.StepApart<EditorConfigSettingsTests>("each row names what the folder's .editorconfig files set over it and follows them as they change", t => t.Each_row_names_what_the_folders_editorconfig_files_set_over_it_and_follows_them_as_they_change());
@@ -122,11 +123,11 @@ public sealed class IndentationTests : IDisposable
         (string File, string Text, string After, string Clipboard, string Lands)[] cases =
         [
             ("Paste.cs", "class Paste\n{\n    \n}\n", "{\n    ", Method, Moved),
-            ("Kept.cs", "class Kept\n{\n    \n}\n", "{\n    ", "string a = @\"one\ntwo\";\nint b;", "string a = @\"one\ntwo\";\n    int b;"),
+            ("Kept.cs", "class Kept\n{\n    \n}\n", "{\n    ", "string a = @\"one\n  two\";\nint b;", "string a = @\"one\n  two\";\n    int b;"),
             ("Paste.razor", "<div>\n    \n</div>\n\n@code {\n    int a;\n}\n", "<div>\n    ", "<p>\n    <b>x</b>\n</p>", "<p>\n        <b>x</b>\n    </p>"),
             ("Code.razor", "<div />\n\n@code {\n    \n}\n", "@code {\n    ", Method, Moved),
             ("Paste.html", "<body>\n  <div>\n    \n  </div>\n</body>\n", "<div>\n    ", "<ul>\n  <li>x</li>\n</ul>\n<pre>\none\n</pre>", "<ul>\n      <li>x</li>\n    </ul>\n    <pre>\none\n    </pre>"),
-            ("Paste.ts", "class Paste {\n    a = 1;\n    b = 2;\n    \n}\n", "b = 2;\n    ", "c() {\n    return `one\ntwo`;\n}", "c() {\n        return `one\ntwo`;\n    }"),
+            ("Paste.ts", "class Paste {\n    a = 1;\n    b = 2;\n    \n}\n", "b = 2;\n    ", "c() {\n    return `one\n  two`;\n}", "c() {\n        return `one\n  two`;\n    }"),
         ];
         foreach ((string file, string text, _, _, _) in cases)
         {
@@ -168,6 +169,41 @@ public sealed class IndentationTests : IDisposable
         Paste("Paste.cs", cases[0].After, "int a;\n    int b;", EditorActions.Paste);
         Ui.Run(window, EditorActions.Undo);
         Assert.True(Text(editor) == cases[0].Text, $"Of a paste that was at its level already one Undo left\n{Text(editor)}");
+        window.Close();
+    }
+
+    /// <summary>#3704: C#'s verbatim and raw strings, a template literal and Python's triple-quoted string pasted from a file of
+    /// tabs into one of spaces, and the other way round, the code round them written as the file is.</summary>
+    private void A_pasted_blocks_strings_hold_what_they_held_as_its_tabs_become_the_files_spaces_and_its_spaces_the_files_tabs()
+    {
+        Write(".editorconfig", "root = true\n\n[*]\nindent_style = space\nindent_size = 4\n\n[Tabbed.*]\nindent_style = tab\n");
+        const string Before = "class A\n{\n    \n}\n";
+        (string File, string Text, string After, string Clipboard, string Lands)[] cases =
+        [
+            ("Verbatim.cs", Before, "{\n    ", "void M()\n{\n\ta = @\"x\n\ty\";\n\tb();\n}", "void M()\n    {\n        a = @\"x\n\ty\";\n        b();\n    }"),
+            ("Raw.cs", Before, "{\n    ", "void M()\n{\n\ta = \"\"\"\n\t\tx\n\t\t\ty\n\t\t\"\"\";\n}", "void M()\n    {\n        a = \"\"\"\n            x\n            \ty\n            \"\"\";\n    }"),
+            ("Template.ts", "class A {\n    \n}\n", "{\n    ", "m() {\n\treturn `x\n\ty`;\n}", "m() {\n        return `x\n\ty`;\n    }"),
+            ("Triple.py", "a = 1\n\n", "a = 1\n", "def m():\n\ts = \"\"\"x\n\ty\"\"\"\n\treturn s", "def m():\n    s = \"\"\"x\n\ty\"\"\"\n    return s"),
+            ("Tabbed.cs", "class A\n{\n\t\n}\n", "{\n\t", "void M()\n{\n    a = @\"x\n    y\";\n    b = \"\"\"\n        x\n            y\n        \"\"\";\n}",
+                "void M()\n\t{\n\t\ta = @\"x\n    y\";\n\t\tb = \"\"\"\n\t\t\tx\n\t\t\t    y\n\t\t\t\"\"\";\n\t}"),
+        ];
+        foreach ((string file, string text, _, _, _) in cases)
+        {
+            Write(file, text);
+        }
+        MainWindow window = Open("Verbatim.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Cases.Each(cases, row =>
+        {
+            window.OpenFile(Path.Combine(folder, row.File));
+            Ui.Settle();
+            editor.Focus();
+            Ui.PlaceAfter(editor, row.After);
+            Copy(window, row.Clipboard);
+            Ui.Run(window, EditorActions.Paste);
+            Ui.Settle();
+            Assert.True(Text(editor) == row.Text.Replace(row.After, row.After + row.Lands, StringComparison.Ordinal), $"What was pasted in {row.File} changed what its strings hold, or not the code round them:\n{Text(editor)}");
+        });
         window.Close();
     }
 

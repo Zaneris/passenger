@@ -168,55 +168,6 @@ public static class Indentation
         }
     }
 
-    /// <summary>A block's indentation as a document's: each level of <paramref name="from"/> one of
-    /// <paramref name="to"/>, in its characters, what is left past the last level kept as columns. The first line is
-    /// left as it is unless <paramref name="firstLine"/>, since a block put in mid-line starts there.</summary>
-    public static string Reindent(string block, IndentOptions from, IndentOptions to, bool firstLine)
-    {
-        if (from == to || !block.Contains('\n', StringComparison.Ordinal) && !firstLine)
-        {
-            return block;
-        }
-        System.Text.StringBuilder written = new(block.Length);
-        int at = 0;
-        bool first = true;
-        while (at <= block.Length)
-        {
-            int feed = block.IndexOf('\n', at);
-            int end = feed < 0 ? block.Length : feed + 1;
-            int lead = at;
-            while (lead < end && block[lead] is ' ' or '\t')
-            {
-                lead++;
-            }
-            bool blank = lead == end || block[lead] is '\r' or '\n';
-            if ((first && !firstLine) || lead == at || blank)
-            {
-                written.Append(block, at, end - at);
-            }
-            else
-            {
-                int columns = from.Columns(block.AsSpan(at, lead - at));
-                written.Append(to.Whitespace(columns / from.Size * to.Size + columns % from.Size)).Append(block, lead, end - lead);
-            }
-            first = false;
-            if (feed < 0)
-            {
-                break;
-            }
-            at = end;
-        }
-        return written.ToString();
-    }
-
-    /// <summary>A block's own indentation, for putting it in a document of <paramref name="to"/>'s: as its lines show it
-    /// (the first only when it starts a line), else spaces of the document's width.</summary>
-    public static IndentOptions Of(string block, IndentOptions to, bool firstLine)
-    {
-        ReadOnlySpan<char> lines = firstLine ? block : block.AsSpan(block.IndexOf('\n', StringComparison.Ordinal) + 1);
-        return Detect(lines, to.TabWidth, minimumLines: 1) ?? to with { UseTabs = false };
-    }
-
     /// <summary>Every line's leading spaces and tabs written again in <paramref name="to"/>'s characters, at the columns they
     /// reach with tabs <paramref name="from"/>'s width; what follows on the line (alignment within it, a comment's) is left
     /// as it is, and so is each line <paramref name="kept"/> names (one that begins inside a string, whose whitespace is the

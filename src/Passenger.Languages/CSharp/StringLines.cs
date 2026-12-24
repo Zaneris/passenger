@@ -15,12 +15,38 @@ public static class StringLines
 {
     public static IReadOnlySet<int> Of(SyntaxNode root, TextSnapshot text) => Of(root, text, root.FullSpan, raw: true);
 
-    /// <summary>The lines from one to another a block pasted there keeps as they came, rather than move with it: those that begin
-    /// inside a verbatim string, and a preprocessor's directives at the left edge, but a region's. A raw string's go with the
-    /// block, its closing line among them, so what it holds is the same.</summary>
-    public static IReadOnlySet<int> Pasted(SyntaxNode root, TextSnapshot text, int first, int last)
+    /// <summary>What the lines of a block pasted from one offset to another keep of their white space as it came: all of it where
+    /// one begins inside a verbatim string, or is a preprocessor's directive at the left edge but a region's; what a raw string's
+    /// has past the string's shared indentation, its closing line's, which goes with the block, so what it holds is the same.</summary>
+    public static PastedStrings Pasted(SyntaxNode root, TextSnapshot text, int start, int end)
     {
-        HashSet<int> kept = [.. Of(root, text, TextSpan.FromBounds(text.GetLineStart(first), text.GetLine(last).End), raw: false)];
+        TextSpan within = TextSpan.FromBounds(start, end);
+        int first = text.GetLineFromOffset(start);
+        int last = text.GetLineFromOffset(end);
+        HashSet<int> kept = Of(root, text, within, raw: false);
+        Dictionary<int, int> own = [];
+        bool inText = false;
+        foreach (TextSpan raw in root.DescendantNodesAndTokens(within).Where(IsRaw).Select(part => part.Span))
+        {
+            if (raw.Start < within.Start)
+            {
+                inText |= raw.End > within.Start && !kept.Contains(first);
+                continue;
+            }
+            LineSpan closing = text.GetLine(text.GetLineFromOffset(raw.End));
+            string shared = text.GetText(closing.Start, TextNavigation.IndentEnd(text, closing) - closing.Start);
+            HashSet<int> lines = [];
+            Inside(raw, text, lines);
+            foreach (int line in lines)
+            {
+                string content = text.GetLineText(line);
+                bool blank = string.IsNullOrWhiteSpace(content);
+                if (content.StartsWith(shared, StringComparison.Ordinal) || (blank && shared.StartsWith(content, StringComparison.Ordinal)))
+                {
+                    own[line] = Math.Min(content.Length, shared.Length);
+                }
+            }
+        }
         for (int line = first; line <= last; line++)
         {
             LineSpan at = text.GetLine(line);
@@ -30,8 +56,16 @@ public static class StringLines
                 kept.Add(line);
             }
         }
-        return kept;
+        foreach (int line in kept)
+        {
+            own[line] = 0;
+        }
+        return new PastedStrings(own, inText);
     }
+
+    private static bool IsRaw(SyntaxNodeOrToken part) => part.IsToken
+        ? part.Kind() is SyntaxKind.MultiLineRawStringLiteralToken or SyntaxKind.Utf8MultiLineRawStringLiteralToken
+        : part.AsNode() is InterpolatedStringExpressionSyntax interpolated && interpolated.StringStartToken.IsKind(SyntaxKind.InterpolatedMultiLineRawStringStartToken);
 
     private static HashSet<int> Of(SyntaxNode root, TextSnapshot text, TextSpan within, bool raw)
     {
@@ -39,12 +73,9 @@ public static class StringLines
         foreach (SyntaxNodeOrToken part in root.DescendantNodesAndTokens(within))
         {
             bool spans = part.IsToken
-                ? part.AsToken() is var token && ((raw && token.Kind() is (SyntaxKind.MultiLineRawStringLiteralToken or SyntaxKind.Utf8MultiLineRawStringLiteralToken))
-                    || (token.Kind() is SyntaxKind.StringLiteralToken or SyntaxKind.Utf8StringLiteralToken && token.Text.StartsWith('@')))
-                : part.AsNode() is InterpolatedStringExpressionSyntax interpolated
-                    && (interpolated.StringStartToken.IsKind(SyntaxKind.InterpolatedVerbatimStringStartToken)
-                        || (raw && interpolated.StringStartToken.IsKind(SyntaxKind.InterpolatedMultiLineRawStringStartToken)));
-            if (spans)
+                ? part.AsToken() is var token && token.Kind() is SyntaxKind.StringLiteralToken or SyntaxKind.Utf8StringLiteralToken && token.Text.StartsWith('@')
+                : part.AsNode() is InterpolatedStringExpressionSyntax interpolated && interpolated.StringStartToken.IsKind(SyntaxKind.InterpolatedVerbatimStringStartToken);
+            if (spans || (raw && IsRaw(part)))
             {
                 Inside(part.Span, text, lines);
             }

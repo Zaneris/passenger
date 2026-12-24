@@ -730,7 +730,7 @@ public sealed class EditorGroup : DockPanel
         Editor.Indent = document.Indentation.Options;
         Editor.LineLength = LineLengthOf(document);
         Editor.ReindentsPaste = document.Language.ReindentsPaste;
-        Editor.KeptLines = document.KeptOfPaste;
+        Editor.StringsOfPaste = document.StringsOfPaste;
         Editor.ShowWhitespaces = document.ShowWhitespaces;
         // Its decorations are the file's, which every editor showing it reads.
         Editor.Show(document.Text, selections, scroll, document.SoftWrap, document.Decorations);

@@ -465,9 +465,9 @@ public class EditingTests
     ], row =>
     {
         (TextSnapshot text, SelectionSet selections) = Marked.Parse(row.Before);
-        EditPlan pasted = TextEditing.Paste(text, selections, row.Clipboard, row.WholeLines, "\n", new IndentOptions());
+        EditPlan pasted = TextEditing.Paste(text, selections, row.Clipboard, row.WholeLines, "\n");
         TextSnapshot after = text.Apply(pasted.Edits);
-        List<TextEdit> moves = PastedBlock.Moves(text, pasted.Edits, after, row.WholeLines, new IndentOptions(), row.Reading, row.Markup, kept: null);
+        List<TextEdit> moves = PastedBlock.Moves(text, pasted.Edits, after, row.WholeLines, new IndentOptions(), row.Reading, row.Markup, strings: null);
         string? left = Marked.After(after, new EditPlan(moves, TextEditing.MapThrough(pasted.Selections, moves), EditKind.Other));
         Assert.True(left == row.After, $"A block pasted {row.Why} came to\n{left}\nnot\n{row.After}");
     });
@@ -476,17 +476,58 @@ public class EditingTests
     public void A_pasted_block_leaves_the_lines_kept_and_is_flat_with_braces_and_no_indentation()
     {
         TextSnapshot text = TextSnapshot.From("{\n    \n}");
-        EditPlan pasted = TextEditing.Paste(text, SelectionSet.Single(6), "a = @\"x\ny\";\nb();", wholeLines: false, "\n", new IndentOptions());
+        EditPlan pasted = TextEditing.Paste(text, SelectionSet.Single(6), "a = @\"x\ny\";\nb();", wholeLines: false, "\n");
         TextSnapshot after = text.Apply(pasted.Edits);
-        List<TextEdit> moves = PastedBlock.Moves(text, pasted.Edits, after, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, new HashSet<int> { 2 });
+        List<TextEdit> moves = PastedBlock.Moves(text, pasted.Edits, after, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, PastedStrings.Whole([2]));
         Assert.Equal("{\n    a = @\"x\ny\";\n    b();\n}", after.Apply(moves).ToString());
         // Copied here from a line known to stand at a column, a block is levelled by that, whatever its other lines look like.
-        EditPlan known = TextEditing.Paste(text, SelectionSet.Single(6), "a();\n            b();", wholeLines: false, "\n", new IndentOptions());
+        EditPlan known = TextEditing.Paste(text, SelectionSet.Single(6), "a();\n            b();", wholeLines: false, "\n");
         TextSnapshot put = text.Apply(known.Edits);
-        Assert.Equal("{\n    a();\n        b();\n}", put.Apply(PastedBlock.Moves(text, known.Edits, put, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, kept: null, copied: 8)).ToString());
+        Assert.Equal("{\n    a();\n        b();\n}", put.Apply(PastedBlock.Moves(text, known.Edits, put, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, strings: null, copied: 8)).ToString());
         Assert.True(PastedBlock.IsFlat("void M()\n{\na();\n}"));
         Assert.False(PastedBlock.IsFlat("void M()\n{\n    a();\n}"), "A block with an indentation of its own is taken for one with none");
         Assert.False(PastedBlock.IsFlat("a();\nb();\nc();"), "Statements with nothing to indent are taken for a block with no indentation");
+    }
+
+    /// <summary>What a string holds is as it was copied, however the block's indentation is written and wherever it goes: a string
+    /// that keeps all its white space, and a raw one past its shared indentation (#3704).</summary>
+    [Fact]
+    public void A_block_pasted_takes_the_documents_indentation_and_its_strings_hold_what_they_held() => Cases.Each<(string Why, IndentOptions To, string Clipboard, Dictionary<int, int> Own, string After)>(
+    [
+        ("tabs into spaces", new IndentOptions(), "a(\n\t@\"x\n\ty\");\n\tb();", new() { [2] = 0 }, "a(\n    @\"x\n\ty\");\n    b();"),
+        ("two spaces into four", new IndentOptions(), "{\n  a = `x\n  y`;\n  {\n    b();\n  }\n}", new() { [2] = 0 }, "{\n    a = `x\n  y`;\n    {\n        b();\n    }\n}"),
+        ("spaces into tabs", new IndentOptions(4, UseTabs: true), "{\n    a = @\"x\n    y\";\n    b();\n}", new() { [2] = 0 }, "{\n\ta = @\"x\n    y\";\n\tb();\n}"),
+        ("a raw string, whose shared indentation is the code's", new IndentOptions(4, UseTabs: true), "{\n    a = \"\"\"\n        x\n            y\n          \n        \"\"\";\n}",
+            new() { [2] = 8, [3] = 8, [4] = 8, [5] = 8 }, "{\n\ta = \"\"\"\n\t\tx\n\t\t    y\n\t\t  \n\t\t\"\"\";\n}"),
+        ("a raw string's blank lines, shorter than what is shared", new IndentOptions(4, UseTabs: true), "a = \"\"\"\n        x\n    \n        \"\"\";", new() { [1] = 8, [2] = 4, [3] = 8 }, "a = \"\"\"\n\t\tx\n\n\t\t\"\"\";"),
+    ], row =>
+    {
+        TextSnapshot empty = TextSnapshot.From(string.Empty);
+        EditPlan pasted = TextEditing.Paste(empty, SelectionSet.Single(0), row.Clipboard, wholeLines: false, "\n");
+        TextSnapshot after = empty.Apply(pasted.Edits);
+        List<TextEdit> converted = PastedBlock.Conversions(empty, pasted.Edits, after, row.To, new PastedStrings(row.Own));
+        TextSnapshot now = after.Apply(converted);
+        Assert.Equal(row.After, now.ToString());
+        Assert.Equal(row.After, Assert.Single(PastedBlock.Rewritten(pasted.Edits, converted, now)).Text);
+        Assert.Empty(PastedBlock.Conversions(empty, pasted.Edits, after, row.To, new PastedStrings(new Dictionary<int, int>(), InText: true)));
+    });
+
+    /// <summary>A raw string goes with its block by its shared indentation alone, so what it holds past that keeps its own
+    /// characters; text pasted into one moves with them too.</summary>
+    [Fact]
+    public void A_raw_string_moves_by_its_shared_indentation_and_text_pasted_into_one_keeps_its_own()
+    {
+        IndentOptions tabs = new(4, UseTabs: true);
+        TextSnapshot text = TextSnapshot.From("{\n\t\t\n}");
+        EditPlan pasted = TextEditing.Paste(text, SelectionSet.Single(4), "a = \"\"\"\n\tx\n\t    y\n\t\n\t\"\"\";\nb();", wholeLines: false, "\n");
+        TextSnapshot after = text.Apply(pasted.Edits);
+        PastedStrings raw = new(new Dictionary<int, int> { [2] = 1, [3] = 1, [4] = 1, [5] = 1 });
+        Assert.Equal("{\n\t\ta = \"\"\"\n\t\t\tx\n\t\t\t    y\n\n\t\t\t\"\"\";\n\t\tb();\n}",
+            after.Apply(PastedBlock.Moves(text, pasted.Edits, after, wholeLines: false, tabs, LevelReading.Brackets, MarkupKind.None, raw)).ToString());
+        EditPlan json = TextEditing.Paste(text, SelectionSet.Single(4), "{\n    \"a\": 1\n}", wholeLines: false, "\n");
+        TextSnapshot put = text.Apply(json.Edits);
+        Assert.Equal("{\n\t\t{\n\t\t    \"a\": 1\n\t\t}\n}",
+            put.Apply(PastedBlock.Moves(text, json.Edits, put, wholeLines: false, tabs, LevelReading.Brackets, MarkupKind.None, new PastedStrings(new Dictionary<int, int>(), InText: true))).ToString());
     }
 
     [Fact]

@@ -1114,14 +1114,15 @@ public sealed class OpenDocument : Observable
         _ => null,
     };
 
-    /// <summary>The lines from one to another, just pasted, that keep their white space as the block they are in moves to its
-    /// level: as <see cref="LinesInStrings"/> has them, but C#'s raw strings, which move whole (<see cref="StringLines.Pasted"/>), and
-    /// YAML's, whose text is told from its indentation by the key above it.</summary>
-    public IReadOnlySet<int>? KeptOfPaste(int first, int last) => parser switch
+    /// <summary>What strings hold of the white space of what was just pasted from one offset to another: of the lines
+    /// <see cref="LinesInStrings"/> has all of it, but C#'s raw strings' shared indentation (<see cref="StringLines.Pasted"/>); none in
+    /// YAML, whose text is told from its indentation by the key above it.</summary>
+    public PastedStrings? StringsOfPaste(int start, int end) => parser switch
     {
-        CSharpHighlighter csharp => StringLines.Pasted(csharp.Current.Root, csharp.Current.Text, first, last),
+        CSharpHighlighter csharp => StringLines.Pasted(csharp.Current.Root, csharp.Current.Text, start, end),
         TextMateHighlighter grammar when Language != Language.Yaml =>
-            Language.Literals?.Invoke(Text.Snapshot).Union(grammar.StringLinesNow(Text.Snapshot, first, last)).ToHashSet() ?? grammar.StringLinesNow(Text.Snapshot, first, last),
+            PastedStrings.Whole((Language.Literals?.Invoke(Text.Snapshot) ?? new HashSet<int>())
+                .Union(grammar.StringLinesNow(Text.Snapshot, Text.Snapshot.GetLineFromOffset(start), Text.Snapshot.GetLineFromOffset(end)))),
         _ => null,
     };
 

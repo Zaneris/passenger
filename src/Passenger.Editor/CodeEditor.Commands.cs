@@ -508,15 +508,29 @@ public sealed partial class CodeEditor
     private void Paste(string pasted, bool wholeLines, bool plain)
     {
         TextSnapshot before = document.Snapshot;
-        EditPlan plan = TextEditing.Paste(before, selections, pasted, wholeLines, document.LineEnding, ReindentsPaste && !plain ? Indent : null, Folding.Hidden);
+        EditPlan plan = TextEditing.Paste(before, selections, pasted, wholeLines, document.LineEnding, Folding.Hidden);
+        long begun = document.UndoPlace;
         Apply(plan);
         TextSnapshot after = document.Snapshot;
-        if (plain || !ReindentsPaste || !MovesPaste || IsReadOnly || ReferenceEquals(before, after) || !plan.Edits.Any(e => e.Text.Contains('\n', StringComparison.Ordinal)))
+        if (plain || !ReindentsPaste || IsReadOnly || ReferenceEquals(before, after) || !plan.Edits.Any(e => e.Text.Contains('\n', StringComparison.Ordinal) || e.Text is [' ' or '\t', ..]))
         {
             return;
         }
-        int first = after.GetLineFromOffset(plan.Edits[0].Start);
-        IReadOnlySet<int>? kept = KeptLines?.Invoke(first, after.GetLineFromOffset(MapEnd(plan.Edits)));
+        IReadOnlyList<TextEdit> puts = plan.Edits;
+        PastedStrings? strings = Strings();
+        if (PastedBlock.Conversions(before, puts, after, Indent, strings) is { Count: > 0 } converted)
+        {
+            // The document's own indentation is part of the paste's step.
+            FormatLeftBlock(after, converted);
+            document.JoinUndoSince(begun);
+            after = document.Snapshot;
+            puts = PastedBlock.Rewritten(puts, converted, after);
+            strings = Strings();
+        }
+        if (!MovesPaste || !puts.Any(e => e.Text.Contains('\n', StringComparison.Ordinal)))
+        {
+            return;
+        }
         LevelReading reading = guideReading switch
         {
             BlockReading.Brackets => LevelReading.Brackets,
@@ -524,16 +538,18 @@ public sealed partial class CodeEditor
             _ => LevelReading.Indentation,
         };
         int? copied = levelCopy is { } copy && copy.Text.Replace("\r\n", "\n") == pasted.Replace("\r\n", "\n") ? copy.Level : null;
-        List<TextEdit> moves = PastedBlock.Moves(before, plan.Edits, after, wholeLines, Indent, reading, Markup, kept, copied);
+        List<TextEdit> moves = PastedBlock.Moves(before, puts, after, wholeLines, Indent, reading, Markup, strings, copied);
         document.BreakUndoGroup();
         long place = document.UndoPlace;
         FormatLeftBlock(after, moves);
-        if (plan.Edits is [{ } one] && PastedBlock.IsFlat(one.Text) && PastedFlat is { } flat)
+        if (puts is [{ } one] && PastedBlock.IsFlat(one.Text) && PastedFlat is { } flat)
         {
             int start = moves.Count > 0 && moves[0].Start <= one.Start ? moves[0].Start : one.Start;
             formattedKey = place;
             flat(this, TextRange.FromBounds(start, one.Start + one.Text.Length + moves.Sum(m => m.Text.Length - m.Length)));
         }
+
+        PastedStrings? Strings() => StringsOfPaste?.Invoke(puts[0].Start, MapEnd(puts));
     }
 
     /// <summary>Where the last of a paste's edits ends in the text they make.</summary>

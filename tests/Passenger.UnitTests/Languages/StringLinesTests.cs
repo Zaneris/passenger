@@ -29,13 +29,20 @@ public sealed class StringLinesTests
         ], Every_kind_of_string_running_over_lines_is_read_in_a_branch_left_out)),
         ("a plain string a block comment and code after a string are no strings lines", A_plain_string_a_block_comment_and_code_after_a_string_are_no_strings_lines));
 
-    /// <summary>What stays as a pasted block moves: a verbatim string's lines and a condition's directive at the left edge; a raw
-    /// string's lines and a region go with it, and lines outside the paste are none of its (#3683).</summary>
+    /// <summary>What stays as a block pasted moves (#3683, #3704): a verbatim string's lines and a condition's directive at the
+    /// left edge whole, of a raw string's what they have past its closing line's; a region goes with it, and lines outside the
+    /// paste are none of its. What is pasted into a raw string is text.</summary>
     [Fact]
-    public void A_pasted_block_keeps_a_verbatim_strings_lines_and_a_conditions_directives_but_no_raw_strings()
+    public void A_pasted_block_keeps_what_its_strings_hold_of_their_lines_white_space()
     {
-        string code = "class C\n{\nstring a = @\"x\n  y\";\nstring b = \"\"\"\n    z\n    \"\"\";\n#if DEBUG\n#region R\nint c;\n#endregion\n#endif\nstring d = @\"\n\";\n}\n";
-        Assert.Equal([3, 7, 11], StringLines.Pasted(CSharpSyntaxTree.ParseText(code, cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken), TextSnapshot.From(code), 2, 11).Order());
+        string code = "class C\n{\nstring a = @\"x\n  y\";\nstring b = \"\"\"\n    \tz\n  \n    \"\"\";\n#if DEBUG\n#region R\nint c;\n#endregion\n#endif\nstring d = @\"\n\";\n}\n";
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        Microsoft.CodeAnalysis.SyntaxNode root = CSharpSyntaxTree.ParseText(code, cancellationToken: cancel).GetRoot(cancel);
+        TextSnapshot text = TextSnapshot.From(code);
+        PastedStrings pasted = StringLines.Pasted(root, text, text.GetLineStart(2), text.GetLine(12).End);
+        Assert.Equal([(3, 0), (5, 4), (6, 2), (7, 4), (8, 0), (12, 0)], pasted.Own.OrderBy(o => o.Key).Select(o => (o.Key, o.Value)));
+        Assert.False(pasted.InText, "A raw string pasted whole is taken for text pasted into one");
+        Assert.True(StringLines.Pasted(root, text, code.IndexOf('z', StringComparison.Ordinal), code.IndexOf('z', StringComparison.Ordinal) + 1).InText, "Text pasted into a raw string is taken for code");
     }
 
     private void A_verbatim_strings_lines_after_its_first_are_inside_it()

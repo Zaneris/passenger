@@ -13,7 +13,16 @@ public enum LevelReading
     Indentation,
 }
 
-/// <summary>A pasted block moved to the level it lands on: its lines go in or out as one, keeping their places among each other,
+/// <summary>What strings hold of the white space beginning a paste's lines: by line, how many of its first characters are the
+/// code's (none where it begins inside a verbatim string; a raw string's shared indentation), the rest the string's; a line not
+/// named has all of it the code's. <paramref name="InText"/> where the paste itself stands in a raw string: all of it is text.</summary>
+public sealed record PastedStrings(IReadOnlyDictionary<int, int> Own, bool InText = false)
+{
+    /// <summary>The lines given each begin inside a string that keeps all their white space.</summary>
+    public static PastedStrings Whole(IEnumerable<int> lines) => new(lines.ToDictionary(line => line, _ => 0));
+}
+
+/// <summary>A pasted block written in the document's indentation and moved to the level it lands on: its lines go in or out as one, keeping their places among each other,
 /// so the block's own level stands where the line it was pasted at does. That is the caret's column on a blank line; on a line
 /// with code, that line's; at the left edge of a blank line, or before a closer, what Enter would give after the line above.</summary>
 public static class PastedBlock
@@ -43,12 +52,82 @@ public static class PastedBlock
         return (first, last > first && put.Text.EndsWith('\n') ? last - 1 : last);
     }
 
+    /// <summary>The edits, in <paramref name="after"/>, that write a paste's lines in the document's indentation
+    /// (<paramref name="to"/>), a level of the block's own for each of its, what is left past the last level kept as columns; what
+    /// <paramref name="strings"/> hold stays as it was copied. The first line's is the block's only where it starts a line's.</summary>
+    public static List<TextEdit> Conversions(TextSnapshot before, IReadOnlyList<TextEdit> pasted, TextSnapshot after, IndentOptions to, PastedStrings? strings)
+    {
+        List<(int Start, int Length)> leads = [];
+        List<TextEdit> emptied = [];
+        System.Text.StringBuilder shown = new();
+        int shift = 0;
+        // One line dealt to each caret stands as it was copied.
+        bool dealt = pasted.Count > 1 && pasted.All(put => !put.Text.Contains('\n', StringComparison.Ordinal));
+        foreach (TextEdit put in dealt || strings?.InText == true ? [] : pasted)
+        {
+            int start = put.Start + shift;
+            shift += put.Text.Length - put.Length;
+            (int first, int last) = LinesOf(after, put, start);
+            LineSpan landed = before.GetLine(before.GetLineFromOffset(put.Start));
+            for (int number = put.Start <= TextNavigation.IndentEnd(before, landed) ? first : first + 1; number <= last && strings?.Own.GetValueOrDefault(first, 1) != 0; number++)
+            {
+                LineSpan line = after.GetLine(number);
+                int from = number == first ? start : line.Start;
+                int own = strings?.Own.TryGetValue(number, out int held) == true ? held : -1;
+                int code = own >= 0 ? from + own : TextNavigation.IndentEnd(after, line);
+                if (own > 0 && code == line.End)
+                {
+                    emptied.Add(new TextEdit(from, own, string.Empty));
+                }
+                else if (code > from && (own > 0 || code < line.End))
+                {
+                    leads.Add((from, code - from));
+                }
+                // A string's lines say nothing of how the block indents.
+                shown.Append(own < 0 ? after.GetText(from, line.End - from) : string.Empty).Append('\n');
+            }
+        }
+        if (leads.Count == 0)
+        {
+            return [];
+        }
+        IndentOptions block = Indentation.Detect(shown.ToString(), to.TabWidth, minimumLines: 1) ?? to with { UseTabs = false };
+        List<TextEdit> written = block == to ? [] : emptied;
+        foreach ((int start, int length) in block == to ? [] : leads)
+        {
+            string lead = after.GetText(start, length);
+            int columns = block.Columns(lead);
+            string now = to.Whitespace(columns / block.Size * to.Size + columns % block.Size);
+            if (now != lead)
+            {
+                written.Add(new TextEdit(start, length, now));
+            }
+        }
+        written.Sort((a, b) => a.Start.CompareTo(b.Start));
+        return written;
+    }
+
+    /// <summary>A paste's edits as they would have been with the edits made since to what they put in, in the text now.</summary>
+    public static IReadOnlyList<TextEdit> Rewritten(IReadOnlyList<TextEdit> pasted, IReadOnlyList<TextEdit> since, TextSnapshot now)
+    {
+        List<TextEdit> puts = [];
+        int shift = 0;
+        foreach (TextEdit put in pasted)
+        {
+            int start = TextEditing.MapOffset(put.Start + shift, since, afterInsertions: false);
+            int end = TextEditing.MapOffset(put.Start + shift + put.Text.Length, since, afterInsertions: true);
+            shift += put.Text.Length - put.Length;
+            puts.Add(put with { Text = now.GetText(start, end - start) });
+        }
+        return puts;
+    }
+
     /// <summary>The edits, in <paramref name="after"/>, that move what a paste put in <paramref name="before"/>
     /// (<paramref name="pasted"/>, its edits in order) to its level. <paramref name="wholeLines"/> were copied as such, so their
-    /// first line's indentation is known, as it is of a block copied in an editor from a line at column <paramref name="copied"/>; a
-    /// line of <paramref name="kept"/> (one that begins inside a string) stays.</summary>
+    /// first line's indentation is known, as it is of a block copied in an editor from a line at column <paramref name="copied"/>;
+    /// what <paramref name="strings"/> hold stays.</summary>
     public static List<TextEdit> Moves(TextSnapshot before, IReadOnlyList<TextEdit> pasted, TextSnapshot after, bool wholeLines, IndentOptions indent,
-        LevelReading reading, MarkupKind markup, IReadOnlySet<int>? kept, int? copied = null)
+        LevelReading reading, MarkupKind markup, PastedStrings? strings, int? copied = null)
     {
         List<TextEdit> moves = [];
         int shift = 0;
@@ -58,9 +137,9 @@ public static class PastedBlock
             shift += put.Text.Length - put.Length;
             (int first, int last) = LinesOf(after, put, start);
             // A piece of one line stands where it was put: the caret said where.
-            if (put.Text.Contains('\n', StringComparison.Ordinal) && last - first < MostLines && !string.IsNullOrWhiteSpace(put.Text) && kept?.Contains(first) != true)
+            if (put.Text.Contains('\n', StringComparison.Ordinal) && last - first < MostLines && !string.IsNullOrWhiteSpace(put.Text) && strings?.Own.GetValueOrDefault(first, 1) != 0)
             {
-                Move(new Landing(before, put, wholeLines, indent, reading, markup), after, (first, last), kept, copied, moves);
+                Move(new Landing(before, put, wholeLines, indent, reading, markup), after, (first, last), strings, copied, moves);
             }
         }
         return moves;
@@ -88,17 +167,25 @@ public static class PastedBlock
         return braces && lines > 2;
     }
 
-    private static void Move(Landing at, TextSnapshot after, (int First, int Last) lines, IReadOnlySet<int>? kept, int? copied, List<TextEdit> moves)
+    private static void Move(Landing at, TextSnapshot after, (int First, int Last) lines, PastedStrings? strings, int? copied, List<TextEdit> moves)
     {
         (int first, int last) = lines;
         bool startsLine = at.StartsLine && !string.IsNullOrWhiteSpace(at.FirstLine);
         List<(int Line, int Column)> rest = [];
+        List<TextEdit> emptied = [];
         for (int number = first + 1; number <= last; number++)
         {
             LineSpan line = after.GetLine(number);
-            if (kept?.Contains(number) != true && TextNavigation.IndentEnd(after, line) is var code && code < line.End)
+            bool holds = strings?.Own.ContainsKey(number) == true;
+            int length = LeadLength(number);
+            if (holds && length > 0 && line.Start + length == line.End)
             {
-                rest.Add((number, at.Indent.Columns(after.GetText(line.Start, code - line.Start))));
+                // A raw string's line of its shared white space alone holds nothing, and holds nothing with none.
+                emptied.Add(new TextEdit(line.Start, length, string.Empty));
+            }
+            else if ((length > 0 || !holds) && line.Start + length < line.End)
+            {
+                rest.Add((number, at.Indent.Columns(after.GetText(line.Start, length))));
             }
         }
         int own = at.Indent.Columns(LeadOf(at.FirstLine));
@@ -112,13 +199,19 @@ public static class PastedBlock
         int from = !string.IsNullOrWhiteSpace(at.FirstLine) && copied is { } stood ? stood : known || rest.Count == 0 ? lead : LevelOf(at, after, rest);
         int by = level - from;
         by = Math.Max(by, -rest.Select(r => r.Column).DefaultIfEmpty(int.MaxValue).Min());
+        int made = moves.Count;
         if (startsLine)
         {
             Stand(first, from + by);
         }
         foreach ((int line, int column) in rest)
         {
-            Stand(line, column + by);
+            Stand(line, column + by, goes: true);
+        }
+        if (by != 0)
+        {
+            moves.AddRange(emptied);
+            moves.Sort(made, moves.Count - made, Comparer<TextEdit>.Create((a, b) => a.Start.CompareTo(b.Start)));
         }
         // What stood after the caret goes on a line of its own where the block ends one: at the level it had, the caret before it.
         if (at.StartsLine && at.Follows && at.Text.EndsWith('\n'))
@@ -127,14 +220,24 @@ public static class PastedBlock
         }
 
         // From the line break before, a caret at the line's start goes with its code.
-        void Stand(int number, int column, int back = 0)
+        void Stand(int number, int column, int back = 0, bool goes = false)
         {
             LineSpan line = after.GetLine(number);
-            int code = TextNavigation.IndentEnd(after, line);
-            if (at.Indent.Columns(after.GetText(line.Start, code - line.Start)) != column)
+            string stands = after.GetText(line.Start, LeadLength(number));
+            if (at.Indent.Columns(stands) != column)
             {
-                moves.Add(new TextEdit(line.Start - back, code - line.Start + back, after.GetText(line.Start - back, back) + at.Indent.Whitespace(column)));
+                moves.Add(new TextEdit(line.Start - back, stands.Length + back, after.GetText(line.Start - back, back) + (goes ? Lead(stands, column) : at.Indent.Whitespace(column))));
             }
+        }
+
+        int LeadLength(int number) => strings?.Own.TryGetValue(number, out int held) == true ? held : TextNavigation.IndentEnd(after, after.GetLine(number)) - after.GetLine(number).Start;
+
+        // What a line has past the block's level goes with it as it is written, so text in a string holds what it held.
+        string Lead(string stands, int column)
+        {
+            int past = Enumerable.Range(0, stands.Length + 1).FirstOrDefault(length => at.Indent.Columns(stands.AsSpan(0, length)) == from, -1);
+            string moved = past < 0 || from + by < 0 ? string.Empty : at.Indent.Whitespace(from + by) + stands[past..];
+            return past >= 0 && (strings?.InText == true || at.Indent.Columns(moved) == column) ? moved : at.Indent.Whitespace(column);
         }
     }
 

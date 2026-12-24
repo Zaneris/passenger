@@ -401,9 +401,9 @@ public sealed partial class CodeEditor : Control
     /// <summary>Whether a pasted block's lines move to the level it lands on.</summary>
     public bool MovesPaste { get; set; } = true;
 
-    /// <summary>The lines from one to another, just pasted, that stay as they came, as the host tells: one that begins inside
-    /// a string, whose white space is the string's.</summary>
-    public Func<int, int, IReadOnlySet<int>?>? KeptLines { get; set; }
+    /// <summary>What strings hold of the white space beginning the lines of what was just pasted from one offset to another, as the
+    /// host tells: it stays as it was copied.</summary>
+    public Func<int, int, PastedStrings?>? StringsOfPaste { get; set; }
 
     /// <summary>A block with no indentation of its own was pasted, now at the level it lands on: its range, for the host to lay
     /// out by its language's rules, joined to that step of Undo (<see cref="FormatPasted"/>).</summary>

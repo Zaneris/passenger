@@ -858,9 +858,8 @@ public static class TextEditing
 
     /// <summary>Paste: whole lines from a line copy go in above each caret's line (above the line a fold hides it behind,
     /// <paramref name="folded"/>), one to each caret's line where there are as many as those lines; text with one line per
-    /// caret is dealt out one line each; anything else goes in at every caret. Given the document's <paramref name="indent"/>,
-    /// a block's lines are indented with it, a level of the block's own for each of its.</summary>
-    public static EditPlan Paste(TextSnapshot text, SelectionSet selections, string clipboard, bool wholeLines, string eol, IndentOptions? indent = null,
+    /// caret is dealt out one line each; anything else goes in at every caret.</summary>
+    public static EditPlan Paste(TextSnapshot text, SelectionSet selections, string clipboard, bool wholeLines, string eol,
         IReadOnlyList<(int First, int Last)>? folded = null)
     {
         // A lone '\r' (classic Mac text) breaks a line on the clipboard, though in the editor's text only '\n' does.
@@ -875,12 +874,6 @@ public static class TextEditing
                 dealt.Add(new Replacement(s.Start, s.End, parts[i], parts[i].Length, parts[i].Length, i));
             }
             return Build(dealt, selections, EditKind.Other);
-        }
-        if (indent is { } to)
-        {
-            // The first line's indentation is the block's own only where it starts a line's.
-            bool firstLine = wholeLines || selections.Items.All(s => TextNavigation.IndentEnd(text, text.GetLine(text.GetLineFromOffset(s.Start))) >= s.Start);
-            normalized = Indentation.Reindent(normalized, Indentation.Of(normalized, to, firstLine), to, firstLine);
         }
         if (wholeLines && selections.Items.All(s => s.IsEmpty))
         {
