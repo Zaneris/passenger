@@ -401,6 +401,12 @@ public sealed partial class CodeEditor
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        if (drag.Mode == DragMode.None && e.Source is CodeMap)
+        {
+            // The text goes on under the map: a pointer over it is over no code.
+            LeaveText();
+            return;
+        }
         Point position = e.GetPosition(this);
         RestartHover(position);
         Cursor = position.X < GutterWidth || drag.Mode == DragMode.Gutter ? Cursor.Default : IbeamCursor;
@@ -497,6 +503,12 @@ public sealed partial class CodeEditor
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
+        LeaveText();
+    }
+
+    /// <summary>The pointer is no longer over the text or the gutter: what followed it there ends.</summary>
+    private void LeaveText()
+    {
         if (overGutter)
         {
             overGutter = false;

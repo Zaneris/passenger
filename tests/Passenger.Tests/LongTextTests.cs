@@ -601,8 +601,7 @@ public sealed class LongTextTests : IDisposable
             rig = new EditorRig(text);
             rig.Editor.Highlighter = new Numbers();
             rig.Editor.SoftWrap = softWrap;
-            // Every view drawn beside the text from it on, a problem over the long line among them: each reads only what
-            // it shows of the line, as the text does, its reads counted in CharactersMeasured with the text's.
+            // Every view drawn beside the text on, a problem over the long line: their reads count in CharactersMeasured too.
             rig.Editor.ShowCodeMap = true;
             rig.Editor.SetMarkers([new Marker(TextRange.FromBounds(text.IndexOf('\n') + 1, text.LastIndexOf("\nbelow", StringComparison.Ordinal)), MarkerKind.Info, "said")]);
             rig.PlaceCaret(middle);

@@ -604,7 +604,7 @@
       </trans-unit>
       <trans-unit id="ShowCodeMapNote">
         <source>The file's lines drawn as colored blocks beside the scroll bar: a click takes the editor there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les lignes du fichier dessinées en blocs colorés à côté de la barre de défilement : un clic y amène l'éditeur.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les lignes du fichier dessinées en blocs colorés à côté de la barre de défilement : un clic y amène l’éditeur.</target>
         <note>Settings: the note under Show code map.</note>
       </trans-unit>
       <trans-unit id="CodeMapWidthLabel">

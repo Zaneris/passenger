@@ -148,8 +148,7 @@ public sealed partial class CodeEditor
         /// and the slider and the marks stand out.</summary>
         private const double RestStrength = 0.4;
 
-        /// <summary>How strong the blocks are while the pointer is over the map or drags it, and the marks and underlines
-        /// always: what a person looks for on the map never fades with it.</summary>
+        /// <summary>How strong the blocks are while the pointer is over the map or drags it.</summary>
         private const double HoverStrength = 0.6;
 
         /// <summary>The blocks' strength, eased between rest and hover. The bitmap holds its blocks whole and is drawn at this
@@ -518,8 +517,6 @@ public sealed partial class CodeEditor
             {
                 Paint();
             }
-            // The code's blocks soft over the ground; the marks and underlines always as strong as the blocks under the
-            // pointer, as they are what a person looks for.
             if (bitmap is not null)
             {
                 using (context.PushOpacity(Strength))
@@ -527,11 +524,9 @@ public sealed partial class CodeEditor
                     context.DrawImage(bitmap, new Rect(0, 0, width / scaling, height / scaling));
                 }
             }
-            using (context.PushOpacity(HoverStrength))
-            {
-                DrawUnderlines(context, palette);
-                DrawMarks(context, palette);
-            }
+            // Whole over the soft blocks, in the colours the stripe draws: what a person looks for on the map.
+            DrawUnderlines(context, palette);
+            DrawMarks(context, palette);
             // Faint, so the lines under it still show their colours: stronger only while the pointer is over it.
             using (context.PushOpacity(over || dragging is not null ? 0.6 : 0.45))
             {
@@ -594,7 +589,8 @@ public sealed partial class CodeEditor
         }
 
         /// <summary>The stripe's marks on the lines shown, from the same list the stripe draws, each on its line's row: a
-        /// change down the left edge, a problem, match or use a band at the right, a bookmark a dot, the caret a short mark at the right edge.</summary>
+        /// change down the left edge in its shape, a problem, match or use a band at the right, a bookmark a dot, the caret a
+        /// short mark at the right edge.</summary>
         private void DrawMarks(DrawingContext context, Palette palette)
         {
             StripeBuild built = editor.BuiltMarks();
@@ -602,8 +598,7 @@ public sealed partial class CodeEditor
             double row = RowHeight;
             int last = first + Drawn;
             int MapRowOf(int editorRow) => rows.Folds.RowOf(Math.Max(0, rows.LineOfRow(editorRow).Line));
-            // The editor's rows the map shows: a mark outside them is passed over by its row alone, as the stripe reads every
-            // mark anyway.
+            // The editor's rows the map shows: a mark outside them is passed over by its row alone.
             int fromRow = rows.RowOf(rows.Folds.LineOfRow(first));
             int toRow = last < LineCount ? rows.RowOf(rows.Folds.LineOfRow(last)) : int.MaxValue;
             for (int i = 0; i < built.Count; i++)
@@ -621,13 +616,19 @@ public sealed partial class CodeEditor
                 }
                 double y = (top - first) * row;
                 double high = (foot - top + 1) * row;
+                IBrush brush = ErrorStripe.BrushOf(palette, mark);
                 Rect drawn = mark.Kind switch
                 {
-                    StripeMarkKind.Change => new Rect(1, y, 2, high),
+                    StripeMarkKind.Change => ErrorStripe.Drawn(mark, (y, high), new Rect(1, 0, Bounds.Width, Bounds.Height)),
                     StripeMarkKind.Bookmark => new Rect(Bounds.Width - 4, y, 3, Math.Max(3, row)),
                     _ => new Rect(Bounds.Width - 3, y, 3, Math.Max(2, row)),
                 };
-                context.FillRectangle(ErrorStripe.BrushOf(palette, mark), drawn);
+                if (mark.Kind == StripeMarkKind.Change && ChangeShapes.Of(mark.Change) is ChangeShape.Dashes or ChangeShape.Rails)
+                {
+                    ErrorStripe.DrawBroken(context, brush, ChangeShapes.Of(mark.Change), drawn);
+                    continue;
+                }
+                context.FillRectangle(brush, drawn);
             }
             int caretRow = MapRowOf(editor.CaretMark().Row);
             if (caretRow >= first && caretRow < last)
@@ -656,8 +657,7 @@ public sealed partial class CodeEditor
             Rect slider = SliderRect();
             if (point.Y < slider.Top || point.Y > slider.Bottom)
             {
-                // A press beside the slider takes the view to the line under it, its first row in the view's middle, and
-                // drags on from there.
+                // A press beside the slider takes the view to the line under it, in its middle, and drags on from there.
                 double line = editor.metrics.LineHeight;
                 double y = (editor.Rows.RowOf(LineAt(point.Y)) * line) - (editor.Viewport.Height / 2) + (line / 2);
                 editor.ScrollTo(new Vector(editor.scroll.X, Math.Clamp(y, 0, editor.MaxScrollY)));

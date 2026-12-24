@@ -590,7 +590,7 @@ public sealed partial class CodeEditor
 
         /// <summary>A change's strip in its shape as the gutter draws it: dashes from its top, or two rails; how many
         /// rectangles that took.</summary>
-        private static int DrawBroken(DrawingContext context, IBrush brush, ChangeShape shape, Rect strip)
+        public static int DrawBroken(DrawingContext context, IBrush brush, ChangeShape shape, Rect strip)
         {
             if (shape == ChangeShape.Rails)
             {

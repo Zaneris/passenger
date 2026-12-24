@@ -27,4 +27,5 @@ Passenger.Text is here too.
 - **A key costs what it changed, not the file's size**: keep it so. Wraps, rows, folds, hints and built lines move
   only where an edit reaches, carried through it (`FoldLines.Through`, `RowMap.Through`, `RangeSums`), never read
   again for a key; a highlighter keeps colours an edit didn't reach (`KeptColours`); a row is a retained visual
-  (`CodeEditor.Rows.cs`) drawn again only where its key changed.
+  (`CodeEditor.Rows.cs`) drawn again only where its key changed. A view drawn beside the text from it (the code map)
+  reads a line only as far as it shows it, its reads counted in `CodeEditor.CharactersMeasured` (LongTextTests).

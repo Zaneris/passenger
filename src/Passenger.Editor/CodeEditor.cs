@@ -1206,8 +1206,7 @@ public sealed partial class CodeEditor : Control
         guides.Recoloured(within?.Start ?? 0);
         if (within is { } range)
         {
-            // Only the rows the change reached are made again, their colours asked anew; the rest stand as drawn.
-            // The map shows more lines than the view: its own lines are painted again whether the view's change or not.
+            // Only the rows the change reached are made again; the map, showing more lines than the view, paints its own.
             codeMap.Forget(document.Snapshot.GetLineFromOffset(range.Start), document.Snapshot.GetLineFromOffset(Math.Min(range.End, document.Snapshot.Length)));
             RefreshMap();
             if (views.Drop(document.Snapshot, range))
