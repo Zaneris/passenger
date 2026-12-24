@@ -20,7 +20,7 @@ public sealed record DatabaseFilter(string Column, string Value, string Operator
 /// <summary>A table filter's comparisons, as its <see cref="DatabaseFilter.Operator"/> names them.</summary>
 public static class DatabaseFilters
 {
-    public const string Sql = "SQL";
+    public const string Sql = "SQL condition";
     public const string Contains = "Contains";
     public const string EqualTo = "Equals";
     public const string IsNull = "Is NULL";
