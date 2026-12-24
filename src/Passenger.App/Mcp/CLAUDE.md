@@ -1,0 +1,39 @@
+# Agents and MCP
+
+- **An agent's paths are the open folder's** and, trusted, its solution's projects beside it
+  (`ProjectSession.Reached`): every tool's path goes through `PassengerTools.Resolve` (`AgentReach`,
+  `Refusals.OutOfReach`), its project through `PassengerTools.NamedProject`; only `open` and the debugger's places
+  take any path, never a share's; a setting naming a program or a server, and whether Passenger checks for updates, is
+  the person's (`AppSettings.PersonsAlone`).
+- **An agent never takes the person's keys or brings a window forward** (`ActionRegistry.RunForAgent`,
+  `DockHost.ShowBehind`); `AgentAsks` cancels an attached agent's focus moves and refuses its popups and modal dialogs
+  (`Refusals.AsksThePerson`); a file it opens comes in a tab behind.
+- **MCP.** `PassengerTools` (every tool on the UI thread), `McpHost`, `McpProxy` (`--mcp-attach`'s relay keeps the
+  folder the agent works in, `McpProxy.working`, moved only by its own open, joins a window holding it, else the
+  nearest inside it, and sends an open of what another window is on to that window, `McpProxy.Taking`, never a folder
+  open twice; a window counted only within the agent's own Git work tree, `WorkspaceTrust.WorkTreeOf`, as
+  `MainWindow.IsOn`; its open through `AppSocket` bringing nothing forward, `OpenProject`'s `forward`, a window
+  letting no agent in answering `held`; the connection judged ended only through `McpProxy.GoneAsync`),
+  `AgentConnection`; a call naming a place (`McpTools.Places`, a new path parameter added there) in another worktree
+  of the open repository is sent by `WorktreeRouter` alone, to the person's window there, else to a Passenger of its
+  own (`WorktreePassengers`, claimed in `WorktreeClaims`, where only its owner lets one go); what an answer left out
+  or isn't of is `AgentCall.LeftOut`, a tool about no folder's code in `McpTools.OfNoFolder`; a tool that changes
+  files answers once its saves landed (`SaveLandedAsync`). An agent's setup is its `AgentSurface` entry's
+  `AgentSetupShown`, which Settings › Agents lists in order, written from the agent's own documentation, the site's
+  agents page held to the entries and its name in the site's `reading.json`; where each agent keeps its servers is
+  `AgentSurface.All` alone, read through `AgentStates`, changed only through `AgentPlans` and `AgentConnector`, which
+  asks first and is the person's alone (#2858). `engine_editor` acts in the person's Godot or Unity editor
+  (`MainWindow.EditsGodot`, one `EngineEditorAnswer`), each change one Undo there; `McpHost.Lean` drops false defaults
+  from the tool list.
+- **MCP's tool list** is paid for by every agent session (held under 60.5 KB by McpDebuggingTests): say each thing
+  once (`McpHost.Instructions`, whole within 4,096 characters in either mode, where Claude Code cuts it,
+  `McpRig.Told`), add no tool another covers (`McpTools.Covered`, `AttachedOnly`); a refusal reaches the agent in
+  Passenger's words alone (`PassengerTools.RefusalWords`); a long answer goes through `AgentAnswers`, saying what it
+  left out; a `Destructive` tool asks the person (`ConnectedTool.Asks`), a question closing unanswered after 2
+  minutes; an allowance lasts until the window closes or leaves its folder, or always in the folder
+  (`AgentToolsAllowedState`, taken back in Settings › Agents), given only by the person; a tool or argument a person
+  reads (an agent's question, the status bar, Settings) is named only through `ToolsInWords` (`AgentToolWords`,
+  `AgentArgumentWords`), agents keeping the tools' titles and parameter names; `save_all` stays a tool of its own
+  (#278).
+- A window the IDE opens of its own accord shows with `ShowActivated` false; an agent's question has no default
+  button.

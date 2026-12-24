@@ -1,0 +1,16 @@
+# Tool windows and docking
+
+- **Docking.** The tool-window layout is the person's one (`StateStore.Layout`, `MainWindow.KeepDock`), a folder
+  keeping none (#2894); a theme's default (`DockHost.UseDefault`) is never laid over a kept layout or what the person
+  placed. A kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a
+  window leaves its stripe only through `DockHost.SetOnStripe`, comes by itself only through `DockHost.Offer`, takes
+  the keys through `ToolWindow.TakeKeys` and gives them back as it hides by `DockHost.KeysLeft`; a press of the mouse
+  leaves the keys where they are on every button and edge (`PressedKeys`, a control pressed as a button marked
+  `LeavesKeys`); a window asks its split through `ToolWindow.Half` and its least width through `IWantsWidth`, never
+  `MinWidth`; a header cuts the name of the view it shows last (`ToolPane.NamesView`); the room between panels and
+  their line only through `Panels`; where a dragged window will stand `DockHost.LandingOf`; every row of tabs short of
+  room is laid out by `TabsInSight`, a tab cut at its end only where its icon shows (`ShrinkingRow.LeadOf`); every
+  property list a `PropertyList<T>`. A view is built when first shown: what the IDE writes while it's hidden lives in
+  a model; a view letting go on `DetachedFromVisualTree` shows itself again on attach. A side's two places share its
+  height only through `DockShares.Halves`, a view saying what it needs by `IWantsHeight`, the panels' gap between them
+  laid by the same `Fit`.

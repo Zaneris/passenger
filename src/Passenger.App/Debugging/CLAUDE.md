@@ -1,0 +1,28 @@
+# Debugging in the App
+
+The engine is src/Passenger.Debugger.
+
+- **Debugging.** Every breakpoint goes through one pipeline (`BreakpointHits`): what waits for a stop asks
+  `CodeBreakpoint.Stops`, never `Suspend`; a toggle `DebugController.ToggleAt`; a Debug window tab is shown only
+  through `MainWindow.ShowDebugTab`; a hover evaluates only inside the stopped frame's method (`MethodBounds`),
+  nothing that needs code to run. A row's expression is the debugger's `evaluateName`; a type is written through
+  `TypeNames.Short`, a frame `FrameNames` (`FrameRow.IsOwn`), a place `DebugModel.PlaceShown`, a thread `ThreadNames`,
+  a value's text `ManagedDebugger_ValueTexts`, a value with its name `InlineValues`, a [DebuggerDisplay]
+  `DisplayFormat` (DebuggerRulesTests); own code is `ModuleInfo.IsOwn`; an exception is read from what it stores, a
+  getter or `ToString` only where that can't be; a step through a recording goes by `MomentSteps`, where Step Back
+  goes said by its tip, over the values only where `QuietFrame.Surprises`, its time by `RecorderClock` and
+  `ProgramHolds`; a library's types are shown as `DapTypePresentation` says, never by engine code naming a library, a
+  debugger view made through the constructor taking the value (`ManagedDebugger.ConstructorTaking`), never the first
+  `.ctor` by name, as the runtime runs a constructor on any object given it; a program's Debug and Trace lines reach
+  its Debug tab only as `DapOutputCategories.ProgramLog` (`ConsoleSink.ProgramLogged`); a decompiled document
+  `DecompiledDocuments`; a symbol server only through `SymbolKey`; an HTTPS dev certificate is only read; what launch
+  and attach share `SessionArguments`.
+- **Hot Reload**: the server's `EditAndContinueService` from the extension; update handlers through Passenger's hook
+  (`UpdateHandlerHook`, by the system's socket calls, never .NET's Socket, #1495), never the runtime's agent, which
+  refuses under a debugger. It applies only to a program built as the language server reads the code
+  (`HotReload.Builds`); CoreCLR lets no debugger go once Edit and Continue changed a program
+  (`DebugController.LetsNoDebuggerGo`); `StaleCallers` blocks an update leaving loaded code calling a deleted body; a
+  XAML edit reaches a running app through its inspector after C#'s (`XamlHotReload`). dotnet watch replaces its app's
+  `DOTNET_STARTUP_HOOKS`, so an Avalonia or WPF app is attached quietly; it takes `-p` as `--project`
+  (`BuildChoice.ArgumentsFor(watched)`) and Ctrl+R only from a console's keys; a save's temporary file ends in `.user`
+  (`FileText.SaveSuffix`), or it hears it as added.

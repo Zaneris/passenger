@@ -1,8 +1,8 @@
 # Contributing to Passenger
 
 Thanks for helping. This page says how to report a problem, how to propose a change, and what makes a pull request easy
-to take. [`CLAUDE.md`](CLAUDE.md) is the repository's full guide (architecture, rules and how the tests work), written
-for coding agents and people alike; read the parts your change touches.
+to take. [`CLAUDE.md`](CLAUDE.md) and the notes it lists beside the code are the repository's full guide (architecture,
+rules and how the tests work), written for coding agents and people alike; read the parts your change touches.
 
 ## Where help counts most
 

@@ -1,0 +1,22 @@
+# Git, the workspace and packages
+
+Passenger.Workspace and Passenger.Packages are here too.
+
+- `Passenger.Vcs`, `Passenger.Workspace`, `Passenger.Packages`: UI-free. Text edited in place: `JsonText`,
+  `TomlTables`, `YamlScalars`, `CSharpLiterals`. Every git call but a clone goes through `Git.RunAsync<T>`, paths on
+  git's input, never its command line; git in a folder that is gone answers `Git.Gone`, never "git is not installed";
+  git's questions `GitAskPass`, GPG's `GpgLoopback`; the repository a path lies in `ProjectSession.RepositoryAtAsync`,
+  what Git ignores of many files `ProjectSession.Ignored`; a revision's bytes `Git.BytesAtAsync`, never `git show`
+  decoded as UTF-8; whether git stores line breaks alike `Git.BreaksStoredAlikeAsync`, never a rule of autocrlf; a
+  write of the working tree tells its files first (`Git.Writing`); whether Git's state moved is `Git.StateHeld` over
+  `GitState`, by what its files hold, never a time or a length; a commit's own index `Git.PrivateIndexAsync`, never a
+  plain `read-tree`; Git's index moves no Commit window file nor box, and a box never stages: a staged file is tagged
+  (`ChangedFileRow.ShowStaged`) and goes in as staged (`VcsController.GoesInAsStaged`, through
+  `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach the index through `VcsController.Moved`,
+  never one git per file; an agent's commit lines `PartialCommit`; what the Commit window holds back `HeldBack` (a
+  change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for the window,
+  `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); a merge with
+  changes in its way `MainWindow.MergeWithChangesAsync`; a project holding a package of a family
+  `ProjectModel.InFamily`. What git may not have is asked only through `GitAnswers.cs` (`Sure`, `EntryAtAsync`), never
+  read from an exit code or git's "missing" (GitAnswersRulesTests), and an action that asks git first is observed by
+  `MainWindow.ObserveGit`, never `IdeErrors.Observe`.

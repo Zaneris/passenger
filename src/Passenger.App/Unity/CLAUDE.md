@@ -1,0 +1,17 @@
+# Unity
+
+- **Unity.** Text assets are read only through `UnityAssetFile`, held by `UnityAssetIndex` (rereads shared with
+  Godot's scenes, `ReadInTurn`) and asked through `UnityAssets`; the extension's `UnityNames`, `UnityStored` and
+  `UnityMember` say what code they reach. ShaderLab is `ShaderLabFile`, its words `ShaderLabCommands`. A project is
+  made by `UnityNewProjects`, a script by `UnityScripts` with its `.meta` (`CompanionFiles.UnityMade`), packages
+  changed through `UnityManifest.With`, registries asked through `UnityRegistries`, players exported through
+  `BuildRunController.ExportUnityAsync` where `UnityPlatforms.Judge` finds CoreCLR's. Kept Play-mode values, counters
+  and property pickers are one mechanism with Godot's (`ITunedGame`, `IMonitoredGame`, `GodotResourcePicker`); a
+  change in the person's editor is one named Undo (`PassengerEditing`).
+- **Unity** loads script assemblies from memory, a package's PDB named relative to the project (`OwnCode.PathsFrom`,
+  `BuiltSources`). From 7000.0.0a23 it compiles through MSBuild, writing its own project files
+  (`ProjectFiles.ByUnity`): the folder is read in the configuration Unity last compiled in
+  (`UnityProject.CompiledAs`); a start that shows nothing takes `UnityPrograms.Windowless`. An imported asset's ids
+  are in nothing of the project's text; a lifecycle method of Passenger's package stands in a partial type (UAC0031,
+  caught only by a real editor); an object in Play mode is found outside it only by the id its scene gave it as Play
+  began; `-nographics` records no profiler frames.

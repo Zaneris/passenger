@@ -1,0 +1,12 @@
+# The profiler
+
+- `Passenger.Profiler`: a trace reaches TraceEvent only as a stream Passenger opened (`Snapshot.Opened`), its failures
+  `TraceFailures`; a sample's time is `Snapshot.SampleMs`, from the sampler's passes, a call tree's shares
+  `CallTree.Share`; an up-down counter there before the session tells its change alone (`MetricKind.Change`); a heap
+  is held to `HeapGraph.Room` and dumped by Passenger's own `DumpTool`; Profile's program ends through
+  `ProfiledProgram.Kill`; its Azure packages stay carried and its DAC stays loaded once used.
+- **EventPipe.** A session enabling a managed EventSource as a program before .NET 11 RC starts hangs it
+  (dotnet/runtime#119014), and .NET 11 answers a session's start before it turns it on: every live session starts
+  through `SessionStarts`. .NET 10's LoggingEventSource takes no `:Level` (`LiveRequests.LogsSpec`);
+  MetricsEventSource's CollectionStart reaches TraceEvent as `Collection/Start`; a program the debugger holds answers
+  no session (`Refusals.PausedInDebugger`); an `EventListener`'s session drops what overflows unsaid.

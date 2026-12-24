@@ -1,0 +1,32 @@
+# Building and running
+
+MSBuild itself is src/Passenger.Host.
+
+- **Build and run.** `LaunchPlan` is the one resolution for Run, Debug, Profile, Hot Reload and a debugged test host.
+  The build configuration and platform are one choice (`BuildConfigurationChoices`): command lines take it through
+  `WorkspaceModel.BuildArgumentsFor`/`PublishArgumentsFor`, evaluations through `ProjectModels.Properties`/`Each`,
+  never a `-c` written elsewhere; an MSBuild question is `MSBuildQuestions.AskAsync`, never a `-getProperty` of one's
+  own, a build's switches by the folder's SDK `BuildOutput.TakenBy`; a start reads the projects as written
+  (`ProjectSession.ProjectsAsWrittenAsync`, `WorkspaceOfAsync`), never `session.Workspace`; a program's runtime
+  configuration is read only through `RuntimeConfig` (its `.dev.json` laid over it), a start's
+  `LaunchPlan.Configured`, and what a build turned off is turned on only in a `ConfigurationCopy`, never for Run or
+  Debug (#3547). Every console goes through `ConsoleSink.PumpAsync` and `OutputView.ConsoleEditor`, its links
+  `ConsoleLinks`; a Node script runs by its own package manager (`ScriptRuns`), never npm for another's package; a
+  configuration's working folder `RunConfiguration.WorkingFolderOf`; a program's need of a terminal `TerminalNeeds`,
+  Run with Hot Reload there attached quietly, never under dotnet watch; a Passenger it launches keeps its state in
+  `sandbox/`. Godot: `GodotLaunch`, `GodotGame`; a new C# game targets the newest .NET its Godot builds
+  (`GodotEditorDotnet.TargetsOf`), never Passenger's own; the Game window is an owned window, never a child; export
+  templates only from a `.tpz` the person picks. Mobile: whether this machine builds Android `AndroidHosts`; every
+  workload install through `MainWindow.InstallWorkloadsAsync`; an app on a device a `LaunchPlan.Device`
+  (`DeviceLaunches`, `DeviceChoices.InForce`); Android only through the workload's `ComputeAvailableDevices`,
+  `DeployToDevice` and `ComputeRunArguments`; an Apple start reads its app only through `AppleBuilds.ReadAsync`, never
+  `_ReadAppManifest` (`AppleSimulators`, `MacCatalystApps`).
+- **Runs of services.** `ServiceRun` is the one model: Debug, Attach, Restart and Profile written once; one start at a
+  time; Stop ends every session and recording before the programs go. A person's Stop is `ProgramStop`, which asks
+  through `ChildProcesses.AskToEnd` (a start made askable by `LaunchPlan.Asked`), never `Kill`; `End()` only where a
+  window, folder or tab closes. A start that waits for what runs to end goes through `BuildRunController.EndsAsync` or
+  `RestartsAsync` (it says so, takes a second press, gives way to a later start), never a bare wait on `Ended`.
+- **Android**: a framework given to `msbuild -restore` reaches the projects referenced (`AndroidDevices.ListAsync`
+  restores with none); adb shell's exit status is the device command's own (`AndroidApp.PutIn`); the installer is
+  given `AndroidFolders.Jdk`, never JAVA_HOME's; clear only an `am set-debug-app` of one's own. AndroidDeviceTests
+  needs `platforms;android-37.0`, a JDK, an AVD and `just debug-relay android`.
