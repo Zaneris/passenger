@@ -449,7 +449,7 @@ every exact case the English has is kept (`=0 {Файлів не знайден�
 | English | Українська | Keep | Note |
 |---|---|---|---|
 | database | база даних |  |  |
-| DB Deck | Панель БД |  | Passenger's database tool window: БД, the language's short form for database, and a ship's deck (decision 5) |
+| DB Deck | Панель БД |  | Passenger's database tool window: БД, the language's short form for database, and a panel, as палуба is only a ship's deck (decision 5) |
 | connection | підключення |  | a database connection |
 | connection string | рядок підключення |  |  |
 | table, row | таблиця, рядок |  |  |
