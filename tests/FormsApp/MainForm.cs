@@ -84,6 +84,10 @@ internal sealed class MainForm : Form
             case "dialog":
                 Program.Say($"dialog said {new Asking().ShowDialog(this)}");
                 break;
+            case "dialogs":
+                Program.Say($"dialogs said {new Asking().ShowDialog(this)}");
+                Program.Say($"dialogs said {new Asking { Name = "next" }.ShowDialog(this)}");
+                break;
             case "thread":
                 Thread second = new(() =>
                 {

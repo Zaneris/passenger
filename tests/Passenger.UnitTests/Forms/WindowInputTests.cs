@@ -260,6 +260,11 @@ public sealed unsafe class WindowInputTests
         Press(top, 15, 20, down: true);
         Heard.CloseAsked(top);
         Assert.Equal("top activate 0 | dialog activate 1 | dialog focus", Told());
+        // The system's word of what it had in front before the dialog came up, which arrives only now.
+        Heard.Activated(top, true);
+        Heard.Activated(top, false);
+        Told();
+        Assert.True(WindowCalls.GetActiveWindow() == dialog && InputCalls.GetFocus() == dialog, "the window a dialog stands over takes the front and the keys from it");
         WindowCalls.EnableWindow(top, 1);
         WindowCalls.DestroyWindow(dialog);
         Known.Remove(dialog);

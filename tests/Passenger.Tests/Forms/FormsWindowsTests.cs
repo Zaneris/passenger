@@ -119,6 +119,18 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("dialog said Yes");
             Assert.DoesNotContain("other click", app.Said());
         });
+        await Flow.StepAsync("a dialog that opens as another closes has the keys, not the form both stand over", async () =>
+        {
+            await app.AskAsync("dialogs");
+            await PressOnceOverAsync(app, FormsAppRun.Place(await app.SaysAsync("dialog shown yes at ")), "dialog over yes");
+            await app.SaysAsync("dialogs said Yes");
+            await app.SaysAsync("next shown yes at ");
+            // The first one's window has the same title: it is the second that hears of the mouse, still where both have their yes.
+            await app.SaysAsync("next over yes");
+            await hands.KeyAsync("Y", "y");
+            await app.SaysAsync("next yes");
+            await app.SaysAsync("dialogs said Yes");
+        });
         await Flow.StepAsync("a window that opens under a mouse at rest knows it is there, with no move of it", async () =>
         {
             // The mouse is still where the dialog's yes was, and is again.

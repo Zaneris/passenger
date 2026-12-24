@@ -13,6 +13,11 @@ internal static class Heard
     /// <summary>A window came to the front with the keys, or lost them to another program's or to none.</summary>
     public static void Activated(nint window, bool active) => Tell(window, top =>
     {
+        if (active && !top.IsEnabled && Desk.ToModal(top))
+        {
+            // Said of a window that waits for the one over it, or told late, once that has come up: the front is that one's.
+            return;
+        }
         if (active)
         {
             Desk.Activate(top);
