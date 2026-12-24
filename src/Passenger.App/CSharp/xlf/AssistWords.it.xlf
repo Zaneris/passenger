@@ -607,6 +607,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Caricamento di {loading} ancora in corso dopo {waited}; il log del server di linguaggio indica a che punto è</target>
         <note>The status bar's warning once the C# language server has loaded for long: {loading} is the solution's name or how many projects (3 projects), {waited} how long (2 minutes).</note>
       </trans-unit>
+      <trans-unit id="LoadingWithFailed">
+        <source>{state} ({count, plural, one {{project} failed to load} other {# projects failed to load, {project} first}}: {error})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{state} ({count, plural, one {Caricamento di {project} non riuscito} other {Caricamento di # progetti non riuscito, il primo {project}}}: {error})</target>
+        <note>What the C# language server is doing ({state}, such as "Still loading Shop.slnx after 2 minutes") while some of the projects it loads have failed already: {project} the first that did and {error} why, which ends in no period.</note>
+      </trans-unit>
       <trans-unit id="StillStarting">
         <source>Still starting C# for {loading} after {waited}, waiting for {awaited, select, server {the language server} other {its design-time builds}}</source>
         <target state="translated" state-qualifier="leveraged-mt">Avvio di C# per {loading} ancora in corso dopo {waited}, in attesa {awaited, select, server {del server di linguaggio} other {delle sue build in fase di progettazione}}</target>

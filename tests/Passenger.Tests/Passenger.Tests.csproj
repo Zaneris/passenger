@@ -194,6 +194,10 @@
   <ItemGroup>
     <PackageDownload Include="Serilog" Version="[$(ProjectEvaluationSerilogVersion)]" />
     <AssemblyMetadata Include="ProjectEvaluationSerilogVersion" Value="$(ProjectEvaluationSerilogVersion)" />
+    <!-- The oldest MSBuild the project host loads, which HostMSBuildTests reads. -->
+    <PackageDownload Include="Microsoft.Build" Version="[$(OldestMSBuildVersion)]" />
+    <PackageDownload Include="Microsoft.Build.Framework" Version="[$(OldestMSBuildVersion)]" />
+    <AssemblyMetadata Include="OldestMSBuildVersion" Value="$(OldestMSBuildVersion)" />
     <AssemblyMetadata Include="XunitTwoVersion" Value="$(XunitTwoVersion)" />
     <AssemblyMetadata Include="XunitTwoRunnerVersion" Value="$(XunitTwoRunnerVersion)" />
     <AssemblyMetadata Include="MSTestOnVSTestVersion" Value="$(MSTestOnVSTestVersion)" />

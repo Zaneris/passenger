@@ -2517,6 +2517,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">{project} не загрузился в языковой сервер C#, у которого нет его кода для ответов: {error}. Исправьте это, и он загрузится снова; diagnostics без пути перечисляет, с чем столкнулся при загрузке каждый проект</target>
         <note>A C# code tool asked about a file of a project the language server met an error loading; diagnostics is the agent's tool.</note>
       </trans-unit>
+      <trans-unit id="SdkOlderThanRead">
+        <source>This folder's .NET SDK, {sdk}, is too old for Passenger to read its projects with: {least} is the oldest it can</source>
+        <target state="translated" state-qualifier="leveraged-mt">Версия .NET SDK этой папки, {sdk}, слишком старая, чтобы Passenger мог прочитать с ней проекты: самая старая подходящая — {least}</target>
+        <note>The .NET SDK the folder picks (by its global.json, or the only one there) is so old that its MSBuild lacks what Passenger reads projects by; {sdk} and {least} are versions, 2.1.202 and 2.1.300.</note>
+      </trans-unit>
       <trans-unit id="NoneWhileProjectsUnloaded">
         <source>{none}, but the C# language server met errors loading {projects}, whose code it may not hold: {errors}</source>
         <target state="translated" state-qualifier="leveraged-mt">{none}, но языковой сервер C# столкнулся с ошибками при загрузке {projects}, кода которых у него может не быть: {errors}</target>

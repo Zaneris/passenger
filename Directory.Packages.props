@@ -171,6 +171,9 @@
          on nothing at the tests' target: downloaded for the tests' package cache, so the restore their language server
          makes reaches no feed. -->
     <ProjectEvaluationSerilogVersion>4.0.0</ProjectEvaluationSerilogVersion>
+    <!-- MSBuild as the oldest .NET SDK the project host loads carries it (2.1.300's 15.7), read by the test that holds what
+         the host calls to it (HostMSBuildTests), never run. -->
+    <OldestMSBuildVersion>15.7.179</OldestMSBuildVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="12.2.2" />
@@ -236,8 +239,9 @@
     <!-- The Windows install's hooks, at the version of the vpk tool that packs it (dotnet-tools.json). -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
   </ItemGroup>
-  <!-- The project host (Passenger.Host): MSBuild compiled against at the oldest an SDK it may load carries (8.0.4xx's
-       17.11), never copied, and MSBuildLocator at the version Roslyn's own build host uses. -->
+  <!-- The project host (Passenger.Host): MSBuild compiled against as .NET 8's last SDKs carry it (17.11), never copied,
+       what older SDKs' lacks of it named apart (SaidByNewer, HostMSBuildTests), and MSBuildLocator at the version Roslyn's
+       own build host uses. -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Build" Version="17.11.48" />
     <PackageVersion Include="Microsoft.Build.Framework" Version="17.11.48" />

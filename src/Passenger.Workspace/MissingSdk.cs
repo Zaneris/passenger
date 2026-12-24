@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Passenger.Host;
 
 namespace Passenger.Workspace;
 
@@ -36,6 +37,10 @@ public sealed partial record MissingSdk(string? Asked, string? GlobalJson, bool 
     /// <summary>The SDK found is built for another processor than this Passenger's.</summary>
     public bool ForOtherProcessor { get; init; }
 
+    /// <summary>The version of the SDK the folder picks, where its MSBuild is too old for the project host to read projects
+    /// with (<see cref="HostWords.OlderSdk"/>), as the host says it; null where it says no such thing.</summary>
+    public string? TooOld => Older().Match(Said) is { Success: true } old ? old.Groups[1].Value : null;
+
     /// <summary>The places a global.json's sdk paths name, as dotnet lists those it looked in for the SDK asked, each as
     /// written; none where it names none or dotnet found one.</summary>
     public IReadOnlyList<string> SearchPaths => SearchedBlock().Match(Said) is { Success: true } listed
@@ -48,6 +53,9 @@ public sealed partial record MissingSdk(string? Asked, string? GlobalJson, bool 
 
     /// <summary>The runtime the SDK dotnet would run needs and lacks, "Microsoft.NETCore.App 10.0.16"; null where it names none.</summary>
     public string? RuntimeLacked => Framework().Match(Said) is { Success: true } runtime ? $"{runtime.Groups[1].Value} {runtime.Groups[2].Value}" : null;
+
+    [GeneratedRegex(@"\.NET SDK (\S+) " + HostWords.OlderSdk)]
+    private static partial Regex Older();
 
     [GeneratedRegex(@"^ *Search paths:\r?\n(?:[ \t]+(\S[^\r\n]*)\r?\n?)+", RegexOptions.Multiline)]
     private static partial Regex SearchedBlock();

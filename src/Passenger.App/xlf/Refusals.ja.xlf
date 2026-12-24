@@ -2517,6 +2517,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{project} は C# 言語サーバーに読み込まれなかったため、サーバーは応答に使えるそのコードを一切持っていません: {error}。それを修正すれば再度読み込まれます。パスなしの diagnostics で、各プロジェクトが読み込み時に遭遇したものを一覧表示します</target>
         <note>A C# code tool asked about a file of a project the language server met an error loading; diagnostics is the agent's tool.</note>
       </trans-unit>
+      <trans-unit id="SdkOlderThanRead">
+        <source>This folder's .NET SDK, {sdk}, is too old for Passenger to read its projects with: {least} is the oldest it can</source>
+        <target state="translated" state-qualifier="leveraged-mt">このフォルダーの .NET SDK {sdk} は古すぎるため、Passenger はこの SDK でプロジェクトを読み取れません: 読み取れる最も古いバージョンは {least} です</target>
+        <note>The .NET SDK the folder picks (by its global.json, or the only one there) is so old that its MSBuild lacks what Passenger reads projects by; {sdk} and {least} are versions, 2.1.202 and 2.1.300.</note>
+      </trans-unit>
       <trans-unit id="NoneWhileProjectsUnloaded">
         <source>{none}, but the C# language server met errors loading {projects}, whose code it may not hold: {errors}</source>
         <target state="translated" state-qualifier="leveraged-mt">{none}。ただし C# 言語サーバーは {projects} の読み込み中にエラーに遭遇しており、そのコードを保持していない可能性があります: {errors}</target>

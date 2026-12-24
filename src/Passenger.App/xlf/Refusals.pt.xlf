@@ -2517,6 +2517,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">{project} não foi carregado no servidor de linguagem C#, que não tem nenhum código dele com que responder: {error}. Corrija isso e ele será carregado novamente; diagnostics sem caminho lista o que cada projeto encontrou ao carregar</target>
         <note>A C# code tool asked about a file of a project the language server met an error loading; diagnostics is the agent's tool.</note>
       </trans-unit>
+      <trans-unit id="SdkOlderThanRead">
+        <source>This folder's .NET SDK, {sdk}, is too old for Passenger to read its projects with: {least} is the oldest it can</source>
+        <target state="translated" state-qualifier="leveraged-mt">O SDK do .NET desta pasta, {sdk}, é antigo demais para o Passenger ler os projetos dela com ele: {least} é o mais antigo com que ele consegue</target>
+        <note>The .NET SDK the folder picks (by its global.json, or the only one there) is so old that its MSBuild lacks what Passenger reads projects by; {sdk} and {least} are versions, 2.1.202 and 2.1.300.</note>
+      </trans-unit>
       <trans-unit id="NoneWhileProjectsUnloaded">
         <source>{none}, but the C# language server met errors loading {projects}, whose code it may not hold: {errors}</source>
         <target state="translated" state-qualifier="leveraged-mt">{none}, mas o servidor de linguagem C# encontrou erros ao carregar {projects}, cujo código ele pode não ter: {errors}</target>

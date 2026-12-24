@@ -83,11 +83,18 @@ public static class HostJson
 /// <summary>The SDK the host loaded: its folder (MSBuild's) and version.</summary>
 public sealed record HostReady(string Sdk, string Version);
 
-/// <summary>What the host's first line says, past the SDK's version, when the SDK a folder picks is newer than the runtime
-/// the host runs on, whose MSBuild only a host on a runtime as new loads.</summary>
+/// <summary>What the host's first line says, past the SDK's version, when it loads no MSBuild of the SDK a folder picks.</summary>
 public static class HostWords
 {
+    /// <summary>The SDK is newer than the runtime the host runs on: only a host on a runtime as new loads its MSBuild.</summary>
     public const string NewerSdk = "is newer than the runtime the project host runs on";
+
+    /// <summary>The SDK's MSBuild lacks what the host reads projects by: no host reads them with it.</summary>
+    public const string OlderSdk = "is older than any the project host reads projects with";
+
+    /// <summary>The first SDK whose MSBuild (15.7) has what the host reads projects by, its shared evaluations and the
+    /// options a project is loaded with.</summary>
+    public const string LeastSdk = "2.1.300";
 }
 
 /// <summary>Projects to evaluate, with the global properties they are evaluated with (the solution's).</summary>

@@ -15,7 +15,8 @@ namespace Passenger.Host;
 /// <summary>Design-time builds for Roslyn's server: each project (each target framework of a multi-targeted one) built to
 /// its compiler's command line without compiling, with its documents, additional files, .editorconfig files and outputs,
 /// written as the ProjectFileInfo the server's project loader reads. One session at a time uses MSBuild's nodes
-/// (half the processors), yielding after the projects of the file shown if another request waits.</summary>
+/// (half the processors; none with an old MSBuild, <see cref="Formats"/>), yielding after the projects of the file shown
+/// if another request waits.</summary>
 internal static class DesignTimeBuilds
 {
     /// <summary>The global properties of a design-time build that runs the compiler's task for its command line, alone.</summary>
@@ -64,6 +65,11 @@ internal static class DesignTimeBuilds
 
     private static volatile NodeReach reach;
 
+    /// <summary>Whether the MSBuild loaded hands its nodes' words and exceptions on, and keeps what it resolved of a project's
+    /// references, through BinaryFormatter, as each before 17 does: the host's runtime has none, so a session with nodes
+    /// ends at the first of them, its builds never answered.</summary>
+    private static bool Formats => !SaidByNewer.Loaded;
+
     /// <summary>Whether MSBuild reaches the nodes it starts here. Once it did not, each session builds in the host's own
     /// process alone, one project at a time, for as long as the host lives.</summary>
     public static NodeReach Reach => reach;
@@ -102,12 +108,17 @@ internal static class DesignTimeBuilds
             {
                 global[name] = value;
             }
+            if (Formats)
+            {
+                // Else each project is warned about a file the host can neither read nor write.
+                global["DisableRarCache"] = "true";
+            }
             DiagnosticLogger diagnostics = new();
             using ProjectCollection collection = new(global, loggers: null, ToolsetDefinitionLocations.Default);
             BuildParameters parameters = new(collection)
             {
                 EnableNodeReuse = false,
-                MaxNodeCount = asked.Alone || reach != NodeReach.Reached ? 1 : Math.Max(Environment.ProcessorCount / 2, 1),
+                MaxNodeCount = asked.Alone || Formats || reach != NodeReach.Reached ? 1 : Math.Max(Environment.ProcessorCount / 2, 1),
                 Loggers = [diagnostics],
             };
             EvaluationContext context = EvaluationContext.Create(EvaluationContext.SharingPolicy.Shared);
@@ -672,6 +683,9 @@ internal static class DesignTimeBuilds
         /// or the compiler's target skipped.</summary>
         private readonly ConcurrentDictionary<int, string> ended = new();
 
+        /// <summary>The kinds of event, each with the exception met reading it, the host's log has named (<see cref="Hear"/>).</summary>
+        private readonly ConcurrentDictionary<(Type Said, Type Met), bool> missed = new();
+
         /// <summary>MSBuild's node in the host's own process, where a task's writes to the console are the host's.</summary>
         private const int OwnNode = 1;
 
@@ -699,71 +713,117 @@ internal static class DesignTimeBuilds
 
         public void Initialize(IEventSource eventSource)
         {
-            eventSource.ErrorRaised += (_, e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code,
-                e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code?.StartsWith("NU", StringComparison.Ordinal) == true,
-                e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code == PackageGone));
-            eventSource.WarningRaised += (_, e) =>
-                Add(e.BuildEventContext?.SubmissionId, false, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code));
+            eventSource.ErrorRaised += (_, e) => Hear(e, Raised);
+            eventSource.WarningRaised += (_, e) => Hear(e, Raised);
             eventSource.MessageRaised += (_, e) =>
             {
-                if (e is TargetSkippedEventArgs { SkipReason: TargetSkipReason.PreviouslyBuiltUnsuccessfully, BuildEventContext: { } at, OriginalBuildEventContext: { } original }
-                    && original.SubmissionId != at.SubmissionId)
+                if (e is TargetSkippedEventArgs skipped)
                 {
-                    Took(at.SubmissionId, original);
-                }
-                if (e is TargetSkippedEventArgs { SkipReason: TargetSkipReason.ConditionWasFalse, BuildEventContext: { } skipped, TargetName: MSBuildNames.Compile or MSBuildNames.CoreCompile } skip)
-                {
-                    End(skipped.SubmissionId, $"{skip.TargetName} was skipped, its condition {skip.Condition} being false ({skip.EvaluatedCondition})");
+                    Hear(skipped, Skipped);
                 }
             };
-            eventSource.TargetStarted += (_, e) =>
+            eventSource.TargetStarted += (_, e) => Hear(e, Started);
+            eventSource.TargetFinished += (_, e) => Hear(e, Finished);
+            eventSource.TaskStarted += (_, e) => Hear(e, Started);
+            eventSource.TaskFinished += (_, e) => Hear(e, Finished);
+        }
+
+        /// <summary>Hears one event, whatever comes of it: MSBuild ends the whole session at an exception out of a logger, and
+        /// leaves the builds begun after it waiting for ever. The host's log says the first of each kind.</summary>
+        private void Hear<T>(T said, Action<T> heard) where T : BuildEventArgs
+        {
+            try
             {
-                if (e.BuildEventContext is { } at)
-                {
-                    lock (targets)
-                    {
-                        targets[(at.NodeId, at.ProjectContextId, at.TargetId)] = e.TargetName;
-                    }
-                }
-            };
-            eventSource.TargetFinished += (_, e) =>
+                heard(said);
+            }
+            catch (Exception unheard)
             {
-                if (e.BuildEventContext is { } at)
-                {
-                    lock (targets)
-                    {
-                        targets.Remove((at.NodeId, at.ProjectContextId, at.TargetId));
-                    }
-                }
-            };
-            eventSource.TaskStarted += (_, e) =>
+                Unheard(typeof(T), unheard);
+            }
+        }
+
+        private void Unheard(Type said, Exception met)
+        {
+            if (missed.TryAdd((said, met.GetType()), true))
             {
-                if (e.BuildEventContext is { } at)
-                {
-                    lock (targets)
-                    {
-                        tasks[(at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId)] = (e.TaskFile, e.LineNumber, e.ColumnNumber, at.SubmissionId, ++began);
-                    }
-                }
-            };
-            eventSource.TaskFinished += (_, e) =>
+                HostLog.Write($"Passenger.Host: what MSBuild said of a build ({said.Name}) could not be read, and is left out: {met}");
+            }
+        }
+
+        private void Raised(BuildErrorEventArgs e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code,
+            e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code?.StartsWith("NU", StringComparison.Ordinal) == true,
+            e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code == PackageGone));
+
+        private void Raised(BuildWarningEventArgs e) =>
+            Add(e.BuildEventContext?.SubmissionId, false, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code));
+
+        private void Skipped(TargetSkippedEventArgs e)
+        {
+            if (e.BuildEventContext is not { } at)
             {
-                if (e.BuildEventContext is not { } at)
-                {
-                    return;
-                }
-                string? target;
-                (string? File, int Line, int Column, int, long) place;
+                return;
+            }
+            if (SaidByNewer.FailedIn(e) is { } original && original.SubmissionId != at.SubmissionId)
+            {
+                Took(at.SubmissionId, original);
+            }
+            if (e.TargetName is MSBuildNames.Compile or MSBuildNames.CoreCompile && SaidByNewer.FalseCondition(e) is { } condition)
+            {
+                End(at.SubmissionId, $"{e.TargetName} was skipped, its condition {condition.Written} being false ({condition.Evaluated})");
+            }
+        }
+
+        private void Started(TargetStartedEventArgs e)
+        {
+            if (e.BuildEventContext is { } at)
+            {
                 lock (targets)
                 {
-                    tasks.Remove((at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId), out place);
-                    targets.TryGetValue((at.NodeId, at.ProjectContextId, at.TargetId), out target);
+                    targets[(at.NodeId, at.ProjectContextId, at.TargetId)] = e.TargetName;
                 }
-                if (!e.Succeeded)
+            }
+        }
+
+        private void Finished(TargetFinishedEventArgs e)
+        {
+            if (e.BuildEventContext is { } at)
+            {
+                lock (targets)
                 {
-                    End(at.SubmissionId, $"the task {e.TaskName} of the target {target ?? "?"} failed{Where(at.SubmissionId, (place.File, place.Line, place.Column))} without logging an error");
+                    targets.Remove((at.NodeId, at.ProjectContextId, at.TargetId));
                 }
-            };
+            }
+        }
+
+        private void Started(TaskStartedEventArgs e)
+        {
+            if (e.BuildEventContext is { } at)
+            {
+                (int line, int column) = SaidByNewer.PlaceOf(e);
+                lock (targets)
+                {
+                    tasks[(at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId)] = (e.TaskFile, line, column, at.SubmissionId, ++began);
+                }
+            }
+        }
+
+        private void Finished(TaskFinishedEventArgs e)
+        {
+            if (e.BuildEventContext is not { } at)
+            {
+                return;
+            }
+            string? target;
+            (string? File, int Line, int Column, int, long) place;
+            lock (targets)
+            {
+                tasks.Remove((at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId), out place);
+                targets.TryGetValue((at.NodeId, at.ProjectContextId, at.TargetId), out target);
+            }
+            if (!e.Succeeded)
+            {
+                End(at.SubmissionId, $"the task {e.TaskName} of the target {target ?? "?"} failed{Where(at.SubmissionId, (place.File, place.Line, place.Column))} without logging an error");
+            }
         }
 
         /// <summary>The project whose build runs in the host now: the one build of the session, else, as far as the log has

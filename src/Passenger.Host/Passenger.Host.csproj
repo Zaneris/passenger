@@ -16,7 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Compiled against at the oldest MSBuild an SDK it may load has (8.0.4xx's); the SDK's own assemblies run. -->
+    <!-- Compiled against; the SDK's own assemblies run, an older one's too, which lack what SaidByNewer names. -->
     <PackageReference Include="Microsoft.Build" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Build.Locator" />

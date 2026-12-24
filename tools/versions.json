@@ -366,6 +366,18 @@
       "below": "5.0.0"
     },
     {
+      "pin": "nuget:Microsoft.Build (OldestMSBuildVersion)",
+      "why": "the MSBuild of the oldest .NET SDK the project host loads (2.1.300's 15.7), which HostMSBuildTests holds its calls to",
+      "reasoned": "2026-12-24",
+      "line": "15.7"
+    },
+    {
+      "pin": "nuget:Microsoft.Build.Framework (OldestMSBuildVersion)",
+      "why": "the MSBuild of the oldest .NET SDK the project host loads (2.1.300's 15.7), which HostMSBuildTests holds its calls to",
+      "reasoned": "2026-12-24",
+      "line": "15.7"
+    },
+    {
       "pin": "nuget:Microsoft.TestPlatform.ObjectModel",
       "why": "VSTest's client at the vstest.console global.json's SDK carries",
       "reasoned": "2026-12-12",
@@ -394,13 +406,13 @@
     },
     {
       "pin": "nuget:Microsoft.Build",
-      "why": "compiled against the oldest MSBuild an SDK the project host loads carries (8.0.4xx's 17.11)",
+      "why": "compiled against as .NET 8's last SDKs carry it (17.11), older ones' lacks named apart in SaidByNewer",
       "reasoned": "2026-12-12",
       "line": "17.11"
     },
     {
       "pin": "nuget:Microsoft.Build.Framework",
-      "why": "compiled against the oldest MSBuild an SDK the project host loads carries (8.0.4xx's 17.11)",
+      "why": "compiled against as .NET 8's last SDKs carry it (17.11), older ones' lacks named apart in SaidByNewer",
       "reasoned": "2026-12-12",
       "line": "17.11"
     },

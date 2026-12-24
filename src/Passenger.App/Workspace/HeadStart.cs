@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using Passenger.App.CSharp;
@@ -67,6 +68,11 @@ public sealed class HeadStart
     /// <summary>The projects' design-time builds, as the language server loads them; none without a language server, or
     /// where the host could not build them.</summary>
     public Task<ProjectBuildCache> Builds { get; private set; } = null!;
+
+    /// <summary>The projects whose design-time builds have failed so far, each with why, in the order they ended.</summary>
+    public IReadOnlyCollection<(string Project, string Why)> FailedBuilds => failedBuilds;
+
+    private readonly ConcurrentQueue<(string Project, string Why)> failedBuilds = new();
 
     /// <summary>Begins opening the folder or solution the command line names, with a C# language server when
     /// <paramref name="languageServer"/>, taking up the evaluations and builds of it the store at <paramref name="keptIn"/>
@@ -252,6 +258,10 @@ public sealed class HeadStart
             {
                 BuildDone done = await host.BuildAsync(stale, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
                 {
+                    if ((project.Problem ?? project.Diagnostics?.FirstOrDefault(d => d.Error)?.Message) is { } why)
+                    {
+                        failedBuilds.Enqueue((project.Path, why));
+                    }
                     if (project.Problem is null)
                     {
                         made(project.Path, KeptBuild.Of(project, ProjectBuilds.GivenOf(read, project.Path)));

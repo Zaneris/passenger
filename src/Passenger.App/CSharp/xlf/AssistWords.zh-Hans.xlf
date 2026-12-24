@@ -607,6 +607,11 @@
         <target state="translated" state-qualifier="leveraged-mt">已过 {waited}，仍在加载 {loading}；语言服务器的日志显示了其进度</target>
         <note>The status bar's warning once the C# language server has loaded for long: {loading} is the solution's name or how many projects (3 projects), {waited} how long (2 minutes).</note>
       </trans-unit>
+      <trans-unit id="LoadingWithFailed">
+        <source>{state} ({count, plural, one {{project} failed to load} other {# projects failed to load, {project} first}}: {error})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{state}（{count, plural, other {# 个项目加载失败，第一个是 {project}}}：{error}）</target>
+        <note>What the C# language server is doing ({state}, such as "Still loading Shop.slnx after 2 minutes") while some of the projects it loads have failed already: {project} the first that did and {error} why, which ends in no period.</note>
+      </trans-unit>
       <trans-unit id="StillStarting">
         <source>Still starting C# for {loading} after {waited}, waiting for {awaited, select, server {the language server} other {its design-time builds}}</source>
         <target state="translated" state-qualifier="leveraged-mt">已过 {waited}，仍在为 {loading} 启动 C#，{awaited, select, server {正在等待语言服务器} other {正在等待其设计时生成}}</target>

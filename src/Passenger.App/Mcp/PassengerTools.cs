@@ -4610,7 +4610,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return Unloadable() is { } found ? throw new InvalidOperationException(found)
             : Session.CSharp is { IsReady: true, Session: { } server } ? server
             : ServerDown() is { } down ? throw new InvalidOperationException(down)
-            : throw new TimeoutException(Refusals.StillLoading(ServerLimit, Session.CSharp?.State ?? Core.Words.Verbatim("none")).English);
+            : throw new TimeoutException(Refusals.StillLoading(ServerLimit, Session.CSharp?.StateWithFailed ?? Core.Words.Verbatim("none")).English);
     }
 
     /// <summary>Why the C# language server will answer nothing however long a question waits, in Refusals' words: left
@@ -4766,7 +4766,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             throw new InvalidOperationException(notLoaded);
         }
         return (document, Session.CSharp?.For(document)?.Lsp
-            ?? throw new TimeoutException((Session.CSharp is { IsReady: false } loading ? Refusals.StillLoading(ServerLimit, loading.State)
+            ?? throw new TimeoutException((Session.CSharp is { IsReady: false } loading ? Refusals.StillLoading(ServerLimit, loading.StateWithFailed)
                 : $"The language server has not loaded {Path.GetFileName(document.Path)} ({Session.CSharp?.State.English ?? "none"})").English));
     }
 
@@ -4806,7 +4806,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (!settled && Session.CSharp is { IsReady: false } unready)
         {
-            throw new TimeoutException(Refusals.StillLoading(ServerLimit, unready.State).English);
+            throw new TimeoutException(Refusals.StillLoading(ServerLimit, unready.StateWithFailed).English);
         }
         if (!settled && (reloading ?? (Session.CSharp is { } restoring && RestoreAwaited(restoring) is { } project ? AssistWords.ServerToRestore(project) : null)) is { } coming)
         {
@@ -5258,7 +5258,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             })],
             [.. session.Configurations.All.Where(c => inside is null || PlacesOf(c).Any(Here)).Select(c => c.Name)],
             session.Configurations.Chosen?.Name,
-            session.CSharp is not { } csharp ? "none" : !csharp.IsReady ? csharp.State.English : SolutionAwaits(csharp) is { } awaited ? $"waiting for {awaited.English}" : "ready",
+            session.CSharp is not { } csharp ? "none" : !csharp.IsReady ? csharp.StateWithFailed.English : SolutionAwaits(csharp) is { } awaited ? $"waiting for {awaited.English}" : "ready",
             [.. Editors.Documents.Where(d => (d.IsModified || Editors.HasTab(d) || !kept.Keeps(d)) && Here(d.Path)).Select(d => Relative(d.Path) + (d.IsModified ? " (unsaved)" : "")),
                 .. Editors.Diffs.Where(d => Here(d.Path)).Select(DiffNamed)],
             active is null ? null : ActiveNamed(active, caret!.Value),

@@ -2017,6 +2017,10 @@ The databases its files name</value>
     <value>{project} did not load into the C# language server, which holds none of its code to answer from: {error}. Mend that and it loads again; diagnostics with no path lists what each project met loading</value>
     <comment>A C# code tool asked about a file of a project the language server met an error loading; diagnostics is the agent's tool.</comment>
   </data>
+  <data name="SdkOlderThanRead" xml:space="preserve">
+    <value>This folder's .NET SDK, {sdk}, is too old for Passenger to read its projects with: {least} is the oldest it can</value>
+    <comment>The .NET SDK the folder picks (by its global.json, or the only one there) is so old that its MSBuild lacks what Passenger reads projects by; {sdk} and {least} are versions, 2.1.202 and 2.1.300.</comment>
+  </data>
   <data name="NoneWhileProjectsUnloaded" xml:space="preserve">
     <value>{none}, but the C# language server met errors loading {projects}, whose code it may not hold: {errors}</value>
     <comment>A C# code tool's empty answer ({none}) while projects the language server failed to load may hold what it looked for.</comment>

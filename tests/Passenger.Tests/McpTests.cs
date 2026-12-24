@@ -2711,10 +2711,11 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
     [Fact]
     public async Task A_start_or_load_past_its_limit_is_said_still_under_way_and_ready_once_done()
     {
-        restored.Expect(4);
+        restored.Expect(5);
         await Flow.ApartAllAsync(3, () => new McpWorkspaceLoadTests(restored),
             ("a load past its limit is said to be still loading and once it loads the solution is ready and analysed", t => t.A_load_past_its_limit_is_said_to_be_still_loading_and_once_it_loads_the_solution_is_ready_and_analysed()),
             ("a head start past its limit is said to be still starting and once its builds end the solution is ready and analysed", t => t.A_head_start_past_its_limit_is_said_to_be_still_starting_and_once_its_builds_end_the_solution_is_ready_and_analysed()),
+            ("a load that goes on names the project that failed already", t => t.A_load_that_goes_on_names_the_project_that_failed_already()),
             ("a load past its limit holds no background work once its warning is said", t => t.A_load_past_its_limit_holds_no_background_work_once_its_warning_is_said()),
             ("an agents passenger ends its language server and project host past the memory a helper may hold and starts the server again", t => t.An_agents_passenger_ends_its_language_server_and_project_host_past_the_memory_a_helper_may_hold_and_starts_the_server_again()));
     }
@@ -3029,6 +3030,27 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray()
             .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(solution.Contains("CS0029 Program.cs:1"), $"diagnostics right after another program wrote an error into Program.cs listed the solution as before: {string.Join("; ", solution)}");
+    }
+
+
+    /// <summary>While one project's design-time build is held, workspace names another whose project file does not read beside
+    /// what the language server waits for, so an agent, told only of the wait before, knows what to mend.</summary>
+    private async Task A_load_that_goes_on_names_the_project_that_failed_already()
+    {
+        string folder = await TakeFolderAsync();
+        HoldDesignTimeBuilds(folder);
+        TestFolders.Write(folder, "Broken/Broken.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n");
+        await using McpClient client = await Start(["--mcp", folder]);
+        try
+        {
+            string state = string.Empty;
+            Assert.True(await Waiting.UntilAsync(async () => (state = await LanguageServerState(client)).Contains("Broken.csproj", StringComparison.Ordinal), TimeSpan.FromMinutes(2), Cancel,
+                TimeSpan.FromMilliseconds(100)), $"With Broken.csproj failed and another project's build held, workspace said of the language server only \"{state}\".{Said()}");
+        }
+        finally
+        {
+            ReleaseDesignTimeBuilds(folder);
+        }
     }
 
 

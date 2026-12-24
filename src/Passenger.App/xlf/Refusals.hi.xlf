@@ -2517,6 +2517,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{project} C# लैंग्वेज सर्वर में लोड नहीं हुआ, जिसके पास जवाब देने के लिए इसका कोई कोड नहीं है: {error}। इसे ठीक करें और यह फिर से लोड होता है; बिना पथ के diagnostics बताता है कि हर प्रोजेक्ट को लोड होते समय क्या मिला</target>
         <note>A C# code tool asked about a file of a project the language server met an error loading; diagnostics is the agent's tool.</note>
       </trans-unit>
+      <trans-unit id="SdkOlderThanRead">
+        <source>This folder's .NET SDK, {sdk}, is too old for Passenger to read its projects with: {least} is the oldest it can</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस फ़ोल्डर का .NET SDK, {sdk}, इतना पुराना है कि Passenger उससे इसके प्रोजेक्ट नहीं पढ़ सकता: {least} सबसे पुराना है जिससे वह पढ़ सकता है</target>
+        <note>The .NET SDK the folder picks (by its global.json, or the only one there) is so old that its MSBuild lacks what Passenger reads projects by; {sdk} and {least} are versions, 2.1.202 and 2.1.300.</note>
+      </trans-unit>
       <trans-unit id="NoneWhileProjectsUnloaded">
         <source>{none}, but the C# language server met errors loading {projects}, whose code it may not hold: {errors}</source>
         <target state="translated" state-qualifier="leveraged-mt">{none}, पर C# लैंग्वेज सर्वर को {projects} लोड करते समय त्रुटियाँ मिलीं, जिनका कोड शायद उसके पास न हो: {errors}</target>

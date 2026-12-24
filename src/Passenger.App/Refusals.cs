@@ -3,6 +3,7 @@ using Passenger.App.Mobile;
 using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Dap;
+using Passenger.Host;
 using Passenger.Text;
 using Passenger.Vcs;
 using Passenger.Workspace;
@@ -111,6 +112,7 @@ public static partial class Refusals
         { Asked: { } asked } => SdkAskedNotInstalled(asked, GlobalJsonShown(missing, folder)),
         { CannotRunIn: { } place } => SdkCannotRunIn(PathNames.Shown(place, folder), missing.RuntimeLacked ?? string.Empty),
         { NoHost: true } => NoDotnet,
+        { TooOld: { } old } => SdkOlderThanRead(old, HostWords.LeastSdk),
         { ForOtherProcessor: true } => OnlyNativeSdk,
         { NoneInstalled: true } => OnlyRuntimeInstalled,
         _ => NoSdkFound(ChildResult.FirstLineOf(missing.Said)),

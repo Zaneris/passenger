@@ -2517,6 +2517,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{project} 未加载到 C# 语言服务器中，服务器中没有其任何代码可用于回答：{error}。修复该问题后它会重新加载；不带路径的 diagnostics 会列出每个项目加载时遇到的问题</target>
         <note>A C# code tool asked about a file of a project the language server met an error loading; diagnostics is the agent's tool.</note>
       </trans-unit>
+      <trans-unit id="SdkOlderThanRead">
+        <source>This folder's .NET SDK, {sdk}, is too old for Passenger to read its projects with: {least} is the oldest it can</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件夹的 .NET SDK {sdk} 太旧，Passenger 无法用它读取其中的项目：可用的最旧版本是 {least}</target>
+        <note>The .NET SDK the folder picks (by its global.json, or the only one there) is so old that its MSBuild lacks what Passenger reads projects by; {sdk} and {least} are versions, 2.1.202 and 2.1.300.</note>
+      </trans-unit>
       <trans-unit id="NoneWhileProjectsUnloaded">
         <source>{none}, but the C# language server met errors loading {projects}, whose code it may not hold: {errors}</source>
         <target state="translated" state-qualifier="leveraged-mt">{none}，但 C# 语言服务器在加载 {projects} 时遇到错误，可能不包含其代码：{errors}</target>

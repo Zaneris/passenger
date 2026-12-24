@@ -312,6 +312,19 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>What the server is doing, as the status bar says it (Loading Shop.sln…, C# ready); nothing before it starts.</summary>
     public Words State { get; private set; } = string.Empty;
+
+    /// <summary><see cref="State"/>, and, while projects still load, those that failed to already, with why the first did:
+    /// what keeps a load waiting may be what failed them.</summary>
+    public Words StateWithFailed => IsReady ? State : WithFailed(State);
+
+    private Words WithFailed(Words state)
+    {
+        // Until a server loads them, only the design-time builds begun ahead of it have said which fail.
+        (string Project, string Why)[] failed = session is null ? [.. headStart?.FailedBuilds ?? []]
+            : [.. ProjectProblems.Where(p => p.Severity == ProblemSeverity.Error).DistinctBy(p => p.Project, PathNames.Comparer).Select(p => (p.Project, p.Message))];
+        return failed.Length == 0 ? state
+            : AssistWords.LoadingWithFailed(state, count: failed.Length, project: Path.GetFileName(failed[0].Project), error: ChildResult.FirstLineOf(failed[0].Why).TrimEnd('.'));
+    }
     public bool IsReady => session is { IsLoaded: true } && !hearingSaid;
 
     /// <summary>Whether what a server started ahead said before this window took it up, its projects' load and restore among
@@ -2270,7 +2283,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                     IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {started.Server.ProcessId}) had not loaded {loading.English} after {Durations.Said(slow)}, and goes on loading it"));
                     Words still = AssistWords.StillLoading(loading, Durations.Words(slow));
                     SetState(still);
-                    LoadRanLong?.Invoke(this, new ServerSaid(still, ProblemSeverity.Warning));
+                    LoadRanLong?.Invoke(this, new ServerSaid(WithFailed(still), ProblemSeverity.Warning));
                     EndHold();
                     // Never given up while the server lives: a large solution on a slow machine loads in its own time.
                     await Task.WhenAny(loaded.Task, gone.Task, Task.Delay(Timeout.InfiniteTimeSpan, cancel));
@@ -2343,7 +2356,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         IdeErrors.Write($"C# language server started ahead for {ahead.Folder} had not begun loading {loading.English} after {Durations.Said(slow)}: it waits for {awaited}, and C# for it");
         Words still = AssistWords.StillStarting(loading, Durations.Words(slow), ahead.Builds.IsCompleted ? "server" : "builds");
         SetState(still);
-        LoadRanLong?.Invoke(this, new ServerSaid(still, ProblemSeverity.Warning));
+        LoadRanLong?.Invoke(this, new ServerSaid(WithFailed(still), ProblemSeverity.Warning));
         return true;
     }
 

@@ -496,6 +496,10 @@
     <value>Still loading {loading} after {waited}; the language server's log says where it is</value>
     <comment>The status bar's warning once the C# language server has loaded for long: {loading} is the solution's name or how many projects (3 projects), {waited} how long (2 minutes).</comment>
   </data>
+  <data name="LoadingWithFailed" xml:space="preserve">
+    <value>{state} ({count, plural, one {{project} failed to load} other {# projects failed to load, {project} first}}: {error})</value>
+    <comment>What the C# language server is doing ({state}, such as "Still loading Shop.slnx after 2 minutes") while some of the projects it loads have failed already: {project} the first that did and {error} why, which ends in no period.</comment>
+  </data>
   <data name="StillStarting" xml:space="preserve">
     <value>Still starting C# for {loading} after {waited}, waiting for {awaited, select, server {the language server} other {its design-time builds}}</value>
     <comment>The status bar's warning once C# has started for long: {loading} is the solution's name or how many projects (3 projects), {waited} how long, and it waits for the server itself or its projects' design-time builds.</comment>
