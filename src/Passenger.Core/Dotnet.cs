@@ -370,6 +370,8 @@ public static partial class Dotnet
         {
             return;
         }
+        // Asked before the variable is another's: over one put here before, what the person had stands.
+        (personsRoot, putRoot) = (PersonsRoot, root);
         OwnEnvironment.Set(RuntimeVariables.Root, root);
         OwnEnvironment.Set("PATH", Programs.FirstOnPath(path, root));
         ForgetSdks();

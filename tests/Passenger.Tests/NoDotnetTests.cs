@@ -427,6 +427,63 @@ public sealed class NoDotnetTests : IAsyncDisposable
         }
     }
 
+    /// <summary>A DOTNET_ROOT naming a .NET since uninstalled is said to, though Passenger has found another and uses it; hidden, it
+    /// is said no more.</summary>
+    [AvaloniaFact]
+    public void A_DOTNET_ROOT_whose_dotnet_is_gone_is_said_while_another_is_used()
+    {
+        string own = Path.Combine(folder, "own");
+        string gone = Path.Combine(folder, "gone");
+        Unpack(Archive.Value.Path, own);
+        OwnEnvironment.Set("PATH", string.Join(Path.PathSeparator, own, Environment.GetEnvironmentVariable("PATH")));
+        OwnEnvironment.Set(RuntimeVariables.Root, gone);
+        ShellPath.UserStandIn = new() { [RuntimeVariables.Root] = gone };
+        Dotnet.ForgetSdks();
+        MainWindow window = Ui.OpenFolder(Shop(folder), languageServer: false);
+        try
+        {
+            string said = MachineWords.RootGoneSaid(PathNames.Shown(gone, null)).Shown;
+            Ui.WaitFor(() => window.DotnetSaid == said, () => $"the banner to say that DOTNET_ROOT names a folder with no .NET; it says \"{window.DotnetSaid}\"");
+            Assert.True(PathNames.Same(Dotnet.Root(), own), $"Passenger uses the .NET in {Dotnet.Root()}, not the one on the PATH in {own}");
+            Ui.ClickButton(window, WindowWords.HideBanner.Shown);
+            Ui.WaitFor(() => window.DotnetSaid is null, "the banner to go");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>What Passenger puts in DOTNET_ROOT for itself is never said to be the person's, though that .NET goes and another is
+    /// taken; what the person put there is, through as many of Passenger's own, until the lines that named it are gone.</summary>
+    [Fact]
+    public void Only_a_DOTNET_ROOT_of_the_persons_own_is_said_to_name_no_dotnet()
+    {
+        string persons = Path.Combine(folder, "persons");
+        foreach (string? own in (string?[])[null, persons])
+        {
+            OwnEnvironment.Set(RuntimeVariables.Root, own);
+            ShellPath.UserStandIn = own is null ? [] : new() { [RuntimeVariables.Root] = own };
+            Assert.Equal(own, Dotnet.RootGone());
+            foreach (string version in (string[])["11.0.100", "11.0.101", "11.0.102"])
+            {
+                string root = Path.Combine(folder, own is null ? "none" : "set", version);
+                StandInProgram.Write(Path.Combine(root, DotnetName), "#!/bin/sh\n");
+                Dotnet.Use(root);
+                Assert.True(Dotnet.RootGone() == own, $"With {own ?? "no DOTNET_ROOT"} set by the person and {version} used, {Dotnet.RootGone() ?? "nothing"} is said to name no .NET");
+                Directory.Delete(root, recursive: true);
+                Assert.True(Dotnet.RootGone() == own, $"With {own ?? "no DOTNET_ROOT"} set by the person, once {version} was gone {Dotnet.RootGone() ?? "nothing"} is said to name no .NET");
+            }
+        }
+        if (!OperatingSystem.IsWindows())
+        {
+            string used = Environment.GetEnvironmentVariable(RuntimeVariables.Root)!;
+            Dotnet.LetGo(persons);
+            Assert.True(Dotnet.RootGone() is null && Environment.GetEnvironmentVariable(RuntimeVariables.Root) == used,
+                $"With the person's lines gone {Dotnet.RootGone() ?? "nothing"} is said to name no .NET, and Passenger's own choice is {Environment.GetEnvironmentVariable(RuntimeVariables.Root)}");
+        }
+    }
+
     /// <summary>Lines of Passenger 0.5 naming a folder the system's own files put on the PATH too (macOS's /etc/paths.d) are in the
     /// way only of a .NET a shell finds first without them; taken out, their own entry alone goes, as in every shell started
     /// after, so what Passenger uses then is what the next one started uses.</summary>

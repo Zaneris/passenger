@@ -26,6 +26,9 @@ public partial class MainWindow
     /// <summary>Lines an earlier Passenger wrote in a startup file that stand in the way of another .NET, read with it; null for none.</summary>
     private EarlierLines? earlierLines;
 
+    /// <summary>The folder with no .NET in it that the person's DOTNET_ROOT names, read with it; null for none.</summary>
+    private string? rootGone;
+
     private Button? linesLink;
 
     private Button? systemsOwnLink;
@@ -95,7 +98,7 @@ public partial class MainWindow
         pathLink = DotnetBanner.Link(actions[AppActions.AddDotnetToPath]!.Title, () => Request(AppActions.AddDotnetToPath));
         logLink = DotnetBanner.Link(ActionTitles.ShowLog(FileManager.Name), ShowLog);
         linesLink = DotnetBanner.Link(ActionTitles.TakeOutDotnetLines, () => Request(AppActions.TakeOutDotnetLines));
-        hideLink = HideLink(DotnetBanner, () => linesLink.IsVisible ? LinesKey(earlierLines!) : machine?.Found is { } found ? OffPathKey(found) : null, ShowDotnet);
+        hideLink = HideLink(DotnetBanner, () => linesLink.IsVisible ? LinesKey(earlierLines!) : DotnetWant.Lack != DotnetLack.OffPath && rootGone is { } gone ? RootGoneKey(gone) : machine?.Found is { } found ? OffPathKey(found) : null, ShowDotnet);
         Activated += (_, _) => ReadDotnet();
         // A C# file of no project shown or left changes what the banner says of it.
         Editors.ActiveChanged += (_, _) =>
@@ -113,6 +116,8 @@ public partial class MainWindow
 
     /// <summary>What the word of old lines in a startup file is hidden by: the file and the installation they name.</summary>
     private static string LinesKey(EarlierLines lines) => HiddenBanner.Key(HiddenBanner.Dotnet, $"{lines.File}\n{lines.Root}");
+
+    private static string RootGoneKey(string root) => HiddenBanner.Key(HiddenBanner.Dotnet, $"{RuntimeVariables.Root}\n{root}");
 
     /// <summary>Whether the person hid the off-PATH word of the installation found, here or, kept, in any window.</summary>
     private bool OffPathHidden => machine?.Found is { } found && BannerHidden(OffPathKey(found));
@@ -140,7 +145,7 @@ public partial class MainWindow
     private async Task<bool> ReadingDotnetAsync(int mine, bool taking)
     {
         string? folder = Folder;
-        (DotnetMachine read, ShellPath? change, DotnetFound? foundFirst, EarlierLines? earlier) = await BackgroundWork.Run(() =>
+        (DotnetMachine read, ShellPath? change, DotnetFound? foundFirst, EarlierLines? earlier, string? gone) = await BackgroundWork.Run(() =>
         {
             DotnetFound? first = Dotnet.Find();
             // One no PATH names is taken by what Passenger starts as one on the PATH would be.
@@ -151,7 +156,7 @@ public partial class MainWindow
             // The folder's projects may take another, which its global.json asks for and the first lacks.
             DotnetMachine found = DotnetMachine.Read(folder);
             // Only a shell that names none is offered one: the folder's own may be another than the shell's.
-            return (found, first is { Place: DotnetPlace.Installed } unnamed ? ShellPath.For(unnamed.Root) : null, first, ShellPath.InTheWay());
+            return (found, first is { Place: DotnetPlace.Installed } unnamed ? ShellPath.For(unnamed.Root) : null, first, ShellPath.InTheWay(), Dotnet.RootGone());
         });
         if (mine != dotnetReads)
         {
@@ -162,7 +167,7 @@ public partial class MainWindow
         bool came = machine is { NewestSdk: null } or { SystemsOwn: not null } && read is { NewestSdk: not null, SystemsOwn: null };
         bool moved = session.Models.MissingSdk is not null && machine?.Found is { } before && read.Found is { } after && !PathNames.Same(before.Root, after.Root);
         machine = read;
-        (shellPath, firstDotnet, earlierLines) = (change, foundFirst, earlier);
+        (shellPath, firstDotnet, earlierLines, rootGone) = (change, foundFirst, earlier, gone);
         ShowDotnet();
         if (came)
         {
@@ -227,6 +232,11 @@ public partial class MainWindow
             said = MachineWords.EarlierLinesSaid(found: inTheWay.Other is null ? "false" : "true", file: PathNames.Shown(inTheWay.File, null),
                 root: PathNames.Shown(inTheWay.Root, null), other: inTheWay.Other is { } other ? PathNames.Shown(other.Root, null) : string.Empty);
         }
+        bool tellsGone = said is null && rootGone is { } named && !BannerHidden(RootGoneKey(named));
+        if (tellsGone)
+        {
+            said = MachineWords.RootGoneSaid(PathNames.Shown(rootGone!, null));
+        }
         DotnetBanner.Say(said);
         linesLink!.IsVisible = inTheWay is not null;
         if (actions![AppActions.NewSolution] is not null)
@@ -240,7 +250,7 @@ public partial class MainWindow
         systemsOwnLink!.IsVisible = DotnetWant.Lack == DotnetLack.OtherProcessor;
         globalJsonLink!.IsVisible = said is not null && DotnetWant.GlobalJson is not null;
         pathLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath && shellPath is not null && inTheWay is null;
-        hideLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath || inTheWay is not null;
+        hideLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath || inTheWay is not null || tellsGone;
         // Why the shell's settings could not be read is in it.
         logLink!.IsVisible = ShellEnvironment.Unread && DotnetWant is { Lack: DotnetLack.NoDotnet or DotnetLack.RuntimeOnly or DotnetLack.OtherProcessor, SystemsOwn: null };
         // The status bar's word of the folder's want, said before the machine's .NET was read, in the banner's words.

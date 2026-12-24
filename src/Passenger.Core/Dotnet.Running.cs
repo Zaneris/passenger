@@ -61,13 +61,34 @@ public static partial class Dotnet
         return Directory.Exists(link) && PathNames.Same(PathNames.Canonical(link), PathNames.Canonical(root)) ? link : root;
     }
 
+    /// <summary>What <see cref="Use"/> last put in DOTNET_ROOT; null while it has put nothing there.</summary>
+    private static string? putRoot;
+
+    /// <summary>What the person had in DOTNET_ROOT where <see cref="putRoot"/> stands in its place; null for nothing.</summary>
+    private static string? personsRoot;
+
+    /// <summary>What the person's shell put in DOTNET_ROOT, null for nothing: what the variable holds, but where that is Passenger's
+    /// own choice, what it was put over.</summary>
+    private static string? PersonsRoot =>
+        Environment.GetEnvironmentVariable(RuntimeVariables.Root) is { Length: > 0 } now ? putRoot is not null && PathNames.Same(now, putRoot) ? personsRoot : now : null;
+
+    /// <summary>The folder the person's DOTNET_ROOT names where no .NET is there: Passenger passes over it, but a program started
+    /// outside Passenger looks nowhere else. Null for one that holds a dotnet, or none named; on Windows, the user's own as it
+    /// is now. Off the window's thread.</summary>
+    public static string? RootGone()
+    {
+        ShellEnvironment.Ready();
+        string? named = OperatingSystem.IsWindows() ? UserEnvironment.Get(RuntimeVariables.Root) is { } own ? Environment.ExpandEnvironmentVariables(own) : null : PersonsRoot;
+        return named is { Length: > 0 } && !Programs.Runs(Path.Combine(named, HostName)) ? named : null;
+    }
+
     /// <summary>The PATH as a shell has it once its startup file no longer names <paramref name="root"/>: less the first entry
     /// that is it, where DOTNET_ROOT names it too, as the lines set both. One the system's own files name (macOS's
     /// /etc/paths.d) stays, as it does in every shell started after.</summary>
     internal static string[] PathWithout(string root)
     {
         List<string> path = [.. (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator)];
-        if (PathNames.Same(Environment.GetEnvironmentVariable(RuntimeVariables.Root) ?? string.Empty, root) && path.FindIndex(at => at.Length > 0 && PathNames.Same(at, root)) is >= 0 and int first)
+        if (PathNames.Same(PersonsRoot ?? string.Empty, root) && path.FindIndex(at => at.Length > 0 && PathNames.Same(at, root)) is >= 0 and int first)
         {
             path.RemoveAt(first);
         }
@@ -83,6 +104,10 @@ public static partial class Dotnet
             Chosen = null;
         }
         OwnEnvironment.Set("PATH", string.Join(Path.PathSeparator, PathWithout(root)));
+        if (PathNames.Same(personsRoot ?? string.Empty, root))
+        {
+            personsRoot = null;
+        }
         if (PathNames.Same(Environment.GetEnvironmentVariable(RuntimeVariables.Root) ?? string.Empty, root))
         {
             OwnEnvironment.Set(RuntimeVariables.Root, null);

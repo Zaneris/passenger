@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{found, select, true {Alcune righe scritte da un Passenger precedente in {file} mettono il .NET in {root} prima di quello in {other}} other {Alcune righe scritte da un Passenger precedente in {file} indicano un .NET che non c’è più, in {root}}}</target>
         <note>The banner over the window where old lines in a shell's startup file ({file}) stand in the way: {root} the .NET folder they name; {found} is true where another .NET is found, in {other}.</note>
       </trans-unit>
+      <trans-unit id="RootGoneSaid">
+        <source>DOTNET_ROOT names {root}, where there is no .NET. Passenger uses another, but programs started outside it may not find theirs</source>
+        <target state="translated" state-qualifier="leveraged-mt">DOTNET_ROOT indica {root}, dove non c’è alcun .NET. Passenger ne usa un altro, ma i programmi avviati al di fuori potrebbero non trovare il proprio</target>
+        <note>The banner over the window where the person's environment variable DOTNET_ROOT names a folder with no .NET in it, {root}: one uninstalled, or moved by an upgrade.</note>
+      </trans-unit>
       <trans-unit id="AskingToTakeOutLines">
         <source>Asking to take old .NET lines out of {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Richiesta di togliere le vecchie righe .NET da {file}</target>

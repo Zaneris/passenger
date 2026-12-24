@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{found, select, true {पहले के Passenger ने {file} में जो पंक्तियाँ लिखी थीं, वे {root} के .NET को {other} वाले से पहले रखती हैं} other {पहले के Passenger ने {file} में जो पंक्तियाँ लिखी थीं, वे {root} के ऐसे .NET का नाम देती हैं जो अब नहीं है}}</target>
         <note>The banner over the window where old lines in a shell's startup file ({file}) stand in the way: {root} the .NET folder they name; {found} is true where another .NET is found, in {other}.</note>
       </trans-unit>
+      <trans-unit id="RootGoneSaid">
+        <source>DOTNET_ROOT names {root}, where there is no .NET. Passenger uses another, but programs started outside it may not find theirs</source>
+        <target state="translated" state-qualifier="leveraged-mt">DOTNET_ROOT {root} का नाम देता है, जहाँ कोई .NET नहीं है। Passenger किसी दूसरे का उपयोग करता है, लेकिन इसके बाहर शुरू किए गए प्रोग्राम अपना .NET शायद न ढूँढ पाएँ</target>
+        <note>The banner over the window where the person's environment variable DOTNET_ROOT names a folder with no .NET in it, {root}: one uninstalled, or moved by an upgrade.</note>
+      </trans-unit>
       <trans-unit id="AskingToTakeOutLines">
         <source>Asking to take old .NET lines out of {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} से पुरानी .NET पंक्तियाँ हटाने के लिए पूछा जा रहा है</target>
