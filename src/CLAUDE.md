@@ -65,6 +65,8 @@ most of it, and its failure names the way through.
   `PathNames.Comparer`/`Same`/`IsUnder`, never `Comparison`; walk with `FoldersUnder`/`FilesUnder`; show with
   `PathNames.Shown`; a path below a folder is `PathNames.Relative`, never `GetRelativePath(…).Replace`; where one is
   once files moved, `PathNames.AfterMoves`.
+- **`File.WriteAll…`** is banned under src/ (`src/BannedFileWrites.txt`) but in Passenger.WindowsForms, which stands in
+  for those calls of somebody's app (BannedFileWritesTests).
 - **Lines differ by reader.** Roslyn ends a line at a lone '\r', U+0085, U+2028 and U+2029, an XML reader at a lone
   '\r' only: every place crossing to a server, compiler, PDB or running app goes through `ServerLines`/`ServerPlaces`,
   never `new TextPosition(line, character)`; the debugger's lines through `Debugging/BuiltLines`.
