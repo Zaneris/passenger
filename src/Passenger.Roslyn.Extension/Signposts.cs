@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.Text;
+using Passenger.Core;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -68,14 +69,14 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         return null;
     }
 
-    /// <summary>The places that use a symbol as the server's Find Usages finds them, by its search from a symbol: its own uses,
-    /// those using it unnamed (a target-typed <c>new()</c>, a foreach's GetEnumerator), a type's constructors' calls, and the uses
-    /// of what it reaches one way through its hierarchy (implementations and overrides, the member one stands for); no
-    /// declaration, none a <c>#line hidden</c> hides but where its generator's mapping places it (a Razor component's tag,
-    /// written as its OpenComponent), each once, such a one by that place, in the order found.</summary>
+    /// <summary>The places that use a symbol as the server's Find Usages finds them from it: its uses, unnamed ones too (a
+    /// target-typed <c>new()</c>), its constructors' calls, and those of what it reaches one way through its hierarchy; no
+    /// declaration, none a <c>#line hidden</c> hides but where its generator maps it (a Razor component's tag). Each place in
+    /// the code counts once, in the order found, however many frameworks or projects compile its file; a generator's by the
+    /// place it maps to, else by its file in its project.</summary>
     private static async Task<IReadOnlyList<(Document Document, TextSpan Span)>> UsesAsync(ISymbol symbol, Solution solution, CancellationToken cancel)
     {
-        HashSet<(DocumentId, TextSpan)> seen = [];
+        ConcurrentDictionary<string, HashSet<TextSpan>> seen = new(PathNames.Comparer);
         HashSet<UriSpan> mapped = [];
         List<(Document, TextSpan)> places = [];
         foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(symbol, solution, FindReferencesSearchOptions.GetFeatureOptionsForStartingSymbol(symbol), cancel).ConfigureAwait(false))
@@ -83,9 +84,12 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
             foreach (ReferenceLocation place in referenced.Locations)
             {
                 TextSpan span = place.Location.SourceSpan;
-                if (place.Location.SourceTree is { } tree && seen.Add((place.Document.Id, span)) && (!tree.IsHiddenPosition(span.Start, cancel)
-                    || place.Document is SourceGeneratedDocument generated && await WrittenPlaces.MappedAsync(generated, span, cancel).ConfigureAwait(false) is { } written
-                    && mapped.Add(written)))
+                if (place.Location.SourceTree is not { } tree || !seen.GetOrAdd(FileOf(place.Document), _ => []).Add(span))
+                {
+                    continue;
+                }
+                UriSpan? written = place.Document is SourceGeneratedDocument generated ? await WrittenPlaces.MappedAsync(generated, span, cancel).ConfigureAwait(false) : null;
+                if (written is null ? !tree.IsHiddenPosition(span.Start, cancel) : mapped.Add(written))
                 {
                     places.Add((place.Document, span));
                 }
@@ -93,6 +97,10 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         }
         return places;
     }
+
+    /// <summary>The file a document is of, the same in each framework and project compiling it; a generator's in its project's,
+    /// as another's may write one of the same name.</summary>
+    private static string FileOf(Document document) => document is SourceGeneratedDocument ? $"{document.Project.FilePath}\n{document.FilePath}" : document.FilePath ?? document.Id.ToString();
 
     /// <summary>The places a signpost counted, a use in generated code taken back to where it was written as the server takes a
     /// reference's, so the list is Find Usages' own: one written of no line stays in the generated code.</summary>
