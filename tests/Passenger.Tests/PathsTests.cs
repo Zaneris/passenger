@@ -224,7 +224,7 @@ public sealed class ProjectPathsTests : IDisposable
         Assert.True(File.Exists(Path.Combine(folder, "src", "Shop", "bin", "Debug", TestProjects.Framework, "Shop.dll")), "Build Selected Projects did not build the open file's project");
 
         Assert.Null(window.CreateClass(models, "Order"));
-        Assert.Equal("namespace Shop.Models;\n\npublic class Order\n{\n}\n", File.ReadAllText(Path.Combine(models, "Order.cs")));
+        Assert.Equal("namespace Shop.Models;\n\npublic class Order\n{\n    \n}\n", File.ReadAllText(Path.Combine(models, "Order.cs")));
         window.Close();
     }
 

@@ -63,8 +63,8 @@ public static class ModernProject
 
     /// <summary>The first line, from 1, on which something but its TargetFramework names the framework a project leaves (a
     /// condition, a path), which says something only a person knows how to say of the new one; null where nothing does.</summary>
-    public static int? NamedAgain(string text) => Read(text) is not { } read ? null : read.Xml.Root.DescendantsAndSelf().Where(e => e != read.At && e.Name.LocalName is not "DefineConstants")
-        .FirstOrDefault(e => e.Attributes().Select(a => a.Value).Concat(e.HasElements ? [] : [e.Value]).Any(v => v.Contains("TargetFramework", StringComparison.Ordinal) || v.Contains(read.Framework, StringComparison.OrdinalIgnoreCase))) is { } at
+    public static int? NamedAgain(string text) => Read(text) is not { } read ? null : read.Xml.Root.DescendantsAndSelf().Where(e => e != read.At && e.Name.LocalName is not MSBuildNames.DefineConstants)
+        .FirstOrDefault(e => e.Attributes().Select(a => a.Value).Concat(e.HasElements ? [] : [e.Value]).Any(v => v.Contains(MSBuildNames.TargetFramework, StringComparison.Ordinal) || v.Contains(read.Framework, StringComparison.OrdinalIgnoreCase))) is { } at
             ? ClassicProject.LineOf(at) : null;
 
     /// <summary>The project's text on another framework, with its packages moved and those added, Windows Forms' own references

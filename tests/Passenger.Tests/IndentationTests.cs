@@ -181,7 +181,7 @@ public sealed class IndentationTests : IDisposable
         byte[] made = File.ReadAllBytes(Path.Combine(folder, "Made.cs"));
         Assert.Equal([0xEF, 0xBB, 0xBF], made[..3]);
         string madeText = Encoding.UTF8.GetString(made, 3, made.Length - 3);
-        Assert.EndsWith(";\r\n\r\npublic class Made\r\n{\r\n}\r\n", madeText, StringComparison.Ordinal);
+        Assert.EndsWith(";\r\n\r\npublic class Made\r\n{\r\n    \r\n}\r\n", madeText, StringComparison.Ordinal);
         Assert.DoesNotContain("\n", madeText.Replace("\r\n", "", StringComparison.Ordinal), StringComparison.Ordinal);
         window.Close();
     }

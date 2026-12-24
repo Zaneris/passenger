@@ -43,6 +43,9 @@
     <PackageReference Include="JustyBase.NetezzaDriver" />
     <!-- MongoDB's values, as a console's statements are read into (DocumentShell.Parse.cs). -->
     <PackageReference Include="MongoDB.Driver" />
+    <!-- What Passenger.Win32 draws with on Linux, as each program over it carries it (Passenger.FormsWindows). -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
     <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />
     <ProjectReference Include="../../src/Passenger.Dap/Passenger.Dap.csproj" />
     <ProjectReference Include="../../src/Passenger.Debugger/Passenger.Debugger.csproj" />

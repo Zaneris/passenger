@@ -11,7 +11,7 @@ public sealed partial class ClassicConversion
     /// the SDK gives the same value in every build, and each is the same once converted (<see cref="Differs"/>).</summary>
     public static IReadOnlyList<string> Kept { get; } =
     [
-        MSBuildNames.AssemblyName, "RootNamespace", MSBuildNames.OutputType, MSBuildNames.OutputPath, MSBuildNames.PlatformTarget, "Prefer32Bit", "AllowUnsafeBlocks",
+        MSBuildNames.AssemblyName, MSBuildNames.RootNamespace, MSBuildNames.OutputType, MSBuildNames.OutputPath, MSBuildNames.PlatformTarget, "Prefer32Bit", "AllowUnsafeBlocks",
         "CheckForOverflowUnderflow", "Optimize", "DebugSymbols", "DebugType", MSBuildNames.DefineConstants, "SignAssembly", "DelaySign", "AssemblyOriginatorKeyFile",
         "StartupObject", "ApplicationIcon", "ApplicationManifest", "Win32Resource", "NoWin32Manifest", "DocumentationFile", MSBuildNames.LangVersion, "NoStdLib", "TreatWarningsAsErrors",
         "WarningsAsErrors", "WarningLevel", "BaseAddress", "FileAlignment", "HighEntropyVA", "SubsystemVersion", "ErrorReport", "Deterministic",
@@ -25,7 +25,7 @@ public sealed partial class ClassicConversion
     private static readonly HashSet<string> Unread = new(StringComparer.Ordinal)
     {
         "ProjectGuid", "ProjectTypeGuids", "ProductVersion", "SchemaVersion", "FileUpgradeFlags", "OldToolsVersion", "UpgradeBackupLocation", "UseVSHostingProcess",
-        "NuGetPackageImportStamp", "RestorePackages", "ExpressionBlendVersion", "TargetFrameworkProfile", "TargetFrameworkIdentifier", "AppDesignerFolder",
+        "NuGetPackageImportStamp", "RestorePackages", "ExpressionBlendVersion", MSBuildNames.TargetFrameworkProfile, MSBuildNames.TargetFrameworkIdentifier, "AppDesignerFolder",
         "CodeAnalysisIgnoreBuiltInRules", "CodeAnalysisIgnoreBuiltInRuleSets", "CodeAnalysisFailOnMissingRules", "CodeAnalysisRuleDirectories", "CodeAnalysisRuleSetDirectories",
         "CodeAnalysisLogFile", "CodeAnalysisUseTypeNameInSuppression", "CodeAnalysisModuleSuppressionsFile", "DefaultClientScript", "DefaultHTMLPageLayout", "DefaultTargetSchema",
         "TestProjectType", "IsCodedUITest", "RegisterForComInterop", "TargetFrameworkSubset",
@@ -34,7 +34,7 @@ public sealed partial class ClassicConversion
     /// <summary>ClickOnce's settings as Visual Studio writes them into a project the first time its publishing is looked at.</summary>
     private static readonly Dictionary<string, string> ClickOnce = new(StringComparer.Ordinal)
     {
-        ["PublishUrl"] = @"publish\", ["Install"] = "true", ["InstallFrom"] = "Disk", ["UpdateEnabled"] = "false", ["UpdateMode"] = "Foreground", ["UpdateInterval"] = "7",
+        [MSBuildNames.PublishUrl] = @"publish\", ["Install"] = "true", ["InstallFrom"] = "Disk", ["UpdateEnabled"] = "false", ["UpdateMode"] = "Foreground", ["UpdateInterval"] = "7",
         ["UpdateIntervalUnits"] = "Days", ["UpdatePeriodically"] = "false", ["UpdateRequired"] = "false", ["MapFileExtensions"] = "true", ["ApplicationRevision"] = "0",
         ["ApplicationVersion"] = "1.0.0.%2a", ["IsWebBootstrapper"] = "false", ["UseApplicationTrust"] = "false", ["BootstrapperEnabled"] = "true",
         ["GenerateManifests"] = "false", ["SignManifests"] = "false", ["PublishWizardCompleted"] = "false",
@@ -135,7 +135,7 @@ public sealed partial class ClassicConversion
         }
         if (listed)
         {
-            yield return ("EnableDefaultCompileItems", "false", null);
+            yield return (CarriedProperties.EnableDefaultCompileItems, "false", null);
         }
     }
 
@@ -224,7 +224,7 @@ public sealed partial class ClassicConversion
         "DebugType" => Older(now) == Older(then),
         "ErrorReport" => true,
         // Names a program is known by: guitar.exe is another file than Guitar.exe to Linux, and to who looks for it.
-        MSBuildNames.AssemblyName or "RootNamespace" or "StartupObject" => now == then,
+        MSBuildNames.AssemblyName or MSBuildNames.RootNamespace or "StartupObject" => now == then,
         MSBuildNames.PlatformTarget => now.Equals(then, StringComparison.OrdinalIgnoreCase) || (then.Length == 0 && now.Equals("AnyCPU", StringComparison.OrdinalIgnoreCase)),
         _ => now.Equals(then, StringComparison.OrdinalIgnoreCase) || (then.Length == 0 && now.Equals("false", StringComparison.OrdinalIgnoreCase)),
     };
@@ -260,7 +260,7 @@ public sealed partial class ClassicConversion
             first ??= name;
             bool alike = unlike.Count == builds.Count && unlike.Select(i => input.Now[i].Properties[name]).Distinct().Count() == 1;
             mended.AddRange(alike ? [(name, input.Now[0].Properties[name], null)]
-                : unlike.Select(i => (name, input.Now[i].Properties[name], (string?)$"'$(Configuration)|$(Platform)' == '{builds[i].Configuration}|{builds[i].Platform}'")));
+                : unlike.Select(i => (name, input.Now[i].Properties[name], (string?)$"'$({MSBuildNames.Configuration})|$({MSBuildNames.Platform})' == '{builds[i].Configuration}|{builds[i].Platform}'")));
         }
         wanted = mended;
         foreach (string type in (string[])[MSBuildNames.Compile, MSBuildNames.EmbeddedResource, MSBuildNames.ProjectReference])
