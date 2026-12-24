@@ -20,6 +20,7 @@ public sealed record DatabaseFilter(string Column, string Value, string Operator
 /// <summary>A table filter's comparisons, as its <see cref="DatabaseFilter.Operator"/> names them.</summary>
 public static class DatabaseFilters
 {
+    public const string Sql = "SQL";
     public const string Contains = "Contains";
     public const string EqualTo = "Equals";
     public const string IsNull = "Is NULL";
@@ -239,12 +240,14 @@ internal static partial class DatabaseClient
         {
             return await store.Page(source, schema, checked((int)offset), cancel, filter, sort);
         }
-        await using DbConnection connection = await OpenAsync(source, cancel);
         (string sql, List<(string Name, object? Value)> parameters) = Selecting(source, schema, filter, sort);
+        await using DbConnection connection = await OpenAsync(source, cancel);
+        // Only the paging clause has parameters when the condition is SQL. A quoted '@take' in it is the person's text.
+        int parametersFrom = parameters.Count == 0 ? sql.Length : 0;
         parameters.Add(("@offset", offset));
         parameters.Add(("@take", pageSize + 1));
         sql += source.Sql.Paging;
-        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, pageSize);
+        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, pageSize, parametersFrom: parametersFrom);
         return new DatabaseRows(rows.Columns, rows.Rows, rows.More)
         {
             Schema = schema,
@@ -291,7 +294,15 @@ internal static partial class DatabaseClient
         DatabaseKind kind = source.Kind;
         List<(string Name, object? Value)> parameters = [];
         string where = string.Empty;
-        if (filter is not null)
+        if (filter is { Operator: DatabaseFilters.Sql })
+        {
+            if (!SqlText.ReadCondition(filter.Value, kind))
+            {
+                throw new RefusedException(DatabaseWords.OneReadCondition);
+            }
+            where = $" WHERE ({InFolder(source, filter.Value)})";
+        }
+        else if (filter is not null)
         {
             if (!schema.Columns.Any(c => c.Name == filter.Column)) { throw new RefusedException(DatabaseWords.ChooseTableColumn); }
             string column = Quote(kind, filter.Column);
@@ -718,7 +729,7 @@ internal static partial class DatabaseClient
     /// <summary>A statement's rows, at most <paramref name="limit"/>, its server given <paramref name="seconds"/> to answer
     /// (0 for as long as it takes, until <paramref name="cancel"/>).</summary>
     internal static async Task<DatabaseRows> ReadAsync(DbConnection connection, string sql, IReadOnlyList<(string Name, object? Value)> parameters, CancellationToken cancel, int limit = 10000,
-        int seconds = 30)
+        int seconds = 30, int parametersFrom = 0)
     {
         await using DbCommand command = connection.CreateCommand();
         command.CommandText = sql;
@@ -727,15 +738,16 @@ internal static partial class DatabaseClient
         {
             Add(command, name, value);
         }
-        Place(command);
+        Place(command, parametersFrom);
         using CancellationTokenRegistration interrupt = Interrupt(connection, cancel);
         await using DbDataReader reader = await command.ExecuteReaderAsync(cancel);
         return await RowsAsync(reader, limit, cancel);
     }
 
     /// <summary>A command's @name parameters as its driver binds them: DuckDB's $name, ClickHouse's {name:Type} of the value's
-    /// type, Snowflake's ? in the order they stand; the others' as written.</summary>
-    internal static void Place(DbCommand command)
+    /// type, Snowflake's ? in the order they stand; the others' as written. Only the part from <paramref name="parametersFrom"/>
+    /// on is SQL in which Passenger put parameters.</summary>
+    internal static void Place(DbCommand command, int parametersFrom = 0)
     {
         if (command.Connection is not (DuckDB.NET.Data.DuckDBConnection or ClickHouse.Driver.ADO.ClickHouseConnection or Snowflake.Data.Client.SnowflakeDbConnection)
             || command.Parameters.Count == 0)
@@ -761,7 +773,7 @@ internal static partial class DatabaseClient
             (string written, string bound) = Placed(command.Connection, name, placed.Count);
             placed.Add((bound, value));
             return written;
-        });
+        }, count: -1, startat: parametersFrom);
         foreach ((string name, object? value) in placed.DistinctBy(p => p.Name))
         {
             DbParameter parameter = command.CreateParameter();

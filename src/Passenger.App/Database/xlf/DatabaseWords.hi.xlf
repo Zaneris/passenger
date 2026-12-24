@@ -247,6 +247,31 @@
         <target state="translated" state-qualifier="leveraged-mt">{said} · {changes}</target>
         <note>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</note>
       </trans-unit>
+      <trans-unit id="FilterMode">
+        <source>Filter mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़िल्टर मोड</target>
+        <note>The table filter's choice of a column and comparison or a SQL condition.</note>
+      </trans-unit>
+      <trans-unit id="FilterSimple">
+        <source>Simple</source>
+        <target state="translated" state-qualifier="leveraged-mt">सरल</target>
+        <note>The mode in which a table filter compares one column to a value.</note>
+      </trans-unit>
+      <trans-unit id="FilterSql">
+        <source>SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL</target>
+        <note>The mode in which a table filter takes a SQL condition. Keep the language name SQL.</note>
+      </trans-unit>
+      <trans-unit id="FilterCondition">
+        <source>SQL condition without WHERE</source>
+        <target state="translated" state-qualifier="leveraged-mt">WHERE के बिना SQL शर्त</target>
+        <note>The name and placeholder of the SQL filter field on a table. WHERE is a SQL keyword.</note>
+      </trans-unit>
+      <trans-unit id="OneReadCondition">
+        <source>Enter a single read-only SQL condition without WHERE.</source>
+        <target state="translated" state-qualifier="leveraged-mt">WHERE के बिना केवल डेटा पढ़ने वाली एक SQL शर्त दर्ज करें।</target>
+        <note>The table filter cannot take a statement or a condition that could change data. WHERE is a SQL keyword.</note>
+      </trans-unit>
       <trans-unit id="FilterContains">
         <source>Contains</source>
         <target state="translated" state-qualifier="leveraged-mt">इसमें है</target>

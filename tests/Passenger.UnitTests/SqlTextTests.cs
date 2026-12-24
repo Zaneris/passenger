@@ -177,6 +177,36 @@ public sealed class SqlTextTests
         }, row => Assert.Equal((row.Alone, row.Usual), (Reads(row.Kind, row.Sql, false), Reads(row.Kind, row.Sql, true))), row => row.Sql);
 
         static bool Reads(DatabaseKind kind, string sql, bool usual) => SqlText.Runs(sql, kind).All(run => SqlText.EffectOf(run, kind, usual) == SqlEffect.Reads);
+        // A table condition may neither leave the parentheses supplied by the grid nor hide the rest of its query.
+        Cases.Each(new (DatabaseKind Kind, string Sql, bool Allowed)[]
+        {
+            (DatabaseKind.SqlServer, "DepartmentId = 3 AND ([Cancelled] = 0 OR [Cancelled] IS NULL)", true),
+            (DatabaseKind.Sqlite, "Name IN ('a;b', 'x -- y', ')') AND Id BETWEEN 2 AND 5", true),
+            (DatabaseKind.Postgres, "name LIKE $$a;--%$$", true),
+            (DatabaseKind.MySql, "`order` IS NOT NULL", true),
+            (DatabaseKind.ClickHouse, "item IN ('bolt', 'nut')", true),
+            (DatabaseKind.DuckDb, "item IN (SELECT item FROM 'sales.csv' WHERE sold > 3)", true),
+            (DatabaseKind.Netezza, "qty > 1 AND item IS NOT NULL", true),
+            (DatabaseKind.Redshift, "qty BETWEEN 10 AND 20", true),
+            (DatabaseKind.Snowflake, "name LIKE 'A%'", true),
+            (DatabaseKind.Sqlite, "Id = 1; SELECT 2", false),
+            (DatabaseKind.Sqlite, "Id = 1) UNION SELECT (2", false),
+            (DatabaseKind.Sqlite, "Id = 1; DELETE FROM Products", false),
+            (DatabaseKind.Sqlite, "Id = 1 --", false),
+            (DatabaseKind.SqlServer, "Id = 1 /*", false),
+            (DatabaseKind.SqlServer, "Id = 1\nGO\nSELECT 2", false),
+            (DatabaseKind.SqlServer, "Id = NEXT VALUE FOR dbo.ids", false),
+            (DatabaseKind.Postgres, "id = nextval('ids')", false),
+            (DatabaseKind.MySql, "Id = 1 # trailing", false),
+            (DatabaseKind.MySql, "Id = 1 /*! OR 2 */", false),
+            (DatabaseKind.Snowflake, "Id = 1 // trailing", false),
+            (DatabaseKind.Sqlite, "Name = 'unfinished", false),
+            (DatabaseKind.MongoDb, "Id = 1", false),
+            (DatabaseKind.Cassandra, "Id = 1", false),
+            (DatabaseKind.DynamoDb, "Id = 1", false),
+            (DatabaseKind.Redis, "Id = 1", false),
+            (DatabaseKind.CosmosDb, "Id = 1", false),
+        }, row => Assert.Equal(row.Allowed, SqlText.ReadCondition(row.Sql, row.Kind)), row => $"{row.Kind} table filter {row.Sql}");
         // Every kind of statement each engine running in Passenger's own process has, an agent's query taking the reads alone.
         Cases.Each(new (DatabaseKind Kind, SqlEffect Effect, string[] Statements)[]
         {

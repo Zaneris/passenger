@@ -487,6 +487,25 @@ public static class SqlText
         return (start == 0 || sql[start - 1] is '\n' or '\r') && (end == sql.Length || sql[end] is '\n' or '\r');
     }
 
+    /// <summary>Whether a filter stays inside the WHERE parentheses of one read. The closing token must be ours:
+    /// neither one supplied by the condition nor one hidden by a comment. EffectOf checks ReadSurely too.</summary>
+    public static bool ReadCondition(string condition, DatabaseKind kind)
+    {
+        if (!kind.Engine.SpeaksSql || string.IsNullOrWhiteSpace(condition))
+        {
+            return false;
+        }
+        string query = $"SELECT 1 WHERE ({condition})";
+        if (EffectOf(query, kind) != SqlEffect.Reads)
+        {
+            return false;
+        }
+        List<Token> tokens = Tokens(query, kind);
+        return tokens[^1] is { Quoted: false, Word: ")", Depth: 1 } last && last.Start == query.Length - 1
+            && !tokens.Any(t => !t.Quoted && (t.Word == ";" || t.Word == ")" && t.Depth == 1 && t.Start != last.Start
+                || kind.Engine.TransactSql && t.Word == "GO" && AloneOnLine(query, t)));
+    }
+
     /// <summary>What a run (a statement, or SQL Server's batch) does to its database: the most any of its statements does, one of
     /// a kind not known taken as changing data. A word that begins a statement counts wherever one stands (a data-modifying CTE),
     /// but not as a name: after a dot or AS, before a comma, FROM or an operator. EXPLAIN reads unless it ANALYZEs, a PRAGMA where

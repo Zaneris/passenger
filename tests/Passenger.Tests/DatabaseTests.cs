@@ -161,9 +161,32 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => Data(window) is { Reading: false } failed && failed.Rows is null && place.Said is { Length: > 0 } said && said == failed.Said.Shown && !place.Grid.IsVisible,
                     () => $"the grid's place to say why Orders' first page could not be read: it says {place.Said ?? "nothing"}, the tab {Data(window)?.Said.English}");
                 // The first hundred rows are cheap, counting the whole product takes until Stop interrupts it.
-                Sql(folder, "CREATE VIEW Orders AS SELECT p.Id, q.Id AS Product FROM Products p CROSS JOIN Products q CROSS JOIN Products r CROSS JOIN Products s CROSS JOIN Products t");
+                const string longName = "ProductIdentifierFromAnotherDepartment";
+                Sql(folder, $"CREATE VIEW Orders AS SELECT p.Id, q.Id AS {longName} FROM Products p CROSS JOIN Products q CROSS JOIN Products r CROSS JOIN Products s CROSS JOIN Products t");
                 Assert.True(window.Perform(AppActions.DatabaseTableReadAgain), "Read Again did not run on Orders");
                 Ui.WaitFor(() => Data(window)?.Rows is not null && place.Said is null && place.Grid.IsVisible, "Orders' first page in the grid read again");
+                // A long column name and a change of filter mode both leave the same buttons under the pointer.
+                ComboBox column = Tab<ComboBox>(window, "DatabaseFilterColumn");
+                ComboBox filterMode = Tab<ComboBox>(window, "DatabaseFilterMode");
+                TextBox value = Tab<TextBox>(window, "DatabaseFilterValue");
+                double Left(Control part) => Avalonia.VisualExtensions.TranslatePoint(part, default, window)!.Value.X;
+                double[] Buttons() => [Left(Tab<Button>(window, "DatabaseApplyFilter")), Left(Tab<Button>(window, "DatabaseClearFilter")), Left(Tab<Button>(window, "DatabaseTableMore"))];
+                Ui.Settle();
+                double[] positions = Buttons();
+                double columnWidth = column.Bounds.Width;
+                column.SelectedItem = longName;
+                Ui.Settle();
+                Assert.Equal(longName, column.SelectedItem);
+                Assert.Equal(columnWidth, column.Bounds.Width);
+                Assert.Equal(positions, Buttons());
+                double simpleWidth = Left(value) + value.Bounds.Width - Left(column);
+                filterMode.SelectedIndex = 1;
+                Ui.Settle();
+                Assert.Equal(simpleWidth, Tab<TextBox>(window, "DatabaseFilterSql").Bounds.Width);
+                Assert.Equal(positions, Buttons());
+                filterMode.SelectedIndex = 0;
+                Ui.Settle();
+                Assert.Equal(positions, Buttons());
                 DatabaseRows? uncounted = Data(window)!.Rows;
                 Ui.Click(Tab<Button>(window, "DatabaseCountRows"), settle: false);
                 Ui.PumpUntil(() => Data(window)!.Reading, "the count under way");
@@ -284,6 +307,73 @@ public sealed partial class DatabaseTests
                 Filter(window, string.Empty);
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 100, "Products unfiltered");
                 Assert.False(inForce.IsEffectivelyVisible, "A filter holding nothing still shows as in force");
+                ComboBox mode = Tab<ComboBox>(window, "DatabaseFilterMode");
+                Assert.Equal(0, mode.SelectedIndex);
+                mode.SelectedIndex = 1;
+                Ui.Settle();
+                TextBox condition = Tab<TextBox>(window, "DatabaseFilterSql");
+                condition.Focus();
+                window.KeyTextInput("Na");
+                Ui.Settle();
+                Ui.Press(window, "TAB");
+                Assert.Equal("Name", condition.Text);
+                condition.Text = "Id > 2 AND (Note IS NULL OR Id = 5)";
+                Ui.Settle();
+                Assert.Equal(100, Data(window)!.Rows!.RowCount);
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Data(window)?.Rows?.Cell(0, 0) == "3", "the SQL condition applied to Products");
+                Ui.Click(count);
+                Ui.WaitFor(() => Showing() == Shows(1, 2, 103), Showing);
+                // Applying the same condition reads a fresh first page. Only Count asks for a fresh total.
+                Ui.Click(last);
+                Ui.WaitFor(() => Data(window)?.Rows?.Offset == 100, Showing);
+                Ui.Click(Tab<Button>(window, "DatabaseApplyFilter"));
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.Offset: 0 }, Showing);
+                Assert.Equal(Shows(1, null, null), Showing());
+                Assert.False(last.IsEnabled);
+                Ui.Click(count);
+                Ui.WaitFor(() => Showing() == Shows(1, 2, 103), Showing);
+                products.Focus();
+                string file = Path.Combine(TestFolders.Create("sql-condition-"), "filtered.json");
+                Assert.True(window.Perform(AppActions.DatabaseExport), "Export Data did not run on the filtered table");
+                DatabaseExportDialog export = Dialog<DatabaseExportDialog>(window);
+                Field<ComboBox>(export, "ExportFormat").SelectedIndex = (int)ExportFormat.Json;
+                Field<TextBox>(export, "ExportFile").Text = file;
+                Ui.ClickButton(export, DatabaseWords.ExportButton.English);
+                Ui.WaitFor(() => File.Exists(file), "the filtered export");
+                using (JsonDocument result = JsonDocument.Parse(File.ReadAllText(file)))
+                {
+                    Assert.Equal(103, result.RootElement.GetArrayLength());
+                }
+                Ui.Click(last);
+                Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 3, Offset: 100 }, Showing);
+                Write(window, products, (0, 1), "Pending after filtering");
+                DatabaseRows? before = Data(window)!.Rows;
+                TextBlock error = Tab<TextBlock>(window, "DatabaseFilterError");
+                condition.Text = "Id = 1; DELETE FROM Products";
+                Ui.Click(Tab<Button>(window, "DatabaseApplyFilter"));
+                Ui.WaitFor(() => error.IsEffectivelyVisible && error.Text == DatabaseWords.OneReadCondition.Shown, "a second statement refused at the filter");
+                Assert.Same(before, Data(window)!.Rows);
+                Assert.Equal(105L, Count(folder, "Products"));
+                condition.Text = "MissingColumn = 7";
+                Ui.Click(Tab<Button>(window, "DatabaseApplyFilter"));
+                Ui.WaitFor(() => error.IsEffectivelyVisible && error.Text?.Contains("MissingColumn", StringComparison.Ordinal) == true, "the server's error at the filter");
+                Assert.Same(before, Data(window)!.Rows);
+                Assert.Equal(Shows(2, 2, 103), Showing());
+                Assert.Equal("Pending after filtering", products.Table!.Cell(0, 1));
+                Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
+                Ui.Click(Tab<Button>(window, "DatabaseFirstPage"));
+                Ui.WaitFor(() => Data(window)?.Rows?.Cell(0, 0) == "3", "paging still uses the last successful condition");
+                Ui.Click(products, products.SortArrow(0).Center);
+                Ui.Click(products, products.SortArrow(0).Center);
+                Ui.WaitFor(() => products.Table?.Cell(0, 0) == "105", "the filtered rows sorted by descending id");
+                Ui.Click(Tab<Button>(window, "DatabaseReadAgain"));
+                Ui.Click(Tab<Button>(window, "DatabaseNextPage"));
+                Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 3, Offset: 100 } && products.Table?.Cell(2, 0) == "3", "the same filter and order after a refresh");
+                Ui.Click(products, products.SortArrow(0).Center);
+                Ui.Click(Tab<Button>(window, "DatabaseClearFilter"));
+                Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 100, Offset: 0 } && !pages.IsVisible, Showing);
+                mode.SelectedIndex = 0;
                 window.Width = 1200;
                 Ui.Settle();
             });
@@ -1382,7 +1472,7 @@ public sealed partial class DatabaseTests
                     made.CommandText = "CREATE TABLE stock (id INTEGER PRIMARY KEY, item VARCHAR NOT NULL, count INTEGER); INSERT INTO stock VALUES (1, 'bolt', 40), (2, 'nut', 12);";
                     made.ExecuteNonQuery();
                 }
-                TestFolders.Write(folder, "data/sales.csv", "item,sold\nbolt,3\nnut,5\nwasher,7\n");
+                TestFolders.Write(folder, "data/sales.csv", "item,sold,tag\nbolt,3,$take\nnut,5,@take\nwasher,7,@offset\n");
                 Assert.True(window.Perform(AppActions.DatabaseRefresh), $"Refresh Database Connections did not run: {window.Status}");
                 Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Kind == DatabaseKind.DuckDb && s.Name == "stock.duckdb"), () => window.Database.Said.English);
                 DatabaseSource stock = Assert.Single(window.Database.Sources, s => s.Kind == DatabaseKind.DuckDb);
@@ -1438,6 +1528,17 @@ public sealed partial class DatabaseTests
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "stock" && r.Source.Kind == DatabaseKind.DuckDb));
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable), $"Open Table Data did not run: {window.Status}");
                 Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 3 }, () => $"stock's rows among the editors ({window.Database.Said})");
+                // A condition that reads another file resolves its name in the open folder, as a console does.
+                ComboBox mode = Tab<ComboBox>(window, "DatabaseFilterMode");
+                mode.SelectedIndex = 1;
+                // These are literal tags, even though the page's own parameters have the same names.
+                Tab<TextBox>(window, "DatabaseFilterSql").Text = "item IN (SELECT item FROM 'data/sales.csv' WHERE tag IN ('@take', '@offset'))";
+                Assert.True(window.Perform(AppActions.DatabaseTableFilter), "Apply Table Data Filter did not run on stock");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 2 }, () => Data(window)!.Said.English);
+                Assert.Equal(["nut", "washer"], Enumerable.Range(0, 2).Select(row => Data(window)!.Rows!.Cell(row, 1)));
+                Assert.True(window.Perform(AppActions.DatabaseTableCount), "Count Matching Rows did not run on stock");
+                Ui.WaitFor(() => Data(window) is { Reading: false } && Data(window)!.Said == DatabaseWords.RowsCount(2), () => Data(window)!.Said.English);
+                mode.SelectedIndex = 0;
                 Tab<ComboBox>(window, "DatabaseFilterColumn").SelectedItem = "item";
                 Filter(window, "wash");
                 Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 1 }, "stock's washer alone");
