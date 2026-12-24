@@ -155,6 +155,10 @@ public partial class MainWindow
             {
                 return OpenDatabaseAsync(path, opening, opened);
             }
+            if (opener is null && AsksOfTerminal)
+            {
+                return OpenTerminalAskedAsync(path, opening, opened);
+            }
             if (!LeaveFolder())
             {
                 return Task.CompletedTask;

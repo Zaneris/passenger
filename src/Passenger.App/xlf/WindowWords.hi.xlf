@@ -390,6 +390,11 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">डिटैच द्वारा छोड़े गए रन के कंटेनर रोकने हैं या नहीं, इसका उत्तर देने पर सॉल्यूशन बंद होगा</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to stop the containers of runs Detach let go of.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceTerminalAnswered">
+        <source>The solution closes once you answer whether to end what runs in its terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">जैसे ही आप बताएँगे कि इसके टर्मिनल में जो चल रहा है उसे समाप्त करना है या नहीं, सॉल्यूशन बंद हो जाएगा</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to end the programs its terminals run.</note>
+      </trans-unit>
       <trans-unit id="ClosesOnceDatabaseAnswered">
         <source>The solution closes once you answer whether to write or drop its database changes not yet written</source>
         <target state="translated" state-qualifier="leveraged-mt">डेटाबेस के अभी तक न लिखे गए बदलाव लिखने हैं या छोड़ने हैं, इसका उत्तर देने पर सॉल्यूशन बंद होगा</target>
@@ -433,6 +438,41 @@ Click to {place}</source>
         <source>Stop and Open</source>
         <target state="translated" state-qualifier="leveraged-mt">रोकें और खोलें</target>
         <note>The answer that stops programs Hot Reload changed and then opens another folder in the window.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsTitle">
+        <source>{count, plural, one {Program Running in the Terminal} other {Programs Running in the Terminal}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {टर्मिनल में प्रोग्राम चल रहा है} other {टर्मिनल में प्रोग्राम चल रहे हैं}}</target>
+        <note>The title of the question before a terminal's tab, the window or the solution closes with programs running in it.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsAsked">
+        <source>{count, plural, one {{names} is still running in this terminal. End it?} other {{names} are still running in this terminal. End them?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} अब भी इस टर्मिनल में चल रहा है। इसे समाप्त करें?} other {{names} अब भी इस टर्मिनल में चल रहे हैं। इन्हें समाप्त करें?}}</target>
+        <note>Asked before a terminal's tab closes: {names} lists the programs running in its shell (vim), which end with it.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsEnd">
+        <source>{count, plural, one {{names} is still running in the terminal, and ends} other {{names} are still running in the terminal, and end}} {leaving, select, solution {as the solution closes} window {as the window closes} quit {as Passenger quits} other {as {folder} opens here}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} अब भी टर्मिनल में चल रहा है और} other {{names} अब भी टर्मिनल में चल रहे हैं और}} {leaving, select, solution {सॉल्यूशन बंद होते ही} window {विंडो बंद होते ही} quit {Passenger से बाहर निकलते ही} other {यहाँ {folder} खुलते ही}} {count, plural, one {समाप्त हो जाएगा} other {समाप्त हो जाएँगे}}।</target>
+        <note>Asked before the folder is left: {names} lists the programs the terminals' shells run; {leaving} is how it is left (solution: Close Solution, window: the window closed, quit: Passenger quitting, other: another folder, {folder}, opened in the window).</note>
+      </trans-unit>
+      <trans-unit id="EndPrograms">
+        <source>{count, plural, one {End It} other {End Them}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {इसे समाप्त करें} other {इन्हें समाप्त करें}}</target>
+        <note>The answer that ends the programs running in a terminal and closes its tab; Cancel is the default.</note>
+      </trans-unit>
+      <trans-unit id="EndAndClose">
+        <source>End and Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">समाप्त करें और बंद करें</target>
+        <note>The answer that ends the programs running in the terminal and closes the solution or the window.</note>
+      </trans-unit>
+      <trans-unit id="EndAndQuit">
+        <source>End and Quit</source>
+        <target state="translated" state-qualifier="leveraged-mt">समाप्त करें और बाहर निकलें</target>
+        <note>The answer that ends the programs running in the terminal and quits Passenger.</note>
+      </trans-unit>
+      <trans-unit id="EndAndOpen">
+        <source>End and Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">समाप्त करें और खोलें</target>
+        <note>The answer that ends the programs running in the terminal and opens another folder in the window.</note>
       </trans-unit>
       <trans-unit id="ContainersLeftRunning">
         <source>Containers Left Running</source>

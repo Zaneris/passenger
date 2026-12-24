@@ -390,6 +390,11 @@ Cliquez pour {place}</target>
         <target state="translated" state-qualifier="leveraged-mt">La solution se fermera une fois que vous aurez indiqué s’il faut arrêter les conteneurs des exécutions libérées par Détacher</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to stop the containers of runs Detach let go of.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceTerminalAnswered">
+        <source>The solution closes once you answer whether to end what runs in its terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">La solution se ferme dès que vous indiquez s’il faut mettre fin à ce qui s’exécute dans son terminal</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to end the programs its terminals run.</note>
+      </trans-unit>
       <trans-unit id="ClosesOnceDatabaseAnswered">
         <source>The solution closes once you answer whether to write or drop its database changes not yet written</source>
         <target state="translated" state-qualifier="leveraged-mt">La solution se fermera une fois que vous aurez indiqué s’il faut écrire ou abandonner ses modifications de base de données pas encore écrites</target>
@@ -433,6 +438,41 @@ Cliquez pour {place}</target>
         <source>Stop and Open</source>
         <target state="translated" state-qualifier="leveraged-mt">Arrêter et ouvrir</target>
         <note>The answer that stops programs Hot Reload changed and then opens another folder in the window.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsTitle">
+        <source>{count, plural, one {Program Running in the Terminal} other {Programs Running in the Terminal}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Programme en cours dans le terminal} many {Programmes en cours dans le terminal} other {Programmes en cours dans le terminal}}</target>
+        <note>The title of the question before a terminal's tab, the window or the solution closes with programs running in it.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsAsked">
+        <source>{count, plural, one {{names} is still running in this terminal. End it?} other {{names} are still running in this terminal. End them?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} s’exécute encore dans ce terminal. Y mettre fin ?} many {{names} s’exécutent encore dans ce terminal. Y mettre fin ?} other {{names} s’exécutent encore dans ce terminal. Y mettre fin ?}}</target>
+        <note>Asked before a terminal's tab closes: {names} lists the programs running in its shell (vim), which end with it.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsEnd">
+        <source>{count, plural, one {{names} is still running in the terminal, and ends} other {{names} are still running in the terminal, and end}} {leaving, select, solution {as the solution closes} window {as the window closes} quit {as Passenger quits} other {as {folder} opens here}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} s’exécute encore dans le terminal et prendra fin} many {{names} s’exécutent encore dans le terminal et prendront fin} other {{names} s’exécutent encore dans le terminal et prendront fin}} {leaving, select, solution {à la fermeture de la solution} window {à la fermeture de la fenêtre} quit {quand Passenger quittera} other {à l’ouverture de {folder} ici}}.</target>
+        <note>Asked before the folder is left: {names} lists the programs the terminals' shells run; {leaving} is how it is left (solution: Close Solution, window: the window closed, quit: Passenger quitting, other: another folder, {folder}, opened in the window).</note>
+      </trans-unit>
+      <trans-unit id="EndPrograms">
+        <source>{count, plural, one {End It} other {End Them}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Y mettre fin} many {Y mettre fin} other {Y mettre fin}}</target>
+        <note>The answer that ends the programs running in a terminal and closes its tab; Cancel is the default.</note>
+      </trans-unit>
+      <trans-unit id="EndAndClose">
+        <source>End and Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mettre fin et fermer</target>
+        <note>The answer that ends the programs running in the terminal and closes the solution or the window.</note>
+      </trans-unit>
+      <trans-unit id="EndAndQuit">
+        <source>End and Quit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mettre fin et quitter</target>
+        <note>The answer that ends the programs running in the terminal and quits Passenger.</note>
+      </trans-unit>
+      <trans-unit id="EndAndOpen">
+        <source>End and Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mettre fin et ouvrir</target>
+        <note>The answer that ends the programs running in the terminal and opens another folder in the window.</note>
       </trans-unit>
       <trans-unit id="ContainersLeftRunning">
         <source>Containers Left Running</source>

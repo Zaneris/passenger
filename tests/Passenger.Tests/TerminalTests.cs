@@ -69,6 +69,7 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("every tool window's shortcut opens it while the terminal has the keys", t => t.Every_tool_windows_shortcut_opens_it_while_the_terminal_has_the_keys());
         Flow.StepApart<TerminalTests>("a window opening on a kept layout with the terminal open gives the file it opens the keys", t => t.A_window_opening_on_a_kept_layout_with_the_terminal_open_gives_the_file_it_opens_the_keys());
         Flow.StepApart<TerminalTests>("the terminal shown by its stripe button takes the keys from the file", t => t.The_terminal_shown_by_its_stripe_button_takes_the_keys_from_the_file());
+        Flow.StepApart<TerminalTests>("closing a terminal a program runs in, or its window, asks first and a shell at its prompt closes at once", t => t.Closing_a_terminal_a_program_runs_in_or_its_window_asks_first_and_a_shell_at_its_prompt_closes_at_once());
     }
 
     /// <summary>Nothing reaches a terminal's shell to run that the person did not mean: a dropped file whose name holds
@@ -255,6 +256,62 @@ public sealed class TerminalTests
                 window.Close();
             });
         }
+    }
+
+    /// <summary>A program other than the shell would go with its terminal, its unsaved text or work with it (#3611): the tab's ×
+    /// and the window's close ask first, naming it, Enter keeping it; one stopped by Ctrl+Z, its shell back at the prompt, is
+    /// asked about too. A shell waiting at its prompt closes at once.</summary>
+    private void Closing_a_terminal_a_program_runs_in_or_its_window_asks_first_and_a_shell_at_its_prompt_closes_at_once()
+    {
+        InFolder(folder =>
+        {
+            MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Unseen = false };
+            window.Show();
+            window.OpenFolder(folder);
+            Ui.Settle();
+            TerminalSession shell = OpenTerminal(window, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh", []);
+            Ui.AwaitPumped(window.TerminalPanel.NewSessionAsync(), "a second shell");
+            Ui.WaitFor(() => window.TerminalPanel.Active!.Screen.CursorColumn > 0, "the second shell's prompt");
+            Ui.Click(CloseOfShown());
+            Assert.True(window.TerminalPanel.Tabs.Count == 1 && window.OwnedWindows.Count == 0, "A shell waiting at its prompt did not close at once");
+
+            int process = shell.ProcessId!.Value;
+            (string command, string name) = OperatingSystem.IsWindows() ? ("ping -n 600 127.0.0.1", "ping") : ("sleep 600", "sleep");
+            Run(window, command);
+            Ui.WaitFor(Runs, () => $"{name} to run in the terminal, whose programs are [{string.Join(", ", window.TerminalPanel.Programs)}]");
+            Ui.Click(CloseOfShown());
+            Kept("its tab's ×");
+            window.Close();
+            Kept("the window's close");
+            if (!OperatingSystem.IsWindows())
+            {
+                shell.Write("\u001a");
+                Ui.WaitFor(() => DotnetProcesses.ShellInFront(shell.ProcessId!.Value) == true, "the shell back in front of the program stopped");
+                Assert.True(Runs(), $"A program stopped by Ctrl+Z, which ends with its shell, is not among the terminal's programs, [{string.Join(", ", window.TerminalPanel.Programs)}]");
+            }
+            window.Close();
+            ConfirmDialog agreed = Asked("the window's close");
+            Ui.Click(agreed.GetVisualDescendants().OfType<Button>().Single(b => Ui.WordsOf(b) == WindowWords.EndAndClose.Shown));
+            Assert.False(window.IsVisible, "The person agreed to end what runs in the terminal, and the window stayed open");
+            Ui.WaitFor(() => !DotnetProcesses.Runs(process), "the terminal's shell to end with its window");
+
+            bool Runs() => window.TerminalPanel.Programs is [var only] && only.Equals(name, StringComparison.OrdinalIgnoreCase);
+
+            Button CloseOfShown() => window.TerminalPanel.HeaderTools.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.Classes.Contains(StyleClasses.TabClose) && b.DataContext == window.TerminalPanel.ActiveTab);
+
+            void Kept(string by)
+            {
+                Ui.Press(Asked(by), "ENTER");
+                Assert.True(window.IsVisible && window.OwnedWindows.Count == 0 && window.TerminalPanel.Tabs.Count == 1 && shell.IsRunning && Runs(), $"Enter on the question {by} asked ended {name}");
+            }
+
+            ConfirmDialog Asked(string by)
+            {
+                Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), $"the question before {by} ends {name}");
+                return DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
+            }
+        });
     }
 
     private void The_terminal_draws_the_configured_cursor_shape(CursorShape style, bool centre, bool left, bool bottom)

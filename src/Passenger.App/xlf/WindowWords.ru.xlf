@@ -390,6 +390,11 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">Решение закроется после того, как вы решите, останавливать ли контейнеры запусков, оставшихся после отключения отладчика</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to stop the containers of runs Detach let go of.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceTerminalAnswered">
+        <source>The solution closes once you answer whether to end what runs in its terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">Решение закроется, как только вы ответите, завершать ли то, что выполняется в его терминале</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to end the programs its terminals run.</note>
+      </trans-unit>
       <trans-unit id="ClosesOnceDatabaseAnswered">
         <source>The solution closes once you answer whether to write or drop its database changes not yet written</source>
         <target state="translated" state-qualifier="leveraged-mt">Чтобы закрыть решение, сохраните или отмените изменения в окне «Панель БД»</target>
@@ -433,6 +438,41 @@ Click to {place}</source>
         <source>Stop and Open</source>
         <target state="translated" state-qualifier="leveraged-mt">Остановить и открыть</target>
         <note>The answer that stops programs Hot Reload changed and then opens another folder in the window.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsTitle">
+        <source>{count, plural, one {Program Running in the Terminal} other {Programs Running in the Terminal}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {В терминале выполняется программа} one {В терминале выполняются программы} few {В терминале выполняются программы} many {В терминале выполняются программы} other {В терминале выполняются программы}}</target>
+        <note>The title of the question before a terminal's tab, the window or the solution closes with programs running in it.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsAsked">
+        <source>{count, plural, one {{names} is still running in this terminal. End it?} other {{names} are still running in this terminal. End them?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {В этом терминале ещё выполняется {names}. Завершить?} one {В этом терминале ещё выполняются {names}. Завершить их?} few {В этом терминале ещё выполняются {names}. Завершить их?} many {В этом терминале ещё выполняются {names}. Завершить их?} other {В этом терминале ещё выполняются {names}. Завершить их?}}</target>
+        <note>Asked before a terminal's tab closes: {names} lists the programs running in its shell (vim), which end with it.</note>
+      </trans-unit>
+      <trans-unit id="TerminalProgramsEnd">
+        <source>{count, plural, one {{names} is still running in the terminal, and ends} other {{names} are still running in the terminal, and end}} {leaving, select, solution {as the solution closes} window {as the window closes} quit {as Passenger quits} other {as {folder} opens here}}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">В терминале ещё {count, plural, =1 {выполняется {names}. Работа программы завершится} one {выполняются {names}. Работа программ завершится} few {выполняются {names}. Работа программ завершится} many {выполняются {names}. Работа программ завершится} other {выполняются {names}. Работа программ завершится}} {leaving, select, solution {при закрытии решения} window {при закрытии окна} quit {при выходе из Passenger} other {при открытии папки {folder}}}.</target>
+        <note>Asked before the folder is left: {names} lists the programs the terminals' shells run; {leaving} is how it is left (solution: Close Solution, window: the window closed, quit: Passenger quitting, other: another folder, {folder}, opened in the window).</note>
+      </trans-unit>
+      <trans-unit id="EndPrograms">
+        <source>{count, plural, one {End It} other {End Them}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {Завершить} one {Завершить их} few {Завершить их} many {Завершить их} other {Завершить их}}</target>
+        <note>The answer that ends the programs running in a terminal and closes its tab; Cancel is the default.</note>
+      </trans-unit>
+      <trans-unit id="EndAndClose">
+        <source>End and Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">Завершить и закрыть</target>
+        <note>The answer that ends the programs running in the terminal and closes the solution or the window.</note>
+      </trans-unit>
+      <trans-unit id="EndAndQuit">
+        <source>End and Quit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Завершить и выйти</target>
+        <note>The answer that ends the programs running in the terminal and quits Passenger.</note>
+      </trans-unit>
+      <trans-unit id="EndAndOpen">
+        <source>End and Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Завершить и открыть</target>
+        <note>The answer that ends the programs running in the terminal and opens another folder in the window.</note>
       </trans-unit>
       <trans-unit id="ContainersLeftRunning">
         <source>Containers Left Running</source>

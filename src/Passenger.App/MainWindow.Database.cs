@@ -1217,9 +1217,6 @@ public partial class MainWindow
     private async Task<bool> AskProductionAsync(Words title, Words question, Words yes) =>
         !AgentsOwn && Mcp.AgentCall.Current is null && await new ConfirmDialog(title, question, yes) { Lasting = true }.ShowDialog<bool>(this);
 
-    /// <summary>Whether the window asks the person, closed, about its database changes not written.</summary>
-    private bool askingDatabase;
-
     /// <summary>Whether leaving the folder asks first about what it holds of its databases unwritten: a table's changes not
     /// submitted, a console's transaction open, and a person there to answer.</summary>
     private bool AsksOfDatabase => !Unseen && !AgentsOwn && database is { } controller && (PendingTables().Count > 0 || controller.OpenTransactions.Count > 0);
@@ -1265,36 +1262,6 @@ public partial class MainWindow
             ended &= await controller.EndTransactionAsync(console, write);
         }
         return ended && session == asked && tables.All(t => t.Edits.IsEmpty) && consoles.All(c => !c.InTransaction);
-    }
-
-    /// <summary>The window was closed holding database changes not written: asked, it closes (a quit it held carrying on)
-    /// once they are written or dropped, or stays open, the quit given up (<see cref="PassengerApp.Answered"/>).</summary>
-    private async Task CloseDatabaseAsync(bool quit)
-    {
-        if (askingDatabase)
-        {
-            return;
-        }
-        askingDatabase = true;
-        ClosesLater = true;
-        bool goOn;
-        try
-        {
-            goOn = await DatabaseAskedAsync(quit ? DatabaseWords.AsPassengerQuits : DatabaseWords.AsWindowCloses);
-        }
-        finally
-        {
-            askingDatabase = false;
-            ClosesLater = false;
-        }
-        if (quit)
-        {
-            PassengerApp.Answered(carryOn: goOn);
-        }
-        else if (goOn)
-        {
-            CloseAsAnswered();
-        }
     }
 
     /// <summary>Close Solution once its database changes not written are answered for.</summary>

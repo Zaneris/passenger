@@ -1,4 +1,5 @@
 using Avalonia.Input;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App;
@@ -54,7 +55,53 @@ public partial class MainWindow
         AddTerminalLinks(panel);
         FollowTerminalLook(panel, settingsStore.Effective, null);
         FollowTerminalSettings(panel, settings, null);
+        if (!Unseen && !AgentsOwn)
+        {
+            panel.AskToEnd = running => ConfirmAsync(WindowWords.TerminalProgramsTitle(running.Count),
+                WindowWords.TerminalProgramsAsked(running.Count, Plural.Listed(Words.Names(running))), WindowWords.EndPrograms(running.Count), null, lasting: true);
+        }
         return panel;
+    }
+
+    /// <summary>Whether the person agreed that leaving ends what runs in the terminal, for the leaving it was asked of alone.</summary>
+    private bool terminalAgreed;
+
+    /// <summary>Whether leaving the folder asks first about programs its terminals run, whose unsaved text or work would go
+    /// with them, and a person is there to answer.</summary>
+    private bool AsksOfTerminal => !terminalAgreed && !Unseen && !AgentsOwn && terminal is { Programs.Count: > 0 };
+
+    /// <summary>Asks whether leaving the folder as <paramref name="leaving"/> says (<see cref="LeavingSolution"/> and its kin,
+    /// opening the folder <paramref name="opening"/>) may end what runs in the terminal, every tab's in one question: true to
+    /// go on, false for Cancel, which is the default.</summary>
+    private async Task<bool> TerminalAskedAsync(string leaving, string? opening = null)
+    {
+        ProjectSession asked = session;
+        IReadOnlyList<string> running = terminal?.Programs ?? [];
+        Words yes = leaving switch { Quitting => WindowWords.EndAndQuit, Opening => WindowWords.EndAndOpen, _ => WindowWords.EndAndClose };
+        terminalAgreed = running.Count == 0 || await ConfirmAsync(WindowWords.TerminalProgramsTitle(running.Count),
+            WindowWords.TerminalProgramsEnd(running.Count, Plural.Listed(Words.Names(running)), leaving, opening ?? string.Empty), yes, null, lasting: true) && session == asked;
+        return terminalAgreed;
+    }
+
+    /// <summary>Close Solution once what runs in its terminals is answered for.</summary>
+    private async Task CloseSolutionTerminalAsync()
+    {
+        if (await TerminalAskedAsync(LeavingSolution))
+        {
+            CloseSolution();
+            terminalAgreed = false;
+        }
+    }
+
+    /// <summary>Another folder opened here over programs running in the terminal: asked, it opens once agreed, else not at all.</summary>
+    private async Task OpenTerminalAskedAsync(string path, string folder, Action? opened)
+    {
+        if (await TerminalAskedAsync(Opening, Path.GetFileName(folder)))
+        {
+            Task opens = OpenFolder(path, opened: opened);
+            terminalAgreed = false;
+            await opens;
+        }
     }
 
     /// <summary>The terminal's look as the settings shown give it, a Settings dialog's preview too: the code font in force

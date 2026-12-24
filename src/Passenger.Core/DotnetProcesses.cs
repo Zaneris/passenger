@@ -665,23 +665,100 @@ public static partial class DotnetProcesses
     /// macOS and Linux its process group is the terminal's foreground one (a job it runs takes the terminal while it runs),
     /// on Windows it runs no program it started. Null where the system will not say (the process gone, no terminal). Off
     /// the UI thread: on Windows each process's parent is a call into the system.</summary>
-    public static unsafe bool? ShellInFront(int shell)
+    public static bool? ShellInFront(int shell)
     {
-        if (OperatingSystem.IsMacOS())
-        {
-            byte* info = stackalloc byte[BsdInfoSize];
-            if (ProcPidInfo(shell, ProcPidTbsdInfo, 0, info, BsdInfoSize) != BsdInfoSize)
-            {
-                return null;
-            }
-            uint front = *(uint*)(info + BsdTerminalGroupOffset);
-            return front == 0 ? null : front == *(uint*)(info + BsdGroupOffset);
-        }
         if (OperatingSystem.IsWindows())
         {
             return StartedBy(shell).Count == 0;
         }
-        return ProcStat.Of(shell) is { TerminalGroup: > 0 } stat ? stat.TerminalGroup == stat.Group : null;
+        return TerminalOf(shell) is { } terminal ? terminal.Front == terminal.Own : null;
+    }
+
+    /// <summary>The foreground process group of a process's terminal, and its own, on macOS and Linux; null where the system
+    /// will not say (the process gone, no terminal).</summary>
+    private static unsafe (int Front, int Own)? TerminalOf(int process)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            byte* info = stackalloc byte[BsdInfoSize];
+            return ProcPidInfo(process, ProcPidTbsdInfo, 0, info, BsdInfoSize) == BsdInfoSize && (int)*(uint*)(info + BsdTerminalGroupOffset) is > 0 and int front
+                ? (front, (int)*(uint*)(info + BsdGroupOffset)) : null;
+        }
+        return ProcStat.Of(process) is { TerminalGroup: > 0 } stat ? (stat.TerminalGroup, stat.Group) : null;
+    }
+
+    /// <summary>What a terminal's shell runs that a person sees in it (<see cref="TerminalPrograms"/>): the first of the group
+    /// in front of it, and each program it started that is stopped; on Windows each it started. A few calls into the system,
+    /// so it may be asked as a window closes.</summary>
+    internal static IReadOnlyList<int> InTerminalOf(int shell)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return StartedUnderWindows(shell);
+        }
+        List<int> found = [];
+        if (TerminalOf(shell) is { } terminal && terminal.Front != terminal.Own && InGroup(terminal.Front) is { Count: > 0 } front)
+        {
+            // The group is named for the program that began it, which may have ended before the rest of its pipe.
+            found.Add(front.Contains(terminal.Front) ? terminal.Front : front.Max());
+        }
+        found.AddRange(StoppedUnder(shell).Where(id => !found.Contains(id)));
+        return found;
+    }
+
+    /// <summary>The programs a process started that a signal stopped (Ctrl+Z), on macOS and Linux.</summary>
+    private static unsafe List<int> StoppedUnder(int parent)
+    {
+        List<int> found = [];
+        if (OperatingSystem.IsMacOS())
+        {
+            const int StartedByOnly = 6;
+            int* ids = stackalloc int[256];
+            int listed = Math.Clamp(ProcListPids(StartedByOnly, (uint)parent, ids, 256 * sizeof(int)) / sizeof(int), 0, 256);
+            byte* info = stackalloc byte[ShortBsdInfoSize];
+            for (int i = 0; i < listed; i++)
+            {
+                if (ids[i] > 0 && ProcPidInfo(ids[i], ProcPidtShortBsdInfo, 0, info, ShortBsdInfoSize) == ShortBsdInfoSize && *(uint*)(info + ShortBsdStatusOffset) == StoppedStatus)
+                {
+                    found.Add(ids[i]);
+                }
+            }
+            return found;
+        }
+        foreach (int id in Processes)
+        {
+            if (id > 0 && ProcStat.Of(id) is { State: 'T' } stat && stat.Parent == parent)
+            {
+                found.Add(id);
+            }
+        }
+        return found;
+    }
+
+    /// <summary>The programs a Windows process started that still run, from one listing of the system's, each its own only
+    /// where it began no earlier.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static List<int> StartedUnderWindows(int parent)
+    {
+        List<int> found = [];
+        using SafeProcessHandle top = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)parent);
+        if (top.IsInvalid || Kernel32.BeganAt(top) is not { } began)
+        {
+            return found;
+        }
+        foreach ((int child, int of) in Kernel32.Processes())
+        {
+            if (of != parent || child == parent)
+            {
+                continue;
+            }
+            using SafeProcessHandle opened = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)child);
+            if (!opened.IsInvalid && Kernel32.BeganUnder(opened, parent, began) is not null)
+            {
+                found.Add(child);
+            }
+        }
+        return found;
     }
 
     /// <summary>Whether a program in front of a terminal's shell runs a shell on another machine (<see cref="RemoteShells.Runs"/>),
@@ -689,40 +766,24 @@ public static partial class DotnetProcesses
     /// but the shell's own (an ssh a script started is in the script's group); on Windows, whose consoles have no such group,
     /// any program the shell started or those started in turn. Null where the system will not say (the process gone, no
     /// terminal). Off the UI thread: each process is a call into the system.</summary>
-    public static unsafe bool? ElsewhereInFront(int shell)
+    public static bool? ElsewhereInFront(int shell)
     {
         if (OperatingSystem.IsWindows())
         {
             return RemoteUnderWindows(shell);
         }
-        int front;
-        int own;
-        if (OperatingSystem.IsMacOS())
-        {
-            byte* info = stackalloc byte[BsdInfoSize];
-            if (ProcPidInfo(shell, ProcPidTbsdInfo, 0, info, BsdInfoSize) != BsdInfoSize)
-            {
-                return null;
-            }
-            front = (int)*(uint*)(info + BsdTerminalGroupOffset);
-            own = (int)*(uint*)(info + BsdGroupOffset);
-        }
-        else if (ProcStat.Of(shell) is { } stat)
-        {
-            front = stat.TerminalGroup;
-            own = stat.Group;
-        }
-        else
-        {
-            return null;
-        }
-        return front <= 0 ? null : front != own && InGroup(front).Any(id => RemoteShells.Runs(ArgumentsOf(id)));
+        return TerminalOf(shell) is { } terminal ? terminal.Front != terminal.Own && InGroup(terminal.Front).Any(id => RemoteShells.Runs(ArgumentsOf(id))) : null;
     }
 
-    /// <summary>A process's arguments as it started, its program first: KERN_PROCARGS2's on macOS, /proc's on Linux; none
-    /// where they cannot be read (gone, another user's).</summary>
-    private static IReadOnlyList<string> ArgumentsOf(int id)
+    /// <summary>A process's arguments as it started, its program first: KERN_PROCARGS2's on macOS, /proc's on Linux, its
+    /// command line's words on Windows; none where they cannot be read (gone, another user's).</summary>
+    internal static IReadOnlyList<string> ArgumentsOf(int id)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            using SafeProcessHandle opened = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)id);
+            return opened.IsInvalid || Kernel32.ExecutableOf(opened) is not { } program ? [] : [program, .. DotnetProcess.Words(Kernel32.CommandLineOf(opened) ?? string.Empty).Skip(1)];
+        }
         if (OperatingSystem.IsMacOS())
         {
             return MacStarted(id).Arguments;
@@ -765,8 +826,7 @@ public static partial class DotnetProcesses
                 {
                     continue;
                 }
-                if (Kernel32.ExecutableOf(opened) is { } program
-                    && RemoteShells.Runs([program, .. DotnetProcess.Words(Kernel32.CommandLineOf(opened) ?? string.Empty).Skip(1)]))
+                if (RemoteShells.Runs(ArgumentsOf(child)))
                 {
                     return true;
                 }
@@ -1060,6 +1120,9 @@ public static partial class DotnetProcesses
 
     /// <summary>The BSD side's status of a process that has ended and waits for its parent (SZOMB).</summary>
     private const uint ZombieStatus = 5;
+
+    /// <summary>Its status of one a signal stopped (SSTOP).</summary>
+    private const uint StoppedStatus = 4;
 
     /// <summary>ESRCH: no process has the id, or none but a zombie, which has no task.</summary>
     private const int NoSuchProcess = 3;

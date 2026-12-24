@@ -320,6 +320,10 @@ Click to {place}</value>
     <value>The solution closes once you answer whether to stop the containers of the runs Detach let go of</value>
     <comment>Why Close Solution has not closed it yet: it asks first whether to stop the containers of runs Detach let go of.</comment>
   </data>
+  <data name="ClosesOnceTerminalAnswered" xml:space="preserve">
+    <value>The solution closes once you answer whether to end what runs in its terminal</value>
+    <comment>Why Close Solution has not closed it yet: it asks first whether to end the programs its terminals run.</comment>
+  </data>
   <data name="ClosesOnceDatabaseAnswered" xml:space="preserve">
     <value>The solution closes once you answer whether to write or drop its database changes not yet written</value>
     <comment>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</comment>
@@ -353,6 +357,34 @@ Click to {place}</value>
   <data name="StopAndOpen" xml:space="preserve">
     <value>Stop and Open</value>
     <comment>The answer that stops programs Hot Reload changed and then opens another folder in the window.</comment>
+  </data>
+  <data name="TerminalProgramsTitle" xml:space="preserve">
+    <value>{count, plural, one {Program Running in the Terminal} other {Programs Running in the Terminal}}</value>
+    <comment>The title of the question before a terminal's tab, the window or the solution closes with programs running in it.</comment>
+  </data>
+  <data name="TerminalProgramsAsked" xml:space="preserve">
+    <value>{count, plural, one {{names} is still running in this terminal. End it?} other {{names} are still running in this terminal. End them?}}</value>
+    <comment>Asked before a terminal's tab closes: {names} lists the programs running in its shell (vim), which end with it.</comment>
+  </data>
+  <data name="TerminalProgramsEnd" xml:space="preserve">
+    <value>{count, plural, one {{names} is still running in the terminal, and ends} other {{names} are still running in the terminal, and end}} {leaving, select, solution {as the solution closes} window {as the window closes} quit {as Passenger quits} other {as {folder} opens here}}.</value>
+    <comment>Asked before the folder is left: {names} lists the programs the terminals' shells run; {leaving} is how it is left (solution: Close Solution, window: the window closed, quit: Passenger quitting, other: another folder, {folder}, opened in the window).</comment>
+  </data>
+  <data name="EndPrograms" xml:space="preserve">
+    <value>{count, plural, one {End It} other {End Them}}</value>
+    <comment>The answer that ends the programs running in a terminal and closes its tab; Cancel is the default.</comment>
+  </data>
+  <data name="EndAndClose" xml:space="preserve">
+    <value>End and Close</value>
+    <comment>The answer that ends the programs running in the terminal and closes the solution or the window.</comment>
+  </data>
+  <data name="EndAndQuit" xml:space="preserve">
+    <value>End and Quit</value>
+    <comment>The answer that ends the programs running in the terminal and quits Passenger.</comment>
+  </data>
+  <data name="EndAndOpen" xml:space="preserve">
+    <value>End and Open</value>
+    <comment>The answer that ends the programs running in the terminal and opens another folder in the window.</comment>
   </data>
   <data name="ContainersLeftRunning" xml:space="preserve">
     <value>Containers Left Running</value>

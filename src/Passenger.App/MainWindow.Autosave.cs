@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Passenger.App.Database;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -54,7 +55,7 @@ public partial class MainWindow
     /// <summary>Saves before anything else hears of the close (but one refused to an agent's input, <see cref="CloseRefused"/>, or asked about
     /// first, <see cref="ConfirmFirst"/>), a save still landing holding it (<see cref="CloseLandedAsync"/>), and asks about what it would lose or
     /// stop: text no file takes (<see cref="CloseUnsavedAsync"/>), programs Hot Reload changed, runs Detach let go of and database changes not
-    /// written (<see cref="CloseHeldAsync"/>, <see cref="CloseLetGoAsync"/>, <see cref="CloseDatabaseAsync"/>). The system's end of the session it asks
+    /// written (<see cref="CloseAskedAsync"/>). The system's end of the session it asks
     /// only of text Local History does not keep (<see cref="KeepUnsavedAtEnd"/>), its end of Passenger of nothing (<see cref="SystemEnd.Asked"/>).</summary>
     protected override void OnClosing(WindowClosingEventArgs e)
     {
@@ -92,21 +93,28 @@ public partial class MainWindow
         if (!system && AsksOfHeld)
         {
             e.Cancel = true;
-            IdeErrors.Observe(CloseHeldAsync(HeldByLeaving(), quit));
+            IdeErrors.Observe(CloseAskedAsync(() => StopHeldAskedAsync(HeldByLeaving(), quit ? WindowWords.StopAndQuit : WindowWords.StopAndClose, quit ? Quitting : LeavingWindow), quit));
             return;
         }
         // The containers of runs Detach let go of: stopped with the folder, or left running as the person's.
         if (!system && AsksOfLetGo)
         {
             e.Cancel = true;
-            IdeErrors.Observe(CloseLetGoAsync(quit));
+            IdeErrors.Observe(CloseAskedAsync(() => LetGoAskedAsync(quit ? Quitting : LeavingWindow), quit));
             return;
         }
         // A table's changes not submitted and a console's open transaction: written, or dropped, as the person answers.
         if (!system && AsksOfDatabase)
         {
             e.Cancel = true;
-            IdeErrors.Observe(CloseDatabaseAsync(quit));
+            IdeErrors.Observe(CloseAskedAsync(() => DatabaseAskedAsync(quit ? DatabaseWords.AsPassengerQuits : DatabaseWords.AsWindowCloses), quit));
+            return;
+        }
+        // Last, as what it agrees to ends with the window and nothing more is asked.
+        if (!system && AsksOfTerminal)
+        {
+            e.Cancel = true;
+            IdeErrors.Observe(CloseAskedAsync(() => TerminalAskedAsync(quit ? Quitting : LeavingWindow), quit));
             return;
         }
         quitting = quit;

@@ -7,7 +7,7 @@ namespace Passenger.App;
 /// <summary>Confirm before closing (Settings | General): as chosen, the person is asked before Passenger quits (Exit,
 /// the system's Quit, the last window's close), once however many windows the quit closes, or before any window closes;
 /// Cancel keeps it open, and Don't ask again sets the setting to Never. Nothing is asked where the close asks a question
-/// of its own that confirms it (programs Hot Reload changed, <see cref="CloseHeldAsync"/>), in a quit already under way,
+/// of its own that confirms it (programs Hot Reload changed, <see cref="StopHeldAskedAsync"/>), in a quit already under way,
 /// at the system's shutdown, or in a Passenger nobody sees or an agent's own. Only the person answers it: an attached
 /// agent's input never closes a window that would ask (<see cref="CloseRefused"/>), nor reaches the question.</summary>
 public partial class MainWindow
@@ -35,7 +35,7 @@ public partial class MainWindow
     private bool IsLastWindow => !PassengerApp.Windows.Any(w => w != this && w.IsVisible);
 
     /// <summary>Whether closing the window asks whether to stop programs Hot Reload changed that its close would stop
-    /// (<see cref="CloseHeldAsync"/>), which confirms the close: nobody is at an agent's own Passenger to ask.</summary>
+    /// (<see cref="StopHeldAskedAsync"/>), which confirms the close: nobody is at an agent's own Passenger to ask.</summary>
     internal bool AsksOfHeld => !AgentsOwn && HeldByLeaving().Count > 0;
 
     /// <summary>Whether a close of this window by an attached agent's input is refused (<see cref="RefusedToAgentsInput"/>):

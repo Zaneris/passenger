@@ -10,9 +10,6 @@ namespace Passenger.App;
 /// folder open. A Passenger nobody sees, or an agent's, never asks: they go with the folder.</summary>
 public partial class MainWindow
 {
-    /// <summary>Whether the window asks the person, closed, about the containers of runs let go of.</summary>
-    private bool askingLetGo;
-
     /// <summary>Whether leaving the folder asks about runs let go of first: some are, and a person is there to answer.</summary>
     private bool AsksOfLetGo => session.RunsLetGo.Count > 0 && !Unseen && !AgentsOwn;
 
@@ -78,36 +75,6 @@ public partial class MainWindow
         static IReadOnlyList<string> Ids(ChildResult said) => said.Succeeded
             ? [.. said.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)]
             : [];
-    }
-
-    /// <summary>The window was closed with runs let go of: asked, it closes (a quit it held carrying on) once answered, or
-    /// stays open, the quit given up, for Cancel (<see cref="PassengerApp.Answered"/>).</summary>
-    private async Task CloseLetGoAsync(bool quit)
-    {
-        if (askingLetGo)
-        {
-            return;
-        }
-        askingLetGo = true;
-        ClosesLater = true;
-        bool goOn;
-        try
-        {
-            goOn = await LetGoAskedAsync(quit ? Quitting : LeavingWindow);
-        }
-        finally
-        {
-            askingLetGo = false;
-            ClosesLater = false;
-        }
-        if (quit)
-        {
-            PassengerApp.Answered(carryOn: goOn);
-        }
-        else if (goOn)
-        {
-            CloseAsAnswered();
-        }
     }
 
     /// <summary>Close Solution once the runs let go of are answered for.</summary>

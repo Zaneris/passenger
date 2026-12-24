@@ -32,6 +32,9 @@ public sealed class TerminalTab(TerminalSession session, string name, Run.Termin
     /// <summary>The program the tab runs in place of a shell, or null for a shell's.</summary>
     public Run.TerminalRun? Run { get; } = run;
 
+    /// <summary>The programs running in its shell, by name (<see cref="TerminalPrograms"/>); none in a program's own tab.</summary>
+    public IReadOnlyList<string> Programs => Run is null && !HasEnded && Session.ProcessId is int shell ? TerminalPrograms.Of(shell) : [];
+
     public bool IsActive
     {
         get => isActive;
@@ -398,12 +401,33 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         return true;
     }
 
-    /// <summary>A shell's tab closed as its × closes it, what runs in it stopped.</summary>
+    /// <summary>Asks the person whether to end the programs named, which run in a shell whose tab closes; null where nobody is
+    /// there to ask, and they end unasked.</summary>
+    public Func<IReadOnlyList<string>, Task<bool>>? AskToEnd { get; set; }
+
+    /// <summary>A shell's tab closed as its × closes it, what runs in it stopped: asked first where a program other than the
+    /// shell runs in it, whose unsaved text or work would go with it. A program Run started there is ended as its Stop ends it.</summary>
     private void CloseByPerson(TerminalTab tab)
     {
+        if (AskToEnd is { } ask && tab.Programs is { Count: > 0 } running)
+        {
+            IdeErrors.Observe(CloseAskedAsync());
+            return;
+        }
         tab.Run?.End();
         Close(tab);
+
+        async Task CloseAskedAsync()
+        {
+            if (await ask(running))
+            {
+                Close(tab);
+            }
+        }
     }
+
+    /// <summary>The programs running in the shells' tabs, each once, which closing the window or the solution ends.</summary>
+    public IReadOnlyList<string> Programs => [.. tabs.SelectMany(t => t.Programs).Distinct(StringComparer.Ordinal)];
 
     private void Close(TerminalTab tab)
     {

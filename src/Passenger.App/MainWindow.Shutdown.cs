@@ -26,8 +26,9 @@ public partial class MainWindow
     /// a quit, or another folder opened here.</summary>
     private const string LeavingSolution = "solution", LeavingWindow = "window", Quitting = "quit", Opening = "open";
 
-    /// <summary>Whether the window asks the person, closed, whether to stop the programs its close would stop.</summary>
-    private bool askingHeld;
+    /// <summary>Whether the window, closed, asks the person about what its close would end or lose
+    /// (<see cref="CloseAskedAsync"/>).</summary>
+    private bool askingToLeave;
 
     private void AddShutdown()
     {
@@ -104,6 +105,11 @@ public partial class MainWindow
         {
             IdeErrors.Observe(CloseSolutionDatabaseAsync());
             return WindowWords.ClosesOnceDatabaseAnswered;
+        }
+        if (left is null && AsksOfTerminal)
+        {
+            IdeErrors.Observe(CloseSolutionTerminalAsync());
+            return WindowWords.ClosesOnceTerminalAnswered;
         }
         if (left is null && !Autosave())
         {
@@ -190,34 +196,41 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The window was closed with programs Hot Reload changed that its close would stop: asked, it closes once they
-    /// have stopped, or stays open with them debugged, and a quit it held carries on or is given up (<see
-    /// cref="PassengerApp.Answered"/>).</summary>
-    private async Task CloseHeldAsync(IReadOnlyList<DebugTab> held, bool quit)
+    /// <summary>The window was closed where leaving asks first (<paramref name="asked"/>, true to go on): it closes as the
+    /// person answers, a quit it held carrying on, or stays open, the quit given up (<see cref="PassengerApp.Answered"/>).
+    /// Closed again meanwhile, it asks nothing more.</summary>
+    private async Task CloseAskedAsync(Func<Task<bool>> asked, bool quit)
     {
-        if (askingHeld)
+        if (askingToLeave)
         {
             return;
         }
-        askingHeld = true;
+        askingToLeave = true;
         ClosesLater = true;
-        bool stopped;
+        bool goOn;
         try
         {
-            stopped = await StopHeldAskedAsync(held, quit ? WindowWords.StopAndQuit : WindowWords.StopAndClose, quit ? Quitting : LeavingWindow);
+            goOn = await asked();
         }
         finally
         {
-            askingHeld = false;
+            askingToLeave = false;
             ClosesLater = false;
         }
-        if (quit)
+        try
         {
-            PassengerApp.Answered(carryOn: stopped);
+            if (quit)
+            {
+                PassengerApp.Answered(carryOn: goOn);
+            }
+            else if (goOn)
+            {
+                CloseAsAnswered();
+            }
         }
-        else if (stopped)
+        finally
         {
-            CloseAsAnswered();
+            terminalAgreed = false;
         }
     }
 
