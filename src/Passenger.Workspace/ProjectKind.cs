@@ -115,7 +115,7 @@ public static class ProjectKinds
     /// it runs, then by whether it opens a window.</summary>
     private static ProjectKind ProgramOf(ProjectModel program)
     {
-        IReadOnlyList<string> references = [.. program.Evaluated?.Dependencies.SelectMany(d => d.FrameworkReferences) ?? []];
+        IReadOnlyList<string> references = program.DesktopReferences();
         return program switch
         {
             _ when Is(program.Property(MSBuildNames.UseMaui), "true") => ProjectKind.Maui,

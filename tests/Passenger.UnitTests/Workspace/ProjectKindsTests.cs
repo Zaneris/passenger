@@ -23,6 +23,7 @@ public class ProjectKindsTests
         ("a MAUI app", ProjectKind.Maui),
         ("an Avalonia app for Android", ProjectKind.Mobile),
         ("a WPF and Windows Forms app", ProjectKind.Wpf),
+        ("a Windows Forms app on .NET Framework", ProjectKind.WindowsForms),
         ("a web app of components and pages", ProjectKind.Blazor),
         ("a Blazor Web App's client", ProjectKind.Blazor),
         ("a library named like an API", ProjectKind.Library),
@@ -65,6 +66,10 @@ public class ProjectKindsTests
         "an Avalonia app for Android" => Evaluated("Library", frameworks: ["net11.0-android"],
             properties: new() { [CarriedProperties.AndroidApplication] = "true", [CarriedProperties.EnableAvaloniaXamlCompilation] = "true" }),
         "a WPF and Windows Forms app" => Evaluated("WinExe", frameworks: ["net11.0-windows"], shared: [FrameworkNames.WindowsDesktop]),
+        "a Windows Forms app on .NET Framework" => ProjectModel.From(Project, Plain("WinExe", ["net48"]) with
+        {
+            Dependencies = [new FrameworkDependencies(null, [], []) { NetFrameworkDesktop = [FrameworkNames.WindowsForms] }],
+        }),
         "a web app of components and pages" => Evaluated("Exe", web: true, content: ["Components/App.razor", "Pages/Error.cshtml"]),
         "a Blazor Web App's client" => Evaluated("Exe", web: true, packages: ["Microsoft.AspNetCore.Components.WebAssembly"]),
         "a library named like an API" => ProjectModel.From(Folder + "/Shop.Api/Shop.Api.csproj", Plain("Library") with { Path = Folder + "/Shop.Api/Shop.Api.csproj" }),

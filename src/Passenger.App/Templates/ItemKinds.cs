@@ -182,10 +182,10 @@ public static partial class ItemKinds
     private static bool Takes(ProjectModel project, string package) =>
         project.Packages.Any(p => p.Name.Equals(package, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Whether a project draws with WPF and with Windows Forms, by the shared frameworks its evaluation references.</summary>
+    /// <summary>Whether a project draws with WPF and with Windows Forms, by the frameworks its evaluation references.</summary>
     private static (bool Wpf, bool Forms) Desktop(ProjectModel project)
     {
-        IReadOnlyList<string> references = [.. project.Evaluated?.Dependencies.SelectMany(d => d.FrameworkReferences) ?? []];
+        IReadOnlyList<string> references = project.DesktopReferences();
         return (FrameworkNames.UsesWpf(references), FrameworkNames.UsesWindowsForms(references));
     }
 

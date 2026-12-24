@@ -55,6 +55,10 @@ public static class FrameworkNames
     /// whole.</summary>
     public static bool UsesWindowsForms(IEnumerable<string> references) => references.Any(r => Is(r, WindowsForms) || Is(r, WindowsDesktop));
 
+    /// <summary>The Windows desktop framework whose main assembly this is, as .NET Framework's projects reference it: WPF's
+    /// PresentationFramework, System.Windows.Forms; null for any other.</summary>
+    public static string? DesktopOf(string assembly) => Is(assembly, "PresentationFramework") ? Wpf : Is(assembly, "System.Windows.Forms") ? WindowsForms : null;
+
     /// <summary>A target framework as a project names it: net10.0 for an assets file's <c>.NETCoreApp,Version=v10.0</c> or a
     /// package's <c>.NETCoreApp10.0</c>; any other as it is.</summary>
     public static string Short(string framework)

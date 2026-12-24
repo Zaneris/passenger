@@ -5,6 +5,7 @@ using Passenger.App.Run;
 using Passenger.App.WinForms;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -40,6 +41,9 @@ public sealed class WinFormsFrameworkTests
             Assert.Equal([DesignerSays.FrameworkOnly("AcmeDomain", "System.Runtime.Remoting.Messaging.CallContext").English, DesignerSays.BuiltOnGone("AcmeGrid", "DataGrid", "DataGridView").English],
                 pane.Design.Components.Where(c => c.Stopped is not null).OrderBy(c => c.Field, StringComparer.Ordinal).Select(c => c.Stopped!.English));
             Assert.Empty(pane.Design.Notes);
+
+            Assert.True(ToolWindowServes.Designs.WhyNot(window.Session.Holds) is null, $"The Toolbox and Properties say the net48 project's folder holds nothing to design: it holds {window.Session.Holds}");
+            Assert.All(window.Session.Projects, p => Assert.Equal(p.OutputType == "WinExe" ? ProjectKind.WindowsForms : ProjectKind.Library, ProjectKinds.Of(p)));
 
             // What .NET Framework's Windows Forms lacks is not offered, as its code would not compile with it.
             pane.Choose("button1");

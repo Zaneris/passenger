@@ -603,6 +603,10 @@ public sealed record ProjectModel(
     public string? NetFrameworkOf(string? framework = null) =>
         (framework is { Length: > 0 } ? framework : RunFramework) is { } running && FrameworkNames.IsNetFramework(running) ? running : null;
 
+    /// <summary>The frameworks its target frameworks reference, a .NET Framework one's by the desktop assemblies it references,
+    /// for asking whether it draws with WPF or Windows Forms (<see cref="FrameworkNames.UsesWindowsForms"/>).</summary>
+    public IReadOnlyList<string> DesktopReferences() => [.. Evaluated?.Dependencies.SelectMany(d => d.FrameworkReferences.Concat(d.NetFrameworkDesktop)) ?? []];
+
     /// <summary>The Windows desktop UI a framework's references name: WindowsDesktop's WPF or Windows Forms profile, or
     /// the whole of it (both, as UseWPF with UseWindowsForms references it); null for none.</summary>
     private static string? Desktop(IReadOnlyList<string> references) =>

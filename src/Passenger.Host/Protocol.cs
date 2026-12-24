@@ -361,6 +361,10 @@ public sealed record FrameworkDependencies(string? Framework, IReadOnlyList<Pack
     /// <summary>The assemblies it references by themselves (its own Reference items, none the SDK, a package or a
     /// workload adds), each once.</summary>
     public IReadOnlyList<AssemblyDependency> Assemblies { get; init; } = [];
+
+    /// <summary>The Windows desktop frameworks a .NET Framework one draws with, by .NET's names for them (<see cref="FrameworkNames.Wpf"/>,
+    /// <see cref="FrameworkNames.WindowsForms"/>), as it references their assemblies, no shared framework; none for .NET's own.</summary>
+    public IReadOnlyList<string> NetFrameworkDesktop { get; init; } = [];
 }
 
 /// <summary>An assembly a project references by itself: its name as the Reference names it (a strong name's version and

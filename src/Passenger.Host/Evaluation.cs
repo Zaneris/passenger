@@ -296,6 +296,8 @@ internal static class Evaluation
                 .Where(r => !r.GetMetadataValue(MSBuildNames.IsImplicitlyDefined).Equals("true", StringComparison.OrdinalIgnoreCase)
                     && r.Xml?.ContainingProject?.FullPath is { Length: > 0 } file && !excluded.Any(root => PathNames.IsUnder(file, root)))
                 .Select(r => AssemblyOf(project, r)).DistinctBy(a => a.Name, StringComparer.OrdinalIgnoreCase)],
+            NetFrameworkDesktop = project.GetPropertyValue(MSBuildNames.TargetFrameworkIdentifier) != FrameworkNames.NetFramework ? []
+                : [.. project.GetItems(MSBuildNames.Reference).Select(r => AssemblyOf(project, r).Name).Select(FrameworkNames.DesktopOf).OfType<string>().Distinct()],
         };
     }
 

@@ -169,7 +169,7 @@ public static class FolderHolding
         {
             holds |= FolderHolds.StepDefinitions;
         }
-        if (DesktopPrograms.UsesForms([project]))
+        if (FrameworkNames.UsesWindowsForms(project.DesktopReferences()))
         {
             holds |= FolderHolds.WindowsForms;
         }
