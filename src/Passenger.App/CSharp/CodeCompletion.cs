@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Passenger.App.Navigation;
 using Passenger.App.Web;
 using Passenger.Core;
@@ -434,8 +435,11 @@ internal sealed partial class CodeCompletion
     /// asked in, where its name starts as far as the caret then tells (as an open list's <see cref="Completion.Start"/>,
     /// where it was asked), and the text's version at the last look, so a caret moved alone is told from one moved by
     /// typing.</summary>
-    private sealed class Ask(TextDocument document, int from)
+    private sealed class Ask(TextDocument document, int from, bool forWord)
     {
+        /// <summary>Whether it is asked for a word begun, which is taken back once the caret is at its start again.</summary>
+        public bool ForWord => forWord;
+
         public TextDocument Document => document;
 
         public int From => from;
@@ -452,14 +456,40 @@ internal sealed partial class CodeCompletion
         LetGoOfAsking();
         TextDocument document = Editor.Document;
         TextSnapshot text = document.Snapshot;
-        int from = Math.Min(Editor.Selections.Primary.Caret, text.Length);
+        int caret = Math.Min(Editor.Selections.Primary.Caret, text.Length);
+        int from = caret;
         while (from > 0 && IsWordChar(text[from - 1]))
         {
             from--;
         }
-        Ask ask = new(document, from);
+        Ask ask = new(document, from, from < caret);
         asking = ask;
+        Follow(document);
         return ask;
+    }
+
+    /// <summary>The document a list is shown or asked for in, heard for an Undo or Redo.</summary>
+    private TextDocument? followed;
+
+    /// <summary>Follows the document a list is for until it closes: an Undo or Redo takes back the word it answers, or what
+    /// stood round it, so it goes, and an Enter meant for the code finds none.</summary>
+    private void Follow(TextDocument? document)
+    {
+        if (followed == document)
+        {
+            return;
+        }
+        followed?.Changed -= TakenBack;
+        followed = document;
+        followed?.Changed += TakenBack;
+    }
+
+    private void TakenBack(object? sender, DocumentChangedEventArgs change)
+    {
+        if (change.Reason != ChangeReason.Edit)
+        {
+            TypingLeft();
+        }
     }
 
     private void LetGoOfAsking() => asking = null;
@@ -476,7 +506,7 @@ internal sealed partial class CodeCompletion
     {
         int caret = Editor.Selections.Primary.Caret;
         int from = ask.From;
-        if (Editor.Document != ask.Document || !OneCaret || caret < from)
+        if (Editor.Document != ask.Document || !OneCaret || caret < from || (ask.ForWord && caret == from))
         {
             return false;
         }
@@ -583,6 +613,7 @@ internal sealed partial class CodeCompletion
         templatesFor = null;
         postfixOffered.Clear();
         open = list;
+        Follow(Editor.Document);
         lastAsked = null;
         Filter();
     }
@@ -739,6 +770,7 @@ internal sealed partial class CodeCompletion
             Lead = lead,
             Coming = !fitting && before is null && list?.Later is not null,
         };
+        Follow(Editor.Document);
         Filter();
         return open;
     }
@@ -796,6 +828,10 @@ internal sealed partial class CodeCompletion
         return holding.Task;
     }
 
+    /// <summary>Whether the list shown was opened for a word begun: once Backspace has taken it all back the list answers
+    /// nothing, and an Enter meant for the code finds none. One opened at a dot, or asked for with nothing typed, stays.</summary>
+    private bool forWord;
+
     /// <summary>What the open list is narrowed by with the name typed up to <paramref name="end"/> (the caret when not
     /// given); null, the list closed, once the caret has left the name or what is typed is no name.</summary>
     private Narrowing? NarrowedTo(int? end = null)
@@ -821,6 +857,11 @@ internal sealed partial class CodeCompletion
         }
         bool led = skip > 0 && typed.StartsWith(lead[..skip], StringComparison.Ordinal) && typed[skip..].All(IsWordChar);
         if (!led && !typed.All(IsWordChar))
+        {
+            Close();
+            return null;
+        }
+        if (forWord && completion.IsVisible && (led ? typed.Length == skip : typed.Length == 0))
         {
             Close();
             return null;
@@ -909,6 +950,10 @@ internal sealed partial class CodeCompletion
         else
         {
             hearing.Typed();
+        }
+        if (opening)
+        {
+            forWord = narrowing.Bare.Length > 0;
         }
         if (opening || !sameList)
         {
@@ -1239,7 +1284,11 @@ internal sealed partial class CodeCompletion
 
     public void Close() => Close(committed: false);
 
-    /// <summary>Vim mode left insert mode: a list shown or still asked for is let go, as nothing more is typed into it.</summary>
+    /// <summary>Whether something is the list's own or its card's, which may take the keys and leave the list open.</summary>
+    public bool Holds(object? element) => element is Visual inside && (completion.IsVisualAncestorOf(inside) || inside == completion || itemCard.IsVisualAncestorOf(inside) || inside == itemCard);
+
+    /// <summary>Nothing more is typed into a list shown or still asked for, which is let go: the keys left the editor, an Undo
+    /// or Redo took back its word, or Vim mode left insert mode.</summary>
     public void TypingLeft()
     {
         if (open is not null || asking is not null || completion.IsVisible)
@@ -1257,6 +1306,7 @@ internal sealed partial class CodeCompletion
         describing?.Cancel();
         documentationAsked = null;
         open = null;
+        Follow(null);
         lastAsked = null;
         completion.IsVisible = false;
         popups.HideBeside(itemCard);

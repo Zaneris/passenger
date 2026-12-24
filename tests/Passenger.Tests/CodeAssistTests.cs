@@ -165,6 +165,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 A_template_typed_on_before_the_servers_list_or_its_later_part_comes_is_offered_first_and_written_by_tab(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("a list closes as Undo or Backspace takes back its word, so Enter breaks the line, and as the keys leave the editor", () =>
+            {
+                A_list_closes_as_Undo_or_Backspace_takes_back_its_word_and_as_the_keys_leave_the_editor(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("a list still asked for is let go by an Escape or the caret moved out of its name", () =>
             {
                 A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name(window);
@@ -2407,6 +2412,48 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Assert.True(editor.Document.CanUndo, $"Undo did not bring the file back:\n{editor.Document.Snapshot}");
                 Ui.Run(window, EditorActions.Undo);
             }
+        }
+    }
+
+    /// <summary>An Undo or a Backspace that takes back the word a list was opened for closes the list, so the Enter after it
+    /// breaks the line, where it wrote the template the list chose then (#3572), and a list opened at a dot stays as the
+    /// name after it is taken back; and a list goes as the keys leave the editor for a tool window.</summary>
+    private void A_list_closes_as_Undo_or_Backspace_takes_back_its_word_and_as_the_keys_leave_the_editor(MainWindow window)
+    {
+        Open(window, "Loop.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "int total = 0;");
+        editor.Focus();
+        Ui.Press(window, "ENTER");
+        foreach ((string by, Action takeBack) in ((string, Action)[])[("Undo", () => Ui.Run(window, EditorActions.Undo)), ("Backspace", () => Ui.Press(window, "BACK_SPACE"))])
+        {
+            TextSnapshot before = editor.Document.Snapshot;
+            TypeC();
+            takeBack();
+            Assert.False(window.Assist.IsCompletionOpen, $"{by} took back the c and left its list: {string.Join(", ", window.Assist.CompletionLabels.Take(5))}");
+            Assert.Equal(before.ToString(), editor.Document.Snapshot.ToString());
+            Ui.Press(window, "ENTER");
+            Assert.True(editor.Document.Snapshot.LineCount == before.LineCount + 1 && !editor.Document.Snapshot.ToString().Contains("Console", StringComparison.Ordinal),
+                $"Enter after {by} did not break the line alone:\n{editor.Document.Snapshot}");
+        }
+
+        window.KeyTextInput("total.");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("CompareTo"), "an int's members after its dot");
+        window.KeyTextInput("C");
+        Ui.Press(window, "BACK_SPACE");
+        Assert.True(window.Assist.IsCompletionOpen, "The members listed at the dot went with a letter typed after it and taken back");
+        Ui.Press(window, "ESCAPE");
+        Ui.Press(window, "ENTER");
+
+        TypeC();
+        Ui.Run(window, AppActions.ShowStructure);
+        Assert.False(window.Assist.IsCompletionOpen, "The list stayed over the code once Structure had the keys");
+        Ui.Run(window, AppActions.HideToolWindow);
+
+        void TypeC()
+        {
+            window.KeyTextInput("c");
+            Ui.WaitFor(() => window.Assist.IsCompletionOpen && window.Assist.CompletionLabels.Count > 0, "the list for c");
         }
     }
 
