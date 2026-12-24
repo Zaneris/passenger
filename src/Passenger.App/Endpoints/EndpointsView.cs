@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -49,12 +50,17 @@ public sealed class EndpointsView : DockPanel
     public sealed record ProjectRow(string Path, string Name);
 
     private readonly ListBox list;
+    private readonly TextBox filter = SearchBox.Finding(EndpointWords.FilterEndpoints);
     private readonly EmptyState placeholder;
     private readonly ComboBox environments;
     private readonly EndpointsParts parts;
     private readonly Dictionary<(string File, string Request), bool> outcomes = [];
+    private event Action? OutcomesChanged;
     private IReadOnlyList<HttpFile> files = [];
     private IReadOnlyList<WebRoute> routes = [];
+    private readonly AvaloniaList<object> visible = [];
+    private List<object> allRows = [];
+    private string[]? searchText;
     private string? root;
     private int reads;
     private bool shown;
@@ -71,10 +77,19 @@ public sealed class EndpointsView : DockPanel
         list = new ListBox
         {
             Classes = { StyleClasses.Tree },
+            ItemsSource = visible,
         };
         ReusedRows.Use(list, Row);
-        // Enter sends what a double click only goes to: a stray click never sends a request.
-        ListKeys.Act(list, new ListActs { Open = GoToChosen, Source = GoToChosen, Enter = SendChosen });
+        TypedText.Hear(filter, ApplyFilter);
+        ListFilter.Over(filter, list, () => list.Items.FirstOrDefault(row => row is WebRoute or EndpointRequest));
+        // Only Enter on the list sends a request. Accepting a search result opens its source.
+        ListKeys.Act(list, new ListActs
+        {
+            Open = GoToChosen,
+            Source = GoToChosen,
+            Enter = SendChosen,
+            FilterEnter = GoToChosen,
+        });
         ListMenus.Attach(list, () => list.SelectedItem is WebRoute route ?
         [
             .. RouteRequests.Sendable(route) ? (IEnumerable<MenuItem>)[ListMenus.Open(EndpointWords.SendRequest, () => RouteSendRequested?.Invoke(this, route))] : [],
@@ -89,14 +104,17 @@ public sealed class EndpointsView : DockPanel
             ListMenus.Item(EndpointWords.InteractiveTest, () => InteractiveRequested?.Invoke(this, chosen)),
             ListMenus.Source(GoToChosen),
         ]);
-        placeholder = new EmptyState(EndpointWords.NoRequests);
+        placeholder = new EmptyState();
 
         environments = new ToolDropDown(EndpointWords.NoEnvironmentChosen) { VerticalAlignment = VerticalAlignment.Center };
         environments.SelectionChanged += (_, _) => EnvironmentChanged?.Invoke(this, EventArgs.Empty);
         environments[ShownWords.TipProperty] = EndpointWords.EnvironmentTip(HttpVariables.PublicFile);
         Button refresh = ToolButtons.Of(AppActions.EndpointsRefresh, IconKeys.Rerun, ActionTitles.EndpointsRefresh, action => ActionRequested?.Invoke(this, action));
-        // The shared bar, whose parts take a row of their own where the window is too narrow for them, never running past it.
-        Children.Add(ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Tight, Children = { ToolDropDown.Labelled(EndpointWords.Environment, environments), refresh } }));
+        Children.Add(ToolBars.Top(ToolBars.Flow(
+            Gaps.Tight,
+            ToolDropDown.Labelled(EndpointWords.Environment, environments),
+            refresh)));
+        Children.Add(ToolBars.Filter(filter));
 
         Grid panes = new() { RowDefinitions = new RowDefinitions("*,1,*") };
         Panel top = new() { Children = { list, placeholder } };
@@ -160,6 +178,7 @@ public sealed class EndpointsView : DockPanel
         UiThread.Check();
         if (folder != root)
         {
+            TypedText.Set(filter, string.Empty);
             files = [];
             outcomes.Clear();
             Response.Clear();
@@ -226,7 +245,6 @@ public sealed class EndpointsView : DockPanel
 
     private void Refresh()
     {
-        object? selected = list.SelectedItem;
         List<object> rows = [];
         foreach (HttpFile file in files.Where(f => f.Requests.Count > 0))
         {
@@ -240,13 +258,112 @@ public sealed class EndpointsView : DockPanel
             rows.Add(new ProjectRow(project.Key, Path.GetFileNameWithoutExtension(project.Key)));
             rows.AddRange(project);
         }
-        list.ItemsSource = rows;
+        allRows = rows;
+        searchText = null;
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        object? selected = list.SelectedItem;
+        string[] words = (filter.Text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        List<object> rows = words.Length == 0 ? allRows : Matching(words);
+        // Keep the containers of rows that have not moved. Another letter often leaves every match in place.
+        int first = 0;
+        int common = Math.Min(visible.Count, rows.Count);
+        while (first < common && (ReferenceEquals(visible[first], rows[first])
+            || visible[first] is FileRow or ProjectRow && visible[first].Equals(rows[first])))
+        {
+            first++;
+        }
+        if (first < visible.Count)
+        {
+            visible.RemoveRange(first, visible.Count - first);
+        }
+        if (first < rows.Count)
+        {
+            visible.AddRange(first == 0 ? rows : rows.GetRange(first, rows.Count - first));
+        }
         list.SelectedItem = selected is EndpointRequest was ? rows.OfType<EndpointRequest>().FirstOrDefault(r => r.File == was.File && r.Line == was.Line)
             : selected is WebRoute chosen ? rows.OfType<WebRoute>().FirstOrDefault(r => r.Project == chosen.Project
                 && r.Template == chosen.Template && r.Query == chosen.Query && r.Handler == chosen.Handler
                 && r.Kind == chosen.Kind && r.Methods.SequenceEqual(chosen.Methods))
             : null;
+        placeholder.Say(allRows.Count == 0 ? EndpointWords.NoRequests : SharedWords.NothingMatches);
         placeholder.IsVisible = rows.Count == 0;
+    }
+
+    /// <summary>Filter the already grouped rows. A heading appears with its first match, never on its own.</summary>
+    private List<object> Matching(string[] words)
+    {
+        // A verb before an explicit path selects the method. In plain words it can also name part of a path.
+        string? verb = words.Length > 1
+            ? HttpFile.Methods.FirstOrDefault(m => m.Equals(words[0], StringComparison.OrdinalIgnoreCase))
+            : null;
+        bool pathWord = verb is not null && !words.Any(w => w.StartsWith('/'));
+        ReadOnlySpan<string> terms = words.AsSpan(verb is null ? 0 : 1);
+        searchText ??= SearchText();
+        List<object> matches = [];
+        object? heading = null;
+        for (int i = 0; i < allRows.Count; i++)
+        {
+            object row = allRows[i];
+            switch (row)
+            {
+                case FileRow or ProjectRow:
+                    heading = row;
+                    continue;
+                case EndpointRequest request when verb is not null && request.Method != verb
+                    && !(pathWord && request.Url.Contains(verb, StringComparison.OrdinalIgnoreCase)):
+                case WebRoute route when verb is not null && (route.Kind == RouteKinds.SignalR || !RouteRequests.Takes(route, verb))
+                    && !(pathWord && route.Template.Contains(verb, StringComparison.OrdinalIgnoreCase)):
+                    continue;
+            }
+
+            if (!Fits(searchText[i], terms))
+            {
+                continue;
+            }
+            if (heading is not null)
+            {
+                matches.Add(heading);
+                heading = null;
+            }
+            matches.Add(row);
+        }
+        return matches;
+    }
+
+    // Build the searchable text once, and only if a search is made. Paths and identifiers keep their accents.
+    private string[] SearchText()
+    {
+        string group = string.Empty;
+        string[] text = new string[allRows.Count];
+        for (int i = 0; i < allRows.Count; i++)
+        {
+            text[i] = allRows[i] switch
+            {
+                FileRow file => group = file.Name,
+                ProjectRow project => group = project.Name,
+                EndpointRequest request => $"{group} {request.Method} {request.Url} {request.Name}",
+                WebRoute route => $"{group} {RouteRequests.Title(route)} {route.Handler} {route.Kind} "
+                    + $"{Path.GetFileName(route.Path)} {Path.GetFileNameWithoutExtension(route.DeclaringProject)}",
+                _ => string.Empty,
+            };
+        }
+        return text;
+    }
+
+    private static bool Fits(string text, ReadOnlySpan<string> terms)
+    {
+        foreach (string term in terms)
+        {
+            if (!text.Contains(term, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// <summary>Test: the request sent as written, on a client of its own, its answer held to its criteria (an answer
@@ -451,7 +568,7 @@ public sealed class EndpointsView : DockPanel
     /// <summary>Stops a test under way, as the folder closes.</summary>
     public void Stop() => sending?.Cancel();
 
-    private IEnumerable<EndpointRequest> Listed() => (list.ItemsSource as IEnumerable<object> ?? []).OfType<EndpointRequest>();
+    private IEnumerable<EndpointRequest> Listed() => visible.OfType<EndpointRequest>();
 
     private HttpFile FileOf(EndpointRequest request) =>
         files.FirstOrDefault(f => f.Path == request.File) ?? new HttpFile(request.File, new Dictionary<string, string>(), []);
@@ -464,7 +581,7 @@ public sealed class EndpointsView : DockPanel
     private void Record(EndpointRequest request, bool passed)
     {
         outcomes[OutcomeKey(request)] = passed;
-        Refresh();
+        OutcomesChanged?.Invoke();
     }
 
     /// <summary>Goes to the chosen request in its file, or the chosen route in its code; a heading goes nowhere.</summary>
@@ -567,11 +684,20 @@ public sealed class EndpointsView : DockPanel
         // The title takes what the row leaves, so a narrow window ends it in an ellipsis and keeps the buttons.
         DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Indent + Gaps.Small, 0, Gaps.Tight, 0), Children = { buttons, outcome, method, title, url } };
         string? methodColour = MethodColour(string.Empty);
-        return (line, request =>
+
+        // Recording an answer leaves the request and its row in place. Only visible icons need to hear it.
+        void ShowOutcome()
         {
-            bool? passed = Outcome(request);
+            bool? passed = row.DataContext is EndpointRequest request ? Outcome(request) : null;
             outcome.DataKey = passed is not { } done ? null : done ? IconKeys.TestPassed : IconKeys.TestFailed;
             outcome.ForegroundKey = passed is not { } ran ? null : ran ? TokenKeys.Test_Passed : TokenKeys.Test_Failed;
+        }
+
+        outcome.AttachedToVisualTree += (_, _) => OutcomesChanged += ShowOutcome;
+        outcome.DetachedFromVisualTree += (_, _) => OutcomesChanged -= ShowOutcome;
+        return (line, request =>
+        {
+            ShowOutcome();
             ShowMethod(method, ref methodColour, request.Method);
             (string lead, string after) = request.Shown;
             title.Text = lead;

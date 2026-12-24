@@ -65,6 +65,8 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             window.Close();
             OpenWindows.CloseAll();
         }
+        Flow.Step(nameof(Filtering_ten_thousand_routes_keeps_the_list_scrollable_and_follows_edits),
+            Filtering_ten_thousand_routes_keeps_the_list_scrollable_and_follows_edits);
     }
 
     /// <summary>A route's icon sends its request to the running app through an entry written into its http
@@ -112,6 +114,13 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
         Ui.Settle();
         Typing.Replace(window, "app.MapGet(\"/health\", () => \"ok\");", "app.MapGet(\"/health\", () => \"ok\");\napp.MapGet(\"/version\", () => \"1\");");
         Ui.WaitFor(() => Titles(window).Contains("GET /version"), "the route typed into Program.cs, listed", TimeSpan.FromMinutes(1));
+
+        TextBox search = Assert.IsType<TextBox>(SearchBox.FindingIn(window.Endpoints));
+        Ui.Click(search);
+        window.KeyTextInput("put /orders Orders.Update");
+        Ui.Settle();
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.EditorArea.Active?.Path == order.Path, "Enter in the filter opening Orders.cs");
 
         // The least a key typed at a long file's end allocated on the UI thread, the icons of its routes shown first.
         long KeyCosts(string file, bool routes)
@@ -232,6 +241,93 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             "the library's routes updated after editing the host",
             TimeSpan.FromMinutes(1));
         Assert.DoesNotContain("GET /api/items", Titles(window));
+    }
+
+    private void Filtering_ten_thousand_routes_keeps_the_list_scrollable_and_follows_edits()
+    {
+        string folder = TestFolders.Create("route-list-");
+        TestFolders.Write(folder, "App.csproj", TestProjects.Web());
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Endpoints);
+            Ui.Settle();
+            WebRoute route = new(
+                "App.csproj",
+                RouteKinds.Minimal,
+                ["GET"],
+                "/",
+                null,
+                [],
+                "Get",
+                "Program.cs",
+                new Place(0, 0),
+                new Place(0, 1),
+                "");
+            TextBox search = Assert.IsType<TextBox>(SearchBox.FindingIn(window.Endpoints));
+            Ui.Click(search);
+            window.KeyTextInput("get app /ITEMS/");
+            Ui.Settle();
+
+            LongListsTests.Holds("Endpoints", "matching routes", 100, 10_000, count =>
+            {
+                window.Endpoints.ShowRoutes([
+                    route with { Template = "/health" },
+                    .. Enumerable.Range(0, count)
+                        .Select(i => route with { Template = $"/items/{i}" }),
+                ]);
+                Ui.Settle();
+                ListBox list = window.Endpoints.GetVisualDescendants()
+                    .OfType<ListBox>()
+                    .Single(l => l.ItemCount == count + 1);
+                return (list, () => { });
+            });
+
+            ListBox rows = window.Endpoints.GetVisualDescendants()
+                .OfType<ListBox>()
+                .Single(l => l.ItemCount == 10_001);
+            Ui.Click(search);
+            Ui.Press(window, "END");
+            window.KeyTextInput("9999");
+            Ui.Settle();
+            Assert.Equal(2, rows.ItemCount);
+            Assert.IsType<EndpointsView.ProjectRow>(rows.Items[0]);
+            Assert.Equal("/items/9999", Assert.IsType<WebRoute>(rows.Items[1]).Template);
+            Assert.Equal(10_001, window.Endpoints.Routes.Count);
+
+            // A refreshed list keeps the search, even if it now leaves no matches.
+            WebRoute changed = route with { Template = "/items/9999", Methods = ["POST"], Handler = "Items.GetOrCreate" };
+            window.Endpoints.ShowRoutes([changed, route with { Project = "Other.csproj" }]);
+            Ui.Settle();
+            Assert.Empty(rows.Items);
+            Ui.Press(window, "ESCAPE");
+            Assert.Equal(4, rows.ItemCount);
+
+            Ui.Run(window, AppActions.Find);
+            window.KeyTextInput("getorcreate program.cs");
+            Ui.Settle();
+            Assert.Equal(2, rows.ItemCount);
+            Ui.Press(window, "DOWN");
+            Assert.Same(changed, rows.SelectedItem);
+
+            WebRoute connect = changed with { Template = "/connect/token" };
+            WebRoute any = route with { Template = "/anyhealth", Methods = [] };
+            WebRoute hub = any with { Kind = RouteKinds.SignalR };
+            window.Endpoints.ShowRoutes([connect, any, hub]);
+            search.Text = "connect";
+            Ui.Settle();
+            Assert.Same(connect, Assert.Single(rows.Items.OfType<WebRoute>()));
+            search.Text = "connect token";
+            Ui.Settle();
+            Assert.Same(connect, Assert.Single(rows.Items.OfType<WebRoute>()));
+            search.Text = "get anyhealth";
+            Ui.Settle();
+            Assert.Same(any, Assert.Single(rows.Items.OfType<WebRoute>()));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private void A_routes_icon_sends_its_request_to_the_running_app_from_an_entry_written_into_its_http_file_and_each_goes_to_the_other()
