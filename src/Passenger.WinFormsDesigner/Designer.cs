@@ -71,9 +71,11 @@ internal sealed class Designer(Assembly? project) : IDisposable
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(spoken);
         }
         FormsScreen.Scale = Math.Max(1, request.PixelsPerUnit);
+        int looked = Types.Looked;
         try
         {
-            return Drawn(request);
+            FormDesignReply drawn = Drawn(request);
+            return drawn with { Looked = Types.Looked - looked };
         }
         catch (DesignerException refused)
         {

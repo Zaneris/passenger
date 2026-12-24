@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Passenger.App;
+using Passenger.App.WinForms;
 using Passenger.Core;
 using Passenger.Languages.WinForms;
 using Passenger.TestTables;
@@ -114,6 +115,35 @@ public sealed partial class WinFormsAnswersTests
         }
         // Internet Explorer's control, which is Windows' alone: the designer says so where one is added.
         Hold("kinds.txt.br", answers, lacking: OperatingSystem.IsWindows() ? null : "WebBrowser ");
+    }
+
+    /// <summary>A form of some fifty controls drawn again, its properties and events listed and its code written as Windows Forms'
+    /// serializers write it, looks no type's name up in the assemblies that a drawing before looked up: a name is asked of each
+    /// of them some thousand times a drawing, a third to a half of its time on Windows (#3692).</summary>
+    [Fact]
+    public async Task A_form_drawn_again_looks_no_name_up_again()
+    {
+        await using Designer designer = new();
+        string[] kinds = ["Button", "TextBox", "Label", "CheckBox", "ComboBox", "ListBox", "GroupBox", "Panel"];
+        List<(string Kind, string Name)> controls = [.. Enumerable.Range(0, 48).Select(i => (kinds[i % kinds.Length], $"control{i}"))];
+        string code = "namespace Shop.Views;\n\npartial class Form1\n{\n    private void InitializeComponent()\n    {\n" + string.Concat(controls.Select(c => $"        {c.Name} = new {c.Kind}();\n"))
+            + string.Concat(controls.Select((c, i) => $"        {c.Name}.Location = new Point({10 + (i % 8 * 90)}, {10 + (i / 8 * 60)});\n        {c.Name}.Name = \"{c.Name}\";\n        {c.Name}.Size = new Size(80, 40);\n"))
+            + "        ClientSize = new Size(800, 450);\n" + string.Concat(controls.Select(c => $"        Controls.Add({c.Name});\n")) + "    }\n\n" + string.Concat(controls.Select(c => $"    private {c.Kind} {c.Name};\n")) + "}\n";
+        DesignerSource source = DesignerCode.Read(code, "Shop.Views.Form1") ?? throw new Xunit.Sdk.XunitException($"The form's code was not read:\n{code}");
+        FormDesignRequest form = new()
+        {
+            Sequence = 0, Class = "Shop.Views.Form1", Base = "Form", Usings = FormDesign.ImplicitUsings, Fields = source.Fields, Statements = source.Statements, Nullable = true, Written = true,
+        };
+        foreach (FormDesignRequest asked in new[] { form with { Inspect = string.Empty }, form with { Inspect = "control0" }, form with { Trial = true } })
+        {
+            FormDesignReply first = await designer.AskAsync(asked);
+            Assert.True(first.Kind == PreviewKinds.Frame, $"The form was not drawn: {first.Message?.English}");
+            Assert.True(asked.Inspect != string.Empty || first.Looked > 0, "The first drawing looked no name up, so nothing is held");
+            // What a first drawing loads has the names looked for again, once.
+            await designer.AskAsync(asked);
+            FormDesignReply again = await designer.AskAsync(asked);
+            Assert.True(again.Looked == 0, $"The form drawn a third time looked {again.Looked} names up in the assemblies again, {first.Looked} the first time");
+        }
     }
 
     /// <summary>A property as any machine lists it on any day: without the fonts installed and the cultures known there, a date of

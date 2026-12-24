@@ -91,13 +91,55 @@ internal sealed class Types
         return resolved;
     }
 
+    /// <summary>What each full name asked was found to be, looked for from a project (none for a blank form's), and the
+    /// assemblies looked in, while no other is loaded: a drawing asks thousands of names, nearly all of them again.</summary>
+    private static readonly Dictionary<(Assembly? Project, string Name), Type?> Known = [];
+    private static readonly List<(Assembly? Project, Assembly[] Assemblies)> Places = [];
+
+    /// <summary>How many assemblies were loaded since the start, and how many as <see cref="Known"/> was begun.</summary>
+    private static int loads;
+    private static int knownAt;
+
+    /// <summary>How many names were looked for in the assemblies since the start.</summary>
+    public static int Looked { get; private set; }
+
+    static Types() => AppDomain.CurrentDomain.AssemblyLoad += (_, e) =>
+    {
+        if (!e.LoadedAssembly.IsDynamic)
+        {
+            Interlocked.Increment(ref loads);
+        }
+    };
+
     /// <summary>A type by a full name, its dots past a type's name read as nesting.</summary>
     private Type? Full(string name)
     {
+        if (Volatile.Read(ref loads) is var now && now != knownAt)
+        {
+            Known.Clear();
+            Places.Clear();
+            knownAt = now;
+        }
+        if (!Known.TryGetValue((project, name), out Type? known))
+        {
+            known = LookedFor(name);
+            Known[(project, name)] = known;
+        }
+        return known;
+    }
+
+    private Type? LookedFor(string name)
+    {
+        Looked++;
+        if (Places.FirstOrDefault(p => p.Project == project).Assemblies is not { } places)
+        {
+            places = [.. Assemblies().Distinct()];
+            Places.Add((project, places));
+        }
         string runtime = name;
         while (true)
         {
-            foreach (Assembly assembly in Assemblies())
+            foreach (Assembly assembly in places)
             {
                 if (assembly.GetType(runtime, throwOnError: false) is { } type)
                 {

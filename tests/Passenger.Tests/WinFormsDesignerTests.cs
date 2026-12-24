@@ -96,14 +96,30 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     [AvaloniaFact]
     public void The_design_model_writes_a_form_as_windows_forms_own_serializers_write_it()
     {
+        using IDisposable hang = Limits.BeginHang();
         Flow.StepApart("the code windows forms writes of a form is the code its design model writes", () => new WinFormsDesignerTests(app),
             t => t.The_code_windows_forms_writes_of_a_form_is_the_code_its_design_model_writes());
-        Flow.StepApart("each toolbox kind the design model makes is written as windows forms writes it", () => new WinFormsDesignerTests(app),
-            t => t.Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it());
         Flow.StepApart("holders and layout panels take controls and laid out values tool tips and references are written as windows forms writes them",
             () => new WinFormsDesignerTests(app), t => t.Holders_and_layout_panels_take_controls_and_laid_out_values_tool_tips_and_references_are_written_as_windows_forms_writes_them());
         Flow.StepApart("a flows and tables controls dragged and a forms font and scale mode are written as windows forms writes them", () => new WinFormsDesignerTests(app),
             t => t.A_flows_and_tables_controls_dragged_and_a_forms_font_and_scale_mode_are_written_as_windows_forms_writes_them());
+    }
+
+    /// <summary>Every kind the design's model makes added to one form, written each time as Windows Forms' own serializers write it:
+    /// some eighty edits of a form that grows to as many controls, minutes of their own.</summary>
+    [AvaloniaFact]
+    public void Each_toolbox_kind_added_to_a_form_is_written_as_windows_forms_own_serializers_write_it()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        Each_toolbox_kind_the_design_model_makes_is_written_as_windows_forms_writes_it();
+    }
+
+    /// <summary>What the design's model writes of a localizable form and of values, design-only properties and moves into layout
+    /// panels, held so too.</summary>
+    [AvaloniaFact]
+    public void The_design_model_writes_a_localizable_form_and_its_values_as_windows_forms_own_serializers_write_them()
+    {
+        using IDisposable hang = Limits.BeginHang();
         Flow.StepApart("a localizable forms edits in its default language and in french are written as windows forms writes them", () => new WinFormsDesignerTests(app),
             t => t.A_localizable_forms_edits_in_its_default_language_and_in_french_are_written_as_windows_forms_writes_them());
         Flow.StepApart("values design only properties and moves into layout panels are written as windows forms writes them", () => new WinFormsDesignerTests(app),

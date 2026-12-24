@@ -482,6 +482,9 @@ public sealed record FormDesignReply
     /// the note says so of the one that makes it, once, and what these set or fill is not drawn as the code has it.</summary>
     public IReadOnlyList<int>? Passed { get; init; }
 
+    /// <summary>How many types' names it looked for in the assemblies, which a drawing after another asks again of none.</summary>
+    public int Looked { get; init; }
+
     /// <summary>The names ending in a number, as a new component's does, that the class's base and the rest of it, as last
     /// built, use: a new component takes none of them.</summary>
     public IReadOnlyList<string>? Names { get; init; }
