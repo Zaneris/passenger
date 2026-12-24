@@ -148,6 +148,10 @@ public sealed class ConsoleSink
         }
     }
 
+    /// <summary>Whether the program wrote anything since the console was last cleared, to its output, its errors or its
+    /// debugger's log: never the IDE's own words.</summary>
+    public bool HasWritten { get; private set; }
+
     /// <summary>Adds what a stream wrote; from any thread.</summary>
     public void Write(ReadOnlySpan<char> text, ConsoleStream stream = ConsoleStream.Output) => Write(text, stream, streams[(int)stream]);
 
@@ -165,6 +169,7 @@ public sealed class ConsoleSink
                 return;
             }
             int before = waiting.Length;
+            HasWritten |= stream is not ConsoleStream.System && !text.IsWhiteSpace();
             codes.Read(text, into[(int)stream]);
             post = Added(before);
         }
@@ -186,6 +191,7 @@ public sealed class ConsoleSink
                 return;
             }
             int before = waiting.Length;
+            HasWritten |= stream is not ConsoleStream.System;
             text.CopyTo(into[(int)stream]);
             post = Added(before);
         }
@@ -327,7 +333,11 @@ public sealed class ConsoleSink
 
     /// <summary>Adds a line the program logged for its debugger (Debug's, Trace's, Debugger.Log's), from any thread: faint,
     /// so it is never read as what it wrote to its console, upright, so it is never read as a breakpoint's.</summary>
-    public void ProgramLogged(string text) => AddLine(text.EndsWith('\n') ? text[..^1] : text, ProgramLoggedStyle);
+    public void ProgramLogged(string text)
+    {
+        HasWritten = true;
+        AddLine(text.EndsWith('\n') ? text[..^1] : text, ProgramLoggedStyle);
+    }
 
     /// <summary>Adds a line of the debugger's after what was written before it, in a look of its own.</summary>
     private void AddLine(string line, CellStyle style)
@@ -881,6 +891,7 @@ public sealed class ConsoleSink
     {
         lock (gate)
         {
+            HasWritten = false;
             waiting.Clear();
             runs.Clear();
             said.Clear();

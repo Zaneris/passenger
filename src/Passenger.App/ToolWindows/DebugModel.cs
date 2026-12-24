@@ -842,12 +842,14 @@ public sealed class DebugModel
     public void FocusEvaluate(string text)
     {
         ShowTab(console: false);
+        ChosePage();
         EvaluateText = text;
         EvaluateFocused?.Invoke(this, EventArgs.Empty);
     }
 
     public void ShowTab(bool console, bool memory = false)
     {
+        chosenPage = false;
         IsConsoleShown = console && !memory;
         IsMemoryShown = memory;
         IsTelemetryShown = false;
@@ -856,6 +858,22 @@ public sealed class DebugModel
     }
 
     public void ShowMemory() => ShowTab(console: false, memory: true);
+
+    /// <summary>The person went to a page of the window by hand: the end of what is debugged leaves it (<see cref="ShowWritten"/>),
+    /// until a stop or a start brings one of its own.</summary>
+    public void ChosePage() => chosenPage = true;
+
+    private bool chosenPage;
+
+    /// <summary>With nothing debugged any more, brings the chosen program's console to the front where it wrote anything, as the
+    /// Debugger page is then empty; not from a page the person went to, nor from a snapshot shown.</summary>
+    public void ShowWritten()
+    {
+        if (!chosenPage && !IsConsoleShown && !IsMemoryShown && !IsTelemetryShown && !IsSnapshotsShown && ShownSnapshot is null && Console.Sink.HasWritten)
+        {
+            ShowTab(console: true);
+        }
+    }
 
     /// <summary>Shows the Telemetry tab, where the chosen program's run collects logs and traces.</summary>
     public void ShowTelemetry()
@@ -883,6 +901,7 @@ public sealed class DebugModel
     {
         timelineAsked = true;
         ShowTab(console: false);
+        ChosePage();
         if (focus)
         {
             TimelineFocused?.Invoke(this, EventArgs.Empty);

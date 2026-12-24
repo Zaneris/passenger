@@ -103,6 +103,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             ResetWindow(window);
             Flow.Step("a breakpoint set with F9 stops the program there with its locals and the variables and frames menus copy them", () => A_breakpoint_set_with_F9_stops_the_program_there_with_its_locals_and_the_variables_and_frames_menus_copy_them(window));
             ResetWindow(window);
+            Flow.Step("the program's end brings what it wrote, but from a page the person went to", () => The_programs_end_brings_what_it_wrote_but_from_a_page_the_person_went_to(window));
+            ResetWindow(window);
             Flow.Step("a breakpoint keeps to its code as lines are added and removed above it", () => A_breakpoint_keeps_to_its_code_as_lines_are_added_and_removed_above_it(window));
         }
         finally
@@ -2616,6 +2618,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         Assert.DoesNotContain(editor.LineMarks, m => m.Kind == LineMarkKind.ExecutionPoint);
         Assert.Contains(new LineMark(3, LineMarkKind.Breakpoint), editor.LineMarks);
         Assert.Empty(editor.LineAnnotations);
+        // Asked to end it runs on to its end, and what it may still write by then brings the Console page.
+        window.BottomPanel.Debug.ShowTab(console: false);
         // Its run recorded, the ended program's Debug window says as much as before it began, at any display scale.
         SaysNothingDebuggedOnce(window, "once Sum stopped");
         try
@@ -2626,6 +2630,39 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         finally
         {
             window.ApplySettings(window.Settings with { DisplayScale = 1 });
+        }
+    }
+
+    /// <summary>As the program debugged ends the Console page comes to the front, what the program wrote being all there is to
+    /// read, unless the person went to another page since the stop (#3591).</summary>
+    private static void The_programs_end_brings_what_it_wrote_but_from_a_page_the_person_went_to(MainWindow window)
+    {
+        Passenger.App.ToolWindows.DebugModel debug = window.BottomPanel.Debug;
+        window.DockHost.Hide(ToolWindowIds.Debug);
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(3, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        foreach (bool goes in (bool[])[false, true])
+        {
+            Stopped();
+            if (goes)
+            {
+                Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "debugMemoryTab"));
+            }
+            window.Debugger.Breakpoints.Clear();
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => !window.Debugger.IsDebugging, "the program to run to its end");
+            Ui.Settle();
+            Assert.True(debug.Console.Document.Snapshot.ToString().Contains("total 6", StringComparison.Ordinal) && window.DockHost.IsShown(ToolWindowIds.Debug), "What the program wrote is not in a Debug window left open");
+            Assert.True(debug.IsConsoleShown != goes && debug.IsMemoryShown == goes, $"The program's end {(goes ? "took the person from the Memory page they went to" : "left an empty Debugger page before what the program wrote")}");
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+        }
+
+        void Stopped()
+        {
+            StartDebugging(window);
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && window.DockHost.IsShown(ToolWindowIds.Debug), "the program to stop at the breakpoint, in the Debug window");
+            Ui.Settle();
+            Assert.False(debug.IsConsoleShown, "The stop did not bring the Debugger page");
         }
     }
 

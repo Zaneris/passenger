@@ -3331,6 +3331,11 @@ public sealed partial class DebugController : IDisposable
         {
             // Said of the end, the status bar keeps it.
             await ChooseAsync(next, say: false);
+            return;
+        }
+        if (session.State == DebugState.Ended && !disposed && !view.Sessions.Any(t => t.IsLive))
+        {
+            view.ShowWritten();
         }
     }
 

@@ -422,6 +422,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             {
                 model.ShowTab(console: tab == ConsoleTab);
             }
+            model.ChosePage();
         };
         // Pressed while steps and stops keep to the user's own code, the setting's.
         justMyCode = ToolButtons.Toggle(IconKeys.Filter, ActionTitles.JustMyCode);
