@@ -572,6 +572,9 @@ public static class AppActions
     public const string GoToDeclaration = "app.code.goToDeclaration";
     public const string GoToImplementation = "app.code.goToImplementation";
 
+    // From a call to the interceptor a source generator writes in its place; Rider binds no key to it.
+    public const string GoToInterceptor = "app.code.goToInterceptor";
+
     // Rider's GotoTypeDeclaration, and GotoSuperMethod and GotoImplementation, which it names Base Symbols and Derived
     // Symbols; its Go to Implementation is ReSharperGotoImplementation.
     public const string GoToTypeDeclaration = "app.code.goToTypeDeclaration";

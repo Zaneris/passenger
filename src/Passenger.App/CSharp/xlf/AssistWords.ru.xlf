@@ -3894,6 +3894,21 @@ Click to toggle the increments at the ends of lines</source>
         <target state="translated" state-qualifier="leveraged-mt">Папка {folder} только для чтения, поэтому MSBuild не может записывать файлы, с которыми загружается проект: сделайте её доступной для записи или откройте её копию в другом месте ({error})</target>
         <note>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</note>
       </trans-unit>
+      <trans-unit id="InterceptedBy">
+        <source>Intercepted by</source>
+        <target state="translated" state-qualifier="leveraged-mt">Перехватчик</target>
+        <note>A heading in the card of the mark after an intercepted call's name, over the name of the interceptor (a method a source generator writes) that takes the place of the call as the code compiles, shown as code and linking to it. A heading of its own, standing alone: no sentence goes on into the name under it.</note>
+      </trans-unit>
+      <trans-unit id="NoInterceptor">
+        <source>No interceptor takes the place of a call here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Здесь нет перехваченного вызова</target>
+        <note>What Go to Interceptor says where the caret is on no call an interceptor (a method a source generator writes) takes the place of.</note>
+      </trans-unit>
+      <trans-unit id="WentToInterceptor">
+        <source>Went to the interceptor at {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выполнен переход к перехватчику: {place}</target>
+        <note>What Go to Interceptor says once it has gone to the interceptor (a method a source generator writes in a call's place). {place} is the file's name and line, as "Program.g.cs:12".</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

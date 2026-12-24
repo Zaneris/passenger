@@ -47,7 +47,7 @@ public partial class MainWindow
         Add(Item(A.QuickFix), separator, Item(E.Cut), Item(E.Copy), Item(E.Paste), Item(A.CopyPathWithLine), separator,
             Item(A.FindUsages), Item(A.FindClonesOfSelection),
             MainMenu.Of(actions!.All, MainMenu.Refactor),
-            Sub("Go To", Item(A.GoToDeclaration), Item(A.DerivedSymbols), Item(A.GoToImplementation), Item(A.GoToTypeDeclaration), Item(A.BaseSymbols),
+            Sub("Go To", Item(A.GoToDeclaration), Item(A.DerivedSymbols), Item(A.GoToImplementation), Item(A.GoToInterceptor), Item(A.GoToTypeDeclaration), Item(A.BaseSymbols),
                 separator, Item(A.CallHierarchy), Item(A.TypeHierarchy), Item(A.ShowDependencyMap), Item(A.ShowInClassDiagram)),
             Item(A.Generate),
             Sub("Folding", Item(E.Unfold), Item(E.UnfoldAll), separator, Item(E.Fold), Item(E.FoldToDefinitions), Item(E.FoldAll), separator,

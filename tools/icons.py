@@ -111,6 +111,8 @@ ICONS = [
     # The merge window's Apply All Non-Conflicting Changes (arrows meeting in the result) and Resolve Simple Conflicts.
     ("ApplyNonConflicts", "Arrow Minimize Vertical", "20_regular"),
     ("Wand", "Wand", "20_regular"),
+    # An intercepted call's inlay hint: a path routed elsewhere, as the call goes to the method written in its place.
+    ("Intercepted", "Arrow Routing", "20_regular"),
     # Local History's tool window and its labels.
     ("History", "History", "20_regular"),
     ("Label", "Tag", "16_regular"),

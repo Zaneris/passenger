@@ -3,9 +3,15 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Endpoints;
+using Passenger.App.Settings;
+using Passenger.App.CSharp;
+using Passenger.Editor;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
 
@@ -67,6 +73,8 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
         }
         Flow.Step(nameof(Filtering_ten_thousand_routes_keeps_the_list_scrollable_and_follows_edits),
             Filtering_ten_thousand_routes_keeps_the_list_scrollable_and_follows_edits);
+        Flow.Step(nameof(A_call_the_request_delegate_generator_intercepts_is_marked_its_card_names_the_interceptor_and_a_click_goes_there),
+            A_call_the_request_delegate_generator_intercepts_is_marked_its_card_names_the_interceptor_and_a_click_goes_there);
     }
 
     /// <summary>A route's icon sends its request to the running app through an entry written into its http
@@ -529,6 +537,281 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             window.EditorArea.CloseDeleted(open);
         }
         Ui.SwitchFolder(window, folder, "the next routes folder to open");
+    }
+
+    /// <summary>A minimal API's MapGet, which ASP.NET's request delegate generator intercepts, shows a mark after its name
+    /// with both kinds of hints off; the mark's card and the call's own hover name the interceptor (an agent reads it in the
+    /// call's words), and Go to Declaration's click on the mark and Go to Interceptor at the call open the generated code at
+    /// it, where a plain click places the caret. After a route written below, its mark leads to the interceptor its card names.</summary>
+    private void A_call_the_request_delegate_generator_intercepts_is_marked_its_card_names_the_interceptor_and_a_click_goes_there()
+    {
+        string folder = TestFolders.Create("routes-intercepted-");
+        // The request delegate generator intercepts the routes, the configuration binder's a generic Get<T>.
+        void Intercepting(bool routes) => TestFolders.Write(folder, "Intercepted.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>",
+            $"<EnableRequestDelegateGenerator>{(routes ? "true" : "false")}</EnableRequestDelegateGenerator>",
+            "<EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>",
+            "<InterceptorsNamespaces>$(InterceptorsNamespaces);Louder</InterceptorsNamespaces>"));
+        Intercepting(routes: true);
+        // A call through ?., which ASP.NET's generators pass over, taken the place of by an interceptor written by hand.
+        const string Quiet = """
+            public class Greeter
+            {
+                public string Greet(string name) => name;
+
+                public static string? Welcome(Greeter? greeter) => greeter?.Greet("there");
+            }
+            """;
+        TestFolders.Write(folder, "Quiet.cs", Quiet);
+        TestFolders.Write(folder, "Loud.cs", $$"""
+            namespace System.Runtime.CompilerServices
+            {
+                [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
+                file sealed class InterceptsLocationAttribute : Attribute
+                {
+                    public InterceptsLocationAttribute(int version, string data)
+                    {
+                    }
+                }
+            }
+
+            namespace Louder
+            {
+                public static class Loud
+                {
+                    {{Intercepts(Quiet, "Quiet.cs")}}
+                    public static string Shout(this Greeter greeter, string name) => name.ToUpperInvariant();
+                }
+            }
+            """);
+        TestFolders.Write(folder, "Program.cs", """
+            WebApplication app = WebApplication.CreateBuilder(args).Build();
+            app.MapGet("/todos", () => "todo");
+            app.Run();
+            """);
+        Restore.Run(folder);
+        MainWindow window = Ui.OpenFolder(folder);
+        (bool Types, bool Parameters, bool Interceptors) kept = (true, true, true);
+        try
+        {
+            SettingsDialog settings = window.ShowSettings();
+            Ui.Settle();
+            settings.Change(s =>
+            {
+                kept = (s.TypeHints, s.ParameterHints, s.InterceptorHints);
+                return s with { TypeHints = false, ParameterHints = false, InterceptorHints = true };
+            });
+            settings.Ok();
+            Ui.Settle();
+            string program = Path.Combine(folder, "Program.cs");
+            window.OpenFile(program);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            int After(string text) => editor.Document.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal) + text.Length;
+            InlayHint Mark(int count, int at)
+            {
+                Ui.WaitFor(() => editor.InlayHints.Count(h => h.Data is CSharpDocument.InterceptedCall) == count && editor.InlayHints.Any(h => h.Data is CSharpDocument.InterceptedCall && h.Offset == at),
+                    () => $"{count} marks of intercepted calls, one after the name ending at {at} (hints: {string.Join(", ", editor.InlayHints.Select(h => $"'{h.Label}'@{h.Offset}"))})",
+                    TimeSpan.FromMinutes(3));
+                return editor.InlayHints.Single(h => h.Data is CSharpDocument.InterceptedCall && h.Offset == at);
+            }
+            double character = editor.PointOf(1).X - editor.PointOf(0).X;
+            // Past the character a row's end allows a pointer, so a mark the row ends with is pointed at in its own room.
+            Point On(int at) => editor.PointOf(at) + new Point(character * 1.5, editor.LineHeight / 2);
+            string CardOf(Point point)
+            {
+                window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+                Ui.Settle();
+                window.MouseMove(editor.TranslatePoint(point, window)!.Value, Avalonia.Input.RawInputModifiers.None);
+                Ui.WaitFor(() => window.Assist.HoverText is not null, () => $"the card at {point} (text: {editor.Document.Snapshot}; marks: {string.Join(", ", editor.InlayHints.Select(h => $"'{h.Label}'@{h.Offset}"))})");
+                string card = window.Assist.HoverText!;
+                window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+                Ui.Settle();
+                return card;
+            }
+            string Interceptor(string card) =>
+                System.Text.RegularExpressions.Regex.Match(card, @"GeneratedRouteBuilderExtensionsCore\.(MapGet\d+)") is { Success: true } named ? named.Groups[1].Value
+                    : throw new Xunit.Sdk.XunitException($"The card names no interceptor: {card}");
+            void Landed(string method, string how, string file = "GeneratedRouteBuilderExtensions.g.cs") => LandedAt($@"\b{method}[<(]", how, file);
+            void LandedAt(string declared, string how, string file = "GeneratedRouteBuilderExtensions.g.cs")
+            {
+                Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path.EndsWith(file, StringComparison.Ordinal) == true,
+                    () => $"the interceptor's generated file, shown by {how} (shown: {window.EditorArea.ActiveFile?.Path})");
+                CodeEditor generated = window.EditorArea.CodeEditor;
+                Assert.True(generated.Document.IsReadOnly, "The generated code opened by " + how + " can be changed");
+                string line = generated.Document.Snapshot.GetLineText(generated.CaretPosition.Line);
+                Assert.Matches(declared, line);
+                window.OpenFile(program);
+                editor = window.EditorArea.CodeEditor;
+            }
+            // The card's names are links: the pointer goes from the mark onto the card, as a person's does, and clicks the one named.
+            void ClickInCard(Point mark, string name)
+            {
+                window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+                Ui.Settle();
+                Point on = editor.TranslatePoint(mark, window)!.Value;
+                window.MouseMove(on, Avalonia.Input.RawInputModifiers.None);
+                Ui.WaitFor(() => window.Assist.HoverCard is not null, () => $"the card of the mark at {mark}");
+                Border card = window.Assist.HoverCard!;
+                ColouredCode code = card.GetVisualDescendants().OfType<ColouredCode>().Single();
+                SelectableTextBlock text = code.GetVisualDescendants().OfType<SelectableTextBlock>().Single();
+                int start = code.Shown.IndexOf(name, StringComparison.Ordinal);
+                Assert.True(start >= 0, $"The card's code [{code.Shown}] names no {name}");
+                Point link = text.TextLayout.HitTestTextRange(start, name.Length).First().Translate(new Vector(text.Padding.Left, text.Padding.Top)).Center;
+                Point edge = card.TranslatePoint(default, window)!.Value;
+                window.MouseMove(new Point(on.X, edge.Y > on.Y ? edge.Y + 1 : edge.Y + card.Bounds.Height - 1), Avalonia.Input.RawInputModifiers.None);
+                window.MouseMove(text.TranslatePoint(link, window)!.Value, Avalonia.Input.RawInputModifiers.None);
+                Ui.Settle();
+                Assert.True(window.Assist.HoverCard == card, $"The mark's card went as the pointer crossed onto it, so its {name} can never be clicked");
+                Ui.Click(text, link);
+            }
+
+            int name = After("app.MapGet");
+            InlayHint mark = Mark(1, name);
+            Assert.True(mark is { ClickAction: AppActions.GoToDeclaration, Icon: not null, Label: "" }, $"The mark is {mark}, where it is an icon Go to Declaration's click follows");
+            string first = CardOf(On(name));
+            Assert.Contains(AssistWords.InterceptedBy.English, first, StringComparison.Ordinal);
+            string method = Interceptor(first);
+            string hover = CardOf(editor.PointOf(name - 2) + new Point(0, editor.LineHeight / 2));
+            Assert.Equal(method, Interceptor(hover));
+            ClickInCard(On(name), method);
+            Landed(method, "a click on the interceptor's name in the mark's card");
+            ClickInCard(On(name), "GeneratedRouteBuilderExtensionsCore");
+            LandedAt(@"\bclass GeneratedRouteBuilderExtensionsCore\b", "a click on the interceptor's type in the mark's card");
+            Ui.PlaceAfter(editor, "app.Map");
+            string read = Ui.Await(window.Assist.WordsAtCaretAsync(CancellationToken.None), "the words at the call");
+            Assert.Contains($"GeneratedRouteBuilderExtensionsCore.{method}(", read, StringComparison.Ordinal);
+
+            Ui.Click(editor, On(name));
+            Assert.True(window.EditorArea.ActiveFile?.Path == program && editor.Selections.Primary.Caret == name,
+                $"A plain click on the mark went to {window.EditorArea.ActiveFile?.Path} at {editor.Selections.Primary.Caret}, where it places the caret at {name}");
+            Avalonia.Input.RawInputModifiers declaration = Ui.Raw(window.Actions.Keymap.MouseShortcutsFor(AppActions.GoToDeclaration).First(g => g.Button == Avalonia.Input.MouseButton.Left).Modifiers);
+            Ui.Click(editor, On(name), declaration);
+            Landed(method, "Go to Declaration's click on the mark");
+            // Go to Interceptor, as an agent's ide_action hears it: where it went, in the editor's line.
+            Ui.PlaceAfter(editor, "app.Map");
+            Hearing went = ActionWork.Hear();
+            Assert.Null(window.Actions.Run(AppActions.GoToInterceptor)?.Shown);
+            went.Ran();
+            Ui.Await(went.DoneAsync(default), "Go to Interceptor's work to end");
+            Assert.Equal((false, AssistWords.WentToInterceptor(Passenger.App.Navigation.FilePlace.Of(window.EditorArea.ActiveFile?.Path ?? program,
+                window.EditorArea.CodeEditor.CaretPosition.Line)).English), (went.Outcome?.Failed, went.Outcome?.Said.English));
+            Landed(method, "Go to Interceptor");
+            // At a call nothing intercepts.
+            Ui.PlaceAfter(editor, "app.Ru");
+            Hearing heard = ActionWork.Hear();
+            Assert.Null(window.Actions.Run(AppActions.GoToInterceptor)?.Shown);
+            heard.Ran();
+            Ui.Await(heard.DoneAsync(default), "Go to Interceptor's work to end");
+            Assert.Equal((true, AssistWords.NoInterceptor.English), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
+            Assert.Equal(program, window.EditorArea.ActiveFile?.Path);
+
+            // The marks are a kind of hint of their own, shown above with the type and parameter hints off: off, they go; on, they come back.
+            void ShowInterceptors(bool shown)
+            {
+                SettingsDialog interceptors = window.ShowSettings();
+                Ui.Settle();
+                interceptors.Change(s => s with { InterceptorHints = shown });
+                interceptors.Ok();
+                Ui.Settle();
+            }
+            ShowInterceptors(false);
+            Ui.WaitFor(() => !editor.InlayHints.Any(h => h.Data is CSharpDocument.InterceptedCall),
+                () => $"no mark with interceptor hints off (hints: {string.Join(", ", editor.InlayHints.Select(h => $"'{h.Label}'@{h.Offset}"))})");
+            ShowInterceptors(true);
+            Mark(1, name);
+
+            Typing.Replace(window, "app.Run();", "app.MapGet(\"/count/{n}\", (int n) => n + 1);\napp.Run();");
+            int moved = After("app.MapGet(\"/count");
+            moved -= "(\"/count".Length;
+            Mark(2, moved);
+            string added = Interceptor(CardOf(On(moved)));
+            Assert.NotEqual(method, added);
+            Ui.Click(editor, On(moved), declaration);
+            Landed(added, "Go to Declaration's click on the mark of a route written since");
+
+            Intercepting(routes: false);
+            Ui.WaitFor(() => !editor.InlayHints.Any(h => h.Data is CSharpDocument.InterceptedCall),
+                () => $"no mark once the project no longer intercepts its routes (hints: {string.Join(", ", editor.InlayHints.Select(h => $"'{h.Label}'@{h.Offset}"))})",
+                TimeSpan.FromMinutes(3));
+            Intercepting(routes: true);
+            Mark(2, moved);
+            string again = Interceptor(CardOf(On(moved)));
+            Ui.Click(editor, On(moved), declaration);
+            Landed(again, "Go to Declaration's click on a mark come back as the project intercepts again");
+
+            // A route whose arguments go on the next line has its mark at the row's end; a generic call's stands after its type arguments.
+            Typing.Replace(window, "app.Run();", "app.MapGet\n    (\"/wrapped\", () => 1);\nSettings? read = app.Configuration.Get<Settings>();\napp.Run();\n\nclass Settings\n{\n    public string? Name { get; set; }\n}");
+            int wrapped = editor.Document.Snapshot.ToString().IndexOf("app.MapGet\n", StringComparison.Ordinal) + "app.MapGet".Length;
+            int generic = After("Get<Settings>");
+            Mark(4, wrapped);
+            Mark(4, generic);
+            string row = Interceptor(CardOf(On(wrapped)));
+            Ui.Click(editor, On(wrapped), declaration);
+            Landed(row, "Go to Declaration's click on the mark a row ends with");
+            string binding = CardOf(On(generic));
+            Assert.Contains(AssistWords.InterceptedBy.English, binding, StringComparison.Ordinal);
+            string bound = System.Text.RegularExpressions.Regex.Match(binding.TrimEnd(), @"\.(\w+)$").Groups[1].Value;
+            Ui.Click(editor, On(generic), declaration);
+            Landed(bound, "Go to Declaration's click on a generic call's mark", file: ".g.cs");
+
+            // Two calls on one line and one in a lambda each lead to their own interceptor.
+            Typing.Replace(window, "app.Run();", "app.MapGet(\"/a/{a}\", (int a) => a); app.MapGet(\"/b/{b}\", (string b) => b);\nAction later = () => app.MapGet(\"/later/{on}\", (bool on) => on);\n"
+                + "later();\napp.Run();");
+            int Named(string route) => After($"app.MapGet(\"{route}") - $"(\"{route}".Length;
+            HashSet<string> led = [];
+            foreach (string route in (string[])["/a/", "/b/", "/later/"])
+            {
+                Mark(7, Named(route));
+                string own = Interceptor(CardOf(On(Named(route))));
+                Assert.True(led.Add(own), $"The mark of {route} names {own}, the interceptor of another call");
+                Ui.Click(editor, On(Named(route)), declaration);
+                Landed(own, $"Go to Declaration's click on the mark of {route}");
+            }
+
+            // A call through ?. has its mark too, which leads to an interceptor of the project's own code.
+            window.OpenFile(Path.Combine(folder, "Quiet.cs"));
+            editor = window.EditorArea.CodeEditor;
+            int conditional = After("greeter?.Greet");
+            Mark(1, conditional);
+            Assert.Contains("Loud.Shout", CardOf(On(conditional)), StringComparison.Ordinal);
+            Ui.Click(editor, On(conditional), declaration);
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path == Path.Combine(folder, "Loud.cs"),
+                () => $"the interceptor's own file, shown by Go to Declaration's click on the mark of a call through ?. (shown: {window.EditorArea.ActiveFile?.Path})");
+            Assert.Contains(" Shout(", window.EditorArea.CodeEditor.Document.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line), StringComparison.Ordinal);
+            window.OpenFile(program);
+            editor = window.EditorArea.CodeEditor;
+
+            // A name that fills its row, with no space to wrap at: the row ends before the bracket, and the mark begins the next.
+            string filling = "app" + new string('x', (int)((editor.Bounds.Width - editor.PointOf(0).X) / character) - ".MapGet".Length - 15 - "app".Length);
+            Typing.Replace(window, "app.Run();", $"WebApplication {filling} = app;\n{filling}.MapGet(\"/{new string('r', 40)}\",(byte soft)=>soft);\napp.Run();");
+            int atWrap = After(filling + ".MapGet");
+            Mark(8, atWrap);
+            Ui.Run(window, AppActions.SoftWrap);
+            Ui.Settle();
+            Assert.True(editor.PointOf(atWrap).Y > editor.PointOf(atWrap - 1).Y, "The row did not wrap before the call's bracket, so no mark stands at a wrap");
+            string soft = Interceptor(CardOf(On(atWrap)));
+            Assert.True(led.Add(soft), $"The mark at the wrap names {soft}, the interceptor of another call");
+            Ui.Click(editor, On(atWrap), declaration);
+            Landed(soft, "Go to Declaration's click on the mark at a soft wrap");
+        }
+        finally
+        {
+            SettingsDialog settings = window.ShowSettings();
+            Ui.Settle();
+            settings.Change(s => s with { TypeHints = kept.Types, ParameterHints = kept.Parameters, InterceptorHints = kept.Interceptors });
+            settings.Ok();
+            window.Close();
+        }
+    }
+
+    /// <summary>The attribute that has a method take the place of the one call through <c>?.</c> of a file's code, as a
+    /// generator is given it by the compiler.</summary>
+    private static string Intercepts(string code, string path)
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(code, path: path, cancellationToken: cancel);
+        InvocationExpressionSyntax call = tree.GetRoot(cancel).DescendantNodes().OfType<InvocationExpressionSyntax>().Single(c => c.Expression is MemberBindingExpressionSyntax);
+        return CSharpCompilation.Create("Intercepted", [tree]).GetSemanticModel(tree).GetInterceptableLocation(call, cancel)?.GetInterceptsLocationAttributeSyntax()
+            ?? throw new Xunit.Sdk.XunitException($"The compiler lets nothing take the place of {call}");
     }
 
     /// <summary>Whether a request to the language server is a read of the routes.</summary>

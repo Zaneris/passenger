@@ -103,6 +103,7 @@ public static class Handlers
     public const string InspectAt = "Passenger.Roslyn.Extension.InspectAt";
     public const string ValueFlow = "Passenger.Roslyn.Extension.ValueFlow";
     public const string Inspections = "Passenger.Roslyn.Extension.Inspections";
+    public const string Interceptions = "Passenger.Roslyn.Extension.Interceptions";
     public const string RunInspection = "Passenger.Roslyn.Extension.RunInspection";
     public const string UnityNames = "Passenger.Roslyn.Extension.UnityNames";
     public const string UnityStored = "Passenger.Roslyn.Extension.UnityStored";
@@ -118,7 +119,7 @@ public static class Handlers
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
-        TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, UnityNames,
+        TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, Interceptions, UnityNames,
         UnityStored, UnityMember, ImportableTypes,
     ];
 }
@@ -789,6 +790,19 @@ public sealed record SignpostsFound([property: JsonPropertyName("counts")] IRead
 /// or derive from it; null where it was not asked, or nothing may. Asked for, the places its usages count, as many as they.</summary>
 public sealed record SignpostCount([property: JsonPropertyName("usages")] int? Usages, [property: JsonPropertyName("inheriting")] int? Inheriting,
     [property: JsonPropertyName("places")] IReadOnlyList<UriSpan>? Places = null);
+
+/// <summary>The calls of a document an interceptor takes the place of, asked for: where each ends its name, or with
+/// <paramref name="At"/> the interceptor of the one whose name holds that place.</summary>
+public sealed record InterceptionsAsked([property: JsonPropertyName("at")] Place? At = null);
+
+/// <summary>A document's intercepted calls, each at the end of the name it is called by, in the order written; asked at a
+/// place, that call's alone, with its <paramref name="Interceptor"/>.</summary>
+public sealed record InterceptionsFound([property: JsonPropertyName("calls")] IReadOnlyList<Place> Calls,
+    [property: JsonPropertyName("interceptor")] Interceptor? Interceptor = null);
+
+/// <summary>The method that takes a call's place: its symbol key, which Go to Interceptor follows to its declaration, and
+/// its type and name as code, each part leading to its declaration.</summary>
+public sealed record Interceptor([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("parts")] IReadOnlyList<CodePart> Parts);
 
 /// <summary>Code clones asked for, among the documents under <paramref name="Within"/>'s paths (files, folders or project
 /// files; every C# document where it is empty): runs of whole statements of at least <paramref name="Tokens"/> tokens that

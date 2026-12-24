@@ -3894,6 +3894,21 @@ Click to toggle the increments at the ends of lines</source>
         <target state="translated" state-qualifier="leveraged-mt">{folder} 为只读，因此 MSBuild 无法写入加载项目所需的文件：请将其设为可写，或在其他位置打开其副本（{error}）</target>
         <note>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</note>
       </trans-unit>
+      <trans-unit id="InterceptedBy">
+        <source>Intercepted by</source>
+        <target state="translated" state-qualifier="leveraged-mt">拦截器</target>
+        <note>A heading in the card of the mark after an intercepted call's name, over the name of the interceptor (a method a source generator writes) that takes the place of the call as the code compiles, shown as code and linking to it. A heading of its own, standing alone: no sentence goes on into the name under it.</note>
+      </trans-unit>
+      <trans-unit id="NoInterceptor">
+        <source>No interceptor takes the place of a call here</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处没有替代调用的拦截器</target>
+        <note>What Go to Interceptor says where the caret is on no call an interceptor (a method a source generator writes) takes the place of.</note>
+      </trans-unit>
+      <trans-unit id="WentToInterceptor">
+        <source>Went to the interceptor at {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已转到位于 {place} 的拦截器</target>
+        <note>What Go to Interceptor says once it has gone to the interceptor (a method a source generator writes in a call's place). {place} is the file's name and line, as "Program.g.cs:12".</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

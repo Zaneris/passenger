@@ -606,6 +606,7 @@ A duration comes with its unit abbreviated (*5 с*, *1 мин*, *2 ч*), so it c
 | class diagram | диаграмма классов |  | MapWords.resx, DiagramHeading. A .cd file. A chart over time is график, a commit or dependency graph is граф. |
 | edge, link (a map's) | связь |  | MapWords.resx, KindsShown. Between two nodes. Not ребро or край. |
 | component tray | область компонентов |  | FormWords.resx, InTray. Visual Studio's Russian. Not лоток, and not панель, which is the Toolbox's word. |
+| interceptor (C#, the method that runs in place of a call) | перехватчик |  | ActionTitles.resx, GoToInterceptor. Intercepted by, over its name, is Перехватчик too. Not обработчик, which is an event handler. |
 | event handler | обработчик события |  | FormWords.resx, GoToHandler. Обработчик alone where the event is named beside it. |
 | Bring to Front, Send to Back | На передний план, На задний план |  | ActionTitles.resx, FormBringToFront. Visual Studio's Формат menu. |
 

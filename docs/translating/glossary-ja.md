@@ -445,3 +445,4 @@ but keep each exact case the English has (`=0 {ファイルが見つかりませ
 | display (X's, which a window opens on); desktop session; X forwarding | ディスプレイ; デスクトップ セッション; X 転送 |  | CommandLineWords, NoDisplaySet |
 | class diagram (a .cd file, shown in the Dependency Map) | クラス図 |  | MapWords, DiagramHeading |
 | compartment (a type's box's group of fields, properties, methods or events) | コンパートメント |  | MapWords, KindCompartment |
+| interceptor (C#, the method that runs in place of a call) | インターセプター |  | ActionTitles, GoToInterceptor; Microsoft Learn's Japanese |

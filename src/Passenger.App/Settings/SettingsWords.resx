@@ -420,6 +420,10 @@
     <value>Show type name hints</value>
     <comment>Settings row label: TypeHints.</comment>
   </data>
+  <data name="InterceptorHintsLabel" xml:space="preserve">
+    <value>Show interceptor hints</value>
+    <comment>Settings row label: InterceptorHints, a mark after each C# call a source generator's interceptor method runs in place of.</comment>
+  </data>
   <data name="SignpostsLabel" xml:space="preserve">
     <value>Show signposts above types and members</value>
     <comment>Settings row label: Signposts.</comment>
@@ -1475,6 +1479,10 @@
   <data name="TypeHintsWords" xml:space="preserve">
     <value>inlay hints type names var lambda parameters new inferred</value>
     <comment>Settings' search: the words that find the row “Show type name hints”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="InterceptorHintsWords" xml:space="preserve">
+    <value>inlay hints interceptors intercepted calls source generators generated</value>
+    <comment>Settings' search: the words that find the row “Show interceptor hints”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="SignpostsWords" xml:space="preserve">
     <value>signposts code vision lens usages references implementations overrides inheritors authors git blame hints above declarations</value>

@@ -508,3 +508,4 @@ Microsoft's Turkish would not write.
 | display (X's, which a window opens on); desktop session; X forwarding | ekran; masaüstü oturumu; X yönlendirmesi |  | CommandLineWords, NoDisplaySet |
 | class diagram (a .cd file, shown in the Dependency Map) | sınıf diyagramı |  | MapWords, DiagramHeading |
 | compartment (a type's box's group of fields, properties, methods or events) | bölme |  | MapWords, KindCompartment |
+| interceptor (C#, the method that runs in place of a call) | engelleyici |  | ActionTitles, GoToInterceptor; Microsoft Learn's Turkish (Engelleyiciler) |

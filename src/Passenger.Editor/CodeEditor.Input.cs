@@ -287,6 +287,14 @@ public sealed partial class CodeEditor
             e.Handled = true;
             return;
         }
+        // A hint's own gesture runs on it, but where the gesture also drags it runs as a click, on its release (Click).
+        if (dragged is null && ClickedHint(point.Position, clicked) is { } hint)
+        {
+            HintClicked?.Invoke(this, hint);
+            drag = default;
+            e.Handled = true;
+            return;
+        }
         if (left)
         {
             PressLink(point.Position, e.KeyModifiers, e.ClickCount);
@@ -472,6 +480,12 @@ public sealed partial class CodeEditor
     private void Click(Drag released, string action)
     {
         SelectionSet before = released.Before ?? selections;
+        if (ClickedHint(released.Start, action) is { } hint)
+        {
+            SetSelections(before, reveal: false);
+            HintClicked?.Invoke(this, hint);
+            return;
+        }
         bool inside = before.Items.Any(s => !s.IsEmpty && s.Start <= released.Anchor && released.Anchor <= s.End);
         SetSelections(inside ? before : SelectionSet.Single(released.Anchor), reveal: false);
         if (ClickRuns?.Invoke(action) != true)
@@ -568,15 +582,15 @@ public sealed partial class CodeEditor
             return;
         }
         int offset = OffsetAt(hoverAt);
-        // Past the end of a row is not over any code.
+        // Past the end of a row is over no code, but a hint the row ends with is still over its own.
         RowSpan span = RowSpanOf(text, line, row);
         LineView view = ViewOf(text, span);
-        if (hoverAt.X - TextLeft + scroll.X > span.Indent + XWith(view, GapsOn(span), span.Length, afterHints: false) + metrics.CharWidth)
+        InlayHint? hint = HintUnder(hoverAt);
+        if (hint is null && hoverAt.X - TextLeft + scroll.X > span.Indent + XWith(view, GapsOn(span), span.Length, afterHints: false) + metrics.CharWidth)
         {
             return;
         }
         hovering = true;
-        InlayHint? hint = HintUnder(hoverAt);
         TextRange under = TextNavigation.WordAt(text, offset);
         restedWord = hint is null && under.Length > 0 && TextNavigation.IsWholeWord(text, under) ? (text, under) : null;
         Hovered?.Invoke(this, new HoverEventArgs(offset, hoverAt, hint));
