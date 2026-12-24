@@ -54,7 +54,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.ShowDependencyMap, ActionTitles.ShowDependencyMap, ActionGroups.Ide, context => IdeErrors.Observe(ShowDependencyMapAsync(context)))
         {
             WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
-            Menus = [new MenuPlace("Navigate", 2, 11)],
+            Menus = [new MenuPlace("Navigate", 2, 12)],
         });
         actions!.Add(new IdeAction(AppActions.DependencyMapReadAgain, ActionTitles.DependencyMapReadAgain, ActionGroups.Ide, _ => IdeErrors.Observe(dependencyMap!.RefreshAsync()))
         {

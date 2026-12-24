@@ -34,17 +34,17 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.CallHierarchy, ActionTitles.CallHierarchy, ActionGroups.Ide, context => IdeErrors.Observe(ShowCallHierarchyAsync()))
         {
             WhyNot = NeedsCSharpServer,
-            Menus = [new MenuPlace("Navigate", 2, 6)],
+            Menus = [new MenuPlace("Navigate", 2, 7)],
         });
         actions.Add(new IdeAction(AppActions.TypeHierarchy, ActionTitles.TypeHierarchy, ActionGroups.Ide, context => IdeErrors.Observe(ShowTypeHierarchyAsync()))
         {
             WhyNot = NeedsCSharpServer,
-            Menus = [new MenuPlace("Navigate", 2, 7)],
+            Menus = [new MenuPlace("Navigate", 2, 8)],
         });
         actions.Add(new IdeAction(AppActions.InspectThis, ActionTitles.InspectThis, ActionGroups.Ide, context => IdeErrors.Observe(InspectThisAsync()))
         {
             WhyNot = NeedsCSharpServer,
-            Menus = [new MenuPlace("Navigate", 2, 10)],
+            Menus = [new MenuPlace("Navigate", 2, 11)],
             Words = ["Value Origin", "Value Destination", "Data Flow", "Track Value Source", "Incoming Calls", "Outgoing Calls"],
         });
     }

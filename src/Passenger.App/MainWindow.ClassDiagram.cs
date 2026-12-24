@@ -60,7 +60,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.ShowInClassDiagram, ActionTitles.ShowInClassDiagram, ActionGroups.Ide, context => IdeErrors.Observe(ShowInClassDiagramAsync(context)))
         {
             WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
-            Menus = [new MenuPlace("Navigate", 2, 12)],
+            Menus = [new MenuPlace("Navigate", 2, 13)],
         });
         AddDiagramAction(AppActions.DiagramAddBases, ActionTitles.DiagramAddBases, () => AddRelatedAsync(AppActions.DiagramAddBases, Related.Bases));
         AddDiagramAction(AppActions.DiagramAddDerived, ActionTitles.DiagramAddDerived, () => AddRelatedAsync(AppActions.DiagramAddDerived, Related.Derived));
