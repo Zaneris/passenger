@@ -11,6 +11,7 @@ using System.Xml;
 using System.Xml.Linq;
 using System.Xml.XPath;
 using System.Xml.Xsl;
+using Microsoft.VisualBasic.FileIO;
 using Passenger.WindowsForms;
 
 namespace Passenger.UnitTests.Forms;
@@ -24,7 +25,7 @@ public sealed class PathCallsTests
         typeof(File), typeof(Directory), typeof(Path), typeof(FileInfo), typeof(DirectoryInfo), typeof(FileStream), typeof(StreamReader), typeof(StreamWriter), typeof(FileSystemWatcher),
         typeof(MemoryMappedFile), typeof(ZipFile), typeof(ZipFileExtensions), typeof(XmlDocument), typeof(XmlReader), typeof(XmlWriter), typeof(XmlTextReader), typeof(XmlTextWriter), typeof(XPathDocument),
         typeof(XslCompiledTransform), typeof(XDocument), typeof(XElement), typeof(DataSet), typeof(DataTable), typeof(Assembly), typeof(AssemblyName), typeof(AssemblyLoadContext), typeof(FileVersionInfo),
-        typeof(Attachment), typeof(WebClient), typeof(X509CertificateLoader),
+        typeof(Attachment), typeof(WebClient), typeof(X509CertificateLoader), typeof(Microsoft.VisualBasic.FileSystem), typeof(FileSystem), typeof(TextFieldParser),
     ];
 
     /// <summary>What .NET's arguments that are a path, or a search below one, are called.</summary>
@@ -33,6 +34,8 @@ public sealed class PathCallsTests
         "path", "path1", "paths", "relativeTo", "searchPattern", "sourceFileName", "destFileName", "destinationFileName", "destinationBackupFileName", "sourceDirName", "destDirName", "linkPath",
         "destinationDirectoryName", "sourceDirectoryName", "archiveFileName", "sourceArchiveFileName", "destinationArchiveFileName", "fileName", "filename", "assemblyFile", "assemblyPath", "nativeImagePath", "outputFileName", "resultsFile",
         "stylesheetUri", "inputUri", "uri", "url",
+        // Visual Basic's.
+        "Path", "PathName", "Source", "Destination", "FileName", "OldPath", "NewPath", "directory", "file", "baseDirectory", "relativePath",
     ];
 
     /// <summary>Why a member that takes a path is left as it is, by its name.</summary>
@@ -44,12 +47,18 @@ public sealed class PathCallsTests
         ["File.SetUnixFileMode"] = "of a system that is not Windows, whose paths an app that calls it writes",
         ["Path.TryJoin"] = "joins into room it is given, which no app of the study's does",
         ["File.CreateHardLink"] = NewerThanTheHelpers,
+        ["FileSystem.FileOpen"] = "a file goes by its number from then on, which each assembly has its own of: all the calls that take one would have to go to the helpers together",
     };
 
     /// <summary>The helpers are built for the oldest .NET whose apps they go with, which has no such member to do in its place.</summary>
     private const string NewerThanTheHelpers = "new in .NET 11";
 
-    private static readonly Type[] NewerArguments = [typeof(ZipFileCreationOptions), typeof(ZipExtractionOptions), typeof(ZipEncryptionMethod)];
+    private static readonly Type[] LeftArguments =
+    [
+        typeof(ZipFileCreationOptions), typeof(ZipExtractionOptions), typeof(ZipEncryptionMethod),
+        // Asks by a dialog of Windows' own, which no other system has.
+        typeof(UIOption),
+    ];
 
     private static string Written(string type, string member, IEnumerable<Type> arguments) => $"{type}.{member}({string.Join(", ", arguments)})";
 
@@ -69,7 +78,7 @@ public sealed class PathCallsTests
             {
                 ParameterInfo[] arguments = member.GetParameters();
                 bool takesPath = arguments.Any(each => PathNames.Contains(each.Name ?? string.Empty) && (each.ParameterType == typeof(string) || each.ParameterType == typeof(string[])))
-                    && !Left.ContainsKey($"{type.Name}.{member.Name}") && !arguments.Any(each => NewerArguments.Contains(each.ParameterType)) && !arguments.Any(each => each.ParameterType == typeof(UnixFileMode)) && member.GetCustomAttribute<ObsoleteAttribute>() is null;
+                    && !Left.ContainsKey($"{type.Name}.{member.Name}") && !arguments.Any(each => LeftArguments.Contains(each.ParameterType)) && !arguments.Any(each => each.ParameterType == typeof(UnixFileMode)) && member.GetCustomAttribute<ObsoleteAttribute>() is null;
                 IEnumerable<Type> taken = arguments.Select(each => each.ParameterType);
                 string call = Written(type.Name, member.Name, member is ConstructorInfo || member.IsStatic ? taken : taken.Prepend(type));
                 if (!takesPath)

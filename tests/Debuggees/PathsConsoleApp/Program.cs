@@ -1,5 +1,7 @@
 using System.Runtime.Versioning;
 using System.Xml.Linq;
+using Microsoft.VisualBasic;
+using Asked = Microsoft.VisualBasic.FileIO.FileSystem;
 
 [assembly: SupportedOSPlatform("windows")]
 
@@ -53,6 +55,26 @@ if (!OperatingSystem.IsWindows())
     Directory.CreateDirectory(@"Q:\Backups");
     Say("once a folder was", $"{Directory.Exists(@"Q:\")} {Directory.Exists(@"C:\")}");
 }
+
+// Visual Basic's own calls.
+FileSystem.MkDir(drive + "\\Old");
+Asked.WriteAllText(drive + "\\Old\\First.TXT", "first", append: false);
+FileSystem.FileCopy(drive + "\\old\\first.txt", drive + "\\Old\\second.txt");
+FileSystem.Rename(drive + "\\Old\\second.txt", drive + "\\Old\\Third.txt");
+Say("one after another", $"{FileSystem.Dir(drive + "\\Old\\*.txt")}, {FileSystem.Dir()}, {FileSystem.Dir() is null}");
+Say("none", FileSystem.Dir(drive + "\\Old\\*.doc").Length);
+Say("Visual Basic found", string.Join(", ", Asked.GetFiles(drive + "\\Old", Microsoft.VisualBasic.FileIO.SearchOption.SearchTopLevelOnly, "*.TXT").Select(each => each.Replace(drive, string.Empty)).Order(StringComparer.Ordinal)));
+FileSystem.Kill(drive + "\\OLD\\third.txt");
+Say("left", $"{Asked.FileExists(drive + "\\Old\\Third.txt")} {FileSystem.FileLen(drive + "\\Old\\FIRST.txt")} {Asked.GetName(drive + "\\Old\\First.TXT")} {Asked.GetParentPath(drive + "\\Old") == drive}");
+
+foreach (string each in (string[])["a.tmp", "B.TMP", "c.txt"])
+{
+    File.WriteAllText(drive + "\\Cases\\" + each, each);
+}
+FileSystem.Kill(drive + "\\Cases\\*.Tmp");
+FileSystem.Rename(drive + "\\Cases\\c.txt", drive + "\\Cases\\C.txt");
+Say("killed by a pattern", $"{Names("Cases")}; {Refused<FileNotFoundException>(() => FileSystem.Kill(drive + "\\Cases\\*.tmp"))}");
+Say("a name that is taken", Refused<IOException>(() => Asked.RenameFile(drive + "\\Cases\\C.txt", "one.TXT")));
 
 string Names(string below) => string.Join(", ", new DirectoryInfo(drive + "\\" + below).GetFileSystemInfos().Select(each => each.Name).Order(StringComparer.Ordinal));
 

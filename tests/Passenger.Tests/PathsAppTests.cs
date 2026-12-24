@@ -32,6 +32,7 @@ public sealed class PathsAppTests
             "its name: list.csv", "names: b, c", @"together: C:\Data\list.csv",
             "in letter case alone: Inner, One.txt; Inner, ONE.txt; INNER, ONE.txt; ONE.txt, inner", "a drive with nothing on it: False False",
             .. OperatingSystem.IsWindows() ? (string[])[] : ["a file put on it: refused", "once a folder was: True True"],
+            "one after another: First.TXT, Third.txt, True", "none: 0", @"Visual Basic found: \Old\First.TXT, \Old\Third.txt", "left: False 8 First.TXT True", "killed by a pattern: C.txt, ONE.txt, inner; refused", "a name that is taken: refused",
         ];
         Assert.True(ran.ExitCode == 0 && said.SequenceEqual(expected), $"It ended with {ran.ExitCode}, saying\n{ran.Output}{ran.Error}\nwhere on Windows it says\n{string.Join('\n', expected)}");
         Assert.Equal(["Made/Deep/two.TXT", "Made/one.txt", "settings.xml"], Under(works).Order(StringComparer.Ordinal));
