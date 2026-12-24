@@ -51,9 +51,9 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
         TextSnapshot asked = shown.Text.Snapshot;
         int caret = context.Caret;
         ShaderLabSpot spot = await BackgroundWork.Run(() => ShaderLabFile.Read(asked.ToString()).SpotAt(caret));
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
         {
-            return true;
+            return answered;
         }
         described.Show(Items(spot), listed => new CodeCompletion.Completion(listed, spot.Start, [], false) { Own = this });
         return true;

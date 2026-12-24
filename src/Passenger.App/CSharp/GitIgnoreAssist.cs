@@ -72,9 +72,9 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
             items.Add((Item("*" + kind.Key, CompletionItemKind.File, AssistWords.UntrackedFiles(kind.Count()), items.Count),
                 AssistWords.EveryExtensionFile(Words.Verbatim("*" + kind.Key), Words.Verbatim(kind.Key), kind.Count())));
         }
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
         {
-            return true;
+            return answered;
         }
         described.Show(items, listed => new CodeCompletion.Completion(listed, spot.Start, [], false) { Own = this, WordCharacters = PathCharacters });
         return true;

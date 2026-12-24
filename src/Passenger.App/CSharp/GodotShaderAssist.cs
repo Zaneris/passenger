@@ -94,9 +94,9 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             items = Items(table, shader, spot, at);
         }
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
         {
-            return true;
+            return answered;
         }
         described.Show(items, listed => new CodeCompletion.Completion(listed, start, [], false)
         {

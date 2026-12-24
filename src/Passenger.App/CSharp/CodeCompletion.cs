@@ -620,8 +620,16 @@ internal sealed partial class CodeCompletion
             // The server asked first, so it works out its list while the language finds its own items.
             Task<(CompletionList? List, int Version)> listing = lsp.CompletionAsync(caret, trigger, cancel.Token, incomplete);
             Task<OwnItems?> finding = own is null ? Task.FromResult<OwnItems?>(null) : own(asked, caret, cancel.Token);
+            TextDocument document = Editor.Document;
+            bool waited = !finding.IsCompleted;
             await Task.WhenAll(listing, finding);
             OwnItems? named = await finding;
+            // Typed on while the language looked for its own, which then finds none: looked for again in the text as it stands.
+            for (TextSnapshot looked = asked; waited && named is null && !cancel.IsCancellationRequested && Editor.Document == document && document.Snapshot != looked;)
+            {
+                looked = document.Snapshot;
+                named = await own!(looked, Editor.Selections.Primary.Caret, cancel.Token);
+            }
             (CompletionList? list, _) = await listing;
             IReadOnlyList<CompletionItem> served = await ServedAsync(list?.Items ?? [], named, lsp, cancel.Token);
             if (cancel.IsCancellationRequested)

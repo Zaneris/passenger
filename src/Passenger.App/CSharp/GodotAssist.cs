@@ -57,7 +57,11 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
         IReadOnlyList<CompletionItem> files = await BackgroundWork.Run(() => (IReadOnlyList<CompletionItem>)[.. index.FilesUnder(folder)
             .Where(f => !PathNames.Same(f, shown.Path)).Select(f => GodotResPaths.Of(folder, f)).OfType<string>().Order(StringComparer.Ordinal)
             .Select(res => new CompletionItem { Label = res, Kind = CompletionItemKind.File, Said = Words.Verbatim(Path.GetExtension(res)), FilterText = res, SortText = " " + res })]);
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked || files.Count == 0)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
+        {
+            return answered;
+        }
+        if (files.Count == 0)
         {
             return true;
         }

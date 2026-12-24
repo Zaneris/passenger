@@ -38,6 +38,18 @@ internal abstract class LanguageAssist
     /// <summary>The completion list at the caret.</summary>
     public virtual Task<bool> CompleteAsync(string? trigger, bool incomplete) => Passed;
 
+    /// <summary>What a list worked out over a wait answers where the person went on meanwhile, null where it may be shown:
+    /// let go of or another file shown, it opens nothing; typed on, it is made again for the text as it stands now, as no
+    /// later letter of a name asks for one.</summary>
+    protected async Task<bool?> OvertakenAsync(AssistContext context, OpenDocument shown, TextSnapshot asked, CancellationTokenSource cancel, string? trigger, bool incomplete)
+    {
+        if (cancel.IsCancellationRequested || context.Editors.Active != shown)
+        {
+            return true;
+        }
+        return shown.Text.Snapshot != asked ? await CompleteAsync(trigger, incomplete) : null;
+    }
+
     /// <summary>One of the language's own items (<see cref="CodeCompletion.Completion.Own"/>) put in place of what was
     /// typed from <paramref name="start"/>.</summary>
     public virtual void Commit(CompletionItem item, int start)

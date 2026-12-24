@@ -77,9 +77,9 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
                 items.Add((Item(macro, CompletionItemKind.Property, AssistWords.FilesMacro, items.Count), AssistWords.MacroDefined(Words.Verbatim(macro))));
             }
         }
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
         {
-            return true;
+            return answered;
         }
         described.Show(items, listed => new CodeCompletion.Completion(listed, spot.Start, [], false) { Own = this, WordCharacters = NameCharacters });
         return true;

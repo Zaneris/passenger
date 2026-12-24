@@ -65,9 +65,9 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         TextSnapshot asked = shown.Text.Snapshot;
         (DatabaseKind Kind, Task<SqlCatalog?> Catalog)? live = Live?.Invoke(shown);
         SqlCatalog? catalog = live is { } known ? await known.Catalog : null;
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
         {
-            return true;
+            return answered;
         }
         (int from, string text) around = Around(shown, context.Caret, live?.Kind ?? DatabaseKind.Sqlite);
         if (InLiteral(shown, context.Caret, around))

@@ -77,9 +77,9 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
         // Off the window's thread: the environments' names are read from their files.
         (int from, List<(CompletionItem Item, Offered Said)> items, string characters) = await BackgroundWork.Run(
             () => ItemsFor(at.Typed, HttpFile.Parse(path, text), HttpVariables.EnvironmentNames(path, folder), sent), cancel.Token);
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
         {
-            return true;
+            return answered;
         }
         described.Show(items, listed => new CodeCompletion.Completion(listed, at.Start + from, [], false) { Own = this, WordCharacters = characters });
         return true;

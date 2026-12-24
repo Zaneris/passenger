@@ -507,6 +507,33 @@ public sealed partial class DatabaseTests
                 window.KeyTextInput("O");
                 Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Orders"), () => $"the tables, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
                 Ui.Press(window, "ESCAPE");
+                // Typed on before the schema came, the name has its list all the same: no later letter asks for one.
+                Func<OpenDocument, (DatabaseKind Kind, Task<SqlCatalog?> Catalog)?>? live = window.Assist.SqlLive;
+                TaskCompletionSource read = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                try
+                {
+                    window.Assist.SqlLive = document => live?.Invoke(document) is { } known ? (known.Kind, Late(known.Catalog, read.Task)) : null;
+                    Ui.Press(window, "BACK_SPACE");
+                    foreach (char letter in "Ord")
+                    {
+                        window.KeyTextInput(letter.ToString());
+                    }
+                    read.SetResult();
+                    Ui.WaitFor(() => window.Assist.CompletionLabels.FirstOrDefault() == "Orders",
+                        () => $"Orders for Ord typed before the schema came, where the list shows [{string.Join(", ", window.Assist.CompletionLabels.Take(8))}]");
+                }
+                finally
+                {
+                    read.TrySetResult();
+                    window.Assist.SqlLive = live;
+                }
+                Ui.Press(window, "ESCAPE");
+
+                static async Task<SqlCatalog?> Late(Task<SqlCatalog?> catalog, Task until)
+                {
+                    await until;
+                    return await catalog;
+                }
             });
             Flow.Step("an object's DDL opens read-only as SQL, a table's triggers are listed, and its scripts are written into the console, never run", () =>
             {

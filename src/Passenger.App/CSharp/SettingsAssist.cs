@@ -165,7 +165,19 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
         CancellationTokenSource cancel = completion.Asking();
         int caret = context.Caret;
         TextSnapshot asked = context.Editor.Document.Snapshot;
-        if (await SettingsCompletionAsync(web, asked, caret, cancel.Token) is not { } own || cancel.IsCancellationRequested || context.Editor.Document.Snapshot != asked)
+        TextDocument document = context.Editor.Document;
+        (int Start, IReadOnlyList<CompletionItem> Items, string Tail)? found = await SettingsCompletionAsync(web, asked, caret, cancel.Token);
+        if (cancel.IsCancellationRequested || context.Editor.Document != document)
+        {
+            return;
+        }
+        if (document.Snapshot != asked)
+        {
+            // Typed on meanwhile: the list is made for the text as it stands now, as no later key asks for one.
+            await StartSettingsCompletion(web);
+            return;
+        }
+        if (found is not { } own)
         {
             return;
         }

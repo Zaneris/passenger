@@ -74,9 +74,9 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
             SpotKind.Value => ValueItems(known, spot),
             _ => [],
         };
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (await OvertakenAsync(context, shown, asked, cancel, trigger, incomplete) is { } answered)
         {
-            return true;
+            return answered;
         }
         described.Show(items, listed => new CodeCompletion.Completion(listed, spot.Start, [], false)
         {
