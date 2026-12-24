@@ -2229,10 +2229,16 @@ public static class Ui
 
     /// <summary>Lets the window's background work land, as a screenshot does, then finds what it shows, with no wait of
     /// the test's own: what that work brings (Git's answers, a search's) must be work the window counts.</summary>
-    public static void Landed(Func<bool> shown, string what)
+    public static void Landed(Func<bool> shown, string what) => Landed(shown, () => what);
+
+    /// <summary><see cref="Landed(Func{bool}, string)"/>, what the window lacks said as it stands once the work has landed.</summary>
+    public static void Landed(Func<bool> shown, Func<string> what)
     {
         Settle();
-        Assert.True(shown(), $"Once its background work had landed the window still lacked {what}");
+        if (!shown())
+        {
+            Assert.Fail($"Once its background work had landed the window still lacked {what()}");
+        }
     }
 
     /// <summary><see cref="Landed(Func{bool}, string)"/> for a task that work ends (a diff opening, a commit), failing

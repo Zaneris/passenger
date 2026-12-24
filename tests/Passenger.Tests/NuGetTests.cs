@@ -1741,7 +1741,8 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Assert.True(Labels(nuget, "Lib").SequenceEqual(["Remove"]), $"The version Lib pins is offered as [{string.Join(", ", Labels(nuget, "Lib"))}]");
         Choose(nuget, "1.0.1");
         Ui.Click(Action(nuget, "Lib", "Update")!, settle: false);
-        Ui.Landed(() => !nuget.IsBusy && ShownVersion(nuget, "Lib") == "1.0.1", $"Lib updated to 1.0.1:\n{nuget.Log}");
+        Ui.Landed(() => !nuget.IsBusy && ShownVersion(nuget, "Lib") == "1.0.1",
+            () => $"Lib updated to 1.0.1: its line shows {ShownVersion(nuget, "Lib")}, {(nuget.IsBusy ? "the change still under way" : "no change under way")}, the window saying \"{nuget.Status}\" and the status bar \"{window.Status}\"\n{File.ReadAllText(lib)}\n{nuget.Log}");
         Assert.True(File.ReadAllText(lib).Contains($"Include=\"{Id}\" Version=\"[1.0.1]\"", StringComparison.Ordinal),
             $"The update of a pinned version did not pin the new one:\n{File.ReadAllText(lib)}");
         Assert.False(nuget.Selected?.IsVulnerable, "The package pinned to 1.0.1, which fixes 1.0.0, is still marked vulnerable");
