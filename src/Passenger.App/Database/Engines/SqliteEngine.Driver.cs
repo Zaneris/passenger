@@ -14,6 +14,24 @@ public sealed partial class SqliteEngine
 
     public override string DatabaseOf(string connection) => Path.GetFileName(new SqliteConnectionStringBuilder(connection).DataSource);
 
+    /// <summary>By SQLite's own backup, which takes what a journal beside the file holds too; a copy that failed is taken away.</summary>
+    internal override Action<string, string> CopyFile => (file, copy) =>
+    {
+        try
+        {
+            using SqliteConnection from = new(new SqliteConnectionStringBuilder { DataSource = file, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ConnectionString);
+            using SqliteConnection to = new(new SqliteConnectionStringBuilder { DataSource = copy, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false }.ConnectionString);
+            from.Open();
+            to.Open();
+            from.BackupDatabase(to);
+        }
+        catch (SqliteException)
+        {
+            File.Delete(copy);
+            throw;
+        }
+    };
+
     /// <summary>A file holds its one database.</summary>
     public override string InDatabase(string connection, string database) => connection;
 

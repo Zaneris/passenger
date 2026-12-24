@@ -767,6 +767,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Обновить базу данных до {migration}</target>
         <note>Update Database to Chosen Migration's title; {migration} is the migration chosen in the Migrations window.</note>
       </trans-unit>
+      <trans-unit id="UpdateDatabaseOf">
+        <source>Update {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обновить {database}</target>
+        <note>Update Database's title in a menu where the database is known; {database} is it by its name: grove.db (SQLite, Grove.Web).</note>
+      </trans-unit>
       <trans-unit id="ScriptMigrations">
         <source>Script Migrations…</source>
         <target state="translated" state-qualifier="leveraged-mt">Создать скрипт миграций…</target>

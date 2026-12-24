@@ -12,8 +12,9 @@ using Passenger.Workspace;
 namespace Passenger.App.Migrations;
 
 /// <summary>The Migrations window: the project, startup project, environment (one typed taken too) and context chosen
-/// across its top, its commands down its side, what keeps dotnet ef from working each with its fix as buttons, then the
-/// context's migrations, oldest first, each with whether the database has it. A view of <see cref="MigrationsController"/>,
+/// across its top, with the database they lead to and what makes the context, its commands down its side, what keeps
+/// dotnet ef from working and what to know before the database changes, each with its fixes as buttons, then the context's
+/// migrations, oldest first, each with what it may lose and whether the database has it. A view of <see cref="MigrationsController"/>,
 /// which it asks to choose and fix, built as the window is first shown over what the controller found meanwhile; its
 /// buttons and row menu ask for the window's actions.</summary>
 public sealed class MigrationsView : DockPanel
@@ -27,8 +28,19 @@ public sealed class MigrationsView : DockPanel
     private readonly ListBox list;
     private readonly EmptyState placeholder;
 
+    /// <summary>The database Update Database changes, in sight wherever a context is listed.</summary>
+    private readonly TextBlock opened;
+    private readonly Border production = Tags.Said(Database.DatabaseWords.ProductionTag, TokenKeys.Error);
+    private readonly Border readOnly = Tags.Said(Database.DatabaseWords.ReadOnlyTag);
+    private readonly Button maker;
+    private readonly ShrinkingRow leads;
+
     /// <summary>Where the last command reached the database, when a compose run or an AppHost gave it.</summary>
     private readonly TextBlock against;
+    private readonly Button update;
+
+    /// <summary>What a command last told of a migration, once the list chose it.</summary>
+    private MigrationTold? shownLast;
     private bool showing;
 
     /// <summary>The gaps the rows show, each its words, weight and fixes, so a change that leaves them as they are keeps the
@@ -93,23 +105,37 @@ public sealed class MigrationsView : DockPanel
             }
         };
         against = MutedText.Of(string.Empty);
-        against.Name = "MigrationsDatabase";
+        against.Name = "MigrationsRun";
+        opened = new TextBlock { Name = "MigrationsDatabase", Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        maker = new Button { Name = "MigrationsFactory", Classes = { StyleClasses.Link }, VerticalAlignment = VerticalAlignment.Center };
+        maker.Click += (_, _) => IdeErrors.Observe(controller.FixAsync(new EfFix(EfFixKind.OpenFactory, MigrationsWords.DatabaseLabel)));
+        TextBlock label = new() { [ShownWords.TextProperty] = MigrationsWords.DatabaseLabel, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetLabeledBy(opened, label);
+        leads = new ShrinkingRow { Children = { label, opened, production, readOnly, maker } };
+        // As high as the choosers, so it stands as far below them as they do from the bar where it wraps under them.
+        leads.Bind(MinHeightProperty, leads.GetResourceObservable(TokenKeys.ControlHeight));
+        foreach (Control after in (Control[])[opened, production, readOnly, maker])
+        {
+            after.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        }
         WrapPanel top = new()
         {
             Margin = new Thickness(Gaps.Normal, Gaps.Hair),
             ItemSpacing = Gaps.Wide,
+            LineSpacing = Gaps.Hair,
             Children =
             {
                 ToolDropDown.Labelled(MigrationsWords.ProjectLabel, projects), ToolDropDown.Labelled(MigrationsWords.StartupLabel, startups),
-                ToolDropDown.Labelled(MigrationsWords.EnvironmentLabel, environments), ToolDropDown.Labelled(MigrationsWords.ContextLabel, contexts), against,
+                ToolDropDown.Labelled(MigrationsWords.EnvironmentLabel, environments), ToolDropDown.Labelled(MigrationsWords.ContextLabel, contexts), leads, against,
             },
         };
         Border topBar = ToolBars.Top(top);
 
+        update = ToolButtons.Of(AppActions.UpdateDatabase, IconKeys.Update, ActionTitles.UpdateDatabase, Request);
         Border leftBar = ToolBars.Side(
             ToolButtons.Of(AppActions.MigrationsRefresh, IconKeys.Rerun, ActionTitles.MigrationsRefresh, Request),
             ToolButtons.Of(AppActions.AddMigration, IconKeys.Add, ActionTitles.AddMigration, Request),
-            ToolButtons.Of(AppActions.UpdateDatabase, IconKeys.Update, ActionTitles.UpdateDatabase, Request),
+            update,
             ToolButtons.Of(AppActions.RemoveLastMigration, IconKeys.Clear, ActionTitles.RemoveLastMigration, Request),
             ToolBars.Gap(),
             ToolButtons.Of(AppActions.ScriptMigrations, IconKeys.DocumentText, ActionTitles.ScriptMigrations, Request),
@@ -139,8 +165,16 @@ public sealed class MigrationsView : DockPanel
         Show();
     }
 
-    /// <summary>Opens the startup project's or the context's chooser, as a gap's Choose fix asks.</summary>
-    public void OpenChooser(EfFixKind kind) => (kind == EfFixKind.ChooseContext ? contexts : startups).IsDropDownOpen = true;
+    /// <summary>Opens the startup project's, the environment's or the context's chooser, as a gap's Choose fix asks.</summary>
+    public void OpenChooser(EfFixKind kind)
+    {
+        if (kind == EfFixKind.ChooseEnvironment)
+        {
+            OpenEnvironments();
+            return;
+        }
+        (kind == EfFixKind.ChooseContext ? contexts : startups).IsDropDownOpen = true;
+    }
 
     /// <summary>Opens the environment chooser with the keys in its field, where a name may be typed too.</summary>
     public void OpenEnvironments()
@@ -186,6 +220,13 @@ public sealed class MigrationsView : DockPanel
             ToolButtons.Grey(contexts, controller.Contexts.Count > 1 ? null : MigrationsWords.ContextAlone(Choices(controller.Contexts.Count)), MigrationsWords.ContextTip);
             object? chosen = list.SelectedItem is MigrationRow was ? controller.Migrations.FirstOrDefault(m => m.Id == was.Id) : null;
             list.ItemsSource = controller.Migrations;
+            // The one just added, or that an update stopped at, is near the end, where nobody would see it.
+            if (controller.Told is { } told && told != shownLast && controller.Migrations.FirstOrDefault(m => m.Id == told.Id) is { } last)
+            {
+                shownLast = told;
+                chosen = last;
+                UiThread.Post(() => list.ScrollIntoView(last));
+            }
             list.SelectedItem = chosen;
         }
         finally
@@ -194,9 +235,10 @@ public sealed class MigrationsView : DockPanel
         }
         ShownWords.Set(against, TextBlock.TextProperty, controller.Database is { } database ? MigrationsWords.Against(database) : null);
         against.IsVisible = controller.Database is not null;
+        ShowOpened();
         IEnumerable<EfGap> pending = controller.Pending.Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),
             [new EfFix(EfFixKind.AddMigration, ActionTitles.AddMigration)], Blocks: false));
-        List<EfGap> shown = [.. controller.Gaps.Concat(pending).Concat(controller.Failure is { } failed ? [failed] : [])];
+        List<EfGap> shown = [.. controller.Gaps.Concat(controller.Notices).Concat(pending).Concat(controller.Failure is { } failed ? [failed] : []).DistinctBy(g => g.Said)];
         List<(Words Said, bool Blocks, string Fixes)> keys = [.. shown.Select(g => (g.Said, g.Blocks, string.Join('\n', g.Fixes.Select(f => $"{f.Kind} {f.Title.English}"))))];
         if (!keys.SequenceEqual(shownGaps))
         {
@@ -214,6 +256,22 @@ public sealed class MigrationsView : DockPanel
         placeholder.Say(empty);
         placeholder.Offer(controller.Projects.Count > 0 && controller.Listed && controller.Migrations.Count == 0 ? AppActions.AddMigration : null, ActionTitles.AddMigration);
         placeholder.IsVisible = empty is not null;
+    }
+
+    /// <summary>The database the choices lead to, how DB Deck holds it, and the factory that names it in the app's place;
+    /// under Update Database's tip too, so it is known before the press.</summary>
+    private void ShowOpened()
+    {
+        leads.IsVisible = controller.Listed && controller.Context is not null;
+        Words named = controller.Opened?.Named ?? MigrationsWords.DatabaseUnknown;
+        ShownWords.Set(opened, TextBlock.TextProperty, named);
+        ShownWords.Set(opened, ToolTip.TipProperty, controller.Opened?.File is { } file ? Words.Verbatim(file) : named);
+        production.IsVisible = controller.Mark == Database.DatabaseMark.Production;
+        readOnly.IsVisible = controller.Mark == Database.DatabaseMark.ReadOnly;
+        EfFactory? factory = controller.Factory;
+        maker.IsVisible = factory is not null;
+        ShownWords.Set(maker, ContentControl.ContentProperty, factory is null ? null : MigrationsWords.MadeBy(factory.Name));
+        ActionTips.About(update, leads.IsVisible ? named : null);
     }
 
     /// <summary>The environment chooser as the controller stands: its offers, and the one dotnet ef runs in shown in its field.</summary>
@@ -273,16 +331,18 @@ public sealed class MigrationsView : DockPanel
         return row;
     }
 
-    /// <summary>A migration's row: its name, when it was made, and whether the database has it at the right (Pending
-    /// alone not muted).</summary>
+    /// <summary>A migration's row: its name, when it was made, and at the right what it may lose and whether the database has
+    /// it (Pending alone not muted, one the last update stopped at in an error's colour).</summary>
     private static Control Row()
     {
         TextBlock state = MutedText.Of(string.Empty);
         state.Margin = new Thickness(Gaps.Wide, 0, Gaps.Normal, 0);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock when = ListRow.BesideText();
-        DockPanel line = new() { Height = ListRow.Height, Children = { state, name, when } };
+        Border loses = Tags.Said(MigrationsWords.MayLose, TokenKeys.Warning);
+        DockPanel line = new() { Height = ListRow.Height, Children = { state, loses, name, when } };
         SetDock(state, Dock.Right);
+        SetDock(loses, Dock.Right);
         DockPanel.SetDock(name, Dock.Left);
         return line.Showing<MigrationRow>(row =>
         {
@@ -290,8 +350,11 @@ public sealed class MigrationsView : DockPanel
             Words? stamp = row.Id.Length > 15 && row.Id[14] == '_' && DateTime.TryParseExact(row.Id.AsSpan(0, 14), "yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime made)
                 ? Moments.Words(new DateTimeOffset(made, TimeSpan.Zero)) : null;
-            ShownWords.Set(state, TextBlock.TextProperty, row.Applied switch { true => MigrationsWords.Applied, false => MigrationsWords.Pending, null => MigrationsWords.NotRead });
-            state.Classes.Set(StyleClasses.Muted, row.Applied != false);
+            ShownWords.Set(state, TextBlock.TextProperty, row.Failed ? MigrationsWords.Broke : row.Applied switch { true => MigrationsWords.Applied, false => MigrationsWords.Pending, null => MigrationsWords.NotRead });
+            state.Classes.Set(StyleClasses.Muted, !row.Failed && row.Applied != false);
+            state.Classes.Set(StyleClasses.Error, row.Failed);
+            loses.IsVisible = row is { Applied: not true, Loses: not null };
+            ShownWords.Set(Tags.WordsOf(loses), TextBlock.TextProperty, row.Loses);
             state.TextTrimming = row.Applied == false ? TextTrimming.None : TextTrimming.CharacterEllipsis;
             name.Text = row.Name;
             ShownWords.Set(when, TextBlock.TextProperty, stamp);

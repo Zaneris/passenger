@@ -88,9 +88,9 @@
         <note>The person cancelled the question about rolling migrations back.</note>
       </trans-unit>
       <trans-unit id="Updated">
-        <source>{target, select, latest {Updated the database of {context} to the latest migration} none {Updated the database of {context} to before the first migration} other {Updated the database of {context} to {migration}}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {{context} ਦਾ ਡਾਟਾਬੇਸ ਨਵੀਨਤਮ ਮਾਈਗ੍ਰੇਸ਼ਨ ਤੱਕ ਅੱਪਡੇਟ ਹੋਇਆ} none {{context} ਦਾ ਡਾਟਾਬੇਸ ਪਹਿਲੇ ਮਾਈਗ੍ਰੇਸ਼ਨ ਤੋਂ ਪਹਿਲਾਂ ਤੱਕ ਅੱਪਡੇਟ ਹੋਇਆ} other {{context} ਦਾ ਡਾਟਾਬੇਸ {migration} ਤੱਕ ਅੱਪਡੇਟ ਹੋਇਆ}}</target>
-        <note>The database updated: to the latest migration, to before the first (none), or to the migration named.</note>
+        <source>{target, select, latest {Updated {database} to {context}'s latest migration} none {Updated {database} to before {context}'s first migration} other {Updated {database} to {context}'s {migration}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{target, select, latest {{database} ਨੂੰ {context} ਦੇ ਨਵੀਨਤਮ ਮਾਈਗ੍ਰੇਸ਼ਨ ਤੱਕ ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ} none {{database} ਨੂੰ {context} ਦੇ ਪਹਿਲੇ ਮਾਈਗ੍ਰੇਸ਼ਨ ਤੋਂ ਪਹਿਲਾਂ ਤੱਕ ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ} other {{database} ਨੂੰ {context} ਦੇ {migration} ਤੱਕ ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ}}</target>
+        <note>The database updated: its name (grove.db (SQLite, Grove.Web)), and to which of a context's migrations: the latest, before the first (none), or the one named.</note>
       </trans-unit>
       <trans-unit id="Scripted">
         <source>{idempotent, select, yes {Scripted the migrations of {context}, idempotent, into {file}} other {Scripted the migrations of {context} into {file}}}</source>
@@ -846,6 +846,216 @@
         <source>{context}'s model has changes no migration covers: Add Migration… makes one</source>
         <target state="translated" state-qualifier="leveraged-mt">{context} ਦੇ ਮਾਡਲ ਵਿੱਚ ਅਜਿਹੀਆਂ ਤਬਦੀਲੀਆਂ ਹਨ ਜਿਨ੍ਹਾਂ ਨੂੰ ਕੋਈ ਮਾਈਗ੍ਰੇਸ਼ਨ ਕਵਰ ਨਹੀਂ ਕਰਦਾ: “ਮਾਈਗ੍ਰੇਸ਼ਨ ਜੋੜੋ…” ਇੱਕ ਬਣਾਉਂਦਾ ਹੈ</target>
         <note>A Problems warning on a DbContext whose model has changes no migration covers: {context} its name.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseOf">
+        <source>{file} ({kind}, {place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ({kind}, {place})</target>
+        <note>A database kept in a file, as the Migrations window names it beside the context: its file's name, its kind (SQLite), and the project or folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="ItsDatabase">
+        <source>its database</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਂਟੈਕਸਟ ਦਾ ਡਾਟਾਬੇਸ</target>
+        <note>A context's database where EF Core did not say which it is, in a sentence: Updated its database to GroveContext's latest migration.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseUnknown">
+        <source>not known: EF Core did not say</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਤਾ ਨਹੀਂ: EF Core ਨੇ ਨਹੀਂ ਦੱਸਿਆ</target>
+        <note>Beside the label Database, where EF Core did not say which database a context opens.</note>
+      </trans-unit>
+      <trans-unit id="MadeBy">
+        <source>made by {factory}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{factory} ਇਸ ਨੂੰ ਬਣਾਉਂਦਾ ਹੈ</target>
+        <note>A link beside the context's database: the design-time factory class that makes the context for dotnet ef, in the app's place.</note>
+      </trans-unit>
+      <trans-unit id="Drops">
+        <source>drops {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} ਹਟਾਉਂਦਾ ਹੈ</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the table or column (Trees.Height) it drops, with what it holds.</note>
+      </trans-unit>
+      <trans-unit id="ChangesType">
+        <source>narrows {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} ਨੂੰ ਛੋਟਾ ਕਰਦਾ ਹੈ</target>
+        <note>What a migration does, in its row and as a clause of a sentence: the column whose new type may not hold every value it has.</note>
+      </trans-unit>
+      <trans-unit id="MayLose">
+        <source>may lose data</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾ ਗੁਆਚ ਸਕਦਾ ਹੈ</target>
+        <note>What EF Core warned of a migration as it was added, in its row and as a clause of a sentence.</note>
+      </trans-unit>
+      <trans-unit id="AndMore">
+        <source>{loss} and {count, number} more</source>
+        <target state="translated" state-qualifier="leveraged-mt">{loss} ਅਤੇ {count, number} ਹੋਰ</target>
+        <note>What a migration drops, in its row, where there is more than one such step: the first (drops Trees.Height), and how many more.</note>
+      </trans-unit>
+      <trans-unit id="AddedLoses">
+        <source>it {loss}: look it through before you update the database</source>
+        <target state="translated" state-qualifier="leveraged-mt">{loss}: ਡਾਟਾਬੇਸ ਅੱਪਡੇਟ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਨੂੰ ਦੇਖ ਲਓ</target>
+        <note>Said after a migration was added, where it may lose data: what it does (drops Trees.Height, may lose data).</note>
+      </trans-unit>
+      <trans-unit id="TableHolds">
+        <source>{table}: {rows, plural, one {# row} other {# rows}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {rows, plural, one {# ਕਤਾਰ} other {# ਕਤਾਰਾਂ}}</target>
+        <note>What an update would lose: a table it drops, and how many rows it holds.</note>
+      </trans-unit>
+      <trans-unit id="ColumnHolds">
+        <source>{column}: {rows, plural, one {# row holds a value} other {# rows hold a value}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column}: {rows, plural, one {# ਕਤਾਰ ਵਿੱਚ ਮੁੱਲ ਹੈ} other {# ਕਤਾਰਾਂ ਵਿੱਚ ਮੁੱਲ ਹੈ}}</target>
+        <note>What an update would lose: a column it drops or narrows, and how many rows hold a value in it.</note>
+      </trans-unit>
+      <trans-unit id="HoldsUnknown">
+        <source>{place}: what it holds could not be counted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place}: ਇਸ ਵਿੱਚ ਰੱਖਿਆ ਡਾਟਾ ਗਿਣਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ</target>
+        <note>What an update would lose: a table or column it drops or narrows, whose rows could not be counted.</note>
+      </trans-unit>
+      <trans-unit id="CountingStage">
+        <source>Counting what {database} holds</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} ਵਿੱਚ ਰੱਖਿਆ ਡਾਟਾ ਗਿਣਿਆ ਜਾ ਰਿਹਾ ਹੈ</target>
+        <note>Update Database's stage: counting the rows of the tables and columns its migrations drop.</note>
+      </trans-unit>
+      <trans-unit id="KeepingCopy">
+        <source>Keeping a copy, {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਪੀ {file} ਰੱਖੀ ਜਾ ਰਹੀ ਹੈ…</target>
+        <note>Update Database's stage: the database's file copied before the update.</note>
+      </trans-unit>
+      <trans-unit id="UpdateQuestion">
+        <source>{count, plural, one {Apply # migration to this database?} other {Apply # migrations to this database?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਇਸ ਡਾਟਾਬੇਸ 'ਤੇ # ਮਾਈਗ੍ਰੇਸ਼ਨ ਲਾਗੂ ਕਰਨਾ ਹੈ?} other {ਇਸ ਡਾਟਾਬੇਸ 'ਤੇ # ਮਾਈਗ੍ਰੇਸ਼ਨ ਲਾਗੂ ਕਰਨੇ ਹਨ?}}</target>
+        <note>Update Database's question, before a database that is not one of this machine's in Development.</note>
+      </trans-unit>
+      <trans-unit id="UpdateLosesQuestion">
+        <source>{count, plural, one {Apply # migration to this database? What it drops is gone for good: rolling back does not bring it back.} other {Apply # migrations to this database? What they drop is gone for good: rolling back does not bring it back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਇਸ ਡਾਟਾਬੇਸ 'ਤੇ # ਮਾਈਗ੍ਰੇਸ਼ਨ ਲਾਗੂ ਕਰਨਾ ਹੈ? ਇਹ ਜੋ ਹਟਾਉਂਦਾ ਹੈ ਉਹ ਹਮੇਸ਼ਾ ਲਈ ਚਲਾ ਜਾਂਦਾ ਹੈ: ਰੋਲਬੈਕ ਨਾਲ ਉਹ ਵਾਪਸ ਨਹੀਂ ਆਉਂਦਾ।} other {ਇਸ ਡਾਟਾਬੇਸ 'ਤੇ # ਮਾਈਗ੍ਰੇਸ਼ਨ ਲਾਗੂ ਕਰਨੇ ਹਨ? ਇਹ ਜੋ ਹਟਾਉਂਦੇ ਹਨ ਉਹ ਹਮੇਸ਼ਾ ਲਈ ਚਲਾ ਜਾਂਦਾ ਹੈ: ਰੋਲਬੈਕ ਨਾਲ ਉਹ ਵਾਪਸ ਨਹੀਂ ਆਉਂਦਾ।}}</target>
+        <note>Update Database's question, where its migrations drop tables or columns that hold data.</note>
+      </trans-unit>
+      <trans-unit id="UpdateUnread">
+        <source>The database could not be read, so which of them it has already is not known.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕਿਹੜੇ ਉਸ ਵਿੱਚ ਪਹਿਲਾਂ ਤੋਂ ਹਨ।</target>
+        <note>A sentence after Update Database's question.</note>
+      </trans-unit>
+      <trans-unit id="AppliesLabel">
+        <source>Applies</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਗੂ ਹੋਣਗੇ</target>
+        <note>A question's row: the migrations an update of the database applies.</note>
+      </trans-unit>
+      <trans-unit id="LosesLabel">
+        <source>Loses</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਗੁਆਚ ਜਾਵੇਗਾ</target>
+        <note>A question's row: the tables and columns an update of the database drops, with how many rows they hold.</note>
+      </trans-unit>
+      <trans-unit id="MarkedProduction">
+        <source>{database}, marked production in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database}, DB ਡੈੱਕ ਵਿੱਚ ਪ੍ਰੋਡਕਸ਼ਨ ਵਜੋਂ ਮਾਰਕ ਹੈ</target>
+        <note>A question's row: the database, which the person marked production in DB Deck.</note>
+      </trans-unit>
+      <trans-unit id="MarkedReadOnly">
+        <source>{database}, marked read-only in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database}, DB ਡੈੱਕ ਵਿੱਚ ਸਿਰਫ਼ ਪੜ੍ਹਨ ਲਈ ਮਾਰਕ ਹੈ</target>
+        <note>A question's row: the database, which the person marked read-only in DB Deck.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentUnnamed">
+        <source>{environment}, which nothing in the project names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{environment}, ਜਿਸ ਦਾ ਨਾਂ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਕਿਤੇ ਨਹੀਂ ਹੈ</target>
+        <note>A question's row: the environment typed in the Migrations window, which no settings file or launch profile names.</note>
+      </trans-unit>
+      <trans-unit id="KeepCopy">
+        <source>Keep a copy of it first, {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਇਸ ਦੀ ਕਾਪੀ {file} ਰੱਖੋ</target>
+        <note>A check box in Update Database's question: the database's file copied beside it before the update.</note>
+      </trans-unit>
+      <trans-unit id="CopyKept">
+        <source>a copy is kept, {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਪੀ {file} ਰੱਖੀ ਗਈ ਹੈ</target>
+        <note>Said after an update of the database: the copy of its file kept before it.</note>
+      </trans-unit>
+      <trans-unit id="CopyStands">
+        <source>The copy from before is {file}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਦੀ ਕਾਪੀ {file} ਹੈ।</target>
+        <note>A sentence after a failed update: the copy of the database's file kept before it.</note>
+      </trans-unit>
+      <trans-unit id="NotCopied">
+        <source>Nothing was updated: the copy {file} could not be made: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਵੀ ਅੱਪਡੇਟ ਨਹੀਂ ਹੋਇਆ: ਕਾਪੀ {file} ਨਹੀਂ ਬਣ ਸਕੀ: {problem}</target>
+        <note>Update Database stopped, as the copy the person asked for of its file could not be made.</note>
+      </trans-unit>
+      <trans-unit id="UpdateChangedSince">
+        <source>Nothing was updated: which database the app uses changed meanwhile</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਵੀ ਅੱਪਡੇਟ ਨਹੀਂ ਹੋਇਆ: ਐਪ ਜੋ ਡਾਟਾਬੇਸ ਵਰਤਦੀ ਹੈ ਉਹ ਇਸ ਦੌਰਾਨ ਬਦਲ ਗਿਆ</target>
+        <note>The app's own database was to be updated, and the build before it changed which one that is.</note>
+      </trans-unit>
+      <trans-unit id="AgentNames">
+        <source>Nothing was updated. To go on, call again with the input "{target} {database}"</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਵੀ ਅੱਪਡੇਟ ਨਹੀਂ ਹੋਇਆ। ਅੱਗੇ ਵਧਣ ਲਈ ਇਨਪੁੱਟ “{target} {database}” ਨਾਲ ਮੁੜ ਕਾਲ ਕਰੋ</target>
+        <note>An agent's Update Database where a person would be asked first: how the agent goes on, by naming the database.</note>
+      </trans-unit>
+      <trans-unit id="MigrationBroke">
+        <source>{migration} failed: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} ਅਸਫਲ ਰਿਹਾ: {problem}।</target>
+        <note>An update of the database failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="RollBackBroke">
+        <source>Rolling back {migration} failed: {problem}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} ਦਾ ਰੋਲਬੈਕ ਅਸਫਲ ਰਿਹਾ: {problem}।</target>
+        <note>A roll back failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</note>
+      </trans-unit>
+      <trans-unit id="AppliedBefore">
+        <source>{count, plural, one {{migrations} was applied before it, and the database stands there.} other {{migrations} were applied before it, and the database stands there.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਇਸ ਤੋਂ ਪਹਿਲਾਂ {migrations} ਲਾਗੂ ਹੋਇਆ, ਅਤੇ ਡਾਟਾਬੇਸ ਉੱਥੇ ਹੀ ਹੈ।} other {ਇਸ ਤੋਂ ਪਹਿਲਾਂ {migrations} ਲਾਗੂ ਹੋਏ, ਅਤੇ ਡਾਟਾਬੇਸ ਉੱਥੇ ਹੀ ਹੈ।}}</target>
+        <note>A sentence after a failed update: the migrations that did go in before the one that failed.</note>
+      </trans-unit>
+      <trans-unit id="UndoneBefore">
+        <source>{count, plural, one {{migrations} was rolled back before it, and the database stands there.} other {{migrations} were rolled back before it, and the database stands there.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਇਸ ਤੋਂ ਪਹਿਲਾਂ {migrations} ਰੋਲਬੈਕ ਹੋਇਆ, ਅਤੇ ਡਾਟਾਬੇਸ ਉੱਥੇ ਹੀ ਹੈ।} other {ਇਸ ਤੋਂ ਪਹਿਲਾਂ {migrations} ਰੋਲਬੈਕ ਹੋਏ, ਅਤੇ ਡਾਟਾਬੇਸ ਉੱਥੇ ਹੀ ਹੈ।}}</target>
+        <note>A sentence after a failed roll back: the migrations taken back before the one that failed.</note>
+      </trans-unit>
+      <trans-unit id="NothingBefore">
+        <source>The database stands as it did before.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ ਪਹਿਲਾਂ ਵਰਗਾ ਹੀ ਹੈ।</target>
+        <note>A sentence after a failed update: no migration went in.</note>
+      </trans-unit>
+      <trans-unit id="OpenMigration">
+        <source>Open {migration}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} ਖੋਲ੍ਹੋ</target>
+        <note>A button beside a failed update: opens the file of the migration that failed.</note>
+      </trans-unit>
+      <trans-unit id="ShowOutput">
+        <source>Show Output</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਉਟਪੁੱਟ ਦਿਖਾਓ</target>
+        <note>A button beside a failed update: shows what dotnet ef wrote, in the Build window.</note>
+      </trans-unit>
+      <trans-unit id="Broke">
+        <source>Failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਸਫਲ</target>
+        <note>A migration's state in its row: the last update of the database stopped at it.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentUnknown">
+        <source>No settings file or launch profile of {project} names {environment}: the app reads its plain settings, and the database they name</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੀ ਕੋਈ ਸੈਟਿੰਗ ਫ਼ਾਈਲ ਜਾਂ ਲਾਂਚ ਪ੍ਰੋਫ਼ਾਈਲ {environment} ਦਾ ਨਾਂ ਨਹੀਂ ਲੈਂਦੀ: ਐਪ ਆਪਣੀਆਂ ਆਮ ਸੈਟਿੰਗਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਵਿੱਚ ਦੱਸਿਆ ਡਾਟਾਬੇਸ ਪੜ੍ਹਦੀ ਹੈ</target>
+        <note>A notice in the Migrations window: the environment typed is one nothing in the startup project names, most likely a slip.</note>
+      </trans-unit>
+      <trans-unit id="OwnElsewhere">
+        <source>The app itself uses another database, {database}: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਖੁਦ ਦੂਜਾ ਡਾਟਾਬੇਸ ਵਰਤਦੀ ਹੈ, {database}: {factory} ਕਾਂਟੈਕਸਟ ਸਿਰਫ਼ dotnet ef ਲਈ ਬਣਾਉਂਦਾ ਹੈ</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own.</note>
+      </trans-unit>
+      <trans-unit id="OwnUpToDate">
+        <source>The app itself uses another database, {database}, which has every migration: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਖੁਦ ਦੂਜਾ ਡਾਟਾਬੇਸ ਵਰਤਦੀ ਹੈ, {database}, ਜਿਸ ਵਿੱਚ ਹਰ ਮਾਈਗ੍ਰੇਸ਼ਨ ਹੈ: {factory} ਕਾਂਟੈਕਸਟ ਸਿਰਫ਼ dotnet ef ਲਈ ਬਣਾਉਂਦਾ ਹੈ</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own, which lacks no migration.</note>
+      </trans-unit>
+      <trans-unit id="OwnLacks">
+        <source>The app itself uses another database, {database}, which lacks {count, plural, one {# migration} other {# migrations}}: {factory} makes the context for dotnet ef alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਖੁਦ ਦੂਜਾ ਡਾਟਾਬੇਸ ਵਰਤਦੀ ਹੈ, {database}, ਜਿਸ ਵਿੱਚ {count, plural, one {# ਮਾਈਗ੍ਰੇਸ਼ਨ ਨਹੀਂ ਹੈ} other {# ਮਾਈਗ੍ਰੇਸ਼ਨ ਨਹੀਂ ਹਨ}}: {factory} ਕਾਂਟੈਕਸਟ ਸਿਰਫ਼ dotnet ef ਲਈ ਬਣਾਉਂਦਾ ਹੈ</target>
+        <note>A notice in the Migrations window: a design-time factory class names another database than the app's own, and how many migrations that one lacks.</note>
+      </trans-unit>
+      <trans-unit id="OwnHoldsSecret">
+        <source>Its connection string holds a password, which dotnet ef takes on its command line alone: Script Migrations makes the SQL for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੀ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਵਿੱਚ ਪਾਸਵਰਡ ਹੈ, ਜਿਸ ਨੂੰ dotnet ef ਸਿਰਫ਼ ਕਮਾਂਡ ਲਾਈਨ 'ਤੇ ਲੈਂਦਾ ਹੈ: “ਮਾਈਗ੍ਰੇਸ਼ਨਾਂ ਦੀ ਸਕ੍ਰਿਪਟ ਬਣਾਓ” ਇਸ ਲਈ SQL ਬਣਾਉਂਦਾ ਹੈ</target>
+        <note>A sentence after the notice that the app itself uses another database: why Passenger offers no button to update it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateOwnFix">
+        <source>Update {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} ਅੱਪਡੇਟ ਕਰੋ</target>
+        <note>A button beside a notice in the Migrations window: updates the database the app itself uses to the latest migration.</note>
       </trans-unit>
     </body>
   </file>

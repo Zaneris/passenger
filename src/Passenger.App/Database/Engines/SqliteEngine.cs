@@ -20,6 +20,8 @@ public sealed partial class SqliteEngine : SqlEngine
 
     public override bool NamesConnection(string type) => type.Contains("Sqlite", StringComparison.OrdinalIgnoreCase);
 
+    public override bool HoldsTypes => false;
+
     /// <summary>SQLite's pragmas that, given nothing, read what they name; any other, or one given a value, changes it.</summary>
     private static readonly HashSet<string> ReadingPragmas =
     [

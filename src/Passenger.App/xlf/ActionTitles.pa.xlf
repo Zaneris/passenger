@@ -767,6 +767,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ ਨੂੰ {migration} ਤੱਕ ਅੱਪਡੇਟ ਕਰੋ</target>
         <note>Update Database to Chosen Migration's title; {migration} is the migration chosen in the Migrations window.</note>
       </trans-unit>
+      <trans-unit id="UpdateDatabaseOf">
+        <source>Update {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} ਅੱਪਡੇਟ ਕਰੋ</target>
+        <note>Update Database's title in a menu where the database is known; {database} is it by its name: grove.db (SQLite, Grove.Web).</note>
+      </trans-unit>
       <trans-unit id="ScriptMigrations">
         <source>Script Migrations…</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮਾਈਗ੍ਰੇਸ਼ਨਾਂ ਦੀ ਸਕ੍ਰਿਪਟ ਬਣਾਓ…</target>

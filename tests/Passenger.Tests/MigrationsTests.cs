@@ -28,6 +28,19 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Migrations_are_added_applied_rolled_back_and_scripted_against_the_runs_database);
     }
 
+    /// <summary>What an update would lose is asked about first, a failed one says why and how far it came, and where a
+    /// factory has dotnet ef change another database than the app's, both are named.</summary>
+    [AvaloniaFact]
+    public void An_update_says_which_database_it_changes_what_it_loses_and_why_it_failed()
+    {
+        fixture.PrepareLosing();
+        Flow.Step(nameof(A_migration_that_drops_data_is_marked_opened_and_asked_about_and_a_failed_one_says_why_and_how_far_it_came),
+            A_migration_that_drops_data_is_marked_opened_and_asked_about_and_a_failed_one_says_why_and_how_far_it_came);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_factorys_database_is_named_beside_the_apps_own_which_is_updated_from_there),
+            A_factorys_database_is_named_beside_the_apps_own_which_is_updated_from_there);
+    }
+
     /// <summary>A missing dotnet-ef tool, Design package or design-time factory is found before the command, fixed in
     /// place and taken back by Undo without disturbing typing in another file.</summary>
     [AvaloniaFact]
@@ -141,7 +154,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Assert.True(window.Migrations.Migrations.Count == 0, $"A context with no migration listed {window.Migrations.Migrations.Count}");
             Assert.Equal("ShopContext", window.Migrations.Context);
 
-            runs.Ran("Listing the migrations as the window is first shown", "dbcontext list", "migrations list");
+            runs.Ran("Listing the migrations as the window is first shown", "dbcontext list", "dbcontext info", "migrations list");
             Add(window, "Initial");
             Assert.Equal([("Initial", (bool?)false)], Rows(window));
             window.BottomPanel.Build.Flush();
@@ -175,7 +188,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             string said = "ShopContext's model has changes no migration covers: Add Migration… makes one";
             Passenger.App.ToolWindows.ProblemsModel problems = window.BottomPanel.Problems;
             Ui.WaitFor(() => problems.Problems.Any(p => p.Message == said) && window.Migrations.Busy is null, $"the pending model changes in Problems after the build ({window.Status})", Slow);
-            runs.Ran("Reading the migrations again after a build that changed the model", "dbcontext list", "migrations list", "migrations has-pending-model-changes");
+            runs.Ran("Reading the migrations again after a build that changed the model", "dbcontext list", "dbcontext info", "migrations list", "migrations has-pending-model-changes");
             Passenger.App.Run.Problem pending = problems.Problems.Single(p => p.Message == said);
             Assert.Equal(Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Program.cs")), pending.Path);
             window.ShowToolWindow(ToolWindowIds.Problems);
@@ -267,6 +280,153 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             window.Close();
         }
     }
+
+    /// <summary>A property taken out of the model makes a migration that is chosen in the list, marked with the column it
+    /// drops and opened (#3657). Update Database then asks, naming the column and how many rows hold a value in it: Enter
+    /// updates nothing, and agreed to, a copy of the file holds what the update drops. One whose index the rows don't allow
+    /// says so in SQLite's words, marked in the list, with what went in before it (#3663).</summary>
+    private void A_migration_that_drops_data_is_marked_opened_and_asked_about_and_a_failed_one_says_why_and_how_far_it_came()
+    {
+        string folder = fixture.Losing;
+        string database = Path.Combine(folder, "shop.db");
+        string program = Path.Combine(folder, "Program.cs");
+        const string Name = "    public string Name { get; set; } = \"\";\n";
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null, () => $"the shop's migrations listed ({window.Status}; gaps: {Gaps(window)})", Slow);
+            Assert.Equal(Passenger.Core.PathNames.Canonical(database), window.Migrations.Opened?.File);
+            Assert.True(InSight(window) == window.Migrations.Opened!.Named.Shown, $"The window shows \"{InSight(window)}\" as the database, where Update Database changes {window.Migrations.Opened.Named}");
+            Add(window, "Initial");
+            Tool(window, AppActions.UpdateDatabase);
+            // The person's own file in Development, which nothing is lost of: no question.
+            Ui.WaitFor(() => Rows(window) is [("Initial", true)], () => $"Initial applied ({window.Status})", Slow);
+            Sql(database, "INSERT INTO Products (Name) VALUES ('Oak'), ('Elm')");
+
+            Write(program, File.ReadAllText(program).Replace(Name, "    public int Code { get; set; }\n", StringComparison.Ordinal));
+            Add(window, "DropName");
+            MigrationRow dropping = window.Migrations.Migrations[^1];
+            Assert.True(dropping.Loses?.Equals(MigrationsWords.Drops("Products.Name")) == true, $"The migration dropping Products.Name is marked \"{dropping.Loses}\"");
+            Assert.Equal(dropping, window.MigrationsView.Chosen);
+            Assert.True(window.EditorArea.ActiveFile?.Path.EndsWith("_DropName.cs", StringComparison.Ordinal) == true, $"Adding the migration left {window.EditorArea.ActiveFile?.Path} in front");
+
+            Tool(window, AppActions.UpdateDatabase);
+            ConfirmDialog asked = Asked<ConfirmDialog>(window, "the question before data is dropped", Slow);
+            string question = Words(asked);
+            Assert.True(question.Contains(MigrationsWords.ColumnHolds("Products.Name", 2).Shown, StringComparison.Ordinal)
+                && question.Contains(window.Migrations.Opened!.Named.Shown, StringComparison.Ordinal), $"The question names neither what goes nor from where: {question}");
+            Ui.Press(asked, "ENTER");
+            Ui.WaitFor(() => !asked.IsVisible && window.Migrations.Busy is null, () => $"the question answered by Enter ({window.Status})", Slow);
+            Assert.Equal(2L, Sql(database, "SELECT COUNT(Name) FROM Products"));
+            Tool(window, AppActions.UpdateDatabase);
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "the question, asked again", Slow), ActionTitles.UpdateDatabase.Shown);
+            Ui.WaitFor(() => Rows(window) is [_, ("DropName", true)] && window.Migrations.Busy is null, () => $"DropName applied ({window.Status})", Slow);
+            string copy = Path.Combine(folder, "shop.before-DropName.db");
+            Assert.True(File.Exists(copy) && Sql(copy, "SELECT COUNT(Name) FROM Products") is 2L, "No copy of the database holds the names the update dropped");
+
+            // Two waiting: the first goes in, the second's unique index the rows don't allow.
+            Write(program, File.ReadAllText(program).Replace("    public int Code { get; set; }\n", "    public int Code { get; set; }\n    public int? Age { get; set; }\n", StringComparison.Ordinal));
+            Add(window, "AddAge");
+            Write(program, File.ReadAllText(program).Replace("public sealed class Product\n", "[Index(nameof(Code), IsUnique = true)]\npublic sealed class Product\n", StringComparison.Ordinal));
+            Add(window, "UniqueCode");
+            Tool(window, AppActions.UpdateDatabase);
+            Ui.WaitFor(() => window.Migrations.Busy is null && window.Migrations.Failure is not null, () => $"the update to fail ({window.Status})", Slow);
+            Assert.True(Rows(window) is [_, _, ("AddAge", true), ("UniqueCode", false)], $"After an update that stopped at UniqueCode the list says [{string.Join(", ", Rows(window))}]");
+            Assert.Equal([false, false, false, true], window.Migrations.Migrations.Select(m => m.Failed));
+            EfGap failure = window.Migrations.Failure!;
+            Assert.True(failure.Said.English.Contains("UNIQUE constraint failed: Products.Code", StringComparison.Ordinal)
+                && failure.Said.English.Contains(MigrationsWords.AppliedBefore(1, Passenger.App.FewNames.Of(["AddAge"])).English, StringComparison.Ordinal),
+                $"The failed update says neither SQLite's reason nor what went in before it: {failure.Said}");
+            Assert.Contains(failure.Said.English, window.MigrationsView.GapsShown);
+            window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
+            Ui.ClickButton(window.MigrationsView, MigrationsWords.OpenMigration("UniqueCode").Shown);
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path.EndsWith("_UniqueCode.cs", StringComparison.Ordinal) == true, "the failed migration's file opened from beside its reason");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A factory that makes the context over a database of its own is what dotnet ef changes: that database is in
+    /// sight with the factory, and the app's own beside it with what it lacks and a way to update it (#3668), which leaves
+    /// the factory's as it was.</summary>
+    private void A_factorys_database_is_named_beside_the_apps_own_which_is_updated_from_there()
+    {
+        string folder = fixture.Losing;
+        TestFolders.Write(folder, "DesignFactory.cs", """
+            using Microsoft.EntityFrameworkCore;
+            using Microsoft.EntityFrameworkCore.Design;
+
+            public sealed class DesignFactory : IDesignTimeDbContextFactory<ShopContext>
+            {
+                public ShopContext CreateDbContext(string[] args)
+                {
+                    ShopContext made = new();
+                    made.Database.SetConnectionString("Data Source=design.db");
+                    return made;
+                }
+            }
+
+            """);
+        Sql(Path.Combine(folder, "shop.db"), "UPDATE Products SET Code = Id");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null, () => $"the migrations listed through the factory ({window.Status}; gaps: {Gaps(window)})", Slow);
+            Assert.Equal(("design.db", "DesignFactory"), (window.Migrations.Opened?.Database, window.Migrations.Factory?.Name));
+            Assert.Equal(("shop.db", (int?)1), (window.Migrations.Own?.Opened.Database, window.Migrations.Own?.Lacks));
+            Assert.True(Rows(window).All(r => r.Applied == false), $"The factory's database, not made yet, is listed as having [{string.Join(", ", Rows(window))}]");
+            Button maker = window.MigrationsView.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "MigrationsFactory");
+            Ui.Click(maker);
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path.EndsWith("DesignFactory.cs", StringComparison.Ordinal) == true, "the factory opened from beside its database");
+
+            Ui.ClickButton(window.MigrationsView, MigrationsWords.UpdateOwnFix(window.Migrations.Own!.Opened.Named).Shown);
+            Ui.WaitFor(() => window.Migrations.Busy is null && window.Migrations.Own?.Lacks == 0, () => $"the app's own database brought up to date ({window.Status})", Slow);
+            Assert.False(File.Exists(Path.Combine(folder, "design.db")), "Updating the app's own database changed the factory's");
+            Assert.Equal(4L, Sql(Path.Combine(folder, "shop.db"), "SELECT COUNT(*) FROM __EFMigrationsHistory"));
+
+            // DB Deck lists the factory's by its file, apart from the app's Shop.
+            Tool(window, AppActions.MigrationsDatabase);
+            Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "design.db"), () => $"the factory's database among the connections: {string.Join(", ", window.Database.Sources.Select(s => s.Name))} ({window.Status})", Slow);
+
+            // Marked production there, it is asked about in Development too (#3658); Enter leaves it as it is.
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == Passenger.App.Database.DatabaseNodeKind.Connection && r.Source.Name == "design.db"));
+            Assert.True(window.Perform(AppActions.DatabaseProduction), $"Production Connection did not run ({window.Status})");
+            Tool(window, AppActions.UpdateDatabase);
+            ConfirmDialog asked = Asked<ConfirmDialog>(window, "the question before a database marked production is changed", Slow);
+            Assert.True(Words(asked).Contains(MigrationsWords.MarkedProduction(window.Migrations.Opened!.Named).Shown, StringComparison.Ordinal), $"The question does not say the database is marked production: {Words(asked)}");
+            Ui.Press(asked, "ENTER");
+            Ui.WaitFor(() => window.Migrations.Busy is null, () => $"the question answered by Enter ({window.Status})", Slow);
+            Assert.False(File.Exists(Path.Combine(folder, "design.db")), "Enter on the question changed the database marked production");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The database the window shows beside the context.</summary>
+    private static string? InSight(MainWindow window) =>
+        window.MigrationsView.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "MigrationsDatabase" && t.IsEffectivelyVisible).Text;
+
+    /// <summary>What a dialog says, without the places its long names may break at.</summary>
+    private static string Words(Window dialog) =>
+        string.Join(' ', dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)).Replace("\u200B", string.Empty, StringComparison.Ordinal);
+
+    /// <summary>A statement run on a SQLite file, and what it answers first.</summary>
+    private static object? Sql(string file, string statement)
+    {
+        using Microsoft.Data.Sqlite.SqliteConnection connection = new($"Data Source={file};Pooling=False");
+        connection.Open();
+        using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+        command.CommandText = statement;
+        return command.ExecuteScalar();
+    }
+
+    private static void Write(string file, string text) => File.WriteAllText(file, text);
 
     /// <summary>The tool's manifest the fix makes is made as the folder's .editorconfig asks, CRLF and a UTF-8 BOM, which
     /// dotnet tool's own write of it keeps.</summary>
@@ -628,7 +788,12 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
                     $"The factory does not read ShopContext, the connection appsettings.Staging.json alone names:\n{File.ReadAllText(factory)}");
                 // Through the factory, which finds ShopContext's connection in Staging alone: in Development it throws.
                 Add(window, "Initial");
+                // Not Development: which database, and in which environment, is asked first.
                 Tool(window, AppActions.UpdateDatabase);
+                ConfirmDialog asked = Asked<ConfirmDialog>(window, "the question before Staging's database is changed", Slow);
+                Assert.True(Words(asked).Contains(window.Migrations.Opened!.Named.Shown, StringComparison.Ordinal) && Words(asked).Contains("Staging", StringComparison.Ordinal)
+                    && window.Migrations.Opened.Database == "staging.db", $"The question before Staging's database is changed says: {Words(asked)}");
+                Ui.ClickButton(asked, ActionTitles.UpdateDatabase.Shown);
                 Ui.WaitFor(() => Rows(window) is [("Initial", true)], () => $"Initial applied to Staging's database ({window.Status}; gaps: {Gaps(window)})", Slow);
                 Assert.True(File.Exists(Path.Combine(folder, "staging.db")), "Update Database made no staging.db, the database appsettings.Staging.json names");
                 Assert.True(Taken(given).All(g => g == "Staging/Staging"), $"dotnet ef was given {string.Join(", ", Taken(given))} with Staging chosen");
@@ -655,8 +820,26 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
                 Type(again, chooser, "QA");
                 Ui.WaitFor(() => again.Migrations.Environment?.Name == "QA" && again.Migrations.Busy is null, () => $"QA taken and listed in ({again.Status}; gaps: {Gaps(again)})", Slow);
                 Assert.True(Taken(given) is { Count: > 0 } ran && ran.All(g => g == "QA/QA"), $"dotnet ef was given {string.Join(", ", Taken(given))} with QA typed");
+                Assert.True(again.Migrations.EnvironmentUnknown && again.MigrationsView.GapsShown.Contains(MigrationsWords.EnvironmentUnknown(project: "Shop", environment: "QA").English),
+                    $"An environment no settings file or launch profile names is not marked: {Gaps(again)}");
                 Ui.Press(again, "TAB");
                 Ui.WaitFor(() => Offered(chooser) == "Development (the run configuration's), Staging, QA", () => $"QA offered once typed, where the chooser offers {Offered(chooser)}");
+                // The keys choose from the open list: Escape puts back what it held, Enter takes the choice.
+                Open(chooser);
+                Ui.Press(again, "UP");
+                Assert.Equal("Staging", chooser.Text);
+                Ui.Press(again, "ESCAPE");
+                Assert.Equal((false, "QA", "QA"), (chooser.IsDropDownOpen, chooser.Text, again.Migrations.Environment?.Name));
+                Open(chooser);
+                Ui.Press(again, "UP");
+                Ui.Press(again, "ENTER");
+                Ui.WaitFor(() => !chooser.IsDropDownOpen && again.Migrations.Environment?.Name == "Staging", () => $"Staging chosen by the keys, where {again.Migrations.Environment?.Name} is");
+                // A name typed with the list open is taken by Enter too.
+                Open(chooser);
+                chooser.GetVisualDescendants().OfType<TextBox>().First(t => t.IsEffectivelyVisible).SelectAll();
+                again.KeyTextInput("QA");
+                Ui.Press(again, "ENTER");
+                Ui.WaitFor(() => !chooser.IsDropDownOpen && again.Migrations.Environment?.Name == "QA", () => $"QA typed over the open list, where {again.Migrations.Environment?.Name} is");
             }
             finally
             {
@@ -882,12 +1065,13 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
     /// and one picked inside the project, dotnet ef writing each context's migrations and snapshot there; each context's list
     /// is read from its own folder; the folder given is kept for the context and filled in again beside the folders holding
     /// its migrations, dotnet ef's own named where it is empty; and Remove Last Migration removes the last from its folder,
-    /// the snapshot there kept. A folder picked outside the project is refused, saying why.</summary>
+    /// the snapshot there kept. A folder picked outside the project is refused, saying why. The context chosen is kept with the folder.</summary>
     private void Each_contexts_migrations_go_into_the_folder_given_are_listed_from_it_and_the_last_removed_from_there()
     {
         string folder = fixture.Sets;
         string data = Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Data"));
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        string settings = TestFolders.Create("migrations-sets-");
+        MainWindow window = Keeping(settings, folder);
         List<string?> starts = [];
         string? picked = null;
         window.PickFolder = (_, start) =>
@@ -966,10 +1150,20 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Assert.True(!left.Any(f => f.Contains("_Second", StringComparison.Ordinal)) && left.Contains("PostgresContextModelSnapshot.cs")
                 && !File.ReadAllText(Path.Combine(data, "Migrations", "Postgres", "PostgresContextModelSnapshot.cs")).Contains("Second", StringComparison.Ordinal),
                 $"After Remove Last Migration Data/Migrations/Postgres holds [{string.Join(", ", left)}]");
+
+            // The context chosen is the one the folder opens on again, never the first by name: the next update changes its database (#3658).
+            Ui.PumpUntil(() => migrations.Busy is null, $"the build after Remove Last Migration to end ({window.Status})", Slow);
+            migrations.ChooseContext("SqlServerContext");
+            window.Close();
+            window = Keeping(settings, folder);
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null, () => $"the migrations listed in the folder opened again ({window.Status}; gaps: {Gaps(window)})", Slow);
+            Assert.Equal(("SqlServerContext", "sqlserver.db"), (window.Migrations.Context, window.Migrations.Opened?.Database));
         }
         finally
         {
             window.Close();
+            TestFolders.Delete(settings);
         }
     }
 
@@ -1467,6 +1661,7 @@ public sealed class MigrationsFixture : IDisposable
 {
     private readonly List<string> owned = [];
     private string? full;
+    private string? losing;
     private string? missingToolAndDesign;
     private string? missingDesign;
     private string? unregisteredFactory;
@@ -1515,6 +1710,15 @@ public sealed class MigrationsFixture : IDisposable
     {
         List<string> targets = [];
         full = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version), targets);
+        RestoreBatch(targets, []);
+    }
+
+    public string Losing => losing ?? throw new InvalidOperationException("Losing was not prepared");
+
+    public void PrepareLosing()
+    {
+        List<string> targets = [];
+        losing = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version), targets);
         RestoreBatch(targets, []);
     }
 

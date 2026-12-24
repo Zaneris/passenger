@@ -151,5 +151,15 @@ public static partial class DatabaseKinds
     public static bool SameHost(string one, string other) =>
         one.Equals(other, StringComparison.OrdinalIgnoreCase) || Loopback(one) && Loopback(other);
 
+    /// <summary>Whether a server's host is this machine: its loopback, its own name, a socket's folder, SQL Server's LocalDB,
+    /// or Docker's name for it; a port or an instance after it passed over.</summary>
+    public static bool IsHere(string host)
+    {
+        string name = host.StartsWith('/') ? host : host.Split('\\')[0];
+        name = name.StartsWith('[') ? name[..(name.IndexOf(']', StringComparison.Ordinal) + 1)] : name.Count(c => c == ':') == 1 ? name.Split(':')[0] : name;
+        return name.StartsWith('/') || Loopback(name) || name.Equals("(localdb)", StringComparison.OrdinalIgnoreCase)
+            || name.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase) || name.Equals("host.docker.internal", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool Loopback(string host) => host.Trim('[', ']') is "localhost" or "127.0.0.1" or "::1" or "." or "(local)";
 }

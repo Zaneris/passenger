@@ -21,11 +21,25 @@ public sealed record EfDeclaredType(string Name, string? Base, bool Made, TextPo
 
     /// <summary>The migration's id its <c>[Migration("…")]</c> attribute gives; null without one.</summary>
     public string? MigrationId { get; init; }
+
+    /// <summary>The context it is a design-time factory of, which dotnet ef makes it by; null for any other type.</summary>
+    public string? Makes { get; init; }
 }
+
+/// <summary>A design-time factory of a context, which dotnet ef makes the context by in the app's place, at its class.</summary>
+public sealed record EfFactory(string Context, string Name, string File, TextPosition At);
 
 /// <summary>A migration or model snapshot a project holds, by the context its <c>[DbContext]</c> attribute names (the last
 /// part of the name as written): the migration's id (null for the snapshot), and the file declaring it.</summary>
-public sealed record EfMigrationFile(string Context, string? Id, string File);
+public sealed record EfMigrationFile(string Context, string? Id, string File)
+{
+    /// <summary>The file a migration's Up and Down are written in, beside the designer file declaring it as dotnet ef writes
+    /// one; the declaring file itself where there is none beside. Asks the disk.</summary>
+    public static string WrittenIn(string declaring) => declaring.EndsWith(Designer, StringComparison.OrdinalIgnoreCase)
+        && declaring[..^Designer.Length] + ".cs" is var written && System.IO.File.Exists(written) ? written : declaring;
+
+    private const string Designer = ".Designer.cs";
+}
 
 /// <summary>What a C# file gives dotnet ef's projects: the types it declares, and what its MigrationsAssembly calls name,
 /// an assembly by its name or by a type of it (<c>typeof(Marker).Assembly</c>).</summary>
@@ -39,6 +53,9 @@ public sealed record EfProjectRead(string Path, IReadOnlyList<EfPending> Context
     /// <summary>Its migrations and model snapshots, each with its context and file, wherever in the project they are.</summary>
     public IReadOnlyList<EfMigrationFile> Migrations { get; init; } = [];
 
+    /// <summary>The design-time factories it declares.</summary>
+    public IReadOnlyList<EfFactory> Factories { get; init; } = [];
+
     /// <summary>A context's migrations and model snapshots, by its name as dotnet ef lists it, short or full.</summary>
     public IEnumerable<EfMigrationFile> MigrationsOf(string context) => Migrations.Where(m => m.Context == EfTargets.ContextName(context));
 
@@ -47,7 +64,7 @@ public sealed record EfProjectRead(string Path, IReadOnlyList<EfPending> Context
 
     public bool SameAs(EfProjectRead other) =>
         PathNames.Same(Path, other.Path) && Contexts.SequenceEqual(other.Contexts) && HoldsMigrations == other.HoldsMigrations && NamedForMigrations == other.NamedForMigrations
-        && Migrations.SequenceEqual(other.Migrations);
+        && Migrations.SequenceEqual(other.Migrations) && Factories.SequenceEqual(other.Factories);
 }
 
 /// <summary>The projects the Migrations window offers, by dotnet ef's own rules: for <c>--project</c>, those EF Core reaches
@@ -65,6 +82,9 @@ public static class EfTargets
 
     /// <summary>The attribute naming the context of a migration or model snapshot.</summary>
     private const string DbContextAttribute = "DbContext";
+
+    /// <summary>The interface a design-time factory of a context implements.</summary>
+    private const string FactoryInterface = "IDesignTimeDbContextFactory";
 
     /// <summary>The attribute giving a migration its id.</summary>
     private const string MigrationAttribute = "Migration";
@@ -118,9 +138,10 @@ public static class EfTargets
             string? baseName = declared is ClassDeclarationSyntax { BaseList.Types: [var first, ..] } ? Last(first.Type) : null;
             bool made = declared is ClassDeclarationSyntax own && !own.Modifiers.Any(SyntaxKind.AbstractKeyword) && !own.Modifiers.Any(SyntaxKind.StaticKeyword)
                 && !declared.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().Any(t => t.TypeParameterList is not null);
-            TextPosition at = baseName is null ? default : (lines ??= TextSnapshot.From(text)).GetPosition(declared.Identifier.SpanStart);
+            string? makes = MadeBy(declared).FirstOrDefault();
+            TextPosition at = baseName is null && makes is null ? default : (lines ??= TextSnapshot.From(text)).GetPosition(declared.Identifier.SpanStart);
             (string? contextOf, string? migrationId) = declared.AttributeLists.Count > 0 ? Attributed(declared) : (null, null);
-            types.Add(new EfDeclaredType(declared.Identifier.ValueText, baseName, made, at) { ContextOf = contextOf, MigrationId = migrationId });
+            types.Add(new EfDeclaredType(declared.Identifier.ValueText, baseName, made, at) { ContextOf = contextOf, MigrationId = migrationId, Makes = makes });
         }
         List<string> assemblies = [];
         List<string> assemblyTypes = [];
@@ -170,6 +191,15 @@ public static class EfTargets
         return (context, id);
     }
 
+    /// <summary>The contexts a class makes for dotnet ef, by their names without a namespace: those it is a design-time factory of.</summary>
+    public static IEnumerable<string> MadeBy(BaseTypeDeclarationSyntax declared) =>
+        (declared.BaseList?.Types ?? default).Select(t => t.Type switch
+        {
+            QualifiedNameSyntax { Right: GenericNameSyntax right } => right,
+            GenericNameSyntax named => named,
+            _ => null,
+        }).Select(t => t is { Identifier.ValueText: FactoryInterface, TypeArgumentList.Arguments: [var type] } ? Last(type) : null).OfType<string>();
+
     /// <summary>The last part of a type's name as written, without its type arguments: DbContext of
     /// <c>Microsoft.EntityFrameworkCore.DbContext</c>, IdentityDbContext of <c>IdentityDbContext&lt;User&gt;</c>.</summary>
     private static string? Last(TypeSyntax type) => type switch
@@ -197,7 +227,8 @@ public static class EfTargets
             EfMigrationFile[] migrations = [.. files.SelectMany(f => f.Read.Types
                 .Where(t => t.ContextOf is not null && (t.MigrationId is not null || t.Base == Snapshot))
                 .Select(t => new EfMigrationFile(t.ContextOf!, t.MigrationId, f.File)))];
-            read.Add(new EfProjectRead(project.Path, declared, holds, named) { Migrations = migrations });
+            EfFactory[] factories = [.. files.SelectMany(f => f.Read.Types.Where(t => t.Makes is not null).Select(t => new EfFactory(t.Makes!, t.Name, f.File, t.At)))];
+            read.Add(new EfProjectRead(project.Path, declared, holds, named) { Migrations = migrations, Factories = factories });
         }
         return read;
     }

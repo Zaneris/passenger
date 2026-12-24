@@ -60,9 +60,12 @@ public sealed class MigrationsPostgresTests
             Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null && window.Migrations.Database is not null,
                 () => $"the migrations listed against the run's Postgres ({Said(window)})", TimeSpan.FromMinutes(2));
             Assert.Equal("db at localhost:" + Published(project), window.Migrations.Database!.English.Split(',')[0]);
+            // What Update Database changes is named by the server's own port, never by the service only the containers reach.
+            Assert.True(window.Migrations.Opened is { Database: "shop", Here: true } opened && opened.At == "localhost:" + Published(project),
+                $"The database the migrations go to is said to be {window.Migrations.Opened}");
 
             window.Migrations.ChooseContext("ShopContext");
-            Ui.Click(window.MigrationsView.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.Name == AppActions.AddMigration), settle: false);
+            Ui.Click(window.MigrationsView.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.Name == AppActions.AddMigration && !b.Classes.Contains(StyleClasses.Link)), settle: false);
             Ui.WaitFor(() => window.OwnedWindows.OfType<Passenger.App.Migrations.AddMigrationDialog>().Any(d => d.IsVisible), "Add Migration's question");
             Passenger.App.Migrations.AddMigrationDialog named = window.OwnedWindows.OfType<Passenger.App.Migrations.AddMigrationDialog>().Single(d => d.IsVisible);
             named.KeyTextInput("Initial");

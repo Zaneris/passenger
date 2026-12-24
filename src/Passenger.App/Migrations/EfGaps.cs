@@ -37,13 +37,36 @@ public enum EfFixKind
 
     /// <summary>Add Migration…, for a context's model changes no migration covers.</summary>
     AddMigration,
+
+    /// <summary>Another environment, chosen in the window.</summary>
+    ChooseEnvironment,
+
+    /// <summary>The database the app itself uses updated, where a factory has dotnet ef change another.</summary>
+    UpdateOwn,
+
+    /// <summary>The design-time factory making the context, opened at its class.</summary>
+    OpenFactory,
+
+    /// <summary>A migration's file, opened.</summary>
+    OpenMigration,
+
+    /// <summary>The context's database, opened in DB Deck.</summary>
+    OpenDatabase,
+
+    /// <summary>What dotnet ef wrote, in the Build window.</summary>
+    ShowOutput,
 }
 
 /// <summary>A fix of a gap, with its title as its button says it.</summary>
 public sealed record EfFix(EfFixKind Kind, Words Title)
 {
-    /// <summary>The context a design-time factory is added for; null for any other fix.</summary>
+    /// <summary>The context a design-time factory is added for, or the migration opened; null for any other fix.</summary>
     public string? On { get; init; }
+
+    /// <summary>Whether it only leads somewhere, or asks a choice of the person, in the window itself: no fix an editor or an
+    /// agent is offered.</summary>
+    public bool WindowsAlone => Kind is EfFixKind.ChooseStartup or EfFixKind.ChooseContext or EfFixKind.ChooseEnvironment or EfFixKind.UpdateOwn
+        or EfFixKind.OpenFactory or EfFixKind.OpenMigration or EfFixKind.OpenDatabase or EfFixKind.ShowOutput;
 }
 
 /// <summary>Something that keeps <c>dotnet ef</c> from working, said in one plain line, with the fixes that put it right;
@@ -52,7 +75,14 @@ public sealed record EfGap(Words Said, IReadOnlyList<EfFix> Fixes, bool Blocks =
 {
     /// <summary>The migration a remove found the database has, which a roll back would let it remove; null for any other gap.</summary>
     public string? Applied { get; init; }
+
+    /// <summary>The migration an update stopped at, by its id; null for any other gap.</summary>
+    public string? Broke { get; init; }
 }
+
+/// <summary>The migration an update of the database stopped at, by its id, whether it was being taken back, and why, in the
+/// database's own words.</summary>
+public sealed record EfBroken(string Id, bool Undoing, Words Why);
 
 /// <summary>Reads what keeps <c>dotnet ef</c> from working, before a command runs (<see cref="Before"/>: the tool and the
 /// restore as they stand) and after one fails (<see cref="After"/>: its errors), into one plain line each with its fix:
@@ -127,7 +157,7 @@ public static partial class EfGaps
         }
         if (errors.Contains("More than one DbContext was found", StringComparison.Ordinal))
         {
-            return new EfGap(MigrationsWords.SeveralContexts, [new EfFix(EfFixKind.ChooseContext, MigrationsWords.ChooseContextFix)]);
+            return Several;
         }
         if (errors.Contains("No DbContext was found", StringComparison.Ordinal))
         {
@@ -136,6 +166,10 @@ public static partial class EfGaps
         if (idempotent && errors.Contains("idempotent scripts for migrations is not currently supported for SQLite", StringComparison.OrdinalIgnoreCase))
         {
             return new EfGap(MigrationsWords.NoIdempotentScript, [new EfFix(EfFixKind.ScriptPlain, MigrationsWords.ScriptPlainFix)]);
+        }
+        if (Uncovered().Match(errors) is { Success: true } uncovered)
+        {
+            return new EfGap(MigrationsWords.ModelChanged(uncovered.Groups[1].Value), [new EfFix(EfFixKind.AddMigration, ActionTitles.AddMigration)], Blocks: false);
         }
         if (Applied().Match(errors) is { Success: true } applied)
         {
@@ -157,6 +191,40 @@ public static partial class EfGaps
         string? said = outcome.Errors.FirstOrDefault(e => e.Trim().Length > 0 && !IsFrame(e))?.Trim()
             ?? outcome.Lines.Select(l => EfRun.Split(l).Said.Trim()).LastOrDefault(l => l.Length > 0 && !IsFrame(l) && !l.StartsWith("Build ", StringComparison.Ordinal));
         return new EfGap(said is null ? MigrationsWords.EfEnded(ExitCodes.Words(outcome.ExitCode)) : Words.Verbatim(said), []);
+    }
+
+    /// <summary>That the project has several contexts and none is chosen.</summary>
+    public static EfGap Several => new(MigrationsWords.SeveralContexts, [new EfFix(EfFixKind.ChooseContext, MigrationsWords.ChooseContextFix)]);
+
+    /// <summary>Whether a warning is EF's that the migration it made may lose data.</summary>
+    public static bool LosesData(string warning) => warning.Contains("may result in the loss of data", StringComparison.Ordinal);
+
+    /// <summary>The migration a failed update stopped at, the last one EF said it began, with the reason it gave last: the
+    /// error lines that end what it said, after the command it logs as failed. Null where it began none.</summary>
+    public static EfBroken? Broken(EfOutcome outcome)
+    {
+        (string Kind, string Said)[] lines = [.. outcome.Lines.Select(EfRun.Split)];
+        return lines.Select(l => Began().Match(l.Said)).LastOrDefault(m => m.Success) is { } began
+            ? new EfBroken(began.Groups[2].Value, began.Groups[1].Value == "Reverting", Words.Verbatim(Reason(outcome) ?? ExitCodes.Words(outcome.ExitCode).English)) : null;
+    }
+
+    /// <summary>Why a run failed, as EF says it last: its error lines with nothing else between them, one that a command
+    /// failed and its SQL passed over where another follows; null for none.</summary>
+    private static string? Reason(EfOutcome outcome)
+    {
+        List<string> said = [];
+        foreach ((string kind, string line) in outcome.Lines.Select(EfRun.Split).Reverse())
+        {
+            if (kind == "error" && line.Trim().Length > 0 && !IsFrame(line))
+            {
+                said.Insert(0, line.Trim());
+            }
+            else if (said.Count > 0)
+            {
+                break;
+            }
+        }
+        return said.Count == 0 ? null : string.Join(' ', said).TrimEnd('.');
     }
 
     /// <summary>EF's warning that the tool is older than the runtime, read as the gap it is, with its fix.</summary>
@@ -205,6 +273,12 @@ public static partial class EfGaps
 
     [GeneratedRegex(@"Unable to create (?:a 'DbContext' of type|an object of type) '([^']+)'\.?(.*)")]
     private static partial Regex UnableToCreate();
+
+    [GeneratedRegex(@"The model for context '([^']+)' has pending changes")]
+    private static partial Regex Uncovered();
+
+    [GeneratedRegex(@"^(Applying|Reverting) migration '([^']+)'")]
+    private static partial Regex Began();
 
     [GeneratedRegex(@"The migration '([^']+)' has already been applied to the database")]
     private static partial Regex Applied();

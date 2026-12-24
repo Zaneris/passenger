@@ -18,6 +18,8 @@ public sealed partial class SqlServerEngine : SqlEngine
 
     public override bool NamesConnection(string type) => type.Contains("SqlClient", StringComparison.OrdinalIgnoreCase);
 
+    public override bool NamesProvider(string provider) => provider.Contains("SqlServer", StringComparison.OrdinalIgnoreCase);
+
     public override bool TransactSql => true;
 
     public override bool NestsComments => true;

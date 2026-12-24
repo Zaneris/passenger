@@ -58,6 +58,12 @@ public abstract partial class DatabaseEngine
     /// <summary>Whether a .NET connection's type, by its provider's name, is one of this kind's.</summary>
     public virtual bool NamesConnection(string type) => false;
 
+    /// <summary>Whether an EF Core provider, by its package's name, is one of this kind's.</summary>
+    public virtual bool NamesProvider(string provider) => NamesConnection(provider);
+
+    /// <summary>Whether a column holds only values of the type and length it declares, so one declared narrower may lose some.</summary>
+    public virtual bool HoldsTypes => true;
+
     /// <summary>Whether its server has been seen to keep an agent's query to reading (<see cref="Mcp.HeldReads"/>).</summary>
     public virtual bool HoldsReads => true;
 

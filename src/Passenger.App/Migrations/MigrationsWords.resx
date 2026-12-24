@@ -81,8 +81,8 @@
     <comment>The person cancelled the question about rolling migrations back.</comment>
   </data>
   <data name="Updated" xml:space="preserve">
-    <value>{target, select, latest {Updated the database of {context} to the latest migration} none {Updated the database of {context} to before the first migration} other {Updated the database of {context} to {migration}}}</value>
-    <comment>The database updated: to the latest migration, to before the first (none), or to the migration named.</comment>
+    <value>{target, select, latest {Updated {database} to {context}'s latest migration} none {Updated {database} to before {context}'s first migration} other {Updated {database} to {context}'s {migration}}}</value>
+    <comment>The database updated: its name (grove.db (SQLite, Grove.Web)), and to which of a context's migrations: the latest, before the first (none), or the one named.</comment>
   </data>
   <data name="Scripted" xml:space="preserve">
     <value>{idempotent, select, yes {Scripted the migrations of {context}, idempotent, into {file}} other {Scripted the migrations of {context} into {file}}}</value>
@@ -687,5 +687,173 @@
   <data name="ModelUncovered" xml:space="preserve">
     <value>{context}'s model has changes no migration covers: Add Migration… makes one</value>
     <comment>A Problems warning on a DbContext whose model has changes no migration covers: {context} its name.</comment>
+  </data>
+  <data name="DatabaseOf" xml:space="preserve">
+    <value>{file} ({kind}, {place})</value>
+    <comment>A database kept in a file, as the Migrations window names it beside the context: its file's name, its kind (SQLite), and the project or folder it is in.</comment>
+  </data>
+  <data name="ItsDatabase" xml:space="preserve">
+    <value>its database</value>
+    <comment>A context's database where EF Core did not say which it is, in a sentence: Updated its database to GroveContext's latest migration.</comment>
+  </data>
+  <data name="DatabaseUnknown" xml:space="preserve">
+    <value>not known: EF Core did not say</value>
+    <comment>Beside the label Database, where EF Core did not say which database a context opens.</comment>
+  </data>
+  <data name="MadeBy" xml:space="preserve">
+    <value>made by {factory}</value>
+    <comment>A link beside the context's database: the design-time factory class that makes the context for dotnet ef, in the app's place.</comment>
+  </data>
+  <data name="Drops" xml:space="preserve">
+    <value>drops {place}</value>
+    <comment>What a migration does, in its row and as a clause of a sentence: the table or column (Trees.Height) it drops, with what it holds.</comment>
+  </data>
+  <data name="ChangesType" xml:space="preserve">
+    <value>narrows {place}</value>
+    <comment>What a migration does, in its row and as a clause of a sentence: the column whose new type may not hold every value it has.</comment>
+  </data>
+  <data name="MayLose" xml:space="preserve">
+    <value>may lose data</value>
+    <comment>What EF Core warned of a migration as it was added, in its row and as a clause of a sentence.</comment>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{loss} and {count, number} more</value>
+    <comment>What a migration drops, in its row, where there is more than one such step: the first (drops Trees.Height), and how many more.</comment>
+  </data>
+  <data name="AddedLoses" xml:space="preserve">
+    <value>it {loss}: look it through before you update the database</value>
+    <comment>Said after a migration was added, where it may lose data: what it does (drops Trees.Height, may lose data).</comment>
+  </data>
+  <data name="TableHolds" xml:space="preserve">
+    <value>{table}: {rows, plural, one {# row} other {# rows}}</value>
+    <comment>What an update would lose: a table it drops, and how many rows it holds.</comment>
+  </data>
+  <data name="ColumnHolds" xml:space="preserve">
+    <value>{column}: {rows, plural, one {# row holds a value} other {# rows hold a value}}</value>
+    <comment>What an update would lose: a column it drops or narrows, and how many rows hold a value in it.</comment>
+  </data>
+  <data name="HoldsUnknown" xml:space="preserve">
+    <value>{place}: what it holds could not be counted</value>
+    <comment>What an update would lose: a table or column it drops or narrows, whose rows could not be counted.</comment>
+  </data>
+  <data name="CountingStage" xml:space="preserve">
+    <value>Counting what {database} holds</value>
+    <comment>Update Database's stage: counting the rows of the tables and columns its migrations drop.</comment>
+  </data>
+  <data name="KeepingCopy" xml:space="preserve">
+    <value>Keeping a copy, {file}…</value>
+    <comment>Update Database's stage: the database's file copied before the update.</comment>
+  </data>
+  <data name="UpdateQuestion" xml:space="preserve">
+    <value>{count, plural, one {Apply # migration to this database?} other {Apply # migrations to this database?}}</value>
+    <comment>Update Database's question, before a database that is not one of this machine's in Development.</comment>
+  </data>
+  <data name="UpdateLosesQuestion" xml:space="preserve">
+    <value>{count, plural, one {Apply # migration to this database? What it drops is gone for good: rolling back does not bring it back.} other {Apply # migrations to this database? What they drop is gone for good: rolling back does not bring it back.}}</value>
+    <comment>Update Database's question, where its migrations drop tables or columns that hold data.</comment>
+  </data>
+  <data name="UpdateUnread" xml:space="preserve">
+    <value>The database could not be read, so which of them it has already is not known.</value>
+    <comment>A sentence after Update Database's question.</comment>
+  </data>
+  <data name="AppliesLabel" xml:space="preserve">
+    <value>Applies</value>
+    <comment>A question's row: the migrations an update of the database applies.</comment>
+  </data>
+  <data name="LosesLabel" xml:space="preserve">
+    <value>Loses</value>
+    <comment>A question's row: the tables and columns an update of the database drops, with how many rows they hold.</comment>
+  </data>
+  <data name="MarkedProduction" xml:space="preserve">
+    <value>{database}, marked production in DB Deck</value>
+    <comment>A question's row: the database, which the person marked production in DB Deck.</comment>
+  </data>
+  <data name="MarkedReadOnly" xml:space="preserve">
+    <value>{database}, marked read-only in DB Deck</value>
+    <comment>A question's row: the database, which the person marked read-only in DB Deck.</comment>
+  </data>
+  <data name="EnvironmentUnnamed" xml:space="preserve">
+    <value>{environment}, which nothing in the project names</value>
+    <comment>A question's row: the environment typed in the Migrations window, which no settings file or launch profile names.</comment>
+  </data>
+  <data name="KeepCopy" xml:space="preserve">
+    <value>Keep a copy of it first, {file}</value>
+    <comment>A check box in Update Database's question: the database's file copied beside it before the update.</comment>
+  </data>
+  <data name="CopyKept" xml:space="preserve">
+    <value>a copy is kept, {file}</value>
+    <comment>Said after an update of the database: the copy of its file kept before it.</comment>
+  </data>
+  <data name="CopyStands" xml:space="preserve">
+    <value>The copy from before is {file}.</value>
+    <comment>A sentence after a failed update: the copy of the database's file kept before it.</comment>
+  </data>
+  <data name="NotCopied" xml:space="preserve">
+    <value>Nothing was updated: the copy {file} could not be made: {problem}</value>
+    <comment>Update Database stopped, as the copy the person asked for of its file could not be made.</comment>
+  </data>
+  <data name="UpdateChangedSince" xml:space="preserve">
+    <value>Nothing was updated: which database the app uses changed meanwhile</value>
+    <comment>The app's own database was to be updated, and the build before it changed which one that is.</comment>
+  </data>
+  <data name="AgentNames" xml:space="preserve">
+    <value>Nothing was updated. To go on, call again with the input "{target} {database}"</value>
+    <comment>An agent's Update Database where a person would be asked first: how the agent goes on, by naming the database.</comment>
+  </data>
+  <data name="MigrationBroke" xml:space="preserve">
+    <value>{migration} failed: {problem}.</value>
+    <comment>An update of the database failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</comment>
+  </data>
+  <data name="RollBackBroke" xml:space="preserve">
+    <value>Rolling back {migration} failed: {problem}.</value>
+    <comment>A roll back failed: the migration it stopped at, and why, in the database's own words. A sentence follows.</comment>
+  </data>
+  <data name="AppliedBefore" xml:space="preserve">
+    <value>{count, plural, one {{migrations} was applied before it, and the database stands there.} other {{migrations} were applied before it, and the database stands there.}}</value>
+    <comment>A sentence after a failed update: the migrations that did go in before the one that failed.</comment>
+  </data>
+  <data name="UndoneBefore" xml:space="preserve">
+    <value>{count, plural, one {{migrations} was rolled back before it, and the database stands there.} other {{migrations} were rolled back before it, and the database stands there.}}</value>
+    <comment>A sentence after a failed roll back: the migrations taken back before the one that failed.</comment>
+  </data>
+  <data name="NothingBefore" xml:space="preserve">
+    <value>The database stands as it did before.</value>
+    <comment>A sentence after a failed update: no migration went in.</comment>
+  </data>
+  <data name="OpenMigration" xml:space="preserve">
+    <value>Open {migration}</value>
+    <comment>A button beside a failed update: opens the file of the migration that failed.</comment>
+  </data>
+  <data name="ShowOutput" xml:space="preserve">
+    <value>Show Output</value>
+    <comment>A button beside a failed update: shows what dotnet ef wrote, in the Build window.</comment>
+  </data>
+  <data name="Broke" xml:space="preserve">
+    <value>Failed</value>
+    <comment>A migration's state in its row: the last update of the database stopped at it.</comment>
+  </data>
+  <data name="EnvironmentUnknown" xml:space="preserve">
+    <value>No settings file or launch profile of {project} names {environment}: the app reads its plain settings, and the database they name</value>
+    <comment>A notice in the Migrations window: the environment typed is one nothing in the startup project names, most likely a slip.</comment>
+  </data>
+  <data name="OwnElsewhere" xml:space="preserve">
+    <value>The app itself uses another database, {database}: {factory} makes the context for dotnet ef alone</value>
+    <comment>A notice in the Migrations window: a design-time factory class names another database than the app's own.</comment>
+  </data>
+  <data name="OwnUpToDate" xml:space="preserve">
+    <value>The app itself uses another database, {database}, which has every migration: {factory} makes the context for dotnet ef alone</value>
+    <comment>A notice in the Migrations window: a design-time factory class names another database than the app's own, which lacks no migration.</comment>
+  </data>
+  <data name="OwnLacks" xml:space="preserve">
+    <value>The app itself uses another database, {database}, which lacks {count, plural, one {# migration} other {# migrations}}: {factory} makes the context for dotnet ef alone</value>
+    <comment>A notice in the Migrations window: a design-time factory class names another database than the app's own, and how many migrations that one lacks.</comment>
+  </data>
+  <data name="OwnHoldsSecret" xml:space="preserve">
+    <value>Its connection string holds a password, which dotnet ef takes on its command line alone: Script Migrations makes the SQL for it</value>
+    <comment>A sentence after the notice that the app itself uses another database: why Passenger offers no button to update it.</comment>
+  </data>
+  <data name="UpdateOwnFix" xml:space="preserve">
+    <value>Update {database}</value>
+    <comment>A button beside a notice in the Migrations window: updates the database the app itself uses to the latest migration.</comment>
   </data>
 </root>

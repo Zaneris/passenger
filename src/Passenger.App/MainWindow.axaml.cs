@@ -1257,6 +1257,7 @@ public partial class MainWindow : IdeWindow
         TargetFrameworks = session.Frameworks.Kept,
         MigrationEnvironments = session.MigrationEnvironments.Kept,
         MigrationFolders = session.MigrationFolders.Kept,
+        MigrationChoices = session.MigrationChoices.Kept,
         RunTargets = session.Targets.Kept,
         Build = session.BuildChoices.Kept,
         Folds = session.Folds.Capture(Editors.Documents),

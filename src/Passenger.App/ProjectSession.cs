@@ -1130,6 +1130,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The environment the Migrations window runs dotnet ef in for each startup project.</summary>
     public Migrations.EfEnvironmentChoices MigrationEnvironments { get; } = new();
 
+    /// <summary>The project, startup projects and contexts chosen in the Migrations window.</summary>
+    public Migrations.EfChoices MigrationChoices { get; } = new();
+
     /// <summary>The folder Add Migration was last given for each context.</summary>
     public Migrations.EfFolderChoices MigrationFolders { get; } = new();
 
@@ -2557,6 +2560,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Frameworks.Keep(kept.Workspace);
         MigrationEnvironments.Keep(kept.Workspace);
         MigrationFolders.Keep(kept.Workspace);
+        MigrationChoices.Keep(kept.Workspace);
         Targets.Keep(kept.Workspace);
         BuildChoices.Keep(kept.Workspace);
         Configurations.Keep(kept.RunConfigurations, kept.RunSecrets, Projects);

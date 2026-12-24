@@ -2,6 +2,7 @@ using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Passenger.App.Mcp;
+using Passenger.App.Migrations;
 using Passenger.App;
 
 namespace Passenger.Tests;
@@ -121,6 +122,12 @@ public sealed class McpMigrationsTests : McpRig
         Assert.True(staging.StartsWith("dotnet ef runs Shop in Staging\n", StringComparison.Ordinal) && staging.Contains("started from Shop in Staging:", StringComparison.Ordinal),
             $"Choosing Staging answered: {staging}");
         Assert.Contains("started from Shop in Staging:", Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.MigrationsRefresh })), StringComparison.Ordinal);
+        // What a person is asked before Staging's database is changed, an agent answers by naming the database.
+        await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.AddMigration, ["input"] = "Initial" });
+        CallToolResult unasked = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.UpdateDatabase });
+        Assert.True(unasked.IsError == true && Text(unasked).Contains(MigrationsWords.AgentNames(Passenger.Core.Words.Code(MigrationsController.Latest), "shop.db").English, StringComparison.Ordinal)
+            && Text(unasked).Contains("_Initial: pending", StringComparison.Ordinal), $"Update Database in Staging answered: {Text(unasked)}");
+        Assert.Contains("_Initial: applied", Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.UpdateDatabase, ["input"] = "latest shop.db" })), StringComparison.Ordinal);
         CallToolResult unnamed = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.MigrationsEnvironment, ["input"] = "Staging Two" });
         Assert.True(unnamed.IsError == true && Text(unnamed).Contains("\"Staging Two\" names no environment", StringComparison.Ordinal), $"A name with a space answered: {Text(unnamed)}");
     }

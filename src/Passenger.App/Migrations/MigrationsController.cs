@@ -16,8 +16,7 @@ namespace Passenger.App.Migrations;
 
 /// <summary>What the Migrations window works with in the IDE, among them the questions it asks the person
 /// (<c>Choose</c>: a title, a question and its answers, the default among them; null when they cancel; <c>Confirm</c>: a
-/// title, a question before an action, what it is about as label rows, its one answer and whether what it does lasts past
-/// Undo, Cancel then the default).</summary>
+/// question before an action), and DB Deck's connection to a database, with its mark (<c>Deck</c>, null for none).</summary>
 public sealed record MigrationsParts(
     EditorArea Editors,
     ToolViews Views,
@@ -27,12 +26,14 @@ public sealed record MigrationsParts(
     Func<ProjectSession> Session,
     Func<BuildRunController> Builds,
     Func<Words, Words, IReadOnlyList<Words>, Words?, Task<Words?>> Choose,
-    Func<Words, Words, IReadOnlyList<AskedRow>, Words, bool, Task<bool>> Confirm,
+    Func<EfQuestion, Task<EfAnswer>> Confirm,
     Func<ProjectModel, string, string, CommandHistory.Recording, Task<PackageOutcome>> Install,
     Func<ProjectModel, IReadOnlyList<(string Id, string Version)>, CommandHistory.Recording, IReadOnlyList<(string Id, string Version)>?, Task<PackageOutcome>> InstallSet,
     Func<Task<IPackageFeed>> Feed,
     Action<IReadOnlyList<string>> FollowWritten,
     Func<string, Words?> OpenFile,
+    Action<string, TextPosition> GoTo,
+    Func<EfOpened, Task<Database.DatabaseSource?>> Deck,
     Func<string> StateFolder,
     Action<IReadOnlyList<Problem>> ShowPending)
 {
@@ -42,7 +43,20 @@ public sealed record MigrationsParts(
 
 /// <summary>A migration as the Migrations window lists it: its id (its timestamp and name), its name, and whether the
 /// database has it (null until dotnet ef could ask the database).</summary>
-public sealed record MigrationRow(string Id, string Name, bool? Applied);
+public sealed record MigrationRow(string Id, string Name, bool? Applied)
+{
+    /// <summary>What going forward by it may lose, where the database lacks it; null for nothing its code tells.</summary>
+    public Words? Loses { get; init; }
+
+    /// <summary>Whether the last update stopped at it.</summary>
+    public bool Failed { get; init; }
+}
+
+/// <summary>A migration a command told of, by its id: another each time it is told, so it is chosen again.</summary>
+public sealed class MigrationTold(string id)
+{
+    public string Id => id;
+}
 
 /// <summary>A context the project holds, as <c>dotnet ef dbcontext list</c> names it.</summary>
 public sealed record EfContext(string Name, string FullName);
@@ -74,6 +88,9 @@ public sealed record EfConnection(string Name, string Value, Words Used, string 
 {
     /// <summary>Whether a compose run or an AppHost gave it, so it goes with the run.</summary>
     public bool Running { get; init; }
+
+    /// <summary>Whether <see cref="Name"/> is only the context's, nothing naming the connection its code writes whole.</summary>
+    public bool Assumed { get; init; }
 
     /// <summary>The files its value was read from, canonical (<see cref="Database.DatabaseSource.FoundAs"/>).</summary>
     public IReadOnlyList<string> FoundIn { get; init; } = [];
@@ -144,8 +161,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// <summary>The code Problems lists a context's pending model changes under.</summary>
     public const string PendingCode = "Migrations";
 
-    /// <summary>Add Migration asked for by a gap's fix, for a context's pending model changes.</summary>
-    public event EventHandler? AddAsked;
+    /// <summary>One of the window's actions asked for by a row's fix: Add Migration for a context's pending model changes,
+    /// the context's database in DB Deck.</summary>
+    public event EventHandler<string>? ActionAsked;
 
     /// <summary>Where the last command reached the database, when a compose run or an AppHost gave it; null for the one
     /// the configuration gives.</summary>
@@ -163,36 +181,34 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         UiThread.Check();
         bound = session;
         // A choice made or the folder's kept ones taken: what was listed was of another environment.
-        session.MigrationEnvironments.Changed += (_, _) =>
-        {
-            if (bound == session)
-            {
-                Forget();
-                Follow();
-            }
-        };
+        session.MigrationEnvironments.Changed += (_, _) => Again(session);
+        session.MigrationChoices.Taken += (_, _) => Again(session);
         Pending = [];
         Project = null;
         Startup = null;
         Context = null;
-        projectChosen = false;
-        startupChosen = false;
         defaults = null;
         named = [];
+        environmentsNamed = null;
         Forget();
         Follow();
+    }
+
+    /// <summary>What was listed forgotten and the choices made again, while the session is the one bound.</summary>
+    private void Again(ProjectSession session)
+    {
+        if (bound == session)
+        {
+            Forget();
+            Follow();
+        }
     }
 
     /// <summary>The defaults EF Core 11's dotnet ef reads in the folder open, as last read; null with none.</summary>
     private EfDefaults? defaults;
 
-    /// <summary>Whether the person chose the project, or the startup project, in the window, which the defaults give way to.</summary>
-    private bool projectChosen;
-
-    private bool startupChosen;
-
     /// <summary>The folder's projects read again (an evaluation landed, a package changed, a build ended, the read of what they
-    /// declare landed), the choices kept where they still stand, else those the tool's defaults name, and the gaps found again;
+    /// declare landed), the choices made and kept where they still stand, else those the tool's defaults name, and the gaps found again;
     /// the defaults' files read again too unless <paramref name="defaultsStand"/>, as no evaluation changes them.</summary>
     public void Follow(bool defaultsStand = false)
     {
@@ -201,14 +217,16 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         ProjectModel? wasProject = Project;
         ProjectModel? wasStartup = Startup;
         Projects = EfTargets.Projects(all, bound?.EfProjects.Whole);
-        Project = Chosen(Projects, wasProject, projectChosen, defaults?.Project);
+        EfChoices? choices = bound?.MigrationChoices;
+        Project = Chosen(Projects, choices?.Project, defaults?.Project);
         Declared = Project is { } chosen ? bound?.EfProjects.Of(chosen)?.Contexts ?? [] : [];
         bound?.EfProjects.Know(all, Looked, Project);
         Startups = Project is null ? [] : EfTargets.Startups(Project, all);
-        Startup = Chosen(Startups, wasStartup, startupChosen, defaults?.StartupProject);
+        Startup = Chosen(Startups, Project is { } starts ? choices?.StartupOf(starts) : null, defaults?.StartupProject);
         if (!PathNames.Same(Startup?.Path ?? string.Empty, wasStartup?.Path ?? string.Empty))
         {
             named = [];
+            environmentsNamed = null;
         }
         if (!PathNames.Same(Project?.Path ?? string.Empty, wasProject?.Path ?? string.Empty))
         {
@@ -219,6 +237,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             Forget();
         }
+        // The context chosen before a restart, which nothing else tells until the contexts are listed.
+        Context ??= Project is { } of ? choices?.ContextOf(of) : null;
         if (bound?.Folder is { } folder && !defaultsStand)
         {
             BackgroundWork.Track(ReadDefaultsAsync(bound, folder));
@@ -226,6 +246,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         FindGaps();
         ReadEnvironments();
         Offer();
+        if (Listed && running is null)
+        {
+            BackgroundWork.Track(MarkLossesAsync());
+        }
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -255,9 +279,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     private async Task ReadEnvironmentsAsync(ProjectModel startup)
     {
         IReadOnlyList<string> read = await BackgroundWork.Run(() => EfEnvironmentChoices.Named(startup));
-        if (Startup == startup && !read.SequenceEqual(named, StringComparer.Ordinal))
+        if (Startup == startup && (environmentsNamed != startup.Path || !read.SequenceEqual(named, StringComparer.Ordinal)))
         {
             named = read;
+            environmentsNamed = startup.Path;
             Offer();
             Changed?.Invoke(this, EventArgs.Empty);
         }
@@ -313,11 +338,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         return null;
     }
 
-    /// <summary>Of projects, the one chosen before while it is still there if the person chose it, else the one the tool's
-    /// defaults name, else the first: a choice of the window's own follows the lists as the projects' evaluations and the
-    /// read of what they declare land, one by one.</summary>
-    private static ProjectModel? Chosen(IReadOnlyList<ProjectModel> projects, ProjectModel? before, bool chosen, string? named) =>
-        (chosen && before is not null ? projects.FirstOrDefault(p => PathNames.Same(p.Path, before.Path)) : null)
+    /// <summary>Of projects, the one the person chose, by its path, while it is there, else the one the tool's defaults name,
+    /// else the first: a choice of the window's own follows the lists as the projects' evaluations and the read of what they
+    /// declare land, one by one.</summary>
+    private static ProjectModel? Chosen(IReadOnlyList<ProjectModel> projects, string? chosen, string? named) =>
+        (chosen is not null ? projects.FirstOrDefault(p => PathNames.Same(p.Path, chosen)) : null)
         ?? projects.FirstOrDefault(p => EfDefaults.Names(named, p)) ?? projects.FirstOrDefault();
 
     /// <summary>The tool's defaults in the folder read off the UI thread (the tool found, the file looked for up from the
@@ -332,18 +357,18 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
     }
 
-    /// <summary>Chooses the project whose contexts are listed, by path; its startup project chosen afresh.</summary>
+    /// <summary>Chooses the project whose contexts are listed, by path, kept with the folder; its startup project and context
+    /// are those last chosen for it.</summary>
     public void ChooseProject(string path)
     {
         if (Projects.FirstOrDefault(p => PathNames.Same(p.Path, path)) is not { } chosen || chosen == Project)
         {
             return;
         }
+        bound?.MigrationChoices.Choose(chosen);
         Project = chosen;
         Startup = null;
         Context = null;
-        projectChosen = true;
-        startupChosen = false;
         Forget();
         Follow();
     }
@@ -354,14 +379,21 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             return;
         }
+        if (Project is { } project)
+        {
+            bound?.MigrationChoices.ChooseStartup(project, chosen);
+        }
         Startup = chosen;
-        startupChosen = true;
         Forget();
         Follow();
     }
 
     public void ChooseContext(string name)
     {
+        if (Project is { } project)
+        {
+            bound?.MigrationChoices.ChooseContext(project, name);
+        }
         if (name == Context)
         {
             return;
@@ -369,9 +401,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         Context = name;
         Migrations = [];
         Listed = false;
+        Failure = null;
         migrationsRead = null;
         reached = null;
         told = null;
+        LetGoOfOpened();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -401,6 +435,16 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         reached = null;
         told = null;
         checks.Clear();
+        LetGoOfOpened();
+    }
+
+    /// <summary>The database known no more: nothing says which it is until the context is asked again.</summary>
+    private void LetGoOfOpened()
+    {
+        Opened = null;
+        openedRead = null;
+        Own = null;
+        Mark = Passenger.App.Database.DatabaseMark.None;
     }
 
     /// <summary>What the contexts were last listed from (<see cref="ReadOf"/>): listed again only once it changed.</summary>
@@ -537,11 +581,17 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             ReadAgain();
             string? made = MigrationId(added);
             string id = made ?? Path.GetFileNameWithoutExtension(written.FirstOrDefault() ?? name);
+            string? file = Answer(added)?.GetValueOrDefault("migrationFile") is { Length: > 0 } named ? named : null;
+            if (added.Warnings.Any(EfGaps.LosesData))
+            {
+                warned.Add(id);
+            }
+            Words? loses = LosesOf(id, file is null ? EfSteps.None : await BackgroundWork.Run(() => StepsIn(file, EfLosses.Up)));
             // Add's answer says the listing, with whether the database has the migration where the listing said it was reached.
             if (Listed && setting.Context is { } context && context == Context && made is not null && reached is { } database
                 && (Migrations.Count == 0 || string.CompareOrdinal(Migrations[^1].Id, id) < 0))
             {
-                Migrations = [.. Migrations, new MigrationRow(id, name, database ? false : null)];
+                Migrations = [.. Migrations, new MigrationRow(id, name, database ? false : null) { Loses = loses }];
                 migrationsRead = null;
                 checks.Remove(context);
                 await TellAsync(setting, context, before, written, changed: false);
@@ -550,13 +600,22 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             }
             else
             {
-                Migrations = [.. Migrations, new MigrationRow(id, name, false)];
+                Migrations = [.. Migrations, new MigrationRow(id, name, false) { Loses = loses }];
             }
-            string? landed = Answer(added)?.GetValueOrDefault("migrationFile") is { Length: > 0 } file && Path.GetDirectoryName(file) is { } into
-                ? PathNames.Relative(into, setting.Project.Folder) : null;
-            return Done(landed is null ? MigrationsWords.Added(name, setting.Context ?? setting.Project.Name)
-                : MigrationsWords.AddedIn(name, setting.Context ?? setting.Project.Name, $"{setting.Project.Name}/{landed}"));
+            Told = new MigrationTold(id);
+            Own = Own is { Migrations: { } had } own ? own with { Migrations = [.. had, new MigrationRow(id, name, false)] } : Own;
+            if (file is not null && Mcp.AgentCall.Current is null)
+            {
+                parts.OpenFile(PathNames.Canonical(file));
+            }
+            string? landed = file is not null && Path.GetDirectoryName(file) is { } into ? PathNames.Relative(into, setting.Project.Folder) : null;
+            Words said = landed is null ? MigrationsWords.Added(name, setting.Context ?? setting.Project.Name)
+                : MigrationsWords.AddedIn(name, setting.Context ?? setting.Project.Name, $"{setting.Project.Name}/{landed}");
+            return Done(loses is null ? said : Clauses.Then(said, MigrationsWords.AddedLoses(loses)));
         }, Relist.Built | Relist.Listed);
+
+    /// <summary>The migration the last command was about, added or stopped at, which the window chooses in its list.</summary>
+    public MigrationTold? Told { get; private set; }
 
     /// <summary>Removes the chosen context's last migration (once the person agrees), then lists again: with EF Core 11's
     /// tool, one the database was not read to have is removed offline, never reaching the database. One the database has is
@@ -572,8 +631,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 return await RollBackAskedAsync(last) ? await RollBackAndRemoveAsync(action, asked, cancel) : new EfDone(false, MigrationsWords.RemoveCancelled);
             }
             // Undo puts its files back.
-            if (!await parts.Confirm(ActionTitles.RemoveLastMigration, last.Applied is null ? MigrationsWords.RemoveUnreadQuestion(last.Name) : MigrationsWords.RemoveQuestion(last.Name),
-                [], MigrationsWords.Remove, false))
+            if (!(await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, last.Applied is null ? MigrationsWords.RemoveUnreadQuestion(last.Name) : MigrationsWords.RemoveQuestion(last.Name),
+                [], MigrationsWords.Remove, Lasting: false))).Agreed)
             {
                 return new EfDone(false, MigrationsWords.RemoveCancelled);
             }
@@ -584,31 +643,31 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     }
 
     /// <summary>What a roll back and remove is asked about: the last migration and the one before it ("0" for none) as listed,
-    /// with the choices dotnet ef runs by.</summary>
-    private sealed record RollBackOf(string Last, string Before, string? Context, string? Project, string? Startup, string? Environment);
+    /// with the choices dotnet ef runs by and the database they lead to.</summary>
+    private sealed record RollBackOf(string Last, string Before, string? Context, string? Project, string? Startup, string? Environment, Words? Database);
 
     /// <summary>What a roll back and remove would be of as the list and the choices stand; null with nothing listed.</summary>
     private RollBackOf? AskedNow() => Listed && Migrations is [.., { } last]
-        ? new RollBackOf(last.Id, Migrations.Count > 1 ? Migrations[^2].Id : "0", Context, Project?.Path, Startup?.Path, Environment?.Name) : null;
+        ? new RollBackOf(last.Id, Migrations.Count > 1 ? Migrations[^2].Id : "0", Context, Project?.Path, Startup?.Path, Environment?.Name, Opened?.Named) : null;
 
     /// <summary>Whether the person agrees to roll the database's last migration back and remove it: the migration, its
-    /// context, the database where a run gives it, and the environment as rows.</summary>
-    private Task<bool> RollBackAskedAsync(MigrationRow last)
+    /// context, the database, and the environment as rows.</summary>
+    private async Task<bool> RollBackAskedAsync(MigrationRow last)
     {
         List<AskedRow> rows = [new(MigrationsWords.MigrationLabel, Words.Verbatim(last.Name))];
         if (Context is { } context)
         {
             rows.Add(new(MigrationsWords.ContextLabel, Words.Verbatim(context)));
         }
-        if (Database is { } database)
+        if (Opened is { } opened)
         {
-            rows.Add(new(MigrationsWords.DatabaseLabel, database));
+            rows.Add(new(MigrationsWords.DatabaseLabel, opened.Named, StyleClasses.Strong));
         }
         if (Environment is { } environment)
         {
             rows.Add(new(MigrationsWords.EnvironmentLabel, Words.Verbatim(environment.Name)));
         }
-        return parts.Confirm(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveAppliedQuestion, rows, MigrationsWords.RollBackAndRemove, true);
+        return (await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveAppliedQuestion, rows, MigrationsWords.RollBackAndRemove, Lasting: true))).Agreed;
     }
 
     /// <summary>The database updated to the migration before the last (none for the first), then the last removed, as one
@@ -617,6 +676,12 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     private Task<EfDone> RollBackAndRemoveAsync(string action, RollBackOf asked, CancellationToken cancel) =>
         CommandAsync(action, MigrationsWords.RemovingStage, asks: true, cancel, async (setting, work) =>
         {
+            // The build may lead the context to another database than the question named.
+            string? read = await BackgroundWork.Run(() => ReadOf(setting));
+            if (Opened is not null && openedRead != read)
+            {
+                await TakeOpenedAsync(setting, await RunAsync(setting, OpenedVerb, work), read);
+            }
             if (AskedNow() != asked)
             {
                 return new EfDone(false, MigrationsWords.ChangedSinceAsked);
@@ -651,7 +716,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         // What remove deleted says the listing: the last one gone; the model's check, of any left, waits for a build without it.
         if (Listed && setting.Context is { } context && context == Context && Migrations.Count > 0 && MigrationId(removed) == Migrations[^1].Id)
         {
+            string gone = Migrations[^1].Id;
             Migrations = [.. Migrations.SkipLast(1)];
+            Own = Own is { Migrations: { } had } own ? own with { Migrations = [.. had.Where(m => m.Id != gone)] } : Own;
             migrationsRead = null;
             // The context's model snapshot, which remove writes back without naming, wherever it is kept.
             IReadOnlyList<string> snapshots = [.. bound?.EfProjects.Of(setting.Project)?.MigrationsOf(context).Where(m => m.Id is null).Select(m => m.File) ?? []];
@@ -661,47 +728,12 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         return Done(MigrationsWords.Removed(setting.Context ?? setting.Project.Name));
     }
 
-    /// <summary>Updates the database to the latest migration, or to the one given ("0" for none), asking first when that
-    /// rolls migrations back, then lists again.</summary>
-    public async Task<EfDone> UpdateAsync(string action, string? target, CancellationToken cancel = default)
-    {
-        if (target is not null && Listed && RolledBack(target) is { Count: > 0 } undone && !parts.AsksNoOne() && Mcp.AgentCall.Current is null)
-        {
-            if (!await parts.Confirm(MigrationsWords.RollBackTitle(undone.Count),
-                MigrationsWords.RollBackQuestion(target == "0" ? "none" : "other", string.Join(", ", undone.Select(m => m.Name)), target), [], MigrationsWords.RollBack, true))
-            {
-                return new EfDone(false, MigrationsWords.UpdateCancelled);
-            }
-        }
-        string to = target is null ? "latest" : target == "0" ? "none" : "other";
-        return await CommandAsync(action, MigrationsWords.UpdatingStage(to, target ?? string.Empty), asks: true, cancel, async (setting, work) =>
-        {
-            EfOutcome updated = await RunAsync(setting, target is null ? ["database", "update"] : ["database", "update", target], work);
-            if (!updated.Succeeded)
-            {
-                return Failed(setting, updated);
-            }
-            // Its success says the database: the listed migrations up to the target applied, while the listing is of this build.
-            if (Listed && setting.Context == Context && migrationsRead is { } listedFrom && UpdatedTo(target) is { } rows
-                && await BackgroundWork.Run(() => ReadOf(setting)) == listedFrom)
-            {
-                Migrations = rows;
-                reached = true;
-                then = Relist.Checked;
-            }
-            return Done(MigrationsWords.Updated(to, setting.Context ?? setting.Project.Name, target ?? string.Empty));
-        }, Relist.Listed);
-    }
-
     /// <summary>The listed migrations as an update to the target leaves the database (null for the latest, "0" for none):
     /// those up to it applied, the rest not; null when the target is not among them.</summary>
     private IReadOnlyList<MigrationRow>? UpdatedTo(string? target)
     {
-        int at = target is null ? Migrations.Count - 1
-            : target == "0" ? -1
-            : Migrations.ToList().FindIndex(m => m.Id == target) is >= 0 and var id ? id
-            : Migrations.ToList().FindIndex(m => m.Name == target);
-        return target is not null && target != "0" && at < 0 ? null : [.. Migrations.Select((m, i) => m with { Applied = i <= at })];
+        int at = At(Migrations, target);
+        return target is not null && target != "0" && at < 0 ? null : [.. Migrations.Select((m, i) => m with { Applied = i <= at, Failed = false })];
     }
 
     /// <summary>The files a command's <c>--json</c> answer names (add's and remove's); none when it said nothing that reads,
@@ -730,13 +762,6 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             return null;
         }
-    }
-
-    /// <summary>The applied migrations an update to the target takes back, newest first.</summary>
-    public IReadOnlyList<MigrationRow> RolledBack(string target)
-    {
-        int at = target == "0" ? -1 : Migrations.ToList().FindIndex(m => m.Id == target || m.Name == target);
-        return [.. Migrations.Skip(at + 1).Where(m => m.Applied == true).Reverse()];
     }
 
     /// <summary>Scripts the migrations from one to another (null for the start and the latest), idempotent or not, into a
@@ -990,7 +1015,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// <summary>The database the chosen context's migrations go to, as dotnet ef reaches it: the connection its design-time
     /// factory, else its registration or the context, names (<see cref="EfConnections"/>), read from the startup project's run as a command gives it (a compose run's or an AppHost's
     /// database first) then the settings its environment reads; else the connection string its code writes whole, its secrets
-    /// marked as found (<see cref="Passenger.App.Database.DatabaseKinds.MarkFound"/>). Why not where none is told or the window is busy, said.</summary>
+    /// marked as found (<see cref="Passenger.App.Database.DatabaseKinds.MarkFound"/>), or the file EF Core says a factory leads to. Why not where none is told or the window is busy, said.</summary>
     public async Task<(EfConnection? Found, Words? Why)> ConnectionAsync(string action)
     {
         UiThread.Check();
@@ -1018,51 +1043,73 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         using (work)
         {
-            (_, _, IReadOnlyDictionary<string, string> environment) = await RunOfAsync(startup, work);
-            // dotnet ef runs in the startup project's folder, where a SQLite file's relative path is read.
-            string folder = startup.Folder;
-            EfRunDatabase? database = await RunDatabaseAsync(session, startup, work.Stopping);
-            string named = EnvironmentOf(startup).Name;
-            CSharpParseOptions options = CompilationSymbols.Of(project);
-            ProjectModel[] reading = [.. new[] { startup, project }.Distinct()];
-            (EfConnection? found, Words? why) = await BackgroundWork.Run(() =>
+            (EfConnection? found, Words? why) = await ConnectedAsync(session, project, startup, context, work);
+            // A factory whose code tells no connection still led EF Core to a file.
+            if (found is null && Factory is { } factory && Opened?.File is { } file)
             {
-                Dictionary<string, IReadOnlyList<string>> readFrom = new(StringComparer.OrdinalIgnoreCase);
-                Dictionary<string, string> values = DatabaseDiscovery.Configured(startup, named, readFrom);
-                // The run's variables may be its launch profile's, else the person's own configuration's.
-                string[] profiles = [PathNames.Canonical(LaunchProfile.SettingsPath(startup))];
-                foreach ((string key, string given) in environment)
+                string[] packages = [.. new[] { startup, project }.Distinct().SelectMany(p => p.Packages).Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase)];
+                found = new EfConnection(Path.GetFileName(file), $"Data Source={file}", MigrationsWords.UsedBy(context), startup.Folder, packages)
                 {
-                    DatabaseDiscovery.Take(values, key, given, readFrom, profiles);
-                }
-                foreach ((string key, string given) in database?.Environment ?? new Dictionary<string, string>())
-                {
-                    DatabaseDiscovery.Take(values, key, given, readFrom, database!.Files);
-                }
-                (string Path, string Text)[] code = [.. reading.SelectMany(p => FolderWalk.ProjectFiles(p, ".cs")).Distinct(PathNames.Comparer).Select(f => (f, Code(f)))];
-                // The provider's package may be the context's project's alone, which the startup project only references.
-                string[] packages = [.. reading.SelectMany(p => p.Packages).Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase)];
-                if (EfConnections.NameOf(context, code, options, [.. values.Keys]) is { } told && values.TryGetValue(told.Name, out string? value))
-                {
-                    return ((EfConnection?)new EfConnection(told.Name, value, database is null ? MigrationsWords.UsedBy(context) : MigrationsWords.UsedThrough(context, database.Where),
-                        folder, packages)
-                    {
-                        Running = database is not null && database.Environment.Keys.Any(key => string.Equals(ConfigurationKeys.ConnectionStringOf(key), told.Name, StringComparison.OrdinalIgnoreCase)),
-                        FoundIn = readFrom.GetValueOrDefault(told.Name) ?? [],
-                    }, (Words?)null);
-                }
-                return EfConnections.WrittenIn(context, code, options) is { } written
-                    ? (new EfConnection(EfConnections.Assumed(context), written.Value, MigrationsWords.UsedBy(context), folder, packages) { FoundIn = [PathNames.Canonical(written.File)] }, null)
-                    : (null, EfConnections.FactoryOf(context, code, options) is { } factory ? Refusals.NoEfFactoryConnection(context, factory) : Refusals.NoEfConnection(context, named));
-            }, work.Stopping);
+                    Assumed = true,
+                    FoundIn = [PathNames.Canonical(factory.File)],
+                };
+            }
             if (found is null)
             {
                 return (null, Said(new EfDone(false, why!)).Said);
             }
-            Passenger.App.Database.DatabaseKinds.MarkFound(found.Value);
             work.Tell(true, MigrationsWords.MigrationsUse(context, found.Name));
             return (found, null);
         }
+    }
+
+    /// <summary>The connection of a context's (<see cref="ConnectionAsync"/>), or, <paramref name="running"/>, the one the app
+    /// itself connects it with, a design-time factory passed over; else why none is told.</summary>
+    private async Task<(EfConnection? Found, Words? Why)> ConnectedAsync(ProjectSession session, ProjectModel project, ProjectModel startup, string context, Working work,
+        bool running = false)
+    {
+        (_, _, IReadOnlyDictionary<string, string> environment) = await RunOfAsync(startup, work);
+        // dotnet ef runs in the startup project's folder, where a SQLite file's relative path is read.
+        string folder = startup.Folder;
+        EfRunDatabase? database = await RunDatabaseAsync(session, startup, work.Stopping);
+        string named = EnvironmentOf(startup).Name;
+        CSharpParseOptions options = CompilationSymbols.Of(project);
+        ProjectModel[] reading = [.. new[] { startup, project }.Distinct()];
+        (EfConnection? found, Words? why) = await BackgroundWork.Run(() =>
+        {
+            Dictionary<string, IReadOnlyList<string>> readFrom = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> values = DatabaseDiscovery.Configured(startup, named, readFrom);
+            // The run's variables may be its launch profile's, else the person's own configuration's.
+            string[] profiles = [PathNames.Canonical(LaunchProfile.SettingsPath(startup))];
+            foreach ((string key, string given) in environment)
+            {
+                DatabaseDiscovery.Take(values, key, given, readFrom, profiles);
+            }
+            foreach ((string key, string given) in database?.Environment ?? new Dictionary<string, string>())
+            {
+                DatabaseDiscovery.Take(values, key, given, readFrom, database!.Files);
+            }
+            (string Path, string Text)[] code = [.. reading.SelectMany(p => FolderWalk.ProjectFiles(p, ".cs")).Distinct(PathNames.Comparer).Select(f => (f, Code(f)))];
+            // The provider's package may be the context's project's alone, which the startup project only references.
+            string[] packages = [.. reading.SelectMany(p => p.Packages).Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase)];
+            if (EfConnections.NameOf(context, code, options, [.. values.Keys], running) is { } told && values.TryGetValue(told.Name, out string? value))
+            {
+                return ((EfConnection?)new EfConnection(told.Name, value, database is null ? MigrationsWords.UsedBy(context) : MigrationsWords.UsedThrough(context, database.Where),
+                    folder, packages)
+                {
+                    Running = database is not null && database.Environment.Keys.Any(key => string.Equals(ConfigurationKeys.ConnectionStringOf(key), told.Name, StringComparison.OrdinalIgnoreCase)),
+                    FoundIn = readFrom.GetValueOrDefault(told.Name) ?? [],
+                }, (Words?)null);
+            }
+            return EfConnections.WrittenIn(context, code, options, running) is { } written
+                ? (new EfConnection(EfConnections.Assumed(context), written.Value, MigrationsWords.UsedBy(context), folder, packages) { FoundIn = [PathNames.Canonical(written.File)], Assumed = true }, null)
+                : (null, EfConnections.FactoryOf(context, code, options) is { } factory ? Refusals.NoEfFactoryConnection(context, factory) : Refusals.NoEfConnection(context, named));
+        }, work.Stopping);
+        if (found is not null)
+        {
+            Passenger.App.Database.DatabaseKinds.MarkFound(found.Value);
+        }
+        return (found, why);
     }
 
     /// <summary>The folders a build puts the startup project's assembly in, and the project's where the startup project does
@@ -1161,6 +1208,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             {
                 contextsRead = read;
             }
+            if (openedRead == $"{said.Others}\n{said.Built}")
+            {
+                openedRead = read;
+            }
             if (said.Changed is { } changed)
             {
                 checks[said.Context] = (read, changed);
@@ -1185,14 +1236,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     {
         UiThread.Check();
         ProjectSession session = parts.Session();
-        if (fix.Kind is EfFixKind.ChooseStartup or EfFixKind.ChooseContext)
+        if (fix.WindowsAlone || fix.Kind == EfFixKind.AddMigration)
         {
-            ChoiceAsked?.Invoke(this, fix.Kind);
-            return null;
-        }
-        if (fix.Kind == EfFixKind.AddMigration)
-        {
-            AddAsked?.Invoke(this, EventArgs.Empty);
+            Follow(fix);
             return null;
         }
         if (Startup is not { } startup || EfRestore.Of(startup.Path)?.Runtime is not { } runtime)
@@ -1264,13 +1310,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 return await AlignAsync(startup, runtime, work);
             case EfFixKind.AddFactory:
                 return await AddFactoryAsync();
-            case EfFixKind.ScriptPlain:
-                return null;
-            case EfFixKind.AddMigration:
-                AddAsked?.Invoke(this, EventArgs.Empty);
-                return null;
             default:
-                ChoiceAsked?.Invoke(this, fix.Kind);
+                Follow(fix);
                 return null;
         }
     }
@@ -1558,7 +1599,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
 
     /// <summary>The contexts (with <paramref name="contexts"/>, unless what they were listed from stands), the chosen
     /// context's migrations (<paramref name="list"/>, or a context their answer chose; none chosen, the setting's, else the
-    /// only one's) and its model's check, side by side where ef.dll starts alone (its build host copied first) or once a run
+    /// only one's), the database that context opens and its model's check, side by side where ef.dll starts alone (its build host copied first) or once a run
     /// has left dotnet ef nothing to copy into the output (<see cref="settled"/>), else one by one. What the build stands as
     /// (<paramref name="read"/>, <see cref="ReadOf"/>) is kept with each answer; <paramref name="fresh"/> takes none earlier.</summary>
     private async Task<EfDone?> ReadAsync(EfSetting setting, string? read, Working work, bool contexts, bool list = true, bool fresh = false)
@@ -1579,10 +1620,12 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         bool none = contexts && naming is null && Context is null;
         Task<EfOutcome>? listing = list && !none ? RunAsync(setting with { Context = context }, ["migrations", "list", "--json"], work) : null;
+        Task<EfOutcome>? opening = none || (Opened is not null && remembered is not null && remembered == openedRead) ? null
+            : AfterAsync(together ? null : listing, () => RunAsync(setting with { Context = context }, OpenedVerb, work));
         // Beside the listing where the context had migrations; its answer is kept while the listing finds some.
-        Task<bool>? checking = (together || listing is null) && context is not null && Migrations.Count > 0
+        Task<bool>? checking = (together || listing is null && opening is null) && context is not null && Migrations.Count > 0
             ? PendingAsync(setting with { Context = context }, read, work, fresh) : null;
-        await Task.WhenAll(new Task?[] { naming, listing, checking }.OfType<Task>());
+        await Task.WhenAll(new Task?[] { naming, listing, opening, checking }.OfType<Task>());
         if (naming is not null)
         {
             if (Named(setting, await naming, read) is { } unnamed)
@@ -1594,6 +1637,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             {
                 checking = null;
                 listing = Context is not null ? RunAsync(setting with { Context = Context }, ["migrations", "list", "--json"], work) : null;
+                opening = Context is not null ? RunAsync(setting with { Context = Context }, OpenedVerb, work) : null;
             }
             context = Context;
         }
@@ -1603,7 +1647,12 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             Listed = true;
             migrationsRead = read;
             reached = null;
+            LetGoOfOpened();
             return null;
+        }
+        if (opening is not null)
+        {
+            await TakeOpenedAsync(setting, await opening, read);
         }
         if (listing is not null)
         {
@@ -1616,12 +1665,27 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             Listed = true;
             migrationsRead = read;
             reached = Migrations.Count > 0 ? Migrations.Any(m => m.Applied is not null) : !listed.Warnings.Any(Unreached);
+            await MarkLossesAsync();
+        }
+        if (context is not null && (opening is not null || listing is not null))
+        {
+            await ReadOwnAsync(setting with { Context = context }, context, work);
         }
         if (Migrations.Count > 0 && context is not null)
         {
             await ShowPendingAsync(setting, context, await (checking ?? PendingAsync(setting with { Context = context }, read, work, fresh)));
         }
         return null;
+    }
+
+    /// <summary>A run made once another has ended, at once with none.</summary>
+    private static async Task<EfOutcome> AfterAsync(Task<EfOutcome>? first, Func<Task<EfOutcome>> run)
+    {
+        if (first is not null)
+        {
+            await first;
+        }
+        return await run();
     }
 
     /// <summary>The contexts dotnet ef listed taken as the project's, the chosen one kept while it is among them, else the

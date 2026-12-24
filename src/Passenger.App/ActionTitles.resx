@@ -624,6 +624,10 @@
     <value>Update Database to {migration}</value>
     <comment>Update Database to Chosen Migration's title; {migration} is the migration chosen in the Migrations window.</comment>
   </data>
+  <data name="UpdateDatabaseOf" xml:space="preserve">
+    <value>Update {database}</value>
+    <comment>Update Database's title in a menu where the database is known; {database} is it by its name: grove.db (SQLite, Grove.Web).</comment>
+  </data>
   <data name="ScriptMigrations" xml:space="preserve">
     <value>Script Migrations…</value>
     <comment>The title of the action app.migrations.script, as the menus, Find Action and its tips show it.</comment>

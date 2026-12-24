@@ -903,6 +903,9 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             SignIn = State.FoundSettings.GetValueOrDefault(source.FoundKey)?.SignIn,
         };
 
+    /// <summary>Whether the folder keeps any connection marked, found yet or not.</summary>
+    public bool KeepsMarks => State.FoundMarks.Values.Any(m => m != DatabaseMark.None) || made.Any(s => s.Mark != DatabaseMark.None);
+
     /// <summary>Marks a connection read-only, production or neither, kept for the folder, found or made by hand.</summary>
     public void SetMark(DatabaseSource source, DatabaseMark mark)
     {

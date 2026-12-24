@@ -49,6 +49,9 @@ public abstract partial class DatabaseEngine
     public virtual string FileOf(string connection) =>
         DatabaseKinds.Value(connection, "Data Source", "DataSource") is { } file && file != ":memory:" ? file : string.Empty;
 
+    /// <summary>Copies a database's file whole into one not there yet, by its engine's own backup; null for a kind that has none.</summary>
+    internal virtual Action<string, string>? CopyFile => null;
+
     /// <summary>The host and port a connection string reaches its server at, its driver's default port where it names none.</summary>
     public virtual (string Host, int Port) Endpoint(string connection) => (string.Empty, 0);
 
