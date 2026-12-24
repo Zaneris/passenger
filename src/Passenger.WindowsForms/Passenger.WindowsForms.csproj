@@ -7,5 +7,7 @@
     <RootNamespace>Passenger.WindowsForms</RootNamespace>
     <!-- The oldest .NET whose apps it goes with. -->
     <TargetFramework>net10.0</TargetFramework>
+    <!-- For LibraryImport's own code (FolderNames). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 </Project>
