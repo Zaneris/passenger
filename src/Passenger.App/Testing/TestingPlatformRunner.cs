@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Lsp;
 
@@ -522,9 +523,17 @@ public sealed class TestingPlatformRunner : ITestRunner
             string folder = Path.GetDirectoryName(assembly.Path)!;
             // A test program, debugged or not, sends no telemetry the person has not asked for, and what it starts finds the .NET it runs on.
             environment = ChildProcesses.SendingNoTelemetry(environment);
+            string runner = string.Empty;
             if (onDevice is null)
             {
-                environment = ChildProcesses.NamingRuntime(new Dictionary<string, string>(environment), folder);
+                IReadOnlyDictionary<string, string> given = environment;
+                (DotnetFound? runs, Words? without) = await BackgroundWork.Run(() => ProgramRuntimes.Of(folder, RuntimeConfig.Read(assembly.Path), given), cancel);
+                if (without is not null)
+                {
+                    throw new TestHostFailed(TestingWords.HostCouldNotStart(name, without));
+                }
+                runner = runs?.Host ?? Dotnet.Host(folder);
+                environment = ChildProcesses.NamingRuntime(new Dictionary<string, string>(environment), folder, runs: runs);
             }
             StringBuilder said = new();
             Process? process = null;
@@ -548,12 +557,12 @@ public sealed class TestingPlatformRunner : ITestRunner
                 {
                     if (onDevice is null && coverage is not null)
                     {
-                        start = coverage.Wrapped(assembly.Path, assembly.Framework ?? "default", Dotnet.Host(folder), arguments, folder, environment, out string report);
+                        start = coverage.Wrapped(assembly.Path, assembly.Framework ?? "default", runner, arguments, folder, environment, out string report);
                         measured = (coverage, report);
                     }
                     else if (onDevice is null)
                     {
-                        start = ChildProcesses.Command(Dotnet.Host(folder), arguments, folder, environment);
+                        start = ChildProcesses.Command(runner, arguments, folder, environment);
                     }
                     else
                     {
@@ -589,7 +598,7 @@ public sealed class TestingPlatformRunner : ITestRunner
             }
             else
             {
-                id = await debugger.LaunchAsync(new TestHostStart(Dotnet.Host(folder), arguments, folder, environment, assembly.Framework));
+                id = await debugger.LaunchAsync(new TestHostStart(runner, arguments, folder, environment, assembly.Framework));
             }
             TcpClient client;
             try

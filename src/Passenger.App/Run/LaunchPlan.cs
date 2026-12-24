@@ -63,6 +63,16 @@ public sealed partial record LaunchPlan
     /// <summary>The .NET installation its apphost takes its runtime from (<see cref="ByAppHost"/>); null for any other program.</summary>
     public string? AppHostRoot { get; init; }
 
+    /// <summary>The variable that names <see cref="AppHostRoot"/> to its apphost where Passenger chose it; null where the
+    /// configuration names a .NET itself, which stands.</summary>
+    public string? RootVariable { get; init; }
+
+    /// <summary>What its build's runtime configuration is to name, by its project's target, while none is built.</summary>
+    public RuntimeConfig? Expected { get; init; }
+
+    /// <summary>Why its program finds no runtime to start on (<see cref="OnItsRuntime"/>); null while one was found.</summary>
+    public Words? WithoutRuntime { get; init; }
+
     /// <summary>Whether its program is known to run on Windows as a 32-bit x86 process, by its build
     /// (<see cref="X86Dotnet"/>) or by its own native header (a test host's apphost a runner names), never a .NET
     /// assembly's, whose machine is not its processor: the debugger follows it from its 32-bit host
@@ -295,7 +305,7 @@ public sealed partial record LaunchPlan
 
     /// <summary>Null when the plan can launch now, its build done: else that the build made no program or apphost (unless
     /// what starts it builds it), that the x86 .NET a 32-bit program runs on lacks its frameworks (<see cref="X86Programs.Lacking(string,string,IReadOnlyDictionary{string,string})"/>),
-    /// that the working folder is gone ("Could not run Hello: its working folder ... does not exist"), unless what starts it
+    /// that no .NET found has its runtime (<see cref="WithoutRuntime"/>), that the working folder is gone ("Could not run Hello: its working folder ... does not exist"), unless what starts it
     /// builds it there (<see cref="WorksWhereBuilt"/>), or that its windows would reach the person's screen from a Passenger
     /// nobody sees (<see cref="UnseenApps.WhyNot"/>).</summary>
     public Words? WhyNot(string verb, bool built = true)
@@ -307,6 +317,10 @@ public sealed partial record LaunchPlan
         if (X86Dotnet is { } x86 && Built is { } assembly && X86Programs.Lacking(x86, assembly, Environment) is { Count: > 0 } lacking)
         {
             return LaunchWords.CouldNot(verb, ProgramName, Refusals.X86RuntimeMissing(x86, lacking));
+        }
+        if (built && WithoutRuntime is { } unfound)
+        {
+            return LaunchWords.CouldNot(verb, ProgramName, unfound);
         }
         return !Directory.Exists(WorkingDirectory) && (built || !WorksWhereBuilt)
             ? LaunchWords.NoWorkingFolder(verb, ProgramName, WorkingDirectory)
@@ -331,13 +345,38 @@ public sealed partial record LaunchPlan
     /// (<see cref="RuntimeSwitches.StartupHooks"/>), when they would only reach the .NET programs it starts in turn.</summary>
     public bool TakesHooks() => Configured()?.Switch(RuntimeSwitches.StartupHooks) != false;
 
+    /// <summary>Whether the <c>dotnet</c> it starts runs its build's assembly, as one with no apphost starts.</summary>
+    private bool UnderDotnet => DesktopPrograms.IsDotnet(Program) && Built is not null && Leading == 1 && Arguments is [var run, ..] && PathNames.Same(run, Built);
+
+    /// <summary>The plan with its program started on the .NET installation that has the runtime its build names, by its
+    /// configuration as it stands (<see cref="ProgramRuntimes"/>), or saying that none has (<see cref="WithoutRuntime"/>). As it is
+    /// for a program that takes none of an installation found: one that carries its runtime, a 32-bit one, an engine's or a
+    /// device's. Off the window's thread.</summary>
+    public LaunchPlan OnItsRuntime()
+    {
+        if (Project is null || X86Dotnet is not null || !(ByAppHost || UnderDotnet) || (Configured() ?? Expected) is not { SelfContained: false } runs)
+        {
+            return this;
+        }
+        if (ByAppHost && RootVariable is null)
+        {
+            return this with { WithoutRuntime = AppHostRoot is { } own ? ProgramRuntimes.Without(own, runs, Environment) : null };
+        }
+        (DotnetFound? found, Words? without) = ProgramRuntimes.Of(System.IO.Path.GetDirectoryName(Project)!, runs, Environment);
+        if (found is null)
+        {
+            return this with { WithoutRuntime = without };
+        }
+        return ByAppHost ? this with { AppHostRoot = found.Root, Environment = new Dictionary<string, string>(Environment) { [RootVariable!] = found.Root } }
+            : this with { Program = found.Host };
+    }
+
     /// <summary>The plan with its program started on <paramref name="configuration"/> in place of its build's own, by the
     /// <c>dotnet</c> its apphost would take its runtime from; null where no <c>dotnet</c> starts it as its own start does: a
     /// program that carries its runtime, a 32-bit one, one its project's RunCommand names, or a .NET with no dotnet in it.</summary>
     public LaunchPlan? StartedOn(ConfigurationCopy configuration)
     {
-        bool dotnet = DesktopPrograms.IsDotnet(Program) && Built is not null && Leading == 1 && Arguments is [var run, ..] && PathNames.Same(run, Built);
-        if (Built is not { } assembly || !(ByAppHost || dotnet) || X86Dotnet is not null || Configured() is not { SelfContained: false })
+        if (Built is not { } assembly || !(ByAppHost || UnderDotnet) || X86Dotnet is not null || Configured() is not { SelfContained: false })
         {
             return null;
         }
@@ -552,11 +591,13 @@ public sealed partial record LaunchPlan
             ? System.IO.Path.TrimEndingDirectorySeparator(PathNames.Canonical(System.IO.Path.Combine(project.Folder, folder)))
             : System.IO.Path.GetDirectoryName(target)!;
         Dictionary<string, string> environment = Variables();
-        // The apphost takes its runtime from the .NET that builds it (an x86 one's from the x86 .NET), or the one the configuration names, over any the IDE inherited.
+        // The apphost takes its runtime from the .NET that builds it (an x86 one's from the x86 .NET) until its build says which it needs (OnItsRuntime), or the one the configuration names, over any the IDE inherited.
+        string? rootVariable = null;
         if (host is not null && !environment.Keys.Any(k => k.Equals(host.RootVariable, StringComparison.OrdinalIgnoreCase)))
         {
-            environment[host.RootVariable] = host.X86 && x86 is not null ? x86
-                : environment.Where(v => v.Key.Equals(RuntimeVariables.Root, StringComparison.OrdinalIgnoreCase)).Select(v => v.Value).FirstOrDefault() ?? Dotnet.Root(project.Folder);
+            string? theirs = environment.Where(v => v.Key.Equals(RuntimeVariables.Root, StringComparison.OrdinalIgnoreCase)).Select(v => v.Value).FirstOrDefault();
+            rootVariable = theirs is null ? host.RootVariable : null;
+            environment[host.RootVariable] = host.X86 && x86 is not null ? x86 : theirs ?? Dotnet.Root(project.Folder);
         }
         string? other = DesktopPrograms.NamedProject(program, arguments, working) is { } runs && !PathNames.Same(runs, project.Path) && !PathNames.Same(runs, project.Folder) ? runs : null;
         if (SandboxedState(built ?? program, environment, stateFolder) is { } sandbox)
@@ -570,6 +611,8 @@ public sealed partial record LaunchPlan
             ByAppHost = host is not null,
             LimitsHooks = Array.Exists([MSBuildNames.PublishAot, MSBuildNames.PublishTrimmed], name => "true".Equals(properties.GetValueOrDefault(name), StringComparison.OrdinalIgnoreCase)),
             AppHostRoot = host is null ? null : environment.First(v => v.Key.Equals(host.RootVariable, StringComparison.OrdinalIgnoreCase)).Value,
+            RootVariable = rootVariable,
+            Expected = ProgramRuntimes.Expected(properties.GetValueOrDefault(MSBuildNames.TargetFrameworkVersion), project.IsWeb),
             X86Dotnet = x86,
             Arguments = arguments,
             Leading = leading,

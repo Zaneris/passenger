@@ -97,5 +97,5 @@ public sealed class X86ProgramsTests
     private static RuntimeConfig Config(params (string Name, string? Version)[] frameworks) => new("net8.0", frameworks, new Dictionary<string, string>());
 
     private static IReadOnlyList<(string Installer, string Version)> Lacking(RuntimeConfig config, (string Name, string Version)[] installed, string? rollForward) =>
-        X86Programs.Installers(X86Programs.Lacking(config, name => [.. installed.Where(i => i.Name == name).Select(i => i.Version)], rollForward));
+        X86Programs.Installers(DotnetInstallation.Lacking(config, name => [.. installed.Where(i => i.Name == name).Select(i => i.Version)], rollForward));
 }

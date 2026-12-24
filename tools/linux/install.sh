@@ -10,8 +10,8 @@ app=io.github.zaneris.passenger
 command_name=passenger-ide
 # The least .NET a project may target, tools/supported-versions.json's, written in as the archive is made.
 dotnet_least=@DOTNET_LEAST@
-# Where Passenger looks for .NET past DOTNET_ROOT and the PATH, in its order (Dotnet.LinuxFolders, then the home's).
-dotnet_folders='/usr/share/dotnet /usr/lib/dotnet /usr/lib64/dotnet ~/.dotnet'
+# Where Passenger looks for .NET past DOTNET_ROOT and the PATH, in its order (Dotnet.LinuxFolders, then the home's two).
+dotnet_folders='/usr/share/dotnet /usr/lib/dotnet /usr/lib64/dotnet ~/.local/share/dotnetup/dotnet ~/.dotnet'
 
 fail() {
     echo "install.sh: $*" >&2

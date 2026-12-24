@@ -59,6 +59,8 @@ public sealed class DotnetInstallationTests : IDisposable
         ("a folder a global jsons paths name holding an SDK and its runtime but no dotnet is the installation the dotnet found first runs", test => test.A_folder_a_global_jsons_paths_name_holding_an_SDK_and_its_runtime_but_no_dotnet_is_the_installation_the_dotnet_found_first_runs()),
         ("a bootstrappers whole installation a global jsons paths name is the folders below it however the path is written", test => test.A_bootstrappers_whole_installation_a_global_jsons_paths_name_is_the_folders_below_it_however_the_path_is_written()),
         ("a folder whose projects target a dotnet the first installation builds none of takes the next whose newest SDK builds it where no global json version decides", test => test.A_folder_whose_projects_target_a_dotnet_the_first_installation_builds_none_of_takes_the_next_whose_newest_SDK_builds_it_where_no_global_json_version_decides()),
+        ("a program starts on the first installation of its processor holding every framework its build names and none is said with those looked in", test => test.A_program_starts_on_the_first_installation_holding_every_framework_its_build_names_and_none_is_said_with_those_looked_in()),
+        ("dotnetups folder is its documentations on each system the variable naming its data folder first", test => test.Dotnetups_folder_is_its_documentations_on_each_system_the_variable_naming_its_data_folder_first()),
         ("the homes own dotnet is looked for after DOTNET ROOT the PATH and the installers places", test => test.The_homes_own_dotnet_is_looked_for_after_DOTNET_ROOT_the_PATH_and_the_installers_places()));
 
     private void The_installation_chosen_comes_before_the_dotnet_running_this_program_while_its_dotnet_is_there()
@@ -207,6 +209,37 @@ public sealed class DotnetInstallationTests : IDisposable
         DotnetFound home = Installation(Path.Join("home", ".dotnet"), "11.0.100");
         DotnetFound last = Dotnet.Candidates(Path.Join(root, "home")).Last();
         Assert.Equal((PathNames.Canonical(home.Host), DotnetPlace.Installed), (PathNames.Canonical(last.Host), last.Place));
+    }
+
+    private void A_program_starts_on_the_first_installation_holding_every_framework_its_build_names_and_none_is_said_with_those_looked_in()
+    {
+        DotnetFound eleven = Installation("eleven", "11.0.100");
+        DotnetFound ten = Installation("ten", "10.0.403");
+        DotnetFound web = Installation("web", "10.0.403");
+        Directory.CreateDirectory(Path.Join(web.Root, "shared", "Microsoft.AspNetCore.App", "10.0.2"));
+        (DotnetFound? Found, IReadOnlyList<string> Looked) Of(string? rollForward, params string[] frameworks) => Dotnet.Running([eleven, ten, eleven, web], eleven.Host,
+            new RuntimeConfig("net10.0", [.. frameworks.Select(name => (name, (string?)"10.0.0"))], new Dictionary<string, string>()), rollForward);
+
+        Assert.Equal(ten, Of(null, "Microsoft.NETCore.App").Found);
+        Assert.Equal(eleven, Of("Major", "Microsoft.NETCore.App").Found);
+        Assert.Equal(web, Of(null, "Microsoft.NETCore.App", "Microsoft.AspNetCore.App").Found);
+        (DotnetFound? none, IReadOnlyList<string> looked) = Of(null, "Microsoft.NETCore.App", FrameworkNames.WindowsDesktop);
+        Assert.Null(none);
+        Assert.Equal([eleven.Root, ten.Root, web.Root], looked);
+    }
+
+    private void Dotnetups_folder_is_its_documentations_on_each_system_the_variable_naming_its_data_folder_first()
+    {
+        string home = Path.Join(root, "home");
+        string data = Path.Join(root, "data");
+        Assert.Equal(Path.Join(data, "dotnet"), Dotnet.DotnetupFolder(home, name => name == RuntimeVariables.DotnetupData ? data : null));
+        string local = OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            : OperatingSystem.IsMacOS() ? Path.Join(home, "Library", "Application Support") : Path.Join(home, ".local", "share");
+        Assert.Equal(Path.Join(local, "dotnetup", "dotnet"), Dotnet.DotnetupFolder(home, _ => null));
+        if (OperatingSystem.IsLinux())
+        {
+            Assert.Equal(Path.Join(data, "dotnetup", "dotnet"), Dotnet.DotnetupFolder(home, name => name == XdgFolders.DataVariable ? data : null));
+        }
     }
 
     /// <summary>An installation under the test's folder holding these SDKs, each with its runtime, as one dotnet finds.</summary>

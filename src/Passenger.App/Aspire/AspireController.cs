@@ -409,6 +409,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             {
                 throw new LaunchException(failed.Message);
             }
+            plan = await BackgroundWork.Run(plan.OnItsRuntime, cancellation);
             cancellation.ThrowIfCancellationRequested();
             if (workspace.IsEnded || disposed)
             {

@@ -6,6 +6,9 @@ namespace Passenger.Core;
 [IdentifierHome]
 public static class RuntimeVariables
 {
+    /// <summary>dotnetup's data folder, which holds the .NET it keeps for the person.</summary>
+    public const string DotnetupData = "DOTNET_DOTNETUP_DATA_DIR";
+
     /// <summary>The runtime's list of startup hooks, each an assembly it calls before the program's Main; Passenger's own
     /// go first through StartupHooks.First.</summary>
     public const string StartupHooks = "DOTNET_STARTUP_HOOKS";

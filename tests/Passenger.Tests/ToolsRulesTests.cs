@@ -540,7 +540,7 @@ public sealed partial class ToolsRulesTests
     }
 
     /// <summary>Linux's install.sh looks for a .NET SDK where Passenger does (Dotnet.LinuxFolders, then the home's
-    /// install script folder), so it never says none is there where Passenger finds one, and names no .NET version of its
+    /// dotnetup and install script folders), so it never says none is there where Passenger finds one, and names no .NET version of its
     /// own: tools/package-linux.sh writes tools/supported-versions.json's least in for it.</summary>
     [Fact]
     public void Linux_install_sh_looks_for_NET_where_Passenger_does_and_names_the_least_the_versions_file_gives()
@@ -548,7 +548,7 @@ public sealed partial class ToolsRulesTests
         string[] script = File.ReadAllLines(Path.Combine(Debuggees.Root, "tools", "linux", "install.sh"));
         string[] looked = script.FirstOrDefault(line => line.StartsWith("dotnet_folders='", StringComparison.Ordinal)) is { } folders
             ? folders["dotnet_folders='".Length..].TrimEnd('\'').Split(' ') : [];
-        string[] passengers = [.. Dotnet.LinuxFolders, $"~/{Dotnet.InstallScriptFolder}"];
+        string[] passengers = [.. Dotnet.LinuxFolders, $"~/{XdgFolders.DataUnderHome.Replace('\\', '/')}/{Dotnet.DotnetupBelow.Replace('\\', '/')}", $"~/{Dotnet.InstallScriptFolder}"];
         Assert.True(looked.SequenceEqual(passengers), $"Linux's install.sh looks for .NET in {string.Join(", ", looked)}, where Passenger looks in "
             + $"{string.Join(", ", passengers)}, so it says no SDK is installed where Passenger finds one, or the other way round");
         Assert.True(script.Contains("dotnet_least=@DOTNET_LEAST@", StringComparer.Ordinal), "Linux's install.sh names a .NET of its own as the least a project may target, "

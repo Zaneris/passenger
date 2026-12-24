@@ -2962,6 +2962,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">यह {runs}, {root} के x86 .NET पर, जिसमें कोई {named} नहीं है: x86 के लिए {named} इंस्टॉल करें</target>
         <note>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</note>
       </trans-unit>
+      <trans-unit id="RuntimeLacking">
+        <source>it runs on the {named}, which no .NET found here has. Looked in {places}</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह {named} पर चलता है, जो यहाँ मिले किसी भी .NET में नहीं है। इनमें खोजा गया: {places}</target>
+        <note>Why a program does not start: {named} is the runtime it needs with its version (.NET Runtime 10.0), {places} the folders of the .NET installations looked in.</note>
+      </trans-unit>
       <trans-unit id="AndroidBuiltOnlyOn">
         <source>Android apps are built only on {builders}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Android ऐप केवल {builders} पर बिल्ड होते हैं: {why}</target>

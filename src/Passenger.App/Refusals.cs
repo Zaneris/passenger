@@ -478,6 +478,11 @@ public static partial class Refusals
     public static Words X86RuntimeMissing(string root, IReadOnlyList<(string Installer, string Version)> lacking) => X86RuntimeLacking(
         DotnetProcesses.RunsAs32Bit, PathNames.Shown(root, null), Plural.Listed(Words.Names(lacking.Select(l => $"{l.Installer} {l.Version}"))));
 
+    /// <summary>A program whose runtime none of the .NET installations looked in (<paramref name="looked"/>) has, each framework
+    /// lacking by its name and version (<see cref="Run.X86Programs.Installers"/>).</summary>
+    public static Words RuntimeMissing(IReadOnlyList<(string Name, string Version)> lacking, IReadOnlyList<string> looked) => RuntimeLacking(
+        Plural.Listed(Words.Names(Run.X86Programs.Installers(lacking).Select(l => $"{l.Installer} {l.Version}"))), Plural.Listed(Words.Names(looked.Select(root => PathNames.Shown(root, null)))));
+
     /// <summary>An Android app run where this machine (<paramref name="host"/>, "Linux on Arm64") builds none.</summary>
     public static Words AndroidBuiltElsewhere(Words host) => AndroidBuiltOnlyOn(AndroidHosts.Builders, AndroidHosts.Why(host));
 

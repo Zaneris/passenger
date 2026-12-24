@@ -1142,6 +1142,7 @@ public sealed partial class BuildRunController
                 return (null, Checkpoint(work, chosen.Name) ?? StoppedStarting(chosen.Name), false);
             }
         }
+        plan = await BackgroundWork.Run(plan.OnItsRuntime);
         if (Checkpoint(work, chosen.Name) is { } left)
         {
             plan.Dashboard?.Dispose();

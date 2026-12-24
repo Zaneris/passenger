@@ -122,9 +122,11 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         string name = Path.GetFileNameWithoutExtension(output);
         configured = await ConfigurationCopy.OfAsync(output, Needed);
         string configuration = configured?.Path ?? RuntimeConfig.FileOf(output);
-        ProcessStartInfo start = ChildProcesses.DotnetCommand(["exec", "--runtimeconfig", configuration,
+        (DotnetFound? runs, _) = await BackgroundWork.Run(() => ProgramRuntimes.Of(folder, RuntimeConfig.Read(output), new Dictionary<string, string>()));
+        string[] arguments = ["exec", "--runtimeconfig", configuration,
             "--depsfile", Path.Combine(folder, name + ".deps.json"), designer, "--transport", string.Create(CultureInfo.InvariantCulture, $"tcp-bson://127.0.0.1:{port}/"), "--method", "avalonia-remote",
-            "--session-id", Guid.NewGuid().ToString("N"), output], folder);
+            "--session-id", Guid.NewGuid().ToString("N"), output];
+        ProcessStartInfo start = runs is null || PathNames.Same(runs.Host, Dotnet.Host(folder)) ? ChildProcesses.DotnetCommand(arguments, folder) : ChildProcesses.DotnetCommand(runs.Host, arguments, folder);
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         if (LiveTree.LiveApp.ForPreview(preview.Document.Document.Path, EnvironmentOf(start)) is var (live, added))

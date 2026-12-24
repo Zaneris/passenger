@@ -12,8 +12,8 @@ public static class X86Programs
 {
     /// <summary>The shared framework every program runs on, and two whose installers are others: the desktop runtime's
     /// carries the first, ASP.NET Core's does not.</summary>
-    private const string NetCore = "Microsoft.NETCore.App";
-    private const string AspNetCore = "Microsoft.AspNetCore.App";
+    internal const string NetCore = "Microsoft.NETCore.App";
+    internal const string AspNetCore = "Microsoft.AspNetCore.App";
 
     /// <summary>The key, in the registry's 32-bit view, where .NET's x86 installer writes its InstallLocation.</summary>
     private const string RegisteredKey = @"SOFTWARE\dotnet\Setup\InstalledVersions\x86";
@@ -103,20 +103,7 @@ public static class X86Programs
         {
             return [];
         }
-        string? rollForward = environment.FirstOrDefault(v => v.Key.Equals(RuntimeVariables.RollForward, StringComparison.OrdinalIgnoreCase)).Value
-            ?? Environment.GetEnvironmentVariable(RuntimeVariables.RollForward) ?? config.RollForward;
-        return Installers(Lacking(config, name => DotnetInstallation.Framework(root, name), rollForward));
-    }
-
-    /// <summary>The frameworks a runtime configuration names that no version <paramref name="installed"/> serves, as the
-    /// host rolls forward by <paramref name="rollForward"/> (<see cref="DotnetInstallation.Serves"/>).</summary>
-    public static IReadOnlyList<(string Name, string Version)> Lacking(RuntimeConfig config, Func<string, IReadOnlyList<string>> installed, string? rollForward)
-    {
-        bool anyMajor = rollForward is { } roll && (roll.Equals("Major", StringComparison.OrdinalIgnoreCase) || roll.Equals("LatestMajor", StringComparison.OrdinalIgnoreCase));
-        return [.. config.Frameworks
-            .Where(f => f.Version is { Length: > 0 })
-            .Select(f => (f.Name, Version: f.Version!))
-            .Where(f => !installed(f.Name).Any(version => DotnetInstallation.Serves(version, f.Version, anyMajor)))];
+        return Installers(DotnetInstallation.Lacking(config, name => DotnetInstallation.Framework(root, name), DotnetInstallation.RollForward(config, environment)));
     }
 
     /// <summary>What a person installs for frameworks lacking, as .NET's downloads name each, with its major and minor
