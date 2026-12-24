@@ -51,6 +51,7 @@
     <ProjectReference Include="../../src/Passenger.Terminal/Passenger.Terminal.csproj" />
     <ProjectReference Include="../../src/Passenger.Text/Passenger.Text.csproj" />
     <ProjectReference Include="../../src/Passenger.Vcs/Passenger.Vcs.csproj" />
+    <ProjectReference Include="../../src/Passenger.Win32/Passenger.Win32.csproj" />
     <ProjectReference Include="../../src/Passenger.Workspace/Passenger.Workspace.csproj" />
     <ProjectReference Include="../../src/Passenger.Xaml/Passenger.Xaml.csproj" />
     <!-- The compiler's arguments Unity's editor gives a project it generated, read from its response files as Passenger's

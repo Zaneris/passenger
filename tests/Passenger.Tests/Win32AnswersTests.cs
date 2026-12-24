@@ -42,6 +42,7 @@ public sealed partial class Win32AnswersTests
     /// third of a pixel or two in a hundred, as two drawings of a curve differ.</summary>
     [Theory]
     [InlineData("windows")]
+    [InlineData("fronts")]
     [InlineData("controls")]
     [InlineData("theme")]
     [InlineData("drawing")]

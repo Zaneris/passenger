@@ -10,6 +10,7 @@ internal static class Program
     private static readonly Dictionary<string, Action> Areas = new(StringComparer.Ordinal)
     {
         ["windows"] = Windows.Ask,
+        ["fronts"] = Fronts.Ask,
         ["controls"] = Controls.Ask,
         ["theme"] = Theme.Ask,
         ["drawing"] = Drawing.Ask,

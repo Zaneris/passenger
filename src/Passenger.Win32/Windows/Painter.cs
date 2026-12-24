@@ -63,7 +63,7 @@ internal static class Painter
         int height = Math.Max(1, top.Bounds.Height);
         if (top.Pixels is not { } held)
         {
-            top.Pixels = Surface.Of(width, height, Screen.Scale, opaque: true);
+            top.Pixels = Surface.Of(width, height, top.Scale, opaque: true);
         }
         else if (held.Width != width || held.Height != height)
         {
@@ -196,5 +196,6 @@ internal static class Painter
                 PaintNow(child, children);
             }
         }
+        Shown.DrawMine(atOnce: false);
     }
 }

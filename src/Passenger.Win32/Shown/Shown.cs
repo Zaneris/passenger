@@ -1,0 +1,169 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>Keeps what the system shows of the top windows as the program has them, and the program's windows as the system has
+/// placed them. With no system that shows them, nothing here does anything.</summary>
+internal static class Shown
+{
+    /// <summary>How long a window drawn on without a rest waits to be shown again, in milliseconds.</summary>
+    private const int Between = 15;
+
+    /// <summary>What the system was last told of each window, or last told of it.</summary>
+    private static readonly ConcurrentDictionary<nint, ShownWindow> Told = new();
+
+    [ThreadStatic] private static long shownAt;
+
+    /// <summary>What a person sees of a top window as the program draws it, from its corner: its client area where the system gives
+    /// it a title bar, else all of it.</summary>
+    public static Rect FaceOf(Window top) => top.Has(Style.Caption) ? top.Client : new Rect(0, 0, top.Bounds.Width, top.Bounds.Height);
+
+    private static Rect PlaceOf(Window top) => FaceOf(top).Offset(top.Bounds.Left, top.Bounds.Top);
+
+    /// <summary>A window changed in some way a person sees: the system is told where it is one it shows and is to show otherwise.</summary>
+    public static void Follow(Window window)
+    {
+        if (WindowSystem.It is not { } system || window.Parent is not null || window == Desk.Desktop || window.Destroyed)
+        {
+            return;
+        }
+        Told.TryGetValue(window.Handle, out ShownWindow? before);
+        if (before is null && !window.IsVisible)
+        {
+            return;
+        }
+        ShownWindow now = Of(window);
+        if (now == before)
+        {
+            return;
+        }
+        Told[window.Handle] = now;
+        system.Put(now);
+        if (before is null)
+        {
+            system.Icon(window.Handle, IconOf(window));
+        }
+    }
+
+    private static ShownWindow Of(Window window)
+    {
+        (Size least, Size most) = LimitsOf(window);
+        return new ShownWindow(window.Handle, window.IsVisible, PlaceOf(window), window.Text)
+        {
+            Owner = Told.TryGetValue(window.Owner, out ShownWindow? owner) && owner.IsShown ? window.Owner : 0,
+            Frame = !window.Has(Style.Caption) ? ShownFrame.None : window.Has(Style.SizeFrame) ? ShownFrame.Sizable : ShownFrame.Fixed,
+            State = window.Has(Style.Minimize) ? ShownState.Minimized : window.Has(Style.Maximize) ? ShownState.Maximized : ShownState.Normal,
+            IsTool = window.HasExtended(ExtendedStyle.ToolWindow), CanMinimize = window.Has(Style.MinimizeBox), CanMaximize = window.Has(Style.MaximizeBox), CanClose = window.Has(Style.SystemMenu),
+            IsListed = window.HasExtended(ExtendedStyle.AppWindow) || (window.Owner == 0 && !window.HasExtended(ExtendedStyle.ToolWindow)), IsTopmost = window.HasExtended(ExtendedStyle.Topmost), IsEnabled = window.IsEnabled,
+            Opacity = window.Opacity, Least = least, Most = most,
+        };
+    }
+
+    /// <summary>What the window lets itself be sized to (WM_GETMINMAXINFO), of what a person sees of it; a most past the screens is none.</summary>
+    private static (Size Least, Size Most) LimitsOf(Window window)
+    {
+        if (!WindowKeeper.IsHeldToLimits(window))
+        {
+            return default;
+        }
+        SizeLimits limits = WindowKeeper.LimitsOf(window);
+        Rect face = FaceOf(window);
+        (int across, int down) = (window.Bounds.Width - face.Width, window.Bounds.Height - face.Height);
+        return (new Size(Math.Max(1, limits.Least.X - across), Math.Max(1, limits.Least.Y - down)),
+            new Size(limits.Most.X >= Screen.MostWidth ? 0 : Math.Max(1, limits.Most.X - across), limits.Most.Y >= Screen.MostHeight ? 0 : Math.Max(1, limits.Most.Y - down)));
+    }
+
+    /// <summary>The system has a window elsewhere or of another size: it goes there as one the program moves does, held to what it lets
+    /// itself be, and drawn at once.</summary>
+    public static void Placed(Window window, Rect place)
+    {
+        if (!Told.TryGetValue(window.Handle, out ShownWindow? before) || window.Has(Style.Minimize) || Same(place, PlaceOf(window)))
+        {
+            return;
+        }
+        Told[window.Handle] = before with { Place = place };
+        Rect face = FaceOf(window);
+        (int left, int top) = (place.Left - face.Left, place.Top - face.Top);
+        Rect whole = new(left, top, left + place.Width + window.Bounds.Width - face.Width, top + place.Height + window.Bounds.Height - face.Height);
+        WindowKeeper.Put(window, 0, whole, Place.NoZOrder | Place.NoActivate);
+        Painter.PaintNow(window, children: true);
+        DrawMine(atOnce: true);
+    }
+
+    private static bool Same(Rect one, Rect other) => (one.Left, one.Top, one.Right, one.Bottom) == (other.Left, other.Top, other.Right, other.Bottom);
+
+    /// <summary>The system made a window small, large or itself again.</summary>
+    public static void Stands(Window window, ShownState state)
+    {
+        if (!Told.TryGetValue(window.Handle, out ShownWindow? before) || before.State == state)
+        {
+            return;
+        }
+        Told[window.Handle] = before with { State = state };
+        WindowKeeper.Stand(window, state);
+    }
+
+    public static void Scaled(Window window, float scale)
+    {
+        if (window.Scale == scale)
+        {
+            return;
+        }
+        window.Scale = scale;
+        window.Pixels?.Dispose();
+        window.Pixels = null;
+        Painter.Invalidate(window, children: true, frame: true);
+    }
+
+    public static void Front(Window window)
+    {
+        if (window.IsVisible && Told.ContainsKey(window.Handle))
+        {
+            WindowSystem.It?.Front(window.Handle);
+        }
+    }
+
+    public static void Icon(Window window)
+    {
+        if (Told.ContainsKey(window.Handle))
+        {
+            WindowSystem.It?.Icon(window.Handle, IconOf(window));
+        }
+    }
+
+    private static SKBitmap? IconOf(Window window) => (Handles.Of<GdiIcon>(window.LargeIcon) ?? Handles.Of<GdiIcon>(window.SmallIcon))?.Picture;
+
+    public static void End(Window window)
+    {
+        if (Told.TryRemove(window.Handle, out _))
+        {
+            WindowSystem.It?.End(window.Handle);
+        }
+    }
+
+    /// <summary>Shows what was drawn on the calling thread's windows since they were shown last; while the thread is busy, only once in
+    /// a while.</summary>
+    public static void DrawMine(bool atOnce)
+    {
+        if (WindowSystem.It is not { } system || (!atOnce && Stopwatch.GetElapsedTime(shownAt).TotalMilliseconds < Between))
+        {
+            return;
+        }
+        shownAt = Stopwatch.GetTimestamp();
+        foreach (Window window in Desk.Tops)
+        {
+            if (window.Thread == Environment.CurrentManagedThreadId && window is { IsVisible: true, Pixels: { IsDrawnOn: true } pixels } && !window.Has(Style.Minimize) && Told.ContainsKey(window.Handle))
+            {
+                pixels.IsDrawnOn = false;
+                Rect face = FaceOf(window);
+                SKRectI part = SKRectI.Round(new SKRect(face.Left * pixels.Scale, face.Top * pixels.Scale, face.Right * pixels.Scale, face.Bottom * pixels.Scale));
+                if (SKRectI.Intersect(part, pixels.Bitmap.Info.Rect) is { IsEmpty: false } shown)
+                {
+                    system.Draw(window.Handle, pixels.Bitmap, shown, pixels.Scale);
+                }
+            }
+        }
+    }
+}

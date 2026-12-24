@@ -16,9 +16,17 @@ internal static unsafe class Desk
     /// <summary>The window every top one stands on: the whole screen, of the class the system gives it.</summary>
     public static Window Desktop { get; } = MakeDesktop();
 
-    public static nint Focus { get; set; }
-    public static nint Active { get; set; }
-    public static nint Capture { get; private set; }
+    /// <summary>The window of the calling thread that has its keys, the top one it has in front, and the one that holds its mouse.</summary>
+    public static nint Focus => Mine.Input.Focus;
+
+    public static nint Active => Mine.Input.Active;
+
+    public static nint Capture => Mine.Input.Capture;
+
+    /// <summary>The top window in front of every thread's; none while another program's is.</summary>
+    public static nint Foreground { get; private set; }
+
+    [ThreadStatic] private static MessageQueue? mine;
 
     /// <summary>The top windows, the front one first.</summary>
     public static Window[] Tops
@@ -44,9 +52,14 @@ internal static unsafe class Desk
 
     public static Window? Of(nint handle) => Handles.Of<Window>(handle);
 
-    public static MessageQueue Queue(int thread) => Queues.GetOrAdd(thread, _ => new MessageQueue());
+    /// <summary>A thread's queue; one nobody reads for a thread that has none.</summary>
+    public static MessageQueue Queue(int thread) => Queues.TryGetValue(thread, out MessageQueue? queue) ? queue : new MessageQueue();
 
-    public static MessageQueue Mine => Queue(Environment.CurrentManagedThreadId);
+    /// <summary>The calling thread's queue, made as it is first asked for: a thread's number is given again to one started later.</summary>
+    public static MessageQueue Mine => mine ??= Queues[Environment.CurrentManagedThreadId] = new MessageQueue();
+
+    /// <summary>The top window a point of the screen is on, the frontmost there.</summary>
+    public static Window? TopAt(Point at) => Tops.FirstOrDefault(top => top.IsVisible && !top.Has(Style.Minimize) && top.IsAt(at));
 
     /// <summary>The windows a window stands among, the front one first.</summary>
     public static IReadOnlyList<Window> SiblingsOf(Window window) => window.Parent is { } parent ? parent.Children : Tops;
@@ -95,11 +108,11 @@ internal static unsafe class Desk
     /// <summary>WM_COMMAND from a control to the window it stands in: what came of it, its id with it.</summary>
     public static void Notify(Window control, int what) => Tell(control, Wm.Command, (control.Id & 0xFFFF) | ((nint)what << 16), control.Handle);
 
-    /// <summary>The mouse given to a window, or to none: one that had it and loses it to another is told.</summary>
+    /// <summary>The mouse given to a window of the calling thread, or to none: one that had it and loses it to another is told.</summary>
     public static nint CaptureBy(nint handle)
     {
         nint before = Capture;
-        Capture = handle;
+        Mine.Input.Capture = handle;
         if (before != handle && Of(before) is { } lost)
         {
             Send(lost, Wm.CaptureChanged, 0, handle);
@@ -107,15 +120,37 @@ internal static unsafe class Desk
         return before;
     }
 
-    /// <summary>The window in front from now on, each of the two told (WM_NCACTIVATE, WM_ACTIVATE).</summary>
+    /// <summary>The window in front from now on, each of the two told (WM_NCACTIVATE, WM_ACTIVATE), on its own thread; one of
+    /// another thread's that was in front of it is told there.</summary>
     public static void Activate(Window window)
     {
+        if (window.Thread != Environment.CurrentManagedThreadId)
+        {
+            Queue(window.Thread).Tell(() => Activate(window));
+            return;
+        }
+        if (window.Destroyed)
+        {
+            return;
+        }
+        nint front = Foreground;
+        Foreground = window.Handle;
+        if (Of(front) is { } other && other.Thread != window.Thread)
+        {
+            Queue(other.Thread).Tell(() =>
+            {
+                if (Active == front)
+                {
+                    Deactivate();
+                }
+            });
+        }
         nint before = Active;
         if (before == window.Handle)
         {
             return;
         }
-        Active = window.Handle;
+        Mine.Input.Active = window.Handle;
         if (Of(before) is { } was)
         {
             Send(was, Wm.NcActivate, 0);
@@ -128,11 +163,85 @@ internal static unsafe class Desk
         }
     }
 
-    /// <summary>The keys given to a window, or to none, each of the two told; its top window comes to the front first. The one
-    /// that had them.</summary>
+    /// <summary>None of the calling thread's windows is in front any more, nor has the keys.</summary>
+    public static void Deactivate()
+    {
+        (nint before, nint keys) = (Active, Focus);
+        Mine.Input.Active = 0;
+        Foreground = Foreground == before ? 0 : Foreground;
+        if (Of(before) is { } was)
+        {
+            Send(was, Wm.NcActivate, 0);
+            Send(was, Wm.Activate, 0);
+        }
+        if (Focus == keys && Of(keys) is { } window)
+        {
+            Mine.Input.Focus = 0;
+            Send(window, Wm.KillFocus);
+        }
+    }
+
+    /// <summary>A window that no longer shows leaves what it had: one within another the keys to that one, one in front the front to its
+    /// owner, else to the next one that can take it.</summary>
+    public static void PassOn(Window window)
+    {
+        if (window.Parent is { } holder)
+        {
+            if (Focus == window.Handle)
+            {
+                FocusOn(holder.Handle);
+            }
+            return;
+        }
+        if (Active != window.Handle || window.Thread != Environment.CurrentManagedThreadId)
+        {
+            return;
+        }
+        Window? next = Of(window.Owner) is { } owner && CanTake(owner.Top) ? owner.Top : Tops.FirstOrDefault(top => CanTake(top) && !top.HasExtended(ExtendedStyle.ToolWindow));
+        if (next is null)
+        {
+            Deactivate();
+            return;
+        }
+        Activate(next);
+        Shown.Front(next);
+
+        bool CanTake(Window top) => top != window && top.Thread == window.Thread && top is { IsVisible: true, IsEnabled: true, IsEnding: false } && !top.HasExtended(ExtendedStyle.NoActivate) && !top.Has(Style.Minimize);
+    }
+
+    /// <summary>Brings the window a disabled one waits for to the front, the last over it that takes the keys; whether there is one.</summary>
+    public static bool ToModal(Window window)
+    {
+        if (Tops.FirstOrDefault(top => top is { IsVisible: true, IsEnabled: true } && IsOwnedBy(top, window)) is not { } over)
+        {
+            return false;
+        }
+        Activate(over);
+        Shown.Front(over);
+        return true;
+
+        static bool IsOwnedBy(Window top, Window owner)
+        {
+            for (Window? at = Of(top.Owner); at is not null; at = Of(at.Owner))
+            {
+                if (at == owner)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /// <summary>The keys given to a window of the calling thread, or to none, each of the two told; its top window comes to the front
+    /// first. The one that had them.</summary>
     public static nint FocusOn(nint handle)
     {
         nint before = Focus;
+        if (Of(handle) is { } given && given.Thread != Environment.CurrentManagedThreadId)
+        {
+            return 0;
+        }
         if (before == handle || (handle != 0 && Of(handle) is null))
         {
             return before;
@@ -142,7 +251,7 @@ internal static unsafe class Desk
             Activate(asked.Top);
             before = Focus;
         }
-        Focus = handle;
+        Mine.Input.Focus = handle;
         if (Of(before) is { } was)
         {
             Send(was, Wm.KillFocus, handle);
@@ -159,32 +268,11 @@ internal static unsafe class Desk
     {
         Leave(window);
         Queue(window.Thread).Forget(window.Handle);
-        Focus = Focus == window.Handle ? 0 : Focus;
-        Active = Active == window.Handle ? 0 : Active;
-        Capture = Capture == window.Handle ? 0 : Capture;
+        Foreground = Foreground == window.Handle ? 0 : Foreground;
+        Shown.End(window);
         Interlocked.Decrement(ref window.Class.Windows);
         Handles.Remove(window.Handle);
         window.Pixels?.Dispose();
         window.Pixels = null;
     }
-}
-
-/// <summary>The one screen the windows stand on, and the scale their pixels are drawn at.</summary>
-internal static class Screen
-{
-    public const int Width = 1920, Height = 1080;
-
-    /// <summary>The height the taskbar takes.</summary>
-    public const int Taskbar = 48;
-
-    /// <summary>How wide and how tall a window may be.</summary>
-    public static int MostWidth => FormsScreen.MostWindow ?? Width + 20;
-
-    public static int MostHeight => FormsScreen.MostWindow ?? Height + 20;
-
-    /// <summary>The screen's own handle, as a monitor.</summary>
-    public const nint Handle = 0x10001;
-
-    /// <summary>How many pixels a top window draws for each of its units, across and down.</summary>
-    public static float Scale => FormsScreen.Scale;
 }

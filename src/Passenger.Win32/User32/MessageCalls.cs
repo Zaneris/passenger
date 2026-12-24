@@ -103,8 +103,7 @@ internal static unsafe class MessageCalls
         return found ? 1 : 0;
     }
 
-    /// <summary>No key is pressed here, so none makes a character.</summary>
-    public static int TranslateMessage(Message* message) => message->Number is Wm.KeyDown or Wm.KeyUp ? 1 : 0;
+    public static int TranslateMessage(Message* message) => Desk.Mine.Input.Translate(*message) ? 1 : 0;
 
     internal static nint Dispatch(Message message)
     {

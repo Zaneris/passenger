@@ -2,7 +2,8 @@ using System.Diagnostics;
 
 namespace Passenger.Win32;
 
-/// <summary>A thread's messages: those posted, those sent to it from other threads, its timers, its quit.</summary>
+/// <summary>A thread's messages: those posted, those sent to it from other threads, what the person does to its windows, its timers,
+/// its quit.</summary>
 internal sealed class MessageQueue
 {
     /// <summary>The least a timer waits (USER_TIMER_MINIMUM).</summary>
@@ -24,7 +25,30 @@ internal sealed class MessageQueue
         public int Left => Math.Max(0, Every - (int)Stopwatch.GetElapsedTime(Set).TotalMilliseconds);
     }
 
+    /// <summary>The thread's own number: a queue is made on its thread.</summary>
+    public int Thread { get; } = Environment.CurrentManagedThreadId;
+
+    /// <summary>What the person does to the thread's windows, and which of them has the keys, the front and the mouse.</summary>
+    public ThreadInput Input { get; } = new();
+
     public void Wake() => woken.Set();
+
+    /// <summary>Something the person did, from any thread.</summary>
+    public void Add(Input input)
+    {
+        Input.Add(input);
+        woken.Set();
+    }
+
+    /// <summary>Something to be run here as this thread next looks for a message, not waited for.</summary>
+    public void Tell(Action call)
+    {
+        lock (gate)
+        {
+            sent.Enqueue(call);
+        }
+        woken.Set();
+    }
 
     public void Post(Message message)
     {
@@ -46,15 +70,11 @@ internal sealed class MessageQueue
     {
         using ManualResetEventSlim done = new();
         nint answer = 0;
-        lock (gate)
+        Tell(() =>
         {
-            sent.Enqueue(() =>
-            {
-                answer = call();
-                done.Set();
-            });
-        }
-        woken.Set();
+            answer = call();
+            done.Set();
+        });
         return done.Wait(MostSent) ? answer : 0;
     }
 
@@ -81,6 +101,7 @@ internal sealed class MessageQueue
     /// <summary>A destroyed window's messages and timers let go.</summary>
     public void Forget(nint window)
     {
+        Input.Forget(window);
         lock (gate)
         {
             for (LinkedListNode<Message>? node = posted.First; node is not null;)
@@ -100,10 +121,11 @@ internal sealed class MessageQueue
     }
 
     /// <summary>The next message for a window and what it holds (every window of the thread for zero) in a range of numbers, in
-    /// the system's order: one sent runs at once, then one posted, the quit, a window to paint, a timer due.</summary>
+    /// the system's order: one sent runs at once, then one posted, what the person did, the quit, a window to paint, a timer due.</summary>
     public bool Take(nint window, uint first, uint last, bool remove, out Message message)
     {
         RunSent();
+        Shown.DrawMine(atOnce: false);
         Window? within = Desk.Of(window);
         bool every = first == 0 && last == 0;
         bool Asked(uint number) => every || (number >= first && number <= last);
@@ -122,6 +144,10 @@ internal sealed class MessageQueue
                 }
             }
         }
+        if (Input.Take(window, within, first, last, remove, out message))
+        {
+            return true;
+        }
         if (quit is int code)
         {
             message = new Message { Number = Wm.Quit, W = code };
@@ -133,7 +159,12 @@ internal sealed class MessageQueue
             message = new Message { Window = waiting.Handle, Number = Wm.Paint };
             return true;
         }
-        return TakeTimer(window, Asked(Wm.Timer), remove, out message);
+        if (TakeTimer(window, Asked(Wm.Timer), remove, out message))
+        {
+            return true;
+        }
+        Shown.DrawMine(atOnce: true);
+        return false;
     }
 
     private bool TakeTimer(nint window, bool asked, bool remove, out Message message)
@@ -184,9 +215,12 @@ internal sealed class MessageQueue
         {
             foreach (Timer timer in timers.Values)
             {
-                most = most < 0 ? timer.Left : Math.Min(most, timer.Left);
+                most = Sooner(most, timer.Left);
             }
         }
+        most = Input.RestsIn is int rests ? Sooner(most, rests) : most;
         return woken.WaitOne(most) || most != asked;
+
+        static int Sooner(int most, int due) => most < 0 ? due : Math.Min(most, due);
     }
 }

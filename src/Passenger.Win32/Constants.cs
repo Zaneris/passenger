@@ -14,7 +14,7 @@ internal static class Style
 internal static class ExtendedStyle
 {
     public const uint DialogFrame = 0x1, NoParentNotify = 0x4, Topmost = 0x8, Transparent = 0x20, ToolWindow = 0x80, ClientEdge = 0x200, RightToLeft = 0x2000, ControlParent = 0x10000, StaticEdge = 0x20000,
-        Layered = 0x80000, RightToLeftLayout = 0x400000, NoActivate = 0x08000000;
+        AppWindow = 0x40000, Layered = 0x80000, RightToLeftLayout = 0x400000, NoActivate = 0x08000000;
 }
 
 /// <summary>Window messages (WM_).</summary>
@@ -23,10 +23,31 @@ internal static class Wm
     public const uint Null = 0x0, Create = 0x1, Destroy = 0x2, Move = 0x3, Size = 0x5, Activate = 0x6, SetFocus = 0x7, KillFocus = 0x8, Enable = 0xA, SetRedraw = 0xB, SetText = 0xC, GetText = 0xD,
         GetTextLength = 0xE, Paint = 0xF, Close = 0x10, Quit = 0x12, EraseBackground = 0x14, ShowWindow = 0x18, CancelMode = 0x1F, SetCursor = 0x20, MouseActivate = 0x21, GetMinMaxInfo = 0x24,
         IconEraseBackground = 0x27, DrawItem = 0x2B, MeasureItem = 0x2C, SetFont = 0x30, GetFont = 0x31, WindowPosChanging = 0x46, WindowPosChanged = 0x47, Notify = 0x4E, StyleChanging = 0x7C,
-        StyleChanged = 0x7D, NcCreate = 0x81, NcDestroy = 0x82, NcCalcSize = 0x83, NcHitTest = 0x84, NcPaint = 0x85, NcActivate = 0x86, GetDialogCode = 0x87, KeyDown = 0x100, KeyUp = 0x101, Char = 0x102,
-        Command = 0x111, SystemCommand = 0x112, Timer = 0x113, HorizontalScroll = 0x114, VerticalScroll = 0x115, ColorEdit = 0x133, ColorListBox = 0x134, ColorButton = 0x135, ColorDialog = 0x136,
-        ColorScrollBar = 0x137, ColorStatic = 0x138, MouseMove = 0x200, LeftButtonDown = 0x201, LeftButtonUp = 0x202, LeftButtonDoubleClick = 0x203, ParentNotify = 0x210, CaptureChanged = 0x215,
-        Print = 0x317, PrintClient = 0x318, User = 0x400;
+        StyleChanged = 0x7D, GetIcon = 0x7F, SetIcon = 0x80, NcCreate = 0x81, NcDestroy = 0x82, NcCalcSize = 0x83, NcHitTest = 0x84, NcPaint = 0x85, NcActivate = 0x86, GetDialogCode = 0x87, NcMouseMove = 0xA0,
+        NcRightButtonUp = 0xA5, KeyDown = 0x100, KeyUp = 0x101, Char = 0x102, SystemKeyDown = 0x104, SystemKeyUp = 0x105, SystemChar = 0x106, LastKey = 0x109, ContextMenu = 0x7B, Command = 0x111, SystemCommand = 0x112, Timer = 0x113, HorizontalScroll = 0x114, VerticalScroll = 0x115, ColorEdit = 0x133, ColorListBox = 0x134, ColorButton = 0x135, ColorDialog = 0x136,
+        ColorScrollBar = 0x137, ColorStatic = 0x138, MouseMove = 0x200, LeftButtonDown = 0x201, LeftButtonUp = 0x202, LeftButtonDoubleClick = 0x203,
+        RightButtonDown = 0x204, RightButtonUp = 0x205, MiddleButtonDown = 0x207, MouseWheel = 0x20A, SideButtonDown = 0x20B, MouseWheelAcross = 0x20E, ParentNotify = 0x210, CaptureChanged = 0x215, MouseHover = 0x2A1,
+        MouseLeave = 0x2A3, Print = 0x317, PrintClient = 0x318, User = 0x400;
+}
+
+/// <summary>Where on a window a point is (HT).</summary>
+internal static class Hit
+{
+    public const int Transparent = -1, Client = 1, Across = 6, Down = 7, Border = 18;
+}
+
+/// <summary>What a window's frame or its keys ask of it (SC_).</summary>
+internal static class SystemCommand
+{
+    public const int Mask = 0xFFF0, Minimize = 0xF020, Maximize = 0xF030, Close = 0xF060, KeyMenu = 0xF100, Restore = 0xF120;
+}
+
+/// <summary>The keys whose numbers mean something here (VK_).</summary>
+internal static class VirtualKey
+{
+    public const int LeftButton = 0x1, RightButton = 0x2, MiddleButton = 0x4, BackButton = 0x5, ForwardButton = 0x6, Backspace = 0x8, Tab = 0x9, Enter = 0xD, Shift = 0x10, Control = 0x11, Alt = 0x12, Escape = 0x1B,
+        Space = 0x20, PageUp = 0x21, Down = 0x28, Insert = 0x2D, Delete = 0x2E, Menu = 0x5D, Divide = 0x6F, F4 = 0x73, F10 = 0x79, LeftShift = 0xA0, RightShift = 0xA1, LeftControl = 0xA2, RightControl = 0xA3,
+        LeftAlt = 0xA4, RightAlt = 0xA5, OpenBracket = 0xDB, Backslash = 0xDC, CloseBracket = 0xDD;
 }
 
 /// <summary>SetWindowPos' flags (SWP_).</summary>

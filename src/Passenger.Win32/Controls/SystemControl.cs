@@ -25,6 +25,9 @@ internal abstract unsafe class SystemControl(Window window)
     /// <summary>Whether it is still a shown window while it is told not to draw itself, as those are that keep it for themselves.</summary>
     protected virtual bool KeepsShown => false;
 
+    /// <summary>Whether a press on it gives it the keys.</summary>
+    protected virtual bool TakesKeys => true;
+
     /// <summary>What a message comes to; null for one its class leaves to the system.</summary>
     protected abstract nint? Answer(uint message, nint w, nint l);
 
@@ -72,6 +75,10 @@ internal abstract unsafe class SystemControl(Window window)
                 return 0;
             case Common.SetVersion or Common.GetVersion:
                 return Version;
+        }
+        if (message is Wm.LeftButtonDown or Wm.LeftButtonDoubleClick && TakesKeys)
+        {
+            InputCalls.SetFocus(Window.Handle);
         }
         if (Answer(message, w, l) is { } answer)
         {

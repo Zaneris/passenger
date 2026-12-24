@@ -24,7 +24,7 @@ internal static unsafe class WindowKeeper
         uint style = child ? asked.Style : asked.Style | Style.ClipSiblings | ((asked.Style & Style.Popup) == 0 ? Style.Caption : 0);
         Window window = new()
         {
-            Class = made, Procedure = made.Procedure, Style = style & ~Style.Visible, ExtendedStyle = Edged(style, asked.ExtendedStyle), Id = asked.Menu, Instance = asked.Instance, Thread = Environment.CurrentManagedThreadId,
+            Class = made, Procedure = made.Procedure, Style = style & ~Style.Visible, ExtendedStyle = Edged(style, asked.ExtendedStyle), Id = asked.Menu, Instance = asked.Instance, Thread = Desk.Mine.Thread,
             Parent = child ? holder : null, Owner = child ? 0 : holder?.Top.Handle ?? 0, Bounds = new Rect(asked.X, asked.Y, asked.X + asked.Width, asked.Y + asked.Height), Text = text,
         };
         Interlocked.Increment(ref made.Windows);
@@ -106,6 +106,7 @@ internal static unsafe class WindowKeeper
         if (window.IsShown)
         {
             new Move(window, 0, default, Hiding).Make();
+            Desk.PassOn(window);
         }
         foreach (Window owned in Desk.Tops.Where(top => top.Owner == window.Handle))
         {
@@ -156,6 +157,47 @@ internal static unsafe class WindowKeeper
             window.IsPlaced = true;
             TellPlace(window);
         }
+        if (!shown)
+        {
+            Desk.PassOn(window);
+        }
+    }
+
+    /// <summary>A top window made small, large or itself again: it stands on its screen's free part while large, and goes back to where
+    /// it stood before.</summary>
+    public static void Stand(Window window, ShownState state)
+    {
+        uint style = state switch { ShownState.Minimized => Style.Minimize, ShownState.Maximized => Style.Maximize, _ => 0 };
+        uint before = window.Style & (Style.Minimize | Style.Maximize);
+        if (before == style)
+        {
+            return;
+        }
+        Rect stood = window.Bounds;
+        window.Normal = before == 0 ? stood : window.Normal;
+        window.Style = (window.Style & ~(Style.Minimize | Style.Maximize)) | style;
+        Rect place = state switch
+        {
+            ShownState.Maximized => Around(window, Screen.All[Screen.IndexOf(stood)].Work), ShownState.Normal => window.Normal ?? stood, _ => stood,
+        };
+        bool sized = (place.Width, place.Height) != (stood.Width, stood.Height);
+        Put(window, 0, place, Place.NoZOrder | Place.NoActivate | Place.FrameChanged);
+        if (!sized)
+        {
+            (int width, int height) = state == ShownState.Minimized ? (0, 0) : (window.Client.Width, window.Client.Height);
+            Desk.Send(window, Wm.Size, DefaultProcedure.SizedAs(window), Pair(width, height));
+        }
+        if (state == ShownState.Minimized)
+        {
+            Desk.PassOn(window);
+        }
+    }
+
+    /// <summary>Where a large window stands on its screen's free part: its frame's sides and foot past the edges.</summary>
+    private static Rect Around(Window window, Rect work)
+    {
+        Rect frame = Frames.Around(window.Style, window.ExtendedStyle);
+        return window.Has(Style.Caption) ? new Rect(work.Left - frame.Left, work.Top, work.Right + frame.Right, work.Bottom + frame.Bottom) : work;
     }
 
     /// <summary>A window's size and place as it is first known by them (WM_SIZE, WM_MOVE).</summary>
@@ -168,8 +210,8 @@ internal static unsafe class WindowKeeper
     /// <summary>Whether a window is held to the sizes it is asked for: one that stands over others, or may be sized by its edge.</summary>
     public static bool IsHeldToLimits(Window window) => (window.Style & Style.SizeFrame) != 0 || (window.Style & (Style.Child | Style.Popup)) == 0;
 
-    /// <summary>A size held to what a window's procedure lets it be (WM_GETMINMAXINFO), from what the system does.</summary>
-    public static void Limit(Window window, ref int width, ref int height)
+    /// <summary>What a window's procedure lets its size be (WM_GETMINMAXINFO), from what the system does.</summary>
+    public static SizeLimits LimitsOf(Window window)
     {
         const int Over = 8;
         SizeLimits limits = new()
@@ -178,6 +220,13 @@ internal static unsafe class WindowKeeper
             Most = new Point(Screen.MostWidth, Screen.MostHeight),
         };
         Desk.Send(window, Wm.GetMinMaxInfo, 0, (nint)(&limits));
+        return limits;
+    }
+
+    /// <summary>A size held to what a window lets it be.</summary>
+    public static void Limit(Window window, ref int width, ref int height)
+    {
+        SizeLimits limits = LimitsOf(window);
         width = Math.Clamp(width, limits.Least.X, Math.Max(limits.Least.X, limits.Most.X));
         height = Math.Clamp(height, limits.Least.Y, Math.Max(limits.Least.Y, limits.Most.Y));
     }
@@ -230,6 +279,11 @@ internal static unsafe class WindowKeeper
         {
             window.Style = enabled ? window.Style & ~Style.Disabled : window.Style | Style.Disabled;
             Desk.Send(window, Wm.Enable, enabled ? 1 : 0);
+            if (!enabled && Desk.Focus == window.Handle)
+            {
+                Desk.FocusOn(0);
+            }
+            Shown.Follow(window);
         }
         return !before;
     }
@@ -251,6 +305,7 @@ internal static unsafe class WindowKeeper
             window.Style = change.After;
         }
         Desk.Send(window, Wm.StyleChanged, which, (nint)(&change));
+        Shown.Follow(window);
         return before;
     }
 }

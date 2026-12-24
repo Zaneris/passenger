@@ -5,10 +5,11 @@ namespace Passenger.Win32;
 /// <summary>What the system does with a message a window leaves to it (DefWindowProc).</summary>
 internal static unsafe class DefaultProcedure
 {
-    private const uint CloseCommand = 0xF060, CommandMask = 0xFFF0;
+    /// <summary>WM_MOUSEACTIVATE's yes.</summary>
+    private const int Activates = 1;
 
-    /// <summary>WM_NCHITTEST's client area, WM_MOUSEACTIVATE's yes.</summary>
-    private const int InClient = 1, Activates = 1;
+    /// <summary>Whether the key that opens a menu went down and no other has since.</summary>
+    [ThreadStatic] private static bool opensMenu;
 
     public static nint Answer(Window window, uint message, nint w, nint l)
     {
@@ -22,6 +23,7 @@ internal static unsafe class DefaultProcedure
             case Wm.SetText:
                 window.Text = l == 0 ? string.Empty : new string((char*)l);
                 window.FrameWaits |= window.IsShown && window.Has(Style.Caption);
+                Shown.Follow(window);
                 return 1;
             case Wm.GetText:
                 return Strings.Put(window.Text, (char*)l, (int)w);
@@ -62,8 +64,8 @@ internal static unsafe class DefaultProcedure
                 return 0;
             case Wm.Print:
                 return Print(window, w, (uint)l);
-            case Wm.SystemCommand when ((uint)w & CommandMask) == CloseCommand:
-                return Desk.Send(window, Wm.Close);
+            case Wm.SystemCommand:
+                return Command(window, (int)w & SystemCommand.Mask);
             case Wm.Close:
                 WindowKeeper.Destroy(window);
                 return 0;
@@ -72,11 +74,109 @@ internal static unsafe class DefaultProcedure
             case Wm.ColorButton or Wm.ColorDialog or Wm.ColorScrollBar or Wm.ColorStatic:
                 return Colors(w, SystemColor.ButtonFace);
             case Wm.NcHitTest:
-                return InClient;
+                return Frames.HitAt(window, new Point((short)l, (short)(l >> 16)));
             case Wm.MouseActivate:
-                return Activates;
+                return window.Parent is { } holder && Desk.Send(holder, message, w, l) is not 0 and nint does ? does : Activates;
+            case Wm.SetCursor:
+                return SetCursor(window, w, l);
+            case Wm.CancelMode:
+                if (Desk.Capture == window.Handle)
+                {
+                    Desk.CaptureBy(0);
+                }
+                return 0;
+            case Wm.MouseWheel or Wm.MouseWheelAcross:
+                return window.Parent is { } under ? Desk.Send(under, message, w, l) : 0;
+            case Wm.RightButtonUp:
+                Desk.Send(window, Wm.ContextMenu, window.Handle, WindowKeeper.Pair(window.ClientCorner.X + (short)l, window.ClientCorner.Y + (short)(l >> 16)));
+                return 0;
+            case Wm.NcRightButtonUp:
+                Desk.Send(window, Wm.ContextMenu, window.Handle, l);
+                return 0;
+            case Wm.ContextMenu:
+                return window.Parent is { } around ? Desk.Send(around, message, w, l) : 0;
+            case Wm.KeyDown or Wm.SystemKeyDown or Wm.KeyUp or Wm.SystemKeyUp or Wm.SystemChar:
+                Key(window, message, (int)w);
+                return 0;
+            case Wm.SetIcon:
+                return SetIcon(window, w, l);
+            case Wm.GetIcon:
+                return w == LargeIcon ? window.LargeIcon : window.SmallIcon;
             default:
                 return 0;
+        }
+    }
+
+    private const nint LargeIcon = 1;
+
+    private static nint SetIcon(Window window, nint which, nint icon)
+    {
+        nint before = which == LargeIcon ? window.LargeIcon : window.SmallIcon;
+        (window.LargeIcon, window.SmallIcon) = which == LargeIcon ? (icon, window.SmallIcon) : (window.LargeIcon, icon);
+        Shown.Icon(window);
+        return before;
+    }
+
+    /// <summary>What a top window's frame or the system's keys ask of it.</summary>
+    private static nint Command(Window window, int command)
+    {
+        const int Maximized = 3, Minimized = 6, Restored = 9;
+        switch (command)
+        {
+            case SystemCommand.Close:
+                return Desk.Send(window, Wm.Close);
+            case SystemCommand.Minimize or SystemCommand.Maximize or SystemCommand.Restore:
+                WindowCalls.ShowWindow(window.Handle, command == SystemCommand.Minimize ? Minimized : command == SystemCommand.Maximize ? Maximized : Restored);
+                return 0;
+            default:
+                return 0;
+        }
+    }
+
+    /// <summary>The mouse's look over a window: its holders' to say first, then its class's own over its client area, an arrow over the
+    /// rest.</summary>
+    private static nint SetCursor(Window window, nint over, nint where)
+    {
+        if (window.Parent is { } holder && Desk.Send(holder, Wm.SetCursor, over, where) != 0)
+        {
+            return 1;
+        }
+        bool isClient = (short)where == Hit.Client;
+        if (isClient && (Desk.Of(over) ?? window).Class.Cursor == 0)
+        {
+            return 0;
+        }
+        InputCalls.SetCursor(isClient ? (Desk.Of(over) ?? window).Class.Cursor : InputCalls.LoadCursorW(0, InputCalls.Arrow));
+        return isClient ? 0 : 1;
+    }
+
+    /// <summary>The keys the system takes: Alt+F4 closes, the menu key and Shift+F10 ask for a menu where the keys are, Alt or F10 alone,
+    /// and Alt with a letter, for the window's own.</summary>
+    private static void Key(Window window, uint message, int key)
+    {
+        switch (message)
+        {
+            case Wm.SystemChar when key != VirtualKey.Enter:
+                Desk.Send(window.Top, Wm.SystemCommand, SystemCommand.KeyMenu, key);
+                break;
+            case Wm.SystemKeyDown or Wm.KeyDown:
+                opensMenu = message == Wm.SystemKeyDown && key is VirtualKey.Alt or VirtualKey.F10 && InputCalls.GetKeyState(VirtualKey.Shift) >= 0;
+                if (message == Wm.SystemKeyDown && key == VirtualKey.F4)
+                {
+                    Desk.Send(window.Top, Wm.SystemCommand, SystemCommand.Close);
+                }
+                else if (key == VirtualKey.F10 && InputCalls.GetKeyState(VirtualKey.Shift) < 0)
+                {
+                    Desk.Send(window, Wm.ContextMenu, window.Handle, -1);
+                }
+                break;
+            case Wm.KeyUp when key == VirtualKey.Menu:
+                Desk.Send(window, Wm.ContextMenu, window.Handle, -1);
+                break;
+            case Wm.KeyUp or Wm.SystemKeyUp when opensMenu && key is VirtualKey.Alt or VirtualKey.F10:
+                opensMenu = false;
+                Desk.Send(window.Top, Wm.SystemCommand, SystemCommand.KeyMenu);
+                break;
         }
     }
 

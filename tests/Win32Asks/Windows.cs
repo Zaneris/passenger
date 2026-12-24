@@ -20,7 +20,7 @@ internal static unsafe class Windows
     private static readonly Dictionary<nint, string> Known = [];
     private static string making = "";
 
-    private static string Say(nint w) => Known.TryGetValue(w, out string? name) ? name : w == 0 ? "0" : "other";
+    public static string Say(nint w) => Known.TryGetValue(w, out string? name) ? name : w == 0 ? "0" : "other";
 
     [UnmanagedCallersOnly]
     private static nint Proc(nint hwnd, uint message, nint w, nint l)
@@ -63,14 +63,14 @@ internal static unsafe class Windows
 
     private static Action<nint>? painted;
 
-    private static string Taken()
+    public static string Taken()
     {
         string told = string.Join(" ", Log);
         Log.Clear();
         return told;
     }
 
-    private static nint Make(string name, uint style, uint ex, int x, int y, int w, int h, nint parent, nint id = 0)
+    public static nint Make(string name, uint style, uint ex, int x, int y, int w, int h, nint parent, nint id = 0)
     {
         making = name;
         nint made = CreateWindowExW(ex, "Asked", name, style, x, y, w, h, parent, id, 0, 0);
@@ -78,7 +78,7 @@ internal static unsafe class Windows
         return made;
     }
 
-    private static void Pump()
+    public static void Pump()
     {
         MSG message;
         while (PeekMessageW(&message, 0, 0, 0, 1) != 0)
@@ -95,14 +95,22 @@ internal static unsafe class Windows
         return $"{whole} client {client}";
     }
 
-    public static void Ask()
+    /// <summary>The class of window that keeps what it is told; what registering it answers.</summary>
+    public static ushort Register()
     {
         fixed (char* name = "Asked")
         {
             WNDCLASSW described = new() { Proc = (nint)(delegate* unmanaged<nint, uint, nint, nint, nint>)&Proc, Name = name, Background = 16 };
-            Program.Tell("RegisterClass", RegisterClassW(&described) >= 0xC000);
-            Program.Tell("RegisterClass again", RegisterClassW(&described));
+            return RegisterClassW(&described);
         }
+    }
+
+    public static int Unregister() => UnregisterClassW("Asked", 0);
+
+    public static void Ask()
+    {
+        Program.Tell("RegisterClass", Register() >= 0xC000);
+        Program.Tell("RegisterClass again", Register());
         // A top window never shown, then its children.
         nint top = Make("top", Overlapped, 0, 100, 110, 400, 300, 0);
         Program.Tell("create top", Taken());
@@ -123,8 +131,8 @@ internal static unsafe class Windows
         DestroyWindow(top);
         Program.Tell("destroy top", Taken());
         Program.Tell("popup after its owner", IsWindow(popup));
-        Program.Tell("UnregisterClass", UnregisterClassW("Asked", 0));
-        Program.Tell("UnregisterClass again", UnregisterClassW("Asked", 0));
+        Program.Tell("UnregisterClass", Unregister());
+        Program.Tell("UnregisterClass again", Unregister());
         DestroyWindow(popup);
         Frames();
     }

@@ -68,6 +68,8 @@ internal static class Builtin
 /// <summary>A class that draws its holder's ground and says what it does not know.</summary>
 internal sealed class PlainControl(Window window) : SystemControl(window)
 {
+    protected override bool TakesKeys => false;
+
     protected override nint? Answer(uint message, nint w, nint l) => null;
 
     protected override void Draw(DeviceContext context) => context.Fill(Client, Ground(context, Wm.ColorStatic, SystemColor.ButtonFace));

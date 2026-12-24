@@ -73,15 +73,25 @@ internal static unsafe class WindowCalls
             return 0;
         }
         bool before = window.IsVisible;
+        uint stood = window.Style & (Style.Minimize | Style.Maximize);
         if (window.Parent is null && command is ShowMaximized or ShowMinimized or Minimize or ShowMinNoActive or Restore or ShowNormal)
         {
-            uint size = command switch { ShowMaximized => Style.Maximize, ShowMinimized or Minimize or ShowMinNoActive => Style.Minimize, _ => 0 };
-            window.Style = (window.Style & ~(Style.Maximize | Style.Minimize)) | size;
+            ShownState state = command switch { ShowMaximized => ShownState.Maximized, ShowMinimized or Minimize or ShowMinNoActive => ShownState.Minimized, _ => ShownState.Normal };
+            // A window nobody sees keeps its size whatever it is asked: its form is drawn as it was designed.
+            if (WindowSystem.It is not null)
+            {
+                WindowKeeper.Stand(window, state);
+            }
+            else
+            {
+                window.Style = (window.Style & ~(Style.Maximize | Style.Minimize)) | (state == ShownState.Maximized ? Style.Maximize : state == ShownState.Minimized ? Style.Minimize : 0);
+            }
         }
         WindowKeeper.Show(window, command != Hide);
-        if (command is not (Hide or ShowNoActivate or ShowNA or ShowMinNoActive or Minimize) && window.Parent is null)
+        if (command is not (Hide or ShowNoActivate or ShowNA or ShowMinNoActive or Minimize) && window.Parent is null && (!before || (window.Style & (Style.Minimize | Style.Maximize)) != stood))
         {
             Desk.Activate(window);
+            Shown.Front(window);
         }
         return before ? 1 : 0;
     }
@@ -93,6 +103,11 @@ internal static unsafe class WindowCalls
             return 0;
         }
         WindowKeeper.Put(window, after, new Rect(x, y, x + width, y + height), flags);
+        if ((flags & (Place.NoActivate | Place.NoZOrder | Place.HideWindow)) == 0 && window is { Parent: null, IsVisible: true })
+        {
+            Desk.Activate(window);
+            Shown.Front(window);
+        }
         return 1;
     }
 
@@ -148,16 +163,17 @@ internal static unsafe class WindowCalls
 
     public static nint GetActiveWindow() => Desk.Active;
 
-    public static nint GetForegroundWindow() => Desk.Active;
+    public static nint GetForegroundWindow() => Desk.Foreground;
 
     public static nint SetActiveWindow(nint handle)
     {
         nint before = Desk.Active;
-        if (Desk.Of(handle) is not { } window)
+        if (Desk.Of(handle) is not { } window || window.Thread != Environment.CurrentManagedThreadId)
         {
             return 0;
         }
         Desk.Activate(window.Top);
+        Shown.Front(window.Top);
         return before;
     }
 
@@ -168,6 +184,7 @@ internal static unsafe class WindowCalls
             return 0;
         }
         Desk.Activate(window.Top);
+        Shown.Front(window.Top);
         return 1;
     }
 
@@ -304,6 +321,7 @@ internal static unsafe class WindowCalls
                 break;
             case ParentAt:
                 window.Owner = value;
+                Shown.Follow(window);
                 break;
             case IdAt:
                 window.Id = value;
@@ -347,9 +365,22 @@ internal static unsafe class WindowCalls
     [Same]
     public static nint SetClassLongPtrW(nint handle, int index, nint value) => GetClassLongPtrW(handle, index);
 
-    /// <summary>A window is drawn whole whatever it asks to be seen through, as its form's designer shows it.</summary>
-    [Same]
-    public static int SetLayeredWindowAttributes(nint handle, uint key, byte alpha, uint flags) => Desk.Of(handle) is null ? 0 : 1;
+    /// <summary>How much of what is behind a window shows through it where the system shows it; its own pixels are drawn whole.</summary>
+    public static int SetLayeredWindowAttributes(nint handle, uint key, byte alpha, uint flags)
+    {
+        const uint Color = 0x1, Alpha = 0x2;
+        if (Desk.Of(handle) is not { } window)
+        {
+            return 0;
+        }
+        if ((flags & Color) != 0)
+        {
+            Failures.Once("SetLayeredWindowAttributes lets no one color be seen through (Form.TransparencyKey)");
+        }
+        window.Opacity = (flags & Alpha) != 0 ? alpha / (double)byte.MaxValue : 1;
+        Shown.Follow(window);
+        return 1;
+    }
 
     public static uint GetClassLongW(nint handle, int index) => (uint)GetClassLongPtrW(handle, index);
 
@@ -384,7 +415,7 @@ internal static unsafe class WindowCalls
         *into = new Placement
         {
             Length = (uint)sizeof(Placement), Show = window.Has(Style.Minimize) ? ShowMinimized : window.Has(Style.Maximize) ? ShowMaximized : ShowNormal, Minimized = new Point(-1, -1), Maximized = new Point(-1, -1),
-            Normal = window.Bounds,
+            Normal = window.Has(Style.Minimize) || window.Has(Style.Maximize) ? window.Normal ?? window.Bounds : window.Bounds,
         };
         return 1;
     }

@@ -17,16 +17,20 @@ internal static unsafe class SystemCalls
     /// <summary>Windows 11's own sizes at 96 dots an inch, by their numbers (SM_); 0 for any other, as for one it does not know.</summary>
     public static int GetSystemMetrics(int index) => index switch
     {
-        0 or 16 or 78 => Screen.Width,
-        1 or 79 => Screen.Height,
-        17 => Screen.Height - Screen.Taskbar - 23,
+        0 or 16 => Screen.Width,
+        1 => Screen.Height,
+        76 => Screen.Together.Left,
+        77 => Screen.Together.Top,
+        78 => Screen.Together.Width,
+        79 => Screen.Together.Height,
+        17 => Screen.Main.Work.Height - 23,
         59 => Screen.MostWidth,
         60 => Screen.MostHeight,
         61 => Screen.Width + 16,
-        62 => Screen.Height - Screen.Taskbar + 16,
+        62 => Screen.Main.Work.Height + 16,
         2 or 3 or 9 or 10 or 20 or 21 => 17,
         4 or 51 => 23,
-        5 or 6 or 19 or 80 or 81 or 83 or 84 => 1,
+        5 or 6 or 19 or 81 or 83 or 84 => 1,
         7 or 8 or 43 => 3,
         11 or 12 or 13 or 14 => 32,
         15 => 20,
@@ -43,6 +47,7 @@ internal static unsafe class SystemCalls
         54 or 55 => 19,
         71 or 72 => 15,
         75 => 1,
+        80 => Screen.All.Count,
         _ => 0,
     };
 
@@ -80,7 +85,7 @@ internal static unsafe class SystemCalls
                 *(FontDescribed*)into = FontDescribed.Of(MessageFace, MessageFontHeight, 400, italic: false);
                 return 1;
             case WorkArea:
-                *(Rect*)into = new Rect(0, 0, Screen.Width, Screen.Height - Screen.Taskbar);
+                *(Rect*)into = Screen.Main.Work;
                 return 1;
             case HighContrast:
                 // Its flags, which say it is off, and no scheme's name.
@@ -441,30 +446,36 @@ internal static unsafe class SystemCalls
         return ScrollWindowEx(handle, x, y, area, clip, 0, null, Children) == GdiRegion.Error ? 0 : 1;
     }
 
-    public static nint MonitorFromWindow(nint window, uint flags) => Screen.Handle;
+    public static nint MonitorFromWindow(nint window, uint flags) => Screen.HandleOf(Desk.Of(window) is { } held ? Screen.IndexOf(new Rect(0, 0, held.Bounds.Width, held.Bounds.Height).Offset(held.Corner.X, held.Corner.Y)) : 0);
 
-    public static nint MonitorFromRect(Rect* area, uint flags) => Screen.Handle;
+    public static nint MonitorFromRect(Rect* area, uint flags) => Screen.HandleOf(Screen.IndexOf(*area));
 
-    public static nint MonitorFromPoint(Point point, uint flags) => Screen.Handle;
+    public static nint MonitorFromPoint(Point point, uint flags) => Screen.HandleOf(Screen.IndexOf(new Rect(point.X, point.Y, point.X + 1, point.Y + 1)));
 
     public static int EnumDisplayMonitors(nint context, Rect* clip, delegate* unmanaged<nint, nint, Rect*, nint, int> call, nint parameter)
     {
-        Rect screen = new(0, 0, Screen.Width, Screen.Height);
-        call(Screen.Handle, context, &screen, parameter);
+        for (int i = 0; i < Screen.All.Count; i++)
+        {
+            Rect screen = Screen.All[i].Whole;
+            if (call(Screen.HandleOf(i), context, &screen, parameter) == 0)
+            {
+                return 0;
+            }
+        }
         return 1;
     }
 
     public static int GetMonitorInfoW(nint monitor, MonitorDescribed* into)
     {
         const uint Primary = 1;
-        if (monitor != Screen.Handle)
+        if (Screen.Of(monitor) is not { } screen)
         {
             return 0;
         }
-        (into->Whole, into->Work, into->Flags) = (new Rect(0, 0, Screen.Width, Screen.Height), new Rect(0, 0, Screen.Width, Screen.Height - Screen.Taskbar), Primary);
+        (into->Whole, into->Work, into->Flags) = (screen.Whole, screen.Work, monitor == Screen.HandleOf(0) ? Primary : 0);
         if (into->Size >= sizeof(MonitorDescribed))
         {
-            Strings.Put(@"\\.\DISPLAY1", into->Device, MonitorDescribed.DeviceLength);
+            Strings.Put($@"\\.\DISPLAY{monitor - Screen.HandleOf(0) + 1}", into->Device, MonitorDescribed.DeviceLength);
         }
         return 1;
     }

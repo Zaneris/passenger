@@ -29,7 +29,18 @@ internal sealed class Surface : IDisposable
 
     public SKBitmap Bitmap { get; private set; }
 
-    public SKCanvas Canvas => shown.Canvas;
+    /// <summary>What draws on it: whoever takes it is taken to.</summary>
+    public SKCanvas Canvas
+    {
+        get
+        {
+            IsDrawnOn = true;
+            return shown.Canvas;
+        }
+    }
+
+    /// <summary>Whether it was drawn on since someone last said it was not.</summary>
+    public bool IsDrawnOn { get; set; }
 
     public float Scale { get; private set; }
 

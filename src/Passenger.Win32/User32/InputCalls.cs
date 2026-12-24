@@ -1,14 +1,12 @@
 namespace Passenger.Win32;
 
-/// <summary>user32's mouse and keys, where nobody moves one or presses the other: the mouse is nowhere near a window, no key is
-/// down, and a cursor or a caret is shown to nobody.</summary>
+/// <summary>user32's mouse and keys, as the system that shows the windows tells of them (<see cref="Heard"/>). With none, the mouse is
+/// nowhere near a window and no key is down; a caret is shown to nobody yet.</summary>
 [Answers]
 internal static unsafe class InputCalls
 {
     /// <summary>A US keyboard's layout, its language in both halves.</summary>
     private const nint Layout = 0x04090409;
-
-    private const int Away = -1000;
 
     /// <summary>A cursor or an icon of the system's, by its number.</summary>
     private sealed record Cursor(nint Name);
@@ -24,7 +22,7 @@ internal static unsafe class InputCalls
         }
     }
 
-    public static nint SetCapture(nint window) => Desk.Of(window) is null ? Desk.Capture : Desk.CaptureBy(window);
+    public static nint SetCapture(nint window) => Desk.Of(window) is { } held && held.Thread == Environment.CurrentManagedThreadId ? Desk.CaptureBy(window) : 0;
 
     public static nint GetCapture() => Desk.Capture;
 
@@ -41,7 +39,7 @@ internal static unsafe class InputCalls
     /// <summary>One of the system's cursors; a program's own from its file is the arrow.</summary>
     public static nint LoadCursorW(nint instance, nint name) => Load(instance == 0 ? name : Arrow);
 
-    private const nint Arrow = 32512;
+    public const nint Arrow = 32512;
 
     public static nint LoadCursor(nint instance, nint name) => LoadCursorW(instance, name);
 
@@ -49,6 +47,10 @@ internal static unsafe class InputCalls
     {
         nint before = shown;
         shown = cursor;
+        if (before != cursor)
+        {
+            WindowSystem.It?.Cursor(cursor == 0 ? null : (int)(Handles.Of<Cursor>(cursor)?.Name ?? Arrow));
+        }
         return before;
     }
 
@@ -58,7 +60,7 @@ internal static unsafe class InputCalls
 
     public static int GetCursorPos(Point* into)
     {
-        *into = new Point(Away, Away);
+        *into = KeysNow.At;
         return 1;
     }
 
@@ -76,7 +78,7 @@ internal static unsafe class InputCalls
 
     public static int GetClipCursor(Rect* into)
     {
-        *into = new Rect(0, 0, Screen.Width, Screen.Height);
+        *into = Screen.Together;
         return 1;
     }
 
@@ -95,26 +97,54 @@ internal static unsafe class InputCalls
     [Same]
     public static int ShowCaret(nint window) => 1;
 
-    /// <summary>The mouse is over no window, so none is told it stays or leaves.</summary>
-    [Same]
-    public static int TrackMouseEvent(void* asked) => 1;
-
-    public static short GetKeyState(int key) => 0;
-
-    public static short GetAsyncKeyState(int key) => 0;
-
-    public static int GetKeyboardState(byte* keys)
+    /// <summary>TRACKMOUSEEVENT.</summary>
+    internal struct Tracking
     {
-        const int Keys = 256;
-        new Span<byte>(keys, Keys).Clear();
+        public uint Size, Asked;
+        public nint Window;
+        public uint After;
+    }
+
+    /// <summary>A window asks to be told once the mouse leaves it or rests on it, or no longer to be.</summary>
+    public static int TrackMouseEvent(Tracking* asked)
+    {
+        const uint Rests = 0x1, Leaves = 0x2, Query = 0x40000000, Cancel = 0x80000000, SystemTime = 0xFFFFFFFF;
+        if ((asked->Asked & Query) != 0 || Desk.Of(asked->Window) is not { } window)
+        {
+            return 0;
+        }
+        ThreadInput input = Desk.Mine.Input;
+        (bool leaves, bool rests) = ((asked->Asked & Leaves) != 0, (asked->Asked & Rests) != 0);
+        if ((asked->Asked & Cancel) != 0)
+        {
+            input.Untrack(window, leaves, rests);
+        }
+        else
+        {
+            input.Track(window, leaves, rests, asked->After is 0 or SystemTime ? ThreadInput.HoverTime : asked->After);
+        }
         return 1;
     }
 
-    public static uint GetDoubleClickTime() => 500;
+    public static short GetKeyState(int key) => Desk.Mine.Input.Ask(key);
+
+    public static short GetAsyncKeyState(int key) => KeysNow.Ask(key);
+
+    public static int GetKeyboardState(byte* keys)
+    {
+        for (int key = 0; key < ThreadInput.Keys; key++)
+        {
+            short state = Desk.Mine.Input.Ask(key);
+            keys[key] = (byte)(((state >> 8) & 0x80) | (state & 1));
+        }
+        return 1;
+    }
+
+    public static uint GetDoubleClickTime() => ThreadInput.DoubleClickTime;
 
     public static uint GetCaretBlinkTime() => 530;
 
-    public static uint GetMessagePos() => (uint)WindowKeeper.Pair(Away, Away);
+    public static uint GetMessagePos() => (uint)WindowKeeper.Pair(Desk.Mine.Input.At.X, Desk.Mine.Input.At.Y);
 
     public static int GetMessageTime() => (int)Ticks.Now;
 

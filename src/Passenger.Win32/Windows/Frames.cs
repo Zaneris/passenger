@@ -38,6 +38,21 @@ internal static class Frames
         return new Rect(client.Left - around.Left, client.Top - around.Top - (menu ? Menu : 0), client.Right + around.Right, client.Bottom + around.Bottom);
     }
 
+    /// <summary>Where on a window a point of the screen is (WM_NCHITTEST).</summary>
+    public static int HitAt(Window window, Point at)
+    {
+        (int x, int y) = (at.X - window.Corner.X, at.Y - window.Corner.Y);
+        Rect client = window.Client;
+        if (client.Holds(new Point(x, y)))
+        {
+            return Hit.Client;
+        }
+        bool besideRows = y >= client.Top && y < client.Bottom;
+        bool belowColumns = x >= client.Left && x < client.Right;
+        return window.Has(Style.VerticalScroll) && besideRows && x >= client.Right && x < client.Right + ScrollBar ? Hit.Down
+            : window.Has(Style.HorizontalScroll) && belowColumns && y >= client.Bottom && y < client.Bottom + ScrollBar ? Hit.Across : Hit.Border;
+    }
+
     /// <summary>Draws a window's frame on its own pixels, its client area left alone, a themed control's lines round it where it has some.</summary>
     public static void Draw(Window window, ControlEdge? edge = null)
     {

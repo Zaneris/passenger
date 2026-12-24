@@ -57,6 +57,22 @@ internal sealed class Window
 
     public Surface? Pixels { get; set; }
 
+    /// <summary>How many pixels a top window draws for each of its units, across and down.</summary>
+    public float Scale { get => scale ?? Screen.Scale; set => scale = value; }
+
+    private float? scale;
+
+    /// <summary>How much of a top window hides what is behind it (SetLayeredWindowAttributes), from 0 to 1.</summary>
+    public double Opacity { get; set; } = 1;
+
+    /// <summary>Where a top window stood before it was made small or large, and goes back to.</summary>
+    public Rect? Normal { get; set; }
+
+    /// <summary>The icons it was given (WM_SETICON).</summary>
+    public nint LargeIcon { get; set; }
+
+    public nint SmallIcon { get; set; }
+
     /// <summary>What a class of the system's own keeps of it.</summary>
     public object? State { get; set; }
 
@@ -81,6 +97,9 @@ internal sealed class Window
 
     /// <summary>Its corner on its top window's pixels.</summary>
     public Point PixelCorner => new(Corner.X - Top.Bounds.Left, Corner.Y - Top.Bounds.Top);
+
+    /// <summary>Whether a point of the screen is on it, within the region it is cut to.</summary>
+    public bool IsAt(Point at) => new Rect(0, 0, Bounds.Width, Bounds.Height).Offset(Corner.X, Corner.Y).Holds(at) && Shape?.Contains(at.X - Corner.X, at.Y - Corner.Y) != false;
 
     public bool Has(uint style) => (Style & style) == style;
 

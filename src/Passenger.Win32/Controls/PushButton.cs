@@ -21,11 +21,15 @@ internal sealed class PushButton(Window window) : SystemControl(window)
 
     private bool IsRadio => Kind is ButtonStyle.Radio or ButtonStyle.AutoRadio;
 
+    protected override bool TakesKeys => Kind != ButtonStyle.Group;
+
     protected override nint? Answer(uint message, nint w, nint l)
     {
         const int Clicked = 0, Pushed = 4;
         switch (message)
         {
+            case Wm.NcHitTest when Kind == ButtonStyle.Group:
+                return Hit.Transparent;
             case Wm.SetText:
                 DefaultProcedure.Answer(Window, message, w, l);
                 Repaint();

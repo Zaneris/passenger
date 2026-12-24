@@ -71,6 +71,7 @@ internal sealed unsafe class Move
         {
             Repaint(shows, sized);
         }
+        Shown.Follow(window);
     }
 
     public void Tell()
@@ -85,6 +86,10 @@ internal sealed unsafe class Move
     /// <summary>Puts the window in its place among its siblings; whether it moved there.</summary>
     private bool Restack()
     {
+        if (window.Parent is null && asked.After is Place.Topmost or Place.NotTopmost)
+        {
+            window.ExtendedStyle = asked.After == Place.Topmost ? window.ExtendedStyle | ExtendedStyle.Topmost : window.ExtendedStyle & ~ExtendedStyle.Topmost;
+        }
         Window[] order = [.. Desk.SiblingsOf(window)];
         Desk.Stand(window, asked.After);
         return !order.SequenceEqual(Desk.SiblingsOf(window));
