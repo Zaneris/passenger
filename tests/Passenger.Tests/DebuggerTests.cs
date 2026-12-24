@@ -4963,18 +4963,32 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         string engineLog = Path.Combine(temp, "engine.log");
         string? kept = Environment.GetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable);
         Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, engineLog);
+        bool held = false;
         try
         {
             ContinuePressedWhileValuesAreRead(window, temp);
+            held = true;
         }
-        catch (TimeoutException stuck) when (Ui.Shared(engineLog) is { } log && log.IndexOf("is past its time", StringComparison.Ordinal) is >= 0 and int from)
+        catch (Exception stuck) when (stuck is TimeoutException or Xunit.Sdk.XunitException)
         {
-            throw new TimeoutException($"{stuck.Message}. The engine's log, from an evaluation's first going past its time:\n{log[from..Math.Min(log.Length, from + 12_000)]}", stuck);
+            // Two counts of its other thread's, apart, say whether the program runs, is held or has ended.
+            string ticks = Path.Combine(temp, "ticks.txt");
+            string counted = Ui.Shared(ticks);
+            Ui.Hold(TimeSpan.FromSeconds(1), "whether the program's other thread still counts");
+            string log = Ui.Shared(engineLog);
+            int from = Math.Max(log.IndexOf("is past its time", StringComparison.Ordinal), 0);
+            throw new Xunit.Sdk.XunitException($"{stuck.Message}. {Debugged(window)}. The program counted {counted} ticks, {Ui.Shared(ticks)} a second on, and wrote the spins "
+                + $"\"{Ui.Shared(Path.Combine(temp, "spins.txt")).ReplaceLineEndings("; ")}\". The engine's log{(from > 0 ? ", from an evaluation's first going past its time" : string.Empty)}:\n"
+                + (from > 0 ? log[from..Math.Min(log.Length, from + 12_000)] : log[Math.Max(0, log.Length - 12_000)..]), stuck);
         }
         finally
         {
             Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, kept);
-            TestFolders.Delete(temp);
+            // A program still debugged holds the log on Windows: a delete refused there would stand in the failure's place.
+            if (held)
+            {
+                TestFolders.Delete(temp);
+            }
         }
     }
 
@@ -6170,7 +6184,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
     private static string Debugged(MainWindow window)
     {
         string console = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
-        return $"The session is {window.Debugger.Session?.State.ToString() ?? "not started"}, the status bar says \"{window.Status}\" "
+        Passenger.App.ToolWindows.DebugModel debug = window.BottomPanel.Debug;
+        return $"The session is {window.Debugger.Session?.State.ToString() ?? "not started"}, its debugger {(window.Debugger.Session is { } session && DotnetProcesses.Runs(session.AdapterProcessId) ? "running" : "gone")}, "
+            + $"the Debug window {(window.DockHost.IsShown(ToolWindowIds.Debug) ? "shown" : "hidden")} on its {(debug.IsConsoleShown ? "Console" : debug.IsMemoryShown ? "Memory" : "Debugger")} page, "
+            + $"its rows {string.Join(", ", debug.Tree.Rows.Take(12).Select(r => $"{r.Name} = {r.Value}"))}, the status bar says \"{window.Status}\" "
             + $"and the console ends \"{console[Math.Max(0, console.Length - 400)..]}\"";
     }
 
