@@ -9,8 +9,8 @@ namespace Passenger.Editor;
 /// <summary>Rows above lines: words the host draws on a row of their own above a line (<see cref="RowAbove"/>), in the
 /// rows soft wrap and the folds make (<see cref="RowMap"/>), never part of the text. Each is a retained visual of its own
 /// beside the rows of text, drawn again only where its words, its place or the word under the pointer changed; a press on
-/// a word is the host's (<see cref="RowAbovePressed"/>), and a rest over one its hover. Carets, selections and the text's
-/// readers pass them by.</summary>
+/// a word is the host's (<see cref="RowAbovePressed"/>), one beside the words the line's below, and a rest over a word its
+/// hover. Carets, selections and the text's readers pass them by.</summary>
 public sealed partial class CodeEditor
 {
     private readonly List<AboveSlot> aboveSlots = [];
@@ -249,10 +249,6 @@ public sealed partial class CodeEditor
         {
             Cursor = HandCursor;
         }
-        else if (IsAboveRow(position) && drag.Mode == DragMode.None && position.X >= GutterWidth)
-        {
-            Cursor = Cursor.Default;
-        }
         if (over != aboveHovered)
         {
             aboveHovered = over;
@@ -260,8 +256,8 @@ public sealed partial class CodeEditor
         }
     }
 
-    /// <summary>A press on a row above a line, which is no place in the text, its gutter none of a line's: on a word, the
-    /// host's; whether it was on such a row.</summary>
+    /// <summary>A press on a row above a line that is not the text's: on a word, the host's, and in its gutter nobody's, none
+    /// of it a line's; whether it was either. One beside the words is on the line below, at its column there.</summary>
     private bool PressAbove(Point position, KeyModifiers modifiers, bool context)
     {
         if (!IsAboveRow(position))
@@ -271,8 +267,9 @@ public sealed partial class CodeEditor
         if (AboveWordAt(position) is { } word)
         {
             RowAbovePressed?.Invoke(this, new RowAbovePress(word.Line, word.Word, modifiers, position, context));
+            return true;
         }
-        return true;
+        return position.X < GutterWidth;
     }
 
     /// <summary>The rows above lines the slots draw carried through an edit, as the rows of text are: a row above a line it

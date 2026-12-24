@@ -372,11 +372,22 @@ public sealed class ActiveEditorTests : ActiveEditorFolders
         Assert.True(pressed is { Line: 7, Word.Data: -2 }, $"A press on M1's second word above it told {pressed?.Word.Data ?? "nothing"}.");
         Assert.True(editor.Selections.Primary.Caret == caret, "A press on a word above a line moved the caret.");
         pressed = null;
-        Point past = editor.TranslatePoint(new Point(editor.Bounds.Width - 40, editor.RowAbovePoint(7, 0, 0)!.Value.Y), rig.Window)!.Value;
+        double rowAbove = editor.RowAbovePoint(7, 0, 0)!.Value.Y;
+        Point past = editor.TranslatePoint(new Point(editor.Bounds.Width - 40, rowAbove), rig.Window)!.Value;
         rig.Window.MouseDown(past, MouseButton.Left);
         rig.Window.MouseUp(past, MouseButton.Left);
         Ui.Settle();
-        Assert.True(pressed is null && editor.Selections.Primary.Caret == caret, "A press on a row above a line, past its words, did something.");
+        Assert.True(pressed is null && editor.Selections.Primary == Selection.At(text.GetLine(7).End),
+            $"A press beside the words above M1's declaration left the caret at {editor.CaretPosition}, not at the end of its line (#3560).");
+        Point indent = editor.TranslatePoint(new Point(editor.PointOf(text.GetLineStart(7) + 2).X, rowAbove), rig.Window)!.Value;
+        Point below = editor.TranslatePoint(editor.PointOf(text.GetLineStart(9) + 8) + new Vector(0, h / 2), rig.Window)!.Value;
+        rig.Window.MouseDown(indent, MouseButton.Left);
+        rig.Window.MouseMove(below, RawInputModifiers.LeftMouseButton);
+        rig.Window.MouseUp(below, MouseButton.Left);
+        Ui.Settle();
+        Assert.True(pressed is null && editor.Selections.Primary == new Selection(text.GetLineStart(7) + 2, text.GetLineStart(9) + 8),
+            $"A drag begun before the words above M1's declaration selected {editor.Selections.Primary}, not from the declaration's column under the press.");
+        rig.PlaceCaret(caret);
         Point beside = editor.TranslatePoint(new Point(4, editor.RowAbovePoint(7, 0, 0)!.Value.Y), rig.Window)!.Value;
         rig.Window.MouseDown(beside, MouseButton.Left);
         rig.Window.MouseUp(beside, MouseButton.Left);
