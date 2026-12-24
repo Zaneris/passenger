@@ -704,8 +704,10 @@ internal sealed partial class CodeCompletion
         int start = named?.Start ?? (served.FirstOrDefault(i => i.TextEdit is not null)?.TextEdit is { } edit
             ? lsp.OffsetOf(edit.Range.Start)
             : lsp.IsRazor ? RazorWordStart(caret, served) : web is not null ? WebAssist.WebWordStart(web, Editor.Document.Snapshot, caret) : context.WordStart(caret));
+        // A template goes in for the name as typed by now: where the list was asked at is the middle of a name typed on, where none goes.
+        int typed = Editor.Selections.Primary.Caret;
         // The live templates that may go here are listed with the server's items, ahead of a keyword they share.
-        TemplateScope scope = web is null && context.Syntax is { } syntax ? TemplateScopes.At(syntax, caret).Scope : TemplateScope.None;
+        TemplateScope scope = web is null && context.Syntax is { } syntax ? TemplateScopes.At(syntax, typed).Scope : TemplateScope.None;
         if (templatesFor != (Templates, scope))
         {
             templatesOffered.Clear();
@@ -718,7 +720,7 @@ internal sealed partial class CodeCompletion
         if (before is null)
         {
             postfixOffered.Clear();
-            foreach ((PostfixTemplate postfix, PostfixTarget target) in Templates.PostfixInCompletion ? Postfixes(Math.Min(start, caret), caret) : [])
+            foreach ((PostfixTemplate postfix, PostfixTarget target) in Templates.PostfixInCompletion ? Postfixes(Math.Min(start, typed), typed) : [])
             {
                 postfixOffered[new CompletionItem { Label = postfix.Name, Kind = CompletionItemKind.Snippet, Said = Words.Code(postfix.Example), SortText = "~" + postfix.Name }] = (postfix, target);
             }
@@ -726,7 +728,7 @@ internal sealed partial class CodeCompletion
         IReadOnlyList<CompletionItem> ahead = named?.Items ?? [];
         // A template goes in at one caret, so none is offered where the carets fill a template's linked places.
         CompletionItem[] offered = fitting || Editor.Selections.HasMultiple ? [] : [.. templatesOffered.Keys, .. postfixOffered.Keys];
-        int listStart = before?.Start ?? Math.Min(start, Editor.Selections.Primary.Caret);
+        int listStart = before?.Start ?? Math.Min(start, typed);
         string listTail = named is { Tail: { } tail } ? tail : web is not null ? Tail(asked, served, caret) : string.Empty;
         string lead = web is not null && start < caret && caret <= asked.Length ? asked.GetText(start, caret - start) : string.Empty;
         LetGoOfAsking();
