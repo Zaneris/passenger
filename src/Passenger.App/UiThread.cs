@@ -33,6 +33,10 @@ public static class UiThread
     public static void Post(Action work, Action dropped, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) =>
         Cross(work, DispatcherPriority.Default, dropped, file, line);
 
+    /// <summary><see cref="Post(Action, Action, string, int)"/> at a priority of its own.</summary>
+    public static void Post(Action work, DispatcherPriority priority, Action dropped, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) =>
+        Cross(work, priority, dropped, file, line);
+
     private static void Cross(Action work, DispatcherPriority priority, Action? dropped, string file, int line)
     {
         Dispatcher? owned = owner;

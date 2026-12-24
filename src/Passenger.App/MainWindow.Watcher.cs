@@ -90,7 +90,7 @@ public partial class MainWindow
 
     /// <summary>An agent's call begins: its first, and one coming <see cref="AgentAway"/> or more after the last, looks again
     /// first, as the window coming in front does, which an agent's own IDE never does; a call meanwhile waits for the same
-    /// look. The look to wait for, done once what it found was handed to the window's thread.</summary>
+    /// look. The look to wait for, done once the window took in what it found.</summary>
     public Task AgentCalling()
     {
         UiThread.Check();

@@ -391,4 +391,8 @@ public sealed class FolderWatcher : WatchedTree
             Changed?.Invoke(this, changes);
         }
     }, Avalonia.Threading.DispatcherPriority.Background);
+
+    /// <summary>Behind the batches, at their own priority: whoever waits on a look asks the window's thread above it, and
+    /// would be answered before what the look found.</summary>
+    protected override void OnceTaken(Action then) => UiThread.Post(then, Avalonia.Threading.DispatcherPriority.Background, dropped: then);
 }

@@ -470,6 +470,10 @@ public abstract class WatchedTree : IDisposable
     /// were looked for and the record follows what came or went in it as it was when let go of.</summary>
     protected abstract void Hand(FolderChanges changes);
 
+    /// <summary>Runs <paramref name="then"/> once every batch handed over before now (<see cref="Hand"/>) was taken in, or
+    /// never will be: at once, unless the watcher hands them on to be taken in their turn.</summary>
+    protected virtual void OnceTaken(Action then) => then();
+
     /// <summary>A folder that could not be watched, or no longer is: the system's watches used up, or another failure.</summary>
     protected virtual void Unwatched(string at, Exception error)
     {
@@ -1395,7 +1399,8 @@ public abstract class WatchedTree : IDisposable
     /// change. Asked again before a look begins, it adds none.</summary>
     public void LookAgain() => IdeErrors.Observe(LookAgainAsync());
 
-    /// <summary><see cref="LookAgain"/>, done once the look has run and what it found was handed over (<see cref="Hand"/>).
+    /// <summary><see cref="LookAgain"/>, done once the look has run and what was handed over by then (<see cref="Hand"/>), what
+    /// it found among it, was taken in (<see cref="OnceTaken"/>).
     /// While the first walk, or a walk apart, is under way none is asked: the walk reads what is there itself, and one
     /// apart can go on for minutes.</summary>
     public Task LookAgainAsync()
@@ -1451,7 +1456,7 @@ public abstract class WatchedTree : IDisposable
         }
         finally
         {
-            asked.TrySetResult();
+            OnceTaken(() => asked.TrySetResult());
         }
     }
 

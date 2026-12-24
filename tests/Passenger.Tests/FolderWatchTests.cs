@@ -861,6 +861,8 @@ public sealed class FolderWatchTests : IDisposable
                 () => $"the file made and the one deleted unheard to be found once the window came in front, where Go to File lists {string.Join(", ", window.FileIndex.Files)}, "
                     + $"the Explorer shows {string.Join(", ", window.ExplorerView.Tree.Rows.Select(r => r.Name))} "
                     + $"and Git's status lists {string.Join(", ", window.Vcs.Changes.Select(c => $"{Path.GetRelativePath(folder, c.Path)} ({c.Kind})"))}");
+
+            AgentsCallIsAnsweredAfterWhatItsLookFound(window, "Asked.cs");
         }
         finally
         {
@@ -868,6 +870,41 @@ public sealed class FolderWatchTests : IDisposable
         }
 
         bool Listed(Passenger.Vcs.ChangeKind kind, string relative) => window.Vcs.Changes.Any(c => c.Kind == kind && PathNames.Same(c.Path, Path.Combine(folder, relative)));
+    }
+
+    /// <summary>An agent's call is answered once the window took in a file its look found, made while the watcher heard nothing:
+    /// a tool asks the window's thread above the watcher's batches, so, that thread busy, it was answered before them.</summary>
+    private void AgentsCallIsAnsweredAfterWhatItsLookFound(MainWindow window, string made)
+    {
+        Write(made, "class Asked { }\n");
+        bool taken = false;
+        EventHandler<FolderChanges> heard = (_, changes) => taken |= changes.Paths.Contains(Path.Combine(folder, made));
+        window.FolderWatcher!.Changed += heard;
+        try
+        {
+            Task look = window.AgentCalling();
+            Task<bool> answered = Waiting.Apart(async () =>
+            {
+                await look;
+                return await UiThread.InvokeAsync(() => taken);
+            });
+            Deadline busy = Deadline.In(TimeSpan.FromSeconds(1));
+            Again();
+            Assert.True(Ui.Await(answered, "the agent's call to be answered"), "An agent's call was answered before the window took in the file its look had found, which its answer then misses");
+
+            // Work of a tool's own priority, one after another, as a window loading a solution has.
+            void Again()
+            {
+                if (!answered.IsCompleted && !busy.Passed)
+                {
+                    UiThread.Post(Again);
+                }
+            }
+        }
+        finally
+        {
+            window.FolderWatcher.Changed -= heard;
+        }
     }
 
     /// <summary>An open file another program wrote in place while the window was behind it, which moves no folder's stamp
