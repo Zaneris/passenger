@@ -3,8 +3,9 @@ namespace Passenger.Text;
 /// <summary>A completion list's items ranked for the name typed: the best first by <see cref="FuzzyMatch.Label"/>'s score
 /// (two scores alike when equal once divided by how alike they must be), then the one preselected, then by sort text, then
 /// in the list's order. In a list that says how well its items fit where it was asked for (<see cref="Entry.Priority"/>),
-/// the item that fits better goes first among those the name finds the same way (<see cref="FuzzyMatch.LabelWay"/>), then
-/// the better score; what says little of the type completed (<see cref="Entry.Behind"/>) goes last until something is typed.
+/// the item that fits better goes first among those the name finds the same way (<see cref="FuzzyMatch.LabelWay"/>), one
+/// that needs a using after those that don't, then the better score; what says little of the type completed
+/// (<see cref="Entry.Behind"/>) goes last until something is typed.
 /// Each item's letters are read once, as the list is ranked first, so an item lacking a letter typed is passed over with
 /// one AND; and a key that lengthens what was typed scores only the items the last one matched, since no other can match it
 /// (<see cref="Narrows"/>). Safe to ask from any thread, one at a time.</summary>
@@ -19,6 +20,10 @@ public sealed class CompletionRanking
         /// <summary>How far behind the rest it goes until something is typed: 0 with them, 1 for a member every object has,
         /// which says nothing of the type completed, 2 for a postfix template, which takes any expression.</summary>
         public int Behind { get; init; }
+
+        /// <summary>Whether it goes in with a using of its namespace, which the file does not import: its case then puts it
+        /// ahead of no name that starts as typed (static for St, Stack after it).</summary>
+        public bool NeedsUsing { get; init; }
     }
 
     private readonly Entry[] entries;
@@ -26,7 +31,7 @@ public sealed class CompletionRanking
     private readonly Lock gate = new();
     private readonly PriorityQueue<int, (int Way, int Score, int Index)> best;
 
-    /// <summary>Whether any item fits better or worse than another, so the way the name finds each counts first.</summary>
+    /// <summary>Whether any item fits better or worse than another, or needs a using, so the way the name finds each counts first.</summary>
     private readonly bool prioritized;
 
     /// <summary>The items the last query matched, in the list's order, and the room the next query's are written to.</summary>
@@ -46,7 +51,7 @@ public sealed class CompletionRanking
         }
         matched = new int[this.entries.Length];
         room = new int[this.entries.Length];
-        prioritized = this.entries.Any(e => e.Priority != 0);
+        prioritized = this.entries.Any(e => e.Priority != 0 || e.NeedsUsing);
         best = new PriorityQueue<int, (int Way, int Score, int Index)>(new WorstFirst(this.entries));
     }
 
@@ -87,7 +92,8 @@ public sealed class CompletionRanking
                 {
                     continue;
                 }
-                (int, int, int) ranked = (query.Length == 0 && entry.Behind > 0 ? -entry.Behind : prioritized ? FuzzyMatch.LabelWay(query, entry.Matched, score) : 0, score / alike, i);
+                int way = query.Length == 0 && entry.Behind > 0 ? -entry.Behind : prioritized ? FuzzyMatch.LabelWay(query, entry.Matched, score) : 0;
+                (int, int, int) ranked = (entry.NeedsUsing ? FuzzyMatch.InAnyCase(way) : way, score / alike, i);
                 if (best.Count < most)
                 {
                     best.Enqueue(i, ranked);
@@ -135,7 +141,7 @@ public sealed class CompletionRanking
     }
 
     /// <summary>Matches in the order they go from the list's best: a worse way of matching (where the list says how well
-    /// its items fit), then fitting worse, then a lower score, then not preselected, then later by sort text, then later in
+    /// its items fit), then fitting worse, then needing a using, then a lower score, then not preselected, then later by sort text, then later in
     /// the list.</summary>
     private sealed class WorstFirst(Entry[] entries) : IComparer<(int Way, int Score, int Index)>
     {
@@ -152,6 +158,11 @@ public sealed class CompletionRanking
             if (byPriority != 0)
             {
                 return byPriority;
+            }
+            int byUsing = b.NeedsUsing.CompareTo(a.NeedsUsing);
+            if (byUsing != 0)
+            {
+                return byUsing;
             }
             int byScore = x.Score.CompareTo(y.Score);
             if (byScore != 0)

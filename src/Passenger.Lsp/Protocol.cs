@@ -269,6 +269,11 @@ public sealed class CompletionItem
     [JsonIgnore]
     public int MatchPriority { get; internal set; }
 
+    /// <summary>Whether it is a type or member of a namespace not imported, which goes in with its using: one of a C# list's
+    /// later part (<see cref="CompletionList.Later"/>). Never sent back.</summary>
+    [JsonIgnore]
+    public bool NeedsUsing { get; internal set; }
+
     /// <summary>What the item names where its <see cref="Kind"/> says too little (a parameter, a local, a named argument, an
     /// extension method); as listed where the server says nothing more. Never sent back.</summary>
     [JsonIgnore]

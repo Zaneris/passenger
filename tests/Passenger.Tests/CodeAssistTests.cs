@@ -7431,6 +7431,29 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             released.TrySetResult();
         }
 
+        // Until the person moves, the first row is the one chosen, at the list's top, whatever joins it (#3579).
+        TaskCompletionSource unmoved = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task heldFirst = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.LaterCompletion, _ => true, unmoved.Task);
+        try
+        {
+            TypedPumped("S");
+            Ui.AwaitPumped(heldFirst, "the types of namespaces not imported, come and held unanswered");
+            IReadOnlyList<string> inScope = window.Assist.CompletionLabels;
+            unmoved.SetResult();
+            Ui.WaitFor(() => window.Assist.CompletionLabels.Any(label => !inScope.Contains(label)), "the types of namespaces not imported joining the list unmoved");
+            IReadOnlyList<string> joined = window.Assist.CompletionLabels;
+            // Those written as typed come first, in scope before the rest.
+            string[] capitals = [.. inScope.TakeWhile(l => l[0] == 'S')];
+            Assert.True(window.Assist.CompletionChosen == joined[0] && joined[0] == inScope[0] && joined.Take(capitals.Length).SequenceEqual(capitals),
+                $"In scope for S were [{string.Join(", ", inScope.Take(6))}], and joined by the rest [{string.Join(", ", joined.Take(6))}] with {window.Assist.CompletionChosen} chosen, not the first with the rest after them");
+            Ui.Press(window, "ESCAPE");
+            Erased(1);
+        }
+        finally
+        {
+            unmoved.TrySetResult();
+        }
+
         TaskCompletionSource releasedAgain = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task heldAgain = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.LaterCompletion, _ => true, releasedAgain.Task);
         try

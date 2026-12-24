@@ -1052,8 +1052,15 @@ public sealed class LspDocument : IDisposable
         return (answer?.List, version);
     }
 
-    private async Task<CompletionList?> LaterCompletionAsync(long later, CancellationToken cancel) =>
-        (await Read(Server.RequestAsync<CompletionAnswer>(ExtensionMethods.LaterCompletion, new LaterAsked(later), cancel)))?.List;
+    private async Task<CompletionList?> LaterCompletionAsync(long later, CancellationToken cancel)
+    {
+        CompletionList? list = (await Read(Server.RequestAsync<CompletionAnswer>(ExtensionMethods.LaterCompletion, new LaterAsked(later), cancel)))?.List;
+        foreach (CompletionItem item in list?.Items ?? [])
+        {
+            item.NeedsUsing = true;
+        }
+        return list;
+    }
 
     /// <summary>How completion is asked for: of a C# file, through Passenger's extension once it is up, whose list says how
     /// well each item fits where it is asked for; else as the protocol asks it.</summary>

@@ -915,6 +915,9 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     /// <summary>The row chosen, shown or scrolled away; -1 with none.</summary>
     private int chosen = -1;
 
+    /// <summary>Whether the person has moved the choice or scrolled the list since the name shown was typed.</summary>
+    private bool moved;
+
     /// <summary>Whether the list is handing its places their rows, its selection then its own rather than the person's.</summary>
     private bool placing;
 
@@ -951,6 +954,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
             if (!placing && List.SelectedIndex >= 0)
             {
                 // The person's click on a row.
+                moved = true;
                 chosen = top + List.SelectedIndex;
                 FollowSelected();
             }
@@ -969,6 +973,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
         {
             if (!placing)
             {
+                moved = true;
                 ScrollTo((int)Math.Round(e.NewValue), fromBar: true);
             }
         };
@@ -1054,10 +1059,13 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     public IReadOnlyList<CompletionRow> Rows => rows;
 
     /// <summary>The list's rows, the first chosen, scrolled only as far as shows the one chosen. Rows of the name already
-    /// shown (<paramref name="sameName"/>: a list grown by items as they came, or answered again) keep the item chosen where
-    /// it is among them, and, where the person had scrolled away from it, the rows scrolled to, wherever they now stand.</summary>
+    /// shown (<paramref name="sameName"/>: a list grown by items as they came, or answered again) keep the item the person
+    /// moved to where it is among them, and, where they had scrolled away from it, the rows scrolled to, wherever they now
+    /// stand; until the person moves, the first row stays the one chosen, at the top.</summary>
     public void Show(IReadOnlyList<CompletionRow> rows, bool sameName = false)
     {
+        sameName &= moved;
+        moved = sameName;
         Lsp.CompletionItem? stays = sameName ? Selected?.Item : null;
         Lsp.CompletionItem? first = sameName && chosen >= 0 && (chosen < top || chosen >= top + shown) && top < this.rows.Count ? this.rows[top].Item : null;
         this.rows = rows;
@@ -1120,6 +1128,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
         {
             return;
         }
+        moved = true;
         chosen = Math.Clamp(chosen + step, 0, rows.Count - 1);
         Place();
     }
@@ -1188,6 +1197,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
         turned -= step;
         if (step != 0)
         {
+            moved = true;
             ScrollTo(top + step, fromBar: false);
         }
     }

@@ -1016,6 +1016,7 @@ internal sealed partial class CodeCompletion
                 item.SortText ?? item.Label, everyones ? 0 : item.MatchPriority)
             {
                 Behind = everyones ? 1 : item is { Kind: CompletionItemKind.Snippet, SortText: ['~', ..] } ? 2 : 0,
+                NeedsUsing = item.NeedsUsing,
             };
         }
 

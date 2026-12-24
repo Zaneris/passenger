@@ -232,6 +232,9 @@ public static class FuzzyMatch
         return way == PrefixInCase && label.Length == query.Length ? Whole : way;
     }
 
+    /// <summary>A way of <see cref="LabelWay"/> with a name's start found in its own case counted as one found in any case.</summary>
+    internal static int InAnyCase(int way) => way == PrefixInCase ? PrefixInAnyCase : way;
+
     // Label's ways, each a score less the label's length, so a shorter label scores higher within its way.
     private const int Whole = 5000;
     private const int PrefixInCase = 4000;

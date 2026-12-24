@@ -25,6 +25,15 @@ public class CompletionRankingTests
             Assert.Equal(["Total", "Add", "GetLines", "Equals", "GetHashCode", "ToString", "await"], ranking.Shown(string.Empty, string.Empty, 1, MostShown).Select(i => labels[i]));
             Assert.Equal(["ToString", "Total"], ranking.Shown("To", "To", 1, MostShown).Select(i => labels[i]).Order(StringComparer.Ordinal));
             Assert.Equal("GetHashCode", labels[ranking.Shown("GetH", "GetH", 1, MostShown)[0]]);
+        }),
+        ("a type that needs a using goes after those that don't found the same way, and before those found a worse way", () =>
+        {
+            string[] labels = ["ZstandardCompressedContent", "ZipFile", "Enlist", "List", "static", "Stack"];
+            CompletionRanking ranking = new([.. labels.Select((l, i) => new CompletionRanking.Entry(l, false, false, l) { NeedsUsing = i is 1 or 3 or 5 })]);
+            Assert.Equal(["ZstandardCompressedContent", "ZipFile"], ranking.Shown("z", "z", 1, MostShown).Select(i => labels[i]));
+            Assert.Equal(["List", "Enlist"], ranking.Shown("Lis", "Lis", 1, MostShown).Select(i => labels[i]));
+            Assert.Equal(["static", "Stack"], ranking.Shown("St", "St", 1, MostShown).Where(i => i > 3).Select(i => labels[i]));
+            Assert.Equal("Stack", labels[ranking.Shown("Stack", "Stack", 1, MostShown)[0]]);
         }));
 
     /// <summary>A key costs what it matched, not the list: it scores only what the last key matched, passes over what lacks
