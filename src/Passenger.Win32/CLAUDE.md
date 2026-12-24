@@ -13,7 +13,8 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
 - **The form designer** (Passenger.Workspace): a design is `FormModel`, edited only through `FormEdits` and written
   only by `FormCode`, the one serializer, in the file's own style; the Windows helper edits no form
   (`Refusals.DesignChangeUnwritten`). An edit that would lose or repeat code no designer writes is refused whole
-  (`FormEdits.Kept`), code the drawing passed over among it (`FormDesignReply.Passed`). Sizes Windows Forms measures
+  (`FormEdits.Kept`), and every refusal says what of the code keeps it and leads to its line (`FormEdits.Hindering`,
+  `DesignEdited.Place`), code the drawing passed over among it (`FormDesignReply.Passed`). Sizes Windows Forms measures
   come from a trial layout (`FormDesign.TrialAsync`), a scaled form's numbers go through `FormUnits`; a localizable
   form goes through `FormLocalization`; a design's .resx through `ResourceFiles.Made`/`WithElements`. It is drawn on
   every system by `Passenger.WinFormsDesigner` on Microsoft's Windows Forms, so it runs the project's code: only in a

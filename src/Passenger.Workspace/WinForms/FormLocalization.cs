@@ -68,9 +68,11 @@ public static class FormLocalization
     /// over the neutral ones): each ApplyResources's values assigned at their places by name in its component's section (a
     /// picture read from the resources, one at its <see cref="LocalizedProperty.Always"/> left out), a string one component
     /// gives another written as read (none taken out), the resource manager gone where nothing reads it then. Null where a
-    /// component's kind or a value is one the model does not know.</summary>
-    public static IReadOnlyList<DesignerStatement>? Expanded(FormModel model, IReadOnlyDictionary<string, ResxValue> values, Func<string, LocalizedKind?> kindOf)
+    /// component's kind or a value is one the model does not know, the value's name then in <paramref name="unread"/>.</summary>
+    public static IReadOnlyList<DesignerStatement>? Expanded(FormModel model, IReadOnlyDictionary<string, ResxValue> values, Func<string, LocalizedKind?> kindOf,
+        out string? unread)
     {
+        unread = null;
         List<Placed> placed = [];
         for (int i = 0; i < model.Statements.Count; i++)
         {
@@ -105,6 +107,7 @@ public static class FormLocalization
                 if (kind.Properties.FirstOrDefault(p => p.Property.Name == property) is not { } localized
                     || (kept.MimeType is not null ? Picture(localized, kept.Name) : FormValues.Of(localized.Property, kept.Text, model.Code.Qualified, CultureInfo.InvariantCulture)) is not { } value)
                 {
+                    unread = kept.Name;
                     return null;
                 }
                 if (kept.MimeType is null && localized.Always == kept.Text)
@@ -122,10 +125,11 @@ public static class FormLocalization
     /// what its .resx files keep then: in its default language (<paramref name="culture"/> none) the neutral one each value; in
     /// another the neutral one the values it has, the language's those that differ, and every string a component gives the
     /// form's controls (a tool tip's), as Windows Forms writes every localizable value there. Null where a component's kind or
-    /// a value is one the model does not know.</summary>
+    /// a value is one the model does not know, the statement setting it in <paramref name="unread"/>.</summary>
     public static Collapsed? Collapsed(FormModel plain, string cls, IReadOnlyDictionary<string, ResxValue> neutral, IReadOnlyDictionary<string, ResxValue>? spoken,
-        string? culture, Func<string, LocalizedKind?> kindOf)
+        string? culture, Func<string, LocalizedKind?> kindOf, out int? unread)
     {
+        unread = null;
         List<string> components = [.. plain.Components.Where(c => !c.Contains('.'))];
         Dictionary<string, LocalizedKind> kinds = new(StringComparer.Ordinal);
         foreach (string component in components)
@@ -151,6 +155,7 @@ public static class FormLocalization
                 bool picture = plain.ResourcesRead(statement).Any();
                 if (!picture && FormValues.Text(localized.Property, value) is null)
                 {
+                    unread = i;
                     return null;
                 }
                 valued[owner][member] = (localized, picture ? null : FormValues.Text(localized.Property, value));

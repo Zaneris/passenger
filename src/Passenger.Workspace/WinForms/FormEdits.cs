@@ -254,16 +254,15 @@ public static partial class FormEdits
     /// <summary>Components put into a holder (the form, a panel, a tab page) as the classic designer adds them, from their own
     /// code (<paramref name="set"/>, its control <paramref name="top"/> holding the rest): made, bracketed, sectioned and
     /// declared after the others (fields where Windows Forms first meets them), the top first of its holder's Controls, a
-    /// holder's first control suspending and resuming its layout. Null for a laid-out, a group box's or a container's own
-    /// part's holder, and a localizable form.</summary>
+    /// holder's first control suspending and resuming its layout. Null for a holder that
+    /// holds controls in its parts alone, and a localizable form.</summary>
     private static IReadOnlyList<DesignerChange>? Inserted(FormModel model, FormModel set, string top, string holder, bool sizing, (int Column, int Row)? cell = null)
     {
         int? rootBegins = Bracket(model, string.Empty, "SuspendLayout");
         int? rootEnds = Bracket(model, string.Empty, "ResumeLayout");
         if (Localized(model) || rootBegins is not int begins || rootEnds is not int ends
             || holder.Contains('.') && !model.Components.Contains(holder[..holder.LastIndexOf('.')])
-            || holder.Length > 0 && !holder.Contains('.') && (model.TypeOf(holder) is not { } held
-                || !(held.EndsWith("Panel", StringComparison.Ordinal) || held.EndsWith("TabPage", StringComparison.Ordinal) || held.EndsWith("GroupBox", StringComparison.Ordinal))))
+            || holder.Length > 0 && !holder.Contains('.') && (model.TypeOf(holder) is not { } held || !Holds(held)))
         {
             return null;
         }
@@ -679,7 +678,7 @@ public static partial class FormEdits
             }
             if (NamedApart(model, i, gone) is { } apart)
             {
-                return new FormEdited([], null) { Kept = new FormKept(apart, null) };
+                return new FormEdited([], null) { Kept = new FormKept(apart, null) { At = i } };
             }
             if (!gone.Any(g => FormModel.Names(statement.Value, g) || (statement.Arguments ?? []).Any(a => FormModel.Names(a, g))))
             {
@@ -812,7 +811,7 @@ public static partial class FormEdits
     {
         if (component.Length == 0 || component.Contains('.') || model.ParentOf(component) is not { } holder || holder == into || model.Within(component).Contains(into)
             || Localized(model) || model.ValueOf(component, "Location") is not { Type: { } point }
-            || into.Length > 0 && !model.Components.Contains(into) && !(into.LastIndexOf('.') is > 0 and var dot && model.Components.Contains(into[..dot]))
+            || InParts(model.TypeOf(into)) || into.Length > 0 && !model.Components.Contains(into) && !(into.LastIndexOf('.') is > 0 and var dot && model.Components.Contains(into[..dot]))
             || AddOf(model, holder, component) is not int from
             || Bracket(model, string.Empty, "SuspendLayout") is not int begins || Bracket(model, string.Empty, "ResumeLayout") is not int ends)
         {

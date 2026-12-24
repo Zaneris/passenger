@@ -255,6 +255,9 @@ public sealed class WinFormsDesignEditsTests : IDisposable
     /// <summary>What the last edit said its form's layout did not take.</summary>
     private Words? noted;
 
+    /// <summary>Where the last edit refused leads.</summary>
+    private (string File, int Line)? place;
+
     public WinFormsDesignEditsTests()
     {
         code = Path.Combine(folder, "Form1.cs");
@@ -454,11 +457,12 @@ public sealed class WinFormsDesignEditsTests : IDisposable
             + Section("label1", "        label1.AutoSize = true;\n        label1.Location = new Point(20, 230);\n        label1.Name = \"label1\";\n        label1.Size = new Size(59, 25);\n        label1.TabIndex = 2;\n        label1.Text = \"label1\";\n")
             + Section("listBox1", "        listBox1.Location = new Point(300, 150);\n        listBox1.Name = \"listBox1\";\n        listBox1.Size = new Size(150, 104);\n        listBox1.TabIndex = 3;\n"),
             "        Controls.Add(listBox1);\n        Controls.Add(label1);\n        Controls.Add(button2);\n        Controls.Add(button1);\n", "10F, 25F", 577, 400);
-        void Says(Words expected, DesignEdit edit, string told)
+        void Says(Words expected, DesignEdit edit, string told, string? line = null)
         {
             string before = texts[file];
             Words? refused = Made(edit, told).Refused;
             Assert.True(refused?.English == expected.English && texts[file] == before, $"{told}: \"{refused?.English ?? "written"}\", not \"{expected.English}\"");
+            Assert.True(line is null || place is (string at, int number) && at == file && before.Split('\n')[number].Trim() == line, $"{told}: leads to {place}, not to {line}");
         }
         static DesignEdit Set(string component, string member, string text) => new(DesignEditKinds.Set) { Components = [component], Member = member, Text = text };
         static Words Follows(string property, string setting) => Refusals.FollowsSetting(Words.Verbatim(property), Words.Verbatim(setting));
@@ -475,6 +479,17 @@ public sealed class WinFormsDesignEditsTests : IDisposable
             Assert.Contains($"button2.Size = new Size({size});", typed, StringComparison.Ordinal);
             Assert.Null(noted);
         }
+        foreach ((string was, string now, Words why, string line, string kind) in new[]
+        {
+            ("        button2.Location = new Point(20, 150);\n", string.Empty, Refusals.SetNowhere(Words.Verbatim("button2.Location")), "button2 = new Button();", DesignEditKinds.Move),
+            ("new Point(20, 150)", "new Point(Margin.Left, 150)", Refusals.KeptAsWritten(Words.Verbatim("button2.Location")), "button2.Location = new Point(Margin.Left, 150);", DesignEditKinds.Move),
+            ("Controls.Add(button2);", "button2.Parent = this;", Refusals.AddedNowhere(Words.Verbatim("button2")), "button2 = new Button();", DesignEditKinds.Front),
+        })
+        {
+            Drawn(scaled.Replace(was, now, StringComparison.Ordinal));
+            Says(why, new DesignEdit(kind) { Components = ["button2"], X = kind == DesignEditKinds.Move ? 10 : 0 }, $"{kind} of a button whose code has {(now.Length == 0 ? "no Location" : now)}", line);
+        }
+        Drawn(scaled);
         DesignedBox label = design.Components.Single(c => c.Field == "label1");
         Says(Follows("label1.Size", "label1.AutoSize"), new DesignEdit(DesignEditKinds.Resize) { Components = ["label1"], X = (int)label.X, Y = (int)label.Y, Width = (int)label.Width + 20, Height = (int)label.Height + 10 },
             "a label that sizes itself made larger");
@@ -490,6 +505,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
             "        Controls.Add(splitContainer1);\n        Controls.Add(menuStrip1);\n", "7F, 15F", 400, 300)
             .Replace("        ResumeLayout(false);\n", "        splitContainer1.Panel1.ResumeLayout(false);\n        ((System.ComponentModel.ISupportInitialize)splitContainer1).EndInit();\n        splitContainer1.ResumeLayout(false);\n        ResumeLayout(false);\n", StringComparison.Ordinal));
         Says(Refusals.PartOf(Words.Verbatim("splitContainer1.Panel1"), Words.Verbatim("splitContainer1")), new DesignEdit(DesignEditKinds.Delete) { Components = ["splitContainer1.Panel1"] }, "a split container's panel deleted");
+        Says(Refusals.HoldsInParts(Words.Verbatim("splitContainer1")), new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.Button", Parent = "splitContainer1" }, "a button added to a split container, not to a panel of it", "splitContainer1 = new SplitContainer();");
         DesignBounds strip = design.Components.Single(c => c.Field == "menuStrip1").Laid!;
         for (int i = 1; i <= 3; i++)
         {
@@ -564,7 +580,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
 
     /// <summary>Whether a refusal is Passenger's, for what the form's code holds, rather than Windows Forms' own.</summary>
     private static bool KeepsCode(Words refused) =>
-        new[] { Refusals.KeptAsWritten(Words.Verbatim("x")), Refusals.StillUsedUnread(Words.Verbatim("x")), Refusals.FormFileKept(Words.Verbatim("x")) }.Any(own => refused.English.EndsWith(own.English[(own.English.LastIndexOf("x ", StringComparison.Ordinal) + 1)..], StringComparison.Ordinal));
+        new[] { Refusals.SetNowhere(Words.Verbatim("x")), Refusals.AddedNowhere(Words.Verbatim("x")), Refusals.KeptAsWritten(Words.Verbatim("x")), Refusals.StillUsedUnread(Words.Verbatim("x")), Refusals.FormFileKept(Words.Verbatim("x")) }.Any(own => refused.English.EndsWith(own.English[(own.English.LastIndexOf("x ", StringComparison.Ordinal) + 1)..], StringComparison.Ordinal));
 
     private static int Given(string variable, int otherwise) =>
         Environment.GetEnvironmentVariable(variable) is { Length: > 0 } given ? int.Parse(given, CultureInfo.InvariantCulture) : otherwise;
@@ -666,7 +682,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         }
         Drawing before = Now();
         DesignEdited done = Ui.Await(design.EditAsync(edit, Words.Verbatim("Edit"), (_, changes) => Task.FromResult(Written(changes))), $"{told} to be made", TimeSpan.FromSeconds(40));
-        noted = done.Noted;
+        (noted, place) = (done.Noted, done.Place);
         Afresh(() => IdeErrors.Observe(design.UpdateAsync()));
         Drawing after = Now();
         if (done.Refused is not null)

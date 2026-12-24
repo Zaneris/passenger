@@ -533,7 +533,7 @@ public partial class MainWindow
         DesignEdited done = await shown.Design.EditAsync(edit, title, (name, changes) => Assist.ApplyFileChangesAsync(name, changes));
         if (done.Refused is { } why)
         {
-            Refuse(why);
+            Refuse(why, done.Place is (string file, int line) ? new StatusPlace(FormWords.OpenAtLine(file: Words.Verbatim(Path.GetFileName(file)), line: Numbers.Words(line + 1)), () => NavigateTo(file, new TextPosition(line, 0))) : null);
             return done;
         }
         // The designer code as it landed reaches the apps running the form, as any written file of theirs does.

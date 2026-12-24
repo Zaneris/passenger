@@ -77,6 +77,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Riga {line}: {note}</target>
         <note>A statement of a form's code its designer did not draw, at its line; {note} is the designer's words.</note>
       </trans-unit>
+      <trans-unit id="OpenAtLine">
+        <source>open {file} at line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">aprire {file} alla riga {line}</target>
+        <note>What a click on the status bar does where it says why a design's change was not made, after "Click to"; {file} the form's designer file, {line} the line that keeps it from being made.</note>
+      </trans-unit>
       <trans-unit id="NotesMore">
         <source>{notes}
 {count, plural, other {… and # more}}</source>

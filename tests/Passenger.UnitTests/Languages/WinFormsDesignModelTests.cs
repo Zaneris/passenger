@@ -231,7 +231,7 @@ public sealed class WinFormsDesignModelTests
             m => FormEdits.Extended(m, "button1", "toolTip1", "ToolTip", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Press it" }),
             m => FormEdits.Given(m, "button1", "BackColor", new DesignerValue(DesignerValueKinds.Name) { Name = "Color.Red" }));
         FormModel model = Model(plain, cls);
-        Collapsed made = FormLocalization.Collapsed(model, cls, FormLocalization.Values(null), null, null, KindOf) ?? throw new InvalidOperationException("The form was not made localizable");
+        Collapsed made = FormLocalization.Collapsed(model, cls, FormLocalization.Values(null), null, null, KindOf, out _) ?? throw new InvalidOperationException("The form was not made localizable");
         string localized = Rewritten(plain, cls, made.Statements);
         Assert.Contains("        components = new System.ComponentModel.Container();\n"
             + "        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Blank));\n", localized);
@@ -258,11 +258,11 @@ public sealed class WinFormsDesignModelTests
         Assert.DoesNotContain(">>toolTip1.Parent", resx.Replace("&gt;", ">", StringComparison.Ordinal));
         // Read back, the localizable form is the plain one it was made of.
         FormModel back = Model(localized, cls);
-        IReadOnlyList<DesignerStatement> expanded = FormLocalization.Expanded(back, FormLocalization.Values(resx), KindOf) ?? throw new InvalidOperationException("The form was not read back");
+        IReadOnlyList<DesignerStatement> expanded = FormLocalization.Expanded(back, FormLocalization.Values(resx), KindOf, out _) ?? throw new InvalidOperationException("The form was not read back");
         Assert.Equal(model.Code.Method(model.Statements), back.Code.Method(expanded));
         // In French a text of its own, every control's tool tip with it, the neutral .resx as it was.
         string french = Edited(Rewritten(localized, cls, expanded), m => FormEdits.Given(m, "button1", "Text", new DesignerValue(DesignerValueKinds.Literal) { Type = "string", Text = "Appuyer" }), cls);
-        Collapsed spoken = FormLocalization.Collapsed(Model(french, cls), cls, FormLocalization.Values(resx), null, "fr", KindOf) ?? throw new InvalidOperationException("The French form was not written");
+        Collapsed spoken = FormLocalization.Collapsed(Model(french, cls), cls, FormLocalization.Values(resx), null, "fr", KindOf, out _) ?? throw new InvalidOperationException("The French form was not written");
         Assert.DoesNotContain(spoken.Resources, r => r is { Kind: "data", Culture: "" });
         string fr = ResourceFiles.WithElements(null, [.. spoken.Resources.Where(r => r.Culture == "fr")], "\n");
         Assert.Contains("<data name=\"button1.Text\" xml:space=\"preserve\">\n    <value>Appuyer</value>\n  </data>", fr);
@@ -734,6 +734,8 @@ public sealed class WinFormsDesignModelTests
             .Replace("        Strip.PerformLayout();\n", "        Strip.PerformLayout();\n        Bold.ResumeLayout(false);\n        Bold.PerformLayout();\n")
             .Replace("    private Panel Bold;\n", "    private Panel Bold;\n    private TextBox textBox1;\n"), boxed);
         Assert.Null(FormEdits.Add(Model(Tree), FormKinds.All["System.Windows.Forms.Button"], "Strip", 0, 0, modern));
+        // A container of the project's own takes controls, whatever its type is called.
+        Assert.NotNull(FormEdits.Add(Model(Tree.Replace("Bold = new Panel();", "Bold = new Cards();", StringComparison.Ordinal)), FormKinds.All["System.Windows.Forms.TextBox"], "Bold", 0, 0, modern));
         string dropped = Edited(DesignedForms.Every, model => FormEdits.Add(model, FormKinds.All["System.Windows.Forms.NumericUpDown"], string.Empty, 10, 20, FormKinds.Spelling(true, []))?.Changes,
             "Shop.EveryControl");
         Assert.Equal(DesignedForms.Every.Replace("            this.timer = new System.Windows.Forms.Timer(this.components);\n",

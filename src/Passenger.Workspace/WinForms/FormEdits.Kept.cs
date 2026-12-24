@@ -20,10 +20,62 @@ public static partial class FormEdits
                 || statement.Act == DesignerAct.Call && (gone.Count == 0 && (model.Undrawn.Contains(change.At) || MadeElsewhere(model, statement)) || (statement.Arguments ?? []).Any(Unread));
             if (unwritten && !gone.Contains(model.Owner(change.At)))
             {
-                return new FormKept(model.Owner(change.At), model.KeyOf(change.At));
+                return new FormKept(model.Owner(change.At), model.KeyOf(change.At)) { At = change.At };
             }
         }
         return null;
+    }
+
+    /// <summary>What of the code keeps the model from making a move, a resize, another order or a component put into
+    /// <paramref name="holder"/> (none for an edit that puts none), asked where it made none; null where the code is not why.</summary>
+    public static FormKept? Hindering(FormModel model, IReadOnlyList<string> components, string? holder, bool places)
+    {
+        int? MadeAt(string component) => Enumerable.Range(0, model.Statements.Count).Where(i => model.MadeOf(model.Statements[i]) == component.Split('.')[0]).Select(i => (int?)i).FirstOrDefault();
+        if (holder is { Length: > 0 } && InParts(model.TypeOf(holder)))
+        {
+            return new FormKept(holder, null) { At = MadeAt(holder), Why = FormKeeps.InParts };
+        }
+        foreach (string component in components)
+        {
+            if (component.Length == 0)
+            {
+                if (places && model.SetAt(component, "ClientSize") is null)
+                {
+                    return new FormKept(component, "ClientSize") { Why = FormKeeps.Unset };
+                }
+                continue;
+            }
+            if ((!places || holder is not null) && (model.ParentOf(component) is not { } held || !component.Contains('.') && AddOf(model, held, component) is null))
+            {
+                return new FormKept(component, null) { At = MadeAt(component), Why = FormKeeps.Unheld };
+            }
+            if (!places || Docked(model, component) || Arranged(model, component))
+            {
+                continue;
+            }
+            if (Enumerable.Range(0, model.Statements.Count).LastOrDefault(i => model.Statements[i].Act == DesignerAct.Assign && model.Owner(i) == component
+                    && (model.MemberOf(i) == "Location" ? FormModel.PairOf(model.Statements[i].Value) is null : model.MemberOf(i) is "Bounds" || model.MemberOf(i) is "Left" or "Top"
+                        && FormModel.WholeOf(model.Statements[i].Value) is null), -1) is >= 0 and var unread)
+            {
+                return new FormKept(component, model.MemberOf(unread)) { At = unread };
+            }
+            if (model.SetAt(component, "Location") is null)
+            {
+                return new FormKept(component, "Location") { At = MadeAt(component), Why = FormKeeps.Unset };
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Whether a kind holds controls only in parts it has: a tab control's pages, a split container's panels.</summary>
+    private static bool InParts(string? type) => type?.Split('.')[^1] is "TabControl" or "SplitContainer" or "ToolStripContainer";
+
+    /// <summary>Whether controls are added to a kind itself: Windows Forms' panels, group box and tab page, and any kind that isn't
+    /// Windows Forms' own, which only its designer (<see cref="DesignedBox.Holds"/>) tells.</summary>
+    private static bool Holds(string type)
+    {
+        string name = type.Split('.')[^1];
+        return name.EndsWith("Panel", StringComparison.Ordinal) || name is "TabPage" or "GroupBox" || !InParts(type) && FormKinds.All.Keys.All(k => k.Split('.')[^1] != name);
     }
 
     /// <summary>A property whose value the code keeps elsewhere: one of words it reads from other code (<c>Strings.Title</c>),
@@ -32,7 +84,7 @@ public static partial class FormEdits
     public static FormKept? Elsewhere(FormModel model, string component, DesignProperty property, bool part) =>
         model.ValueOf(component, property.Name) is { } value && (part ? value is { Kind: DesignerValueKinds.Name, Name: { } local } && model.IsLocal(local)
             : property.Type == "String" && value.Kind is DesignerValueKinds.Name or DesignerValueKinds.Call && !model.ReadsLocal(value))
-            ? new FormKept(component, property.Name) : null;
+            ? new FormKept(component, property.Name) { At = model.SetAt(component, property.Name) } : null;
 
     /// <summary>A list of words the code fills otherwise than a designer does, by one AddRange of them: an item at a time, or
     /// more than once; null for one it fills so or not at all.</summary>
@@ -41,7 +93,7 @@ public static partial class FormEdits
         List<int> filling = [.. Enumerable.Range(0, model.Statements.Count).Where(i => model.Statements[i].Act == DesignerAct.Call && model.Owner(i) == component
             && model.MemberOf(i).StartsWith(property + ".", StringComparison.Ordinal))];
         return filling.Count == 0 || filling is [var only] && model.MemberOf(only) == $"{property}.AddRange" && model.Statements[only].Arguments is [{ Kind: DesignerValueKinds.Array } items] && !Unread(items)
-            ? null : new FormKept(component, property);
+            ? null : new FormKept(component, property) { At = filling[0] };
     }
 
     /// <summary>Whether a statement names a component the code makes by a call of its own (<c>MakeColumn()</c>), which the
@@ -137,4 +189,26 @@ public static partial class FormEdits
 
 /// <summary>Code of a form's an edit may not lose: a component's property or collection (the form's own for an empty
 /// component), or a component itself (<paramref name="Member"/> none), which code no designer writes still names.</summary>
-public sealed record FormKept(string Component, string? Member);
+public sealed record FormKept(string Component, string? Member)
+{
+    /// <summary>The statement that keeps it, or the one that makes the component where it lacks one; null for none.</summary>
+    public int? At { get; init; }
+
+    public FormKeeps Why { get; init; }
+}
+
+/// <summary>What of a form's code keeps an edit from being made.</summary>
+public enum FormKeeps
+{
+    /// <summary>Code no designer writes sets it, fills it or still names it.</summary>
+    Unread,
+
+    /// <summary>No line sets the property the edit is written in.</summary>
+    Unset,
+
+    /// <summary>No line the designer reads puts the control into what holds it.</summary>
+    Unheld,
+
+    /// <summary>It holds controls in its pages or panels alone.</summary>
+    InParts,
+}

@@ -158,14 +158,44 @@
         <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
       <trans-unit id="KeptAsWritten">
-        <source>Changing {name} here would lose or repeat some of the code that sets it: change it in the code</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} burada değiştirilirse onu ayarlayan kodun bir kısmı kaybolur veya yinelenir: kodda değiştirin</target>
+        <source>{name} is set by code the designer can''t rewrite: change it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, tasarımcının yeniden yazamadığı bir kodla ayarlanıyor: orada değiştirin</target>
         <note>Why a change of a Windows Forms design was refused: the form's code sets that property or fills that list in a way the designer does not read or does not write itself; {name} the property or list, as listView1.Columns.</note>
       </trans-unit>
       <trans-unit id="StillUsedUnread">
         <source>{name} is still used by code the designer does not read: take it out there first</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} hâlâ tasarımcının okumadığı bir kodda kullanılıyor: önce oradan çıkarın</target>
         <note>Why a control of a Windows Forms design was not deleted: a line of the form's designer code that the designer does not read names it too; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="SetNowhere">
+        <source>The code sets no {name}, which this would change: set it there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kod, bunun değiştireceği {name} değerini hiçbir yerde ayarlamıyor: önce orada ayarlayın</target>
+        <note>Why a change of a Windows Forms design was refused: no line of the form's designer code sets that property, so there is nowhere to write it; {name} the property, as button1.Location.</note>
+      </trans-unit>
+      <trans-unit id="AddedNowhere">
+        <source>The code that puts {name} where it is isn''t code the designer reads: change it there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} denetimini bulunduğu yere koyan kodu tasarımcı okumuyor: orada değiştirin</target>
+        <note>Why a control of a Windows Forms design was not moved: the line of the form's designer code that adds it to what holds it is one the designer does not read; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="HoldsInParts">
+        <source>{name} holds controls only in its pages or panels: choose one of those first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} yalnızca sayfalarında veya panellerinde denetim barındırır: önce bunlardan birini seçin</target>
+        <note>Why nothing was added to a Windows Forms design's tab control or split container, which takes controls in its pages or panels alone; {name} the control, as tabControl1.</note>
+      </trans-unit>
+      <trans-unit id="NotLaidOut">
+        <source>Windows Forms could not lay the form out with that change, so nothing was written</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms formu bu değişiklikle yerleştiremedi, bu yüzden hiçbir şey yazılmadı</target>
+        <note>Why a change of a Windows Forms design was refused: the designer that draws the form failed to lay it out as the change would make it.</note>
+      </trans-unit>
+      <trans-unit id="ResxValueUnread">
+        <source>{name} in {file} isn''t a value the designer reads, so nothing was written: change it there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} içindeki {name}, tasarımcının okuduğu bir değer değil, bu yüzden hiçbir şey yazılmadı: önce orada değiştirin</target>
+        <note>Why a change of a localizable Windows Forms design was refused: its .resx keeps a value the designer cannot read; {name} the value's name there, as button1.Text, {file} the .resx, as Form1.de.resx.</note>
+      </trans-unit>
+      <trans-unit id="KindNotLocalized">
+        <source>The designer can''t tell what of a {type} is translated, so nothing was written</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tasarımcı {type} türünde neyin çevrildiğini bilemiyor, bu yüzden hiçbir şey yazılmadı</target>
+        <note>Why a change of a localizable Windows Forms design was refused: Windows Forms said nothing of which of that control type's values go into the .resx; {type} the control's type, as DataGridView.</note>
       </trans-unit>
       <trans-unit id="FormFileKept">
         <source>{file} could not be read whole, so the designer writes nothing to it</source>
