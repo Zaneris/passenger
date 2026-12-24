@@ -187,6 +187,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms non è riuscito a disporre il form con questa modifica, quindi non è stato scritto nulla</target>
         <note>Why a change of a Windows Forms design was refused: the designer that draws the form failed to lay it out as the change would make it.</note>
       </trans-unit>
+      <trans-unit id="ChangeFailed">
+        <source>That change failed as the designer tried it, so nothing was written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Questa modifica non è riuscita quando la finestra di progettazione l’ha provata, quindi non è stato scritto nulla: {why}</target>
+        <note>Why a change of a Windows Forms design was refused: a control threw as the design tried the line the change would write, as the form's app would as it starts; {why} what it said, in its own language.</note>
+      </trans-unit>
       <trans-unit id="ResxValueUnread">
         <source>{name} in {file} isn''t a value the designer reads, so nothing was written: change it there first</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} in {file} non è un valore che la finestra di progettazione legge, quindi non è stato scritto nulla: modificarlo prima lì</target>

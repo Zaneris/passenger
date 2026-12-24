@@ -442,19 +442,20 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             editing = false;
         }
+        // Whatever it came to: what was chosen while it was made waits for a drawing too.
+        IdeErrors.Observe(UpdateAsync());
         if (modelled is not null)
         {
-            IdeErrors.Observe(UpdateAsync());
             return modelled;
         }
         return new DesignEdited(edit switch
         {
+            _ when hindered?.Refused is { } said => said,
             { Kind: DesignEditKinds.Paste } => edit.Text is { } copied && DesignerCode.Designed(copied).Contains(FormEdits.Copies) ? Refusals.NotCopiedOrPasted : Refusals.NothingCopied,
             { Kind: DesignEditKinds.Set or DesignEditKinds.Reset, Components: [var lacking], Member: not Localizing and { } absent } when lacking == inspected && Properties.Count > 0 && Properties.All(p => p.Name != absent.Split('.')[0])
                 => Refusals.HasNoProperty(Words.Verbatim(lacking), Words.Verbatim(absent)),
             { Kind: DesignEditKinds.Set, Member: not Localizing and { } property, Text: { } typed } => Refusals.NoValueFor(Words.Verbatim(typed), Words.Verbatim(property)),
             { Kind: DesignEditKinds.Add, Type: { } kind } when unmade.TryGetValue(kind, out Words? why) => why,
-            _ when hindered?.Refused is { } said => said,
             _ => Refusals.DesignChangeUnwritten,
         }, null) { Place = hindered?.Place };
     }
@@ -684,14 +685,28 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return null;
         }
-        if (made.Refused is not null || made.Measures.Count == 0 && !made.LaysOut)
+        // What sets a value or puts something somewhere runs code that may refuse it: tried first, so nothing the form fails with is written.
+        bool brings = edit.Kind is DesignEditKinds.Add or DesignEditKinds.Paste or DesignEditKinds.AddItem or DesignEditKinds.Set or DesignEditKinds.Items or DesignEditKinds.Picture
+            || edit is { Kind: DesignEditKinds.Move, Parent: not null };
+        bool measures = made.Measures.Count > 0 || made.LaysOut;
+        if (made.Refused is not null || !measures && (!brings || made.Changes.Count == 0))
         {
             return made;
         }
         // What Windows Forms lays out is laid out by the drawing as the edit would make it, and made again at the bounds measured.
         string trial = TextEdit.Applied(was, EditsOf(was, files.Class, made));
         bool refonted = edit is { Kind: DesignEditKinds.Set, Components: [""], Member: { } changed } && changed.Split('.')[0] == "Font";
-        if (await TrialAsync(trial, fontFirst: refonted) is not { Components: { } laid })
+        FormDesignReply? tried = await TrialAsync(trial, fontFirst: refonted);
+        if (tried is not null && await BackgroundWork.Run(() => Failing(was, trial, files.Class, tried, drawn)) is { } thrown)
+        {
+            hindered = new DesignEdited(Refusals.ChangeFailed(thrown), null);
+            return null;
+        }
+        if (!measures)
+        {
+            return made;
+        }
+        if (tried is not { Components: { } laid })
         {
             hindered = new DesignEdited(Refusals.NotLaidOut, null);
             return null;
@@ -699,6 +714,27 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         IReadOnlyDictionary<string, DesignBounds> measured = Bounds(laid);
         return made.Measures.Any(m => !measured.ContainsKey(m)) ? null
             : await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, laid, scale, reading));
+    }
+
+    /// <summary>What a change made the form fail with as the designer tried it: a line it brought that threw, or a control there
+    /// before that its own code stopped then. Null where all it brought ran, or could not be run for another reason (a type not
+    /// built yet, code the designer doesn't read), which the form's app may well run.</summary>
+    private static Words? Failing(string was, string trial, string cls, FormDesignReply tried, IReadOnlyList<DesignedBox> drawn)
+    {
+        if (DesignerCode.Read(was, cls) is not { } before || DesignerCode.Read(trial, cls) is not { } after)
+        {
+            return null;
+        }
+        FormModel model = new(after.Statements, after.Fields, after.Layout.Qualified);
+        FormCode code = model.Code;
+        // Words with no key are Windows Forms' own or the control's, which threw them; a line reading the .resx was tried without what the edit puts there.
+        List<DesignNote> threw = [.. (tried.Notes ?? []).Where(n => n.Message.Key is null && n.Statement < after.Statements.Count && !model.ResourcesRead(after.Statements[n.Statement!.Value]).Any())];
+        HashSet<string?> had = threw.Count == 0 ? [] : [.. before.Statements.Select(code.Statement)];
+        if (threw.FirstOrDefault(n => !had.Contains(code.Statement(after.Statements[n.Statement!.Value]))) is { } brought)
+        {
+            return brought.Message.Said;
+        }
+        return (tried.Components ?? []).FirstOrDefault(c => c.Stopped is { Key: nameof(DesignerSays.Failed) } && drawn.Any(d => d.Field == c.Field && d.Stopped is null))?.Stopped!.Said;
     }
 
     /// <summary>The form's own property that makes it localizable.</summary>

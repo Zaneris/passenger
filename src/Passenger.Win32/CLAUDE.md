@@ -15,7 +15,8 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   (`Refusals.DesignChangeUnwritten`). An edit that would lose or repeat code no designer writes is refused whole
   (`FormEdits.Kept`), and every refusal says what of the code keeps it and leads to its line (`FormEdits.Hindering`,
   `DesignEdited.Place`), code the drawing passed over among it (`FormDesignReply.Passed`). Sizes Windows Forms measures
-  come from a trial layout (`FormDesign.TrialAsync`), a scaled form's numbers go through `FormUnits`; a localizable
+  come from a trial layout (`FormDesign.TrialAsync`), which also refuses an edit whose own lines throw there
+  (`FormDesign.Failing`), whichever brings them; a scaled form's numbers go through `FormUnits`; a localizable
   form goes through `FormLocalization`; a design's .resx through `ResourceFiles.Made`/`WithElements`. It is drawn on
   every system by `Passenger.WinFormsDesigner` on Microsoft's Windows Forms, so it runs the project's code: only in a
   trusted folder, a control that code stops a box saying why (`Stopped`).

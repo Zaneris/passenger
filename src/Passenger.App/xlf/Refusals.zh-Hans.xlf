@@ -187,6 +187,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms 无法按此更改对窗体进行布局，因此未写入任何内容</target>
         <note>Why a change of a Windows Forms design was refused: the designer that draws the form failed to lay it out as the change would make it.</note>
       </trans-unit>
+      <trans-unit id="ChangeFailed">
+        <source>That change failed as the designer tried it, so nothing was written: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">设计器尝试此更改时失败，因此未写入任何内容：{why}</target>
+        <note>Why a change of a Windows Forms design was refused: a control threw as the design tried the line the change would write, as the form's app would as it starts; {why} what it said, in its own language.</note>
+      </trans-unit>
       <trans-unit id="ResxValueUnread">
         <source>{name} in {file} isn''t a value the designer reads, so nothing was written: change it there first</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} 中的 {name} 不是设计器能读取的值，因此未写入任何内容：请先在该文件中更改</target>

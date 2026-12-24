@@ -303,6 +303,22 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             using System.Runtime.InteropServices;
             using System.Windows.Forms;
             namespace FormsTreeApp;
+            public class Deck : Panel;
+            public class Tabs : TabControl;
+            public class Hand : Panel
+            {
+                protected override void OnControlAdded(ControlEventArgs e) => throw new InvalidOperationException("Cards alone go in a hand");
+            }
+            public class Dealer : Control
+            {
+                private int level = 1;
+                [System.ComponentModel.DefaultValue(1)]
+                public int Level
+                {
+                    get => level;
+                    set => level = value <= 10 ? value : throw new InvalidOperationException("A dealer has ten levels");
+                }
+            }
             public class AcmeGrid : Control
             {
                 [DllImport("acmegrid64.dll")] private static extern int AcmeInit(int version);
@@ -341,6 +357,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 }
             }
             """);
+        string held = HeldForm();
         File.WriteAllText(app.PathOf("Stopped.cs"), "namespace FormsTreeApp;\n\npublic partial class Stopped : System.Windows.Forms.Form\n{\n    public Stopped() => InitializeComponent();\n}\n");
         string file = app.PathOf("Stopped.Designer.cs");
         static string Placed(string field, int y, string more = "") =>
@@ -379,6 +396,75 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         window.OpenFile(app.PathOf("MainForm.cs"));
         Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane { Design: { Frame: not null } other } && other.Components.Any(c => c.Field == "Count" && c.Stopped is null),
             () => $"another form to be drawn beside the one whose controls fail, where the status bar says {window.Status}", TimeSpan.FromMinutes(1));
+        window.Close();
+        What_a_control_throws_at_is_refused_with_what_it_said(held);
+    }
+
+    /// <summary>A form of a container of the project's own, a tab control, a container that takes nothing and a control that takes
+    /// some values alone, each of a type of the project's, with a button beside them.</summary>
+    private string HeldForm()
+    {
+        File.WriteAllText(app.PathOf("Held.cs"), "namespace FormsTreeApp;\n\npublic partial class Held : System.Windows.Forms.Form\n{\n    public Held() => InitializeComponent();\n}\n");
+        string held = app.PathOf("Held.Designer.cs");
+        (string Type, string Name, int Y)[] controls = [("Deck", "deck1", 10), ("Tabs", "tabs1", 80), ("Hand", "hand1", 150), ("Dealer", "dealer1", 220), ("System.Windows.Forms.Button", "button1", 290)];
+        File.WriteAllText(held, "namespace FormsTreeApp;\n\npartial class Held\n{\n    private void InitializeComponent()\n    {\n" + string.Concat(controls.Select(c => $"        {c.Name} = new {c.Type}();\n")) + "        SuspendLayout();\n"
+            + string.Concat(controls.Select(c => $"        // \n        // {c.Name}\n        // \n        {c.Name}.Location = new System.Drawing.Point(12, {c.Y});\n        {c.Name}.Name = \"{c.Name}\";\n        {c.Name}.Size = new System.Drawing.Size(200, 60);\n"))
+            + "        // \n        // Held\n        // \n        ClientSize = new System.Drawing.Size(224, 360);\n" + string.Concat(Enumerable.Reverse(controls).Select(c => $"        Controls.Add({c.Name});\n"))
+            + "        Name = \"Held\";\n        ResumeLayout(false);\n    }\n\n" + string.Concat(controls.Select(c => $"    private {c.Type} {c.Name};\n")) + "}\n");
+        return held;
+    }
+
+    /// <summary>A line an edit brings that throws as the designer tries it, as it would when the form's app starts, is not written,
+    /// whichever edit brings it, and the refusal says what was thrown; what the project's own container takes is.</summary>
+    private void What_a_control_throws_at_is_refused_with_what_it_said(string held)
+    {
+        MainWindow window = app.Open(app.PathOf("Held.cs"), languageServer: false);
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane { Design: { Frame: not null, DrawnFrom: not null } drawn } && drawn.Components.Any(c => c.Type == "Dealer"),
+            "the form of the project's own controls to be drawn from its build", TimeSpan.FromMinutes(2));
+        FormDesignPane pane = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
+        Assert.True(pane.Design.Notes.Count == 0 && pane.Design.Components.All(c => c.Stopped is null), $"The form is not drawn whole: {string.Join(" | ", pane.Design.Notes.Select(n => n.English))}");
+        void Refused(string what, string? thrown, Action edit)
+        {
+            string before = File.ReadAllText(held);
+            edit();
+            string said = Refusals.ChangeFailed(Words.Verbatim(thrown ?? string.Empty)).Shown;
+            Ui.WaitFor(() => thrown is null ? window.Status?.StartsWith(said, StringComparison.Ordinal) == true : window.Status == said, () => $"{what} to be refused with what was thrown, where the status bar says {window.Status}");
+            Ui.Settle();
+            Assert.Equal(before, File.ReadAllText(held));
+        }
+        void Chosen(string field)
+        {
+            pane.Choose(field);
+            pane.Focus();
+            Ui.Settle();
+        }
+        // No two in turn throw the same words, so each is known by its own.
+        void Tabbed() => Refused("a button added to a tab control of the project's", null, () =>
+        {
+            Chosen("tabs1");
+            AddFromToolbox(window, "Button");
+        });
+        Tabbed();
+        Refused("a button added to a container that takes none", "Cards alone go in a hand", () =>
+        {
+            Chosen("hand1");
+            AddFromToolbox(window, "Button");
+        });
+        Refused("a value its property throws at", "A dealer has ten levels", () => TypedIn(window, pane, "dealer1", "Level", "11"));
+        Refused("a button dragged into a container that takes none", "Cards alone go in a hand", () => DraggedTo(window, pane, "button1", new Point(100, 200)));
+        Tabbed();
+        Chosen("button1");
+        Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+        Refused("a button pasted into a container that takes none", "Cards alone go in a hand", () =>
+        {
+            Chosen("hand1");
+            Ui.Press(window, Ui.Shortcut(EditorActions.Paste));
+        });
+        TypedIn(window, pane, "dealer1", "Level", "7");
+        Ui.WaitFor(() => File.ReadAllText(held).Contains("dealer1.Level = 7;", StringComparison.Ordinal), () => $"a value the property takes to be written, where the status bar says {window.Status}");
+        Chosen("deck1");
+        AddFromToolbox(window, "Button");
+        Ui.WaitFor(() => File.ReadAllText(held).Contains("deck1.Controls.Add(button2);", StringComparison.Ordinal), () => $"a button to go into the project's own container, where the status bar says {window.Status}");
         window.Close();
     }
 

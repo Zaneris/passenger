@@ -160,6 +160,10 @@
     <value>Windows Forms could not lay the form out with that change, so nothing was written</value>
     <comment>Why a change of a Windows Forms design was refused: the designer that draws the form failed to lay it out as the change would make it.</comment>
   </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>That change failed as the designer tried it, so nothing was written: {why}</value>
+    <comment>Why a change of a Windows Forms design was refused: a control threw as the design tried the line the change would write, as the form's app would as it starts; {why} what it said, in its own language.</comment>
+  </data>
   <data name="ResxValueUnread" xml:space="preserve">
     <value>{name} in {file} isn''t a value the designer reads, so nothing was written: change it there first</value>
     <comment>Why a change of a localizable Windows Forms design was refused: its .resx keeps a value the designer cannot read; {name} the value's name there, as button1.Text, {file} the .resx, as Form1.de.resx.</comment>
