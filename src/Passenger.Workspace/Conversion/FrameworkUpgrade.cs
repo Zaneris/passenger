@@ -187,7 +187,7 @@ public sealed class FrameworkUpgrade : ISolutionStep
         foreach (string id in uses.Where(u => !(forms && u.Place.Desktop == TypePlace.Forms)).Select(u => u.Place.Package).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(p => !packages.Any(had => had.Id.Equals(p, StringComparison.OrdinalIgnoreCase))))
         {
-            IReadOnlyList<string> versions = [.. (await look.Packages.VersionsAsync(id, cancel).ConfigureAwait(false)).Where(v => !VersionOrder.IsPrerelease(v))];
+            IReadOnlyList<string> versions = [.. (await look.Packages.VersionsAsync(id, cancel).ConfigureAwait(false) ?? []).Where(v => !VersionOrder.IsPrerelease(v))];
             added.Add((id, versions.FirstOrDefault(v => VersionOrder.Major(v) == major) ?? versions.FirstOrDefault(v => VersionOrder.Major(v) < major) ?? $"{ModernProject.Said(major)}.0.0"));
         }
         foreach (CodeRead file in code)

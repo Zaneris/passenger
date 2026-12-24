@@ -45,7 +45,11 @@ public static class ModernPackages
         {
             return new Outcome(null, null);
         }
-        IReadOnlyList<string> newer = [.. (await feeds.VersionsAsync(id, cancel).ConfigureAwait(false)).Where(v => VersionOrder.Instance.Compare(v, version) > 0).Reverse()];
+        if (await feeds.VersionsAsync(id, cancel).ConfigureAwait(false) is not { } versions)
+        {
+            return new Outcome(null, ConversionWords.PackageUnread(id));
+        }
+        IReadOnlyList<string> newer = [.. versions.Where(v => VersionOrder.Instance.Compare(v, version) > 0).Reverse()];
         if (newer.Count == 0 || await ServesAsync(newer[^1]).ConfigureAwait(false) is not { } newest)
         {
             return new Outcome(null, now is null ? ConversionWords.PackageUnread(id) : ConversionWords.PackageServesNone(id, ModernProject.Release(major)));

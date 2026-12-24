@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using Avalonia.Controls;
@@ -12,6 +13,7 @@ using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Packages;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -228,6 +230,7 @@ public sealed class UpgradeFrameworkTests
 
             Problem kept = Assert.Single(window.BottomPanel.Problems.UpgradeProblems, p => p.Path == gone.Path);
             Assert.Equal(gone.What.English, kept.Worded?.English);
+            Assert.True(kept.Severity == ProblemSeverity.Warning, "What only modern .NET hasn't is an error of a project that stays on .NET Framework, where it builds");
             window.ShowToolWindow(ToolWindowIds.Problems);
             window.BottomPanel.Problems.Shown = ProblemsTab.Upgrade;
             ListBox rows = window.ProblemsWindow.GetVisualDescendants().OfType<ListBox>().First();
@@ -246,6 +249,30 @@ public sealed class UpgradeFrameworkTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>A look closed while the feeds were asked, or made while none answered, leaves nothing for the next to go by; and what no
+    /// feed could say of a package is never said to be missing.</summary>
+    [Fact]
+    public async Task What_the_feeds_could_not_say_is_asked_again_by_the_next_look()
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        string folder = Path.Combine(TestFolders.Create("feed-"), "packages");
+        PackageLook look = new(() => Task.FromResult<IPackageFeed>(new FeedSet(FeedSet.All, [new FolderFeed(folder)], (_, _) => true)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => look.VersionsAsync("Till.Parts", new CancellationToken(true)));
+        Assert.Null(await look.VersionsAsync("Till.Parts", cancel));
+        ModernPackages.Outcome unsaid = await ModernPackages.OfAsync("Till.Parts", "1.0.0", 10, new Dictionary<string, string>(), look, cancel);
+        Assert.Equal((null, ConversionWords.PackageUnread("Till.Parts").English), (unsaid.Move, unsaid.Note?.English));
+
+        Directory.CreateDirectory(folder);
+        foreach ((string version, string framework) in new[] { ("1.0.0", "net45"), ("2.0.0", "net8.0") })
+        {
+            using ZipArchive package = await ZipFile.OpenAsync(Path.Combine(folder, $"Till.Parts.{version}.nupkg"), ZipArchiveMode.Create, cancel);
+            await using StreamWriter spec = new(await package.CreateEntry("Till.Parts.nuspec").OpenAsync(cancel));
+            await spec.WriteAsync($"<package><metadata><id>Till.Parts</id><version>{version}</version><dependencies><group targetFramework=\"{framework}\" /></dependencies></metadata></package>");
+        }
+        ModernPackages.Outcome said = await ModernPackages.OfAsync("Till.Parts", "1.0.0", 10, new Dictionary<string, string>(), look, cancel);
+        Assert.Equal(new MovedPackage("Till.Parts", "1.0.0", "2.0.0"), said.Move);
     }
 
     /// <summary>A program, the library it uses, and a library of .NET Remoting's, as Visual Studio writes them.</summary>

@@ -99,8 +99,8 @@ public interface ICodeReading
 /// <summary>What the package feeds say, for a step.</summary>
 public interface IPackageLook
 {
-    /// <summary>A package's versions that may be chosen, newest first; none where no feed has it.</summary>
-    Task<IReadOnlyList<string>> VersionsAsync(string id, CancellationToken cancel);
+    /// <summary>A package's versions that may be chosen, newest first; none where no feed has it, null where none could say.</summary>
+    Task<IReadOnlyList<string>?> VersionsAsync(string id, CancellationToken cancel);
 
     /// <summary>The target frameworks a version serves, as its feed or its folder says; null where neither does.</summary>
     Task<IReadOnlyList<string>?> FrameworksAsync(string id, string version, CancellationToken cancel);

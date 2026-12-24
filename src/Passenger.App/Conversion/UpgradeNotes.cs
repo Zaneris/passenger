@@ -7,7 +7,7 @@ namespace Passenger.App.Conversion;
 
 /// <summary>What a look at a step left for a person, kept by the folder: the file and line (from 1; 0 for the file alone), the words
 /// of the file it is about, by which it is found again, what is said, its project, and whether the project surely doesn't
-/// build until it is seen to.</summary>
+/// build until it is seen to, which it does while it stays on .NET Framework.</summary>
 public sealed record KeptUpgradeNote(string Path, int Line, int Column, string? Named, KeptWords Said, string Project, bool Breaks);
 
 /// <summary>The notes of the folder's last looks at upgrading, listed in Problems' Upgrade tab until each is seen to: one whose
@@ -31,13 +31,18 @@ public sealed class UpgradeNotes
     {
         HashSet<string> looked = [.. plans.Select(p => p.Name)];
         Take([.. All.Where(n => !looked.Contains(n.Project)),
-            .. plans.SelectMany(p => p.Notes.Select(n => Kept(n, p)))]);
+            .. plans.SelectMany(p => p.Notes.Select(n => Kept(n, p, moved: false)))]);
     }
 
-    /// <summary>What was written for the person in these projects' code, beside what is left of them.</summary>
-    public void Add(IReadOnlyList<ProjectPlan> made) => Take([.. All, .. made.SelectMany(p => p.Done.Select(n => Kept(n, p)))]);
+    /// <summary>These projects written: what is left of them, which on modern .NET they don't build for, and what was written for the
+    /// person in their code.</summary>
+    public void Add(IReadOnlyList<ProjectPlan> made)
+    {
+        HashSet<string> written = [.. made.Select(p => p.Name)];
+        Take([.. All.Where(n => !written.Contains(n.Project)), .. made.SelectMany(p => p.Notes.Concat(p.Done).Select(n => Kept(n, p, moved: p.Target is not null)))]);
+    }
 
-    private static KeptUpgradeNote Kept(PlannedNote note, ProjectPlan plan) => new(note.Path, note.Line, note.Column, note.Named, note.What.Keep(), plan.Name, note.Breaks);
+    private static KeptUpgradeNote Kept(PlannedNote note, ProjectPlan plan, bool moved) => new(note.Path, note.Line, note.Column, note.Named, note.What.Keep(), plan.Name, note.Breaks && moved);
 
     /// <summary>A note the person has seen to.</summary>
     public void Remove(Problem listed) => Take([.. All.Where(n => Of(n) != listed)]);
