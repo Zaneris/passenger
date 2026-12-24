@@ -11,7 +11,8 @@ using Passenger.Editor;
 namespace Passenger.App.Endpoints;
 
 /// <summary>A test's answer: the status, time and size, each criterion passed or failed with what the response had, each
-/// place its body breaks the schema its app's OpenAPI document gives it, and the body (JSON indented) or the headers.</summary>
+/// place its body breaks the schema its app's OpenAPI document gives it, and the body (JSON indented) or the headers, with
+/// a button that saves the body's bytes as they came (<see cref="SaveRequested"/>).</summary>
 public sealed class ResponseView : DockPanel
 {
     private readonly TextBlock summary = new() { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -42,7 +43,13 @@ public sealed class ResponseView : DockPanel
         parts.Choice = true;
         parts.Chosen += (_, body) => ShowPart(body);
         DockPanel head = new() { Margin = new Thickness(Gaps.Normal, Gaps.Small), LastChildFill = true };
+        Save = ToolButtons.Of(IconKeys.Export, EndpointWords.SaveBody, () => SaveRequested?.Invoke(this, EventArgs.Empty));
+        Save.Name = "responseSave";
+        Save.Margin = new Thickness(Gaps.Tight, 0, 0, 0);
+        ToolButtons.Grey(Save, WhyNotSaved);
+        DockPanel.SetDock(Save, Dock.Right);
         DockPanel.SetDock(parts, Dock.Right);
+        head.Children.Add(Save);
         head.Children.Add(parts);
         head.Children.Add(summary);
         DockPanel content = new();
@@ -58,6 +65,18 @@ public sealed class ResponseView : DockPanel
         Children.Add(offer);
         Children.Add(new Panel { Children = { shown, empty } });
     }
+
+    /// <summary>Asks for the answer's body to be saved, by its button while it has one whole.</summary>
+    public event EventHandler? SaveRequested;
+
+    /// <summary>Why the body cannot be saved, null while it can.</summary>
+    public Words? WhyNotSaved => Response is not { } response ? EndpointWords.NoAnswerYet
+        : response.Error is not null || response.Bytes.Length == 0 ? EndpointWords.NoBodyToSave
+        : response.Cut ? EndpointWords.BodyReadInPart(Sizes.Words(response.Size))
+        : null;
+
+    /// <summary>The save button, greyed while <see cref="WhyNotSaved"/> says why.</summary>
+    public Button Save { get; }
 
     /// <summary>The answer shown, null before any.</summary>
     public EndpointResponse? Response { get; private set; }
@@ -103,6 +122,7 @@ public sealed class ResponseView : DockPanel
         Paint(summary, TokenKeys.TextMuted);
         criteria.Children.Clear();
         text.Text = string.Empty;
+        ToolButtons.Grey(Save, WhyNotSaved);
     }
 
     /// <summary>A request that could not be sent, and why.</summary>
@@ -163,6 +183,7 @@ public sealed class ResponseView : DockPanel
             criteria.Children.Add(BreakRow(broken));
         }
         ShowPart(parts.Choice);
+        ToolButtons.Grey(Save, WhyNotSaved);
     }
 
     /// <summary>An outcome's mark at a criterion's row's start: its icon in its colour.</summary>
@@ -197,6 +218,7 @@ public sealed class ResponseView : DockPanel
         Breaks = [];
         shown.IsVisible = false;
         empty.IsVisible = true;
+        ToolButtons.Grey(Save, WhyNotSaved);
     }
 
     private void ShowPart(bool body)

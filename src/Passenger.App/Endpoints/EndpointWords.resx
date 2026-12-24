@@ -636,4 +636,36 @@
     <value>{names} {count, plural, one {holds a secret, so it was} other {hold secrets, so they were}} not saved in {file}: write {count, plural, one {it} other {them}} as a '{{'variable'}}'</value>
     <comment>What the status bar says as a request's window closes where all that was changed are the headers and query values {names} (Authorization), whose secret would be committed with the .http file.</comment>
   </data>
+  <data name="SaveBody" xml:space="preserve">
+    <value>Save Body…</value>
+    <comment>The response pane's button that saves the answer's body to a file the person names; without its ellipsis, its save panel's title and its step of Undo.</comment>
+  </data>
+  <data name="NoAnswerYet" xml:space="preserve">
+    <value>no answer yet</value>
+    <comment>Why Save Body is greyed while the request is under way; follows "Save Body…: ".</comment>
+  </data>
+  <data name="NoBodyToSave" xml:space="preserve">
+    <value>the answer has no body</value>
+    <comment>Why Save Body is greyed when the answer came with no body or failed; follows "Save Body…: ".</comment>
+  </data>
+  <data name="BodyReadInPart" xml:space="preserve">
+    <value>only its first {size} were read</value>
+    <comment>Why Save Body is greyed for an answer read in part; follows "Save Body…: ". {size} is a size, as "16 MB".</comment>
+  </data>
+  <data name="BinaryBody" xml:space="preserve">
+    <value>A binary body ({type}, {size}). Save Body writes it to a file as it came.</value>
+    <comment>The response pane's text in place of a body of bytes, not text (a PDF, a picture). {type} is its media type, as "application/pdf"; {size} a size.</comment>
+  </data>
+  <data name="BodyFileType" xml:space="preserve">
+    <value>{extension} files</value>
+    <comment>The kind of file Save Body's panel offers. {extension} is an extension with its dot, as ".pdf".</comment>
+  </data>
+  <data name="BodySaved" xml:space="preserve">
+    <value>Body saved to {path}</value>
+    <comment>Save Body done.</comment>
+  </data>
+  <data name="BodyNotSaved" xml:space="preserve">
+    <value>The body could not be saved: {why}</value>
+    <comment>Save Body failed, and why.</comment>
+  </data>
 </root>

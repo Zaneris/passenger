@@ -354,7 +354,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// told the bytes written, runs the put it is given (in a command of Undo), told where the file it replaces went if set
     /// aside first (the Trash): a read-only file refused, its metadata kept, Local History told what it held and holds (<see
     /// cref="KeptLimit"/>). A failure or a stop of the fill's is thrown, the file left as it was, as where the put never runs.</summary>
-    public static Task WriteAsync(string path, Encoding encoding, Func<Stream, Task> fill, Func<long, Action<string?>, Task> placing)
+    public static Task WriteAsync(string path, Encoding? encoding, Func<Stream, Task> fill, Func<long, Action<string?>, Task> placing)
     {
         string target = Path.GetFullPath(AtomicFile.Target(path));
         bool moved = false;

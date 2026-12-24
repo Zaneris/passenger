@@ -782,6 +782,46 @@
         <target state="translated" state-qualifier="leveraged-mt">{names} {count, plural, one {contém um segredo e não foi salvo em {file}: escreva-o} many {contêm segredos e não foram salvos em {file}: escreva-os} other {contêm segredos e não foram salvos em {file}: escreva-os}} como uma '{{'variável'}}'</target>
         <note>What the status bar says as a request's window closes where all that was changed are the headers and query values {names} (Authorization), whose secret would be committed with the .http file.</note>
       </trans-unit>
+      <trans-unit id="SaveBody">
+        <source>Save Body…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Salvar corpo…</target>
+        <note>The response pane's button that saves the answer's body to a file the person names; without its ellipsis, its save panel's title and its step of Undo.</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerYet">
+        <source>no answer yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">ainda não há resposta</target>
+        <note>Why Save Body is greyed while the request is under way; follows "Save Body…: ".</note>
+      </trans-unit>
+      <trans-unit id="NoBodyToSave">
+        <source>the answer has no body</source>
+        <target state="translated" state-qualifier="leveraged-mt">a resposta não tem corpo</target>
+        <note>Why Save Body is greyed when the answer came with no body or failed; follows "Save Body…: ".</note>
+      </trans-unit>
+      <trans-unit id="BodyReadInPart">
+        <source>only its first {size} were read</source>
+        <target state="translated" state-qualifier="leveraged-mt">só os primeiros {size} foram lidos</target>
+        <note>Why Save Body is greyed for an answer read in part; follows "Save Body…: ". {size} is a size, as "16 MB".</note>
+      </trans-unit>
+      <trans-unit id="BinaryBody">
+        <source>A binary body ({type}, {size}). Save Body writes it to a file as it came.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Um corpo binário ({type}, {size}). Salvar corpo o grava em um arquivo como chegou.</target>
+        <note>The response pane's text in place of a body of bytes, not text (a PDF, a picture). {type} is its media type, as "application/pdf"; {size} a size.</note>
+      </trans-unit>
+      <trans-unit id="BodyFileType">
+        <source>{extension} files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arquivos {extension}</target>
+        <note>The kind of file Save Body's panel offers. {extension} is an extension with its dot, as ".pdf".</note>
+      </trans-unit>
+      <trans-unit id="BodySaved">
+        <source>Body saved to {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Corpo salvo em {path}</target>
+        <note>Save Body done.</note>
+      </trans-unit>
+      <trans-unit id="BodyNotSaved">
+        <source>The body could not be saved: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível salvar o corpo: {why}</target>
+        <note>Save Body failed, and why.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

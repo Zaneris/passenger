@@ -782,6 +782,46 @@
         <target state="translated" state-qualifier="leveraged-mt">{names} {file} ਵਿੱਚ ਨਹੀਂ ਸੰਭਾਲਿਆ ਗਿਆ, {count, plural, one {ਕਿਉਂਕਿ ਇਸ ਵਿੱਚ ਇੱਕ ਗੁਪਤ ਮੁੱਲ ਹੈ: ਉਸ ਨੂੰ} other {ਕਿਉਂਕਿ ਇਨ੍ਹਾਂ ਵਿੱਚ ਗੁਪਤ ਮੁੱਲ ਹਨ: ਉਨ੍ਹਾਂ ਨੂੰ}} '{{'variable'}}' ਵਜੋਂ ਲਿਖੋ</target>
         <note>What the status bar says as a request's window closes where all that was changed are the headers and query values {names} (Authorization), whose secret would be committed with the .http file.</note>
       </trans-unit>
+      <trans-unit id="SaveBody">
+        <source>Save Body…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਾਡੀ ਸੰਭਾਲੋ…</target>
+        <note>The response pane's button that saves the answer's body to a file the person names; without its ellipsis, its save panel's title and its step of Undo.</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerYet">
+        <source>no answer yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਾਲੇ ਕੋਈ ਜਵਾਬ ਨਹੀਂ</target>
+        <note>Why Save Body is greyed while the request is under way; follows "Save Body…: ".</note>
+      </trans-unit>
+      <trans-unit id="NoBodyToSave">
+        <source>the answer has no body</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਵਾਬ ਵਿੱਚ ਕੋਈ ਬਾਡੀ ਨਹੀਂ ਹੈ</target>
+        <note>Why Save Body is greyed when the answer came with no body or failed; follows "Save Body…: ".</note>
+      </trans-unit>
+      <trans-unit id="BodyReadInPart">
+        <source>only its first {size} were read</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਇਸਦੇ ਪਹਿਲੇ {size} ਪੜ੍ਹੇ ਗਏ</target>
+        <note>Why Save Body is greyed for an answer read in part; follows "Save Body…: ". {size} is a size, as "16 MB".</note>
+      </trans-unit>
+      <trans-unit id="BinaryBody">
+        <source>A binary body ({type}, {size}). Save Body writes it to a file as it came.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਬਾਈਨਰੀ ਬਾਡੀ ({type}, {size})। ਬਾਡੀ ਸੰਭਾਲੋ ਇਸਨੂੰ ਜਿਵੇਂ ਆਈ ਉਵੇਂ ਹੀ ਫ਼ਾਈਲ ਵਿੱਚ ਲਿਖਦਾ ਹੈ।</target>
+        <note>The response pane's text in place of a body of bytes, not text (a PDF, a picture). {type} is its media type, as "application/pdf"; {size} a size.</note>
+      </trans-unit>
+      <trans-unit id="BodyFileType">
+        <source>{extension} files</source>
+        <target state="translated" state-qualifier="leveraged-mt">{extension} ਫ਼ਾਈਲਾਂ</target>
+        <note>The kind of file Save Body's panel offers. {extension} is an extension with its dot, as ".pdf".</note>
+      </trans-unit>
+      <trans-unit id="BodySaved">
+        <source>Body saved to {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਾਡੀ {path} ਵਿੱਚ ਸੰਭਾਲੀ ਗਈ</target>
+        <note>Save Body done.</note>
+      </trans-unit>
+      <trans-unit id="BodyNotSaved">
+        <source>The body could not be saved: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਾਡੀ ਸੰਭਾਲੀ ਨਹੀਂ ਜਾ ਸਕੀ: {why}</target>
+        <note>Save Body failed, and why.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
