@@ -4,16 +4,22 @@ namespace Passenger.Text;
 /// (two scores alike when equal once divided by how alike they must be), then the one preselected, then by sort text, then
 /// in the list's order. In a list that says how well its items fit where it was asked for (<see cref="Entry.Priority"/>),
 /// the item that fits better goes first among those the name finds the same way (<see cref="FuzzyMatch.LabelWay"/>), then
-/// the better score. Each item's letters are read once, as the list is ranked first, so an item lacking a letter typed is
-/// passed over with one AND; and a key that lengthens what was typed scores only the items the last one matched, since no
-/// other can match it (<see cref="Narrows"/>). Safe to ask from any thread, one at a time.</summary>
+/// the better score; what says little of the type completed (<see cref="Entry.Behind"/>) goes last until something is typed.
+/// Each item's letters are read once, as the list is ranked first, so an item lacking a letter typed is passed over with
+/// one AND; and a key that lengthens what was typed scores only the items the last one matched, since no other can match it
+/// (<see cref="Narrows"/>). Safe to ask from any thread, one at a time.</summary>
 public sealed class CompletionRanking
 {
     /// <summary>An item as it is ranked: the text it is matched by (its filter text, else its label), whether that is
     /// matched by all that was typed (it has filter text of its own) or by the name alone, whether the list preselects it,
     /// the text it sorts by (its sort text, else its label), and how well it fits where the list was asked for (higher
     /// fits better, 0 where the list says nothing).</summary>
-    public readonly record struct Entry(string Matched, bool ByTyped, bool Preselected, string Sort, int Priority = 0);
+    public readonly record struct Entry(string Matched, bool ByTyped, bool Preselected, string Sort, int Priority = 0)
+    {
+        /// <summary>How far behind the rest it goes until something is typed: 0 with them, 1 for a member every object has,
+        /// which says nothing of the type completed, 2 for a postfix template, which takes any expression.</summary>
+        public int Behind { get; init; }
+    }
 
     private readonly Entry[] entries;
     private readonly ulong[] letters;
@@ -81,7 +87,7 @@ public sealed class CompletionRanking
                 {
                     continue;
                 }
-                (int, int, int) ranked = (prioritized ? FuzzyMatch.LabelWay(query, entry.Matched, score) : 0, score / alike, i);
+                (int, int, int) ranked = (query.Length == 0 && entry.Behind > 0 ? -entry.Behind : prioritized ? FuzzyMatch.LabelWay(query, entry.Matched, score) : 0, score / alike, i);
                 if (best.Count < most)
                 {
                     best.Enqueue(i, ranked);

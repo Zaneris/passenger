@@ -165,6 +165,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 A_template_typed_on_before_the_servers_list_or_its_later_part_comes_is_offered_first_and_written_by_tab(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("where a number is wanted and no member of the type's own fits, its own lead the four every object has", () =>
+            {
+                Where_a_number_is_wanted_a_types_own_members_lead_the_four_every_object_has(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("a list still asked for is let go by an Escape or the caret moved out of its name", () =>
             {
                 A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name(window);
@@ -2515,6 +2520,30 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Assert.True(editor.Document.CanUndo, $"Undo did not bring the file back:\n{editor.Document.Snapshot}");
                 Ui.Run(window, EditorActions.Undo);
             }
+        }
+    }
+
+    /// <summary>After a value's dot where an int is wanted, a member of its type's own whose type fits comes first, and where
+    /// none fits its own lead all the same: GetHashCode, an int as every object's is, came first and Enter put it in
+    /// (#3557).</summary>
+    private void Where_a_number_is_wanted_a_types_own_members_lead_the_four_every_object_has(MainWindow window)
+    {
+        Open(window, "Loop.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        foreach ((string value, string[] own, string first) in ((string, string[], string)[])[("new Disc()", ["Describe", "Perimeter", "Radius"], "Describe"), ("new Point()", ["X", "Y"], "X")])
+        {
+            Ui.PlaceAfter(editor, "int total = 0;");
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput($"int many = {value}");
+            Ui.Press(window, "ESCAPE");
+            window.KeyTextInput(".");
+            Ui.WaitFor(() => own.All(window.Assist.CompletionLabels.Contains), () => $"{value}'s members, where the list shows [{string.Join(", ", window.Assist.CompletionLabels)}]");
+            Ui.Settle();
+            string[] members = [.. window.Assist.CompletionLabels.Where(l => own.Contains(l) || l is "Equals" or "GetHashCode" or "GetType" or "ToString")];
+            Assert.True(window.Assist.CompletionLabels[0] == first && members.SequenceEqual([.. own, "Equals", "GetHashCode", "GetType", "ToString"]),
+                $"Where an int is wanted, {value}'s members are listed {string.Join(", ", window.Assist.CompletionLabels.Take(10))}, not its own first and then the four every object has");
+            Ui.Press(window, "ESCAPE");
         }
     }
 

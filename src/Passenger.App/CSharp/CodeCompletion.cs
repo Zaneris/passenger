@@ -951,9 +951,20 @@ internal sealed partial class CodeCompletion
     /// server's lead.</summary>
     private sealed class RankedList(Completion list)
     {
-        private readonly Lazy<(CompletionRanking Ranking, CompletionRow?[] Rows)> ranked = new(() => (new CompletionRanking([.. list.Items.Select(item =>
-            new CompletionRanking.Entry(Matched(list, item.FilterText ?? item.Label), item.FilterText is not null, item.Preselect == true, item.SortText ?? item.Label, item.MatchPriority))]),
+        private readonly Lazy<(CompletionRanking Ranking, CompletionRow?[] Rows)> ranked = new(() => (new CompletionRanking([.. list.Items.Select(item => Ranked(list, item))]),
             new CompletionRow?[list.Items.Count]));
+
+        /// <summary>An item as it is ranked: one of object's own members, which every value has, by its name alone, as the server
+        /// puts GetHashCode first for its type wherever a number is wanted.</summary>
+        private static CompletionRanking.Entry Ranked(Completion list, CompletionItem item)
+        {
+            bool everyones = item is { Kind: CompletionItemKind.Method, Label: nameof(Equals) or nameof(GetHashCode) or nameof(GetType) or nameof(ToString) };
+            return new CompletionRanking.Entry(Matched(list, item.FilterText ?? item.Label), item.FilterText is not null, item.Preselect == true && !everyones,
+                item.SortText ?? item.Label, everyones ? 0 : item.MatchPriority)
+            {
+                Behind = everyones ? 1 : item is { Kind: CompletionItemKind.Snippet, SortText: ['~', ..] } ? 2 : 0,
+            };
+        }
 
         /// <summary>The text an item or what was typed is matched by: folded, case and accents passed over, in a list of words
         /// (<see cref="Completion.OfWords"/>), else as it is written.</summary>

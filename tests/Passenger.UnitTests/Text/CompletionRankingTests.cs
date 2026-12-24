@@ -17,7 +17,15 @@ public class CompletionRankingTests
         ("narrowing key by key shows the rows in the order scoring the whole list afresh shows", () => Cases.Each([1, 2, 3, 4, 5, 6, 7, 8], Narrowing_key_by_key_shows_the_rows_in_the_order_scoring_the_whole_list_afresh_shows)),
         ("filtered key by key the rows are the whole list's less those the filter leaves out", () => Cases.Each([1, 2, 3, 4], Filtered_key_by_key_the_rows_are_the_whole_lists_less_those_the_filter_leaves_out)),
         ("a list whose later part is added as it comes ranks as the whole list sent as one", () => Cases.Each([1, 2, 3, 4], A_list_whose_later_part_is_added_as_it_comes_ranks_as_the_whole_list_sent_as_one)),
-        ("items found alike in a list of more than ten thousand rank in the list's order", Items_found_alike_in_a_list_of_more_than_ten_thousand_rank_in_the_lists_order));
+        ("items found alike in a list of more than ten thousand rank in the list's order", Items_found_alike_in_a_list_of_more_than_ten_thousand_rank_in_the_lists_order),
+        ("a member every object has goes after the type's own, and a postfix template after those, until a name is typed", () =>
+        {
+            string[] labels = ["Add", "Equals", "GetHashCode", "GetLines", "Total", "ToString", "await"];
+            CompletionRanking ranking = new([.. labels.Select(l => new CompletionRanking.Entry(l, false, false, l, l == "Total" ? 5 : 0) { Behind = l is "await" ? 2 : l is "Equals" or "GetHashCode" or "ToString" ? 1 : 0 })]);
+            Assert.Equal(["Total", "Add", "GetLines", "Equals", "GetHashCode", "ToString", "await"], ranking.Shown(string.Empty, string.Empty, 1, MostShown).Select(i => labels[i]));
+            Assert.Equal(["ToString", "Total"], ranking.Shown("To", "To", 1, MostShown).Select(i => labels[i]).Order(StringComparer.Ordinal));
+            Assert.Equal("GetHashCode", labels[ranking.Shown("GetH", "GetH", 1, MostShown)[0]]);
+        }));
 
     /// <summary>A key costs what it matched, not the list: it scores only what the last key matched, passes over what lacks
     /// a letter typed, and allocates the same however long the list.</summary>
