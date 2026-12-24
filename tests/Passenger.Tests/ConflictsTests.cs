@@ -682,12 +682,17 @@ public sealed class ConflictsTests : IDisposable
         MainWindow window = Open();
         Ui.Landed(() => window.Vcs.SolvedConflicts.Count == 2 && window.Vcs.Changes.Any(c => c.Name == "Loads.cs" && c.Staged is StagedState.Part), "the merge with its two solved conflicts and the files changed since");
         string[] held = [.. Standing()];
-        Assert.True(window.Perform(AppActions.AbortMerge), window.Status);
-        Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question before the merge is aborted");
-        ConfirmDialog question = DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
-        string asked = VcsWords.AbortLosesSolved(VcsWords.AbortMergeAsked, 2, FewNames.Of(["Prices.cs", "Shop.cs"]), nameof(MergeOperation.Merge), 1, FewNames.Of(["Loads.cs"])).Shown;
-        Assert.True(question.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == asked), $"The question before an abort does not say: {asked}");
-        Ui.Press(question, "ENTER");
+        // It says Local History keeps them only where that is so: not with it off, nor of a file it keeps nothing of.
+        window.ApplySettings(window.Settings with { KeepLocalHistory = false });
+        Ui.Settle();
+        Asks(VcsWords.CannotBeUndone);
+        window.ApplySettings(window.Settings with { KeepLocalHistory = true });
+        Ui.Settle();
+        string loads = Read("Loads.cs");
+        Write("Loads.cs", loads + "\0");
+        Asks(VcsWords.CannotBeUndone);
+        Write("Loads.cs", loads);
+        Asks(VcsWords.LocalHistoryKeeps);
         Assert.True(window.Vcs.Merge.Operation == MergeOperation.Merge && Standing().SequenceEqual(held), "Enter aborted the merge, or changed a file of it");
 
         Assert.True(window.Perform(AppActions.AbortMerge), window.Status);
@@ -699,6 +704,16 @@ public sealed class ConflictsTests : IDisposable
             [("Shop.cs", mine), ("Prices.cs", prices), ("Loads.cs", Loads), ("Brought.cs", null), ("Notes.txt", "one\ntwo\n")],
             row => Assert.True((File.Exists(Path.Combine(folder, row.Name)) ? Read(row.Name) : null) == row.Before, $"The abort did not leave {row.Name} as it was before the merge"));
         IEnumerable<string> Standing() => ((string[])["Shop.cs", "Prices.cs", "Loads.cs", "Brought.cs", "Notes.txt"]).Select(Read);
+
+        void Asks(Words keeps)
+        {
+            Assert.True(window.Perform(AppActions.AbortMerge), window.Status);
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question before the merge is aborted");
+            ConfirmDialog question = DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
+            string asked = Clauses.Apart(VcsWords.AbortLosesSolved(VcsWords.AbortMergeAsked, 2, FewNames.Of(["Prices.cs", "Shop.cs"]), nameof(MergeOperation.Merge), 1, FewNames.Of(["Loads.cs"])), keeps).Shown;
+            Assert.True(question.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == asked), $"The question before an abort does not say: {asked}");
+            Ui.Press(question, "ENTER");
+        }
 
         Passenger.App.History.LocalHistory history = window.LocalHistory!;
         Ui.WaitFor(() => history.Snapshot().Events.Any(e => e.Path?.EndsWith("Shop.cs", StringComparison.Ordinal) == true

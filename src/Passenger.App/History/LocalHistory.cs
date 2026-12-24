@@ -488,12 +488,14 @@ public sealed partial class LocalHistory
     /// <summary>Reads, off the UI thread, files another program is about to write or delete for an action of the IDE's (a
     /// Git checkout, update, stash or resolution), and knows each as it stands: what the action does to it is then kept as
     /// a change from that under the action's name, whether the history had seen the file or not. More than a few it has not
-    /// seen are a bulk arrival's, none of which it reads (<see cref="BulkArrivals"/>).</summary>
-    public async Task LookBeforeAsync(IReadOnlyList<string> paths)
+    /// seen are a bulk arrival's, none of which it reads (<see cref="BulkArrivals"/>). Whether it holds each of them that is
+    /// there as it stands now: none there, or one it keeps nothing of (its size, its place, Local History off), is a no.</summary>
+    public async Task<bool> LookBeforeAsync(IReadOnlyList<string> paths)
     {
-        List<(string Path, byte[] Bytes)> read = await BackgroundWork.Run(() =>
+        (List<(string Path, byte[] Bytes)> read, int there) = await BackgroundWork.Run(() =>
         {
-            List<string> kept = [.. paths.Select(PathNames.Canonical).Where(Records).Distinct(PathNames.Comparer)];
+            List<string> named = [.. paths.Select(PathNames.Canonical).Distinct(PathNames.Comparer)];
+            List<string> kept = [.. named.Where(Records)];
             HashSet<string> unseen;
             lock (gate)
             {
@@ -507,13 +509,14 @@ public sealed partial class LocalHistory
                     files.Add((path, bytes));
                 }
             }
-            return files;
+            return (files, named.Count(Path.Exists));
         });
         DateTimeOffset time = Keeping.Clock();
         foreach ((string path, byte[] bytes) in read)
         {
             Enqueue(() => RecordLook(path, bytes, time));
         }
+        return there > 0 && read.Count == there;
     }
 
     /// <summary>What a delete takes, with the files named read again from disk as saved since it was taken.</summary>

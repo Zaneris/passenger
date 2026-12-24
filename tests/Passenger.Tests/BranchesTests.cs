@@ -222,7 +222,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             question = Asked(window, panel, rows, "main");
             Ui.ClickButton(question, MainWindow.DiscardUncommitted);
             Ui.WaitFor(() => window.Vcs.Branch == "main", () => $"main checked out once the changes were discarded: {window.Status}");
-            Assert.True(confirmed is [{ } discarding] && discarding.Contains(VcsWords.DiscardAsked(2, "Feature.cs", "main").Shown, StringComparison.Ordinal) && discarding.Contains(VcsWords.CannotBeUndone.Shown, StringComparison.Ordinal),
+            Assert.True(confirmed is [{ } discarding] && discarding.Contains(VcsWords.DiscardAsked(2, "Feature.cs", "main").Shown, StringComparison.Ordinal) && discarding.Contains(VcsWords.LocalHistoryKeeps.Shown, StringComparison.Ordinal),
                 $"Discard… asked: {string.Join(" | ", confirmed)}");
             Assert.True(File.ReadAllText(shop) == Shop && !File.Exists(feature) && StashList().Length == 0, "Discard… left a change, Feature.cs, or a stash behind");
 

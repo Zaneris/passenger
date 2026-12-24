@@ -236,8 +236,9 @@ public partial class MainWindow
         {
             return RefusedChange(refused);
         }
-        if (!await ConfirmAsync(VcsWords.DiscardChangesTitle, LostWords(changes).Aggregate(asked, Clauses.Apart),
-            VcsWords.DiscardAnswerDo, ToolWindows.CommitView.FileList(changes, vcs.Repository), lasting: LostForGood(changes), Refusals.DiscardIsThePersons))
+        Words? kept = await KeptAsync([.. changes.Where(LostForGood).Select(c => c.Path)]);
+        if (!await ConfirmAsync(VcsWords.DiscardChangesTitle, LostWords(changes, kept).Aggregate(asked, Clauses.Apart),
+            VcsWords.DiscardAnswerDo, ToolWindows.CommitView.FileList(changes, vcs.Repository), lasting: changes.Any(LostForGood), Refusals.DiscardIsThePersons))
         {
             return null;
         }
@@ -246,8 +247,8 @@ public partial class MainWindow
     }
 
     /// <summary>What a rollback of <paramref name="changes"/> loses, as its question says it: files added to Git stay on disk,
-    /// new files go to the Trash, which Undo brings back, and the rest cannot be undone.</summary>
-    private static IEnumerable<Words> LostWords(IReadOnlyList<FileChange> changes)
+    /// new files go to the Trash, which Undo brings back, and the rest is in Local History (<paramref name="kept"/>) or cannot be undone.</summary>
+    private static IEnumerable<Words> LostWords(IReadOnlyList<FileChange> changes, Words? kept)
     {
         bool unversioned = changes.Any(c => c.Kind is ChangeKind.Unversioned);
         if (changes.Any(c => c.Kind is ChangeKind.Added))
@@ -258,15 +259,15 @@ public partial class MainWindow
         {
             yield return VcsWords.UnversionedToTrash;
         }
-        if (LostForGood(changes))
+        if (changes.Any(LostForGood))
         {
-            yield return unversioned ? VcsWords.OthersCannotBeUndone : VcsWords.CannotBeUndone;
+            yield return kept ?? (unversioned ? VcsWords.OthersCannotBeUndone : VcsWords.CannotBeUndone);
         }
     }
 
-    /// <summary>Whether a rollback of <paramref name="changes"/> loses what no Undo brings back: a change of a file Git has,
+    /// <summary>Whether a rollback of <paramref name="change"/> loses what no Undo brings back: a change of a file Git has,
     /// which goes back to Git's text, where a new file goes to the Trash and one added stays on disk.</summary>
-    private static bool LostForGood(IReadOnlyList<FileChange> changes) => changes.Any(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added));
+    private static bool LostForGood(FileChange change) => change.Kind is not (ChangeKind.Unversioned or ChangeKind.Added);
 
     /// <summary>A checkout's outcome, after which a stash made as the branch now checked out was left, as the person asked,
     /// is unstashed.</summary>

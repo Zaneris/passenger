@@ -25,12 +25,12 @@ public partial class MainWindow
         Add(AppActions.ContinueRebase, ActionTitles.ContinueRebase, context => IdeErrors.Observe(session.Vcs.ContinueRebaseAsync()), 15,
             _ => NoRebase() ?? (session.Vcs.Conflicts.Count > 0 ? VcsWords.ResolveToContinue : null));
         Add(AppActions.SkipRebase, ActionTitles.SkipRebase, context => IdeErrors.Observe(session.Vcs.SkipRebaseAsync()), 16, _ => session.Vcs.WhyNotSkip);
-        Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortRebaseTitle, VcsWords.AbortRebaseAsked(Path.GetFileName(session.Vcs.Repository?.Root) ?? string.Empty))), 17, _ => NoRebase());
-        Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortMergeTitle, VcsWords.AbortMergeAsked)), 18,
+        Add(AppActions.AbortRebase, ActionTitles.AbortRebase, context => IdeErrors.Observe(AbortAsync(AppActions.AbortRebase, VcsWords.AbortRebaseTitle, VcsWords.AbortRebaseAsked(Path.GetFileName(session.Vcs.Repository?.Root) ?? string.Empty))), 17, _ => NoRebase());
+        Add(AppActions.AbortMerge, ActionTitles.AbortMerge, context => IdeErrors.Observe(AbortAsync(AppActions.AbortMerge, VcsWords.AbortMergeTitle, VcsWords.AbortMergeAsked)), 18,
             _ => session.Vcs.Merge.Operation is MergeOperation.Merge ? null : VcsWords.NoMergeInProgress);
-        Add(AppActions.AbortCherryPick, ActionTitles.AbortCherryPick, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortCherryPickTitle, VcsWords.AbortCherryPickAsked)), 19,
+        Add(AppActions.AbortCherryPick, ActionTitles.AbortCherryPick, context => IdeErrors.Observe(AbortAsync(AppActions.AbortCherryPick, VcsWords.AbortCherryPickTitle, VcsWords.AbortCherryPickAsked)), 19,
             _ => session.Vcs.Merge.Operation is MergeOperation.CherryPick ? null : VcsWords.NoCherryPickInProgress);
-        Add(AppActions.AbortRevert, ActionTitles.AbortRevert, context => IdeErrors.Observe(AbortAsync(VcsWords.AbortRevertTitle, VcsWords.AbortRevertAsked)), 20,
+        Add(AppActions.AbortRevert, ActionTitles.AbortRevert, context => IdeErrors.Observe(AbortAsync(AppActions.AbortRevert, VcsWords.AbortRevertTitle, VcsWords.AbortRevertAsked)), 20,
             _ => session.Vcs.Merge.Operation is MergeOperation.Revert ? null : VcsWords.NoRevertInProgress);
 
         // The file shown or chosen; in none of them, the only one there is.
@@ -210,8 +210,8 @@ public partial class MainWindow
         confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes, no) { Lasting = lasting }.ShowDialog<bool>(over);
 
     /// <summary>The question before an abort with what goes with it: the conflicts solved, and what was changed since of the files
-    /// the operation staged, saved or not, all of which Local History keeps.</summary>
-    private Words AbortLoses(Words question)
+    /// the operation staged, saved or not, and what keeps it (<see cref="KeptAsync"/>).</summary>
+    private async Task<Words> AbortLosesAsync(Words question)
     {
         VcsController vcs = session.Vcs;
         string[] solved = [.. vcs.SolvedConflicts];
@@ -219,15 +219,30 @@ public partial class MainWindow
         string[] edited = [.. vcs.Changes.Where(c => c.Staged is StagedState.Part || (c.Staged is StagedState.Whole && unsaved.Contains(c.Path)))
             .Select(c => c.Path).Except(solved, PathNames.Comparer)];
         string operation = vcs.Merge.Operation.ToString();
-        return solved.Length > 0 ? VcsWords.AbortLosesSolved(question, solved.Length, Few(solved), operation, edited.Length, Few(edited))
-            : edited.Length > 0 ? VcsWords.AbortLosesEdits(question, Few(edited), operation) : question;
+        if (solved.Length + edited.Length == 0)
+        {
+            return question;
+        }
+        return Clauses.Apart(solved.Length > 0 ? VcsWords.AbortLosesSolved(question, solved.Length, Few(solved), operation, edited.Length, Few(edited))
+            : VcsWords.AbortLosesEdits(question, Few(edited), operation), await KeptAsync([.. solved, .. edited]) ?? VcsWords.CannotBeUndone);
 
         static Words Few(string[] paths) => paths.Length == 0 ? Words.Verbatim(string.Empty) : FewNames.Of([.. paths.Select(p => Path.GetFileName(p))]);
     }
 
-    private async Task AbortAsync(Words title, Words question)
+    /// <summary>What a question of changes about to go says of files whose changes Local History keeps, read by it now as they
+    /// stand on disk; null where it does not keep each of them, so they are gone for good.</summary>
+    private async Task<Words?> KeptAsync(IReadOnlyList<string> paths) =>
+        session.LocalHistory is { } history && await history.LookBeforeAsync(paths) ? VcsWords.LocalHistoryKeeps : null;
+
+    private async Task AbortAsync(string id, Words title, Words question)
     {
-        if (await ConfirmAsync(title, AbortLoses(question), VcsWords.AbortAnswer, null, lasting: true))
+        Task<bool> asked;
+        // Held until the question is open, so an agent's ide_action hears it asked.
+        using (actions!.Work.Unseen(id))
+        {
+            asked = ConfirmAsync(title, await AbortLosesAsync(question), VcsWords.AbortAnswer, null, lasting: true);
+        }
+        if (await asked)
         {
             await session.Vcs.AbortAsync();
         }

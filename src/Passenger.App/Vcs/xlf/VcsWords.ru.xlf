@@ -283,9 +283,14 @@
         <note>The tag of a changed file in the Commit window whose whole change Git's index holds (staged, as git add leaves it), which the commit takes as staged.</note>
       </trans-unit>
       <trans-unit id="ChangesGoingIn">
-        <source>{taken, number} of {all, plural, one {# change} other {# changes}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{taken, number} из {all, plural, one {# изменения} few {# изменений} many {# изменений} other {# изменения}}</target>
-        <note>Beside a file's name in the Commit window, where only some of its changes go into the commit: how many do, of how many it has. {taken} is at least 1 and fewer than {all}, which is at least 2.</note>
+        <source>{taken, number} of {all, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{taken, number} из {all, number}</target>
+        <note>Beside a file's name in the Commit window, where only some of its changes go into the commit: how many do, of how many it has, as short as it can be said; its tip is ChangesGoingInTip. {taken} is at least 1 and fewer than {all}, which is at least 2.</note>
+      </trans-unit>
+      <trans-unit id="ChangesGoingInTip">
+        <source>{taken, number} of {all, plural, one {# change} other {# changes}} in the commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">В коммите {taken, number} из {all, plural, one {# изменения} few {# изменений} many {# изменений} other {# изменения}}</target>
+        <note>The tip of ChangesGoingIn (1 of 2) beside a file's name in the Commit window, and what a screen reader says of it: how many of the file's changes go into the commit, of how many it has. {taken} is at least 1 and fewer than {all}, which is at least 2.</note>
       </trans-unit>
       <trans-unit id="PartlyStagedTag">
         <source>partly staged</source>
@@ -2936,7 +2941,12 @@ Click to compare {branch} with {upstream} in the Git window</source>
       <trans-unit id="CannotBeUndone">
         <source>This cannot be undone.</source>
         <target state="translated" state-qualifier="leveraged-mt">Это действие нельзя отменить.</target>
-        <note>What discarding changes of tracked files is.</note>
+        <note>What discarding changes of tracked files is, or aborting a merge with conflicts solved, where Local History does not keep them.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistoryKeeps">
+        <source>Local History keeps what you wrote.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Локальная история сохранит написанное вами.</target>
+        <note>After what a question of discarding changes, or of aborting a merge with conflicts solved, says goes: the text of the files stays in Local History.</note>
       </trans-unit>
       <trans-unit id="UnstashedOnReturn">
         <source>{said}, and the changes left on it were unstashed</source>
@@ -3066,19 +3076,19 @@ Click to compare {branch} with {upstream} in the Git window</source>
       <trans-unit id="AbortLosesSolved">
         <source>{question}
 
-{solved, plural, one {# solved conflict, in {files}, is put back to how it was} other {# solved conflicts, in {files}, are put back to how they were}} before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}{edits, plural, =0 {} other {, as is what you changed in {edited}}}. Local History keeps what you wrote.</source>
+{solved, plural, one {# solved conflict, in {files}, is put back to how it was} other {# solved conflicts, in {files}, are put back to how they were}} before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}{edits, plural, =0 {} other {, as is what you changed in {edited}}}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{question}
 
-{solved, plural, one {# решённый конфликт вернётся} few {# решённых конфликта вернутся} many {# решённых конфликтов вернутся} other {# решённого конфликта вернутся}} к состоянию {operation, select, Merge {до слияния} Rebase {до rebase} CherryPick {до cherry-pick} other {до отмены коммита}}. Файлы: {files}.{edits, plural, =0 {} other { То же произойдёт с вашими изменениями в {edited}.}} Локальная история сохранит написанное вами.</target>
+{solved, plural, one {# решённый конфликт вернётся} few {# решённых конфликта вернутся} many {# решённых конфликтов вернутся} other {# решённого конфликта вернутся}} к состоянию {operation, select, Merge {до слияния} Rebase {до rebase} CherryPick {до cherry-pick} other {до отмены коммита}}. Файлы: {files}.{edits, plural, =0 {} other { То же произойдёт с вашими изменениями в {edited}.}}</target>
         <note>The question before a merge, rebase, cherry-pick or revert is aborted with conflicts solved: {question} asks it (Abort merge?), {files} lists the files solved, {edited} others changed since; {operation} is git's command.</note>
       </trans-unit>
       <trans-unit id="AbortLosesEdits">
         <source>{question}
 
-What you changed since in {edited} is put back to how it was before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}. Local History keeps what you wrote.</source>
+What you changed since in {edited} is put back to how it was before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{question}
 
-То, что вы с тех пор изменили в {edited}, вернётся к состоянию {operation, select, Merge {до слияния} Rebase {до rebase} CherryPick {до cherry-pick} other {до отмены коммита}}. Локальная история сохранит написанное вами.</target>
+То, что вы с тех пор изменили в {edited}, вернётся к состоянию {operation, select, Merge {до слияния} Rebase {до rebase} CherryPick {до cherry-pick} other {до отмены коммита}}.</target>
         <note>The question before a merge, rebase, cherry-pick or revert is aborted with no conflict solved but files it brought in changed since: {edited} lists them.</note>
       </trans-unit>
       <trans-unit id="AbortAnswer">

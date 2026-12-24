@@ -80,11 +80,13 @@ public sealed class ChangedFileRow
         submodule.IsVisible = false;
     }
 
-    /// <summary>Says beside the file shown how many of its changes go into the commit; nothing where all or none do.</summary>
+    /// <summary>Says beside the file shown how many of its changes go into the commit, its tip in whole words; nothing where
+    /// all or none do.</summary>
     public void ShowPart(PartialCommit? going)
     {
         part.IsVisible = going is not null;
         ShownWords.Set(part, TextBlock.TextProperty, going is null ? null : VcsWords.ChangesGoingIn(taken: going.Hunks.Count, all: going.Diff.Hunks.Count));
+        part[ShownWords.TipProperty] = going is null ? null : VcsWords.ChangesGoingInTip(taken: going.Hunks.Count, all: going.Diff.Hunks.Count);
     }
 
     /// <summary>Tags the file shown with how much of its change git's index holds, which a commit takes as staged: part of

@@ -297,7 +297,10 @@ public sealed class PartialCommitTests : IDisposable
             Ui.Click(Boxes(OpenDiffs.ViewOf(host))[1]);
             Ui.Landed(() => HeldNames(commit) == string.Empty && notes.CheckState is null, "Notes.txt in part, still under Changes");
             string part = VcsWords.ChangesGoingIn(taken: 1, all: 2).Shown;
-            Assert.True(Ui.Row(list, notes).GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == part), $"Notes.txt's row does not say {part} beside its name");
+            TextBlock? beside = Ui.Row(list, notes).GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.IsEffectivelyVisible && t.Text == part);
+            Assert.True(beside is not null && beside.Bounds.Width + 0.5 >= beside.TextLayout.WidthIncludingTrailingWhitespace && !beside.TextLayout.TextLines[0].HasCollapsed, $"Notes.txt's row does not say {part} whole beside its name");
+            string whole = VcsWords.ChangesGoingInTip(taken: 1, all: 2).Shown;
+            Assert.True(Ui.WordsOf(beside, ToolTip.TipProperty) == whole && ReusedRows.TipsShown(Ui.Row(list, notes))?.Contains(whole, StringComparison.Ordinal) == true, "What goes in of Notes.txt is said in whole words by no tip, or not to a screen reader");
             Ui.Click(BoxOf(list, notes));
             Ui.Landed(() => HeldNames(commit) == string.Empty && notes.CheckState == true, "Notes.txt's box, showing part, ticked whole");
             Assert.False(Ui.Row(list, notes).GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == part), $"Notes.txt goes in whole and its row still says {part}");
