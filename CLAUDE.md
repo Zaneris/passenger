@@ -659,21 +659,26 @@ pointer's "never" is a rule.
   explicit test runs only where named (`TestController.Choice.Named`).
 - **The rest.** `Packages` is every package change's one path, one command of Undo and one Local History set over its
   own files (`LocalHistory.Over`, never `During`); `CentralWrites` under central package management, never dotnet add
-  package; the versions a project is offered `OfferedVersions`, never a prerelease flag of one's own; a package a project is pinned to moves by its central version alone (`FolderPackages.MoveCentralAsync`); the
-  projects a change reaches (`ReachedAsync`) are restored together, locked mode off for that restore alone (`LockUse`); credentials only to their host, by URL, never name (`FeedCredentialHosts`), the Windows account only through
+  package; the versions a project is offered `OfferedVersions`, never a prerelease flag of one's own; a package a
+  project is pinned to moves by its central version alone (`FolderPackages.MoveCentralAsync`); the projects a change
+  reaches (`ReachedAsync`) are restored together, locked mode off for that restore alone (`LockUse`); credentials only
+  to their host, by URL, never name (`FeedCredentialHosts`), the Windows account only through
   `FeedClient.SignInAsync`, sign-ins and refusals through `FeedSignIns`; a nuget.config read only past
   `NuGetSettings.RefuseTooDeep`; what a package brings in vulnerable `BroughtVulnerabilities` (`TransitiveFix.Of`,
-  `NuGetView.WithBrought`). `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add reference`;
-  templates drive what is offered (`ProjectTemplates`; a template's constraints read only through `TemplateConstraints`, a refused one
-  listed greyed saying why; New Item and New Project choose a form through one `TemplateList.TypeRow`; no `dotnet new` for a
-  folder not trusted). Updates are checked once, by `MainWindow.UpdatesOwner`, the latest
-  release read from its own `Passenger-release.json` (`tools/release-file.py`), GitHub's API only where that can't be
-  read, with its ETag and never before GitHub's word (`GitHubListing`), and
+  `NuGetView.WithBrought`). `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add reference`; a
+  step that moves a solution on is an `ISolutionStep`, shown by `SolutionStepDialog` and written only by
+  `MainWindow.MakeStepAsync`, a classic project converted only by `ClassicConversion`, held to `Differs` over the
+  host's `makes` (#3268); templates drive what is offered (`ProjectTemplates`; a template's constraints read only
+  through `TemplateConstraints`, a refused one listed greyed saying why; New Item and New Project choose a form
+  through one `TemplateList.TypeRow`; no `dotnet new` for a folder not trusted). Updates are checked once, by
+  `MainWindow.UpdatesOwner`, the latest release read from its own `Passenger-release.json` (`tools/release-file.py`),
+  GitHub's API only where that can't be read, with its ETag and never before GitHub's word (`GitHubListing`), and
   installed through `InPlaceUpdater.Install` or `VelopackUpdater`, only an installed copy updating itself
-  (`Updater.OfThisCopy`), as root only as `RootInstalls` decides; What's New from `docs/release-notes/X.Y.Z.md` and its
-  languages (`ReleaseNotes`), a machine's translation marked by its first line `<!-- leveraged-mt: … -->`, taken out
-  only by a person's review. A graph is a `GraphPicture` (its ground's drag and wheel, zoom keeping the drawing in view, keys, tips, Mermaid;
-  UiRulesTests), its edges `GraphEdges` routed by `GraphEdges.WayOf`, a class diagram `ClassDiagramFile`.
+  (`Updater.OfThisCopy`), as root only as `RootInstalls` decides; What's New from `docs/release-notes/X.Y.Z.md` and
+  its languages (`ReleaseNotes`), a machine's translation marked by its first line `<!-- leveraged-mt: … -->`, taken
+  out only by a person's review. A graph is a `GraphPicture` (its ground's drag and wheel, zoom keeping the drawing in
+  view, keys, tips, Mermaid; UiRulesTests), its edges `GraphEdges` routed by `GraphEdges.WayOf`, a class diagram
+  `ClassDiagramFile`.
 - **MCP.** `PassengerTools` (every tool on the UI thread), `McpHost`, `McpProxy` (`--mcp-attach`'s relay keeps the
   folder the agent works in, `McpProxy.working`, moved only by its own open, joins a window holding it, else the nearest
   inside it, and sends an open of what another window is on to that window, `McpProxy.Taking`, never a folder open
