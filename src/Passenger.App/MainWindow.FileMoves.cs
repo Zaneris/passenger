@@ -560,8 +560,21 @@ public partial class MainWindow
         {
             undoing = UndoInTurnAsync(undoing, redo, document, asks);
         }
+        if (ActionWork.Heard is not null)
+        {
+            undoing = HeardAsync(undoing, work.Unseen(redo ? EditorActions.Redo : EditorActions.Undo));
+        }
         IdeErrors.Observe(undoing);
         return true;
+    }
+
+    /// <summary>An Undo or Redo an agent asked for, whose answer waits until it has ended.</summary>
+    private static async Task HeardAsync(Task undoing, Working heard)
+    {
+        using (heard)
+        {
+            await undoing;
+        }
     }
 
     /// <summary>The Undo or Redo of a command under way, its question and its writes, which the next waits for.</summary>
@@ -675,7 +688,7 @@ public partial class MainWindow
         }
         if (failed is null)
         {
-            status.Text = redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name);
+            Told(true, redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name));
             return;
         }
         Refused(failed);
@@ -686,7 +699,14 @@ public partial class MainWindow
             {
                 CommandHistory.PassOver(command, why);
             }
-            status.Text = Cannot(command, redo, why);
+            Told(false, Cannot(command, redo, why));
+        }
+
+        // The person in the status bar, and an agent that asked for it in its answer.
+        void Told(bool done, Words said)
+        {
+            status.Text = said;
+            ActionWork.Tell(done, said);
         }
     }
 

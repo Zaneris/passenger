@@ -508,6 +508,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     private Task<EfDone> ListingAsync(string action, CancellationToken cancel, bool build, bool rereads) =>
         CommandAsync(action, MigrationsWords.ListingStage, asks: false, cancel, async (setting, work) =>
         {
+            SweepAside();
             string? read = await BackgroundWork.Run(() => ReadOf(setting));
             if (await ReadAsync(setting, read, work, contexts: true, list: rereads || read is null || read != migrationsRead, fresh: rereads) is { } failed)
             {
@@ -547,6 +548,17 @@ public sealed partial class MigrationsController(MigrationsParts parts)
 
     /// <summary>The folder Add Migration was last given for the chosen context, kept with the folder; null for none.</summary>
     public string? KeptFolder => Project is { } project && Context is { } context ? parts.Session().MigrationFolders.Of(project, context) : null;
+
+    /// <summary>The folder Add Migration is filled in with, and an agent's given none goes to: the one last given for the
+    /// context, else one of its own beside another context's (<see cref="EfOutputFolders.Proposed"/>); null for dotnet ef's.</summary>
+    public string? FolderOffered => KeptFolder ?? (Project is { } project ? EfOutputFolders.Proposed(bound?.EfProjects.Of(project), project, Context) : null);
+
+    /// <summary>Why no migration can be added now: what dotnet ef lacks, as the window says it, or the project shown not being
+    /// the one whose migrations the app uses; null where one can.</summary>
+    public Words? WhyNotAdd => Gaps.FirstOrDefault(g => g.Blocks)?.Said ?? Elsewhere?.Refused;
+
+    /// <summary>What keeps dotnet ef from working and what the last command failed at, each told once.</summary>
+    public IReadOnlyList<EfGap> Missing => [.. Gaps.Concat(Failure is { } failed ? [failed] : []).DistinctBy(g => g.Said)];
 
     /// <summary>Adds a migration of the given name to the chosen context, into <paramref name="folder"/> (from the project's,
     /// as dotnet ef's <c>--output-dir</c> takes it; null for the one dotnet ef chooses), then lists again; once added, the

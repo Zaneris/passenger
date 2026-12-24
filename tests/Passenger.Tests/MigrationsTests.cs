@@ -355,6 +355,8 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
             Ui.ClickButton(window.MigrationsView, MigrationsWords.OpenMigration("UniqueCode").Shown);
             Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path.EndsWith("_UniqueCode.cs", StringComparison.Ordinal) == true, "the failed migration's file opened from beside its reason");
+            Ui.ClickButton(window.MigrationsView, MigrationsWords.OpenTable("Products").Shown);
+            Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Table.Name: "Products" }, () => $"the table the failed migration stopped at opened in DB Deck ({window.Status}; {window.Database.Said})", Slow);
         }
         finally
         {
@@ -450,6 +452,12 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
         string database = Path.Combine(folder, "shop.db");
         string trash = TestFolders.Create("migrations-trash-");
         Trash.Folder = trash;
+        // What a Passenger that ended mid-removal left aside, and what one still running has there.
+        string aside = Passenger.App.State.StateStore.Cache("migrations", "removed");
+        string left = Path.Combine(aside, $"{int.MaxValue}-left");
+        string held = Path.Combine(aside, $"{Environment.ProcessId}-held");
+        TestFolders.Write(left, "Old.cs", "class Old { }\n");
+        TestFolders.Write(held, "Now.cs", "class Now { }\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         List<string> asked = [];
         window.Confirm = (_, question, _) =>
@@ -463,6 +471,8 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
         {
             window.ShowToolWindow(ToolWindowIds.Migrations);
             Listed("the shop's migrations listed");
+            Ui.WaitFor(() => !Directory.Exists(left), "the files a Passenger no longer running left aside let go of");
+            Assert.True(File.Exists(Path.Combine(held, "Now.cs")), "The files a running Passenger has aside were let go of");
             Add(window, "Initial");
             string[] made = Written();
             Assert.Equal(3, made.Length);
@@ -523,6 +533,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             window.Close();
             Trash.Folder = null;
             TestFolders.Delete(trash);
+            TestFolders.Delete(aside);
         }
     }
 
@@ -550,7 +561,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Assert.True(apart.IsEffectivelyVisible && apart.Children is [TextBlock { Text: { } said }] && said == lacks.Shown, "What PostgreSQL's migrations lack is not said under the list");
 
             AddMigrationDialog add = Open(window);
-            Assert.True(Words(add).Contains(migrations.Set!.Named.Shown, StringComparison.Ordinal) && Words(add).Contains(MigrationsWords.NotAddedTo(1, postgres.Named).Shown, StringComparison.Ordinal),
+            Assert.True(Words(add).Contains(MigrationsWords.ContextOf("StockContext", migrations.Set!.Named).Shown, StringComparison.Ordinal) && Words(add).Contains(MigrationsWords.NotAddedTo(1, postgres.Named).Shown, StringComparison.Ordinal),
                 $"Add Migration does not say which provider's migrations get the new one: {Words(add)}");
             Ui.Press(add, "ESCAPE");
 
@@ -615,12 +626,17 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
                 && Gaps(window).Contains("lacks Microsoft.EntityFrameworkCore.Design", StringComparison.Ordinal), $"both gaps shown before any command ({Gaps(window)})");
             Assert.False(window.Migrations.Listed, "The window ran dotnet ef with the tool missing");
 
-            Tool(window, AppActions.AddMigration);
-            Name(window, "Initial");
+            // Nothing can be added yet: the button says what is missing, told once in the window (#3664).
+            Button add = window.MigrationsView.Add;
+            Assert.True(!add.IsEnabled && ToolButtons.WhyGreyed(add)?.English == window.Migrations.Gaps[0].Said.English, $"With dotnet ef missing, Add Migration is {(add.IsEnabled ? "there to press" : $"greyed for {ToolButtons.WhyGreyed(add)}")}");
+            Assert.Equal(window.MigrationsView.GapsShown.Distinct(), window.MigrationsView.GapsShown);
+            Tool(window, AppActions.UpdateDatabase);
             ChoiceDialog tool = Asked<ChoiceDialog>(window, "the missing tool's question");
             Ui.ClickButton(tool, $"Pin the Local dotnet-ef to {ShopApp.Version}");
             ChoiceDialog design = Asked<ChoiceDialog>(window, "the missing Design package's question", Slow);
             Ui.ClickButton(design, $"Add Microsoft.EntityFrameworkCore.Design {ShopApp.Version}");
+            Ui.WaitFor(() => window.Migrations is { Busy: null, Failure: null } && Gaps(window).Length == 0, () => $"the database updated once both were fixed ({window.Status}; gaps: {Gaps(window)})", Slow);
+            Add(window, "Initial");
             Ui.WaitFor(() => Directory.Exists(Path.Combine(folder, "Migrations")) && Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_Initial.cs").Length == 1,
                 $"the migration made once both were fixed ({window.Status}; gaps: {Gaps(window)})", Slow);
 

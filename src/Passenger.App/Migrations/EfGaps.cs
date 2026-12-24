@@ -53,6 +53,9 @@ public enum EfFixKind
     /// <summary>The context's database, opened in DB Deck.</summary>
     OpenDatabase,
 
+    /// <summary>The table a failed migration stopped at, opened in DB Deck.</summary>
+    OpenTable,
+
     /// <summary>What dotnet ef wrote, in the Build window.</summary>
     ShowOutput,
 
@@ -66,8 +69,11 @@ public sealed record EfFix(EfFixKind Kind, Words Title)
     /// <summary>The context a design-time factory is added for, or the migration opened; null for any other fix.</summary>
     public string? On { get; init; }
 
+    /// <summary>The table opened; null for any other fix.</summary>
+    public EfTable? Table { get; init; }
+
     /// <summary>Whether it only shows something and puts nothing right: a file, a database, an output.</summary>
-    public bool OnlyShows => Kind is EfFixKind.OpenFactory or EfFixKind.OpenMigration or EfFixKind.OpenDatabase or EfFixKind.ShowOutput;
+    public bool OnlyShows => Kind is EfFixKind.OpenFactory or EfFixKind.OpenMigration or EfFixKind.OpenDatabase or EfFixKind.OpenTable or EfFixKind.ShowOutput;
 
     /// <summary>Whether it only leads somewhere, or asks a choice of the person, in the window itself: no fix an editor or an
     /// agent is offered.</summary>
@@ -87,8 +93,8 @@ public sealed record EfGap(Words Said, IReadOnlyList<EfFix> Fixes, bool Blocks =
 }
 
 /// <summary>The migration an update of the database stopped at, by its id, whether it was being taken back, and why, in the
-/// database's own words.</summary>
-public sealed record EfBroken(string Id, bool Undoing, Words Why);
+/// database's own words; <paramref name="Statement"/> is the SQL that failed, null where EF Core logged none.</summary>
+public sealed record EfBroken(string Id, bool Undoing, Words Why, string? Statement);
 
 /// <summary>Reads what keeps <c>dotnet ef</c> from working, before a command runs (<see cref="Before"/>: the tool and the
 /// restore as they stand) and after one fails (<see cref="After"/>: its errors), into one plain line each with its fix:
@@ -211,7 +217,19 @@ public static partial class EfGaps
     {
         (string Kind, string Said)[] lines = [.. outcome.Lines.Select(EfRun.Split)];
         return lines.Select(l => Began().Match(l.Said)).LastOrDefault(m => m.Success) is { } began
-            ? new EfBroken(began.Groups[2].Value, began.Groups[1].Value == "Reverting", Words.Verbatim(Reason(outcome) ?? ExitCodes.Words(outcome.ExitCode).English)) : null;
+            ? new EfBroken(began.Groups[2].Value, began.Groups[1].Value == "Reverting", Words.Verbatim(Reason(outcome) ?? ExitCodes.Words(outcome.ExitCode).English), Statement(lines)) : null;
+    }
+
+    /// <summary>The SQL of the last command EF logs as failed: the error lines right after the one that says so; null for none.</summary>
+    private static string? Statement(IReadOnlyList<(string Kind, string Said)> lines)
+    {
+        int failed = lines.Count - 1;
+        while (failed >= 0 && !(lines[failed].Kind == "error" && lines[failed].Said.StartsWith("Failed executing DbCommand", StringComparison.Ordinal)))
+        {
+            failed--;
+        }
+        string sql = failed < 0 ? string.Empty : string.Join('\n', lines.Skip(failed + 1).TakeWhile(l => l.Kind == "error").Select(l => l.Said)).Trim();
+        return sql.Length == 0 ? null : sql;
     }
 
     /// <summary>Why a run failed, as EF says it last: its error lines with nothing else between them, one that a command

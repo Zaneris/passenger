@@ -135,10 +135,11 @@ public sealed class MigrationsView : DockPanel
         };
         Border topBar = ToolBars.Top(top);
 
+        Add = ToolButtons.Of(AppActions.AddMigration, IconKeys.Add, ActionTitles.AddMigration, Request);
         update = ToolButtons.Of(AppActions.UpdateDatabase, IconKeys.Update, ActionTitles.UpdateDatabase, Request);
         Border leftBar = ToolBars.Side(
             ToolButtons.Of(AppActions.MigrationsRefresh, IconKeys.Rerun, ActionTitles.MigrationsRefresh, Request),
-            ToolButtons.Of(AppActions.AddMigration, IconKeys.Add, ActionTitles.AddMigration, Request),
+            Add,
             update,
             ToolButtons.Of(AppActions.RemoveLastMigration, IconKeys.Clear, ActionTitles.RemoveLastMigration, Request),
             ToolBars.Gap(),
@@ -193,6 +194,9 @@ public sealed class MigrationsView : DockPanel
 
     private void Request(string action) => ActionRequested?.Invoke(this, action);
 
+    /// <summary>Its button for Add Migration…, which the window greys as the action is.</summary>
+    public Button Add { get; }
+
     /// <summary>The migration chosen in the list, which Update Database to Here updates to.</summary>
     public MigrationRow? Chosen => list.SelectedItem as MigrationRow;
 
@@ -244,7 +248,7 @@ public sealed class MigrationsView : DockPanel
         // The changes the app's own migrations lack, which another project's list says nothing of.
         IEnumerable<EfGap> pending = (controller.Elsewhere is null ? controller.Pending : []).Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),
             [new EfFix(EfFixKind.AddMigration, ActionTitles.AddMigration)], Blocks: false));
-        List<EfGap> shown = [.. controller.Gaps.Concat(controller.Notices).Concat(pending).Concat(controller.Failure is { } failed ? [failed] : []).DistinctBy(g => g.Said)];
+        List<EfGap> shown = [.. controller.Gaps.Concat(controller.Notices).Concat(pending).Concat(controller.Missing).DistinctBy(g => g.Said)];
         List<(Words Said, bool Blocks, string Fixes)> keys = [.. shown.Select(g => (g.Said, g.Blocks, string.Join('\n', g.Fixes.Select(f => $"{f.Kind} {f.Title.English}"))))];
         if (!keys.SequenceEqual(shownGaps))
         {

@@ -43,6 +43,18 @@ public sealed partial class MigrationsController
     /// <summary>The chosen context's sets in the other projects.</summary>
     public IReadOnlyList<EfMigrationSet> OtherSets => Project is { } project ? [.. Sets.Where(s => !s.Of(project))] : [];
 
+    /// <summary>What a new migration is added to, as Add Migration says first: the context, with its database's provider, and
+    /// the folder where each provider's migrations are kept apart; the project where no context is known.</summary>
+    public Words AddsTo
+    {
+        get
+        {
+            Words? provider = OtherSets.Count > 0 && Set is { } set ? set.Named : Opened?.Kind?.Engine.Title ?? (Project is { } project ? ProviderOf(project) : null);
+            Words named = Words.Verbatim(Context ?? Project?.Name ?? string.Empty);
+            return provider is null ? named : MigrationsWords.ContextOf(context: named, provider: provider);
+        }
+    }
+
     /// <summary>What one set of the context lacks that another has, by the migrations' names, a line for each other set that
     /// differs from the one shown: none where they hold the same.</summary>
     public IReadOnlyList<Words> SetsApart => Set is not { } shown ? []

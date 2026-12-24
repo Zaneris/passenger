@@ -42,6 +42,32 @@ public sealed class EfLossesTests
         Assert.Empty(Read("public class Seeds { public void Up(Seed seed) { seed.Sow(); } }", EfLosses.Up).Losses);
     }
 
+    /// <summary>The table a failed migration's button opens: the first its failed statement names in its database's quotes,
+    /// not one a longer name holds; with no statement read, the only one its steps change; and none for a table the
+    /// migration makes itself, gone with it, unless making it is what failed.</summary>
+    [Theory]
+    [InlineData("CREATE UNIQUE INDEX \"IX_Trees_Row\" ON \"Trees\" (\"Row\");", "Trees")]
+    [InlineData("ALTER TABLE [garden].[Rows] DROP COLUMN [Trees];", "garden.Rows")]
+    [InlineData("INSERT INTO `ef_temp_Trees` SELECT `Id` FROM `Trees`;", "Trees")]
+    [InlineData("ALTER TABLE \"Buyers\" ADD CONSTRAINT \"FK\" CHECK (1);", null)]
+    [InlineData("CREATE TABLE \"Buyers\" (\"Id\" INTEGER);", "Buyers")]
+    [InlineData("SELECT RAISE(ABORT, 'no');", null)]
+    [InlineData(null, null)]
+    public void The_table_a_migration_failed_at_is_the_one_its_statement_names(string? statement, string? table)
+    {
+        EfSteps steps = Read(Tidy, EfLosses.Up);
+        Assert.Equal(["Trees", "garden.Rows", "Buyers"], steps.Tables.Select(t => t.Place));
+        Assert.Equal(table, steps.FailedAt(statement)?.Place);
+    }
+
+    /// <summary>With no table named in what failed, the only one the steps change is meant.</summary>
+    [Fact]
+    public void A_migration_of_one_table_failed_at_it()
+    {
+        EfSteps steps = Read("class M { void Up(MigrationBuilder b) { b.CreateIndex(name: \"IX\", table: \"Trees\", column: \"Row\", unique: true); } }", EfLosses.Up);
+        Assert.Equal("Trees", steps.FailedAt(null)?.Place);
+    }
+
     /// <summary>A column's new type loses what it cannot hold: a shorter one narrows it, one of another kind changes it, and
     /// one that holds all the old one did, whatever its name, is no loss to ask about.</summary>
     [Theory]

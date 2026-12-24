@@ -362,7 +362,8 @@ public sealed partial class MigrationsController
         {
             await ReadAsync(setting, await BackgroundWork.Run(() => ReadOf(setting)), work, contexts: false);
         }
-        EfDone failed = Stopped(setting, outcome, broken, before, broken is null ? null : Migrations, copy, inDeck: true);
+        EfTable? table = broken is null ? null : (await StepsAsync(setting.Project, setting.Context, [(broken.Id, broken.Undoing ? EfLosses.Down : EfLosses.Up)]))[0].FailedAt(broken.Statement);
+        EfDone failed = Stopped(setting, outcome, broken, before, broken is null ? null : Migrations, copy, inDeck: true, table);
         if (broken is not null)
         {
             Migrations = [.. Migrations.Select(m => m with { Failed = m.Id == broken.Id })];
@@ -373,9 +374,10 @@ public sealed partial class MigrationsController
 
     /// <summary>What a failed update says: the migration it stopped at with the database's own reason, how far it came by the
     /// migrations it had <paramref name="before"/> and has <paramref name="after"/> (where both were read), and where the copy
-    /// kept first is; one that began none says why alone. With <paramref name="inDeck"/>, a button opens the context's
-    /// database, which is the one that failed.</summary>
-    private EfDone Stopped(EfSetting setting, EfOutcome outcome, EfBroken? broken, IReadOnlyList<MigrationRow>? before, IReadOnlyList<MigrationRow>? after, string? copy, bool inDeck)
+    /// kept first is; one that began none says why alone. With <paramref name="inDeck"/>, a button opens the
+    /// <paramref name="table"/> it stopped at in the context's database, which is the one that failed, else that database.</summary>
+    private EfDone Stopped(EfSetting setting, EfOutcome outcome, EfBroken? broken, IReadOnlyList<MigrationRow>? before, IReadOnlyList<MigrationRow>? after, string? copy, bool inDeck,
+        EfTable? table = null)
     {
         if (broken is null)
         {
@@ -404,11 +406,15 @@ public sealed partial class MigrationsController
         List<EfFix> fixes = [new(EfFixKind.OpenMigration, MigrationsWords.OpenMigration(name)) { On = broken.Id }];
         if (inDeck)
         {
-            fixes.Add(new EfFix(EfFixKind.OpenDatabase, setting.Context is { } context ? ActionTitles.MigrationsDatabaseOf(context) : ActionTitles.MigrationsDatabase));
+            fixes.Add(table is not null ? new EfFix(EfFixKind.OpenTable, MigrationsWords.OpenTable(table.Place)) { Table = table }
+                : new EfFix(EfFixKind.OpenDatabase, setting.Context is { } context ? ActionTitles.MigrationsDatabaseOf(context) : ActionTitles.MigrationsDatabase));
         }
         Failure = new EfGap(said, [.. fixes, new EfFix(EfFixKind.ShowOutput, MigrationsWords.ShowOutput)]) { Broke = broken.Id };
         return new EfDone(false, Failure.Said);
     }
+
+    /// <summary>The table a failed migration stopped at asked for in DB Deck, by its row's button.</summary>
+    public event EventHandler<EfTable>? TableAsked;
 
     /// <summary>What the window's own rows lead to: the file a migration or a factory is in, dotnet ef's output, the
     /// context's database, the environments, or the app's own database updated.</summary>
@@ -427,6 +433,9 @@ public sealed partial class MigrationsController
                 break;
             case EfFixKind.ShowOutput:
                 parts.Dock.Show(ToolWindowIds.Build);
+                break;
+            case EfFixKind.OpenTable when fix.Table is { } table:
+                TableAsked?.Invoke(this, table);
                 break;
             case EfFixKind.OpenDatabase:
                 ActionAsked?.Invoke(this, AppActions.MigrationsDatabase);

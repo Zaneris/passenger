@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.App.Editors;
 using Passenger.Core;
 using Passenger.Workspace;
@@ -40,6 +41,10 @@ public sealed partial class MigrationsController
         Follow();
     }
 
+    /// <summary>What an agent, whom nothing is asked of, is told once a migration's files went with the database unread.</summary>
+    public static string UnreadTold(string name) =>
+        $"The database could not be read, so whether it has the migration {name} is not known: if it does, it still has it, and no code of the project knows it any more.";
+
     /// <summary>Why a migration's files stay: the database has it and is not rolled back, as the person said or as the roll
     /// back failed; null once it is not in the database, or once the person agrees where that could not be read.</summary>
     private async Task<Words?> WhyKeptAsync(ProjectModel project, string context, string id, string name)
@@ -61,7 +66,11 @@ public sealed partial class MigrationsController
         // Always asked: an app run since may have migrated as it started.
         bool asked = (await ListAsync(AppActions.MigrationsRefresh, build: false)).Done;
         bool? applied = asked ? Migrations.FirstOrDefault(m => m.Id == id) is { } row ? row.Applied : false : null;
-        if (applied is null && !parts.AsksNoOne() && Mcp.AgentCall.Current is null)
+        if (applied is null && Mcp.AgentCall.Current is { } agent)
+        {
+            agent.ToldToo = UnreadTold(name);
+        }
+        else if (applied is null && !parts.AsksNoOne())
         {
             return (await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveUnreadQuestion(name), [], MigrationsWords.Remove, Lasting: false))).Agreed
                 ? null : MigrationsWords.RemoveCancelled;
@@ -75,13 +84,36 @@ public sealed partial class MigrationsController
         return rolled.Done ? null : rolled.Said;
     }
 
+    /// <summary>Where a removal's files are set aside, each time in a folder named for this process.</summary>
+    private static string AsideIn(string state) => State.StateStore.CacheIn(state, "migrations", "removed");
+
+    /// <summary>Whether this window looked for what a Passenger that ended mid-removal left aside.</summary>
+    private bool sweptAside;
+
+    /// <summary>Lets go, as the window first lists, of the files a Passenger no longer running set aside and never moved on.</summary>
+    private void SweepAside()
+    {
+        if (!sweptAside)
+        {
+            sweptAside = true;
+            string kept = AsideIn(parts.StateFolder());
+            IdeErrors.Observe(BackgroundWork.Run(() =>
+            {
+                if (Directory.Exists(kept))
+                {
+                    UserTemporary.LetGoOfGone(kept);
+                }
+            }));
+        }
+    }
+
     /// <summary>The files the last migration's removal deletes copied aside, before dotnet ef deletes them: its own, its
     /// designer file and the snapshot, which goes with the first.</summary>
     private async Task<EfAside> SetAsideAsync(EfSetting setting)
     {
         IReadOnlyList<EfMigrationFile> known = setting.Context is { } context ? [.. bound?.EfProjects.Of(setting.Project)?.MigrationsOf(context) ?? []] : [];
         string? last = known.Select(m => m.Id).OfType<string>().Max(StringComparer.Ordinal);
-        string folder = Path.Combine(State.StateStore.CacheIn(parts.StateFolder(), "migrations"), $"removed-{Guid.NewGuid():N}");
+        string folder = Path.Combine(AsideIn(parts.StateFolder()), string.Create(CultureInfo.InvariantCulture, $"{System.Environment.ProcessId}-{Guid.NewGuid():N}"));
         return await BackgroundWork.Run(() =>
         {
             List<(string, string)> files = [];

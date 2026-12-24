@@ -1100,7 +1100,22 @@
       <trans-unit id="SetLabel">
         <source>Added to</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਵਿੱਚ ਜੁੜੇਗਾ</target>
-        <note>Add Migration's row: the provider and folder whose migrations the new one joins, where each provider's are kept apart.</note>
+        <note>Add Migration's first row: the context the new migration is added to, with its database's provider: GroveContext (SQLite).</note>
+      </trans-unit>
+      <trans-unit id="ContextOf">
+        <source>{context} ({provider})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} ({provider})</target>
+        <note>What Add Migration adds to: a context and its database's provider, "GroveContext (SQLite)", or the provider and folder where each provider's migrations are kept apart, "StockContext (SQLite, Depot.Sqlite)".</note>
+      </trans-unit>
+      <trans-unit id="OpenTable">
+        <source>Open {table} in DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table} ਨੂੰ DB ਡੈੱਕ ਵਿੱਚ ਖੋਲ੍ਹੋ</target>
+        <note>A button beside a failed update of the database: the table the migration stopped at, opened in DB Deck, the databases' tool window, named as its title is.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchTable">
+        <source>{database} has no table {table}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} ਵਿੱਚ {table} ਨਾਂ ਦੀ ਕੋਈ ਸਾਰਣੀ ਨਹੀਂ ਹੈ</target>
+        <note>Said where a failed migration's table is asked for and the database does not have it; {database} is a connection's name.</note>
       </trans-unit>
       <trans-unit id="NotAddedTo">
         <source>{count, plural, one {Not added to {sets}: dotnet ef adds to those the app is set to use} other {Not added to these: {sets}. dotnet ef adds to those the app is set to use}}</source>

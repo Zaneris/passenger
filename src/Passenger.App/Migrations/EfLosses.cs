@@ -45,6 +45,33 @@ public sealed record EfLoss(EfLossKind Kind, string? Schema, string Table, strin
 public sealed record EfSteps(IReadOnlyList<EfLoss> Losses, IReadOnlyList<string> Makes)
 {
     public static readonly EfSteps None = new([], []);
+
+    /// <summary>The tables its steps change, each once, in their order.</summary>
+    public IReadOnlyList<EfTable> Tables { get; init; } = [];
+
+    /// <summary>The table a statement of the steps failed at: the first it names, as EF Core quotes one, else the only one
+    /// they change; null where that is not known, or for one they make themselves, which the failure took back with the rest
+    /// unless making it is what failed.</summary>
+    public EfTable? FailedAt(string? statement)
+    {
+        bool making = statement?.StartsWith("CREATE TABLE", StringComparison.OrdinalIgnoreCase) == true;
+        EfTable? named = statement is null ? null : Tables.Select(t => (Table: t, At: t.NamedIn(statement))).Where(t => t.At >= 0).OrderBy(t => t.At).FirstOrDefault().Table;
+        return (named ?? (Tables is [var only] ? only : null)) is { } table && (making || !Makes.Contains(table.Place)) ? table : null;
+    }
+}
+
+/// <summary>A table a migration's step names, with its schema where the step gives one.</summary>
+public sealed record EfTable(string? Schema, string Name)
+{
+    /// <summary>The table as a person names it (<see cref="EfLoss.Place"/>'s).</summary>
+    public string Place => Schema is null ? Name : $"{Schema}.{Name}";
+
+    /// <summary>Where a statement of EF Core's first names it, in the quotes of the database it is for; below 0 for nowhere.</summary>
+    internal int NamedIn(string statement)
+    {
+        int[] at = [.. new[] { $"\"{Name}\"", $"[{Name}]", $"`{Name}`" }.Select(quoted => statement.IndexOf(quoted, StringComparison.Ordinal)).Where(i => i >= 0)];
+        return at.Length == 0 ? -1 : at.Min();
+    }
 }
 
 /// <summary>Reads the steps of a migration's code that may lose data, as dotnet ef scaffolds them, calls of its
@@ -62,12 +89,17 @@ public static class EfLosses
     {
         List<EfLoss> losses = [];
         List<string> makes = [];
+        List<EfTable> tables = [];
         foreach (InvocationExpressionSyntax call in root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.ValueText == method)
             .SelectMany(m => m.DescendantNodes().OfType<InvocationExpressionSyntax>()))
         {
             if (call.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: { } step })
             {
                 continue;
+            }
+            if (TableOf(call, step) is { } changed && !tables.Contains(changed))
+            {
+                tables.Add(changed);
             }
             switch (step)
             {
@@ -88,7 +120,22 @@ public static class EfLosses
                     break;
             }
         }
-        return new EfSteps(losses, makes);
+        return new EfSteps(losses, makes) { Tables = tables };
+    }
+
+    /// <summary>The table a step of a MigrationBuilder changes, by where that step takes its name; null for one that names none.</summary>
+    private static EfTable? TableOf(InvocationExpressionSyntax call, string step)
+    {
+        string? name = step switch
+        {
+            "CreateTable" or "DropTable" or "RenameTable" or "AlterTable" => Text(call, "name", 0),
+            "InsertData" or "UpdateData" or "DeleteData" => Text(call, "table", 0),
+            "AddColumn" or "DropColumn" or "AlterColumn" or "RenameColumn" or "CreateIndex" or "DropIndex" or "AddForeignKey" or "DropForeignKey"
+                or "AddPrimaryKey" or "DropPrimaryKey" or "AddUniqueConstraint" or "DropUniqueConstraint" or "AddCheckConstraint" or "DropCheckConstraint" => Text(call, "table", 1),
+            "RenameIndex" => Text(call, "table", int.MaxValue),
+            _ => null,
+        };
+        return name is null ? null : new EfTable(Text(call, "schema", int.MaxValue), name);
     }
 
     /// <summary>How an AlterColumn's new type may not hold what the old one does; null where it holds it all.</summary>

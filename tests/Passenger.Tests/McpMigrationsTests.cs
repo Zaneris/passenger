@@ -101,6 +101,13 @@ public sealed class McpMigrationsTests : McpRig
         Assert.True(again.Contains("Added migration Second to ShopContext, in Shop/Data/Migrations\n", StringComparison.Ordinal),
             $"Add Migration given no folder after one given Data/Migrations answered: {again}");
         Assert.False(Directory.Exists(Path.Combine(folder, "Migrations")), "A migration given no folder went to dotnet ef's default, not the folder kept for its context");
+        // Built, so an app run since may have migrated: Undo with the database unread says so to the agent, whom nothing is asked of (#3669).
+        Assert.Contains("_Second: pending", Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.MigrationsRefresh })), StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(folder, "shop.db"), new string('x', 4096));
+        string undone = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = Passenger.Editor.EditorActions.Undo }));
+        Assert.True(undone.Contains(Passenger.App.Editors.EditorWords.Undone(MigrationsWords.AddCommand("Second")).English, StringComparison.Ordinal)
+            && undone.Contains(MigrationsController.UnreadTold("Second"), StringComparison.Ordinal), $"Undo of a migration with the database unread answered: {undone}");
+        Assert.Empty(Directory.GetFiles(Path.Combine(folder, "Data", "Migrations"), "*_Second*.cs"));
         CallToolResult outside = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.AddMigration, ["input"] = "Third ../Elsewhere" });
         Assert.True(outside.IsError == true && Text(outside).Contains("../Elsewhere is outside Shop", StringComparison.Ordinal), $"Add Migration into ../Elsewhere answered: {Text(outside)}");
     }

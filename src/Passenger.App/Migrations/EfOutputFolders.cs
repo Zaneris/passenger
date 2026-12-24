@@ -66,6 +66,24 @@ public static class EfOutputFolders
             .OfType<string>().Distinct(StringComparer.Ordinal)];
     }
 
+    /// <summary>The folder proposed for a context's first migration where another context's are in <see cref="Default"/>: one
+    /// of its own there, by its name (Migrations/Audit for AuditContext); null where it has migrations or Default is free.</summary>
+    public static string? Proposed(EfProjectRead? read, ProjectModel project, string? context)
+    {
+        if (read is null || context is null || read.MigrationsOf(context).Any())
+        {
+            return null;
+        }
+        HashSet<string> taken = new(read.Migrations.Select(m => Path.GetDirectoryName(m.File) is { } folder ? PathNames.Relative(folder, project.Folder) : null).OfType<string>(), PathNames.Comparer);
+        if (!taken.Contains(Default))
+        {
+            return null;
+        }
+        string name = EfTargets.ContextName(context);
+        string stem = new[] { "DbContext", "Context" }.FirstOrDefault(end => name.Length > end.Length && name.EndsWith(end, StringComparison.Ordinal)) is { } suffix ? name[..^suffix.Length] : name;
+        return taken.Contains($"{Default}/{stem}") ? $"{Default}/{name}" : $"{Default}/{stem}";
+    }
+
     /// <summary>The folder of a context's last migration, beside which dotnet ef puts its next given no folder; null for a
     /// context with none, whose first dotnet ef puts in <see cref="Default"/>.</summary>
     public static string? LastIn(EfProjectRead? read, ProjectModel project, string? context) =>

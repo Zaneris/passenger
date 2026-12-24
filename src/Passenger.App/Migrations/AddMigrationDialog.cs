@@ -10,7 +10,7 @@ namespace Passenger.App.Migrations;
 /// one dotnet ef chooses).</summary>
 public sealed record MigrationAdd(string Name, string? Folder);
 
-/// <summary>Add Migration…'s question for a context: its name, and its output folder, from the project's, offering the
+/// <summary>Add Migration…'s question for a context, named first: the migration's name, and its output folder, from the project's, offering the
 /// folders holding the context's migrations (the last one's first), the one last given filled in, a folder picked inside
 /// the project taken too; empty, dotnet ef's own, which the note under it names. Closes with the migration asked for, or
 /// null for Cancel; a name that is no class's or a folder outside the project said beside the buttons.</summary>
@@ -25,11 +25,11 @@ public sealed class AddMigrationDialog : IdeWindow
     private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error } };
 
     /// <param name="holding">The folders holding the context's migrations, from the project's, the last one's first.</param>
-    /// <param name="last">The folder of the context's last migration, beside which dotnet ef puts it given none; null for none.</param>
-    /// <param name="kept">The folder last given for the context, filled in; null for none.</param>
+    /// <param name="kept">The folder filled in (<see cref="MigrationsController.FolderOffered"/>); null for none.</param>
     /// <param name="pick">Asks the person for a folder, starting in the project's; null for none.</param>
-    /// <param name="joins">The set it goes into, where <paramref name="others"/>, each another provider's, don't get it.</param>
-    public AddMigrationDialog(ProjectModel project, string context, IReadOnlyList<string> holding, string? last, string? kept, Func<Task<string?>> pick, EfMigrationSet? joins = null, IReadOnlyList<EfMigrationSet>? others = null)
+    /// <param name="to">What it is added to, the first row's words (<see cref="MigrationsController.AddsTo"/>).</param>
+    /// <param name="others">The context's other providers' sets, which don't get it, said under what does.</param>
+    public AddMigrationDialog(ProjectModel project, string context, Words to, IReadOnlyList<string> holding, string? last, string? kept, Func<Task<string?>> pick, IReadOnlyList<EfMigrationSet> others)
     {
         FormRows.Scope(this);
         this.project = project;
@@ -58,15 +58,11 @@ public sealed class AddMigrationDialog : IdeWindow
             Spacing = FormRows.Between,
             Children =
             {
+                FormRows.Read(MigrationsWords.SetLabel, to, notes: others.Count == 0 ? [] : [FormRows.Note(MigrationsWords.NotAddedTo(others.Count, Words.Joined("; ", [.. others.Select(o => o.Named)])))]),
                 FormRows.Of(MigrationsWords.NameLabel, NameBox, [FormRows.Note(MigrationsWords.NameNote)]),
                 FormRows.Of(MigrationsWords.FolderLabel, folderRow, [into]),
             },
         };
-        if (joins is { } set && others is { Count: > 0 })
-        {
-            fields.Children.Insert(1, FormRows.Read(MigrationsWords.SetLabel, set.Named,
-                notes: FormRows.Note(MigrationsWords.NotAddedTo(others.Count, Words.Joined("; ", [.. others.Select(o => o.Named)])))));
-        }
         Content = DialogFooter.Page(new StackPanel { [DialogFooter.InsetProperty] = true, Children = { fields } },
             DialogFooter.OkCancel(add, () => Close(null), problem));
         ShowInto();

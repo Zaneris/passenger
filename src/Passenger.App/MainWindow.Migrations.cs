@@ -52,6 +52,7 @@ public partial class MainWindow
             view.ActionRequested += (_, action) => Request(action);
             // Added after the window marks its tool windows' buttons (ShowActionWork): its own marked as it is built.
             ActionButtons.ShowMarked(view, actions!);
+            ActionButtons.Greys(view.Add, A.AddMigration, actions!);
             return view;
         }, Docking.ToolAnchor.BottomLeft)
         {
@@ -70,7 +71,12 @@ public partial class MainWindow
                 UiThread.Post(ListMigrationsIfShown);
             }
         };
-        controller.Changed += (_, _) => ListMigrationsIfShown();
+        controller.Changed += (_, _) =>
+        {
+            ListMigrationsIfShown();
+            FollowActionButtons();
+        };
+        controller.TableAsked += (_, table) => IdeErrors.Observe(OpenMigrationsTableAsync(table));
         // dotnet ef builds the project and runs its code.
         Func<ActionContext, Words?> none = _ => Folder is null ? Refusals.NoFolder : Untrusted() ?? (controller.Projects.Count == 0 ? Refusals.NoEfCore : null);
         actions!.Add(new IdeAction(A.MigrationsRefresh, ActionTitles.MigrationsRefresh, ActionGroups.Migrations, c => IdeErrors.Observe(controller.ListAsync(A.MigrationsRefresh)))
@@ -81,7 +87,7 @@ public partial class MainWindow
         });
         actions.Add(new IdeAction(A.AddMigration, ActionTitles.AddMigration, ActionGroups.Migrations, c => IdeErrors.Observe(AddMigrationAsync()))
         {
-            WhyNot = none,
+            WhyNot = context => none(context) ?? controller.WhyNotAdd,
             Menus = [new MenuPlace("Tools/Migrations", 0, 1)],
             Words = ["dotnet ef migrations add", "Entity Framework Core", "EF Core"],
         });
@@ -153,22 +159,43 @@ public partial class MainWindow
             Words = ["dotnet tool install dotnet-ef", "Microsoft.EntityFrameworkCore.Design"],
         });
 
-        EfFix? FirstFix() => controller.Gaps.Concat(controller.Failure is { } failed ? [failed] : []).SelectMany(g => g.Fixes).FirstOrDefault(f => !f.OnlyShows);
+        EfFix? FirstFix() => controller.Missing.SelectMany(g => g.Fixes).FirstOrDefault(f => !f.OnlyShows);
     }
 
     /// <summary>The chosen context's database, by the connection its migrations use, opened in DB Deck: what came
     /// of it.</summary>
-    private async Task<EfDone> OpenMigrationsDatabaseAsync()
+    private async Task<EfDone> OpenMigrationsDatabaseAsync() => (await ShowMigrationsDatabaseAsync()).Done;
+
+    /// <summary>The table a failed migration stopped at, opened in DB Deck as a double click on its row would; one the
+    /// database does not have is said.</summary>
+    private async Task OpenMigrationsTableAsync(EfTable table)
+    {
+        if ((await ShowMigrationsDatabaseAsync()).Used is not { } used
+            || await Database.ReadAsync(used, DatabaseWords.ReadingTableNamed(table.Place), cancel => EfStakes.FindAsync(used, table, cancel)) is not { } found)
+        {
+            return;
+        }
+        if (found.Columns.Count == 0)
+        {
+            Refuse(MigrationsWords.NoSuchTable(database: used.Name, table: table.Place));
+            return;
+        }
+        await OpenTableAsync(used, used.Database, found.Table);
+    }
+
+    /// <summary>The chosen context's database shown in DB Deck, its connection there (null where it could not be), and what
+    /// came of it.</summary>
+    private async Task<(DatabaseSource? Used, EfDone Done)> ShowMigrationsDatabaseAsync()
     {
         (EfConnection? connection, Words? unfound) = await Migrations.ConnectionAsync(A.MigrationsDatabase);
         if (connection is null)
         {
-            return new EfDone(false, unfound!);
+            return (null, new EfDone(false, unfound!));
         }
         if (Passenger.App.Database.DatabaseDiscovery.Source(connection.Name, connection.Used, connection.Value, connection.Folder, connection.Packages) is not { } wanted)
         {
             Refuse(Refusals.NoDatabaseOf(connection.Name));
-            return new EfDone(false, Refusals.NoDatabaseOf(connection.Name));
+            return (null, new EfDone(false, Refusals.NoDatabaseOf(connection.Name)));
         }
         // A factory's own database goes by its own name, apart from the app's, which the context's name is.
         if (Migrations.Factory is not null && connection.Assumed && wanted.Database.Length > 0)
@@ -176,8 +203,8 @@ public partial class MainWindow
             wanted = wanted with { Name = wanted.Database };
         }
         (Passenger.App.Database.DatabaseSource? used, Words? why) = await ShowDatabaseOfAsync(wanted with { FoundAs = new Passenger.App.Database.FoundString(connection.Value, connection.FoundIn) }, lasting: !connection.Running);
-        return used is null ? new EfDone(false, why!)
-            : new EfDone(true, MigrationsWords.DatabaseShown(Migrations.Context ?? Migrations.Contexts.FirstOrDefault()?.Name ?? string.Empty, connection.Name, used.Name));
+        return used is null ? (null, new EfDone(false, why!))
+            : (used, new EfDone(true, MigrationsWords.DatabaseShown(Migrations.Context ?? Migrations.Contexts.FirstOrDefault()?.Name ?? string.Empty, connection.Name, used.Name)));
     }
 
     /// <summary>The session's projects as the Migrations window follows them, from the session's first moment: what they
@@ -241,7 +268,7 @@ public partial class MainWindow
             })];
         if (startup || declared)
         {
-            foreach (EfGap gap in controller.Gaps.Concat(controller.Failure is { } failed ? [failed] : []))
+            foreach (EfGap gap in controller.Missing)
             {
                 foreach (EfFix fix in gap.Fixes.Where(f => !f.WindowsAlone && f.Kind != EfFixKind.ScriptPlain))
                 {
@@ -290,8 +317,8 @@ public partial class MainWindow
             Refuse(elsewhere.Refused);
             return;
         }
-        AddMigrationDialog dialog = new(project, controller.Context ?? project.Name, controller.OutputFolders, controller.LastFolder, controller.KeptFolder,
-            () => PickFolder(MigrationsWords.OutputFolder, project.Folder), controller.Set, controller.OtherSets);
+        AddMigrationDialog dialog = new(project, controller.Context ?? project.Name, controller.AddsTo, controller.OutputFolders, controller.LastFolder, controller.FolderOffered,
+            () => PickFolder(MigrationsWords.OutputFolder, project.Folder), controller.OtherSets);
         if (await dialog.ShowDialog<MigrationAdd?>(this) is { } asked)
         {
             await controller.AddAsync(A.AddMigration, asked.Name, asked.Folder);
@@ -362,10 +389,10 @@ public partial class MainWindow
                 {
                     throw new InvalidOperationException($"{action} did not run: {unlisted.Said.English}\n{MigrationsShown(controller)}");
                 }
-                // Its name, then the folder its files go in, else the one last given for the context, as the question fills in.
+                // Its name, then the folder its files go in, else the one the question fills in.
                 string[] named = given?.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
                 (string? folder, EfFolderUnfit? unfit) = named.Length > 1 && controller.Project is { } project
-                    ? EfOutputFolders.Read(named[1], project) : (controller.KeptFolder, null);
+                    ? EfOutputFolders.Read(named[1], project) : (controller.FolderOffered, null);
                 done = named.Length == 0 || MigrationsController.WhyNotNamed(named[0]) is not null
                     ? throw new InvalidOperationException($"{action} takes the migration's name as input, a C# name, then its output folder where it is not the one last given")
                     : unfit is not null ? throw new InvalidOperationException($"{action} did not run: {MigrationsController.WhyNotInto(unfit, controller.Project!).English}")
@@ -398,7 +425,7 @@ public partial class MainWindow
                 done = await OpenMigrationsDatabaseAsync();
                 break;
             case A.MigrationsFix:
-                EfFix fix = controller.Gaps.Concat(controller.Failure is { } failed ? [failed] : []).SelectMany(g => g.Fixes)
+                EfFix fix = controller.Missing.SelectMany(g => g.Fixes)
                     .FirstOrDefault(f => !f.WindowsAlone)
                     ?? throw new InvalidOperationException($"{action} did not run: the Migrations window shows nothing to fix");
                 done = await controller.FixAsync(fix) is { } unfixed ? new EfDone(false, unfixed) : new EfDone(true, MigrationsWords.FixDone(fix.Title));
@@ -424,7 +451,7 @@ public partial class MainWindow
                 + (controller.Contexts.Count > 1 ? $" (contexts: {string.Join(", ", controller.Contexts.Select(c => c.Name))})" : string.Empty)
                 + (controller.Listed ? $": {Core.Plural.Of(controller.Migrations.Count, "migration")}" : ": not listed yet")
                 + (controller.OutputFolders is { Count: > 0 } folders ? $" in {string.Join(", ", folders)}" : string.Empty)
-                + (controller.KeptFolder is { } kept ? $"; Add Migration's output folder {kept}" : string.Empty)
+                + (controller.FolderOffered is { } kept ? $"; Add Migration's output folder {kept}" : string.Empty)
                 + (controller.Opened is { } opened ? $", in {opened.Named.English}" : string.Empty)
                 + (controller.Mark is not Passenger.App.Database.DatabaseMark.None and var mark ? $", marked {mark} in DB Deck" : string.Empty)
                 + (controller.Factory is { } factory ? $", as {factory.Name} makes the context" : string.Empty)
@@ -435,7 +462,7 @@ public partial class MainWindow
         IEnumerable<EfGap> gaps = controller.Gaps.Concat(controller.Notices).Concat(controller.Pending.Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),
             [new EfFix(EfFixKind.AddMigration, Words.Verbatim($"{A.AddMigration} with the name as input"))], Blocks: false)));
         string where = controller.Startup is { } startup ? $"{Mcp.McpTools.CodeActions} on {Path.GetFileName(startup.Path)}:1:1" : Mcp.McpTools.CodeActions;
-        foreach (EfGap gap in gaps.Concat(controller.Failure is { } failed ? [failed] : []))
+        foreach (EfGap gap in gaps.Concat(controller.Missing).DistinctBy(g => g.Said))
         {
             string[] titles = [.. gap.Fixes.Where(f => !f.WindowsAlone && f.Kind != EfFixKind.ScriptPlain).Select(f => f.Title.English)];
             lines.Add($"! {gap.Said.English}{(titles.Length == 0 ? string.Empty : gap.Fixes[0].Kind == EfFixKind.AddMigration ? $" (fix: {titles[0]})" : $" (fix: {string.Join("; ", titles)}, by {where})")}");

@@ -173,7 +173,7 @@ public static partial class UserTemporary
     /// <summary>Removes each file or folder in <paramref name="kept"/> named for a process (its id, then a dash, a dot or
     /// nothing) that is no longer running, nor this one: what a Passenger killed, or one on Windows, left of its own
     /// (<see cref="OfThisProcess"/>, a socket of <see cref="SocketFolders"/>).</summary>
-    internal static void LetGoOfGone(string kept)
+    public static void LetGoOfGone(string kept)
     {
         foreach (string left in Directory.EnumerateFileSystemEntries(kept))
         {

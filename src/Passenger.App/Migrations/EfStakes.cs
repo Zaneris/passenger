@@ -56,8 +56,7 @@ internal static class EfStakes
             try
             {
                 await using DbConnection connection = await DatabaseClient.OpenAsync(source with { Mark = DatabaseMark.ReadOnly }, limit.Token);
-                string own = source.Sql.OwnSchemaQuery is { Length: > 0 } schema && (await DatabaseClient.ReadAsync(connection, schema, [], limit.Token, limit: 1)).Rows is [[string named, ..], ..]
-                    ? named : string.Empty;
+                string own = await OwnAsync(connection, source, limit.Token);
                 for (int at = 0; at < asked.Count; at++)
                 {
                     counts[at] = await CountAsync(connection, source, asked[at].Loss, own, asked[at].Made, limit.Token);
@@ -75,7 +74,7 @@ internal static class EfStakes
     /// database does not have yet; null for one it does not have otherwise, as a step before it may have renamed it.</summary>
     private static async Task<long?> CountAsync(DbConnection connection, DatabaseSource source, EfLoss loss, string own, bool made, CancellationToken cancel)
     {
-        DatabaseTable table = new(source.Engine.NamesSchemas && !source.Engine.IsFile ? loss.Schema ?? own : string.Empty, loss.Table);
+        DatabaseTable table = In(source, new EfTable(loss.Schema, loss.Table), own);
         DatabaseSchema schema = await source.Sql.SchemaAsync(connection, source, table, cancel);
         if (schema.Columns.Count == 0 || loss.Column is { } column && !schema.Columns.Any(c => c.Name.Equals(column, StringComparison.OrdinalIgnoreCase)))
         {
@@ -85,6 +84,21 @@ internal static class EfStakes
         DatabaseRows rows = await DatabaseClient.ReadAsync(connection, counted, [], cancel, limit: 1);
         return Convert.ToInt64(rows.Rows[0][0], CultureInfo.InvariantCulture);
     }
+
+    /// <summary>A migration's table as the database has it now, with its columns: none for one it does not have.</summary>
+    public static async Task<DatabaseSchema> FindAsync(DatabaseSource source, EfTable table, CancellationToken cancel)
+    {
+        await using DbConnection connection = await DatabaseClient.OpenAsync(source, cancel);
+        return await source.Sql.SchemaAsync(connection, source, In(source, table, await OwnAsync(connection, source, cancel)), cancel);
+    }
+
+    /// <summary>The schema a table named with none is in; empty for a database that says none.</summary>
+    private static async Task<string> OwnAsync(DbConnection connection, DatabaseSource source, CancellationToken cancel) =>
+        await DatabaseClient.OwnSchemaAsync(connection, source, cancel) ?? string.Empty;
+
+    /// <summary>A migration's table as DB Deck names it, in the schema of its own where the step gives none.</summary>
+    private static DatabaseTable In(DatabaseSource source, EfTable table, string own) =>
+        new(source.Engine.NamesSchemas && !source.Engine.IsFile ? table.Schema ?? own : string.Empty, table.Name);
 
     /// <summary>The name a database file's copy takes beside it before a migration: grove.before-TidyTrees.db, numbered where
     /// one is there.</summary>
