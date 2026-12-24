@@ -184,6 +184,8 @@ public sealed class IndentationTests : IDisposable
             ("Raw.cs", Before, "{\n    ", "void M()\n{\n\ta = \"\"\"\n\t\tx\n\t\t\ty\n\t\t\"\"\";\n}", "void M()\n    {\n        a = \"\"\"\n            x\n            \ty\n            \"\"\";\n    }"),
             ("Template.ts", "class A {\n    \n}\n", "{\n    ", "m() {\n\treturn `x\n\ty`;\n}", "m() {\n        return `x\n\ty`;\n    }"),
             ("Triple.py", "a = 1\n\n", "a = 1\n", "def m():\n\ts = \"\"\"x\n\ty\"\"\"\n\treturn s", "def m():\n    s = \"\"\"x\n\ty\"\"\"\n    return s"),
+            ("Tabbed.ts", "class A {\n\t\n}\n", "{\n\t", "m() {\n    return `x\n    y`;\n}", "m() {\n\t\treturn `x\n    y`;\n\t}"),
+            ("Tabbed.py", "a = 1\n\n", "a = 1\n", "def m():\n    s = \"\"\"x\n    y\"\"\"\n    return s", "def m():\n\ts = \"\"\"x\n    y\"\"\"\n\treturn s"),
             ("Tabbed.cs", "class A\n{\n\t\n}\n", "{\n\t", "void M()\n{\n    a = @\"x\n    y\";\n    b = \"\"\"\n        x\n            y\n        \"\"\";\n}",
                 "void M()\n\t{\n\t\ta = @\"x\n    y\";\n\t\tb = \"\"\"\n\t\t\tx\n\t\t\t    y\n\t\t\t\"\"\";\n\t}"),
         ];
