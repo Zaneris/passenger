@@ -1,5 +1,7 @@
 using Passenger.App.Endpoints;
 using Passenger.App.Workspace;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Text;
 
 namespace Passenger.App;
@@ -93,12 +95,81 @@ public partial class MainWindow
         StepFilesChanged(changes);
     }
 
-    /// <summary>Opens a request in the Interactive Test dialog, its variables those of the environment chosen as it sends.</summary>
+    /// <summary>Opens a request in the Interactive Test dialog, its variables those of the environment chosen as it sends; what is
+    /// changed there is kept in its file as it closes, but a secret written out (<see cref="RequestSecrets"/>).</summary>
     public InteractiveTestDialog OpenInteractiveTest(EndpointRequest request)
     {
-        InteractiveTestDialog dialog = new(request, endpoints!);
+        InteractiveTestDialog dialog = new(request, endpoints!)
+        {
+            WhyNotKept = change => change.WithoutSecrets(request, RequestSecrets.WrittenOut, out _) is { IsEmpty: false } kept ? Rewritten(request, kept, out _).WhyNot : null,
+        };
         InteractiveTest = dialog;
+        dialog.Closed += (_, _) =>
+        {
+            if (dialog.Change is { IsEmpty: false } change)
+            {
+                IdeErrors.Observe(KeepRequestAsync(request, change));
+            }
+        };
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
+    }
+
+    /// <summary>A request's file as it stands, an open one as its editor has it, with a change made to the request, and whether
+    /// the request was added after the rest; or why there is none: the file can't be read, or would read back as another
+    /// request.</summary>
+    private (FileText? Now, string? Text, Words? WhyNot) Rewritten(EndpointRequest request, RequestChange change, out bool added)
+    {
+        added = false;
+        Words title = Words.Code(request.Title);
+        Words file = Words.Verbatim(Path.GetFileName(request.File));
+        FileText? now;
+        try
+        {
+            now = FileText.Load(request.File);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return (null, null, EndpointWords.RequestFileUnread(title, file, RefusedException.Of(error)));
+        }
+        if (now is null)
+        {
+            return (null, null, EndpointWords.RequestFileNoText(title, file));
+        }
+        string stands = Editors.Find(request.File) is { HoldsText: true, IsModified: true } open ? open.Text.Snapshot.ToString() : now.Text;
+        return HttpFileEdit.Changed(stands, request, change, out added) is { } text ? (now, text, null) : (now, null, EndpointWords.RequestUnwritable(title, file));
+    }
+
+    /// <summary>A request's changes written in its .http file as one command of Undo, and said, with the secrets left out of
+    /// it; nothing written where the file refused them, which is said too.</summary>
+    private async Task KeepRequestAsync(EndpointRequest request, RequestChange typed)
+    {
+        Words title = Words.Code(request.Title);
+        Words file = Words.Verbatim(Path.GetFileName(request.File));
+        RequestChange change = typed.WithoutSecrets(request, RequestSecrets.WrittenOut, out IReadOnlyList<Words> left);
+        if (change.IsEmpty)
+        {
+            status.Text = EndpointWords.SecretsNotKept(Plural.Listed(left), left.Count, file);
+            return;
+        }
+        bool added = false;
+        Words? problem = await ChangeFileAsync(EndpointWords.EditRequestCommand(title), [request.File], () =>
+        {
+            (FileText? now, string? text, Words? whyNot) = Rewritten(request, change, out added);
+            if (now is not null && text is not null)
+            {
+                FileText.SaveOver(request.File, now, text);
+            }
+            return whyNot;
+        });
+        if (problem is not null)
+        {
+            Refuse(problem);
+            return;
+        }
+        endpoints?.Renamed(request, change);
+        endpoints?.Reload(session.Folder);
+        Words said = added ? EndpointWords.RequestAdded(title, file) : EndpointWords.RequestKept(title, file);
+        status.Text = left.Count == 0 ? said : EndpointWords.KeptButSecrets(said, Plural.Listed(left), left.Count);
     }
 }

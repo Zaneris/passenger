@@ -23,11 +23,11 @@ public static partial class ContainerSecrets
     private static readonly SearchValues<string> Anywhere =
         SearchValues.Create(["PASSWORD", "PASSWD", "SECRET", "TOKEN", "CREDENTIAL", "CONNECTIONSTRING"], StringComparison.Ordinal);
 
-    /// <summary>What makes a name a secret's as a word of it (DB_PASS, MYSQL_PW, DB_PWD, API_KEY), or its plural: a signed
-    /// URL's signature among them (an Azure SAS's sig, SharedAccessSignature, X-Amz-Signature, X-Goog-Signature).</summary>
+    /// <summary>What makes a name a secret's as a word of it (DB_PASS, MYSQL_PW, DB_PWD, API_KEY), or its plural: a
+    /// request's Cookie, which holds a session, and a signed URL's signature among them (an Azure SAS's sig, SharedAccessSignature, X-Amz-Signature, X-Goog-Signature).</summary>
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> Whole = new HashSet<string>(StringComparer.Ordinal)
     {
-        "PASS", "PW", "PWD", "PWORD", "KEY", "AUTHORIZATION", "SIG", "SIGNATURE",
+        "PASS", "PW", "PWD", "PWORD", "KEY", "AUTHORIZATION", "COOKIE", "SIG", "SIGNATURE",
     }.GetAlternateLookup<ReadOnlySpan<char>>();
 
     /// <summary>The words that end in KEY and name no key (a word ending in KEY otherwise is one: APIKEY, ACCESSKEY).</summary>

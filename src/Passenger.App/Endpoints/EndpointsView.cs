@@ -378,16 +378,33 @@ public sealed class EndpointsView : DockPanel
         EndpointDraft draft = new(request.Method, address is null ? request.Url : RouteRequests.WithHost(request.Url, address), request.Headers, request.Body);
         EndpointSent sent = await SendAsync(request, draft, new SendOptions(), criteria, Response, TopLevel.GetTopLevel(this) as Window, file,
             () => TestAsync(request, address, file));
-        switch (sent)
-        {
-            case EndpointSent.Answered:
-                Record(request, Response.Passed);
-                break;
-            case EndpointSent.Refused:
-                Record(request, false);
-                break;
-        }
+        Took(request, sent, Response);
         return sent;
+    }
+
+    /// <summary>What a request's send came to, on its row; one sent from its dialog has its answer (<paramref name="answer"/>)
+    /// here too, its row chosen, where the person looks for it once the dialog has closed.</summary>
+    internal void Took(EndpointRequest request, EndpointSent sent, ResponseView answer)
+    {
+        if (sent == EndpointSent.Withheld)
+        {
+            return;
+        }
+        if (answer != Response)
+        {
+            list.SelectedItem = Listed().FirstOrDefault(r => r.File == request.File && r.Line == request.Line);
+            Response.ShowAs(answer);
+        }
+        Record(request, sent == EndpointSent.Answered && answer.Passed);
+    }
+
+    /// <summary>A request's method or URL changed in its file: its last outcome goes with it.</summary>
+    internal void Renamed(EndpointRequest was, RequestChange change)
+    {
+        if (outcomes.Remove(OutcomeKey(was), out bool passed))
+        {
+            outcomes[OutcomeKey(was with { Method = change.Method ?? was.Method, Url = change.Url ?? was.Url })] = passed;
+        }
     }
 
     /// <summary>Sends a request as Test does, from this window or the Interactive Test dialog: as the window's one test under

@@ -462,6 +462,7 @@
        schema and sends a request to a running app, from their text alone, compiled in since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Endpoints/HttpFile.cs" Link="App/HttpFile.cs" />
+    <Compile Include="../../src/Passenger.App/Endpoints/HttpFileEdit.cs" Link="App/HttpFileEdit.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/Expectation.cs" Link="App/Expectation.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/EndpointClient.cs" Link="App/EndpointClient.cs" />
     <Compile Include="../../src/Passenger.App/Endpoints/HttpVariables.cs" Link="App/HttpVariables.cs" />

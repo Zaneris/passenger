@@ -373,7 +373,61 @@ public sealed class EndpointsTests : IDisposable
         Ui.Click(dialog.Send);
         Assert.Contains("no criterion", dialog.Problem);
         Assert.Equal(sent, api.Received.Count);
+        dialog.Criteria.Text = "status 201";
+        string before = File.ReadAllText(add.File);
+
+        // A body its file would read as another request keeps the window open once, saying why, so nothing typed is lost.
+        string body = dialog.Body.Text!;
+        dialog.Body.Text = "one\n### two";
         dialog.Close();
+        Ui.Settle();
+        Passenger.Core.Words title = Passenger.Core.Words.Code(add.Title);
+        Passenger.Core.Words file = Passenger.Core.Words.Verbatim(Path.GetFileName(add.File));
+        Assert.True(dialog.IsVisible && dialog.Problem == EndpointWords.CloseAgainToLeave(EndpointWords.RequestUnwritable(title, file)).Shown, $"With a body its file can't hold the window {(dialog.IsVisible ? "stayed" : "closed")}, saying \"{dialog.Problem}\"");
+        dialog.Body.Text = body;
+
+        // A token pasted for one try is a secret, which the file never gets.
+        KeyValueGrid.Row token = dialog.Headers.Rows[^1];
+        token.Key.Text = "Authorization";
+        Ui.Settle();
+        token.Value.Text = "Bearer pasted-once";
+        Ui.Settle();
+        dialog.Close();
+
+        // What was changed is in the file, in one step of Undo, and the last answer in the Endpoints window (#3621).
+        Ui.WaitFor(() => window.Endpoints.Requests.FirstOrDefault(r => r.Name == add.Name)?.Method == "PUT", () => $"the request as its dialog left it, in its file and the list ({window.Status}):\n{File.ReadAllText(add.File)}");
+        string kept = before.Replace("POST {{base}}/items HTTP/1.1", "PUT {{base}}/items HTTP/1.1", StringComparison.Ordinal)
+            .Replace("Content-Type: application/json\n\n", "Content-Type: application/json\nX-Trace: {{trace}}\n\n", StringComparison.Ordinal).Replace("\"Ada\" }\n\n>", "\"Grace\" }\n\n>", StringComparison.Ordinal);
+        Assert.Equal(kept, File.ReadAllText(add.File));
+        Ui.Settle();
+        Assert.Equal(EndpointWords.KeptButSecrets(EndpointWords.RequestKept(title, file), Passenger.Core.Words.Verbatim("Authorization"), 1).Shown, window.Status);
+        Cases.Each<(string Name, string Value, bool Secret)>(
+        [
+            ("Authorization", "Bearer abc", true), ("Proxy-Authorization", "Basic YTpi", true), ("Cookie", "session=abc", true), ("X-Api-Key", "abc", true), ("X-Sent", "Bearer abc", true),
+            ("Authorization", "Bearer {{token}}", false), ("Accept", "application/json", false), ("Authorization", string.Empty, false),
+        ], row => Assert.True(RequestSecrets.WrittenOut(row.Name, row.Value) == row.Secret, $"{row.Name}: {row.Value} is {(row.Secret ? "no" : "a")} secret to a request's window"));
+        Assert.True(window.Endpoints.Response.Response is { Status: 201 } && window.Endpoints.Chosen?.Name == add.Name, "The answer got in the dialog does not show in the Endpoints window, or its request is not chosen there");
+        Assert.True(window.Endpoints.Outcome(add) is false, "The request's row does not say what its last send came to");
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Undo));
+        Ui.WaitFor(() => File.ReadAllText(add.File) == before, () => $"Undo to take the request's changes back whole:\n{File.ReadAllText(add.File)}");
+
+        // Sent from its window while the filter hides its row, its answer shows here, the filter stays, and the row says it once shown again.
+        EndpointRequest hidden = window.Endpoints.Requests.First(r => r.Name == add.Name);
+        TextBox filter = window.Endpoints.GetVisualDescendants().OfType<TextBox>().First(t => Avalonia.Automation.AutomationProperties.GetName(t) == EndpointWords.FilterEndpoints.Shown);
+        filter.Text = "nothing like it";
+        Ui.Settle();
+        InteractiveTestDialog again = window.OpenInteractiveTest(hidden);
+        Ui.Settle();
+        Ui.Click(again.Send);
+        Ui.WaitFor(() => again.Response.Response is not null, "the answer to the request hidden by the filter");
+        again.Close();
+        Ui.Settle();
+        Assert.True(ReferenceEquals(window.Endpoints.Response.Response, again.Response.Response) && window.Endpoints.Chosen is null && filter.Text == "nothing like it",
+            $"With its row hidden the request's answer {(window.Endpoints.Response.Response is null ? "does not show" : "shows")} in Endpoints, the filter reading \"{filter.Text}\"");
+        filter.Text = string.Empty;
+        Ui.Settle();
+        Assert.Equal(IconKeys.TestPassed, RowButton(window, hidden, "endpointTest").GetVisualAncestors().OfType<DockPanel>().First().GetVisualDescendants().OfType<RowIcon>().First(i => i.DataKey is IconKeys.TestPassed or IconKeys.TestFailed).DataKey);
         window.Close();
     }
 

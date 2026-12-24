@@ -15,6 +15,9 @@ public sealed record EndpointRequest(
     string Body,
     IReadOnlyList<Expectation> Expectations)
 {
+    /// <summary>Where its parts are written, which <see cref="HttpFileEdit"/> changes.</summary>
+    internal HttpLines Lines { get; init; } = new(Line, Line, [], [], []);
+
     /// <summary>What a row shows: the request's name, else its URL.</summary>
     public string Title => Name.Length > 0 ? Name : Url;
 
@@ -49,6 +52,10 @@ public sealed record EndpointRequest(
         return -1;
     }
 }
+
+/// <summary>The lines a request's parts are on, from 0: its request line and the last its URL goes on over, each header's,
+/// each of its body's, and each criterion's.</summary>
+internal sealed record HttpLines(int Request, int UrlEnd, IReadOnlyList<int> Headers, IReadOnlyList<int> Body, IReadOnlyList<int> Criteria);
 
 /// <summary>A line of an .http or .rest file that does not read as what it says (an <c># @expect</c> that is no criterion):
 /// its line and the columns of what does not read, from 0, and why.</summary>
@@ -126,6 +133,7 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
         List<HttpFileProblem> problems)
     {
         List<Expectation> expectations = [];
+        List<int> criteria = [];
         int i = from;
         for (; i < to; i++)
         {
@@ -144,6 +152,7 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
                 {
                     Expectation expectation = Expectation.Read(expected);
                     expectations.Add(expectation);
+                    criteria.Add(i);
                     if (expectation.Malformed is { } why)
                     {
                         problems.Add(new HttpFileProblem(i, lines[i].TrimEnd().Length - expected.Length, expected.Length, EndpointWords.NoCriterionInFile(why)));
@@ -170,7 +179,9 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
         {
             url += more.Trim();
         }
+        int urlEnd = i - 1;
         List<KeyValuePair<string, string>> headers = [];
+        List<int> headerLines = [];
         for (; i < to && lines[i].Trim().Length > 0; i++)
         {
             string line = lines[i].Trim();
@@ -182,9 +193,11 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
             if (colon > 0)
             {
                 headers.Add(new(line[..colon].Trim(), line[(colon + 1)..].Trim()));
+                headerLines.Add(i);
             }
         }
         List<string> body = [];
+        List<int> bodyLines = [];
         bool script = false;
         for (i++; i < to; i++)
         {
@@ -202,12 +215,17 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
                 continue;
             }
             body.Add(line);
+            bodyLines.Add(i);
         }
         while (body.Count > 0 && body[^1].Trim().Length == 0)
         {
             body.RemoveAt(body.Count - 1);
+            bodyLines.RemoveAt(bodyLines.Count - 1);
         }
-        return new EndpointRequest(path, requestLine, name, method, url, headers, string.Join("\n", body), expectations);
+        return new EndpointRequest(path, requestLine, name, method, url, headers, string.Join("\n", body), expectations)
+        {
+            Lines = new HttpLines(requestLine, urlEnd, headerLines, bodyLines, criteria),
+        };
     }
 
     /// <summary>"POST https://x/y HTTP/1.1", or a URL alone, which is a GET.</summary>

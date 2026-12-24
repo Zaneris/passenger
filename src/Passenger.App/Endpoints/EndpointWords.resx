@@ -600,4 +600,40 @@
     <value>A variable the environments of {file} set</value>
     <comment>Completion's card in an .http file beside a variable of its environments; {file} is http-client.env.json.</comment>
   </data>
+  <data name="EditRequestCommand" xml:space="preserve">
+    <value>Edit {request}</value>
+    <comment>Undo's name for a request changed in its window and kept in its .http file; {request} is its name, or its URL.</comment>
+  </data>
+  <data name="RequestKept" xml:space="preserve">
+    <value>Saved your changes to {request} in {file}</value>
+    <comment>What the status bar says as a request's window closes with changes, written to its .http file.</comment>
+  </data>
+  <data name="RequestAdded" xml:space="preserve">
+    <value>{request} was changed in {file} meanwhile, so your version was added as a request of its own</value>
+    <comment>What the status bar says as a request's window closes with changes and the .http file no longer has the request as it was opened.</comment>
+  </data>
+  <data name="RequestUnwritable" xml:space="preserve">
+    <value>Your changes to {request} can't be saved in {file}: a line of them would be read as something else there</value>
+    <comment>Why a request's changes were not kept: a line of the body, say, begins with ###, which begins the next request of an .http file.</comment>
+  </data>
+  <data name="RequestFileUnread" xml:space="preserve">
+    <value>Your changes to {request} can't be saved in {file}: it could not be read ({why})</value>
+    <comment>Why a request's changes were not kept in its .http file: the file could not be read; {why} is the system's words.</comment>
+  </data>
+  <data name="RequestFileNoText" xml:space="preserve">
+    <value>Your changes to {request} can't be saved in {file}: it can't be read as text</value>
+    <comment>Why a request's changes were not kept in its .http file: what it holds is no text.</comment>
+  </data>
+  <data name="CloseAgainToLeave" xml:space="preserve">
+    <value>{why}. Close again to leave without saving them</value>
+    <comment>What a request's window says as it stays open once, its changes not written in its file: {why} says why not.</comment>
+  </data>
+  <data name="KeptButSecrets" xml:space="preserve">
+    <value>{said}, but not {names}, which {count, plural, one {holds a secret: write it} other {hold secrets: write them}} as a '{{'variable'}}'</value>
+    <comment>What the status bar says as a request's window closes, its changes written to its .http file ({said}) but for the headers and query values {names} (Authorization), whose secret would be committed with the file; '{{variable}}' is how an .http file names a value kept elsewhere.</comment>
+  </data>
+  <data name="SecretsNotKept" xml:space="preserve">
+    <value>{names} {count, plural, one {holds a secret, so it was} other {hold secrets, so they were}} not saved in {file}: write {count, plural, one {it} other {them}} as a '{{'variable'}}'</value>
+    <comment>What the status bar says as a request's window closes where all that was changed are the headers and query values {names} (Authorization), whose secret would be committed with the .http file.</comment>
+  </data>
 </root>

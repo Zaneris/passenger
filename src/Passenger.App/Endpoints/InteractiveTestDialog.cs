@@ -11,7 +11,9 @@ namespace Passenger.App.Endpoints;
 
 /// <summary>Interactive Test: a request of an .http file opened to change before it goes (method, URL, headers, body),
 /// the criteria its answer is held to, and how it is sent (timeout, redirects, untrusted certificates). Send sends it on
-/// a client of its own, as many times as asked, each answer shown beside it; the file itself is never changed.</summary>
+/// a client of its own, as many times as asked, each answer shown beside it, the last in the Endpoints window too. What was
+/// changed of the request is kept in its file as the dialog closes (<see cref="Change"/>),
+/// which stays open once where it can't be (<see cref="WhyNotKept"/>).</summary>
 public sealed class InteractiveTestDialog : IdeWindow
 {
     private readonly EndpointRequest request;
@@ -124,11 +126,60 @@ public sealed class InteractiveTestDialog : IdeWindow
         Send.Click += (_, _) => IdeErrors.Observe(SendAsync());
         // A send under way is the window's test, which ends with the dialog.
         Closed += (_, _) => endpoints.Stop();
+        Closing += StayWithWhatIsLost;
         Content = DialogFooter.Page(panes, DialogFooter.Bar(DialogFooter.Of(Send, close), problem));
         Paint(problem, TokenKeys.Error);
         if (request.Body.Length == 0)
         {
             IdeErrors.Observe(CompleteBodyAsync());
+        }
+    }
+
+    /// <summary>The body put in the box for a request written with none, which is nobody's change until it is typed in.</summary>
+    private string given = string.Empty;
+
+    /// <summary>What the person changed of the request, each part as it stands in the dialog; empty for one opened, or sent, as
+    /// it is written.</summary>
+    public RequestChange Change
+    {
+        get
+        {
+            string method = Method.SelectedItem as string ?? request.Method;
+            string body = (Body.Text ?? string.Empty).Replace("\r\n", "\n");
+            string[] criteria = [.. Lines(Criteria.Text)];
+            bool sameHeaders = Headers.Pairs.SequenceEqual(request.Headers.Select(h => (true, h.Key, h.Value)));
+            return new RequestChange(method == request.Method ? null : method, (Url.Text ?? string.Empty).Trim() is { Length: > 0 } url && url != request.Url ? url : null,
+                sameHeaders ? null : Headers.Pairs, body.TrimEnd() == request.Body.TrimEnd() || body == given ? null : body,
+                criteria.SequenceEqual(request.Expectations.Select(e => e.ToString())) ? null : criteria);
+        }
+    }
+
+    /// <summary>Why a change would not be written in the request's file, asked as the dialog closes; null where it would.</summary>
+    public Func<RequestChange, Words?>? WhyNotKept { get; init; }
+
+    /// <summary>What the dialog stayed open with, as a second close leaves it.</summary>
+    private string? stayedWith;
+
+    /// <summary>A close by the person with changes the file would not take: the dialog stays, saying why, so nothing typed is
+    /// lost, and closes the next time unless something was changed since.</summary>
+    private void StayWithWhatIsLost(object? sender, WindowClosingEventArgs e)
+    {
+        if (SystemEnd.Ends(e) || e.CloseReason is not (WindowCloseReason.WindowClosing or WindowCloseReason.Undefined) || Change is not { IsEmpty: false } change)
+        {
+            return;
+        }
+        string?[] typed = [Method.SelectedItem as string, Url.Text, Body.Text, Criteria.Text, .. Headers.Pairs.Select(p => p.ToString())];
+        string stands = string.Join('\n', typed);
+        if (stands == stayedWith || WhyNotKept?.Invoke(change) is not { } why)
+        {
+            return;
+        }
+        stayedWith = stands;
+        e.Cancel = true;
+        ShownWords.Set(problem, TextBlock.TextProperty, EndpointWords.CloseAgainToLeave(why));
+        if (change.Body is not null)
+        {
+            ShowPage(2);
         }
     }
 
@@ -153,6 +204,7 @@ public sealed class InteractiveTestDialog : IdeWindow
         if (completed is not null && string.IsNullOrEmpty(Body.Text) && Url.Text == request.Url && Method.SelectedItem as string == request.Method)
         {
             Body.Text = completed;
+            given = completed.Replace("\r\n", "\n");
             if (PageShown == 0 && SplitQuery(request.Url).Pairs.Count == 0)
             {
                 ShowPage(2);
@@ -199,7 +251,7 @@ public sealed class InteractiveTestDialog : IdeWindow
             ShownWords.Set(problem, TextBlock.TextProperty, ActionWork.Busy(under));
             return;
         }
-        await endpoints.SendAsync(request, draft, options, criteria.Count > 0 ? criteria : [Expectation.Answered], Response, this, again: SendAsync);
+        endpoints.Took(request, await endpoints.SendAsync(request, draft, options, criteria.Count > 0 ? criteria : [Expectation.Answered], Response, this, again: SendAsync), Response);
     }
 
     /// <summary>Shows a tab's page: 0 Params, 1 Headers, 2 Body, 3 Expected.</summary>

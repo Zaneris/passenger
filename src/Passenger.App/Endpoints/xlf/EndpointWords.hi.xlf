@@ -737,6 +737,51 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} के एनवायरनमेंट द्वारा सेट किया गया वेरिएबल</target>
         <note>Completion's card in an .http file beside a variable of its environments; {file} is http-client.env.json.</note>
       </trans-unit>
+      <trans-unit id="EditRequestCommand">
+        <source>Edit {request}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request} में बदलाव करें</target>
+        <note>Undo's name for a request changed in its window and kept in its .http file; {request} is its name, or its URL.</note>
+      </trans-unit>
+      <trans-unit id="RequestKept">
+        <source>Saved your changes to {request} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request} में किए गए आपके बदलाव {file} में सहेजे गए</target>
+        <note>What the status bar says as a request's window closes with changes, written to its .http file.</note>
+      </trans-unit>
+      <trans-unit id="RequestAdded">
+        <source>{request} was changed in {file} meanwhile, so your version was added as a request of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request} इस बीच {file} में बदल गया, इसलिए आपका संस्करण वहाँ एक अलग अनुरोध के रूप में जोड़ा गया</target>
+        <note>What the status bar says as a request's window closes with changes and the .http file no longer has the request as it was opened.</note>
+      </trans-unit>
+      <trans-unit id="RequestUnwritable">
+        <source>Your changes to {request} can't be saved in {file}: a line of them would be read as something else there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request} में किए गए आपके बदलाव {file} में सहेजे नहीं जा सकते: उनकी एक पंक्ति वहाँ कुछ और पढ़ी जाएगी</target>
+        <note>Why a request's changes were not kept: a line of the body, say, begins with ###, which begins the next request of an .http file.</note>
+      </trans-unit>
+      <trans-unit id="RequestFileUnread">
+        <source>Your changes to {request} can't be saved in {file}: it could not be read ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request} में किए गए आपके बदलाव {file} में सहेजे नहीं जा सकते: फ़ाइल पढ़ी नहीं जा सकी ({why})</target>
+        <note>Why a request's changes were not kept in its .http file: the file could not be read; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="RequestFileNoText">
+        <source>Your changes to {request} can't be saved in {file}: it can't be read as text</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request} में किए गए आपके बदलाव {file} में सहेजे नहीं जा सकते: फ़ाइल टेक्स्ट के रूप में नहीं पढ़ी जा सकती</target>
+        <note>Why a request's changes were not kept in its .http file: what it holds is no text.</note>
+      </trans-unit>
+      <trans-unit id="CloseAgainToLeave">
+        <source>{why}. Close again to leave without saving them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}। सहेजे बिना बाहर निकलने के लिए फिर से बंद करें</target>
+        <note>What a request's window says as it stays open once, its changes not written in its file: {why} says why not.</note>
+      </trans-unit>
+      <trans-unit id="KeptButSecrets">
+        <source>{said}, but not {names}, which {count, plural, one {holds a secret: write it} other {hold secrets: write them}} as a '{{'variable'}}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}, लेकिन {names} नहीं, {count, plural, one {जिसमें एक गुप्त मान है: उसे} other {जिनमें गुप्त मान हैं: उन्हें}} '{{'variable'}}' के रूप में लिखें</target>
+        <note>What the status bar says as a request's window closes, its changes written to its .http file ({said}) but for the headers and query values {names} (Authorization), whose secret would be committed with the file; '{{variable}}' is how an .http file names a value kept elsewhere.</note>
+      </trans-unit>
+      <trans-unit id="SecretsNotKept">
+        <source>{names} {count, plural, one {holds a secret, so it was} other {hold secrets, so they were}} not saved in {file}: write {count, plural, one {it} other {them}} as a '{{'variable'}}'</source>
+        <target state="translated" state-qualifier="leveraged-mt">{names} {file} में नहीं सहेजा गया, {count, plural, one {क्योंकि इसमें एक गुप्त मान है: उसे} other {क्योंकि इनमें गुप्त मान हैं: उन्हें}} '{{'variable'}}' के रूप में लिखें</target>
+        <note>What the status bar says as a request's window closes where all that was changed are the headers and query values {names} (Authorization), whose secret would be committed with the .http file.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

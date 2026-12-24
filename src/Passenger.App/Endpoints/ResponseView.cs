@@ -112,6 +112,19 @@ public sealed class ResponseView : DockPanel
         Paint(summary, TokenKeys.Test_Failed);
     }
 
+    /// <summary>What another view shows, shown here too: its answer held to the same criteria, or why nothing was sent.</summary>
+    public void ShowAs(ResponseView other)
+    {
+        if (other.Response is { } answered)
+        {
+            Show(answered, other.Results, other.Breaks);
+        }
+        else if (ShownWords.Of(other.summary, TextBlock.TextProperty) is { } why)
+        {
+            Refused(why);
+        }
+    }
+
     public void Show(EndpointResponse response, IReadOnlyList<ExpectationResult> results, IReadOnlyList<SchemaBreak>? breaks = null)
     {
         offer.Say(null);
