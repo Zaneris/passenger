@@ -41,6 +41,14 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   whose simulator was booting, then booted it again for the debugging: 2.6 minutes to shut down, 1.7 to boot, 3.2 to
   build. The stopped start is a test of its own (df8185516), not run on CI yet. The class's other failure there, at
   "Applying Hot Reload changes…", is not explained by this (#3014).
+- `DatabaseTests`' `The_database_window_finds_explores_and_opens_a_folders_databases`, step 29, on the Mac before a landing,
+  beside the servers' containers: "Failed after 0 statements: SQLite Error 19: 'FOREIGN KEY constraint failed'". **Its cause
+  is not found**, and it is here as it matters: a deferred key is told at the statement only outside a transaction, so the
+  INSERT ran in none, in a console put in manual commit. Known: manual commit was on, with a transaction open, as the step's
+  first Commit ran, so it or its session went after that; only the commit drop-down's own event turns it off. Not met in 177
+  rounds of the step nor in 10 of the whole test, under load on the Ubuntu VM, nor in the test's two runs on the Mac since.
+  The step now says what the console and its drop-down were, a run is refused where the two differ, and `ide.log` says what
+  turned a console's manual commit on or off, or let go of its connection (d0c3399a3).
 
 ## 2026-12-23
 
