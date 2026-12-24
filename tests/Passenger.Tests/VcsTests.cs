@@ -185,6 +185,7 @@ public sealed partial class VcsTests : IDisposable
         scope.Step("blank lines added at the end of a file show an added bar and a difference and roll back", t => t.Blank_lines_added_at_the_end_of_a_file_show_an_added_bar_and_a_difference_and_roll_back(scope));
         scope.Step("a file name with brackets is that file alone to roll back and to commit", t => t.A_file_name_with_brackets_is_that_file_alone_to_roll_back_and_to_commit(scope));
         scope.Step("a file chosen in the commit window stays chosen through a refresh and rollback names and rolls back it alone", t => t.A_file_chosen_in_the_commit_window_stays_chosen_through_a_refresh_and_rollback_names_and_rolls_back_it_alone(scope));
+        scope.Step("go to ignoring line says of a tracked file a line matches that it is not ignored", t => t.Go_to_Ignoring_Line_says_of_a_tracked_file_a_line_matches_that_it_is_not_ignored(scope));
         scope.Step("a file saved as git reads the folder is listed as changed and its saves temporary file never is", t => t.A_file_saved_as_git_reads_the_folder_is_listed_as_changed_and_its_saves_temporary_file_never_is(scope));
     }
 
@@ -1064,6 +1065,22 @@ public sealed partial class VcsTests : IDisposable
         window.EditorArea.CodeEditor.Focus();
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => Text(window) == changed, () => $"Undo in the editor to give the rolled back text again: {window.Status}");
+    }
+
+    /// <summary>Go to Ignoring Line opens the .gitignore at the line that matches a path, saying that a file it matches is ignored,
+    /// and that one Git tracks is not, though the line matches it.</summary>
+    private void Go_to_Ignoring_Line_says_of_a_tracked_file_a_line_matches_that_it_is_not_ignored(SharedScope scope)
+    {
+        File.WriteAllText(Path.Combine(folder, ".gitignore"), "*.log\nShop.cs\n");
+        File.WriteAllText(Path.Combine(folder, "build.log"), "one\n");
+        MainWindow window = OpenOrSwitch(scope, openShop: false);
+        foreach ((string name, string decides, int line, string pattern) in ((string, string, int, string)[])[("Shop.cs", "tracked", 2, "Shop.cs"), ("build.log", "ignored", 1, "*.log")])
+        {
+            Task gone = window.GoToIgnoringLineAsync(PathNames.Canonical(Path.Combine(folder, name)));
+            Ui.Landed(() => gone.IsCompleted, $"the line that ignores {name}");
+            Assert.Equal(VcsWords.IgnoringLine(name, decides, line.ToString(System.Globalization.CultureInfo.InvariantCulture), ".gitignore", pattern).Shown, window.Status);
+            Assert.Equal(line - 1, window.EditorArea.CodeEditor.CaretPosition.Line);
+        }
     }
 
     /// <summary>Rollback of a new file another program added to Git (git add, or a merge's), which no commit holds, keeps

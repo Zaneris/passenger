@@ -84,8 +84,10 @@ public sealed partial class Git
         {
             return null;
         }
-        GitResult listed = await OnFilesAsync(["ls-files", "-z", "--cached"], [relative.TrimEnd('/')]);
-        bool isTracked = listed.Succeeded && listed.Output.Length > 0;
+        // Every tracked file, as ls-files takes no paths on its input: the path itself, or one under a folder.
+        string named = GitForm(relative.TrimEnd('/'), await KnownComposesAsync(relative));
+        GitResult listed = await RunAsync(Root, ["ls-files", "-z", "--cached"]);
+        bool isTracked = listed.Succeeded && listed.Output.Split('\0').Any(name => name == named || name.StartsWith(named + "/", StringComparison.Ordinal));
         string file = decided.Source.StartsWith("~/", StringComparison.Ordinal)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), decided.Source[2..])
             : Path.IsPathRooted(decided.Source) ? decided.Source : Full(decided.Source);
