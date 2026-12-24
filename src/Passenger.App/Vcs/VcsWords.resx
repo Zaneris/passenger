@@ -2409,6 +2409,18 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <value>Abort revert?</value>
     <comment>The question before a revert is aborted.</comment>
   </data>
+  <data name="AbortLosesSolved" xml:space="preserve">
+    <value>{question}
+
+{solved, plural, one {# solved conflict, in {files}, is put back to how it was} other {# solved conflicts, in {files}, are put back to how they were}} before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}{edits, plural, =0 {} other {, as is what you changed in {edited}}}. Local History keeps what you wrote.</value>
+    <comment>The question before a merge, rebase, cherry-pick or revert is aborted with conflicts solved: {question} asks it (Abort merge?), {files} lists the files solved, {edited} others changed since; {operation} is git's command.</comment>
+  </data>
+  <data name="AbortLosesEdits" xml:space="preserve">
+    <value>{question}
+
+What you changed since in {edited} is put back to how it was before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}. Local History keeps what you wrote.</value>
+    <comment>The question before a merge, rebase, cherry-pick or revert is aborted with no conflict solved but files it brought in changed since: {edited} lists them.</comment>
+  </data>
   <data name="AbortAnswer" xml:space="preserve">
     <value>Abort</value>
     <comment>The answer that aborts a rebase, merge, cherry-pick or revert.</comment>

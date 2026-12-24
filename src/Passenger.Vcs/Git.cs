@@ -1180,11 +1180,32 @@ public sealed partial class Git
         return await RunAsync(Root, ["update-index", "-z", "--index-info"], input: input.ToString());
     }
 
-    /// <summary>Abort Merge, Abort Rebase and the like: the tree back as it was before the operation began.</summary>
+    /// <summary>Abort Merge, Abort Rebase and the like: the tree back as it was before the operation began. A file edited after
+    /// its conflict was marked resolved, for which git refuses all but a rebase's abort, is first put back as it was marked,
+    /// <see cref="Writing"/> told of it as it stands.</summary>
     public Task<GitResult> AbortAsync(MergeOperation operation)
     {
         string command = operation.Command() ?? throw new ArgumentException("Nothing is under way to abort", nameof(operation));
-        return WritingOutAsync(() => AbortedAsync(operation), () => RunAsync(Root, [command, "--abort"]));
+        return WritingOutAsync(() => AbortedAsync(operation), async () =>
+        {
+            IReadOnlyList<string> edited = operation is MergeOperation.Rebase ? [] : await EditedSinceStagedAsync();
+            if (edited.Count > 0 && await OnFilesAsync(["checkout"], edited) is { Succeeded: false } refused)
+            {
+                return refused;
+            }
+            return await RunAsync(Root, [command, "--abort"]);
+        });
+    }
+
+    /// <summary>The files staged that were edited since, from the tree's top, none in conflict among them; those whose conflict
+    /// was solved as the branch had them too, which nothing staged tells and whose edits git's abort would keep.</summary>
+    private async Task<IReadOnlyList<string>> EditedSinceStagedAsync()
+    {
+        HashSet<string> staged = [.. await ChangedAsync("--cached"), .. (await SolvedAsync()).Select(e => e.Path)];
+        return [.. (await ChangedAsync()).Where(staged.Contains)];
+
+        async Task<IReadOnlyList<string>> ChangedAsync(params string[] of) =>
+            Sure(await RunAsync(Root, ["diff", .. of, "--name-only", "--no-renames", "--diff-filter=u", "-z", "--"])).Output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
     }
 
     /// <summary>The files an abort writes out: those that differ from the commit it puts the tree back to (a rebase's branch

@@ -68,6 +68,7 @@ public sealed class ConflictsTests : IDisposable
         Flow.StepApart<ConflictsTests>("every action of the edit menu that would change a merges side greys saying the result takes changes", t => t.Every_action_of_the_edit_menu_that_would_change_a_merges_side_greys_saying_the_result_takes_changes());
         Flow.StepApart<ConflictsTests>("a file in conflict says so over its text and its Merge opens the merge window in the editors size writing nothing until applied", t => t.A_file_in_conflict_says_so_over_its_text_and_its_Merge_opens_the_merge_window_in_the_editors_size_writing_nothing_until_applied());
         Flow.StepApart<ConflictsTests>("a merges Soft Wrap wraps its three panes with each change still facing itself by its Settings menu and the keys", t => t.A_merges_Soft_Wrap_wraps_its_three_panes_with_each_change_still_facing_itself_by_its_Settings_menu_and_the_keys());
+        Flow.StepApart<ConflictsTests>("a merge is aborted though a solved file was changed since, the question naming what goes and Local History keeping it", t => t.A_merge_is_aborted_though_a_solved_file_was_changed_since_the_question_naming_what_goes_and_Local_History_keeping_it());
         Flow.StepApart<ConflictsTests>("Apply Changes with a conflict open goes back to it by Enter and a solved one opens again until the merge is committed", t => t.Apply_Changes_with_a_conflict_open_goes_back_to_it_by_Enter_and_a_solved_one_opens_again_until_the_merge_is_committed());
         Flow.StepApart<ConflictsTests>("commit is greyed saying why while a file is in conflict and takes a press once it is resolved", t => t.Commit_is_greyed_saying_why_while_a_file_is_in_conflict_and_takes_a_press_once_it_is_resolved());
     }
@@ -626,6 +627,69 @@ public sealed class ConflictsTests : IDisposable
         Assert.Equal(head, Git("rev-parse", "HEAD").Trim());
         Assert.Equal(unsigned, Read("Shop.cs"));
         Assert.Empty(Unmerged());
+        window.Close();
+    }
+
+    /// <summary>A conflict solved and its file changed after, one more file the merge brought in changed too: git refuses to
+    /// abort over them (#3601). The question says how many solved conflicts go and where, Enter keeps the merge, and once
+    /// agreed the tree is as before it, a change the merge never touched kept, and what was written in Local History.</summary>
+    private void A_merge_is_aborted_though_a_solved_file_was_changed_since_the_question_naming_what_goes_and_Local_History_keeping_it()
+    {
+        const string Loads = "class Loads\n{\n    int Most() => 1;\n}\n";
+        Write("Loads.cs", Loads);
+        Git("add", "Loads.cs");
+        Git("commit", "-q", "-m", "Loads");
+        Git("switch", "-q", "-c", "feature");
+        Write("Shop.cs", Shop.Replace("int count", "short count", StringComparison.Ordinal));
+        Write("Prices.cs", Prices.Replace("Base() => 10", "Base() => 12", StringComparison.Ordinal));
+        Write("Loads.cs", Loads.Replace("=> 1", "=> 2", StringComparison.Ordinal));
+        Write("Brought.cs", "class Brought\n{\n}\n");
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Feature");
+        Git("switch", "-q", "main");
+        string mine = Shop.Replace("int count", "long count", StringComparison.Ordinal);
+        string prices = Prices.Replace("Base() => 10", "Base() => 11", StringComparison.Ordinal);
+        Write("Shop.cs", mine);
+        Write("Prices.cs", prices);
+        Write("Notes.txt", "one\n");
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Main");
+        Write("Notes.txt", "one\ntwo\n");
+        Conflicting("merge", "feature");
+        // Solved as one's own, which leaves nothing staged, and by hand, each edited since; Loads.cs, merged by itself, edited too.
+        Write("Shop.cs", mine);
+        Write("Prices.cs", Prices.Replace("Base() => 10", "Base() => 15", StringComparison.Ordinal));
+        Git("add", "Shop.cs", "Prices.cs");
+        string later = mine + "// written after\n";
+        Write("Shop.cs", later);
+        Write("Prices.cs", Read("Prices.cs") + "// by hand, and after\n");
+        Write("Loads.cs", Read("Loads.cs") + "// and here\n");
+
+        MainWindow window = Open();
+        Ui.Landed(() => window.Vcs.SolvedConflicts.Count == 2 && window.Vcs.Changes.Any(c => c.Name == "Loads.cs" && c.Staged is StagedState.Part), "the merge with its two solved conflicts and the files changed since");
+        string[] held = [.. Standing()];
+        Assert.True(window.Perform(AppActions.AbortMerge), window.Status);
+        Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question before the merge is aborted");
+        ConfirmDialog question = DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
+        string asked = VcsWords.AbortLosesSolved(VcsWords.AbortMergeAsked, 2, FewNames.Of(["Prices.cs", "Shop.cs"]), nameof(MergeOperation.Merge), 1, FewNames.Of(["Loads.cs"])).Shown;
+        Assert.True(question.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == asked), $"The question before an abort does not say: {asked}");
+        Ui.Press(question, "ENTER");
+        Assert.True(window.Vcs.Merge.Operation == MergeOperation.Merge && Standing().SequenceEqual(held), "Enter aborted the merge, or changed a file of it");
+
+        Assert.True(window.Perform(AppActions.AbortMerge), window.Status);
+        Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "the question again");
+        Press(window.OwnedWindows.OfType<ConfirmDialog>().Single(), VcsWords.AbortAnswer.Shown);
+        Ui.Landed(() => window.Vcs.Merge.Operation == MergeOperation.None, "the merge aborted");
+        // What the question says goes is gone from disk, and what it doesn't name stands as it was.
+        Cases.Each<(string Name, string? Before)>(
+            [("Shop.cs", mine), ("Prices.cs", prices), ("Loads.cs", Loads), ("Brought.cs", null), ("Notes.txt", "one\ntwo\n")],
+            row => Assert.True((File.Exists(Path.Combine(folder, row.Name)) ? Read(row.Name) : null) == row.Before, $"The abort did not leave {row.Name} as it was before the merge"));
+        IEnumerable<string> Standing() => ((string[])["Shop.cs", "Prices.cs", "Loads.cs", "Brought.cs", "Notes.txt"]).Select(Read);
+
+        Passenger.App.History.LocalHistory history = window.LocalHistory!;
+        Ui.WaitFor(() => history.Snapshot().Events.Any(e => e.Path?.EndsWith("Shop.cs", StringComparison.Ordinal) == true
+            && new[] { e.Before, e.After }.OfType<string>().Any(hash => history.Content(hash) is { } bytes && System.Text.Encoding.UTF8.GetString(bytes) == later)),
+            "what was written after the conflict was solved in Local History");
         window.Close();
     }
 

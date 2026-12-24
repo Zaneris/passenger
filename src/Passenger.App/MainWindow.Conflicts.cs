@@ -209,9 +209,25 @@ public partial class MainWindow
     private Task<bool> AskAsync(Window over, Words title, Words text, Words yes, Words no, bool lasting) =>
         confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes, no) { Lasting = lasting }.ShowDialog<bool>(over);
 
+    /// <summary>The question before an abort with what goes with it: the conflicts solved, and what was changed since of the files
+    /// the operation staged, saved or not, all of which Local History keeps.</summary>
+    private Words AbortLoses(Words question)
+    {
+        VcsController vcs = session.Vcs;
+        string[] solved = [.. vcs.SolvedConflicts];
+        HashSet<string> unsaved = new(Editors.Documents.Where(d => d.IsModified && !d.OfNoFile).Select(d => d.Path), PathNames.Comparer);
+        string[] edited = [.. vcs.Changes.Where(c => c.Staged is StagedState.Part || (c.Staged is StagedState.Whole && unsaved.Contains(c.Path)))
+            .Select(c => c.Path).Except(solved, PathNames.Comparer)];
+        string operation = vcs.Merge.Operation.ToString();
+        return solved.Length > 0 ? VcsWords.AbortLosesSolved(question, solved.Length, Few(solved), operation, edited.Length, Few(edited))
+            : edited.Length > 0 ? VcsWords.AbortLosesEdits(question, Few(edited), operation) : question;
+
+        static Words Few(string[] paths) => paths.Length == 0 ? Words.Verbatim(string.Empty) : FewNames.Of([.. paths.Select(p => Path.GetFileName(p))]);
+    }
+
     private async Task AbortAsync(Words title, Words question)
     {
-        if (await ConfirmAsync(title, question, VcsWords.AbortAnswer, null, lasting: true))
+        if (await ConfirmAsync(title, AbortLoses(question), VcsWords.AbortAnswer, null, lasting: true))
         {
             await session.Vcs.AbortAsync();
         }
