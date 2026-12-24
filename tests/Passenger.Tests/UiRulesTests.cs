@@ -4471,12 +4471,16 @@ public sealed class UiRulesTestsGate
     [Fact]
     public void Every_window_shown_draws_on_DesktopPlatform_which_keeps_X11s_framebuffer_and_draws_by_software_where_Windows_shows_nothing()
     {
-        List<string> found = SourceFiles.Lines(@"\bUsePlatformDetect\(|\bUseX11\(|\bUseWin32\(|\bX11PlatformOptions\b|\bWin32PlatformOptions\b", homes: ["src/Passenger.App/DesktopPlatform.cs"]);
+        // A Windows Forms app's own windows, in a package that takes nothing of the IDE's, so they give X11 the same option themselves.
+        const string FormsWindows = "src/Passenger.FormsWindows/Starting.cs";
+        List<string> found = SourceFiles.Lines(@"\bUsePlatformDetect\(|\bUseX11\(|\bUseWin32\(|\bX11PlatformOptions\b|\bWin32PlatformOptions\b", homes: ["src/Passenger.App/DesktopPlatform.cs", FormsWindows]);
         Assert.True(found.Count == 0, "An AppBuilder choosing its platform, or giving X11's or Windows' options, outside DesktopPlatform draws on X11's "
             + "software path into a framebuffer made anew at every frame, or on Windows tries the GPU in a session that shows nothing, which fails at "
             + $"every frame: take DesktopPlatform.UseDesktopPlatform:\n{string.Join('\n', found)}");
         Assert.True(DesktopPlatform.X11().UseRetainedFramebuffer == true, "On X11's software path every window's framebuffer is made anew at every frame, "
             + "so each frame copies the whole window into it and has the GC collect its gen 2: DesktopPlatform's X11 options keep it (UseRetainedFramebuffer)");
+        Assert.True(SourceFiles.Lines(@"\bUseRetainedFramebuffer = true\b").Any(line => line.StartsWith(FormsWindows, StringComparison.Ordinal)),
+            $"On X11's software path a Windows Forms app's windows are copied whole at every frame: {FormsWindows}'s X11 options keep the framebuffer (UseRetainedFramebuffer)");
         foreach ((int session, bool interactive, string? why) in new (int, bool, string?)[]
         {
             (0, true, "session 0"),

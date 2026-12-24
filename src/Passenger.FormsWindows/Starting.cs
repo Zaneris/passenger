@@ -8,7 +8,11 @@ namespace Passenger.FormsWindows;
 public static class Starting
 {
     /// <summary>Shows them from now on, their loop on a thread of its own that ends with the program.</summary>
-    public static void Start() => Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11());
+    public static void Start() => Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()));
+
+    /// <summary>X11's options: where a window is drawn without a GPU, its framebuffer is kept from frame to frame, so a frame draws
+    /// what changed and copies no whole window, as the IDE's own windows do.</summary>
+    private static X11PlatformOptions X11() => new() { UseRetainedFramebuffer = true };
 
     /// <summary><see cref="Start()"/> on a platform of the caller's.</summary>
     internal static void Start(Func<AppBuilder, AppBuilder> platform, bool hasPopups = true)
