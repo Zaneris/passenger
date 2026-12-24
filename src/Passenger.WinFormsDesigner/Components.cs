@@ -160,7 +160,7 @@ internal static class Components
         {
             Items(strip.Items, strip, host, root, origin, boxes, placed, shown);
         }
-        foreach (Control control in holder.Controls)
+        foreach (Control control in holder.Controls.Cast<Control>().Where(c => !Hosted(c, holder)))
         {
             bool drawn = shown && control.IsHandleCreated && Visible(control);
             if (Own(control))
@@ -182,18 +182,21 @@ internal static class Components
         }
     }
 
+    /// <summary>Whether a control is a strip item's own (a tool strip's text box), sited under its item's name: the item is the design's.</summary>
+    private static bool Hosted(Control control, Control holder) => holder is ToolStrip strip && strip.Items.OfType<ToolStripControlHost>().Any(h => h.Control == control);
+
     /// <summary>Whether a control is one of the design's, sited as itself.</summary>
     private static bool Own(Control control) => control.Site?.Component == control;
 
     /// <summary>A strip's or a menu item's items, a box each (the designer's own, a strip's Type Here, sited in no container,
-    /// left out): one the strip shows where it is, the rest, a menu's, with none.</summary>
+    /// left out): one the strip shows where it is, the rest, a menu's or one the strip has no room for, with none.</summary>
     private static void Items(ToolStripItemCollection items, IComponent owner, IDesignerHost host, Control root, Point origin, List<DesignedBox> boxes, HashSet<IComponent> placed, bool shown)
     {
         foreach (ToolStripItem item in items.Cast<ToolStripItem>().Where(i => i.Site is not null))
         {
             placed.Add(item);
-            // Available is the item's own choice: Visible says false for any item of a strip whose window is never shown.
-            Rectangle at = shown && owner is ToolStrip strip && item.Available ? Framed(strip.RectangleToScreen(item.Bounds), origin) : Rectangle.Empty;
+            // Visible says false for any item of a strip whose window is never shown; one out of room is placed in the overflow's menu.
+            Rectangle at = shown && owner is ToolStrip strip && item.Available && item.Placement == ToolStripItemPlacement.Main ? Framed(strip.RectangleToScreen(item.Bounds), origin) : Rectangle.Empty;
             boxes.Add(Box(item, root, Named(owner, root), at, false));
             if (item is ToolStripDropDownItem { HasDropDownItems: true } menu)
             {

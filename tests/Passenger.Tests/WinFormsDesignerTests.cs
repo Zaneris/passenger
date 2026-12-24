@@ -73,6 +73,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
         Flow.StepApart("a control its own code stops says why in its place and the rest of the form is drawn and edited", () => new WinFormsDesignerTests(app),
             t => t.A_control_its_own_code_stops_says_why_in_its_place_and_the_rest_of_the_form_is_drawn_and_edited());
+        Flow.StepApart("a press takes what is drawn there never a strips item that has no room on it", () => new WinFormsDesignerTests(app),
+            t => t.A_press_takes_what_is_drawn_there_never_a_strips_item_that_has_no_room_on_it());
         Flow.StepApart("a form opened before its folder is drawn once the folder has opened", () => new WinFormsDesignerTests(app),
             t => t.A_form_opened_before_its_folder_is_drawn_once_the_folder_has_opened());
         Flow.StepApart("a form opened before its projects evaluation lands is drawn from its build once it lands", () => new WinFormsDesignerTests(app),
@@ -273,8 +275,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         window.Close();
     }
 
-    /// <summary>A control whose code needs a library that is not there, one that fails as its window is made, and one that fails
-    /// as its form shows it, which stops the form too: each a box in its place saying why, the label beside them drawn, a
+    /// <summary>A control whose code needs a library that is not there, one that fails as its window is made, one that fails as
+    /// its form shows it, which stops the form too, and two that fail as they are painted, one of them in a control of its own
+    /// making: each a box in its place saying why, the label beside them drawn and another form still opened, a
     /// property only the control's type has passed over unsaid, and a move of one written. A .NET Framework menu, which today's
     /// Windows Forms keeps by name alone, is said once, not at each line that names it.</summary>
     private void A_control_its_own_code_stops_says_why_in_its_place_and_the_rest_of_the_form_is_drawn_and_edited()
@@ -299,6 +302,18 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             {
                 protected override void OnVisibleChanged(EventArgs e) => throw new InvalidOperationException("No viewer");
             }
+            public class Gauge : Control
+            {
+                protected override void OnPaint(PaintEventArgs e) => throw new InvalidOperationException("No gauge");
+            }
+            public class Dial : UserControl
+            {
+                public Dial() => Controls.Add(new Needle { Dock = DockStyle.Fill });
+                private sealed class Needle : Control
+                {
+                    protected override void OnPaint(PaintEventArgs e) => throw new InvalidOperationException("No needle");
+                }
+            }
             public class Talker : Control
             {
                 public Talker()
@@ -315,12 +330,12 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         static string Placed(string field, int y, string more = "") =>
             $"            this.{field}.Location = new System.Drawing.Point(12, {y});\n            this.{field}.Name = \"{field}\";\n            this.{field}.Size = new System.Drawing.Size(200, 40);\n{more}";
         File.WriteAllText(file, "namespace FormsTreeApp\n{\n    partial class Stopped\n    {\n        private void InitializeComponent()\n        {\n"
-            + "            this.grid1 = new FormsTreeApp.AcmeGrid();\n            this.meter1 = new FormsTreeApp.Meter();\n            this.viewer1 = new FormsTreeApp.Viewer();\n"
+            + "            this.grid1 = new FormsTreeApp.AcmeGrid();\n            this.meter1 = new FormsTreeApp.Meter();\n            this.viewer1 = new FormsTreeApp.Viewer();\n            this.gauge1 = new FormsTreeApp.Gauge();\n            this.dial1 = new FormsTreeApp.Dial();\n"
             + "            this.talker1 = new FormsTreeApp.Talker();\n            this.label1 = new System.Windows.Forms.Label();\n            this.mainMenu1 = new System.Windows.Forms.MainMenu();\n            this.SuspendLayout();\n"
-            + Placed("grid1", 12, "            this.grid1.Columns = 4;\n") + Placed("meter1", 60) + Placed("viewer1", 108) + Placed("label1", 156, "            this.label1.Text = \"Drawn\";\n") + Placed("talker1", 204)
-            + "            this.ClientSize = new System.Drawing.Size(224, 258);\n            this.Controls.Add(this.talker1);\n            this.Controls.Add(this.label1);\n            this.Controls.Add(this.viewer1);\n"
+            + Placed("grid1", 12, "            this.grid1.Columns = 4;\n") + Placed("meter1", 60) + Placed("viewer1", 108) + Placed("label1", 156, "            this.label1.Text = \"Drawn\";\n") + Placed("talker1", 204) + Placed("gauge1", 252) + Placed("dial1", 300)
+            + "            this.ClientSize = new System.Drawing.Size(224, 354);\n            this.Controls.Add(this.dial1);\n            this.Controls.Add(this.gauge1);\n            this.Controls.Add(this.talker1);\n            this.Controls.Add(this.label1);\n            this.Controls.Add(this.viewer1);\n"
             + "            this.Controls.Add(this.meter1);\n            this.Controls.Add(this.grid1);\n            this.Menu = this.mainMenu1;\n            this.Name = \"Stopped\";\n"
-            + "            this.ResumeLayout(false);\n        }\n\n        private FormsTreeApp.AcmeGrid grid1;\n        private FormsTreeApp.Meter meter1;\n        private FormsTreeApp.Viewer viewer1;\n        private FormsTreeApp.Talker talker1;\n"
+            + "            this.ResumeLayout(false);\n        }\n\n        private FormsTreeApp.AcmeGrid grid1;\n        private FormsTreeApp.Meter meter1;\n        private FormsTreeApp.Viewer viewer1;\n        private FormsTreeApp.Gauge gauge1;\n        private FormsTreeApp.Dial dial1;\n        private FormsTreeApp.Talker talker1;\n"
             + "        private System.Windows.Forms.Label label1;\n        private System.Windows.Forms.MainMenu mainMenu1;\n    }\n}\n");
         Built(app.Folder);
         MainWindow window = app.Open(app.PathOf("Stopped.cs"), languageServer: false);
@@ -330,11 +345,13 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             () => window.EditorArea.ActiveGroup.Side is FormDesignPane { Design: { } waited } ? $"the form of stopped controls to be drawn from its build, not \"{waited.Status}\" from {waited.DrawnFrom ?? "no build"}, its controls [{string.Join(" | ", waited.Components.Select(c => $"{c.Field} {c.Stopped?.English}"))}]" : "the form's design to show",
             TimeSpan.FromMinutes(2));
         FormDesignPane pane = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
-        Assert.Equal(FormWords.LiveNeitherDrawn(controls: 3, statements: 1).English, pane.Design.Status.English);
-        Assert.Equal([DesignerSays.NeedsLibrary("AcmeGrid", "acmegrid64.dll").English, DesignerSays.Failed("Meter", "No sound card").English, DesignerSays.Failed("Viewer", "No viewer").English],
+        Assert.Equal(FormWords.LiveNeitherDrawn(controls: 5, statements: 1).English, pane.Design.Status.English);
+        Assert.Equal([DesignerSays.NeedsLibrary("AcmeGrid", "acmegrid64.dll").English, DesignerSays.Failed("Meter", "No sound card").English, DesignerSays.Failed("Viewer", "No viewer").English,
+            DesignerSays.Failed("Gauge", "No gauge").English, DesignerSays.Failed("Dial", "No needle").English],
             pane.Design.Components.Where(c => c.Stopped is not null).OrderBy(c => c.Y).Select(c => c.Stopped!.English));
         Assert.Equal(pane.Design.Components.Where(c => c.Stopped is not null).Select(c => c.Stopped!.English).Order(), pane.StoppedShown.Order());
-        Assert.Equal([FormWords.AtLine(Numbers.Words(12), DesignerSays.Gone("MainMenu", "MenuStrip").Said).English], pane.Design.Notes.Select(n => n.English));
+        int menu = Array.FindIndex(File.ReadAllLines(file), l => l.Contains("new System.Windows.Forms.MainMenu()", StringComparison.Ordinal)) + 1;
+        Assert.Equal([FormWords.AtLine(Numbers.Words(menu), DesignerSays.Gone("MainMenu", "MenuStrip").Said).English], pane.Design.Notes.Select(n => n.English));
         Assert.True(Component(pane, "talker1") is { Stopped: null, Width: 200 }, $"The control that fills the console is drawn as {Component(pane, "talker1")}");
         Assert.True(Component(pane, "label1") is { Stopped: null, Width: 200, Height: 40 }, $"The label beside the stopped controls is drawn as {Component(pane, "label1")}");
         DesignedBox grid = Component(pane, "grid1");
@@ -343,6 +360,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.Equal("grid1", pane.Chosen?.Field);
         Ui.Press(window, "RIGHT");
         Ui.WaitFor(() => File.ReadAllText(file).Contains("this.grid1.Location = new System.Drawing.Point(13, 12);", StringComparison.Ordinal), () => $"Right to move the stopped grid a unit, where the status bar says {window.Status}");
+        window.OpenFile(app.PathOf("MainForm.cs"));
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane { Design: { Frame: not null } other } && other.Components.Any(c => c.Field == "Count" && c.Stopped is null),
+            () => $"another form to be drawn beside the one whose controls fail, where the status bar says {window.Status}", TimeSpan.FromMinutes(1));
         window.Close();
     }
 
@@ -669,6 +689,57 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         }
         window.Close();
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+    }
+
+    /// <summary>Two docked navigators with more items than they have room for, over a flow of two buttons: each item drawn lies on
+    /// its strip, one that isn't has no place, chosen or not, so a press below the strips takes the button drawn there, and a
+    /// drag moves it.</summary>
+    private void A_press_takes_what_is_drawn_there_never_a_strips_item_that_has_no_room_on_it()
+    {
+        (string designer, string code) = DesignedForms.Blank("Crowded");
+        string file = app.PathOf("Crowded.Designer.cs");
+        File.WriteAllText(file, designer.Replace("new Size(400, 300)", "new Size(180, 220)", StringComparison.Ordinal));
+        File.WriteAllText(app.PathOf("Crowded.cs"), code);
+        MainWindow window = app.Open(app.PathOf("Crowded.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        void Added(string holder, string kind)
+        {
+            string before = File.ReadAllText(file);
+            pane.Choose(holder);
+            AddFromToolbox(window, kind);
+            Ui.WaitFor(() => File.ReadAllText(file) != before && !pane.Design.Editing, () => $"a {kind} to be written, where the status bar says {window.Status}");
+            Ui.Settle();
+        }
+        Added(string.Empty, "BindingNavigator");
+        Added(string.Empty, "BindingNavigator");
+        Added(string.Empty, "FlowLayoutPanel");
+        TypedIn(window, pane, "flowLayoutPanel1", "Location", "4, 70");
+        Ui.WaitFor(() => Component(pane, "flowLayoutPanel1").Laid is { Y: 70 }, "the flow to be moved below the navigators");
+        Added("flowLayoutPanel1", "Button");
+        Added("flowLayoutPanel1", "Button");
+
+        IReadOnlyList<DesignedBox> all = pane.Design.Components;
+        string[] twice = [.. all.GroupBy(c => c.Field).Where(g => g.Count() > 1).Select(g => g.Key)];
+        Assert.True(twice.Length == 0, $"Listed twice, as a strip's item and as the control in it: {string.Join(", ", twice)}");
+        foreach (DesignedBox strip in all.Where(c => c.Type == "BindingNavigator"))
+        {
+            List<DesignedBox> items = [.. all.Where(c => c.Parent == strip.Field)];
+            Assert.Contains(items, i => i.Width == 0);
+            string[] astray = [.. items.Where(i => i.Width > 0 && (i.X < strip.X || i.Y < strip.Y || i.X + i.Width > strip.X + strip.Width || i.Y + i.Height > strip.Y + strip.Height)).Select(i => $"{i.Field} at {i.X},{i.Y}")];
+            Assert.True(astray.Length == 0, $"Items are placed off {strip.Field}, which lies at {strip.X},{strip.Y}, {strip.Width} by {strip.Height}: {string.Join(", ", astray)}");
+        }
+        foreach (string item in all.Where(c => c.Width == 0 && c.Parent?.StartsWith("bindingNavigator", StringComparison.Ordinal) == true).Select(c => c.Field).ToList())
+        {
+            pane.Choose(item);
+            Assert.Equal("button2", pane.ComponentAt(Middle(Component(pane, "button2")))?.Field);
+        }
+        DesignedBox first = Component(pane, "button1");
+        DraggedTo(window, pane, "button2", new Point(first.X + 5, first.Y + (first.Height / 2)));
+        Ui.WaitFor(() => File.ReadAllText(file) is var now && now.IndexOf("flowLayoutPanel1.Controls.Add(button2);", StringComparison.Ordinal) is > 0 and var second
+            && second < now.IndexOf("flowLayoutPanel1.Controls.Add(button1);", StringComparison.Ordinal), () => $"button2 dragged before button1 in the flow, where the status bar says {window.Status} and {pane.Chosen?.Field} is chosen");
+        window.Close();
+
+        static Point Middle(DesignedBox box) => new(box.X + (box.Width / 2), box.Y + (box.Height / 2));
     }
 
     /// <summary>A flow's control dragged before another and a table's into a free cell, then a form's font and its scale mode
