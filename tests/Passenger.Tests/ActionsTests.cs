@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Editors;
 using Passenger.App.Navigation;
 using Passenger.App.Settings;
 using Passenger.Core;
@@ -47,6 +48,7 @@ public sealed class ActionsTests : IDisposable
                 () => An_action_Find_Action_greys_says_why_in_its_rows_tip_and_so_does_a_configuration_Run_Anything_greys(shared));
             Flow.Step("a windows branch menu and breakpoint popup show the shortcuts its own keys run",
                 () => A_windows_branch_menu_and_breakpoint_popup_show_the_shortcuts_its_own_keys_run(shared, defaults));
+            Flow.StepApart<ActionsTests>("no breakpoint is set in a file no program stops in", t => t.No_breakpoint_is_set_in_a_file_no_program_stops_in());
             Flow.StepApart<ActionsTests>("a breakpoints popup opens under its line or over it and never across it", t => t.A_breakpoints_popup_opens_under_its_line_or_over_it_and_never_across_it());
         }
         finally
@@ -377,6 +379,39 @@ public sealed class ActionsTests : IDisposable
         Assert.True(window.Perform(AppActions.FindAction));
         Ui.Settle();
         return Assert.IsType<ActionPopup>(window.Popup);
+    }
+
+    /// <summary>Beside the line numbers of a YAML file, where no program ever stops, the pointer shows no breakpoint to come and a
+    /// click sets none, and Toggle Breakpoint is greyed saying why; each kind of file says of itself whether it holds any (#3625).</summary>
+    private void No_breakpoint_is_set_in_a_file_no_program_stops_in()
+    {
+        string compose = TestFolders.Write(folder, "notes.yaml", "one: 1\ntwo: 2\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(compose);
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Point number = editor.GutterColumnPoint(editor.Gutter!.Marks, 1) - new Point((Passenger.App.Editors.MarkColumn.StripWidth / 2) + 8, 0);
+            Point shown = editor.TranslatePoint(number, window)!.Value;
+            Avalonia.Media.Color before = Ui.Pixel(window, shown);
+            Ui.Hover(editor, number);
+            Assert.True(Ui.Pixel(window, shown) == before, "The pointer beside a YAML file's line shows a breakpoint to come");
+            Ui.Click(editor, number);
+            Assert.Empty(editor.LineMarks);
+            Assert.Empty(window.Debugger.Breakpoints.In(PathNames.Canonical(compose)));
+            Ui.AskRefused(window, AppActions.ToggleBreakpoint, Refusals.NoCodeToStopIn("YAML"), editor, "Run");
+        }
+        finally
+        {
+            window.Close();
+        }
+        Cases.Each<(string Name, bool Holds)>(
+        [
+            ("Shop.cs", true), ("Shop.fs", true), ("Shop.vb", true), ("Shop.razor", true), ("MainWindow.axaml", true), ("shop.js", true), ("shop.tsx", true), ("index.html", true),
+            ("player.gd", true), ("Orders.feature", true), ("compose.yaml", false), ("appsettings.json", false), ("README.md", false), ("Shop.csproj", false), ("nuget.config", false),
+            ("Notes.txt", false), ("LICENSE", false), ("Dockerfile", false), ("site.css", false),
+        ], row => Assert.True(Passenger.Languages.Language.ForPath(row.Name).HoldsBreakpoints == row.Holds, $"{row.Name}: a breakpoint can{(row.Holds ? "not" : string.Empty)} be set in it"));
     }
 
     /// <summary>A breakpoint's popup opens under its line, over it where the line stands near the editor's foot, and never across

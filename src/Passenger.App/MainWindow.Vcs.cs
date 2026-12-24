@@ -1106,11 +1106,14 @@ public partial class MainWindow
         {
             menu.Items.Add(item);
         }
-        if (!session.Debug.Breakpoints.In(document.Path).Any(b => b.Line == line))
+        if (document.Language.HoldsBreakpoints && !session.Debug.Breakpoints.In(document.Path).Any(b => b.Line == line))
         {
             menu.Items.Add(ToolWindows.ListMenus.Item(VcsWords.AddSnapshotPoint, () => session.Debug.Breakpoints.ToggleSnapshot(document.Path, line)));
         }
-        menu.Items.Add(new Separator());
+        if (menu.Items.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+        }
         menu.Items.Add(ToolWindows.ListMenus.Item(session.VcsFor(document.Path).IsAnnotated(document) ? VcsWords.CloseAnnotations : VcsWords.AnnotateWithBlame,
             () => ObserveGit(ToggleAnnotationsAsync(document)), session.VcsFor(document.Path).Repository is null ? Refusals.NoRepository : null));
         Open(menu, editor);

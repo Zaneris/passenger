@@ -2888,6 +2888,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 ?? throw new ArgumentException(File.Exists(full) ? $"{Relative(full)} has no text to set a breakpoint in" : $"No file {Relative(full)} is here to set a breakpoint in");
             LineIn(text, full, at + 1);
         }
+        if (Languages.Language.ForPath(full) is { HoldsBreakpoints: false } kind && store.In(full).All(b => b.Line != at))
+        {
+            throw new RefusedException(Refusals.NoCodeToStopIn(kind.Name));
+        }
         // What it waits for is found before anything is set, so a refusal leaves the breakpoints as they were.
         CodeBreakpoint? prerequisite = WaitedFor(waitFor);
         LineBreakpoint set = column is int inside ? (await LambdaBreakpointAsync(full, at, inside, set: true))! : store.Set(full, at, attribute is { Length: > 0 } ? attribute : null);

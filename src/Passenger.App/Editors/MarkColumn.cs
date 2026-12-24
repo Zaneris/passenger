@@ -153,7 +153,7 @@ public sealed class MarkColumn : IGutterColumn
                 Testing.StepMarks.Draw(frame, step, left, top);
             }
             bool preview = !debug.TryBreakpoint(line, out LineMark mark);
-            if (preview && (!shown.NumberHovered || file.Document is null))
+            if (preview && (!shown.NumberHovered || file.Document is not { Language.HoldsBreakpoints: true }))
             {
                 continue;
             }

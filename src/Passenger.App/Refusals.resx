@@ -2373,6 +2373,10 @@ The databases its files name</value>
     <value>{name} is saved</value>
     <comment>Save where the file shown has nothing to save.</comment>
   </data>
+  <data name="NoCodeToStopIn" xml:space="preserve">
+    <value>This kind of file ({language}) has no code to stop in</value>
+    <comment>Why no breakpoint can be set in a file: no program debugged ever stops in one of its kind. {language} is the kind, as the status bar names it (YAML, JSON, Text).</comment>
+  </data>
   <data name="ShownWithNoLines" xml:space="preserve">
     <value>{name} is {shown}, with no lines</value>
     <comment>An action on a line where the tab shows the file as something with no lines ({shown}, such as a preview).</comment>

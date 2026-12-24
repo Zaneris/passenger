@@ -2278,13 +2278,13 @@ public sealed partial class DebugController : IDisposable
     public static void AddActions(ActionRegistry actions, Func<DebugController> current)
     {
         UiThread.Check();
-        Add(AppActions.ToggleBreakpoint, ActionTitles.ToggleBreakpoint, (d, c) => d.ToggleAt(c), (_, c) => Refusals.NeedsLines(c), new("Run", 2, 0));
+        Add(AppActions.ToggleBreakpoint, ActionTitles.ToggleBreakpoint, (d, c) => d.ToggleAt(c), (d, c) => d.WhyNoBreakpoint(c), new("Run", 2, 0));
         // Taken away once it takes a hit, so it stops (or logs) once.
         Add(AppActions.ToggleTemporaryBreakpoint, ActionTitles.ToggleTemporaryBreakpoint, (d, c) => d.ToggleAt(c, BreakpointStore.MadeTemporary),
-            (_, c) => Refusals.NeedsLines(c), new("Run", 2, 1));
+            (d, c) => d.WhyNoBreakpoint(c), new("Run", 2, 1));
         // Captures the stack and locals at each hit and lets the program go on.
         Add(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint, (d, c) => d.ToggleAt(c, BreakpointStore.MadeSnapshot),
-            (_, c) => Refusals.NeedsLines(c), new("Run", 2, 2));
+            (d, c) => d.WhyNoBreakpoint(c), new("Run", 2, 2));
         Add(AppActions.ToggleMethodBreakpoint, ActionTitles.ToggleMethodBreakpoint, (d, c) => d.ToggleMethod(c), (_, c) => Refusals.NeedsLines(c) ?? (MethodAtCaret(c) is null ? Refusals.NoMethodAtCaret : null), new("Run", 2, 3));
         Add(AppActions.ToggleBreakpointEnabled, ActionTitles.ToggleBreakpointEnabled, (d, c) => d.Breakpoints.ToggleEnabled(c.File!.Path, c.Caret.Line), (_, c) => Refusals.NeedsLines(c), new("Run", 2, 4));
         actions.Add(new IdeAction(AppActions.Resume, ActionTitles.Resume, ActionGroups.Debug, c =>
@@ -2462,6 +2462,14 @@ public sealed partial class DebugController : IDisposable
         int line = text.GetLineFromOffset(lambda.Body);
         Breakpoints.Set(file.Path, line, column: lambda.Body - text.GetLineStart(line), kind: kind);
     }
+
+    /// <summary>Why no breakpoint can be set at the caret: no line stands there, or no program stops in the file.</summary>
+    public Words? WhyNoBreakpoint(ActionContext context) => Refusals.NeedsLines(context) ?? WhyNoBreakpoint(context.File!, context.Caret.Line);
+
+    /// <summary>Why no breakpoint can be set on a line of a file: no program stops in a file of its kind
+    /// (<see cref="Languages.Language.HoldsBreakpoints"/>); null where one can, or stands there already, to be taken away.</summary>
+    public Words? WhyNoBreakpoint(OpenDocument document, int line) => document.Language.HoldsBreakpoints || Breakpoints.In(document.Path).Any(b => b.Line == line)
+        ? null : Refusals.NoCodeToStopIn(document.Language.Name);
 
     /// <summary>A breakpoint toggled where the caret stands, every toggle's one place, of a kind where <paramref name="kind"/>
     /// makes one (temporary, a snapshot point): on an Avalonia XAML attribute the attribute's own, stopping as that property is

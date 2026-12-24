@@ -674,7 +674,7 @@ public partial class MainWindow
                     : session.Debug.Breakpoints.In(c.File.Path).First(b => b.Line == line && b.Attribute is null);
             }
             ShowBreakpointPopup(editing);
-        }, Refusals.NeedsFile, ("Run", 2, 5));
+        }, c => session.Debug.WhyNoBreakpoint(c), ("Run", 2, 5));
         Add(A.ViewBreakpoints, ActionTitles.ViewBreakpoints, ActionGroups.Debug, _ => ShowBreakpoints(null), menu: ("Run", 2, 6));
         Add(A.ExceptionSettings, ActionTitles.ExceptionSettings, ActionGroups.Debug, _ => ShowBreakpoints(session.Debug.Breakpoints.Exceptions.FirstOrDefault()), menu: ("Run", 2, 11),
             words: ["Exception Breakpoints", "Break on Exceptions"]);

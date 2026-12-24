@@ -273,6 +273,10 @@ public partial class MainWindow : IdeWindow
                     ShowGutterMenu(editor, active, click.Line);
                 }
             }
+            else if (session.Debug.WhyNoBreakpoint(active, click.Line) is not null)
+            {
+                // No program stops in the file, so a press beside its lines sets nothing.
+            }
             else if (click.Modifiers.HasFlag(KeyModifiers.Shift))
             {
                 session.Debug.Breakpoints.ToggleTracepoint(active.Path, click.Line);

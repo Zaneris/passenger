@@ -2962,6 +2962,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{name} は保存されています</target>
         <note>Save where the file shown has nothing to save.</note>
       </trans-unit>
+      <trans-unit id="NoCodeToStopIn">
+        <source>This kind of file ({language}) has no code to stop in</source>
+        <target state="translated" state-qualifier="leveraged-mt">この種類のファイル ({language}) には、停止できるコードがありません</target>
+        <note>Why no breakpoint can be set in a file: no program debugged ever stops in one of its kind. {language} is the kind, as the status bar names it (YAML, JSON, Text).</note>
+      </trans-unit>
       <trans-unit id="ShownWithNoLines">
         <source>{name} is {shown}, with no lines</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} は{shown}で、行がありません</target>

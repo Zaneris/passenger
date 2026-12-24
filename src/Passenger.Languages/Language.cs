@@ -130,7 +130,7 @@ public sealed class Language
         LanguageService service = LanguageService.None, MarkupKind markup = MarkupKind.None, bool reindentsPaste = true, bool parsed = false, bool tabs = false,
         bool spacesAlone = false, HashSet<string>? blockWords = null, Func<TextSnapshot, IReadOnlySet<int>>? literals = null,
         Func<TextSnapshot, IReadOnlySet<int>>? continued = null, Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless = null,
-        BlockReading blocks = BlockReading.Indentation)
+        BlockReading blocks = BlockReading.Indentation, bool stops = false)
     {
         Id = id;
         Name = name;
@@ -152,6 +152,7 @@ public sealed class Language
         Continued = continued;
         this.blockless = blockless;
         Blocks = blocks;
+        HoldsBreakpoints = stops;
         All.Add(this);
     }
 
@@ -181,25 +182,25 @@ public sealed class Language
 
     /// <summary>C#, coloured and folded by its own parse; its grammar is only what Razor and Markdown's fences embed.</summary>
     public static readonly Language CSharp = new(LanguageIds.CSharp, "C#", ["*.cs", "*.csx"], line: "//", block: ("/*", "*/"),
-        grammar: new("source.cs", "csharp.tmLanguage.json"), service: LanguageService.CSharp, parsed: true, blocks: BlockReading.Brackets);
+        grammar: new("source.cs", "csharp.tmLanguage.json"), service: LanguageService.CSharp, parsed: true, blocks: BlockReading.Brackets, stops: true);
 
     /// <summary>A Razor component, page or view, folded as Razor's server answers (<see cref="ServerFolds"/>).</summary>
     public static readonly Language Razor = new(LanguageIds.Razor, "Razor", ["*" + RazorFiles.Component, "*" + RazorFiles.Page], block: ("@*", "*@"),
         grammar: new("text.aspnetcorerazor", "aspnetcorerazor.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.CSharp,
-        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements);
+        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements, stops: true);
 
     /// <summary>F#'s code, signature files and scripts, coloured by the Ionide project's grammar and folded as its server
     /// (<see cref="LanguageService.FSharp"/>) answers.</summary>
     public static readonly Language FSharp = new("fsharp", "F#", ["*.fs", "*.fsi", "*.fsx"], line: "//", block: ("(*", "*)"),
-        grammar: new("source.fsharp", "fsharp.tmLanguage.json"), serverFolds: true, service: LanguageService.FSharp);
+        grammar: new("source.fsharp", "fsharp.tmLanguage.json"), serverFolds: true, service: LanguageService.FSharp, stops: true);
 
     /// <summary>Visual Basic, answered by the C# language server, which carries Roslyn's Visual Basic: coloured by its grammar
     /// until the server's colours come, and folded as the server answers (<see cref="ServerFolds"/>).</summary>
     public static readonly Language VisualBasic = new(LanguageIds.VisualBasic, "Visual Basic", ["*.vb"], line: "'",
-        grammar: new("source.asp.vb.net", "asp-vb-net.tmLanguage.json"), serverFolds: true, service: LanguageService.CSharp);
+        grammar: new("source.asp.vb.net", "asp-vb-net.tmLanguage.json"), serverFolds: true, service: LanguageService.CSharp, stops: true);
 
     /// <summary>XAML, MSBuild's files and the rest of XML are one markup to the editor, each named and answered as its own.</summary>
-    public static readonly Language Xaml = XmlKind("xaml", "XAML", ["*.axaml", "*.paml", "*.xaml"], LanguageService.Xaml);
+    public static readonly Language Xaml = XmlKind("xaml", "XAML", ["*.axaml", "*.paml", "*.xaml"], LanguageService.Xaml, stops: true);
 
     public static readonly Language MSBuild = XmlKind("msbuild", "MSBuild", ["*.csproj", "*.fsproj", "*.vbproj", "*.proj", "*.props", "*.targets", "*.dcproj", "*.shproj", "*.projitems"],
         LanguageService.MSBuild);
@@ -244,7 +245,7 @@ public sealed class Language
     /// <summary>HTML, folded as its server answers (<see cref="ServerFolds"/>): its elements, and its style's and script's code.</summary>
     public static readonly Language Html = new("html", "HTML", ["*.html", "*.htm"], block: ("<!--", "-->"),
         grammar: new("text.html.basic", "html.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html, markup: MarkupKind.Html,
-        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements);
+        literals: LiteralLines.Preformatted, blocks: BlockReading.Elements, stops: true);
 
     /// <summary>CSS, folded as its server answers (<see cref="ServerFolds"/>): its rules, comments and regions.</summary>
     public static readonly Language Css = new("css", "CSS", ["*.css"], block: ("/*", "*/"),
@@ -262,17 +263,17 @@ public sealed class Language
     /// as its grammar reads them.</summary>
     public static readonly Language JavaScript = new("javascript", "JavaScript", ["*.js", "*.mjs", "*.cjs", new("*.jsx", "javascriptreact")],
         line: "//", block: ("/*", "*/"), grammar: new("source.js", "JavaScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript,
-        blocks: BlockReading.Brackets);
+        blocks: BlockReading.Brackets, stops: true);
 
     public static readonly Language TypeScript = new("typescript", "TypeScript", ["*.ts", "*.mts", "*.cts"],
         line: "//", block: ("/*", "*/"), grammar: new("source.ts", "TypeScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript,
-        blocks: BlockReading.Brackets);
+        blocks: BlockReading.Brackets, stops: true);
 
     /// <summary>TypeScript with JSX (a .tsx file), coloured by a grammar that reads its elements as markup, and named
     /// TypeScript.</summary>
     public static readonly Language TypeScriptReact = new("typescriptreact", "TypeScript", ["*.tsx"],
         line: "//", block: ("/*", "*/"), grammar: new("source.tsx", "TypeScriptReact.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript,
-        blocks: BlockReading.Brackets);
+        blocks: BlockReading.Brackets, stops: true);
 
     public static readonly Language Shell = new("shellscript", "Shell", ["*.sh", "*.bash", "*.zsh"], line: "#",
         grammar: new("source.shell", "shell-unix-bash.tmLanguage.json"));
@@ -285,7 +286,7 @@ public sealed class Language
     /// <summary>GDScript, Godot's own language, indented with tabs as Godot's editor writes it, answered by the server in
     /// Godot's editor.</summary>
     public static readonly Language GDScript = new("gdscript", "GDScript", ["*.gd"], line: "#", tabs: true,
-        grammar: new("source.gdscript", "GDScript.tmLanguage.json"), service: LanguageService.GDScript, blocks: BlockReading.Colons);
+        grammar: new("source.gdscript", "GDScript.tmLanguage.json"), service: LanguageService.GDScript, blocks: BlockReading.Colons, stops: true);
 
     /// <summary>Godot's text resources: a scene (told to a server as <c>gdscene</c>), a resource, a project's settings and
     /// an import's, whose embedded scripts and shaders are coloured as their own files are.</summary>
@@ -313,7 +314,7 @@ public sealed class Language
     /// strings' whitespace kept.</summary>
     public static readonly Language Gherkin = new("gherkin", "Gherkin", ["*.feature"], line: "#", indent: 2,
         grammar: new("text.gherkin.feature", "feature.tmLanguage.json"), folds: FoldScan.Gherkin, literals: Passenger.Workspace.Gherkin.FeatureReading.DocStringLines,
-        blocks: BlockReading.Gherkin);
+        blocks: BlockReading.Gherkin, stops: true);
 
     /// <summary>SQL, coloured by the SQL grammar VS Code carries, whichever database a console of it runs against.</summary>
     public static readonly Language Sql = new("sql", "SQL", ["*.sql"], line: "--", block: ("/*", "*/"),
@@ -375,6 +376,10 @@ public sealed class Language
 
     /// <summary>Whether a tab can't indent the language's files: a reader takes the file for broken with one there.</summary>
     public bool IndentsWithSpacesAlone { get; }
+
+    /// <summary>Whether a program debugged can stop in a file of the language: its code runs, or makes code that does (XAML, a
+    /// feature's steps). In a file of any other a breakpoint would never be hit, so none is set.</summary>
+    public bool HoldsBreakpoints { get; }
 
     /// <summary>The words a statement opening a block can begin with, where the language's blocks are its indentation and its
     /// reader refuses a block it can't tell from its parent's by tabs and spaces alike; null for any other language.</summary>
@@ -453,9 +458,9 @@ public sealed class Language
     /// <summary>The file a grammar a language's grammar embeds is carried in, by its scope; null for one not carried.</summary>
     internal static string? GrammarFileOf(string scope) => GrammarFiles.Value.GetValueOrDefault(scope);
 
-    private static Language XmlKind(string id, string name, IReadOnlyList<FilePattern> patterns, LanguageService service) =>
+    private static Language XmlKind(string id, string name, IReadOnlyList<FilePattern> patterns, LanguageService service, bool stops = false) =>
         new(id, name, patterns, block: ("<!--", "-->"), indent: 2, grammar: new("text.xml", "xml.tmLanguage.json", Tags.Xml), folds: FoldScan.Xml,
-            service: service, markup: MarkupKind.Xml, literals: LiteralLines.XmlText, blocks: BlockReading.Elements);
+            service: service, markup: MarkupKind.Xml, literals: LiteralLines.XmlText, blocks: BlockReading.Elements, stops: stops);
 
     private FilePattern? PatternOf(string path)
     {
