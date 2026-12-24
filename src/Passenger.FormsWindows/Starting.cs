@@ -10,7 +10,11 @@ public static class Starting
 {
     /// <summary>Shows them from now on, their loop on a thread of its own that ends with the program; on macOS, whose windows are the main
     /// thread's alone, on that, once the program's Main has another (Passenger.WindowsForms.App).</summary>
-    public static void Start() => Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()));
+    public static void Start()
+    {
+        AvaloniaWindows.Icons = OperatingSystem.IsMacOS() ? new MacIcons(() => WindowSystem.It?.Screens.FirstOrDefault().Whole.Height ?? 0) : new LinuxIcons();
+        Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()));
+    }
 
     /// <summary>X11's options: where a window is drawn without a GPU, its framebuffer is kept from frame to frame, so a frame draws
     /// what changed and copies no whole window, as the IDE's own windows do.</summary>

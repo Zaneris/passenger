@@ -287,6 +287,7 @@ internal static unsafe class Desk
         Leave(window);
         Queue(window.Thread).Forget(window.Handle);
         Foreground = Foreground == window.Handle ? 0 : Foreground;
+        Tray.Forget(window.Handle);
         Shown.End(window);
         Interlocked.Decrement(ref window.Class.Windows);
         Handles.Remove(window.Handle);

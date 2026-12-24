@@ -62,6 +62,18 @@ internal sealed class FormsAppRun : IAsyncDisposable
         return new FormsAppRun(await ChildProcesses.StartAsync(start), hands);
     }
 
+    /// <summary>The app in real windows of a Mac, which nothing here presses.</summary>
+    public static async Task<FormsAppRun> OnScreenAsync()
+    {
+        ProcessStartInfo start = ChildProcesses.FormsCommand(Built("FormsApp"), []);
+        int program = start.ArgumentList.IndexOf(Built("FormsApp"));
+        start.ArgumentList.Insert(program, Built("Passenger.FormsWindows"));
+        start.ArgumentList.Insert(program, "--windows");
+        (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);
+        AtHome(start, PathNames.Canonical(TestFolders.Create("forms-home-")));
+        return new FormsAppRun(await ChildProcesses.StartAsync(start), new UnseenHands($"nobody-{Guid.NewGuid():N}"[..20]));
+    }
+
     /// <summary>What the app says next that begins so; all before it is passed over, into a list where one is given.</summary>
     public async Task<string> SaysAsync(string begins, List<string>? before = null)
     {
@@ -233,6 +245,9 @@ internal sealed class UnseenHands : IHands
     public Task SizeAsync(string title, int width, int height) => DoneAsync($"size {Named(title)} {width} {height}");
 
     public Task StateAsync(string title, string state) => DoneAsync($"state {Named(title)} {state}");
+
+    /// <summary>Has the unseen desktop do or say something of icons in its notification area.</summary>
+    public Task<string> OfIconsAsync(string asked) => DoAsync(asked);
 
     /// <summary>Answers the system's panel for files once one is up, with a kind of files by its place and paths, or none to leave it; what it
     /// was asked with.</summary>

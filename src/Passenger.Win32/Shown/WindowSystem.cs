@@ -31,6 +31,24 @@ internal abstract class WindowSystem
 
     public abstract void End(nint window);
 
+    /// <summary>Whether icons of programs are shown now in what is this system's notification area; <see cref="Heard.IconsCame"/> says of each change.</summary>
+    public virtual bool ShowsIcons => false;
+
+    /// <summary>Shows an icon there, or changes the one it shows.</summary>
+    public virtual void PutIcon(ShownIcon icon)
+    {
+    }
+
+    public virtual void EndIcon(IconKey icon)
+    {
+    }
+
+    /// <summary>Tells the person something as the system's own notifications do; what becomes of it, <see cref="Heard.OfNote"/> says where the
+    /// system does.</summary>
+    public virtual void Note(ShownNote note)
+    {
+    }
+
     /// <summary>Asks the person for files or folders with the system's own panel over a window; the answer comes later, on any thread.</summary>
     public abstract void Ask(FilesAsked asked, Action<FilesChosen> answered);
 }
@@ -67,6 +85,10 @@ internal sealed record ShownWindow(nint Handle, bool IsShown, Rect Place, string
 
     /// <summary>Whether it was shown without taking the front, as a menu or a tip is.</summary>
     public bool IsQuiet { get; init; }
+
+    /// <summary>Whether it is a menu nobody's window stands behind, as that of an icon in the notification area: it takes the system's front
+    /// itself, so a press elsewhere is heard of and closes it.</summary>
+    public bool IsAlone { get; init; }
 
     /// <summary>Whether its title bar is a tool window's, low and with nothing but a way to close it.</summary>
     public bool IsTool { get; init; }

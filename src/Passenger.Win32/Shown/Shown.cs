@@ -45,16 +45,25 @@ internal static class Shown
         {
             system.Icon(window.Handle, IconOf(window));
         }
+        Tray.Follow(window, now.IsListed);
     }
+
+    /// <summary>Whether the system lists a window of the program's that isn't there for its icon's sake alone.</summary>
+    public static bool HasListed => Told.Values.Any(each => each is { IsShown: true, IsListed: true } && Desk.Of(each.Handle) is { IsVisible: true });
+
+    /// <summary>Whether a window is shown as a menu that took the front itself (<see cref="ShownWindow.IsAlone"/>).</summary>
+    public static bool IsAlone(Window window) => Told.TryGetValue(window.Handle, out ShownWindow? told) && told is { IsAlone: true, IsShown: true };
 
     private static ShownWindow Of(Window window)
     {
         (Size least, Size most) = LimitsOf(window);
-        return new ShownWindow(window.Handle, window.IsVisible, PlaceOf(window), window.Text)
+        bool isKept = !window.IsVisible && Tray.Keeps(window);
+        return new ShownWindow(window.Handle, window.IsVisible || isKept, PlaceOf(window), window.Text)
         {
+            IsAlone = Told.TryGetValue(window.Handle, out ShownWindow? before) && before.IsShown ? before.IsAlone : window.IsQuiet && Desk.Of(Desk.Active) is { IsVisible: false },
             Owner = Told.TryGetValue(window.Owner, out ShownWindow? owner) && owner.IsShown ? window.Owner : 0,
             Frame = !window.Has(Style.Caption) ? ShownFrame.None : window.Has(Style.SizeFrame) ? ShownFrame.Sizable : ShownFrame.Fixed,
-            State = window.Has(Style.Minimize) ? ShownState.Minimized : window.Has(Style.Maximize) ? ShownState.Maximized : ShownState.Normal,
+            State = isKept || window.Has(Style.Minimize) ? ShownState.Minimized : window.Has(Style.Maximize) ? ShownState.Maximized : ShownState.Normal,
             IsQuiet = window.IsQuiet, IsTool = window.HasExtended(ExtendedStyle.ToolWindow), CanMinimize = window.Has(Style.MinimizeBox), CanMaximize = window.Has(Style.MaximizeBox), CanClose = window.Has(Style.SystemMenu),
             IsListed = window.HasExtended(ExtendedStyle.AppWindow) || (window.Owner == 0 && !window.HasExtended(ExtendedStyle.ToolWindow)), IsTopmost = window.HasExtended(ExtendedStyle.Topmost), IsEnabled = window.IsEnabled,
             Opacity = window.Opacity, Least = least, Most = most,
@@ -99,6 +108,13 @@ internal static class Shown
     {
         if (!Told.TryGetValue(window.Handle, out ShownWindow? before) || before.State == state)
         {
+            return;
+        }
+        if (Tray.Keeps(window))
+        {
+            // The person took a hidden window out of the system's list: the program has it shown again.
+            const int Restore = 9;
+            WindowCalls.ShowWindow(window.Handle, Restore);
             return;
         }
         Told[window.Handle] = before with { State = state };

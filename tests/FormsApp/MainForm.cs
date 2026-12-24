@@ -134,6 +134,42 @@ internal sealed class MainForm : Form
                     Program.Say($"saved as {Path.GetFileName(save.FileName)} in {Path.GetDirectoryName(save.FileName)}");
                 }
                 break;
+            case "tray":
+                // An app that lives by its icon: a double click shows its window, its menu ends it.
+                ContextMenuStrip menu = new() { Name = "tray menu" };
+                menu.Items.Add("Tell", null, (_, _) => Program.Say("tray told"));
+                menu.Items.Add(new ToolStripSeparator());
+                ToolStripMenuItem more = new("&More") { DropDownItems = { new ToolStripMenuItem("Loud") { CheckOnClick = true, Checked = true }, new ToolStripMenuItem("Never") { Enabled = false } } };
+                more.DropDownItemClicked += (_, chosen) => Program.Say($"tray {chosen.ClickedItem} chosen");
+                menu.Items.Add(more);
+                ToolStripMenuItem late = new("late");
+                menu.Items.Add(late);
+                menu.Opening += (_, _) => late.Text = "As it opens";
+                menu.Opened += (_, _) => Program.Say($"tray menu at {Told(menu.Bounds)}");
+                menu.Closed += (_, closed) => Program.Say($"tray menu closed, {closed.CloseReason}");
+                NotifyIcon icon = new() { Icon = SystemIcons.Information, Text = "Watching", ContextMenuStrip = menu, Visible = true };
+                icon.MouseClick += (_, at) => Program.Say($"tray {at.Button} click");
+                icon.DoubleClick += (_, _) =>
+                {
+                    Program.Say("tray double click");
+                    Show();
+                };
+                icon.BalloonTipClicked += (_, _) => Program.Say("tray note clicked");
+                Program.Say("tray asked");
+                break;
+            case "note":
+                using (NotifyIcon says = new() { Icon = SystemIcons.Warning, Text = "Says", Visible = true })
+                {
+                    says.BalloonTipClicked += (_, _) => Program.Say("note clicked");
+                    says.ShowBalloonTip(1000, "Low", "Little is left", ToolTipIcon.Warning);
+                    await Task.Delay(300);
+                }
+                Program.Say("note ends");
+                break;
+            case "hide":
+                Hide();
+                Program.Say("hidden");
+                break;
             case "icon":
                 using (MemoryStream saved = new())
                 {

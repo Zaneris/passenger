@@ -265,6 +265,142 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>A program that lives by its icon in the notification area: it hears each press, its own menu comes up there and closes by a press
+    /// elsewhere, and where a desktop shows no icons the window it hides stays in reach.</summary>
+    [Fact]
+    public async Task A_program_is_reached_by_its_icon_and_where_none_is_shown_by_its_window()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has a notification area of its own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("tray");
+        await app.SaysAsync("tray asked");
+        await Flow.StepAsync("the icon is shown with what it says", async () => Assert.StartsWith("Watching 32x32;", await hands.OfIconsAsync("icons"), StringComparison.Ordinal));
+        await Flow.StepAsync("a hidden window comes back by a double click", async () =>
+        {
+            await app.AskAsync("hide");
+            await app.SaysAsync("hidden");
+            await UntilAsync(async () => (await hands.WindowsAsync()).Count == 0, "the window is still there");
+            await hands.OfIconsAsync("icon Left once 700 20");
+            await app.SaysAsync("tray Left click");
+            await hands.OfIconsAsync("icon Left twice 700 20");
+            await app.SaysAsync("tray double click");
+            await UntilAsync(async () => (await hands.WindowsAsync()).Count == 1, "the window did not come back");
+        });
+        await Flow.StepAsync("its menu comes up at the press, is chosen from, and closes by a press elsewhere", async () =>
+        {
+            await hands.OfIconsAsync("icon Right once 700 20");
+            SKRectI menu = FormsAppRun.Place(await app.SaysAsync("tray menu at "));
+            Assert.True(menu.Contains(700, 20) || Math.Abs(menu.Left - 700) <= 1 || Math.Abs(menu.Right - 700) <= 1, $"the menu stands at {menu}, away from the press");
+            const int InTheFirstRow = 12;
+            await PressAsync(hands, menu.MidX, menu.Top + InTheFirstRow);
+            await app.SaysAsync("tray menu closed, ItemClicked");
+            await app.SaysAsync("tray told");
+            await hands.OfIconsAsync("icon Right once 700 20");
+            await app.SaysAsync("tray menu at ");
+            await hands.OfIconsAsync("away");
+            await app.SaysAsync("tray menu closed");
+        });
+        await Flow.StepAsync("a panel that shows menus itself reads the program's rows as they open, and what is chosen there reaches it", async () =>
+        {
+            Assert.Equal("Tell,line,&More[Loud+,Never-],As it opens", await hands.OfIconsAsync("icon-rows"));
+            await hands.OfIconsAsync("icon-choose Loud");
+            await app.SaysAsync("tray Loud chosen");
+            Assert.Equal("Tell,line,&More[Loud0,Never-],As it opens", await hands.OfIconsAsync("icon-rows"));
+            await hands.OfIconsAsync("icon-choose Tell");
+            await app.SaysAsync("tray told");
+        });
+        await Flow.StepAsync("a note is the system's, and a press on it is heard", async () =>
+        {
+            await app.AskAsync("note");
+            await app.SaysAsync("note clicked");
+            Assert.Contains("Warning Low: Little is left", await hands.OfIconsAsync("icons"), StringComparison.Ordinal);
+            await app.SaysAsync("note ends");
+        });
+        await Flow.StepAsync("where the desktop stops showing icons a hidden window stays in its list, and leaves it as they come again", async () =>
+        {
+            await hands.OfIconsAsync("panel gone");
+            await app.AskAsync("hide");
+            await app.SaysAsync("hidden");
+            await UntilAsync(async () => (await hands.WindowsAsync()) is [{ State: "Minimized" }], "the hidden window is out of reach");
+            await hands.OfIconsAsync("panel there");
+            await UntilAsync(async () => (await hands.WindowsAsync()).Count == 0, "the window stays in the list though the icon is there");
+            Assert.StartsWith("Watching ", await hands.OfIconsAsync("icons"), StringComparison.Ordinal);
+            await hands.OfIconsAsync("panel gone");
+            await UntilAsync(async () => (await hands.WindowsAsync()).Count == 1, "the hidden window is out of reach once the icons are gone again");
+            await hands.StateAsync("Forms_app", "Normal");
+            await app.SaysAsync("form ");
+            await app.AskAsync("close");
+        });
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
+    /// <summary>macOS's own part of an icon with nothing on the screen: its picture is one macOS draws, and each kind of press on its button, by
+    /// an event of the system's, reaches the program as Windows would say it.</summary>
+    [Fact]
+    public async Task On_a_Mac_each_press_on_an_icons_button_reaches_the_program()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "The menu bar's icons are macOS's");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("tray");
+        await app.SaysAsync("tray asked");
+        Assert.Equal("Watching drawn", await hands.OfIconsAsync("mac-icons"));
+        foreach ((string press, string says) in new[] { ("Left once", "tray Left click"), ("Left twice", "tray double click"), ("Middle once", "tray Middle click"), ("Right once", "tray menu at "), ("Control once", "tray menu at ") })
+        {
+            Assert.Equal("done", await hands.OfIconsAsync($"mac-icon {press}"));
+            await app.SaysAsync(says);
+            await hands.OfIconsAsync("away");
+        }
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
+    /// <summary>The icon in a real menu bar and macOS's own panels for files, looked at on a runner alone, as they would come up on a person's
+    /// own screen: the pictures are in the run's results.</summary>
+    [Fact]
+    public async Task On_a_runners_Mac_the_menu_bar_has_the_icon_and_the_panels_are_the_systems()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS() && TestRun.OnRunner, "Shows windows and an icon on the screen, which a runner's alone is for");
+        string folder = PathNames.Canonical(TestFolders.Create("looked-at-"));
+        await File.WriteAllTextAsync(Path.Combine(folder, "list.csv"), "a;b", TestContext.Current.CancellationToken);
+        await using (FormsAppRun app = await FormsAppRun.OnScreenAsync())
+        {
+            await app.SaysAsync("there");
+            await app.AskAsync("tray");
+            await app.SaysAsync("tray asked");
+            await LookAsync("menu bar");
+            await app.AskAsync("close");
+            Assert.Equal(0, await app.EndsAsync());
+        }
+        foreach ((string name, string asks) in new[] { ("open panel", $"open {folder}"), ("save panel", $"save-as {folder} csv 1 asks"), ("folder panel", $"folder {folder}") })
+        {
+            // Nothing here presses a panel's button: the program ends with its panel up.
+            await using FormsAppRun app = await FormsAppRun.OnScreenAsync();
+            await app.SaysAsync("there");
+            await app.AskAsync(asks);
+            await LookAsync(name);
+            Assert.False(app.Said().Any(line => line.Contains(" said ", StringComparison.Ordinal)), $"the {name} was left before anyone saw it");
+        }
+
+        async Task LookAsync(string name)
+        {
+            Waiting.For(TimeSpan.FromSeconds(3), "macOS draws its menu bar and its panels when it likes and tells nobody");
+            string picture = Path.Combine(folder, name + ".png");
+            ChildResult looked = await ChildProcesses.RunAsync(new ProcessStartInfo("/usr/sbin/screencapture") { ArgumentList = { "-x", picture } }, cancel: TestContext.Current.CancellationToken);
+            if (File.Exists(picture))
+            {
+                TestContext.Current.AddAttachment(name, await File.ReadAllBytesAsync(picture, TestContext.Current.CancellationToken), "image/png");
+            }
+            else
+            {
+                TestContext.Current.SendDiagnosticMessage($"no picture of the {name}: {looked.Error}");
+            }
+        }
+    }
+
     /// <summary>Visual Basic's copies and deletes with the system's questions: done with none where the app wants only errors shown, else asked
     /// once before anything is touched, and a no leaves what is there.</summary>
     [Fact]

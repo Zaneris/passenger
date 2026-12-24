@@ -18,6 +18,10 @@ internal abstract class ShownForm(ShownWindow window, Pixels pixels)
 {
     public Face Face { get; } = new(window.Handle, pixels);
 
+    public bool IsAlone { get; } = window.IsAlone;
+
+    public abstract bool IsShown { get; }
+
     public abstract void Put(ShownWindow now);
 
     public virtual void Front()
@@ -48,6 +52,8 @@ internal sealed class PopupForm : ShownForm
     }
 
     public WindowForm Holder { get; }
+
+    public override bool IsShown => popup.IsOpen;
 
     public override void Put(ShownWindow now)
     {
@@ -130,6 +136,8 @@ internal sealed class WindowForm : ShownForm
 
     public bool IsActive => shell.IsActive;
 
+    public override bool IsShown => shell.IsVisible;
+
     public float Scale => (float)shell.RenderScaling;
 
     /// <summary>Where the program has it, as it was last told or told.</summary>
@@ -170,6 +178,10 @@ internal sealed class WindowForm : ShownForm
             else
             {
                 shell.Show();
+            }
+            if (asked.IsAlone)
+            {
+                shell.Activate();
             }
         }
         else if (!asked.IsShown && shell.IsVisible)

@@ -68,6 +68,12 @@ public static unsafe class Answers
 
     public static Action<string> PanelUsed { get; set; } = _ => { };
 
+    /// <summary>The menu the program gives an icon in the notification area, by the icon's window, for a panel that shows such menus itself: its
+    /// rows, asked as it opens or before; and that a person chose one of them. Both on that window's thread.</summary>
+    public static Func<nint, bool, IReadOnlyList<IconMenuRow>?> IconMenu { get; set; } = (_, _) => null;
+
+    public static Action<int> IconMenuChosen { get; set; } = _ => { };
+
     /// <summary>Hears of each function called that nobody answers, once: its name, and what it is for.</summary>
     public static Action<string, string>? Missing { get; set; }
 

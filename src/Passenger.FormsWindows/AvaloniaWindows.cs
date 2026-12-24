@@ -44,6 +44,9 @@ internal sealed class AvaloniaWindows : WindowSystem
     /// <summary>The system's windows there are, menus and tips aside; for the loop's own thread.</summary>
     public IEnumerable<Window> Windows => forms.Values.OfType<WindowForm>().Select(form => form.Window);
 
+    /// <summary>The program's handles of the windows that are shown.</summary>
+    public IEnumerable<nint> Handles => forms.Where(form => form.Value.IsShown).Select(form => form.Key);
+
     /// <summary>How many of the system's units of place there are to one of the program's: macOS counts in the program's own, X11 in
     /// pixels.</summary>
     public double PlaceScale { get; private set; } = 1;
@@ -79,7 +82,13 @@ internal sealed class AvaloniaWindows : WindowSystem
         Pixels pixels = pictures.GetOrAdd(window.Handle, _ => new Pixels());
         Do(() =>
         {
-            if (!forms.TryGetValue(window.Handle, out ShownForm? form))
+            if (forms.TryGetValue(window.Handle, out ShownForm? form) && window.IsShown && !form.IsShown && form.IsAlone != window.IsAlone)
+            {
+                // A menu is a window's own at one time and an icon's at another.
+                form.End();
+                form = null;
+            }
+            if (form is null)
             {
                 forms[window.Handle] = form = Made(window, pixels);
             }
@@ -95,7 +104,7 @@ internal sealed class AvaloniaWindows : WindowSystem
         {
             holder = popup.Holder;
         }
-        ShownForm made = HasPopups && window.IsQuiet && window.Frame == ShownFrame.None && holder is WindowForm held ? new PopupForm(this, window, pixels, held) : new WindowForm(this, window, pixels, forms.GetValueOrDefault(window.Owner) as WindowForm);
+        ShownForm made = HasPopups && window.IsQuiet && !window.IsAlone && window.Frame == ShownFrame.None && holder is WindowForm held ? new PopupForm(this, window, pixels, held) : new WindowForm(this, window, pixels, forms.GetValueOrDefault(window.Owner) as WindowForm);
         made.Face.Cursor = new Cursor(cursor);
         return made;
     }
@@ -105,6 +114,17 @@ internal sealed class AvaloniaWindows : WindowSystem
     /// <summary>What takes the place of the platform's panels for files, as a test does that shows none: said before the windows are served,
     /// which on macOS begins later.</summary>
     public static Action<FilesAsked, Action<FilesChosen>>? Panels { get; set; }
+
+    /// <summary>What shows icons in the notification area; none where nobody sees the program.</summary>
+    public static TrayIcons? Icons { get; set; }
+
+    public override bool ShowsIcons => Icons is { IsThere: true };
+
+    public override void PutIcon(ShownIcon icon) => Do(() => Icons?.Put(icon));
+
+    public override void EndIcon(IconKey icon) => Do(() => Icons?.End(icon));
+
+    public override void Note(ShownNote note) => Do(() => Icons?.Note(note));
 
     public override void Ask(FilesAsked asked, Action<FilesChosen> answered) => Do(() =>
     {

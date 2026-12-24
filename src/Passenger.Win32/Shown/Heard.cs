@@ -13,6 +13,16 @@ internal static class Heard
     /// <summary>A window came to the front with the keys, or lost them to another program's or to none.</summary>
     public static void Activated(nint window, bool active) => Tell(window, top =>
     {
+        if (Shown.IsAlone(top))
+        {
+            if (!active)
+            {
+                // A menu closes once its program has no active window, which it looks for with each message.
+                Desk.Deactivate();
+                MessageCalls.PostMessageW(top.Handle, Wm.Null, 0, 0);
+            }
+            return;
+        }
         if (active && !top.IsEnabled && Desk.ToModal(top))
         {
             // Said of a window that waits for the one over it, or told late, once that has come up: the front is that one's.
@@ -51,6 +61,20 @@ internal static class Heard
         KeysNow.Press(key, down);
         Add(window, new KeyPressed(key, down, text) { Held = held });
     }
+
+    /// <summary>An icon in the notification area was pressed at a point of the screen and let go; twice where that made a double click of it.</summary>
+    public static void IconPressed(IconKey icon, PointerButton button, bool twice, Point at)
+    {
+        const uint Down = 0, Up = 1, Double = 2;
+        uint first = button switch { PointerButton.Left => Wm.LeftButtonDown, PointerButton.Right => Wm.RightButtonDown, _ => Wm.MiddleButtonDown };
+        KeysNow.At = at;
+        Tray.Tell(icon, first + (twice ? Double : Down), first + Up);
+    }
+
+    public static void OfNote(IconKey icon, NoteEvent what) => Tray.Tell(icon, (uint)what);
+
+    /// <summary>The system has begun to show programs' icons, or no longer does.</summary>
+    public static void IconsCame() => Tray.Came();
 
     private static void Point(nint window, Point at, HeldKeys held, Func<Point, PointerInput> made)
     {

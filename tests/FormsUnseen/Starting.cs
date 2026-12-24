@@ -23,24 +23,38 @@ public static class Starting
         // Heard on the windows' own thread: Avalonia's dispatcher is of the first thread that asks for it, never the pipe's.
         Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Hands.Opened(opened));
         Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }), hasPopups: false);
-        AvaloniaWindows.Panels = Panels.Ask;
+        (AvaloniaWindows.Panels, AvaloniaWindows.Icons) = (Panels.Ask, Icons.Held);
         string pipe = Environment.GetEnvironmentVariable(PipeVariable) ?? throw new InvalidOperationException($"{PipeVariable} names no pipe");
-        new Thread(() => Hands.Follow(pipe)) { IsBackground = true }.Start();
+        _ = Task.Run(() => Hands.FollowAsync(pipe));
     }
 }
 
 /// <summary>A person's hands on the windows: each line of the pipe one thing done, answered by a line once it is.</summary>
 internal static class Hands
 {
-    public static void Follow(string name)
+    public static async Task FollowAsync(string name)
     {
-        using NamedPipeClientStream pipe = new(".", name, PipeDirection.InOut);
-        pipe.Connect();
-        using StreamReader asked = new(pipe);
-        using StreamWriter answers = new(pipe) { AutoFlush = true };
-        while (asked.ReadLine() is { } line)
+        try
         {
-            answers.WriteLine(Dispatcher.UIThread.Invoke(() => Do(line.Split(' '))));
+            using NamedPipeClientStream pipe = new(".", name, PipeDirection.InOut);
+            await pipe.ConnectAsync();
+            using StreamReader asked = new(pipe);
+            using StreamWriter answers = new(pipe) { AutoFlush = true };
+            while (await asked.ReadLineAsync() is { } line)
+            {
+                string[] words = line.Split(' ');
+                await answers.WriteLineAsync(words[0] switch
+                {
+                    "icon-rows" => await Icons.Held.RowsAsync(),
+                    "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),
+                    _ => await Dispatcher.UIThread.InvokeAsync(() => Do(words)),
+                });
+            }
+        }
+        catch (Exception e)
+        {
+            // Hands that are gone would leave the test waiting for what they never do.
+            Environment.FailFast("the pipe's end: " + e);
         }
     }
 
@@ -52,6 +66,15 @@ internal static class Hands
             opened.MouseMove(new Point(at.X - opened.Position.X, at.Y - opened.Position.Y));
         }
     }, DispatcherPriority.Background);
+
+    /// <summary>The person went to another program: whichever of this one's windows was in front is so no longer.</summary>
+    private static void Away()
+    {
+        foreach (nint window in ((AvaloniaWindows)WindowSystem.It!).Handles.ToArray())
+        {
+            Heard.Activated(window, false);
+        }
+    }
 
     /// <summary>The window a button went down in, which has the mouse until it is let go.</summary>
     private static Window? held;
@@ -95,6 +118,24 @@ internal static class Hands
                 return "done";
             case "picture":
                 Named(asked[1]).CaptureRenderedFrame()?.Save(asked[2], Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                return "done";
+            case "icons":
+                return Icons.Held.Said();
+            case "icon":
+                // icon BUTTON once|twice X Y: the last icon shown is pressed there.
+                return Icons.Held.Press(Enum.Parse<PointerButton>(asked[1]), asked[2] == "twice", new Passenger.Win32.Point(Number(asked[3]), Number(asked[4])));
+            case "mac-icons":
+                return Icons.Held.Mac?.Said() ?? "this is no Mac";
+            case "mac-icon":
+                // mac-icon Left|Right|Middle|Control once|twice: the last icon shown, by an event of macOS's own.
+                return Icons.Held.Mac?.Press(asked[1], asked[2] == "twice") ?? "this is no Mac";
+            case "panel":
+                // panel there|gone: whether the desktop shows icons.
+                Icons.Held.Come(asked[1] == "there");
+                return "done";
+            case "away":
+                // The person presses on another program: the window in front is so no longer.
+                Away();
                 return "done";
             case "choose":
                 // Paths apart by bars, none to leave the panel; the kind's place first, or a dash.

@@ -12,12 +12,14 @@ internal static unsafe class MessageCalls
     /// <summary>The first number a message or a clipboard's format registered by name may have.</summary>
     private const uint FirstRegistered = 0xC000;
 
-    public static uint RegisterWindowMessageW(char* name)
+    public static uint RegisterWindowMessageW(char* name) => NumberOf(new string(name));
+
+    /// <summary>The number of a message by its name, the same for each who asks.</summary>
+    internal static uint NumberOf(string name)
     {
         lock (Registered)
         {
-            string key = new(name);
-            return Registered.TryGetValue(key, out uint found) ? found : Registered[key] = FirstRegistered + (uint)Registered.Count;
+            return Registered.TryGetValue(name, out uint found) ? found : Registered[name] = FirstRegistered + (uint)Registered.Count;
         }
     }
 
