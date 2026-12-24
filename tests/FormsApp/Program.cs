@@ -7,7 +7,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] arguments)
     {
-        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered";
+        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered", WindowsPaths = "paths";
         ApplicationConfiguration.Initialize();
         Application.ThreadException += (_, thrown) => Say($"failed {thrown.Exception}");
         if (arguments is [FormOnceMainEnds])
@@ -41,6 +41,11 @@ internal static class Program
             Say("goes on");
             return;
         }
+        if (arguments is [WindowsPaths])
+        {
+            Paths();
+            return;
+        }
         Application.Run(new MainForm());
         Say("Main ends");
     }
@@ -67,6 +72,54 @@ internal static class Program
         using Graphics g = Graphics.FromImage(picture);
         button.HitTestBackground(g, new Rectangle(0, 0, 20, 20), new Point(5, 5), System.Windows.Forms.VisualStyles.HitTestOptions.BackgroundSegment);
         Say($"asked, {button.LastHResult:X}");
+    }
+
+    /// <summary>What Windows Forms itself opens and writes by a path, each as an app written for Windows has it.</summary>
+    private static void Paths()
+    {
+        const string Folder = @"C:\Pictures";
+        Directory.CreateDirectory(Folder);
+        using (Bitmap made = new(7, 5))
+        {
+            made.Save(Folder + "\\One.png");
+        }
+        using (FileStream icon = File.Create(@"C:\Pictures\app.ico"))
+        {
+            SystemIcons.Application.Save(icon);
+        }
+        Told("a bitmap", () => new Bitmap(@"C:\pictures\ONE.png").Width);
+        Told("a picture", () => Image.FromFile(@"\Pictures\One.png").Height);
+        Told("an icon", () => new Icon(@"C:\Pictures\app.ico").Width > 0);
+        Told("a picture box", () =>
+        {
+            using PictureBox box = new();
+            box.Load(Folder + @"\One.png");
+            return box.Image?.Width;
+        });
+        Told("rich text", () =>
+        {
+            using RichTextBox box = new() { Text = "kept" };
+            // .NET 11.0.1 loses the text of one whose window is only made as it saves.
+            box.CreateControl();
+            box.SaveFile(Folder + @"\text.txt", RichTextBoxStreamType.PlainText);
+            box.Text = string.Empty;
+            box.LoadFile(Folder + @"\Text.TXT", RichTextBoxStreamType.PlainText);
+            return box.Text;
+        });
+        Told("My.Computer", () => new Microsoft.VisualBasic.Devices.Computer().FileSystem.GetFileInfo(Folder + @"\one.PNG").FullName);
+        Say("paths end");
+
+        static void Told(string what, Func<object?> does)
+        {
+            try
+            {
+                Say($"{what}: {does()}");
+            }
+            catch (Exception e)
+            {
+                Say($"{what} failed: {e}");
+            }
+        }
     }
 
     private static void Swallows()

@@ -62,7 +62,7 @@ internal static unsafe class FontCalls
         return SKTypeface.FromData(data) is { } face ? Added(Of<GpCollection>(c), face) : InvalidParameter;
     }
 
-    public static int GdipPrivateAddFontFile(nint c, char* file) => SKTypeface.FromFile(new string(file)) is { } face ? Added(Of<GpCollection>(c), face) : FileNotFound;
+    public static int GdipPrivateAddFontFile(nint c, char* file) => SKTypeface.FromFile(Answers.PathAt(new string(file))) is { } face ? Added(Of<GpCollection>(c), face) : FileNotFound;
 
     private static int Added(GpCollection collection, SKTypeface face)
     {

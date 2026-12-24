@@ -5,6 +5,10 @@ using System.IO.MemoryMappedFiles;
 using System.Net;
 using System.Net.Mail;
 using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 using System.Security.Cryptography.X509Certificates;
 using System.Xml;
@@ -13,6 +17,7 @@ using System.Xml.XPath;
 using System.Xml.Xsl;
 using Microsoft.VisualBasic.FileIO;
 using Passenger.WindowsForms;
+using Passenger.WindowsForms.Build;
 
 namespace Passenger.UnitTests.Forms;
 
@@ -114,4 +119,56 @@ public sealed class PathCallsTests
                     || arguments.Length > 0 && arguments[0] == mark.Type && mark.Type.GetMethod(mark.Member, BindingFlags.Public | BindingFlags.Instance, arguments[1..]) is not null;
         });
     }
+
+    /// <summary>Why a call Windows Forms' own assemblies make with a path is left as it is, by its member.</summary>
+    private static readonly Dictionary<string, string> LeftInWindowsForms = new(StringComparer.Ordinal)
+    {
+        ["FileNotFoundException..ctor"] = "says which file is missing, as the app named it",
+        ["ProcessStartInfo..ctor"] = "System.CodeDom's, which starts the compiler of .NET Framework that only Windows has",
+    };
+
+    /// <summary>Windows Forms' own assemblies are given an app's paths too (a picture's, a dialog's, My.Computer's): their calls go through the
+    /// helpers as the app's do, each of .NET's that takes a path, of whichever type.</summary>
+    [Fact]
+    public void Each_call_of_Windows_Forms_own_that_takes_a_path_goes_through_the_helpers_or_is_left_with_a_reason()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows Forms is Windows' own there, and nothing of it is changed");
+        string built = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+        string[] assemblies = Directory.GetFiles(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(built))!, "Passenger.FormsHost", Path.GetFileName(built), "winforms"), "*.dll");
+        Assert.NotEmpty(assemblies);
+        SortedSet<string> missing = new(StringComparer.Ordinal);
+        foreach (string path in assemblies)
+        {
+            using PEReader file = new(File.OpenRead(path));
+            MetadataReader metadata = file.GetMetadataReader();
+            HashSet<int> used = [.. metadata.MethodDefinitions.Select(metadata.GetMethodDefinition).Where(method => method.RelativeVirtualAddress != 0)
+                .SelectMany(method => Calls(file.GetMethodBody(method.RelativeVirtualAddress).GetILBytes()!))];
+            missing.UnionWith(metadata.MemberReferences.Where(each => used.Contains(MetadataTokens.GetToken(each))).Select(each => Unread(metadata, each)).OfType<string>().Select(call => $"{Path.GetFileName(path)}: {call}"));
+        }
+        Assert.True(missing.Count == 0, $"{missing.Count} calls of Windows Forms' own go by an app's Windows paths as they are:\n{string.Join('\n', missing)}");
+
+        static IEnumerable<int> Calls(byte[] code) => Instructions.Of(code).Where(each => each.Does.OperandType == OperandType.InlineMethod).Select(each => BitConverter.ToInt32(code, each.At + each.Does.Size));
+    }
+
+    /// <summary>A member of .NET's that takes a path, as an assembly calls it; null for one that takes none, or that is left with a reason.</summary>
+    private static string? Unread(MetadataReader metadata, MemberReferenceHandle handle)
+    {
+        MemberReference member = metadata.GetMemberReference(handle);
+        if (Members.Of(metadata, handle) is not { } call || metadata.GetTypeReference((TypeReferenceHandle)member.Parent) is not { ResolutionScope.Kind: HandleKind.AssemblyReference } type)
+        {
+            return null;
+        }
+        string scope = metadata.GetString(metadata.GetAssemblyReference((AssemblyReferenceHandle)type.ResolutionScope).Name);
+        string name = metadata.GetString(member.Name);
+        if (scope == Helped || Type.GetType($"{Names.Reference(metadata, (TypeReferenceHandle)member.Parent)}, {scope}") is not { } found || Left.ContainsKey($"{found.Name}.{name}") || LeftInWindowsForms.ContainsKey($"{found.Name}.{name}"))
+        {
+            return null;
+        }
+        bool takes = found.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance).OfType<MethodBase>()
+            .Where(each => each.Name == name && Members.Written(found.FullName!, name, each.GetParameters().Select(argument => argument.ParameterType.ToString()), !each.IsStatic) == call)
+            .Any(each => each.GetParameters() is var given && given.Any(argument => PathNames.Contains(argument.Name ?? string.Empty) && argument.ParameterType == typeof(string)) && !given.Any(argument => LeftArguments.Contains(argument.ParameterType)));
+        return takes ? call : null;
+    }
+
+    private const string Helped = "Passenger.WindowsForms";
 }

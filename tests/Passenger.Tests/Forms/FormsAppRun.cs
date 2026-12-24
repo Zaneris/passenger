@@ -39,7 +39,10 @@ internal sealed class FormsAppRun : IAsyncDisposable
         (start.Environment["HOME"], start.Environment["XDG_DATA_HOME"], start.Environment["CFFIXED_USER_HOME"]) = (home, Path.Combine(home, "data"), home);
 
     /// <summary>The app on the off-screen platform, or in the windows of an X server that draws to memory; null where there is no such server.</summary>
-    public static async Task<FormsAppRun?> StartAsync(bool seen, params string[] arguments)
+    public static Task<FormsAppRun?> StartAsync(bool seen, params string[] arguments) => StartAsync(seen, home: null, arguments);
+
+    /// <summary>One whose person has a home of the test's, where the app's own drives are.</summary>
+    public static async Task<FormsAppRun?> StartAsync(bool seen, string? home, string[] arguments)
     {
         const string PipeVariable = "PASSENGER_UNSEEN_PIPE", DisplayVariable = "DISPLAY";
         string? display = seen ? await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken) : null;
@@ -54,7 +57,7 @@ internal sealed class FormsAppRun : IAsyncDisposable
         (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);
         string pipe = $"unseen-{Guid.NewGuid():N}"[..20];
         start.Environment[seen ? DisplayVariable : PipeVariable] = seen ? display : pipe;
-        AtHome(start, PathNames.Canonical(TestFolders.Create("forms-home-")));
+        AtHome(start, home ?? PathNames.Canonical(TestFolders.Create("forms-home-")));
         IHands hands = seen ? new XHands(display!) : new UnseenHands(pipe);
         return new FormsAppRun(await ChildProcesses.StartAsync(start), hands);
     }
@@ -77,7 +80,18 @@ internal sealed class FormsAppRun : IAsyncDisposable
             }
             return !DotnetProcesses.Runs(process.Id);
         }, Most, TestContext.Current.CancellationToken);
-        return came && found is not null ? found : throw new InvalidOperationException($"the app never said \"{begins}\", but: {string.Join(" | ", before)}; {await Hands.PointerAsync()}\n{string.Join('\n', errors)}");
+        return came && found is not null ? found : throw new InvalidOperationException($"the app never said \"{begins}\", but: {string.Join(" | ", before)}; it {await StandsAsync()}, {await Hands.PointerAsync()}\n{string.Join('\n', errors)}");
+    }
+
+    /// <summary>Whether it still runs, or what it ended with: a crash below .NET says nothing itself.</summary>
+    private async Task<string> StandsAsync()
+    {
+        if (DotnetProcesses.Runs(process.Id))
+        {
+            return "still runs";
+        }
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+        return $"has ended with {process.ExitCode}";
     }
 
     /// <summary>What it has said since it was last read.</summary>

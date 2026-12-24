@@ -1,18 +1,20 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using Passenger.WindowsForms.Build;
 
 namespace Passenger.WinFormsPatch;
 
 /// <summary>Writes Microsoft's Windows Forms assemblies (MIT), and the two of .NET's own that its Windows build alone has, again as
-/// IL alone for any processor, changed in three places: GDI+'s calls, which refuse to be made off Windows, take the check for
+/// IL alone for any processor, changed in four places: GDI+'s calls, which refuse to be made off Windows, take the check for
 /// Windows as passed; a call marked to keep the garbage collector from running meanwhile is no longer, as it reaches managed
 /// code here; and a double buffer asks for no pointer to its pixels, which nothing reads, so it may be drawn at the screen's
-/// own scale. A change that finds nothing to change fails the build, as the assembly is then no longer what it was made for.</summary>
+/// own scale; and the calls an app's own build has go through Passenger.WindowsForms (<see cref="AppEdit"/>) do so here, so a
+/// path written for Windows is found by a picture, a dialog or My.Computer too. A change that finds nothing to change fails the build, as the assembly is then no longer what it was made for.</summary>
 public static class Assemblies
 {
-    private const string GdiPlus = "System.Private.Windows.GdiPlus.dll", Drawing = "System.Drawing.Common.dll";
+    private const string GdiPlus = "System.Private.Windows.GdiPlus.dll", Drawing = "System.Drawing.Common.dll", Forms = "System.Windows.Forms.dll";
 
-    public static void Write(string into, IReadOnlyList<string> files)
+    public static void Write(string into, string helpers, IReadOnlyList<string> files)
     {
         Directory.CreateDirectory(into);
         using DefaultAssemblyResolver resolver = new();
@@ -20,7 +22,7 @@ public static class Assemblies
         {
             resolver.AddSearchDirectory(folder);
         }
-        int released = 0;
+        (int released, HashSet<string> through) = (0, []);
         foreach (string file in files)
         {
             if (!File.Exists(file))
@@ -43,7 +45,17 @@ public static class Assemblies
             string path = Path.Combine(into, Path.GetFileName(file));
             string written = $"{path}.{Guid.NewGuid():N}.tmp";
             module.Write(written);
+            if (AppEdit.Make(written, path, helpers, starts: false) is not null)
+            {
+                through.Add(Path.GetFileName(file));
+                File.Delete(written);
+                continue;
+            }
             File.Move(written, path, overwrite: true);
+        }
+        if (!through.IsSupersetOf([Drawing, Forms]))
+        {
+            throw new PatchException($"no call of {Drawing}'s or {Forms}'s goes through {helpers}, which their paths are to");
         }
         if (released == 0)
         {

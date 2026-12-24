@@ -29,6 +29,9 @@
     <Compile Include="../Passenger.WindowsForms/App.cs;../Passenger.WindowsForms/Threads.cs;../Passenger.WindowsForms/InsteadOfAttribute.cs;../Passenger.WindowsForms/Here.cs;../Passenger.WindowsForms/PathPlaces.cs;../Passenger.WindowsForms/WindowsPath.cs;../Passenger.WindowsForms/AlikeNames.cs;../Passenger.WindowsForms/FolderNames.cs;../Passenger.WindowsForms/FolderWatches.cs" LinkBase="WindowsForms" />
     <ProjectReference Include="../../tools/Passenger.WinFormsPatch/Passenger.WinFormsPatch.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+    <!-- What a program's calls and Windows Forms' own go through, beside the host and not among its own, as a program may bring a newer one. -->
+    <ProjectReference Include="../Passenger.WindowsForms/Passenger.WindowsForms.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsHelpers" SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
   </ItemGroup>
 
   <!-- Windows Forms of the same release as the runtime it runs on, each package with its content's hash, as nuget.org's copy
@@ -88,8 +91,8 @@
            Text="%(FormsPackHeld.Identity) $(BundledNETCoreAppPackageVersion) is not the package its FormsPack names: the contentHash in %(FormsPackHeld.Told) is another. Where the SDK moved, check the package's signature (dotnet nuget verify) and write its hash in Passenger.FormsHost.csproj" />
   </Target>
 
-  <Target Name="WriteForms" DependsOnTargets="HoldForms" Condition="'$(FormsTriple)' != ''" Inputs="@(FormsSource);@(FormsPatchTool)" Outputs="@(FormsWritten)">
-    <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; assemblies &quot;$(FormsFolder)&quot; @(FormsSource->'&quot;%(Identity)&quot;', ' ')" />
+  <Target Name="WriteForms" DependsOnTargets="HoldForms" Condition="'$(FormsTriple)' != ''" Inputs="@(FormsSource);@(FormsPatchTool);@(FormsHelpers)" Outputs="@(FormsWritten)">
+    <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; assemblies &quot;$(FormsFolder)&quot; &quot;@(FormsHelpers)&quot; @(FormsSource->'&quot;%(Identity)&quot;', ' ')" />
     <Touch Files="@(FormsWritten)" />
   </Target>
 
@@ -102,6 +105,7 @@
     <Message Importance="high" Condition="'$(Cargo)' == ''" Text="No Win32 entries built for $(FormsRuntime): no cargo found (CARGO_HOME, ~/.cargo, the PATH), so this build shows no Windows Forms design" />
     <ItemGroup>
       <None Include="@(FormsWritten)" Link="winforms/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <None Include="@(FormsHelpers)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <FormsBuilt Include="@(RustCrate->'%(Built)')" />
       <None Include="@(FormsBuilt)" Condition="Exists('%(FormsBuilt.FullPath)')" Link="$(FormsLibrary)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
@@ -112,7 +116,7 @@
   <Target Name="GetFormsHost" DependsOnTargets="GetTargetPath;FindFormsParts" Returns="@(FormsHostFile)">
     <ItemGroup>
       <FormsHostFile Include="$(TargetDir)$(TargetName).dll;$(TargetDir)$(TargetName).deps.json;$(TargetDir)$(TargetName).runtimeconfig.json;$(TargetDir)$(TargetName)$(_NativeExecutableExtension)" />
-      <FormsHostFile Include="$(TargetDir)Passenger.Win32.dll" />
+      <FormsHostFile Include="$(TargetDir)Passenger.Win32.dll;$(TargetDir)Passenger.WindowsForms.dll" />
       <FormsHostFile Include="$(TargetDir)$(FormsLibrary)" Condition="Exists('$(TargetDir)$(FormsLibrary)')" />
       <FormsHostFile Include="@(FormsWritten->'$(TargetDir)winforms/%(Filename)%(Extension)')" Folder="winforms/" />
     </ItemGroup>

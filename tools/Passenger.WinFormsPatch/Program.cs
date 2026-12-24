@@ -1,7 +1,9 @@
+using Passenger.WindowsForms.Build;
+
 namespace Passenger.WinFormsPatch;
 
 /// <summary>What the build of Passenger's forms host (src/Passenger.FormsHost) needs of Windows Forms and of Passenger's Win32:
-/// <c>assemblies INTO FILE...</c> writes Microsoft's assemblies again to run where there is no Windows (<see cref="Assemblies"/>);
+/// <c>assemblies INTO HELPERS FILE...</c> writes Microsoft's assemblies again to run where there is no Windows (<see cref="Assemblies"/>);
 /// <c>entries ANSWERS FILE ASSEMBLY...</c> writes the names of the functions answered, for the native library that exports them
 /// (<see cref="EntryNames"/>), once each is found to take what the assemblies give it (<see cref="Signatures"/>); <c>dependencies DEPS FOLDER (ID/VERSION FILE...)...</c> names the assemblies written in the host's .deps.json
 /// (<see cref="Dependencies"/>).</summary>
@@ -13,8 +15,8 @@ public static class Program
         {
             switch (args)
             {
-                case ["assemblies", { } into, .. { Length: > 0 } files]:
-                    Assemblies.Write(into, files);
+                case ["assemblies", { } into, { } helpers, .. { Length: > 0 } files]:
+                    Assemblies.Write(into, helpers, files);
                     return 0;
                 case ["entries", { } answers, { } file, .. { Length: > 0 } callers]:
                     Signatures.Check(answers, callers);
@@ -24,11 +26,11 @@ public static class Program
                     Dependencies.Write(deps, folder, packages);
                     return 0;
                 default:
-                    Console.Error.WriteLine("Passenger.WinFormsPatch : error PWP0001: takes assemblies INTO FILE..., entries ANSWERS FILE ASSEMBLY..., or dependencies DEPS FOLDER (ID/VERSION FILE...)...");
+                    Console.Error.WriteLine("Passenger.WinFormsPatch : error PWP0001: takes assemblies INTO HELPERS FILE..., entries ANSWERS FILE ASSEMBLY..., or dependencies DEPS FOLDER (ID/VERSION FILE...)...");
                     return 1;
             }
         }
-        catch (PatchException e)
+        catch (Exception e) when (e is PatchException or EditException)
         {
             // MSBuild's own form, so the build fails with the line as an error.
             foreach (string line in e.Message.Split('\n'))

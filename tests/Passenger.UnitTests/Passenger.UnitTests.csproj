@@ -87,6 +87,8 @@
     <ProjectReference Include="../../tools/Passenger.NodePackages/Passenger.NodePackages.csproj" Aliases="NodePackages" />
     <!-- The step a Windows Forms app's build takes to run off Windows, over programs compiled in memory. -->
     <ProjectReference Include="../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" />
+    <!-- Windows Forms as the host carries it, whose calls PathCallsTests holds. -->
+    <ProjectReference Include="../../src/Passenger.FormsHost/Passenger.FormsHost.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <!-- Passenger's own rules, referenced as well as run over these tests (Directory.Build.props), so each is held to what
          it flags in code compiled in memory; under an alias, since the analyzer compiles in Core's Plural. -->
     <ProjectReference Update="$(MSBuildThisFileDirectory)../../src/Passenger.Analyzers/Passenger.Analyzers.csproj" ReferenceOutputAssembly="true" Aliases="Analyzers" />

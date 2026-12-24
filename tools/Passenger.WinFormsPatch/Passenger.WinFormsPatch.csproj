@@ -8,5 +8,6 @@
 
   <ItemGroup>
     <PackageReference Include="Mono.Cecil" />
+    <ProjectReference Include="../Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" />
   </ItemGroup>
 </Project>

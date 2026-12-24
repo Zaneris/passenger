@@ -12,7 +12,7 @@ namespace Passenger.FormsHost;
 /// Windows function they or the program's own assemblies import is Passenger.Win32's answer.</summary>
 public static class Program
 {
-    private const string Forms = "winforms";
+    private const string Forms = "winforms", Helpers = "Passenger.WindowsForms";
 
     /// <summary>The variable naming a file what the answers cannot do is written to; none where it names none.</summary>
     private const string LogVariable = "PASSENGER_FORMS_LOG";
@@ -41,13 +41,20 @@ public static class Program
             answers.LoadFromAssemblyPath(windows).GetType($"{Path.GetFileNameWithoutExtension(windows)}.{WindowsType}", throwOnError: true)!.GetMethod("Start", [])!.CreateDelegate<Action>()();
         }
         AssemblyDependencyResolver resolver = new(program);
-        AssemblyLoadContext.Default.Resolving += (context, wanted) => resolver.ResolveAssemblyToPath(wanted) is { } path ? context.LoadFromAssemblyPath(path) : null;
+        AssemblyLoadContext.Default.Resolving += (context, wanted) => (wanted.Name == Helpers ? NewestHelpers(own, resolver.ResolveAssemblyToPath(wanted)) : resolver.ResolveAssemblyToPath(wanted)) is { } path ? context.LoadFromAssemblyPath(path) : null;
         AssemblyLoadContext.Default.ResolvingUnmanagedDll += (_, library) => resolver.ResolveUnmanagedDllToPath(library) is { } path ? NativeLibrary.Load(path) : Answered(library);
         Assembly run = AssemblyLoadContext.Default.LoadFromAssemblyPath(program);
         Assembly.SetEntryAssembly(run);
         MethodInfo main = run.EntryPoint ?? throw new InvalidOperationException($"{program} has no entry point");
         object?[]? given = main.GetParameters().Length == 0 ? null : [args[1..]];
         return App.Run(() => main.Invoke(null, BindingFlags.DoNotWrapExceptions, null, given, null) is int code ? code : Environment.ExitCode);
+    }
+
+    /// <summary>What a program's calls go through, and Windows Forms' own: this host's, or the program's where that is newer.</summary>
+    private static string NewestHelpers(string own, string? programs)
+    {
+        string ours = Path.Combine(own, Helpers + ".dll");
+        return programs is not null && AssemblyName.GetAssemblyName(programs).Version > AssemblyName.GetAssemblyName(ours).Version ? programs : ours;
     }
 
     /// <summary>Puts the answers in place of Windows' libraries, before anything asks for one.</summary>
@@ -64,6 +71,7 @@ public static class Program
             };
         }
         Unanswered.Follow(Telling.Say);
+        Answers.PathAt = path => Here.At(path);
         Answers.Start(Path.Combine(own, Answers.FileName));
         // Windows Forms' own calls are answered at once, with no look for a library of that name first.
         AppDomain.CurrentDomain.AssemblyLoad += (_, loaded) => Answer(loaded.LoadedAssembly);

@@ -100,7 +100,7 @@ internal static unsafe class ImageCalls
         return Made(new GpImage(new Surface(bitmap)) { File = FileFormat.Of(codec.EncodedFormat), Format = codec.Info.IsOpaque && codec.EncodedFormat != SKEncodedImageFormat.Ico ? PixelFormat.Rgb24 : PixelFormat.Argb32, DpiX = across, DpiY = down }, image);
     }
 
-    public static int GdipLoadImageFromFile(char* file, nint* image) => File.Exists(new string(file)) ? Decoded(File.ReadAllBytes(new string(file)), image) : FileNotFound;
+    public static int GdipLoadImageFromFile(char* file, nint* image) => Answers.PathAt(new string(file)) is var path && File.Exists(path) ? Decoded(File.ReadAllBytes(path), image) : FileNotFound;
     public static int GdipLoadImageFromFileICM(char* file, nint* image) => GdipLoadImageFromFile(file, image);
     public static int GdipCreateBitmapFromFile(char* file, nint* image) => GdipLoadImageFromFile(file, image);
     public static int GdipCreateBitmapFromFileICM(char* file, nint* image) => GdipLoadImageFromFile(file, image);

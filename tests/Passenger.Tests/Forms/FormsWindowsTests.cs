@@ -250,6 +250,20 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>Windows Forms' own code finds what an app names by a path written for Windows: pictures, icons, text, and My.Computer's files.</summary>
+    [Fact]
+    public async Task What_windows_forms_itself_opens_is_found_by_a_path_written_for_windows()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "This would write on the machine's own drive");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home: PathNames.Canonical(TestFolders.Create("forms-paths-")), ["paths"]))!;
+        foreach (string told in new[] { "a bitmap: 7", "a picture: 5", "an icon: True", "a picture box: 7", "rich text: kept", @"My.Computer: C:\Pictures\" })
+        {
+            await app.SaysAsync(told);
+        }
+        await app.SaysAsync("paths end");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>An app started from the desktop has an error output nobody reads: what its author is to know is in a file beside its data then,
     /// of the last start alone, and there is none where the error output is read.</summary>
     [Fact]
