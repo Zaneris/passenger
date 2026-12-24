@@ -100,6 +100,9 @@ public sealed partial class FolderPackages
     /// <summary>The folder's projects, whose packages are listed and changed.</summary>
     public IReadOnlyList<ProjectModel> Projects => projects();
 
+    /// <summary>The folder NuGet's configuration is read from. The projects restore into its package cache. Null when no folder is open.</summary>
+    public string? Root => root();
+
     /// <summary>Whether a package change is under way.</summary>
     public bool IsBusy { get; private set; }
 

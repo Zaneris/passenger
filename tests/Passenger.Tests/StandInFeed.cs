@@ -17,6 +17,7 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
     private readonly Dictionary<string, List<string>> advisories = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> deprecations = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> published = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, byte[]> icons = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<(string Path, bool Authorized, string? Authorization)> requests = [];
     private string? accepted;
 
@@ -32,6 +33,12 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
     /// <summary>When the registrations' requests may be answered (<see cref="HoldRegistrations"/>); null while they are
     /// answered at once.</summary>
     private Task? registrationsHeld;
+
+    /// <summary>Icon requests wait until <see cref="HoldIcons"/> ends. Null while icon requests are answered at once.</summary>
+    private Task? iconsHeld;
+
+    private int iconsWaiting;
+    private int mostIconsWaiting;
 
     public StandInFeed(string? user = null, string? password = null)
     {
@@ -77,6 +84,17 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
     public void Add(string id, string version, params (string Id, string Version)[] dependencies) =>
         (packages.TryGetValue(id, out Dictionary<string, byte[]>? versions) ? versions : packages[id] = [])[version] = Package(id, version, null, dependencies);
 
+    /// <summary>A package served with its own icon. The manifest names icon.png in the package. The same bytes are also returned at
+    /// that version's <c>icon</c> path in the flat container, as nuget.org does. The bytes are returned as given, picture or not.</summary>
+    public void Add(string id, string version, byte[] icon)
+    {
+        (packages.TryGetValue(id, out Dictionary<string, byte[]>? versions) ? versions : packages[id] = [])[version] = Package(id, version, icon: icon);
+        lock (icons)
+        {
+            icons[$"{id}/{version}"] = icon;
+        }
+    }
+
     /// <summary>A known vulnerability of a package's versions (a NuGet range, "[1.0.0, 1.0.1)"), at NuGet's severity (0
     /// low to 3 critical), with its advisory's address.</summary>
     public void Advise(string id, int severity, string url, string versions)
@@ -121,6 +139,21 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
     /// what reads a package's versions or deprecations waiting on it.</summary>
     public void HoldRegistrations(Task until) => Volatile.Write(ref registrationsHeld, until);
 
+    /// <summary>Icon requests wait until <paramref name="until"/> ends. A slow feed holds a list's pictures the same way.</summary>
+    public void HoldIcons(Task until) => Volatile.Write(ref iconsHeld, until);
+
+    /// <summary>The most requests for an icon that waited at once while they were held (<see cref="HoldIcons"/>).</summary>
+    public int MostIconsHeldAtOnce
+    {
+        get
+        {
+            lock (icons)
+            {
+                return mostIconsWaiting;
+            }
+        }
+    }
+
     /// <summary>Takes these credentials from now on, in place of the ones it was made with.</summary>
     public void Accept(string user, string password) => Volatile.Write(ref accepted, Basic(user, password));
 
@@ -131,10 +164,12 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
 
     /// <summary>A package with nothing in it but its manifest, an empty lib folder, so any framework takes it, and the
     /// <paramref name="files"/> given (an MSBuild SDK's Sdk/Sdk.props), each by its path in the package and its text, or the
-    /// file at <paramref name="library"/> as its library for .NET 11.</summary>
+    /// file at <paramref name="library"/> as its library for .NET 11. An
+    /// <paramref name="icon"/> is stored as icon.png, and the manifest names that file.</summary>
     public static byte[] Package(string id, string version, IReadOnlyDictionary<string, string>? files = null, IReadOnlyList<(string Id, string Version)>? dependencies = null,
-        string? library = null)
+        string? library = null, byte[]? icon = null)
     {
+        string named = icon is null ? string.Empty : "<icon>icon.png</icon>";
         string depends = dependencies is { Count: > 0 }
             ? $"<dependencies><group>{string.Concat(dependencies.Select(d => $"<dependency id=\"{d.Id}\" version=\"{d.Version}\" />"))}</group></dependencies>"
             : string.Empty;
@@ -151,6 +186,7 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
                         <version>{version}</version>
                         <authors>Passenger Tests</authors>
                         <description>A package for the tests.</description>
+                        {named}
                         {depends}
                       </metadata>
                     </package>
@@ -160,6 +196,11 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
             if (library is not null)
             {
                 zip.CreateEntryFromFile(library, $"lib/net11.0/{Path.GetFileName(library)}");
+            }
+            if (icon is not null)
+            {
+                using Stream picture = zip.CreateEntry("icon.png").Open();
+                picture.Write(icon);
             }
             foreach ((string path, string text) in files ?? new Dictionary<string, string>())
             {
@@ -192,6 +233,24 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
         if (Volatile.Read(ref registrationsHeld) is { } registering && exchange.Path.StartsWith("/registrations/", StringComparison.Ordinal))
         {
             await registering;
+        }
+        if (Volatile.Read(ref iconsHeld) is { } until && exchange.Path.EndsWith("/icon", StringComparison.Ordinal))
+        {
+            lock (icons)
+            {
+                mostIconsWaiting = Math.Max(mostIconsWaiting, ++iconsWaiting);
+            }
+            try
+            {
+                await until;
+            }
+            finally
+            {
+                lock (icons)
+                {
+                    iconsWaiting--;
+                }
+            }
         }
         (int status, string type, byte[] body) = authorized ? Route(exchange.Path) : (401, "text/plain", Encoding.UTF8.GetBytes("Who are you?"));
         await exchange.ReplyAsync(status, type, body, status == 401 ? "WWW-Authenticate: Basic realm=\"private\"\r\n" : string.Empty);
@@ -288,6 +347,13 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
         if (parts is ["flat", string id, "index.json"] && packages.TryGetValue(id, out Dictionary<string, byte[]>? versions))
         {
             return (200, Json, Encoding.UTF8.GetBytes($$"""{ "versions": [{{string.Join(", ", versions.Keys.Select(v => $"\"{v}\""))}}] }"""));
+        }
+        if (parts is ["flat", _, _, "icon"])
+        {
+            lock (icons)
+            {
+                return icons.TryGetValue($"{parts[1]}/{parts[2]}", out byte[]? icon) ? (200, "image/png", icon) : (404, "text/plain", []);
+            }
         }
         if (parts is ["flat", string package, string version, string file] && packages.TryGetValue(package, out Dictionary<string, byte[]>? held)
             && held.TryGetValue(version, out byte[]? bytes) && file == $"{package}.{version}.nupkg".ToLowerInvariant())

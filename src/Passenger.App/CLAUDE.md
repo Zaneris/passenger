@@ -111,14 +111,15 @@ What the window, its actions, its state and its words keep to.
   to their host, by URL, never name (`FeedCredentialHosts`), the Windows account only through
   `FeedClient.SignInAsync`, sign-ins and refusals through `FeedSignIns`; a nuget.config read only past
   `NuGetSettings.RefuseTooDeep`; what a package brings in vulnerable `BroughtVulnerabilities` (`TransitiveFix.Of`,
-  `NuGetView.WithBrought`). `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add reference`; a
-  step that moves a solution on is an `ISolutionStep`, shown by `SolutionStepDialog` and written only by
+  `NuGetView.WithBrought`); its own icon only through `PackageIcons` (its file from the cache or the feed that listed
+  it, never the nuspec's `iconUrl`). `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add
+  reference`; a step that moves a solution on is an `ISolutionStep`, shown by `SolutionStepDialog` and written only by
   `MainWindow.MakeStepAsync`, a classic project converted only by `ClassicConversion`, held to `Differs` over the
   host's `makes` (#3268), moved to modern .NET only by `FrameworkUpgrade`, to a release `ModernTypes.Knows` alone (one
   without a table of what it lacks would find nothing missing), what is left for a person kept in `UpgradeNotes`
-  (#3541); templates drive what is offered (`ProjectTemplates`; a template's constraints read only
-  through `TemplateConstraints`, a refused one listed greyed saying why; New Item and New Project choose a form
-  through one `TemplateList.TypeRow`; no `dotnet new` for a folder not trusted). Updates are checked once, by
+  (#3541); templates drive what is offered (`ProjectTemplates`; a template's constraints read only through
+  `TemplateConstraints`, a refused one listed greyed saying why; New Item and New Project choose a form through one
+  `TemplateList.TypeRow`; no `dotnet new` for a folder not trusted). Updates are checked once, by
   `MainWindow.UpdatesOwner`, the latest release read from its own `Passenger-release.json` (`tools/release-file.py`),
   GitHub's API only where that can't be read, with its ETag and never before GitHub's word (`GitHubListing`), and
   installed through `InPlaceUpdater.Install` or `VelopackUpdater`, only an installed copy updating itself

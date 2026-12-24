@@ -74,6 +74,11 @@ public interface IPackageFeed
     /// the feed cannot say.</summary>
     Task<IReadOnlyDictionary<string, Deprecation>> DeprecationsAsync(string id, IReadOnlyCollection<string> versions, CancellationToken cancel) =>
         Task.FromResult(FeedDeprecations.None.Deprecated);
+
+    /// <summary>A version's own icon. The feed returns the file the package carries. The read stops at
+    /// <see cref="PackageIconFiles.Most"/> bytes. Null when the feed has no icon or cannot return it. The bytes are untrusted
+    /// and are not yet known to be a picture.</summary>
+    Task<byte[]?> IconAsync(string id, string version, CancellationToken cancel) => Task.FromResult<byte[]?>(null);
 }
 
 /// <summary>A package version's dependencies as its nuspec groups them: by target framework (null for the group that
@@ -277,13 +282,22 @@ public sealed class FeedSet(string name, IReadOnlyList<IPackageFeed> feeds, Func
     }
 
     /// <summary>A version's dependencies from the first feed the package source mapping allows that has it.</summary>
-    public async Task<PackageDependencies?> DependenciesAsync(string id, string version, CancellationToken cancel)
+    public Task<PackageDependencies?> DependenciesAsync(string id, string version, CancellationToken cancel) =>
+        FirstAsync(feeds.Where(f => allows(f.Name, id)), feed => feed.DependenciesAsync(id, version, cancel), cancel);
+
+    /// <summary>A version's icon from the first feed in <see cref="PackageSummary.Feeds"/> that has the file. No other feed is asked.
+    /// A feed that did not name the package receives no request for it.</summary>
+    public Task<byte[]?> IconAsync(string id, string version, IReadOnlyList<string> listedBy, CancellationToken cancel) =>
+        FirstAsync(feeds.Where(f => listedBy.Contains(f.Name, StringComparer.OrdinalIgnoreCase) && allows(f.Name, id)), feed => feed.IconAsync(id, version, cancel), cancel);
+
+    /// <summary>The first answer from the feeds, asked in turn. A feed that does not answer is skipped. Null when no feed has an answer.</summary>
+    private static async Task<T?> FirstAsync<T>(IEnumerable<IPackageFeed> asked, Func<IPackageFeed, Task<T?>> ask, CancellationToken cancel) where T : class
     {
-        foreach (IPackageFeed feed in feeds.Where(f => allows(f.Name, id)))
+        foreach (IPackageFeed feed in asked)
         {
             try
             {
-                if (await feed.DependenciesAsync(id, version, cancel) is { } found)
+                if (await ask(feed) is { } found)
                 {
                     return found;
                 }
@@ -646,6 +660,19 @@ public sealed class FeedClient
         return await XDocument.LoadAsync(body, LoadOptions.None, cancel);
     }
 
+    /// <summary>A file's bytes. Null when the answer is not a success, or when the file is longer than <paramref name="most"/>.
+    /// The body is not read when the feed states a length over that limit.</summary>
+    public async Task<byte[]?> GetBytesAsync(Uri url, long most, CancellationToken cancel)
+    {
+        using HttpResponseMessage response = await GetAsync(url, cancel);
+        if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > most)
+        {
+            return null;
+        }
+        await using Stream body = await Body(response, cancel);
+        return await Streams.BoundedAsync(body, most, cancel);
+    }
+
     /// <summary>The body, unpacked when it came gzipped whatever was asked for (nuget.org's SemVer 2 registrations), never
     /// past <see cref="MostAnswer"/>, the feed named where it would pass it.</summary>
     private async Task<Stream> Body(HttpResponseMessage response, CancellationToken cancel)
@@ -716,6 +743,16 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
             throw new FeedUnserved(NuGetWords.NoRegistrations(Words.Verbatim(Name)));
         }
         return [.. versions.Where(v => prerelease || !VersionOrder.IsPrerelease(v.Version)).OrderByDescending(v => v.Version, VersionOrder.Instance)];
+    }
+
+    /// <summary>A version's icon at that version's <c>icon</c> path in the flat container. nuget.org returns each package file
+    /// from there. The path is not part of the NuGet protocol. A feed that does not return a file there has no icon.</summary>
+    public async Task<byte[]?> IconAsync(string id, string version, CancellationToken cancel)
+    {
+        (_, _, Uri? flat, _) = await ServicesAsync(cancel);
+        // Both values are escaped. They are the feed's own text, and an id that starts with "//" would name another host.
+        return flat is null ? null
+            : await client.GetBytesAsync(new Uri(flat, $"{Uri.EscapeDataString(id.ToLowerInvariant())}/{Uri.EscapeDataString(version.ToLowerInvariant())}/icon"), PackageIconFiles.Most, cancel);
     }
 
     /// <summary>A version's dependencies from its nuspec in the flat container, else from its registration's catalog entry.</summary>
@@ -984,17 +1021,39 @@ public sealed class FolderFeed(string folder, string? name = null) : IPackageFee
             .DistinctBy(v => v.Version, StringComparer.OrdinalIgnoreCase).OrderByDescending(v => v.Version, VersionOrder.Instance)], cancel);
 
     public Task<PackageDependencies?> DependenciesAsync(string id, string version, CancellationToken cancel) => BackgroundWork.Run(() =>
+        Found(id, version) is { } found ? PackageDependencies.FromNuspec(found.Metadata.Elements().FirstOrDefault(e => e.Name.LocalName == "dependencies")) : null, cancel);
+
+    /// <summary>A version's icon from its .nupkg. The file is the one the nuspec names in <see cref="PackageIconFiles.NamedBy"/>.</summary>
+    public Task<byte[]?> IconAsync(string id, string version, CancellationToken cancel) => BackgroundWork.Run(() =>
     {
-        foreach ((XElement metadata, _) in Nuspecs())
+        if (Found(id, version) is not { } found || PackageIconFiles.NamedBy(found.Metadata) is not { } named)
+        {
+            return null;
+        }
+        try
+        {
+            using ZipEntries zip = ZipEntries.Open(found.File);
+            return zip.Entry(named)?.Bytes(PackageIconFiles.Most);
+        }
+        catch (Exception unread) when (unread is InvalidDataException or IOException)
+        {
+            return null;
+        }
+    }, cancel);
+
+    /// <summary>The package for an id and a version. The result is the nuspec metadata and the package file. Null when the folder has no such package.</summary>
+    private (XElement Metadata, string File)? Found(string id, string version)
+    {
+        foreach ((XElement metadata, string file) in Nuspecs())
         {
             string Field(string field) => metadata.Elements().FirstOrDefault(e => e.Name.LocalName == field)?.Value ?? string.Empty;
             if (Field("id").Equals(id, StringComparison.OrdinalIgnoreCase) && VersionOrder.Instance.Compare(Field("version"), version) == 0)
             {
-                return PackageDependencies.FromNuspec(metadata.Elements().FirstOrDefault(e => e.Name.LocalName == "dependencies"));
+                return (metadata, file);
             }
         }
-        return (PackageDependencies?)null;
-    }, cancel);
+        return null;
+    }
 
     /// <summary>Each package's nuspec metadata with its file, the flat layout's then NuGet's own (id/version/id.version.nupkg);
     /// a file that is no package passed over.</summary>

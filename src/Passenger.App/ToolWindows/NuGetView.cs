@@ -138,6 +138,12 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     private readonly ListBox list;
     private readonly StackPanel details;
 
+    /// <summary>The packages' own icons. The rows and the details draw each icon when it arrives.</summary>
+    private readonly PackageIcons icons;
+
+    /// <summary>The details icon of the chosen package. It is created with the details.</summary>
+    private PackageIcon? chosenIcon;
+
     /// <summary>What the list says while it has no rows: none installed, none found, none left by the filters.</summary>
     private readonly EmptyState listEmpty = new() { IsVisible = false };
 
@@ -203,6 +209,8 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         filters.Inside(search);
         Border top = ToolBars.Top(ToolBars.Flow(search, chooser, prerelease, refresh, updateSelected, updateAll, status));
 
+        icons = new PackageIcons(() => Feed, () => model.Root);
+        icons.Landed += OnLanded;
         list = new ListBox
         {
             Classes = { StyleClasses.Tree },
@@ -275,6 +283,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         picked = null;
         filters.Narrowed = IsNarrowed;
         updateRows = [];
+        icons.Forget();
         asking?.Cancel();
         List([], null);
         Tell(null);
@@ -533,6 +542,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         asking?.Cancel();
         CancellationTokenSource cancel = asking = new();
         string? chosen = Selected?.Id;
+        icons.Listed();
         // The feed's answer is the list shown next, so a screenshot waits for it rather than for "Searching".
         using IDisposable held = BackgroundWork.Scope();
         if (!model.IsCurrent && model.Given is null)
@@ -892,6 +902,15 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         tabs.Choice = content == Sources ? SourcesTab : showsUpdates ? UpdatesTab : PackagesTab;
     }
 
+    /// <summary>The details draw a package icon when that icon arrives and that package is the chosen one.</summary>
+    private void OnLanded(object? sender, string id)
+    {
+        if (chosenIcon is { } icon && Selected is { } row && row.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
+        {
+            icon.Picture = icons.Known(row);
+        }
+    }
+
     private int IndexOf(PackageRow row)
     {
         for (int i = 0; i < rows.Count; i++)
@@ -971,13 +990,15 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             IdeErrors.Observe(ChosenDeprecationAsync(row, deprecated, cancel));
         };
         // The versions go under the id where the pane is too narrow for both, and the one move of every project after them.
+        PackageIcon icon = chosenIcon = new() { Name = "PackageIcon", Picture = icons.Of(row), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
+        DockPanel.SetDock(icon, Dock.Left);
         WrapPanel title = new()
         {
             ItemSpacing = Gaps.Wide,
             LineSpacing = Gaps.Normal,
             Children =
             {
-                new WrappingWords { Classes = { StyleClasses.PageTitle }, Text = row.Id, VerticalAlignment = VerticalAlignment.Center },
+                new DockPanel { Children = { icon, new WrappingWords { Classes = { StyleClasses.PageTitle }, Text = row.Id, VerticalAlignment = VerticalAlignment.Center } } },
                 picker,
             },
         };
@@ -1493,6 +1514,13 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         version.Classes.Add(StyleClasses.Muted);
         RowIcon icon = new() { Margin = new Thickness(Gaps.Small, 0, Gaps.Small, 0) };
         icon.DataKey = IconKeys.Package;
+        icons.Landed += (_, id) =>
+        {
+            if (icon.DataContext is PackageRow shown && shown.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
+            {
+                icon.Picture = icons.Known(shown);
+            }
+        };
         TextBlock id = new() { VerticalAlignment = VerticalAlignment.Center };
         Border transitive = Tagged(ToolWindowWords.TransitiveTag);
         Border unused = Tagged(ToolWindowWords.NotReferencedTag);
@@ -1509,6 +1537,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         }
         return line.Showing<PackageRow>(row =>
         {
+            icon.Picture = icons.Of(row);
             id.Text = row.Id;
             id.Classes.Set(StyleClasses.Strong, row.IsInstalled);
             ShownWords.Set(version, TextBlock.TextProperty, row.MovesTo is { } latest ? ToolWindowWords.VersionMovesTo(row.VersionsSaid, Words.Verbatim(latest)) : row.VersionsSaid);
