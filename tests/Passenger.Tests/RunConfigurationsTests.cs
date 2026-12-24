@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -282,8 +283,9 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         }
     }
 
-    /// <summary>While a run of a configuration is up, the toolbar, its chooser and Edit Configurations' row say "(running)"
-    /// after its name, and stop saying it once the run has ended.</summary>
+    /// <summary>While a run of a configuration is up, the toolbar's tip, its chooser and Edit Configurations' row say "(running)"
+    /// after its name, and stop saying it once the run has ended; the toolbar keeps the name alone, and no button on it stands
+    /// elsewhere than before the run, during it or after (#3632).</summary>
     private void A_configuration_says_it_is_running_in_the_toolbar_its_chooser_and_Edit_Configurations_while_a_run_of_it_is_up()
     {
         // Hello made a program that runs until stopped, which it never is otherwise.
@@ -292,11 +294,16 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         MainWindow window = Keeping();
         TextBlock shown = window.FindControl<TextBlock>("RunConfigName")!;
         Ui.WaitFor(() => shown.Text == "Hello", $"the project's configuration to be chosen: {shown.Text}");
+        Button chosen = window.FindControl<Button>("RunConfigButton")!;
+        string running = LaunchWords.RunningRow(Passenger.Core.Words.Verbatim("Hello")).Shown;
+        Ui.Settle();
+        Dictionary<string, Rect> before = Stands();
         try
         {
             Ui.Launched(window, window.RunAsync(), "Hello to start", TimeSpan.FromMinutes(2));
-            Ui.WaitFor(() => shown.Text == "Hello (running)", $"the toolbar to say Hello runs: {shown.Text}");
-            Ui.Click(window.FindControl<Button>("RunConfigButton")!);
+            Ui.WaitFor(() => Ui.WordsOf(chosen, ToolTip.TipProperty) == running, () => $"the toolbar's tip to say Hello runs: {Ui.WordsOf(chosen, ToolTip.TipProperty)}");
+            Moved("as a program starts");
+            Ui.Click(chosen);
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             Assert.Equal(["Hello (running)", "Edit Configurations…"], chooser.Items.OfType<MenuItem>().Select(i => i.Header as string));
             Ui.Click(chooser.Items.OfType<MenuItem>().Last());
@@ -315,8 +322,21 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.IsRunning, "Hello to stop");
         }
-        Ui.WaitFor(() => shown.Text == "Hello", $"the toolbar to stop saying Hello runs: {shown.Text}");
+        Ui.WaitFor(() => Ui.WordsOf(chosen, ToolTip.TipProperty) != running, "the toolbar's tip to stop saying Hello runs");
+        Moved("as a program ends");
         window.Close();
+
+        Dictionary<string, Rect> Stands() => window.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.IsEffectivelyVisible && b.Name is { Length: > 0 } && b.GetVisualAncestors().Any(a => a.Name is "ToolbarStart" or "ToolbarEnd"))
+            .ToDictionary(b => b.Name!, b => new Rect(b.TranslatePoint(default, window)!.Value, b.Bounds.Size));
+
+        void Moved(string when)
+        {
+            Ui.Settle();
+            Dictionary<string, Rect> now = Stands();
+            string[] moved = [.. before.Where(b => !now.TryGetValue(b.Key, out Rect at) || at != b.Value).Select(b => b.Key)];
+            Assert.True(before.Count > 5 && moved.Length == 0, $"The toolbar's {string.Join(", ", moved)} stand elsewhere {when}, of {before.Count} buttons");
+        }
     }
 
     private void A_configuration_added_in_the_dialog_runs_with_what_was_typed_and_is_there_when_the_folder_opens_again()

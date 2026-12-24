@@ -184,7 +184,7 @@ public sealed class ToolbarRowTests : IDisposable
         string[] before = ["ProjectButton", "BranchButton", "BackButton", "ForwardButton", "BuildConfigButton", "RunConfigButton", "RunButton", "DebugButton", "ProfileButton", "StopButton",
             "BuildButton", "SearchButton", "SettingsButton"];
         List<string> moved = [];
-        foreach (double width in (double[])[MainWindow.SmallestWidth, 1040, 1120, 1200, 1700])
+        foreach (double width in (double[])[MainWindow.SmallestWidth, 1040, 1120, 1200, 1280, 1360, 1440, 1520, 1600, 1700])
         {
             window.Width = width;
             Ui.Settle();

@@ -687,19 +687,19 @@ public partial class MainWindow
     }
 
     /// <summary>The toolbar widget names the configuration chosen, greyed with why when it cannot launch here, and says it
-    /// runs while a run of it is up, in its tip where the toolbar stands in a row.</summary>
+    /// runs while a run of it is up in its tip.</summary>
     private void ShowChosenConfiguration(RunConfigurations configurations)
     {
         RunConfiguration? chosen = configurations.Chosen;
         Words? why = chosen is null ? null : configurations.WhyNotHere(chosen);
         Words standing = chosen is null ? LaunchWords.NoConfigurations : Shown(chosen);
         Words named = chosen is null ? standing : Words.Verbatim(chosen.Name);
-        // In the toolbar's row the name alone, so the buttons after it stand still as a program starts; whether it runs, its tip says.
-        ShownWords.Set(RunConfigName, TextBlock.TextProperty, ToolbarInRow ? named : standing);
+        // The name alone, so the buttons beside it stand still as a program starts (#3632); whether it runs, its tip says.
+        ShownWords.Set(RunConfigName, TextBlock.TextProperty, named);
         RunConfigName.Classes.Set(StyleClasses.Muted, why is not null);
         RunConfigButton[ShownWords.NameProperty] = chosen is null ? LaunchWords.NoConfigurations : LaunchWords.RunConfigurationNamed(standing);
         ShownWords.Set(RunConfigButton, ToolTip.TipProperty, why is not null ? LaunchWords.CannotRunHere(chosen!.Name, why)
-            : ToolbarInRow && standing.English != named.English ? standing : LaunchWords.RunConfigurationTip);
+            : standing.English != named.English ? standing : LaunchWords.RunConfigurationTip);
     }
 
 

@@ -7,8 +7,8 @@ namespace Passenger.App;
 /// <summary>The place on the toolbar of a button that comes and goes with what runs (Apply Hot Reload Changes), where its
 /// coming moves nothing, so what is under the pointer as a program starts stays under it: on the title bar the first of the
 /// group at the right, its room kept free while it is away (<see cref="Kept"/>); in the toolbar's row the last, after a rule
-/// of its own, there where the row has room left, else not at all, before a name or a button gives way. Its action's keys and
-/// the Run and Debug windows' own button do the same.</summary>
+/// of its own, their room kept free where the row has it, so the search field after them stands still, else not there at all,
+/// before a name or a button gives way. Its action's keys and the Run and Debug windows' own button do the same.</summary>
 public sealed class PassingTool : PartsRow, IGivesWayFirst
 {
     private readonly Control rule = ToolBars.Rule();
@@ -48,8 +48,8 @@ public sealed class PassingTool : PartsRow, IGivesWayFirst
     /// <summary>What the button takes, shown or not.</summary>
     private double Room => Button is { Width: > 0 and var width } ? width : 0;
 
-    /// <summary>What it takes with the rule before it, as far from it as the row's buttons stand from each other.</summary>
-    private double WithRule => Button is { IsVisible: true } ? rule.DesiredSize.Width + Gaps.Hair + Room : 0;
+    /// <summary>What it takes, shown or not, with the rule before it, as far from it as the row's buttons stand from each other.</summary>
+    private double WithRule => Button is not null ? rule.DesiredSize.Width + Gaps.Hair + Room : 0;
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -62,8 +62,8 @@ public sealed class PassingTool : PartsRow, IGivesWayFirst
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        // With no room for them the rule and the button stand out of the place, which clips it.
-        bool fits = Kept || (WithRule > 0 && finalSize.Width >= WithRule);
+        // With no room for them, or no button, the rule and the button stand out of the place, which clips it.
+        bool fits = Kept || (Button is { IsVisible: true } && finalSize.Width >= WithRule);
         double left = fits ? 0 : -WithRule - rule.DesiredSize.Width;
         rule.Arrange(new Rect(Kept ? -rule.DesiredSize.Width : left, 0, rule.DesiredSize.Width, finalSize.Height));
         if (Button is { } button)
