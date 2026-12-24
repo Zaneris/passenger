@@ -269,7 +269,7 @@
       </trans-unit>
       <trans-unit id="OneReadCondition">
         <source>Enter a single read-only SQL condition without WHERE.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie eine einzelne SQL-Bedingung ohne WHERE ein, die nur Daten liest.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib eine einzelne SQL-Bedingung ohne WHERE ein, die nur Daten liest.</target>
         <note>The table filter cannot take a statement or a condition that could change data. WHERE is a SQL keyword.</note>
       </trans-unit>
       <trans-unit id="FilterContains">

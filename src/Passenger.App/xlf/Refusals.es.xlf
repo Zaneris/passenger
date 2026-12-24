@@ -1274,7 +1274,7 @@ Las bases de datos que designan sus archivos</target>
       </trans-unit>
       <trans-unit id="DefinitionInAnotherDatabase">
         <source>This name refers to another database ({database}). Open a query console there to see the definition.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Este nombre hace referencia a otra base de datos ({database}). Abre allí una consola de consultas para ver la definición.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Este nombre hace referencia a otra base de datos ({database}). Abra allí una consola de consultas para ver la definición.</target>
         <note>Go to Declaration on a SQL name in a different database when this console cannot switch to it. {database} is the name in the SQL.</note>
       </trans-unit>
       <trans-unit id="NoDatabaseObject">
