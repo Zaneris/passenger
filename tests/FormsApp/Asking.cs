@@ -13,6 +13,7 @@ internal sealed class Asking : Form
             Program.Say($"{Name} yes");
             Close();
         };
+        yes.MouseEnter += (_, _) => Program.Say($"{Name} over yes");
         (AcceptButton, CancelButton) = (yes, no);
         Controls.AddRange([new Label { Text = "Shall it be so?", AutoSize = true, Location = new Point(20, 15) }, yes, no]);
     }

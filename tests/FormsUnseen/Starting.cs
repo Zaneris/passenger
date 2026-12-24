@@ -31,6 +31,14 @@ internal static class Hands
 {
     public static void Follow(string name)
     {
+        // As a system does: a window that opens where the mouse rests is told of it.
+        Dispatcher.UIThread.Invoke(() => Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Dispatcher.UIThread.Post(() =>
+        {
+            if (rests is { } at && Under(at) == opened)
+            {
+                opened.MouseMove(new Point(at.X - opened.Position.X, at.Y - opened.Position.Y));
+            }
+        }, DispatcherPriority.Background)));
         using NamedPipeClientStream pipe = new(".", name, PipeDirection.InOut);
         pipe.Connect();
         using StreamReader asked = new(pipe);
@@ -43,6 +51,9 @@ internal static class Hands
 
     /// <summary>The window a button went down in, which has the mouse until it is let go.</summary>
     private static Window? held;
+
+    /// <summary>Where on the screen the mouse is, once it has been moved.</summary>
+    private static PixelPoint? rests;
 
     private static IEnumerable<Window> Windows => ((AvaloniaWindows)WindowSystem.It!).Windows;
 
@@ -88,11 +99,16 @@ internal static class Hands
 
     private static Window Named(string title) => Windows.First(window => window.Title?.Replace(' ', '_') == title);
 
+    private static Window? Under(PixelPoint at) =>
+        Windows.LastOrDefault(window => window.IsVisible && new Rect(window.Position.X, window.Position.Y, window.ClientSize.Width, window.ClientSize.Height).Contains(new Point(at.X, at.Y)));
+
     /// <summary>The mouse at a point of the screen, over the window that is there, the one shown last before any other.</summary>
     private static void Point(string[] asked)
     {
         (int x, int y) = (Number(asked[^2]), Number(asked[^1]));
-        Window over = held ?? Windows.Where(window => window.IsVisible).Last(window => new Rect(window.Position.X, window.Position.Y, window.ClientSize.Width, window.ClientSize.Height).Contains(new Point(x, y)));
+        PixelPoint now = new(x, y);
+        rests = now;
+        Window over = held ?? Under(now) ?? throw new InvalidOperationException($"no window is at {now}");
         Point at = new(x - over.Position.X, y - over.Position.Y);
         switch (asked[0])
         {

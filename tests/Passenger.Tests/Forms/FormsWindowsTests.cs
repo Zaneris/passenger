@@ -80,7 +80,7 @@ public sealed class FormsWindowsTests
             await PressAsync(hands, menu.Left + 20, menu.MidY);
             string down = await app.SaysAsync("menu down ");
             SKRectI item = FormsAppRun.Place(down[down.IndexOf("item", StringComparison.Ordinal)..]);
-            await PressAsync(hands, item.MidX, item.MidY);
+            await PressOnceOverAsync(app, item, "menu over open");
             await app.SaysAsync("menu open");
         });
         await Flow.StepAsync("the system sizes the window and the form is as large, never under its least", async () =>
@@ -114,10 +114,19 @@ public sealed class FormsWindowsTests
             SKRectI yes = FormsAppRun.Place(await app.SaysAsync("dialog shown yes at "));
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Asking"), "the dialog has no window");
             await PressAsync(hands, parts["other"].Right - 4, parts["other"].Top + 3);
-            await PressAsync(hands, yes.MidX, yes.MidY);
+            await PressOnceOverAsync(app, yes, "dialog over yes");
             await app.SaysAsync("dialog yes");
             await app.SaysAsync("dialog said Yes");
             Assert.DoesNotContain("other click", app.Said());
+        });
+        await Flow.StepAsync("a window that opens under a mouse at rest knows it is there, with no move of it", async () =>
+        {
+            // The mouse is still where the dialog's yes was, and is again.
+            await app.AskAsync("dialog");
+            SKRectI yes = FormsAppRun.Place(await app.SaysAsync("dialog shown yes at "));
+            await app.SaysAsync("dialog over yes");
+            await PressAsync(hands, yes.MidX, yes.MidY);
+            await app.SaysAsync("dialog said Yes");
         });
         await Flow.StepAsync("timers run and an await comes back on the form's thread", async () =>
         {
@@ -139,6 +148,14 @@ public sealed class FormsWindowsTests
     {
         await hands.ButtonAsync("Left", down: true, x, y);
         await hands.ButtonAsync("Left", down: false, x, y);
+    }
+
+    /// <summary>A press as a person makes one on what has just come up: once the mouse is over it and it shows that.</summary>
+    private static async Task PressOnceOverAsync(FormsAppRun app, SKRectI part, string says)
+    {
+        await app.Hands.MoveAsync(part.MidX, part.MidY);
+        await app.SaysAsync(says);
+        await PressAsync(app.Hands, part.MidX, part.MidY);
     }
 
     private static Task UntilAsync(Func<Task<bool>> holds, string consequence) => UntilAsync(holds, () => consequence);

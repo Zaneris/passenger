@@ -15,7 +15,7 @@ internal sealed class MainForm : Form
         (Text, StartPosition, Location, ClientSize, MinimumSize) = ("Forms app", FormStartPosition.Manual, new Point(200, 150), new Size(300, 230), new Size(250, 200));
         Icon = SystemIcons.Information;
         ToolStripMenuItem file = new("&File");
-        file.DropDownItems.Add("&Open", null, (_, _) => Program.Say("menu open"));
+        file.DropDownItems.Add("&Open", null, (_, _) => Program.Say("menu open")).MouseEnter += (_, _) => Program.Say("menu over open");
         file.DropDownItems.Add("&Close", null, (_, _) => Close());
         file.DropDownOpened += (_, _) => Program.Say($"menu down {Told(file.DropDown.Bounds)} item {Told(file.DropDown.RectangleToScreen(file.DropDownItems[0].Bounds))}");
         file.DropDownClosed += (_, _) => Program.Say("menu up");

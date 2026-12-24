@@ -18,6 +18,7 @@ internal sealed unsafe partial class XHands(string display) : IHands
     [LibraryImport(X)] private static partial int XGetGeometry(nint display, nint window, nint* root, int* x, int* y, uint* width, uint* height, uint* border, uint* depth);
     [LibraryImport(X)] private static partial int XGetWindowAttributes(nint display, nint window, int* into);
     [LibraryImport(X)] private static partial int XTranslateCoordinates(nint display, nint from, nint to, int x, int y, int* toX, int* toY, nint* child);
+    [LibraryImport(X)] private static partial int XQueryPointer(nint display, nint window, nint* root, nint* child, int* x, int* y, int* inX, int* inY, uint* held);
     [LibraryImport(X)] private static partial int XResizeWindow(nint display, nint window, uint width, uint height);
     [LibraryImport(X)] private static partial int XSetInputFocus(nint display, nint window, int revert, nint time);
     [LibraryImport(X)] private static partial int XSync(nint display, int discard);
@@ -80,6 +81,17 @@ internal sealed unsafe partial class XHands(string display) : IHands
     private nint Named(string title) => Titled().Last(each => each.Told.Title == title).Window;
 
     public Task<IReadOnlyList<SystemWindow>> WindowsAsync() => Task.FromResult<IReadOnlyList<SystemWindow>>([.. Titled().Select(each => each.Told)]);
+
+    public Task<string> PointerAsync()
+    {
+        nint root, child;
+        int x, y, inX, inY;
+        uint held;
+        bool here = XQueryPointer(server, XDefaultRootWindow(server), &root, &child, &x, &y, &inX, &inY, &held) != 0;
+        nint under = child;
+        string over = under == 0 ? "no window" : Titled().Where(each => each.Window == under).Select(each => $"\"{each.Told.Title}\"").FirstOrDefault("a window with no title");
+        return Task.FromResult(here ? $"the X server has the pointer at {x},{y} over {over}, buttons {held:X}" : "the X server has the pointer on another screen");
+    }
 
     public Task MoveAsync(int x, int y) => Done(() => Point(x, y));
 

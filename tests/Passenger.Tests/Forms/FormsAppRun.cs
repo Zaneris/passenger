@@ -68,7 +68,7 @@ internal sealed class FormsAppRun : IAsyncDisposable
             }
             return !DotnetProcesses.Runs(process.Id);
         }, Most, TestContext.Current.CancellationToken);
-        return came && found is not null ? found : throw new InvalidOperationException($"the app never said \"{begins}\", but: {string.Join(" | ", before)}\n{string.Join('\n', errors)}");
+        return came && found is not null ? found : throw new InvalidOperationException($"the app never said \"{begins}\", but: {string.Join(" | ", before)}; {await Hands.PointerAsync()}\n{string.Join('\n', errors)}");
     }
 
     /// <summary>What it has said since it was last read.</summary>
@@ -119,6 +119,9 @@ internal interface IHands : IDisposable
 
     Task<IReadOnlyList<SystemWindow>> WindowsAsync();
 
+    /// <summary>Where the platform has the pointer, and over which window: what a failure to hear of the mouse is read by.</summary>
+    Task<string> PointerAsync();
+
     Task MoveAsync(int x, int y);
 
     Task ButtonAsync(string button, bool down, int x, int y);
@@ -140,6 +143,7 @@ internal sealed class UnseenHands : IHands
 {
     private readonly NamedPipeServerStream pipe;
     private readonly Lazy<Task<(StreamReader, StreamWriter)>> talk;
+    private string pointer = "no place";
 
     public UnseenHands(string name)
     {
@@ -165,7 +169,13 @@ internal sealed class UnseenHands : IHands
     public async Task<IReadOnlyList<SystemWindow>> WindowsAsync() =>
         [.. (await DoAsync("windows")).Split('|', StringSplitOptions.RemoveEmptyEntries).Select(each => each.Split(';')).Select(parts => new SystemWindow(parts[0], FormsAppRun.Place(parts[1]), parts[2], parts[4]))];
 
-    public Task MoveAsync(int x, int y) => DoneAsync($"move {x} {y}");
+    public Task<string> PointerAsync() => Task.FromResult($"the pointer was last put at {pointer}");
+
+    public Task MoveAsync(int x, int y)
+    {
+        pointer = $"{x},{y}";
+        return DoneAsync($"move {x} {y}");
+    }
 
     public Task ButtonAsync(string button, bool down, int x, int y) => DoneAsync($"{(down ? "down" : "up")} {button} {x} {y}");
 

@@ -47,6 +47,10 @@ internal sealed class Face : Control
 
     protected override void OnPointerMoved(PointerEventArgs e) => Heard.Moved(window, At(e), Held(e.KeyModifiers));
 
+    /// <summary>A window that opens under a mouse at rest, or before its first picture is drawn, is told of it so and by no move: to
+    /// Windows' programs that is one.</summary>
+    protected override void OnPointerEntered(PointerEventArgs e) => Heard.Moved(window, At(e), Held(e.KeyModifiers));
+
     protected override void OnPointerPressed(PointerPressedEventArgs e) => Press(e, down: true);
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e) => Press(e, down: false);
