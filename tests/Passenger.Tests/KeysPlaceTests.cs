@@ -87,6 +87,103 @@ public sealed class KeysPlaceTests : IDisposable
         window.Close();
     }
 
+    /// <summary>A tool window shown by a press takes the keys as its shortcut gives them, and one hidden by a press gives them
+    /// to the editor, where a stripe's button kept them (#3555): by its stripe's button, its header's Hide, and under titled
+    /// tabs its edge's or its place's tab. The keys of another window stay as one beside it is hidden, and an agent's press
+    /// takes them to none.</summary>
+    internal void A_press_that_shows_a_tool_window_gives_it_the_keys_and_one_that_hides_it_gives_them_to_the_editor()
+    {
+        TestFolders.Write(folder, "Notes.txt", "one\ntwo\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.OpenFile("Notes.txt");
+        Ui.Settle();
+        Passenger.App.Docking.DockHost dock = window.DockHost;
+        List<string> wrong = [];
+        foreach (string id in (string[])[ToolWindowIds.Structure, ToolWindowIds.Problems, ToolWindowIds.Find, ToolWindowIds.Tests, ToolWindowIds.Terminal])
+        {
+            window.EditorArea.CodeEditor.Focus();
+            Assert.False(dock.IsShown(id), $"{id} was shown before its button was pressed");
+            Ui.Click(Named(id));
+            Holds(id, "its stripe button showed it");
+            Ui.Click(Named(id));
+            Assert.False(dock.IsShown(id), $"A second press on its stripe button left {id} shown");
+            EditorHolds($"its stripe button hid {id}");
+            Ui.Click(Named(id));
+            if (id != ToolWindowIds.Terminal)
+            {
+                Ui.Press(window, "ESCAPE");
+                EditorHolds($"Escape in {id} shown by its button");
+                Ui.Click(Named(id));
+                Ui.Click(Named(id));
+                Holds(id, "its stripe button showed it again");
+            }
+            Ui.Click(HideOf(id));
+            Assert.False(dock.IsShown(id), $"Its header's Hide left {id} shown");
+            EditorHolds($"its header's Hide hid {id}");
+        }
+
+        Ui.Click(Named(ToolWindowIds.Problems));
+        Ui.Run(window, AppActions.FocusExplorer);
+        ExplorerNode row = window.ExplorerView.Selected!;
+        Ui.Click(HideOf(ToolWindowIds.Problems));
+        Assert.True(RowHasKeys(window, row), $"Hiding Problems by its header took the keys from the Explorer's row to {Focused(window)}");
+
+        AgentAsks.Input(() => Ui.Click(Named(ToolWindowIds.Problems)));
+        Assert.True(dock.IsShown(ToolWindowIds.Problems) && !dock[ToolWindowIds.Problems].Content.IsKeyboardFocusWithin, "An agent's press on Problems' button gave Problems the person's keys");
+        dock.Hide(ToolWindowIds.Problems);
+
+        window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+        Ui.Settle();
+        // With no window of their place shown, its windows are named by tabs along the edge, each opening over the editor.
+        foreach (Passenger.App.Docking.ToolWindow shown in dock.Windows.Where(w => w.IsShown && w.Anchor == dock[ToolWindowIds.Problems].Anchor).ToList())
+        {
+            dock.Hide(shown.Id);
+        }
+        Ui.Settle();
+        window.EditorArea.CodeEditor.Focus();
+        foreach (string id in (string[])[ToolWindowIds.Problems, ToolWindowIds.Find])
+        {
+            Ui.Click(EdgeTab(id));
+            Assert.True(dock.Peeked == dock[id], $"{id}'s tab along the edge opened {dock.Peeked?.Id ?? "nothing"} over the editor");
+            Holds(id, "its edge's tab opened it over the editor");
+            Ui.Click(EdgeTab(id));
+            Assert.False(dock.IsShown(id), $"A second press on its edge's tab left {id} shown");
+            EditorHolds($"its edge's tab hid {id}");
+        }
+        dock.Show(ToolWindowIds.Problems);
+        Ui.Settle();
+        Ui.Click(Named(ToolWindowIds.Find));
+        Holds(ToolWindowIds.Find, "its tab at its place's foot showed it");
+        window.ApplySettings(new Passenger.App.Settings.AppSettings());
+        window.Close();
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+
+        void Holds(string id, string why)
+        {
+            if (!dock.IsShown(id) || window.FocusManager?.GetFocusedElement() is not Visual focused || (focused != dock[id].Content && !dock[id].Content.IsVisualAncestorOf(focused)))
+            {
+                wrong.Add($"After {why}, {id} is {(dock.IsShown(id) ? "shown" : "not shown")} with the keys on {Describe(window.FocusManager?.GetFocusedElement())}");
+            }
+        }
+
+        void EditorHolds(string why)
+        {
+            if (!window.EditorArea.CodeEditor.IsFocused)
+            {
+                wrong.Add($"After {why}, the keys are on {Describe(window.FocusManager?.GetFocusedElement())}, not the editor");
+            }
+        }
+
+        // Its stripe's button, or under titled tabs its tab along an edge or at its place's foot.
+        Control Named(string id) => dock.GetVisualDescendants().OfType<Control>().First(c => c is Avalonia.Controls.Primitives.ToggleButton or Border && Equals(c.Tag, id) && c.IsEffectivelyVisible);
+
+        Control EdgeTab(string id) => dock.GetVisualDescendants().OfType<Border>().First(b => Equals(b.Tag, id) && b.IsEffectivelyVisible
+            && b.GetVisualAncestors().OfType<Border>().Any(a => a.Classes.Contains(StyleClasses.EdgeTabs)));
+
+        Button HideOf(string id) => dock[id].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane)).GetVisualDescendants().OfType<Button>()
+            .First(b => b.Name == AppActions.HideToolWindow && b.IsEffectivelyVisible);
+    }
+
     /// <summary>Escape in a tool window with nothing of its own to cancel gives the editor the keys, the window still shown;
     /// a search with words in it takes Escape for itself first.</summary>
     internal void Escape_in_a_tool_window_gives_the_editor_the_keys_with_the_window_still_shown()

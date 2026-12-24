@@ -128,7 +128,8 @@ public partial class MainWindow
         await ReadUnsavedAsync();
     }
 
-    /// <summary>The link pressed goes with its banner: the keys go to the file shown, for its Undo or the next word typed.</summary>
+    /// <summary>The keys go to the file shown, for its Undo or the next word typed, where what had them goes: a banner with the
+    /// link pressed in it, a tool window hidden.</summary>
     private void TakeKeysBack() => Editors.ActiveGroup.FocusShown();
 
     /// <summary>Whether every text no save took is on the disk in Local History, waited for a moment, so that the system's end

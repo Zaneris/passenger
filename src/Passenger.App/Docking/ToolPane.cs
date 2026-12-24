@@ -542,7 +542,7 @@ internal sealed class ToolPane : DockPanel
         [.. tabRow.Tabs.Where(tabRow.IsGone).Select(tab => tabs.First(t => t.Value == tab).Key)];
 
     /// <summary>The menu of the tabs out of sight, each opening its window as its tab would.</summary>
-    private void ShowHiddenTabs() => host.ListHidden(hiddenTabs, HiddenTabs, window => host.Show(window.Id), PlacementMode.TopEdgeAlignedRight);
+    private void ShowHiddenTabs() => host.ListHidden(hiddenTabs, HiddenTabs, window => host.ShowPressed(window.Id), PlacementMode.TopEdgeAlignedRight);
 
     /// <summary>A window's tab, made the first time.</summary>
     private Border TabOf(ToolWindow window)
@@ -551,7 +551,7 @@ internal sealed class ToolPane : DockPanel
         {
             return made;
         }
-        Border tab = WindowTabs.Of(window, down: false, () => host.Show(window.Id));
+        Border tab = WindowTabs.Of(window, down: false, () => host.ShowPressed(window.Id));
         tab.PointerPressed += (_, e) =>
         {
             if (!e.GetCurrentPoint(tab).Properties.IsLeftButtonPressed)
@@ -560,7 +560,7 @@ internal sealed class ToolPane : DockPanel
             }
             if (Window != window)
             {
-                host.Show(window.Id);
+                host.ShowPressed(window.Id);
             }
             host.Drag.Begin(window, e, tab);
             e.Handled = true;

@@ -822,10 +822,12 @@ public sealed class DockHost : Grid
             // Shown in its place, a window over the editors docks there.
             PeekAt(null);
         }
+        bool left = false;
         if (window.Mode == ToolMode.Docked)
         {
             foreach (ToolWindow other in windows.Where(w => w.Anchor == window.Anchor && w != window && w.Mode == ToolMode.Docked))
             {
+                left |= HasKeys(other);
                 other.IsShown = false;
             }
         }
@@ -846,6 +848,41 @@ public sealed class DockHost : Grid
             // A view just put in its place joins the window as the window is laid out.
             UpdateLayout();
             window.TakeKeys();
+        }
+        else if (left)
+        {
+            KeysLeft?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The keys were in a window that was hidden, or on what the person pressed to hide it: whoever holds the file
+    /// shown gives them to it, so what is typed next goes somewhere.</summary>
+    public event EventHandler? KeysLeft;
+
+    /// <summary>Whether a window shown has the keys: something in its view, or its header or tabs round it.</summary>
+    private static bool HasKeys(ToolWindow window) => window is { IsShown: true, Made: { } view } && TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement() is Visual focused
+        && (view == focused || (view.FindAncestorOfType<ToolPane>() ?? view).IsVisualAncestorOf(focused));
+
+    /// <summary>Shows a window as a press on its button or its tab does: in its place (<see cref="Show(string)"/>), with the
+    /// keys as its action gives them (<see cref="ToolWindow.TakeKeys"/>), which an agent's press leaves where they are.</summary>
+    public void ShowPressed([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        Show(id);
+        if (this[id].IsShown && !AgentAsks.Beside && !AgentAsks.Inputting)
+        {
+            UpdateLayout();
+            this[id].TakeKeys();
+        }
+    }
+
+    /// <summary>Hides a window as a press on its button or its tab does: the press put the keys there, so they go to the file
+    /// shown (<see cref="KeysLeft"/>), but for an agent's, which moves none.</summary>
+    public void HidePressed([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        Hide(id);
+        if (!AgentAsks.Beside && !AgentAsks.Inputting)
+        {
+            KeysLeft?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -999,7 +1036,7 @@ public sealed class DockHost : Grid
     {
         if (peeked == window)
         {
-            Hide(window.Id);
+            HidePressed(window.Id);
         }
         else if (PeeksAt(window))
         {
@@ -1007,7 +1044,7 @@ public sealed class DockHost : Grid
         }
         else
         {
-            Show(window.Id);
+            ShowPressed(window.Id);
         }
     }
 
@@ -1083,9 +1120,20 @@ public sealed class DockHost : Grid
         }
     }
 
+    /// <summary>Hides a window, the keys it had going to the file shown (<see cref="KeysLeft"/>).</summary>
     public void Hide([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
-        if (this[id] is { IsShown: true } window)
+        bool left = HasKeys(this[id]);
+        TakeAway(this[id]);
+        if (left)
+        {
+            KeysLeft?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void TakeAway(ToolWindow window)
+    {
+        if (window.IsShown)
         {
             Remember();
             if (maximized?.Window == window)
@@ -1121,7 +1169,7 @@ public sealed class DockHost : Grid
         ToolWindow? beside = TabLeftShown(window);
         if (shown)
         {
-            Hide(window.Id);
+            TakeAway(window);
         }
         window.Mode = mode;
         Placed(window);
@@ -1309,15 +1357,16 @@ public sealed class DockHost : Grid
         Tell();
     }
 
+    /// <summary>A press on a window's stripe button, or its row in More: shown with the keys, or hidden where it shows.</summary>
     public void Toggle([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
         if (this[id].IsShown)
         {
-            Hide(id);
+            HidePressed(id);
         }
         else
         {
-            Show(id);
+            ShowPressed(id);
         }
     }
 
@@ -1348,7 +1397,7 @@ public sealed class DockHost : Grid
         // A window among the editors moved to a place docks there, the place it last stood in left as it stands.
         if (window.Mode == ToolMode.Editor)
         {
-            Hide(window.Id);
+            TakeAway(window);
             window.Mode = ToolMode.Docked;
         }
         Remember();

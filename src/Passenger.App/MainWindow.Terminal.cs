@@ -107,10 +107,6 @@ public partial class MainWindow
         if (terminal?.View.IsFocused == true)
         {
             Dock.Hide(ToolWindowIds.Terminal);
-            if (Editors.Active is not null)
-            {
-                Editors.CodeEditor.Focus();
-            }
             return;
         }
         Dock.Bring(ToolWindowIds.Terminal);

@@ -890,10 +890,6 @@ public partial class MainWindow : IdeWindow
         {
             FocusEditor();
         }
-        else if (Editors.Active is not null && TopLevel.GetTopLevel(Editors.CodeEditor)?.FocusManager?.GetFocusedElement() is null)
-        {
-            Editors.CodeEditor.Focus();
-        }
     }
 
     /// <summary>Close Active Tool Window: the tool window open last closes off its stripe, and the editor has the keys again
@@ -927,6 +923,7 @@ public partial class MainWindow : IdeWindow
     /// <summary>The tool windows, each in its first place.</summary>
     private void AddToolWindows()
     {
+        Dock.KeysLeft += (_, _) => TakeKeysBack();
         // Each shows only while the open folder holds what it serves, every one added later too.
         Dock.WhyUnserved = window => window.Serves.WhyNot(session.Folder is null ? null : session.Holds);
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Explorer, ToolWindowTitles.Explorer, IconKeys.Explorer, Explorer, Docking.ToolAnchor.LeftTop)
