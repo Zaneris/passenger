@@ -99,6 +99,9 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             ResetWindow(window);
             Flow.Step("a program resumed with an edit takes it and goes on while another program's stop takes the window",
                 () => A_program_resumed_with_an_edit_takes_it_and_goes_on_while_another_programs_stop_takes_the_window(window));
+            ResetWindow(window);
+            Flow.Step("no button on the toolbar stands elsewhere from before a program is debugged until it has ended",
+                () => No_button_on_the_toolbar_stands_elsewhere_from_before_a_program_is_debugged_until_it_has_ended(window));
         }
         finally
         {
@@ -617,6 +620,88 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         Assert.True(written.Contains("Hot Reload:", StringComparison.Ordinal) && written.Contains("first 6", StringComparison.Ordinal),
             $"The first program's console does not say the apply and its edited total: {written}");
         Assert.Equal(DebugState.Paused, second.State);
+    }
+
+    /// <summary>A program debugged from Debug on the toolbar and stopped from there, in Passenger's own theme and each it
+    /// carries (Cubicle's toolbar in a row), in the narrowest window as in a wide one: every button there before stands where
+    /// it stood while the program is built, starts, is paused and has ended, so a second press on Debug never meets Profile
+    /// (#3584). What comes with the run has a place kept for it, and everything with such a place comes in this one.</summary>
+    private static void No_button_on_the_toolbar_stands_elsewhere_from_before_a_program_is_debugged_until_it_has_ended(MainWindow window)
+    {
+        (AppSettings settings, double width) = (window.Settings, window.Width);
+        window.Debugger.Breakpoints.Toggle(Path.Combine(window.Folder!, "First", "Program.cs"), 3);
+        Assert.True(window.SelectConfiguration("First"), "No run configuration First");
+        (string? Theme, double Width)[] drawn = [.. ThemeSource.Carried.Prepend(null).SelectMany(t => (double[])[MainWindow.SmallestWidth, 1400], (t, w) => (t, w))];
+        HashSet<string> wrong = [];
+        HashSet<Button> came = [];
+        try
+        {
+            Dictionary<string, Rect>[] before = [.. drawn.Select(Drawn)];
+            Assert.All(before, b => Assert.True(b.ContainsKey("RunButton") && b.ContainsKey("DebugButton") && b.ContainsKey("StopButton"), $"The toolbar shows only {string.Join(", ", b.Keys)}"));
+
+            Ui.Click(Named("DebugButton"));
+            Ui.WaitFor(() =>
+            {
+                Hold("as it is built and starts", drawn.Length - 1);
+                return window.Debugger.Session is { State: DebugState.Paused } && window.Debugger.Stop is not null && window.Debugger.HotReload is not null;
+            }, () => $"First to stop at its breakpoint with Hot Reload: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+            EachDrawn("while it is paused");
+            PassingTool[] places = [.. window.GetVisualDescendants().OfType<PassingTool>().Where(p => p.Button is not null)];
+            Assert.True(places.Length > 0 && places.All(p => came.Contains(p.Button!)), $"Of {places.Length} places for what comes with a run, {string.Join(", ", places.Where(p => !came.Contains(p.Button!)).Select(p => p.Button!.Name))} came with none");
+
+            Ui.Click(Named("StopButton"));
+            Ui.WaitFor(() =>
+            {
+                Hold("as it ends", drawn.Length - 1);
+                return !window.Debugger.IsDebugging;
+            }, "First to end");
+            EachDrawn("once it has ended");
+            Assert.True(wrong.Count == 0, $"With a program debugged from the toolbar: {string.Join("; ", wrong)}");
+
+            void EachDrawn(string when)
+            {
+                for (int i = 0; i < drawn.Length; i++)
+                {
+                    Drawn(drawn[i]);
+                    Hold(when, i);
+                }
+            }
+
+            void Hold(string when, int at)
+            {
+                Dictionary<string, Rect> now = Places();
+                wrong.UnionWith(before[at].Where(b => !now.TryGetValue(b.Key, out Rect stands) || stands != b.Value)
+                    .Select(b => $"{b.Key} left {b.Value} for {(now.TryGetValue(b.Key, out Rect stands) ? stands.ToString() : "nowhere")} {when} in {drawn[at].Theme ?? ThemeSource.Own} at {drawn[at].Width} wide"));
+                foreach (Button more in now.Keys.Except(before[at].Keys).Select(Named))
+                {
+                    came.Add(more);
+                    if (more.FindAncestorOfType<PassingTool>() is null)
+                    {
+                        wrong.Add($"{more.Name} came {when} with no place kept for it in {drawn[at].Theme ?? ThemeSource.Own}");
+                    }
+                }
+            }
+        }
+        finally
+        {
+            window.ApplySettings(settings);
+            window.Width = width;
+            Ui.Settle();
+        }
+
+        Dictionary<string, Rect> Drawn((string? Theme, double Width) how)
+        {
+            window.ApplySettings(window.Settings with { Look = how.Theme is { } theme ? SourcedTheme.BuiltIn(theme) : null });
+            window.Width = how.Width;
+            Ui.Settle();
+            return Places();
+        }
+
+        Dictionary<string, Rect> Places() => window.GetVisualDescendants().OfType<Button>()
+            .Where(b => b is { IsEffectivelyVisible: true, Name.Length: > 0, Opacity: > 0 } && b.GetVisualAncestors().Any(a => a.Name is "ToolbarStart" or "ToolbarEnd" or "ToolbarTools"))
+            .ToDictionary(b => b.Name!, b => new Rect(b.TranslatePoint(default, window)!.Value, b.Bounds.Size));
+
+        Button Named(string name) => window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
     }
 
     /// <summary>An edit Hot Reload cannot apply restarts its own program, as Settings' always restart says, though another
