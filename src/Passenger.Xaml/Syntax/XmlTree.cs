@@ -205,6 +205,7 @@ public sealed class XmlTree
         private readonly List<XmlProblem> problems = [];
         private readonly List<XmlElement> open = [];
         private TextRange? stopped;
+        private TextRange? before;
         private int at;
 
         public XmlTree Read()
@@ -261,6 +262,17 @@ public sealed class XmlTree
                     problems.Add(new XmlProblem(unclosed.NameRange, XmlWords.ElementNotClosed(unclosed.Name)));
                 }
             }
+            if (roots.Count == 0 && !IsBlank(0, length))
+            {
+                // Nothing in it is an element, a comment or two perhaps: said of its first line, as one quite empty is not yet begun.
+                TextRange said = before ?? TextRange.Trimmed(text, new TextRange(0, length));
+                int end = text.IndexOf('\n', said.Start, said.Length);
+                problems.Insert(0, new XmlProblem(end < 0 ? said : TextRange.Trimmed(text, TextRange.FromBounds(said.Start, end)), XmlWords.NoRoot));
+            }
+            else if (before is { } outside)
+            {
+                problems.Insert(0, new XmlProblem(outside, XmlWords.TextOutsideRoot));
+            }
             return new XmlTree(text, roots, elements, comments, problems, stopped);
         }
 
@@ -270,9 +282,18 @@ public sealed class XmlTree
         {
             if (end <= start || open.Count == 0)
             {
-                if (end > start && open.Count == 0 && !IsBlank(start, end) && roots.Count > 0)
+                if (end > start && open.Count == 0 && !IsBlank(start, end))
                 {
-                    problems.Add(new XmlProblem(TextRange.Trimmed(text, TextRange.FromBounds(start, end)), XmlWords.TextOutsideRoot));
+                    TextRange outside = TextRange.Trimmed(text, TextRange.FromBounds(start, end));
+                    if (roots.Count > 0)
+                    {
+                        problems.Add(new XmlProblem(outside, XmlWords.TextOutsideRoot));
+                    }
+                    else
+                    {
+                        // Before the root, or in place of one: which, the rest of the file tells.
+                        before ??= outside;
+                    }
                 }
                 return;
             }

@@ -924,6 +924,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, nested, "{Binding Greeting}");
         Replace(editor, "Contnt=\"Go\"", "Content=\"Go\"");
         Ui.WaitFor(() => document.Markers.Count == 0, "the file, put back as it was, no longer marked");
+        // The whole page typed over with no element in it, which only a build found (#3637), is marked too.
+        string whole = document.Text.Snapshot.ToString();
+        Replace(editor, whole, "30");
+        Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error && m.Range == new TextRange(0, 2)), "a page of no element marked as an error");
+        Replace(editor, "30", whole);
+        Ui.WaitFor(() => document.Markers.Count == 0, "the page, put back, no longer marked");
     }
 
     private void An_interface_typed_as_its_own_base_or_in_a_cycle_beside_open_xaml_leaves_the_xaml_checked_and_the_ide_running(MainWindow window)
