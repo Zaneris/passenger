@@ -153,6 +153,9 @@ public partial class MainWindow
     private static TextBox? FilterOf(ActionContext context) =>
         context.ToolWindow is { IsBuilt: true } window ? SearchBox.FindingIn(window.Content, context.Focused as Visual) : null;
 
+    /// <summary>The database table shown among the editors, whose filter Find's keys go to while no tool window has them.</summary>
+    private static Database.DatabaseTableTab? FilteredTable(ActionContext context) => context.ToolWindow is null ? context.Shown?.DatabaseTable : null;
+
     /// <summary>Find over the console with the keys wherever it stands (a run's part's, the Debug window's), else over the
     /// console of the tool window with them: the Run and Build windows', the Containers' and Aspire's logs', the Terminal's
     /// scrollback and screen.</summary>
@@ -293,12 +296,16 @@ public partial class MainWindow
             words: [OperatingSystem.IsMacOS() ? "Exit" : "Quit"]);
         Add(A.FindAction, ActionTitles.FindAction, ActionGroups.Ide, _ => ShowFindAction(), menu: ("Help", 0, 0));
 
-        // A tool window's filter takes Find's keys, a console or the Terminal its text.
+        // A tool window's filter takes Find's keys, a database table's too, a console or the Terminal its text.
         Add(A.Find, ActionTitles.Find, ActionGroups.Ide, c =>
         {
             if (FilterOf(c) is { } filter)
             {
                 SearchBox.TakeKeys(filter);
+            }
+            else if (FilteredTable(c) is { } table)
+            {
+                table.ToFilter();
             }
             else if (c.ToolWindow?.Id == ToolWindowIds.Aspire)
             {
@@ -316,7 +323,7 @@ public partial class MainWindow
             {
                 Editors.ShowFind(replace: false);
             }
-        }, c => FilterOf(c) is not null || ConsoleFind(c) is not null || DiffWindowOf(c) is not null ? null : NeedsFindBar(c), ("Edit/Find", 0, 0));
+        }, c => FilterOf(c) is not null || ConsoleFind(c) is not null || DiffWindowOf(c) is not null ? null : FilteredTable(c) is { } table ? table.WhyNotFilter : NeedsFindBar(c), ("Edit/Find", 0, 0));
         Add(A.Replace, ActionTitles.Replace, ActionGroups.Ide, c => (DiffWindowOf(c) is { } window ? (Action<bool>)window.ShowFind : Editors.ShowFind)(true),
             WhyNotReplace, ("Edit/Find", 0, 1));
         Add(A.FindNext, ActionTitles.FindNext, ActionGroups.Ide, c => FindGoesOn(c).Next(), WhyFindGoesNowhere, ("Edit/Find", 0, 2));

@@ -34,7 +34,7 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   through `.code.atCodeSize`, `CodeFonts.SizeKey`; Parameter Info giving way to its signature, `IGivesWayToItsHead`);
   rows `ListRow` (`Height` 24, cut only as `ListRow.CutOf` says), `PartsRow` (what a row hides goes through its
   `Show`, out of Tab's and a reader's reach), `ShrinkingRow` (a row's parts side by side, never a horizontal
-  StackPanel; a part's least `ShrinkingRow.Least`, never `MinWidth`; `KeptLeast`, `Readable`), `ReusedRows`, `RowIcon`
+  StackPanel; a part's least `ShrinkingRow.Least`, never `MinWidth`; what stands where one has gone `StandsInFor`; `KeptLeast`, `Readable`), `ReusedRows`, `RowIcon`
   and `RowGlyphs` (never `PathIcon`), `ChangedFileRow`, `ChangedFileList`, `RunRows`, `MarkedCode`, `FilePlace.Of`,
   `SymbolBadge`, `Tags`, `FilterChip`, `ChosenMark`; lists `ListKeys` (`Move`, `Act`, `Removes`), `ListFilter.Over`,
   `ColumnTitles`, a tool window's table `CellGrid.Under` its titles over a `ListedTable` of `TableColumn`s, never a

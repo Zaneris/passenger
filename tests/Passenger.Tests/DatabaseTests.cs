@@ -386,8 +386,48 @@ public sealed partial class DatabaseTests
                 Ui.Click(Tab<Button>(window, "DatabaseClearFilter"));
                 Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 100, Offset: 0 } && !pages.IsVisible, Showing);
                 mode.SelectedIndex = 0;
+                // Narrow, a button stands in the fields' place and opens them; a filter applied gives the rows the keys, and Find's keys the field.
+                window.Width = MainWindow.SmallestWidth;
+                Ui.Settle();
+                TextBox sought = Tab<TextBox>(window, "DatabaseFilterValue");
+                ToggleButton filterButton = Tab<ToggleButton>(window, "DatabaseFilterButton");
+                Assert.True(ShrinkingRow.HasGone(Tab<Control>(window, "DatabaseFilterPlace")) && !ShrinkingRow.HasGone(filterButton) && filterButton.Bounds.Width > 0 && filterButton.IsChecked == false,
+                    "At the window's narrowest the filter shows neither its fields nor its button");
+                // From DB Deck, where the keys stay as a table opens from it.
+                ListBox deck = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Title == "Products"));
+                Ui.Settle();
+                Ui.Click(deck.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext == deck.SelectedItem));
+                Assert.True(deck.IsKeyboardFocusWithin, "DB Deck's tree did not take the keys");
+                Ui.Click(filterButton);
+                Ui.Settle();
+                Assert.True(!ShrinkingRow.HasGone(filterButton) && filterButton.Opacity == 1, "The filter's button leaves the bar as its fields open under it");
+                sought.Text = "product 10";
+                sought.Focus();
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 7 }, "the rows the narrow bar's filter keeps");
+                Ui.Settle();
+                Assert.True(filterButton.IsChecked == true, "The filter's button isn't marked while one is in force");
+                (int Row, int Column) stood = products.Caret;
+                Ui.Press(window, "DOWN");
+                Assert.True(products.IsFocused && products.Caret == (stood.Row + 1, stood.Column), $"After a filter Down went from {stood} to {products.Caret}, the keys with {window.FocusManager?.GetFocusedElement()}");
+                Ui.Press(window, Ui.Shortcut(AppActions.Find));
+                Assert.True(sought.IsKeyboardFocusWithin, $"Find's keys left the keys with {window.FocusManager?.GetFocusedElement()}");
+                sought.Text = "product 100";
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 1 }, "the rows of the filter changed by keys alone");
+                Assert.True(window.Perform(AppActions.DatabaseTableClearFilter), "Clear Filter did not run");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 100 }, "Products unfiltered again");
+                // Submit and Revert, let go of while nothing waited, come back in sight with the first change.
+                Button[] kept = [Tab<Button>(window, "DatabaseSubmit"), Tab<Button>(window, "DatabaseRevert")];
+                Assert.All(kept, button => Assert.True(ShrinkingRow.HasGone(button)));
+                Write(window, products, (0, 1), "Waiting");
+                Ui.Settle();
+                Assert.All(kept, button => Assert.True(!ShrinkingRow.HasGone(button) && button.Opacity == 1 && button.Bounds.Width > 0, $"{button.Name} is out of sight with a change waiting"));
+                Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 window.Width = 1200;
                 Ui.Settle();
+                Assert.True(!ShrinkingRow.HasGone(Tab<Control>(window, "DatabaseFilterPlace")) ^ !ShrinkingRow.HasGone(filterButton), "The filter shows both its fields and its button, or neither");
             });
             Flow.Step("cells written, rows added and deleted wait as changes, Undo and Redo stepping through them, until Submit writes them as one", () =>
             {
@@ -417,7 +457,7 @@ public sealed partial class DatabaseTests
                 Assert.True(changes.IsEffectivelyVisible && changes.Text == data.EditsSaid.Shown, $"The pending edits read '{changes.Text}'");
                 // What the bar lets go of goes in this order, Submit and Revert kept while changes wait.
                 string[] givesWay = ["DatabaseLastPage", "DatabaseFirstPage", "DatabasePageSize", "DatabaseCountRows", "DatabaseFilterPlace", "DatabaseExport",
-                    "DatabaseDeleteRows", "DatabaseAddRow", "DatabaseReadAgain"];
+                    "DatabaseDeleteRows", "DatabaseAddRow", "DatabaseTableCancel", "DatabaseReadAgain"];
                 void CheckToolbar()
                 {
                     NumericUpDown number = Tab<NumericUpDown>(window, "DatabasePageNumber");
@@ -433,7 +473,7 @@ public sealed partial class DatabaseTests
                 window.Width = 2400;
                 Ui.Settle();
                 CheckToolbar();
-                Assert.DoesNotContain(bar.Children, ShrinkingRow.HasGone);
+                Assert.DoesNotContain(bar.Children, part => ShrinkingRow.HasGone(part) && ShrinkingRow.GetStandsInFor(part) is null);
                 window.Width = MainWindow.SmallestWidth;
                 Ui.Settle();
                 CheckToolbar();

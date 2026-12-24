@@ -57,6 +57,9 @@ public abstract class PartsRow : Panel
         part.SetValue(PassedOverProperty, passed);
     }
 
+    /// <summary>Whether a part was last left out of sight, or cut.</summary>
+    protected static bool IsPassedOver(Control part) => part.GetValue(PassedOverProperty);
+
     /// <summary>The row to a screen reader: its parts but those passed over.</summary>
     private sealed class Peer(PartsRow row) : NoneAutomationPeer(row)
     {
