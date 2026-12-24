@@ -484,6 +484,18 @@ internal static unsafe class WindowCalls
         return all.Length > 0 ? 1 : 0;
     }
 
+    /// <summary>The frontmost top window of a class and a title, either of them any where it is not named; none of another program's.</summary>
+    public static nint FindWindowW(char* type, char* title) => FindWindowExW(0, 0, type, title);
+
+    /// <summary>The same among the windows a window holds, those behind another of them where one is named.</summary>
+    public static nint FindWindowExW(nint holder, nint after, char* type, char* title)
+    {
+        IReadOnlyList<Window> among = Desk.Of(holder) is { } parent ? parent.Children : holder == 0 ? Desk.Tops : [];
+        (string? of, string? titled) = (type == null ? null : NameOf(type), title == null ? null : new string(title));
+        return among.SkipWhile(each => after != 0 && each.Handle != after).Skip(after == 0 ? 0 : 1)
+            .FirstOrDefault(each => (of is null || each.Class.Name.Equals(of, StringComparison.OrdinalIgnoreCase)) && (titled is null || each.Text == titled))?.Handle ?? 0;
+    }
+
     public static nint GetDlgItem(nint handle, int id) => Desk.Of(handle)?.Children.FirstOrDefault(child => child.Id == id)?.Handle ?? 0;
 
     public static int IsChild(nint parent, nint handle) => Desk.Of(parent) is { } holder && Desk.Of(handle)?.IsUnder(holder) == true ? 1 : 0;

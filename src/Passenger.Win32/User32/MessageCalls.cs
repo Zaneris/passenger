@@ -62,6 +62,19 @@ internal static unsafe class MessageCalls
         return 1;
     }
 
+    /// <summary>Sends a message and has the caller told of the answer (SENDASYNCPROC) once it next looks for messages.</summary>
+    public static int SendMessageCallbackW(nint handle, uint message, nint w, nint l, delegate* unmanaged<nint, uint, nint, nint, void> told, nint data)
+    {
+        if (Desk.Of(handle) is null)
+        {
+            return 0;
+        }
+        nint answer = SendMessageW(handle, message, w, l);
+        nint call = (nint)told;
+        Desk.Mine.Tell(() => ((delegate* unmanaged<nint, uint, nint, nint, void>)call)(handle, message, data, answer));
+        return 1;
+    }
+
     /// <summary>A message left for a window's thread, or for the calling thread where it names no window.</summary>
     public static int PostMessageW(nint handle, uint message, nint w, nint l)
     {

@@ -7,7 +7,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] arguments)
     {
-        const string FormOnceMainEnds = "late";
+        const string FormOnceMainEnds = "late", EachColorMode = "modes";
         ApplicationConfiguration.Initialize();
         Application.ThreadException += (_, thrown) => Say($"failed {thrown.Exception}");
         if (arguments is [FormOnceMainEnds])
@@ -18,6 +18,18 @@ internal static class Program
             late.Start();
             Say("Main ends");
             ends.Set();
+            return;
+        }
+        if (arguments is [EachColorMode])
+        {
+            foreach (SystemColorMode mode in Enum.GetValues<SystemColorMode>())
+            {
+                Application.SetColorMode(mode);
+                using Form form = new() { Text = mode.ToString() };
+                form.Show();
+                Application.DoEvents();
+                Say($"{mode} goes on, {(Application.IsDarkModeEnabled ? "dark" : "light")}");
+            }
             return;
         }
         Application.Run(new MainForm());

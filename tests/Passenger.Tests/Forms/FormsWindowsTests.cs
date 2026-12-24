@@ -187,6 +187,18 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>Windows Forms tells the system's windows of each change of its colors, by functions an app calls for nothing else.</summary>
+    [Fact]
+    public async Task An_app_that_sets_its_color_mode_goes_on_in_each_of_them()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows answers its own functions");
+        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen: false, "modes");
+        await app!.SaysAsync("Classic goes on, light");
+        await app.SaysAsync("System goes on");
+        await app.SaysAsync("Dark goes on, dark");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>A press as a person makes one on what has just come up: once the mouse is over it and it shows that.</summary>
     private static async Task PressOnceOverAsync(FormsAppRun app, SKRectI part, string says)
     {
