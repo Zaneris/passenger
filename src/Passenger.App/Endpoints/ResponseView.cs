@@ -228,6 +228,10 @@ public sealed class ResponseView : DockPanel
         {
             return;
         }
+        // What it says of a binary body is a sentence, which wraps; a body's own lines stay as they came.
+        bool wraps = body && response.IsBinary;
+        text.TextWrapping = wraps ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        ScrollViewer.SetHorizontalScrollBarVisibility(text, wraps ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
         text.Text = body
             ? response.Pretty
             : string.Join("\n", [string.Create(CultureInfo.InvariantCulture, $"{response.Version} {response.Status} {response.Reason}"), .. response.Headers.Select(h => $"{h.Key}: {h.Value}")]);

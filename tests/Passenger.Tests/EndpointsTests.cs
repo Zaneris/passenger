@@ -216,6 +216,9 @@ public sealed class EndpointsTests : IDisposable
         Ui.Click(RowButton(window, window.Endpoints.Requests.Single(r => r.Url.EndsWith("/invoice", StringComparison.Ordinal)), "endpointTest"));
         Ui.WaitFor(() => window.Endpoints.Response.Response is not null, "the PDF's answer");
         Assert.Equal(EndpointWords.BinaryBody("application/pdf", Passenger.Core.Sizes.Words(StandInApi.Invoice.Length)).Shown, window.Endpoints.Response.Shown);
+        Ui.Settle();
+        ScrollViewer said = window.Endpoints.Response.GetVisualDescendants().OfType<TextBox>().Single(t => t.Text == window.Endpoints.Response.Shown).GetVisualDescendants().OfType<ScrollViewer>().First();
+        Assert.True(said.Extent.Width <= said.Viewport.Width, $"What is said of a binary body runs {said.Extent.Width - said.Viewport.Width} past the pane's edge");
         Assert.True(save.IsEnabled, $"Save Body was greyed over a whole answer: {ToolButtons.WhyGreyed(save)?.English}");
 
         Ui.Click(save);

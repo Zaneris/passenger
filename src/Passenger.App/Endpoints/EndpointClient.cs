@@ -84,14 +84,16 @@ public sealed record EndpointResponse
     /// <summary>The most of a body shown, in characters: a text box laid out over more holds the UI thread up.</summary>
     public const int MostShown = 256 * 1024;
 
+    /// <summary>Whether the body is bytes and no text, shown as its type and size alone.</summary>
+    public bool IsBinary => FileText.LooksBinary(Bytes);
+
     /// <summary>The body as it reads best: JSON indented, anything else as it came; a longer one's first
-    /// <see cref="MostShown"/> characters as they came, saying how much more there is; a binary one (<see
-    /// cref="FileText.LooksBinary"/>) its type and size alone.</summary>
+    /// <see cref="MostShown"/> characters as they came, saying how much more there is; a binary one its type and size alone.</summary>
     public string Pretty
     {
         get
         {
-            if (FileText.LooksBinary(Bytes))
+            if (IsBinary)
             {
                 return EndpointWords.BinaryBody(ContentType ?? DefaultType, Sizes.Words(Size)).Shown;
             }
@@ -129,7 +131,7 @@ public sealed record EndpointResponse
             string given = (Disposed() ?? last).TrimEnd('.', ' ');
             string named = given.Length == 0 ? "response" : FileNames.Safe(given);
             string? type = ContentType is { } said && MediaTypeHeaderValue.TryParse(said, out MediaTypeHeaderValue? parsed) ? parsed.MediaType : null;
-            return Path.HasExtension(named) ? named : named + ExtensionOf(type, FileText.LooksBinary(Bytes));
+            return Path.HasExtension(named) ? named : named + ExtensionOf(type, IsBinary);
         }
     }
 
