@@ -2861,8 +2861,9 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>Puts files back as the last commit has them, the unversioned ones moved to the Trash once git has put
-    /// back the rest (<see cref="MoveToTrash"/>); the open ones take their text from disk again.</summary>
-    public async Task<VcsOutcome> RollbackAsync(IReadOnlyList<FileChange> changes)
+    /// back the rest (<see cref="MoveToTrash"/>); the open ones take their text from disk again. <paramref name="before"/> is
+    /// run once what is open is saved, before anything goes back, which nothing does where it says why not.</summary>
+    public async Task<VcsOutcome> RollbackAsync(IReadOnlyList<FileChange> changes, Func<Task<Words?>>? before = null)
     {
         if (git is not { } repository)
         {
@@ -2881,6 +2882,10 @@ public sealed class VcsController : IDisposable
             if (await SavedFirstAsync() is { } unsaved)
             {
                 return Report(false, unsaved);
+            }
+            if (before is not null && await before() is { } unkept)
+            {
+                return Report(false, unkept);
             }
             using IDisposable? named = Activity?.Invoke(VcsWords.RollbackActivity);
             GitResult rolled = await repository.RollbackAsync(changes);

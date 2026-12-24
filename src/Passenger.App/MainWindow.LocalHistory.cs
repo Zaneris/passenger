@@ -57,6 +57,7 @@ public partial class MainWindow
             localHistoryView = new LocalHistoryView();
             localHistoryView.ActionRequested += (_, action) => Request(action);
             localHistoryView.SayOff(settings.KeepLocalHistory ? null : LocalHistoryOff);
+            localHistoryView.CameEmpty += (_, _) => ShowLatestHistory();
             return localHistoryView;
         }, Docking.ToolAnchor.BottomLeft)
         {
@@ -146,7 +147,18 @@ public partial class MainWindow
 
     /// <summary>Show History: a file's or folder's versions in a tab of the Local History window (the one open for it, if
     /// any); null, with why in the status bar, for one outside the open folder that is no DB Deck console of it.</summary>
-    public HistoryTab? ShowLocalHistory(string path)
+    public HistoryTab? ShowLocalHistory(string path) => ShowLocalHistory(path, () => ShowToolWindow(ToolWindowIds.LocalHistory));
+
+    /// <summary>The open folder's latest changes, where the window came by itself with nothing to show; it takes no keys.</summary>
+    private void ShowLatestHistory()
+    {
+        if (session.LocalHistory is not null && Folder is { } folder)
+        {
+            ShowLocalHistory(folder, () => { });
+        }
+    }
+
+    private HistoryTab? ShowLocalHistory(string path, Action show)
     {
         if (session.LocalHistory is not { } history || Folder is not { } folder)
         {
@@ -162,7 +174,7 @@ public partial class MainWindow
         bool isFolder = Directory.Exists(full);
         // The tab lists what this takes in as it is kept.
         IdeErrors.Observe(history.LookAgainAsync());
-        ShowToolWindow(ToolWindowIds.LocalHistory);
+        show();
         return LocalHistoryWindow.Show(full, Path.GetFileName(Path.TrimEndingDirectorySeparator(full)),
             () => new HistoryTab(history, new HistoryHost(Editors, RevertAsync, Diffs), full, isFolder));
     }

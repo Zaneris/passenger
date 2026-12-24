@@ -187,6 +187,7 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.WaitFor(() => Text(window) == elsewhere, "the open file to take the change made elsewhere");
 
         HistoryTab history = ShowFromFileMenu(window, "Show History");
+        Ui.Settle();
         Assert.True(window.DockHost.IsShown(ToolWindowIds.LocalHistory), "Show History left the Local History window hidden");
         Assert.Equal(["Shop.cs"], window.LocalHistoryWindow.Titles);
         Ui.Landed(() => history.Rows.Count == 4, "the four versions: three saves and the change made elsewhere");
@@ -196,6 +197,14 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Same(history.Rows[0], history.Selected);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Saved3, "the file as saved last, before the external change");
         Assert.Equal([new DiffHunk(0, 1, 0, 1)], history.Diff!.Hunks);
+
+        // The window shown by itself, with no history open, shows the folder's latest changes (#3598).
+        window.LocalHistoryWindow.Close(history);
+        window.DockHost.Hide(ToolWindowIds.LocalHistory);
+        Ui.Settle();
+        window.DockHost.Show(ToolWindowIds.LocalHistory);
+        Ui.WaitFor(() => window.LocalHistoryWindow.Shown is { Rows.Count: > 0 }, "the folder's latest changes in Local History shown by itself");
+        Assert.True(PathNames.Same(window.LocalHistoryWindow.Shown!.Path, window.Folder!), $"Local History shown by itself shows {window.LocalHistoryWindow.Shown.Path}");
     }
 
     private void An_old_versions_diff_shows_what_changed_since_beside_the_open_file(SharedScope scope)

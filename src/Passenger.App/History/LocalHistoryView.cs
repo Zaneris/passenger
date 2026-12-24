@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -24,13 +25,24 @@ public sealed class LocalHistoryView : DockPanel
     public LocalHistoryView()
     {
         empty = new EmptyState(HistoryWords.VersionsShownHere);
-        empty.Offer(AppActions.ShowLocalHistory, ActionTitles.ShowLocalHistory);
+        empty.Offer(AppActions.ShowProjectHistory, ActionTitles.ShowProjectHistory);
         empty.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         body.Content = empty;
         Children.Add(off);
         Children.Add(body);
         tabs.Chosen += (_, tab) => Show(tab);
+        // Later than what is showing the window, which may be about to show a history in it.
+        AttachedToVisualTree += (_, _) => UiThread.Post(() =>
+        {
+            if (Shown is null && this.IsAttachedToVisualTree())
+            {
+                CameEmpty?.Invoke(this, EventArgs.Empty);
+            }
+        });
     }
+
+    /// <summary>The window came by itself, with no history to show.</summary>
+    public event EventHandler? CameEmpty;
 
     /// <summary>What the banner says while Local History keeps nothing new; null hides it.</summary>
     public void SayOff(Words? why) => off.Say(why);

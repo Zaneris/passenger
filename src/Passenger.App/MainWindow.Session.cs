@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Avalonia.VisualTree;
 using Passenger.App.CSharp;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
@@ -246,6 +247,10 @@ public partial class MainWindow
         welcome = null;
         RestoreWorkspace();
         FollowUnsaved(opened);
+        if (localHistoryView is { Shown: null } history && history.IsAttachedToVisualTree())
+        {
+            ShowLatestHistory();
+        }
         IdeErrors.Observe(TeamFilesInAsync(folder));
         ShowWorkspaceName();
         UpdateStatus();

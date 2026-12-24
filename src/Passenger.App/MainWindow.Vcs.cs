@@ -1429,10 +1429,123 @@ public partial class MainWindow
             return;
         }
         // The files are listed, so what goes back is seen before it does, and every file a rollback deletes is said to be.
-        Words text = LostWords(changes).Aggregate(VcsWords.RollbackAsked(changes.Count, changes[0].Name), Clauses.Apart);
-        if (await ConfirmAsync(VcsWords.RollbackChangesTitle, text, VcsWords.RollbackAnswer, ToolWindows.CommitView.FileList(changes, VcsOf(changes).Repository), lasting: LostForGood(changes)))
+        Words text = RollbackWords(changes).Aggregate(VcsWords.RollbackAsked(changes.Count, changes[0].Name), Clauses.Apart);
+        if (await ConfirmAsync(VcsWords.RollbackChangesTitle, text, VcsWords.RollbackAnswer, ToolWindows.CommitView.FileList(changes, VcsOf(changes).Repository), lasting: changes.Any(IsSubmodule)))
         {
-            await VcsOf(changes).RollbackAsync(changes);
+            await RollBackAsync(VcsOf(changes), changes);
+        }
+    }
+
+    private static bool IsSubmodule(FileChange change) => change.Submodule.HasFlag(SubmoduleChange.Submodule);
+
+    /// <summary>What a rollback does with files, as its question says it: those added to Git stay on disk, new ones go to the
+    /// Trash, and Undo brings each change back but a submodule's checkout.</summary>
+    private static IEnumerable<Words> RollbackWords(IReadOnlyList<FileChange> changes)
+    {
+        bool unversioned = changes.Any(c => c.Kind is ChangeKind.Unversioned);
+        if (changes.Any(c => c.Kind is ChangeKind.Added))
+        {
+            yield return VcsWords.AddedStayUnversioned;
+        }
+        if (unversioned)
+        {
+            yield return VcsWords.UnversionedToTrash;
+        }
+        if (changes.Any(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added) && !IsSubmodule(c)))
+        {
+            yield return unversioned ? VcsWords.UndoBringsOthersBack : VcsWords.UndoBringsBack;
+        }
+        if (changes.Any(IsSubmodule))
+        {
+            yield return VcsWords.SubmoduleNotUndone;
+        }
+    }
+
+    /// <summary>The command a rollback is recorded as while it runs, which its files' way to the Trash is part of.</summary>
+    private CommandHistory.Recording? rollingBack;
+
+    /// <summary>A rollback as one command of Undo, which puts each file's bytes back (an open one's text, as a step of its own)
+    /// and what Git's index held of it, and brings the new ones back from the Trash, while each is as the rollback left it.</summary>
+    private async Task<VcsOutcome> RollBackAsync(VcsController vcs, IReadOnlyList<FileChange> changes)
+    {
+        if (vcs.Repository is not { } git)
+        {
+            return await vcs.RollbackAsync(changes);
+        }
+        Words title = VcsWords.RollbackNamed(FewNames.Of([.. changes.Select(c => c.Name)]));
+        string[] paths = [.. changes.Where(c => c.Kind is not ChangeKind.Unversioned && !IsSubmodule(c)).SelectMany(c => c.From is { } from ? new[] { from, c.Path } : [c.Path])];
+        HashSet<string> shown = new(changes.Where(c => c.Kind is ChangeKind.Modified or ChangeKind.Conflicted && c.From is null).Select(c => c.Path)
+            .Where(path => Editors.Find(path) is { HoldsText: true }), PathNames.Comparer);
+        string state = StateFolder;
+        string aside = MadeFolders.Aside(state, git.Root);
+        LandedFiles landed = new(aside);
+        string before = string.Empty;
+        using CommandHistory.Recording made = Editors.Commands.RecordWrites(title);
+        rollingBack = made;
+        VcsOutcome outcome;
+        try
+        {
+            outcome = await vcs.RollbackAsync(changes, async () =>
+            {
+                before = await git.IndexOfAsync(paths);
+                foreach (string path in shown)
+                {
+                    made.Watch(path);
+                }
+                return await BackgroundWork.Run(() =>
+                {
+                    MadeFolders.Sweep(state);
+                    return landed.Hold([.. paths.Where(path => !shown.Contains(path))]);
+                });
+            });
+        }
+        finally
+        {
+            rollingBack = null;
+        }
+        foreach ((string path, Exception why) in await BackgroundWork.Run(landed.Took))
+        {
+            IdeErrors.Write($"What the rollback left in {path} is not kept for Undo: {why.Message}");
+        }
+        (string after, Words? unread) = await IndexAsync();
+        if (landed.Paths.Count == 0 && (before == after || unread is not null))
+        {
+            MadeFolders.Forget(aside);
+            return outcome;
+        }
+        CommandHistory.Part files = LandedPart(landed, aside, title);
+        made.Also(new CommandHistory.Part(landed.Paths.Count == 0 ? VcsWords.IndexPart : files.Name, files.Blocked,
+            async redo => await files.Put(redo) ?? (unread is null ? await PutIndexAsync(redo ? after : before) : null))
+        {
+            Read = async redo => await files.Read!(redo) ?? (unread is null ? await IndexMovedAsync(redo ? before : after) : null),
+            Dropped = files.Dropped,
+            First = true,
+        });
+        return outcome;
+
+        async Task<(string Entries, Words? Unread)> IndexAsync()
+        {
+            try
+            {
+                return (await git.IndexOfAsync(paths), null);
+            }
+            catch (GitUnreadException error)
+            {
+                return (string.Empty, error.Why);
+            }
+        }
+
+        async Task<Words?> IndexMovedAsync(string left)
+        {
+            (string now, Words? why) = await IndexAsync();
+            return why ?? (now == left ? null : EditorWords.ChangedSince(Path.GetFileName(paths[0])));
+        }
+
+        async Task<Words?> PutIndexAsync(string entries)
+        {
+            GitResult put = await git.PutIndexAsync(entries);
+            await vcs.RefreshAsync();
+            return put.Succeeded ? null : put.Said;
         }
     }
 
@@ -1444,7 +1557,8 @@ public partial class MainWindow
     /// Trash in one command of Undo named <paramref name="command"/>, which brings them back: each that stayed, saying why.</summary>
     private async Task<IReadOnlyList<Words>> TrashForGitAsync(Words command, IReadOnlyList<string> paths)
     {
-        using CommandHistory.Recording recording = Editors.Commands.RecordWrites(command);
+        using CommandHistory.Recording? own = rollingBack is null ? Editors.Commands.RecordWrites(command) : null;
+        CommandHistory.Recording recording = rollingBack ?? own!;
         IReadOnlyList<string> left = paths;
         for (int attempt = 1; ; attempt++)
         {

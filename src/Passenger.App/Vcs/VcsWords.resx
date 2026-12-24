@@ -782,7 +782,7 @@
   </data>
   <data name="RollbackNamed" xml:space="preserve">
     <value>Rollback {files}</value>
-    <comment>Undo's name for the files Rollback moved to the Trash.</comment>
+    <comment>Undo's name for a Rollback, the files it put back named.</comment>
   </data>
   <data name="LeftNoTrash" xml:space="preserve">
     <value>{file} was left as it is: nothing here moves it to the Trash</value>
@@ -2328,6 +2328,22 @@ Click to compare {branch} with {upstream} in the Git window</value>
   <data name="UnversionedToTrash" xml:space="preserve">
     <value>Unversioned files are deleted to the Trash, and Undo brings them back.</value>
     <comment>What discarding changes does to unversioned files.</comment>
+  </data>
+  <data name="IndexPart" xml:space="preserve">
+    <value>what was staged</value>
+    <comment>A part of what Undo of a Rollback puts back, in a list of files: what Git had staged.</comment>
+  </data>
+  <data name="UndoBringsBack" xml:space="preserve">
+    <value>Undo brings them back.</value>
+    <comment>After Rollback's question (Roll back the changes to Shop.cs?): Undo puts the changes back.</comment>
+  </data>
+  <data name="UndoBringsOthersBack" xml:space="preserve">
+    <value>Undo brings the other changes back too.</value>
+    <comment>After what Rollback does with unversioned files, which Undo brings back from the Trash.</comment>
+  </data>
+  <data name="SubmoduleNotUndone" xml:space="preserve">
+    <value>A submodule put back to its recorded commit can't be undone.</value>
+    <comment>What Rollback does that Undo does not take back: a submodule checked out at the commit recorded.</comment>
   </data>
   <data name="OthersCannotBeUndone" xml:space="preserve">
     <value>The other changes cannot be undone.</value>

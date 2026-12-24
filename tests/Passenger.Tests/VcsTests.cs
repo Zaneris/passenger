@@ -180,7 +180,7 @@ public sealed partial class VcsTests : IDisposable
         using SharedScope scope = new();
         scope.Step("rollback lines puts the change under the caret back as the last commit has it", t => t.Rollback_lines_puts_the_change_under_the_caret_back_as_the_last_commit_has_it(scope));
         scope.Step("rollback puts back a file another program was reading and deletes a new one it held once they are let go", t => t.Rollback_puts_back_a_file_another_program_was_reading_and_deletes_a_new_one_it_held_once_they_are_let_go(scope));
-        scope.Step("rollback moves an unversioned file to the Trash and one undo brings it back", t => t.Rollback_moves_an_unversioned_file_to_the_Trash_and_one_undo_brings_it_back(scope));
+        scope.Step("one undo takes a rollback back whole and the question says so", t => t.One_undo_takes_a_rollback_back_whole_and_the_question_says_so(scope));
         scope.Step("rollback keeps a new file another program added to git on disk and says so first", t => t.Rollback_keeps_a_new_file_another_program_added_to_git_on_disk_and_says_so_first(scope));
         scope.Step("blank lines added at the end of a file show an added bar and a difference and roll back", t => t.Blank_lines_added_at_the_end_of_a_file_show_an_added_bar_and_a_difference_and_roll_back(scope));
         scope.Step("a file name with brackets is that file alone to roll back and to commit", t => t.A_file_name_with_brackets_is_that_file_alone_to_roll_back_and_to_commit(scope));
@@ -996,14 +996,18 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal("Rolled back 2 files", window.Status);
     }
 
-    /// <summary>Rollback of a changed file and an unversioned one puts the changed one back and moves the unversioned one to
-    /// the Trash in a command of its own, as its question says first: one Undo, asked once, brings the unversioned file back
-    /// out of the Trash, listed as unversioned again, the changed one staying as the last commit has it.</summary>
-    private void Rollback_moves_an_unversioned_file_to_the_Trash_and_one_undo_brings_it_back(SharedScope scope)
+    /// <summary>Rollback of a changed file, staged in part, and an unversioned one, as its question says first, is one command:
+    /// one Undo, asked once, gives the changed one its text again, staged as it was, and brings the unversioned one back out
+    /// of the Trash. Of a file open in the editor, Undo there gives its text back (#3598).</summary>
+    private void One_undo_takes_a_rollback_back_whole_and_the_question_says_so(SharedScope scope)
     {
         string shop = Path.Combine(folder, "Shop.cs");
         string added = Path.Combine(folder, "Prices.cs");
         File.WriteAllText(shop, "sealed " + Original);
+        Git("add", "Shop.cs");
+        string stagedThen = Git("diff", "--cached");
+        string changed = "public sealed " + Original;
+        File.WriteAllText(shop, changed);
         File.WriteAllText(added, "class Prices { }\n");
         MainWindow window = OpenOrSwitch(scope, openShop: false);
         Ui.Landed(() => window.Vcs.Changes.Count == 2, "a changed file and a new one listed");
@@ -1022,8 +1026,9 @@ public sealed partial class VcsTests : IDisposable
 
         RollbackChosen(window);
         Ui.WaitFor(() => window.Status == "Rolled back 2 files" || window.Status?.Contains("could not", StringComparison.Ordinal) == true, () => $"the rollback: {window.Status}");
-        Assert.True(asked.Count == 1 && asked[0].Contains("Unversioned files are deleted to the Trash, and Undo brings them back.", StringComparison.Ordinal),
-            $"Rollback asked: {string.Join(" | ", asked)}");
+        Assert.True(asked.Count == 1 && asked[0].Contains(VcsWords.UnversionedToTrash.Shown, StringComparison.Ordinal) && asked[0].Contains(VcsWords.UndoBringsOthersBack.Shown, StringComparison.Ordinal)
+            && !asked[0].Contains(VcsWords.CannotBeUndone.Shown, StringComparison.Ordinal), $"Rollback asked: {string.Join(" | ", asked)}");
+        Assert.True(Git("diff", "--cached").Length == 0, "The rollback left Shop.cs staged");
         Assert.True(File.ReadAllText(shop) == Original && !File.Exists(added), $"The rollback left Shop.cs changed or Prices.cs there: {window.Status}");
         Assert.True(File.ReadAllText(Path.Combine(trash, "Prices.cs")) == "class Prices { }\n", "Rollback did not move Prices.cs to the Trash");
 
@@ -1034,14 +1039,31 @@ public sealed partial class VcsTests : IDisposable
         Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == PathNames.Canonical(shop)));
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => File.Exists(added), () => $"one Undo to bring Prices.cs back: {window.Status}");
-        Assert.True(asked.Count == 1 && asked[0].Contains("brings back Prices.cs", StringComparison.Ordinal), $"Undo of the rollback asked: {string.Join(" | ", asked)}");
+        Assert.True(asked.Count == 1 && asked[0].Contains("Prices.cs", StringComparison.Ordinal) && asked[0].Contains("Shop.cs", StringComparison.Ordinal), $"Undo of the rollback asked: {string.Join(" | ", asked)}");
         Assert.Equal("class Prices { }\n", File.ReadAllText(added));
-        Assert.Equal(Original, File.ReadAllText(shop));
+        Assert.True(File.ReadAllText(shop) == changed, $"One Undo left Shop.cs as the rollback did: {window.Status}");
+        Ui.Settle();
+        Assert.True(Git("diff", "--cached") == stagedThen, "Undo did not stage what was staged of Shop.cs before the rollback");
         Assert.Empty(Directory.EnumerateFileSystemEntries(trash));
         Task read = window.Vcs.RefreshAsync();
         Ui.Landed(() => read.IsCompleted, "Git read again");
         string listed = string.Join(", ", window.Vcs.Changes.Select(c => $"{c.Name} ({c.Kind})"));
-        Assert.True(listed == "Prices.cs (Unversioned)", $"After Undo Git lists [{listed}]");
+        Assert.True(listed == "Shop.cs (Modified), Prices.cs (Unversioned)" || listed == "Prices.cs (Unversioned), Shop.cs (Modified)", $"After Undo Git lists [{listed}]");
+
+        window.OpenFile(shop);
+        Ui.Settle();
+        foreach (CommitRow row in window.CommitView.Rows.OfType<CommitRow>())
+        {
+            row.IsChosen = row.Change.Name == "Shop.cs";
+        }
+        asked.Clear();
+        RollbackChosen(window);
+        Ui.WaitFor(() => Text(window) == Original, () => $"the open file to take its rollback: {window.Status}");
+        Ui.Settle();
+        Assert.True(asked.Count == 1 && asked[0].Contains(VcsWords.UndoBringsBack.Shown, StringComparison.Ordinal), $"Rollback of the open file asked: {string.Join(" | ", asked)}");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => Text(window) == changed, () => $"Undo in the editor to give the rolled back text again: {window.Status}");
     }
 
     /// <summary>Rollback of a new file another program added to Git (git add, or a merge's), which no commit holds, keeps

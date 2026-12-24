@@ -3051,6 +3051,21 @@ public sealed partial class Git
         return GitResult.Refusal(reasons.Aggregate(Clauses.Below), restored.Succeeded ? 1 : restored.Code, restored.Output);
     }
 
+    /// <summary>What the index holds of files, as <see cref="PutIndexAsync"/> puts it back: each entry, and that a file has none.</summary>
+    public async Task<string> IndexOfAsync(IReadOnlyList<string> paths)
+    {
+        string[] relative = [.. paths.Select(Relative)];
+        bool composed = relative.Any(name => !Ascii.IsValid(name)) && await ComposesAsync();
+        HashSet<string> named = [.. relative.Select(name => GitForm(name, composed))];
+        string[] entries = [.. Sure(await RunAsync(Root, ["ls-files", "--stage", "-z"])).Output.Split('\0', StringSplitOptions.RemoveEmptyEntries)];
+        // An entry is "mode object stage", a tab and the name; one of mode 0 takes the file out, before those it has.
+        string none = $"0 {new string('0', entries.Length > 0 ? entries[0].Split(' ')[1].Length : 40)}";
+        return string.Concat([.. named.Select(name => $"{none}\t{name}\0"), .. entries.Where(e => named.Contains(e[(e.IndexOf('\t') + 1)..])).Select(e => $"{e}\0")]);
+    }
+
+    /// <summary>Puts back what the index held of files (<see cref="IndexOfAsync"/>).</summary>
+    public Task<GitResult> PutIndexAsync(string entries) => RunAsync(Root, ["update-index", "-z", "--index-info"], input: entries);
+
     /// <summary>How often a rollback tries a file, half a second apart: on Windows, another program holding it open (a
     /// virus scanner, an indexer) fails git's restore for that moment with "unable to unlink old".</summary>
     private const int Attempts = 3;
