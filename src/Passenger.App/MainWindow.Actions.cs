@@ -494,7 +494,7 @@ public partial class MainWindow
                 InEditor = true,
                 WhyNot = context => ExplorerEdits(id, context) ? WhyNotOnRow(id, context)
                     : context.Focused is SelectableWords words && WordsEdits.ContainsKey(id) ? WhyNotInWords(words, id)
-                    : context.Shown is null && context.Focused is not (TextBox or CodeEditor) ? Refusals.NoFile
+                    : context.Shown is null && context.Focused is not (TextBox or CodeEditor) && id is not (E.Undo or E.Redo) ? Refusals.NoFile
                     : id is E.Undo or E.Redo && TableSteps(context) is { } table ? table.WhyNotStep(id == E.Redo)
                     : E.IsChange(id) ? ChangeRefused(id, context) ?? (id is E.Undo or E.Redo ? NothingToStep(id == E.Redo, context) : null) : null,
                 TitleIn = id == E.Delete ? context => DeleteTitle(context) ?? title : null,
@@ -575,7 +575,7 @@ public partial class MainWindow
                 }
                 return;
         }
-        if (action is E.Undo or E.Redo && UndoCommand(action == E.Redo, Editors.Active))
+        if (action is E.Undo or E.Redo && (UndoCommand(action == E.Redo, Editors.Active) || Editors.Active is null))
         {
             return;
         }

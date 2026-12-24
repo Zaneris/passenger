@@ -2341,6 +2341,21 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(2, asked.Count);
         Assert.Equal("On main: Older", Assert.Single(Stashes()));
         Assert.StartsWith("Dropped", window.Status, StringComparison.Ordinal);
+
+        // Undo brings it back at once, as the question said, the keys left where the popup leaves them: with a file open, and with none (#3610).
+        Undone("with a file open");
+        Assert.True(window.EditorArea.CloseAll(), "The open files did not close");
+        UnstashPopup more = Ui.Landed(window.ShowUnstashAsync(), "the stashes")!;
+        Ui.Settle();
+        Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(more).OfType<Avalonia.Controls.Button>().First());
+        Ui.Landed(() => !window.IsPopupOpen && Stashes().Length == 1, "the newer stash dropped again");
+        Undone("with none");
+
+        void Undone(string where)
+        {
+            Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+            Ui.Landed(() => Stashes().Length == 2, $"the dropped stash brought back by Undo pressed at once {where}, the keys on {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}");
+        }
     }
 
     /// <summary>Enter on a stash in Unstash Changes, and a double click, apply and drop nothing: the popup closes for a tab

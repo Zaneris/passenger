@@ -569,7 +569,7 @@ public partial class MainWindow : IdeWindow
         }
         if (EditorWithKeys(window, focused) is not { } editor)
         {
-            if (!shifted && (ExplorerTakes(action) || CommitTakes(action, focused) || DiagramTakes(action, focused)
+            if (!shifted && (ExplorerTakes(action) || CommitTakes(action, focused) || DiagramTakes(action, focused) || UndoTakenBeside(action, focused)
                 || (focused as Visual)?.FindAncestorOfType<ReleaseNotesView>(includeSelf: true)?.Move(action) == true))
             {
                 e.Handled = true;
@@ -632,6 +632,23 @@ public partial class MainWindow : IdeWindow
     {
         Editors.Front(window);
         Request(action);
+    }
+
+    /// <summary>Undo and Redo pressed with the keys on no text: on nothing, as a popup or a dialog may leave them with no file
+    /// open, or on a button, as the Edit menu's do; in a tool window's list, the last command, as the Explorer's. So what was
+    /// just done comes back wherever the keys are, as the question before a stash is dropped says (#3610).</summary>
+    private bool UndoTakenBeside(string action, object? focused)
+    {
+        if (action is not (EditorActions.Undo or EditorActions.Redo) || popups.IsOpen || focused is TextBox or SelectableWords or CodeEditor or Terminal.TerminalView)
+        {
+            return false;
+        }
+        if (focused is null or TopLevel or Button)
+        {
+            Request(action);
+            return true;
+        }
+        return UndoCommand(action == EditorActions.Redo, null);
     }
 
     /// <summary>Escape in one of the IDE's windows with no popup over it: whether it closed a pin's card or the exception
