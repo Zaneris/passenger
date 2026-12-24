@@ -233,9 +233,20 @@ public sealed record GitResult(int Code, string Output, string Error, string? Un
     /// <summary><see cref="Said"/> to stand inside a sentence: of git's words, its first line alone.</summary>
     public Words SaidInLine => !Succeeded && Why is { } why ? why : Words.Verbatim(Bare(ChildResult.FirstLineOf(Message)));
 
-    /// <summary>Why git, or the remote, refused a push, as git's summary of it says: its line of the branch refused, where the
-    /// first line it writes names only the remote; else <see cref="SaidInLine"/>.</summary>
-    public Words PushRefused => !Succeeded && Why is null && RefusedRef is { } line ? Words.Verbatim(line[2..].Trim()) : SaidInLine;
+    /// <summary>Why git, or the remote, refused a push: what the remote said of it, where a rule of its own did (a protected
+    /// branch, a hook); else git's line of the branch refused, as the first it writes names only the remote; else
+    /// <see cref="SaidInLine"/>.</summary>
+    public Words PushRefused => !Succeeded && Why is null && RefusedRef is { } line ? Words.Verbatim(RemoteSaid(line) ?? line[2..].Trim()) : SaidInLine;
+
+    /// <summary>The first the remote said of a branch it refused itself ("remote: error: GH006: Protected branch update failed"),
+    /// with git's own word for it after it ("(protected branch hook declined)"); null where it said nothing, or git refused.</summary>
+    private string? RemoteSaid(string refused)
+    {
+        const string Said = "remote:";
+        string? first = !refused.StartsWith(" ! [remote rejected]", StringComparison.Ordinal) ? null
+            : Error.Split('\n').Where(l => l.StartsWith(Said, StringComparison.Ordinal)).Select(l => Bare(l[Said.Length..].Trim())).FirstOrDefault(l => l.Length > 0);
+        return first is not null && refused.LastIndexOf(" (", StringComparison.Ordinal) is > 0 and int why ? first + refused[why..] : first;
+    }
 
     /// <summary>Whether a push was refused as the remote's branch has commits it lacks, fetched or not, or stands otherwise
     /// than the lease of a force push says.</summary>
