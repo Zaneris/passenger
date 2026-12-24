@@ -22,7 +22,7 @@ internal sealed class Face
 
     private readonly Dictionary<(char, char), int> kerning = [];
     private readonly ConcurrentDictionary<char, int> advances = new();
-    private readonly ConcurrentDictionary<char, Shaped> lent = new();
+    private readonly ConcurrentDictionary<(char Letter, string? Language), Shaped> lent = new();
     private readonly Measured? measured;
     private readonly Metrics? metrics;
 
@@ -111,7 +111,7 @@ internal sealed class Face
             return advance;
         }
         return advances.GetOrAdd(character, static (asked, face) => char.IsLowSurrogate(asked) || char.IsControl(asked) ? 0
-            : (int)MathF.Round(face.Lacks(asked) ? face.Lent(asked).Width : face.Font.MeasureText(asked.ToString())), this);
+            : (int)MathF.Round(face.Lacks(asked) ? face.Lent(asked, Shaped.LanguageOf([asked])).Width : face.Font.MeasureText(asked.ToString())), this);
     }
 
     /// <summary>Whether another face has to draw a character for this one, as with Chinese and Japanese in most.</summary>
@@ -129,8 +129,8 @@ internal sealed class Face
         return false;
     }
 
-    /// <summary>A character this face lacks, as the one that has it draws it.</summary>
-    private Shaped Lent(char character) => lent.GetOrAdd(character, static (asked, face) => Shaped.Of([asked], face), this);
+    /// <summary>A character this face lacks, as the one that has it draws it in a language.</summary>
+    private Shaped Lent(char character, string? language) => lent.GetOrAdd((character, language), static (asked, face) => Shaped.Of([asked.Letter], face, hinted: true, asked.Language), this);
 
     /// <summary>How much nearer (or further) two characters stand than their advances say.</summary>
     private int Kern(char before, char after) => kerning.GetValueOrDefault((before, after));
@@ -178,7 +178,7 @@ internal sealed class Face
                 }
                 else
                 {
-                    Lent(text[i]).Draw(canvas, x, baseline, paint, edging);
+                    Lent(text[i], Shaped.LanguageOf(text)).Draw(canvas, x, baseline, paint, edging);
                 }
             }
             x += Advance(text[i]);

@@ -29,11 +29,14 @@ internal sealed class Shaped
         || text.ContainsAnyInRange('\uD800', '\uDFFF') || text.ContainsAnyInRange('יִ', 'ﻼ') || text.ContainsAnyInRange('̀', 'ͯ');
 
     /// <summary>A text in a face, as heavy as GDI draws it, or as GDI+ does, whose letters are not hinted.</summary>
-    public static Shaped Of(ReadOnlySpan<char> text, Face face, bool hinted = true)
+    public static Shaped Of(ReadOnlySpan<char> text, Face face, bool hinted = true) => Of(text, face, hinted, LanguageOf(text));
+
+    /// <summary>One whose shared letters are of a language, as those of the text it is a part of are.</summary>
+    public static Shaped Of(ReadOnlySpan<char> text, Face face, bool hinted, string? language)
     {
         Shaped shaped = new();
         string whole = text.ToString();
-        foreach (Stretch stretch in InOrder(Cut(whole, face)))
+        foreach (Stretch stretch in InOrder(Cut(whole, face, language)))
         {
             shaped.Add(whole, stretch, face, hinted);
         }
@@ -53,7 +56,7 @@ internal sealed class Shaped
 
     /// <summary>The text cut where its direction or the typeface drawing it changes: a space or a sign goes with what is before it,
     /// right to left only between two that are.</summary>
-    private static List<Stretch> Cut(string text, Face face)
+    private static List<Stretch> Cut(string text, Face face, string? language)
     {
         List<Stretch> cut = [];
         for (int i = 0; i < text.Length;)
@@ -63,7 +66,7 @@ internal sealed class Shaped
             bool? turned = IsRightToLeft(point);
             int level = char.IsAsciiDigit(text[i]) ? (before > 0 ? 2 : 0) : turned ?? (before > 0 && NextIsRightToLeft(text, i + length)) ? 1 : 0;
             SKTypeface typeface = turned is null && cut.Count > 0 && Has(cut[^1].Typeface, point) ? cut[^1].Typeface
-                : Has(face.Font.Typeface, point) ? face.Font.Typeface : SKFontManager.Default.MatchCharacter(point) ?? face.Font.Typeface;
+                : Has(face.Font.Typeface, point) ? face.Font.Typeface : Lender(point, face.IsBold, language) ?? face.Font.Typeface;
             if (cut.Count > 0 && before == level && cut[^1].Typeface.Handle == typeface.Handle)
             {
                 cut[^1] = cut[^1] with { Length = cut[^1].Length + length };
@@ -76,6 +79,35 @@ internal sealed class Shaped
         }
         return cut;
     }
+
+    private static readonly Lazy<IReadOnlyList<string>> Languages = new(Passenger.Core.SystemLanguages.Read);
+
+    /// <summary>Each character another face has drawn, with that face, as the system takes its time to name one.</summary>
+    private static readonly ConcurrentDictionary<(int Point, bool Bold, string? Language), SKTypeface?> Lent = new();
+
+    /// <summary>The installed typeface the system names for a character, in the forms of a language; null for none.</summary>
+    public static SKTypeface? Lender(int point, bool bold, string? language) => Lent.GetOrAdd((point, bold, language), static asked =>
+        SKFontManager.Default.MatchCharacter(null, asked.Bold ? SKFontStyle.Bold : SKFontStyle.Normal, asked.Language is { } named ? [named] : [], asked.Point));
+
+    /// <summary>The language in whose forms a text's letters are drawn that Chinese, Japanese and Korean share: the one it says itself by a
+    /// letter only that one has, else the first of those the person's system asks for; null where neither says.</summary>
+    public static string? LanguageOf(ReadOnlySpan<char> text, IReadOnlyList<string> system)
+    {
+        bool isShared = false;
+        foreach (char letter in text)
+        {
+            Script script = letter < 'ᄀ' ? Script.Common : UnicodeFunctions.Default.GetScript(letter);
+            if (script == Script.Hiragana || script == Script.Katakana || script == Script.Hangul)
+            {
+                return script == Script.Hangul ? "ko" : "ja";
+            }
+            isShared |= script == Script.Han;
+        }
+        return isShared ? system.FirstOrDefault(tag => tag.Split('-')[0].ToLowerInvariant() is "zh" or "ja" or "ko") : null;
+    }
+
+    /// <summary>The language of a text as this person's system has it.</summary>
+    public static string? LanguageOf(ReadOnlySpan<char> text) => LanguageOf(text, Languages.Value);
 
     private static bool Has(SKTypeface typeface, int point)
     {

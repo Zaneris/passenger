@@ -16,7 +16,7 @@ public sealed class LentLettersTests
     [InlineData("Ab日本cd語")]
     public void Letters_another_font_draws_stand_beside_each_other(string text)
     {
-        string[] lenders = [.. text.Where(letter => letter > 'z').Select(letter => SKFontManager.Default.MatchCharacter(letter)?.FamilyName ?? string.Empty).Distinct()];
+        string[] lenders = [.. text.Where(letter => letter > 'z').Select(letter => Shaped.Lender(letter, bold: false, Shaped.LanguageOf(text))?.FamilyName ?? string.Empty).Distinct()];
         Assert.SkipWhen(lenders.Contains(string.Empty), $"No font here has all of {text}");
         TestContext.Current.TestOutputHelper?.WriteLine($"{text} is drawn by {string.Join(", ", lenders)}");
         foreach (int pixels in new[] { 12, 15, 32 })
@@ -29,6 +29,18 @@ public sealed class LentLettersTests
             Apart("GDI+", text, drawn => InkOf((surface, paint) => new Words(font, drawn, new RectF(Left, 0, 0, 0), new GpFormat(), GpGraphics.Dpi).Draw(new GpGraphics(surface, 0, 0, null), paint)));
         }
     }
+
+    /// <summary>Many letters have a form in each of these languages, and a person's own is what the person's system asks for.</summary>
+    [Theory]
+    [InlineData("語", "en-US,zh-Hant-TW,ja", "zh-Hant-TW")]
+    [InlineData("語", "ja-JP,zh-CN", "ja-JP")]
+    [InlineData("語", "en-US,de", null)]
+    [InlineData("日本語です", "zh-CN", "ja")]
+    [InlineData("カ", "en-US", "ja")]
+    [InlineData("漢字 한자", "ja", "ko")]
+    [InlineData("Ab ✓", "ja", null)]
+    public void A_text_is_drawn_in_the_forms_of_the_language_it_says_itself_else_of_the_systems(string text, string system, string? language) =>
+        Assert.Equal(language, Shaped.LanguageOf(text, system.Split(',')));
 
     /// <summary>Each letter is one of its own, no empty box for all, and together they have the ink they have alone: over each other it is
     /// less, but for a column two that touch share.</summary>
