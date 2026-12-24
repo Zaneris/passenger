@@ -584,6 +584,40 @@ public sealed class SqlTextTests
         // Sent as written, never taken for the console's own COMMIT.
         Assert.True(SqlText.Prepares("prepare transaction 'x'", DatabaseKind.Postgres) && SqlText.TransactionOf("PREPARE TRANSACTION 'x'", DatabaseKind.Postgres) is null);
         Assert.False(SqlText.Prepares("PREPARE transactions AS SELECT 1", DatabaseKind.Postgres));
+        // Only what is surely no value of the type doesn't fit: what a server may read, or a type unknown, is left to the database.
+        Cases.Each(new (DatabaseKind Kind, string Type, string[] Fit, string[] Unfit)[]
+        {
+            (DatabaseKind.Sqlite, "REAL", ["2", " -2.5e3 ", ".5"], ["tall", "", "1,5", "NaN", "0x10", "true"]),
+            (DatabaseKind.Sqlite, "INTEGER", ["2", "2.5"], ["two"]),
+            (DatabaseKind.Sqlite, "DECIMAL(10,2)", ["2"], ["two"]),
+            (DatabaseKind.Sqlite, "BOOLEAN", ["Y", "false", "1"], ["maybe"]),
+            (DatabaseKind.Sqlite, "DATE", ["soon", ""], []),
+            (DatabaseKind.Sqlite, "STRING", ["tall"], []),
+            (DatabaseKind.Sqlite, "", ["tall"], []),
+            (DatabaseKind.Postgres, "integer", ["2", "1_000", "0x1F"], ["2.5", "two", ""]),
+            (DatabaseKind.Postgres, "numeric(10,2)", ["2.5", "NaN", "-inf"], ["two"]),
+            (DatabaseKind.Postgres, "timestamp(3) with time zone", ["now", "8 January 1999", "infinity"], ["soon", ""]),
+            (DatabaseKind.Postgres, "uuid", ["{a0eebc999c0b4ef8bb6d6bb9bd380a11}", "a0ee-bc99-9c0b-4ef8-bb6d-6bb9-bd38-0a11"], ["a0eebc99"]),
+            (DatabaseKind.Postgres, "integer[]", ["{1,2}", "two"], []),
+            (DatabaseKind.Postgres, "positive_int", ["two"], []),
+            (DatabaseKind.MySql, "int unsigned", ["2", "2.0", "1e3"], ["2.5", "two"]),
+            (DatabaseKind.MySql, "tinyint(1)", ["true", "0", "5"], ["maybe"]),
+            (DatabaseKind.MySql, "year", ["two"], []),
+            (DatabaseKind.SqlServer, "bit", ["true", "0"], ["maybe"]),
+            (DatabaseKind.SqlServer, "datetime2(7)", ["2024-05-01", "1 May 2024"], ["soon", ""]),
+            (DatabaseKind.SqlServer, "money", ["$5", "five"], []),
+            (DatabaseKind.DuckDb, "DECIMAL(18,3)", ["2.5"], ["two"]),
+            (DatabaseKind.DuckDb, "UINTEGER", ["2"], ["2.5"]),
+            (DatabaseKind.DuckDb, "DOUBLE[]", ["[1, 2]"], []),
+            (DatabaseKind.MongoDb, "int", ["two"], []),
+        }, row =>
+        {
+            ColumnFit fit = new(row.Kind, "c", row.Type);
+            Assert.True(fit.Fits(null), "NULL doesn't fit");
+            Assert.DoesNotContain(row.Fit, text => !fit.Fits(text));
+            Assert.DoesNotContain(row.Unfit, text => fit.Fits(text));
+        }, row => $"{row.Kind} {row.Type}");
+        Assert.False(new ColumnFit(DatabaseKind.Postgres, "data", "bytea", inFile: true).Fits("not Base64!"), "A file's text that is no Base64 fits a column of bytes");
         Cases.Each(new (string Holds, string[] File, bool Named, int?[] Into)[]
         {
             ("by name, case aside, a column the table lacks passed over", ["NAME", "id", "extra"], true, [1, 0, null]),

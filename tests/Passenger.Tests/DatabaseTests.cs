@@ -1141,6 +1141,91 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
                 window.EditorArea.CodeEditor.Focus();
             });
+            Flow.Step("a value that doesn't fit its column is marked as its cell is left and gone to at Submit, an import asks what is done with such rows, "
+                + "and typing over the whole table chosen begins no row", () =>
+            {
+                string imports = TestFolders.Create("database-unfit-");
+                List<string> told = Told(window);
+                Sql(folder, "CREATE TABLE Orchards (Id INTEGER PRIMARY KEY, Name TEXT, Acres REAL); INSERT INTO Orchards VALUES (1, 'North', 2.5), (2, 'South', 4)");
+                DatabaseSource shop = window.Database.Sources.Single(s => s.Name == "Shop");
+                Ui.Await(Explorer(window).ReadAgainAsync(shop, shop.Database), "Shop read again with its new table");
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Orchards"));
+                Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Table.Name: "Orchards", Rows.RowCount: 2 }, "Orchards' rows");
+                DatabaseTableTab data = Data(window)!;
+                CellGrid grid = Tab<CellGrid>(window, "DatabaseTabResults");
+
+                grid.Focus();
+                Ui.Press(window, Ui.Shortcut(EditorActions.SelectAll));
+                window.KeyTextInput("1");
+                Ui.Settle();
+                Assert.True(grid.Writing is null && data.Edits.IsEmpty, $"A character typed over the whole table chosen began writing in {grid.Caret}");
+                Assert.Equal(Refusals.OneCellToWrite.Shown, window.Status);
+                Ui.Press(window, Ui.Shortcut(EditorActions.Delete));
+                Assert.True(data.Edits.IsEmpty, $"Delete over the whole table chosen left {data.EditsSaid.English}");
+                Assert.Equal(Refusals.DeleteClearsOneCell(data.Shown!.DeleteTitle(2)!).Shown, window.Status);
+
+                Write(window, grid, (1, 2), "tall");
+                Words why = new ColumnFit(DatabaseKind.Sqlite, "Acres", "REAL").WhyNot("tall")!;
+                Assert.Equal(why, data.Shown!.WhyUnfit(1, 2));
+                Assert.Equal(Refusals.UnfitAt(2, why).Shown, window.Status);
+                Ui.Hover(grid, new Avalonia.Point(grid.SortArrow(2).X, 2.5 * ListRow.Height));
+                Assert.Equal(why.Shown, ToolTip.GetTip(grid) as string);
+                grid.Choose((0, 1), (0, 1));
+                Hearing heard = ActionWork.Hear();
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Ui.Press(DialogButtonsTests.Check(Confirm(window)), "ENTER");
+                Ui.Settle();
+                heard.Ran();
+                Assert.Equal((true, Refusals.UnfitAt(2, why)), heard.Outcome);
+                Assert.True(grid.Caret == (1, 2) && !data.Edits.IsEmpty, $"Submit called off left the grid at {grid.Caret}, {data.EditsSaid.English}");
+                Assert.Equal("real", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 2"));
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run again");
+                Ui.ClickButton(Confirm(window), DatabaseWords.SubmitAnyway.Shown);
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal("text", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 2"));
+                Write(window, grid, (1, 2), "4.5");
+                Assert.Null(data.Shown!.WhyUnfit(1, 2));
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run on a value that fits");
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal("real", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 2"));
+
+                File.WriteAllText(Path.Combine(imports, "orchards.csv"), "Id,Name,Acres\n10,West,3.5\n11,East,lots\n12,Far,\n");
+                DatabaseImportDialog Importing(string file)
+                {
+                    Assert.True(window.Perform(AppActions.DatabaseImport), "Import Data did not run");
+                    DatabaseImportDialog opened = Dialog<DatabaseImportDialog>(window);
+                    opened.File = Path.Combine(imports, file);
+                    Ui.WaitFor(() => !opened.IsReading && opened.Columns.Count == 3, () => opened.Problem);
+                    return opened;
+                }
+                ChoiceDialog Asked(DatabaseImportDialog importing)
+                {
+                    Ui.ClickButton(importing, DatabaseWords.ImportButton.Shown);
+                    Ui.WaitFor(() => importing.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"the question about a row that doesn't fit: {importing.Problem}");
+                    return importing.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible);
+                }
+                DatabaseImportDialog dialog = Importing("orchards.csv");
+                Table preview = Field<CellGrid>(dialog, "ImportPreview").Table!;
+                Assert.Equal((null, new ColumnFit(DatabaseKind.Sqlite, "Acres", "REAL").WhyNot("lots"), null), (preview.WhyUnfit(0, 2), preview.WhyUnfit(1, 2), preview.WhyUnfit(2, 2)));
+                // Enter calls the import off, the dialog still there to choose another column.
+                Ui.Press(DialogButtonsTests.Check(Asked(dialog)), "ENTER");
+                Ui.Settle();
+                Assert.True(dialog.IsVisible, "The import dialog closed as its question was called off");
+                Ui.ClickButton(Asked(dialog), DatabaseWords.LeaveRowsOut(1).Shown);
+                Ui.WaitFor(() => told.Contains(DatabaseWords.ImportedLeavingOut(DatabaseWords.Imported(2, "orchards.csv", "Orchards"), 1).Shown), () => string.Join("; ", told));
+                Assert.Equal("10,12", Scalar(folder, "SELECT group_concat(Id) FROM (SELECT Id FROM Orchards WHERE Id > 9 ORDER BY Id)"));
+                File.WriteAllText(Path.Combine(imports, "lots.csv"), "Id,Name,Acres\n20,Wide,lots\n");
+                Ui.ClickButton(Asked(Importing("lots.csv")), DatabaseWords.WriteAsTheyAre(1).Shown);
+                Ui.WaitFor(() => told.Contains(DatabaseWords.Imported(1, "lots.csv", "Orchards").Shown), () => string.Join("; ", told));
+                Assert.Equal("text", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 20"));
+
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, data.Document);
+                Sql(folder, "DROP TABLE Orchards");
+                window.EditorArea.Activate(window.EditorArea.Documents.Single(d => d.Name == "Shop.sql"));
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
+                window.EditorArea.CodeEditor.Focus();
+            });
             Flow.Step("a console in manual commit holds its transaction across statements until Commit or Rollback, and asks before it closes with one open", () =>
             {
                 SqlConsole sql = window.EditorArea.ActiveGroup.Console!.Console!;

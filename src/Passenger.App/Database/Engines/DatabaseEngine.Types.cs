@@ -2,8 +2,23 @@ using System.Globalization;
 
 namespace Passenger.App.Database;
 
+/// <summary>What a column's type takes, where its name says so surely.</summary>
+public enum ColumnTakes
+{
+    WholeNumber,
+    Number,
+    TrueOrFalse,
+    Date,
+    DateAndTime,
+    Time,
+    Guid,
+
+    /// <summary>Bytes, which a file holds as Base64 or 0x-hex.</summary>
+    Bytes,
+}
+
 /// <summary>How an engine's SQL writes values and types: a value as a literal (<see cref="SqlInserts"/>), and the type
-/// proposed for a new column of imported values (<see cref="ImportTypes"/>).</summary>
+/// proposed for a new column of imported values (<see cref="ImportTypes"/>); and what a type surely takes (<see cref="ColumnFit"/>).</summary>
 public abstract partial class DatabaseEngine
 {
     /// <summary>True or false as a literal.</summary>
@@ -35,4 +50,28 @@ public abstract partial class DatabaseEngine
 
     /// <summary>The type of a moment, one with its offset where <paramref name="zoned"/>.</summary>
     public virtual string TimestampType(bool zoned) => "DATETIME";
+
+    /// <summary>What a column of the type named surely takes; null for one whose values only the database can judge (a
+    /// domain's, an array's, one that holds any).</summary>
+    public virtual ColumnTakes? Takes(string type) => null;
+
+    /// <summary>Whether a column of numbers may read a text as one, a <paramref name="whole"/> one with no fraction: false only
+    /// where it surely doesn't.</summary>
+    public virtual bool ReadsNumber(string text, bool whole)
+    {
+        string value = text.Trim().Replace("_", string.Empty, StringComparison.Ordinal);
+        string unsigned = value.TrimStart('+', '-');
+        if (unsigned.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || unsigned.StartsWith("0o", StringComparison.OrdinalIgnoreCase)
+            || unsigned.StartsWith("0b", StringComparison.OrdinalIgnoreCase))
+        {
+            return unsigned.Length > 2 && unsigned.AsSpan(2).IndexOfAnyExcept(HexDigits) < 0;
+        }
+        return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? !whole || double.IsInteger(number)
+            : !whole && unsigned.Equals("inf", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static readonly System.Buffers.SearchValues<char> HexDigits = System.Buffers.SearchValues.Create("0123456789abcdefABCDEF");
+
+    /// <summary>Whether it keeps in a column a value that is none of its type, saying nothing, where others refuse it.</summary>
+    public virtual bool KeepsUnfitValues => false;
 }

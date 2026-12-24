@@ -1327,11 +1327,6 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">У таблицы {table} нет первичного ключа, поэтому ни одну её строку нельзя найти снова для изменения</target>
         <note>A change asked of a table or view with no primary key, by which a row is found again to write it.</note>
       </trans-unit>
-      <trans-unit id="NotTrueOrFalse">
-        <source>''{text}' is neither true nor false</source>
-        <target state="translated" state-qualifier="leveraged-mt">«{text}» не является ни истиной, ни ложью</target>
-        <note>A cell of a column read as true or false written with other words.</note>
-      </trans-unit>
       <trans-unit id="NoPreviousPage">
         <source>This is the first page</source>
         <target state="translated" state-qualifier="leveraged-mt">Это первая страница</target>
@@ -2815,7 +2810,32 @@ dotnet format
       <trans-unit id="NotAValueOf">
         <source>''{text}' is no {kind} for {column}</source>
         <target state="translated" state-qualifier="leveraged-mt">«{text}» не является значением типа {kind} для столбца {column}</target>
-        <note>A file's cell its column's type does not read.</note>
+        <note>A DynamoDB attribute of bytes written with text that is no Base64.</note>
+      </trans-unit>
+      <trans-unit id="UnfitValue">
+        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} other {''{text}''}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} — {takes, select, whole {целое число} number {число} truth {true или false} date {дата} moment {дата и время} time {время} guid {GUID} other {байты в Base64 или 0x-hex}} ({type}), а не {empty, select, true {пустой текст: отсутствие значения обозначает NULL} other {«{text}»}}</target>
+        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text; {text} the value as written.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAt">
+        <source>Row {row, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Строка {row, number}: {why}</target>
+        <note>A cell of a database table written with a value that doesn't fit its column, said in the status bar; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAtKey">
+        <source>The row {key}, on another page: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Строка {key} на другой странице: {why}</target>
+        <note>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="OneCellToWrite">
+        <source>Choose one cell to write in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтобы ввести значение, выберите одну ячейку</target>
+        <note>A character typed, Enter or F2 in a table with whole rows, whole columns or all of it chosen.</note>
+      </trans-unit>
+      <trans-unit id="DeleteClearsOneCell">
+        <source>Delete clears one cell. To delete the rows, choose {title} in the cells' menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">Delete очищает одну ячейку. Чтобы удалить строки, выберите {title} в меню ячеек</target>
+        <note>The Delete or Backspace key in a table with whole rows or all of it chosen; {title} is that menu's item: Delete 3 Rows.</note>
       </trans-unit>
       <trans-unit id="CommitShownOtherwise">
         <source>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</source>

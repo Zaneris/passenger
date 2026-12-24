@@ -100,4 +100,17 @@ public sealed partial class SqlServerEngine : SqlEngine
 
     public override IReadOnlyList<string> TriggerMade(string name, string table, string definition, bool exists) =>
         [$"CREATE OR ALTER TRIGGER {name}{definition[SchemaCompare.NameEnd(definition, "TRIGGER")..]}"];
+
+    /// <summary>Its types beyond those every SQL names alike, and what each takes.</summary>
+    private static readonly Dictionary<string, ColumnTakes> Taking = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["tinyint"] = ColumnTakes.WholeNumber,
+        ["bit"] = ColumnTakes.TrueOrFalse,
+        ["datetime"] = ColumnTakes.DateAndTime, ["datetime2"] = ColumnTakes.DateAndTime, ["smalldatetime"] = ColumnTakes.DateAndTime,
+        ["datetimeoffset"] = ColumnTakes.DateAndTime,
+        ["time"] = ColumnTakes.Time,
+        ["uniqueidentifier"] = ColumnTakes.Guid,
+    };
+
+    protected override IReadOnlyDictionary<string, ColumnTakes> OwnTypes => Taking;
 }

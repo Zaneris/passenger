@@ -202,6 +202,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{connection} est marquée comme production. Écrire {changes} dans {table} ?</target>
         <note>The question before a table's changes are written to a connection marked production; {changes} lists them (2 rows changed, 1 row deleted).</note>
       </trans-unit>
+      <trans-unit id="SubmitUnfitAsked">
+        <source>{count, plural, one {{first}} other {# values don't fit their columns. The first: {first}}}. {database} would keep {count, plural, one {it} other {them}} as text, which may break what reads the column.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{first}} many {# de valeurs ne conviennent pas à leurs colonnes. La première : {first}} other {# valeurs ne conviennent pas à leurs colonnes. La première : {first}}}. {database} {count, plural, one {la conserverait} many {les conserverait} other {les conserverait}} comme du texte, ce qui peut gêner ce qui lit la colonne.</target>
+        <note>Asked before a table's changes are submitted to a database that keeps any value in any column (SQLite). {first} is Refusals' UnfitAt: Row 3: Height is a number (REAL), not 'tall'.</note>
+      </trans-unit>
+      <trans-unit id="SubmitAnyway">
+        <source>Submit Anyway</source>
+        <target state="translated" state-qualifier="leveraged-mt">Envoyer quand même</target>
+        <note>A button: submit a table's changes, their values that don't fit too.</note>
+      </trans-unit>
       <trans-unit id="Submit">
         <source>Submit</source>
         <target state="translated" state-qualifier="leveraged-mt">Envoyer</target>
@@ -569,6 +579,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>Imported {rows, plural, one {# row} other {# rows}} of {file} into the new table {table}</source>
         <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {# ligne} many {# de lignes} other {# lignes}} de {file} importées dans la nouvelle table {table}</target>
         <note>What Import Data came to, into a table it made.</note>
+      </trans-unit>
+      <trans-unit id="ImportedLeavingOut">
+        <source>{imported}, {rows, plural, one {# row} other {# rows}} left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{imported}, {rows, plural, one {# ligne laissée de côté} many {# de lignes laissées de côté} other {# lignes laissées de côté}}</target>
+        <note>What Import Data came to where it left out the rows holding a value that doesn't fit its column; {imported} is Imported's or ImportedNew's sentence.</note>
       </trans-unit>
       <trans-unit id="ImportStopped">
         <source>Import stopped: nothing of {file} was written</source>
@@ -2058,6 +2073,41 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">Un champ vide d’un CSV est NULL et "" le texte vide ; le null de JSON est NULL. Une colonne binaire prend du Base64 ou de l’hexadécimal 0x ; les dates et heures sont lues en ISO 8601 (2024-05-01 13:45:00). Les lignes sont écrites en une seule transaction : la première que la base de données refuse arrête l’importation, et rien n’est écrit.</target>
         <note>The import dialog's note: how a file's text becomes values.</note>
       </trans-unit>
+      <trans-unit id="CheckingRows">
+        <source>Checking the file's rows…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vérification des lignes du fichier…</target>
+        <note>The import dialog's words beside Import while every row of the file is checked against the table's columns.</note>
+      </trans-unit>
+      <trans-unit id="UnfitTitle">
+        <source>Values That Don't Fit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Valeurs inadaptées</target>
+        <note>The title of the question asked before values that don't fit their columns are imported or submitted.</note>
+      </trans-unit>
+      <trans-unit id="ImportUnfitAsked">
+        <source>{rows, plural, one {# row of {file} holds} other {# rows of {file} hold}} a value that doesn't fit its column. {keeps, select, true {{rows, plural, one {Written as it is, {database} keeps such a value} other {Written as they are, {database} keeps such values}} as text, which may break what reads the column.} other {{rows, plural, one {Written as it is, such a value is for {database} to judge: where it refuses it, nothing is written.} other {Written as they are, such values are for {database} to judge: where it refuses one, nothing is written.}}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {# ligne de {file} contient} many {# de lignes de {file} contiennent} other {# lignes de {file} contiennent}} une valeur qui ne convient pas à sa colonne. {keeps, select, true {{rows, plural, one {Écrite telle quelle, cette valeur est conservée} many {Écrites telles quelles, ces valeurs sont conservées} other {Écrites telles quelles, ces valeurs sont conservées}} comme du texte par {database}, ce qui peut gêner ce qui lit la colonne.} other {{rows, plural, one {Écrite telle quelle, cette valeur est soumise au jugement de {database} : si elle est refusée, rien n’est écrit.} many {Écrites telles quelles, ces valeurs sont soumises au jugement de {database} : si l’une est refusée, rien n’est écrit.} other {Écrites telles quelles, ces valeurs sont soumises au jugement de {database} : si l’une est refusée, rien n’est écrit.}}}}</target>
+        <note>Asked before an import, the first of those rows listed under it: leave them out, write them as they are, or Cancel. {keeps} whether the database keeps any value in any column, as SQLite does; {database} its product's name.</note>
+      </trans-unit>
+      <trans-unit id="UnfitFirst">
+        <source>The first of them:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les premières :</target>
+        <note>Over the first five rows of a question about more.</note>
+      </trans-unit>
+      <trans-unit id="UnfitRowLabel">
+        <source>Row {row, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ligne {row, number}</target>
+        <note>A row's label in the question about rows holding a value that doesn't fit, before why it doesn't.</note>
+      </trans-unit>
+      <trans-unit id="LeaveRowsOut">
+        <source>{rows, plural, one {Leave This Row Out} other {Leave These Rows Out}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {Laisser cette ligne de côté} many {Laisser ces lignes de côté} other {Laisser ces lignes de côté}}</target>
+        <note>A button: import every other row.</note>
+      </trans-unit>
+      <trans-unit id="WriteAsTheyAre">
+        <source>{rows, plural, one {Write It as It Is} other {Write Them as They Are}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {L’écrire telle quelle} many {Les écrire telles quelles} other {Les écrire telles quelles}}</target>
+        <note>A button: import the rows whose values don't fit too, those values given as the file has them.</note>
+      </trans-unit>
       <trans-unit id="ImportButton">
         <source>Import</source>
         <target state="translated" state-qualifier="leveraged-mt">Importer</target>
@@ -2482,46 +2532,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>{why} ProxyCommand said: {said}</source>
         <target state="translated" state-qualifier="leveraged-mt">{why} ProxyCommand a indiqué : {said}</target>
         <note>Why an SSH tunnel could not be opened, with what its ProxyCommand (ssh's setting) wrote; {why} and {said} are the programs' own words.</note>
-      </trans-unit>
-      <trans-unit id="KindTrueOrFalse">
-        <source>true or false</source>
-        <target state="translated" state-qualifier="leveraged-mt">true ou false</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindEncodedBytes">
-        <source>Base64 or 0x-hex bytes</source>
-        <target state="translated" state-qualifier="leveraged-mt">octets en Base64 ou en hexadécimal 0x</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value; Base64 and 0x-hex are the encodings' names.</note>
-      </trans-unit>
-      <trans-unit id="KindDateAndTime">
-        <source>date and time</source>
-        <target state="translated" state-qualifier="leveraged-mt">date et heure</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindDate">
-        <source>date</source>
-        <target state="translated" state-qualifier="leveraged-mt">date</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindTime">
-        <source>time</source>
-        <target state="translated" state-qualifier="leveraged-mt">heure</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindGuid">
-        <source>GUID</source>
-        <target state="translated" state-qualifier="leveraged-mt">GUID</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindNumber">
-        <source>number</source>
-        <target state="translated" state-qualifier="leveraged-mt">nombre</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
-      </trans-unit>
-      <trans-unit id="KindWholeNumber">
-        <source>whole number</source>
-        <target state="translated" state-qualifier="leveraged-mt">nombre entier</target>
-        <note>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</note>
       </trans-unit>
       <trans-unit id="KindBytes">
         <source>bytes</source>

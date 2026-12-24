@@ -61,4 +61,21 @@ public sealed partial class DuckDbEngine : SqlEngine
             "read_parquet", "read_csv", "read_json", "GROUP BY ALL", "ORDER BY ALL", "ASOF JOIN"];
 
     public override string BytesLiteral(byte[] bytes) => $"unhex('{Convert.ToHexString(bytes)}')";
+
+    /// <summary>Its types beyond those every SQL names alike, and what each takes.</summary>
+    private static readonly Dictionary<string, ColumnTakes> Taking = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["tinyint"] = ColumnTakes.WholeNumber, ["hugeint"] = ColumnTakes.WholeNumber, ["utinyint"] = ColumnTakes.WholeNumber,
+        ["usmallint"] = ColumnTakes.WholeNumber, ["uinteger"] = ColumnTakes.WholeNumber, ["ubigint"] = ColumnTakes.WholeNumber,
+        ["uhugeint"] = ColumnTakes.WholeNumber, ["int2"] = ColumnTakes.WholeNumber, ["int4"] = ColumnTakes.WholeNumber, ["int8"] = ColumnTakes.WholeNumber,
+        ["double"] = ColumnTakes.Number, ["float4"] = ColumnTakes.Number, ["float8"] = ColumnTakes.Number,
+        ["boolean"] = ColumnTakes.TrueOrFalse, ["bool"] = ColumnTakes.TrueOrFalse,
+        ["timestamp"] = ColumnTakes.DateAndTime, ["datetime"] = ColumnTakes.DateAndTime, ["timestamptz"] = ColumnTakes.DateAndTime,
+        ["timestamp with time zone"] = ColumnTakes.DateAndTime, ["timestamp_s"] = ColumnTakes.DateAndTime, ["timestamp_ms"] = ColumnTakes.DateAndTime,
+        ["timestamp_ns"] = ColumnTakes.DateAndTime,
+        ["time"] = ColumnTakes.Time, ["timetz"] = ColumnTakes.Time, ["time with time zone"] = ColumnTakes.Time,
+        ["uuid"] = ColumnTakes.Guid,
+    };
+
+    protected override IReadOnlyDictionary<string, ColumnTakes> OwnTypes => Taking;
 }

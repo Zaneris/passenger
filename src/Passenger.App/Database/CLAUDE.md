@@ -9,7 +9,8 @@
   a partition standing under its table, never among the tables, and a key one row naming its columns; a cell's value
   `DatabaseClient.Cell` (SQL Server's geography, geometry and hierarchyid read from their bytes by
   `SqlServerClrTypes`, [MS-SSCLRT], never `GetValue`, which loads Microsoft.SqlServer.Types, not open-source and not
-  carried); a SQL name `SqlNames`; a found connection string's secrets `DatabaseKinds.MarkFound` (XPO's
+  carried); whether a text fits a column's type `ColumnFit` alone, over the engine's `Takes`, which names only a type it
+  is sure of; a SQL name `SqlNames`; a found connection string's secrets `DatabaseKinds.MarkFound` (XPO's
   `DatabaseKinds.Xpo`); an in-process database is held to `DatabaseReach`; a host, port or user given to ssh is
   checked by `SshNames` before its configuration is read; a DuckDB path made the folder's by `SqlText.Rooted`, a
   read-only connection through `DatabaseClient.BeginReadOnlyAsync`, never ACCESS_MODE; an agent reads only through

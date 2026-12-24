@@ -1327,11 +1327,6 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{table} には主キーがないため、変更するためにその行を再度見つけることはできません</target>
         <note>A change asked of a table or view with no primary key, by which a row is found again to write it.</note>
       </trans-unit>
-      <trans-unit id="NotTrueOrFalse">
-        <source>''{text}' is neither true nor false</source>
-        <target state="translated" state-qualifier="leveraged-mt">「{text}」は true でも false でもありません</target>
-        <note>A cell of a column read as true or false written with other words.</note>
-      </trans-unit>
       <trans-unit id="NoPreviousPage">
         <source>This is the first page</source>
         <target state="translated" state-qualifier="leveraged-mt">これは最初のページです</target>
@@ -2815,7 +2810,32 @@ Git 構成が指定するプログラム
       <trans-unit id="NotAValueOf">
         <source>''{text}' is no {kind} for {column}</source>
         <target state="translated" state-qualifier="leveraged-mt">「{text}」は {column} の {kind} ではありません</target>
-        <note>A file's cell its column's type does not read.</note>
+        <note>A DynamoDB attribute of bytes written with text that is no Base64.</note>
+      </trans-unit>
+      <trans-unit id="UnfitValue">
+        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} other {''{text}''}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} は {takes, select, whole {整数} number {数値} truth {true または false} date {日付} moment {日付と時刻} time {時刻} guid {GUID} other {Base64 または 0x 形式の 16 進数のバイト}} ({type}) の列で、{empty, select, true {空のテキストは入りません: 値がないことは NULL で表します} other {「{text}」は入りません}}</target>
+        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text; {text} the value as written.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAt">
+        <source>Row {row, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">行 {row, number}: {why}</target>
+        <note>A cell of a database table written with a value that doesn't fit its column, said in the status bar; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAtKey">
+        <source>The row {key}, on another page: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">別のページの行 {key}: {why}</target>
+        <note>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="OneCellToWrite">
+        <source>Choose one cell to write in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">書き込むセルを 1 つだけ選択してください</target>
+        <note>A character typed, Enter or F2 in a table with whole rows, whole columns or all of it chosen.</note>
+      </trans-unit>
+      <trans-unit id="DeleteClearsOneCell">
+        <source>Delete clears one cell. To delete the rows, choose {title} in the cells' menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">Delete で消去できるのは 1 つのセルです。行を削除するには、セルのメニューで {title} を選択してください</target>
+        <note>The Delete or Backspace key in a table with whole rows or all of it chosen; {title} is that menu's item: Delete 3 Rows.</note>
       </trans-unit>
       <trans-unit id="CommitShownOtherwise">
         <source>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</source>

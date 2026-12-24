@@ -379,6 +379,17 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, "products' rows");
                 DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
                 CellGrid grid = window.GetVisualDescendants().OfType<CellGrid>().Single(g => g.Name == "DatabaseTabResults");
+                // A price that is no number is gone to at Submit, nothing asked of the server.
+                Write(window, grid, (0, 2), "cheap");
+                Words? unfit = data.Shown!.WhyUnfit(0, 2);
+                Assert.True(unfit is not null, $"cheap fits a price of the type {data.Schema!.Columns.Single(c => c.Name == "price").Type}");
+                Hearing heard = ActionWork.Hear();
+                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+                Assert.Equal((true, Refusals.UnfitAt(1, unfit!)), heard.Outcome);
+                heard.Ran();
+                Ui.Settle();
+                Assert.True(grid.Caret == (0, 2) && data is { Reading: false, Edits.IsEmpty: false } && window.Status == Refusals.UnfitAt(1, unfit!).Shown, $"Submit left the grid at {grid.Caret}, saying {window.Status}");
+                Assert.True(window.Perform(EditorActions.Undo), "Undo did not run in the table");
                 Write(window, grid, (0, 1), "green tea");
                 grid.Choose((2, 0), (2, 0));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
@@ -520,6 +531,9 @@ public sealed class DatabaseServersTests
                 import.File = Path.Combine(folder, "bad.csv");
                 Ui.WaitFor(() => !import.IsReading && import.Columns.Count == 4 && import.Columns.All(c => c.Into is not null), () => import.Problem);
                 Ui.ClickButton(import, "Import");
+                // The third row's qty is asked about first; written as it is, each server refuses a row of its own.
+                Ui.WaitFor(() => import.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"the question about a row that doesn't fit: {import.Problem}", TimeSpan.FromMinutes(1));
+                Ui.ClickButton(import.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible), DatabaseWords.WriteAsTheyAre(1).Shown);
                 string refused = $"Row {(kind == DatabaseKind.Postgres ? 3 : 2).ToString(CultureInfo.InvariantCulture)} of bad.csv was refused, so nothing was written: ";
                 Ui.WaitFor(() => told.Any(t => t.StartsWith(refused, StringComparison.Ordinal)), () => string.Join("; ", told), TimeSpan.FromMinutes(1));
                 Assert.Equal("2", Said(kind, connection, "SELECT COUNT(*) FROM items"));

@@ -49,6 +49,10 @@ public abstract class Table
     /// <summary>What a cell shows of a change not yet written: written over, in a row added or in one deleted.</summary>
     public virtual CellMark MarkOf(int row, int column) => CellMark.None;
 
+    /// <summary>Why a cell's value doesn't fit its column, which marks it as an error is marked and is its tip; null where it
+    /// fits, or where the table doesn't tell.</summary>
+    public virtual Words? WhyUnfit(int row, int column) => null;
+
     /// <summary>What a row's number shows of the changes not yet written in it.</summary>
     public virtual CellMark RowMark(int row) => CellMark.None;
 

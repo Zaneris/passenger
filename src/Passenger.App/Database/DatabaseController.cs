@@ -844,14 +844,18 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         bool done = false;
         try
         {
-            long rows = await BackgroundWork.Run(() => RowImport.RunAsync(source, choice, written => UiThread.Post(() =>
+            ImportedRows rows = await BackgroundWork.Run(() => RowImport.RunAsync(source, choice, written => UiThread.Post(() =>
             {
                 if (!ended)
                 {
                     working.Say(DatabaseWords.ImportingWritten(file, choice.Table.ToString(), written));
                 }
             }), stop.Token), stop.Token);
-            said = (choice.Made ? (Func<double, Words, Words, Words>)DatabaseWords.ImportedNew : DatabaseWords.Imported)(rows, file, choice.Table.ToString());
+            said = (choice.Made ? (Func<double, Words, Words, Words>)DatabaseWords.ImportedNew : DatabaseWords.Imported)(rows.Written, file, choice.Table.ToString());
+            if (rows.LeftOut > 0)
+            {
+                said = DatabaseWords.ImportedLeavingOut(said, rows.LeftOut);
+            }
             done = true;
         }
         catch (ImportRefused refused)

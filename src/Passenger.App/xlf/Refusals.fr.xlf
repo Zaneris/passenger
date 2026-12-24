@@ -1327,11 +1327,6 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">{table} n’a pas de clé primaire, aucune de ses lignes ne peut donc être retrouvée pour être modifiée</target>
         <note>A change asked of a table or view with no primary key, by which a row is found again to write it.</note>
       </trans-unit>
-      <trans-unit id="NotTrueOrFalse">
-        <source>''{text}' is neither true nor false</source>
-        <target state="translated" state-qualifier="leveraged-mt">« {text} » n’est ni true ni false</target>
-        <note>A cell of a column read as true or false written with other words.</note>
-      </trans-unit>
       <trans-unit id="NoPreviousPage">
         <source>This is the first page</source>
         <target state="translated" state-qualifier="leveraged-mt">Ceci est la première page</target>
@@ -2815,7 +2810,32 @@ Les bases de données que ses fichiers désignent</target>
       <trans-unit id="NotAValueOf">
         <source>''{text}' is no {kind} for {column}</source>
         <target state="translated" state-qualifier="leveraged-mt">« {text} » n’est pas valide pour {column}, attendu : {kind}</target>
-        <note>A file's cell its column's type does not read.</note>
+        <note>A DynamoDB attribute of bytes written with text that is no Base64.</note>
+      </trans-unit>
+      <trans-unit id="UnfitValue">
+        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} other {''{text}''}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} est {takes, select, whole {un nombre entier} number {un nombre} truth {true ou false} date {une date} moment {une date et heure} time {une heure} guid {un GUID} other {une suite d’octets en Base64 ou en hexadécimal 0x}} ({type}), pas {empty, select, true {un texte vide : NULL indique l’absence de valeur} other {« {text} »}}</target>
+        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text; {text} the value as written.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAt">
+        <source>Row {row, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ligne {row, number} : {why}</target>
+        <note>A cell of a database table written with a value that doesn't fit its column, said in the status bar; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAtKey">
+        <source>The row {key}, on another page: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">La ligne {key}, sur une autre page : {why}</target>
+        <note>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="OneCellToWrite">
+        <source>Choose one cell to write in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Choisissez une seule cellule pour y écrire</target>
+        <note>A character typed, Enter or F2 in a table with whole rows, whole columns or all of it chosen.</note>
+      </trans-unit>
+      <trans-unit id="DeleteClearsOneCell">
+        <source>Delete clears one cell. To delete the rows, choose {title} in the cells' menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">Suppr vide une seule cellule. Pour supprimer les lignes, choisissez {title} dans le menu des cellules</target>
+        <note>The Delete or Backspace key in a table with whole rows or all of it chosen; {title} is that menu's item: Delete 3 Rows.</note>
       </trans-unit>
       <trans-unit id="CommitShownOtherwise">
         <source>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</source>

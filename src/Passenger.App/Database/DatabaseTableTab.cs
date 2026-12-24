@@ -14,6 +14,7 @@ namespace Passenger.App.Database;
 /// <summary>A table's or view's rows among the editors, read a page at a time, sorted and filtered on the server. Its cells
 /// written, rows added (in the empty row last) and rows deleted are held as changes not yet written, marked as a diff marks
 /// its lines, until Submit writes them in one transaction or Revert drops them; Undo and Redo step through them meanwhile.
+/// A value that doesn't fit its column is marked as an error is, and Submit goes to the first.
 /// A row is found again by its primary key, so a table without one, or a connection marked read-only, takes no change.</summary>
 public sealed class DatabaseTableTab : IDatabaseTab
 {
@@ -358,7 +359,23 @@ public sealed class DatabaseTableTab : IDatabaseTab
         };
     }
 
-    /// <summary>Writes the changes in one transaction, asking first on a connection marked production, then reads the page again.</summary>
+    /// <summary>The first value written that doesn't fit its column: its cell, null where that is on another page, and why with
+    /// its place, and how many there are; null where all fit.</summary>
+    private ((int Row, int Column)? Cell, Words Why, int Count)? FirstUnfit(PendingEdits writing)
+    {
+        if (shown is not { } table || writing.Unfit(table.Fits) is not { Count: > 0 } unfit)
+        {
+            return null;
+        }
+        (int Row, int Column)? cell = table.FirstUnfit();
+        Words why = cell is { } at ? Refusals.UnfitAt(table.RowNumber(at.Row), table.WhyUnfit(at.Row, at.Column)!)
+            : unfit[0].Key is { } key ? Refusals.UnfitAtKey(key.ToString(), unfit[0].Why) : unfit[0].Why;
+        return (cell, why, unfit.Count);
+    }
+
+    /// <summary>Writes the changes in one transaction, then reads the page again, asking first on a connection marked production.
+    /// A value that doesn't fit its column stops it there, gone to and told, as its database would refuse it; one that would
+    /// keep it asks the person first.</summary>
     public async Task SubmitAsync()
     {
         UiThread.Check();
@@ -369,6 +386,18 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
         DatabaseSource source = Now;
         PendingEdits writing = edits;
+        if (FirstUnfit(writing) is { } unfit && !(source.Engine.KeepsUnfitValues
+            && await ask(DatabaseWords.UnfitTitle, DatabaseWords.SubmitUnfitAsked(unfit.Count, unfit.Why, source.Engine.Title), DatabaseWords.SubmitAnyway)))
+        {
+            if (unfit.Cell is { } cell)
+            {
+                grid?.Focus();
+                grid?.Choose(cell, cell);
+            }
+            ActionWork.Tell(false, unfit.Why);
+            Say(unfit.Why);
+            return;
+        }
         if (source.Mark == DatabaseMark.Production && !await ask(DatabaseWords.SubmitToProduction,
             DatabaseWords.SubmitToProductionAsked(source.Named, writing.Counted(Noun), Table.ToString()), DatabaseWords.Submit))
         {
@@ -533,7 +562,17 @@ public sealed class DatabaseTableTab : IDatabaseTab
             // A field the document lacks is written whatever is written in it, NULL adding it as null.
             Edit(edits.Write(key, read, write.Column, text, read[write.Column] is not AbsentField && text == (read[write.Column] is null ? null : table.Page.Text(row, write.Column))));
         }
+        bool toldBefore = unfitTold;
+        unfitTold = table.WhyUnfit(row, write.Column) is not null;
+        if (unfitTold || toldBefore)
+        {
+            said = table.WhyUnfit(row, write.Column) is { } why ? Refusals.UnfitAt(table.RowNumber(row), why) : EditsSaid;
+            tell(said);
+        }
     }
+
+    /// <summary>Whether the status bar was last told a value written doesn't fit, which the next that does takes back.</summary>
+    private bool unfitTold;
 
     /// <summary>A change made, a step Undo takes back.</summary>
     private void Edit(PendingEdits next)
@@ -561,7 +600,11 @@ public sealed class DatabaseTableTab : IDatabaseTab
     private void Show(DatabaseRows page)
     {
         rows = page;
-        shown = new PendingTable(page, edits, editable: WhyNotEdited is null) { Noun = Noun };
+        shown = new PendingTable(page, edits, editable: WhyNotEdited is null)
+        {
+            Noun = Noun,
+            Fits = [.. page.Columns.Select(name => new ColumnFit(connection.Kind, name, page.Schema?.Columns.FirstOrDefault(c => c.Name == name)?.Type ?? string.Empty))],
+        };
     }
 
     private void Follow()

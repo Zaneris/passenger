@@ -9,12 +9,16 @@ namespace Passenger.App.Database;
 
 /// <summary>Import Data: a CSV's or JSON file's rows into a new table or one of the database's, the file read again as its
 /// format, separator or header row changes. Its columns go into the table's of their names, or each into one chosen (a new
-/// table's named and typed as its first rows propose), its first rows shown as read, and how its text becomes values said.
-/// Import closes with the choice made (<see cref="ImportChoice"/>).</summary>
+/// table's named and typed as its first rows propose), its first rows shown as read, each value that doesn't fit its column
+/// marked, and how its text becomes values said. Import checks every row first, asks what is done with those that don't fit,
+/// and closes with the choice made (<see cref="ImportChoice"/>).</summary>
 public sealed class DatabaseImportDialog : IdeWindow
 {
     /// <summary>How many of the file's rows it reads to show them and propose a new table's types.</summary>
     public const int Previewed = 100;
+
+    /// <summary>How many of the rows that don't fit the question about them names.</summary>
+    private const int NamedUnfit = 5;
 
     private readonly DatabaseKind kind;
     private readonly string folder;
@@ -47,6 +51,7 @@ public sealed class DatabaseImportDialog : IdeWindow
     private bool following;
     private bool fileReading;
     private bool tableReading;
+    private bool checking;
     private string? lastNamed;
 
     /// <param name="schema">The schema a new table is made in (empty for none).</param>
@@ -73,7 +78,7 @@ public sealed class DatabaseImportDialog : IdeWindow
         ShownWords.Set(holds, TextBlock.TextProperty, DatabaseWords.ImportHolds);
         Button import = DialogFooter.Default(DatabaseWords.ImportButton);
         import.Name = "ImportConfirm";
-        import.Click += (_, _) => Import();
+        import.Click += (_, _) => IdeErrors.Observe(ImportAsync());
         // Leaving the field reads a path typed since the last read, never the same file again under a click on Import.
         file.LostFocus += (_, _) =>
         {
@@ -94,6 +99,7 @@ public sealed class DatabaseImportDialog : IdeWindow
         separator.SelectionChanged += (_, _) => Reread(fromName: false);
         header.IsCheckedChanged += (_, _) => Reread(fromName: false);
         into.SelectionChanged += (_, _) => IdeErrors.Observe(TargetAsync());
+        columns.Changed += (_, _) => MarkUnfit();
         Closed += (_, _) => closing.Cancel();
         StackPanel fields = new()
         {
@@ -128,8 +134,8 @@ public sealed class DatabaseImportDialog : IdeWindow
         }
     }
 
-    /// <summary>Whether the file or the table chosen is being read.</summary>
-    public bool IsReading => fileReading || tableReading;
+    /// <summary>Whether the file or the table chosen is being read, or the file's rows checked.</summary>
+    public bool IsReading => fileReading || tableReading || checking;
 
     /// <summary>The file's first rows as read, null until they are.</summary>
     public ImportPreview? Preview => read;
@@ -209,7 +215,7 @@ public sealed class DatabaseImportDialog : IdeWindow
                 return;
             }
             read = first;
-            ShownWords.Set(problem, TextBlock.TextProperty, null);
+            Tell(null, wrong: true);
             preview.Table = new TextRows(first.Columns, first.Rows);
             Fill();
         }
@@ -262,7 +268,7 @@ public sealed class DatabaseImportDialog : IdeWindow
                 {
                     return;
                 }
-                ShownWords.Set(problem, TextBlock.TextProperty, DatabaseController.Failure(unread, null));
+                Tell(DatabaseController.Failure(unread, null), wrong: true);
             }
             finally
             {
@@ -291,25 +297,108 @@ public sealed class DatabaseImportDialog : IdeWindow
             string[] names = [.. table.Columns.Select(c => c.Name)];
             columns.SetExisting(first.Columns, names, ImportTypes.Mapped(first.Columns, names, header.IsChecked == true || format.SelectedIndex == 1));
         }
+        MarkUnfit();
     }
 
-    /// <summary>Import: the dialog closed with the choice made; null once closed, else why not, said in it.</summary>
-    public Words? Import()
+    /// <summary>The file's columns as chosen, each going into a table's own with that column's type.</summary>
+    private IReadOnlyList<ImportColumn> Chosen() => IsNew ? columns.Columns
+        : [.. columns.Columns.Select(c => c with { Type = target?.Columns.FirstOrDefault(t => t.Name == c.Into)?.Type ?? string.Empty })];
+
+    /// <summary>The first rows shown with each value that doesn't fit the column it goes into marked.</summary>
+    private void MarkUnfit()
     {
-        Words? why = File.Trim().Length == 0 ? Refusals.NoImportFile
+        if (read is { } first)
+        {
+            preview.Table = new TextRows(first.Columns, first.Rows) { WhyNot = RowImport.Fits(kind, Chosen()).ToDictionary(c => c.Place, c => (Func<string?, Words?>)c.Fit.WhyNot) };
+        }
+    }
+
+    /// <summary>Why it can't import as it stands; null where it can.</summary>
+    private Words? WhyNotImport() => File.Trim().Length == 0 ? Refusals.NoImportFile
             : read is null || !IsNew && target?.Table != tables[into.SelectedIndex - 1] ? Refusals.ImportNotRead
             : IsNew && string.IsNullOrWhiteSpace(name.Text) ? Refusals.NoNewTableNamed
             : columns.Columns.All(c => c.Into is null) ? Refusals.NoColumnImported : null;
-        if (why is not null)
-        {
-            ShownWords.Set(problem, TextBlock.TextProperty, why);
-            return why;
-        }
+
+    private ImportChoice Choice()
+    {
         DatabaseTable table = IsNew ? new DatabaseTable(schema, name.Text!.Trim()) : tables[into.SelectedIndex - 1];
         ImportFile chosen = new(Path.GetFullPath(File.Trim(), folder), format.SelectedIndex == 1, DatabaseExportDialog.Separators[Math.Max(0, separator.SelectedIndex)].Separator,
             header.IsChecked == true);
-        Close(new ImportChoice(chosen, table, IsNew, columns.Columns));
-        return null;
+        return new ImportChoice(chosen, table, IsNew, Chosen());
+    }
+
+    /// <summary>Import: the dialog closed with the choice made, once every row of the file is checked against it and the person
+    /// said what is done with those that don't fit; why it can't is said in it, and it stays where they stop there.</summary>
+    private async Task ImportAsync()
+    {
+        if (checking)
+        {
+            return;
+        }
+        ImportChoice choice;
+        UnfitRows unfit;
+        do
+        {
+            if (WhyNotImport() is { } why)
+            {
+                Tell(why, wrong: true);
+                return;
+            }
+            choice = Choice();
+            Tell(DatabaseWords.CheckingRows, wrong: false);
+            checking = true;
+            try
+            {
+                unfit = await CheckedAsync(choice);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or FormatException or NotSupportedException)
+            {
+                Tell(Words.Verbatim(Containers.ContainerSecrets.InSaid(unread.Message)), wrong: true);
+                return;
+            }
+            finally
+            {
+                checking = false;
+            }
+            Tell(null, wrong: true);
+        }
+        // What was chosen otherwise meanwhile is checked again as it stands.
+        while (WhyNotImport() is not null || !Choice().Writes(choice));
+        if (unfit.Count > 0)
+        {
+            Words leave = DatabaseWords.LeaveRowsOut(unfit.Count);
+            Words? answer = await new ChoiceDialog(DatabaseWords.UnfitTitle,
+                DatabaseWords.ImportUnfitAsked(unfit.Count, Path.GetFileName(choice.File.Path), kind.Engine.KeepsUnfitValues ? "true" : "false", kind.Engine.Title),
+                [leave, DatabaseWords.WriteAsTheyAre(unfit.Count)], null, detail: Named(unfit)).ShowDialog<Words?>(this);
+            if (answer is null)
+            {
+                return;
+            }
+            choice = choice with { Unfit = answer == leave ? UnfitRow.LeftOut : UnfitRow.Written };
+        }
+        Close(choice);
+    }
+
+    private Task<UnfitRows> CheckedAsync(ImportChoice choice) =>
+        BackgroundWork.Run(() => RowImport.CheckAsync(kind, choice.File, choice.Columns, NamedUnfit, closing.Token), closing.Token);
+
+    /// <summary>The first rows that don't fit, each with why, said to be the first where there are more.</summary>
+    private static IReadOnlyList<Control> Named(UnfitRows unfit)
+    {
+        StackPanel rows = FormRows.Asked(unfit.First.Select(row => new AskedRow(DatabaseWords.UnfitRowLabel(row.Row), row.Why)));
+        return unfit.Count > unfit.First.Count ? [DialogFooter.Paragraph(DatabaseWords.UnfitFirst), rows] : [rows];
+    }
+
+    /// <summary>Says something beside Import: what is <paramref name="wrong"/> as a problem, else muted; null for nothing.</summary>
+    private void Tell(Words? said, bool wrong)
+    {
+        problem.Classes.Set(StyleClasses.Error, wrong);
+        problem.Classes.Set(StyleClasses.Muted, !wrong);
+        ShownWords.Set(problem, TextBlock.TextProperty, said);
     }
 
     private async Task BrowseAsync()

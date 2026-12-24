@@ -1327,11 +1327,6 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{table} 没有主键，因此无法再次找到其任何行以进行更改</target>
         <note>A change asked of a table or view with no primary key, by which a row is found again to write it.</note>
       </trans-unit>
-      <trans-unit id="NotTrueOrFalse">
-        <source>''{text}' is neither true nor false</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{text}”既不是 true 也不是 false</target>
-        <note>A cell of a column read as true or false written with other words.</note>
-      </trans-unit>
       <trans-unit id="NoPreviousPage">
         <source>This is the first page</source>
         <target state="translated" state-qualifier="leveraged-mt">这是第一页</target>
@@ -2815,7 +2810,32 @@ Godot 的无界面编辑器
       <trans-unit id="NotAValueOf">
         <source>''{text}' is no {kind} for {column}</source>
         <target state="translated" state-qualifier="leveraged-mt">“{text}”不是 {column} 的有效值（{kind}）</target>
-        <note>A file's cell its column's type does not read.</note>
+        <note>A DynamoDB attribute of bytes written with text that is no Base64.</note>
+      </trans-unit>
+      <trans-unit id="UnfitValue">
+        <source>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} other {''{text}''}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} 应为 {takes, select, whole {整数} number {数字} truth {true 或 false} date {日期} moment {日期和时间} time {时间} guid {GUID} other {Base64 或 0x 十六进制字节}} ({type})，而不是{empty, select, true {空文本：没有值用 NULL 表示} other {“{text}”}}</target>
+        <note>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text; {text} the value as written.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAt">
+        <source>Row {row, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {row, number} 行：{why}</target>
+        <note>A cell of a database table written with a value that doesn't fit its column, said in the status bar; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="UnfitAtKey">
+        <source>The row {key}, on another page: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">另一页上的行 {key}：{why}</target>
+        <note>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</note>
+      </trans-unit>
+      <trans-unit id="OneCellToWrite">
+        <source>Choose one cell to write in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">请只选择一个单元格来写入</target>
+        <note>A character typed, Enter or F2 in a table with whole rows, whole columns or all of it chosen.</note>
+      </trans-unit>
+      <trans-unit id="DeleteClearsOneCell">
+        <source>Delete clears one cell. To delete the rows, choose {title} in the cells' menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">Delete 只清除一个单元格。要删除行，请在单元格菜单中选择“{title}”</target>
+        <note>The Delete or Backspace key in a table with whole rows or all of it chosen; {title} is that menu's item: Delete 3 Rows.</note>
       </trans-unit>
       <trans-unit id="CommitShownOtherwise">
         <source>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</source>

@@ -86,6 +86,19 @@ public sealed record PendingEdits
         Added = Added.RemoveAll(left.Added.Contains),
     }).Counted(noun);
 
+    /// <summary>Why each text written that doesn't fit its column doesn't, with its row's key, null for a row added.</summary>
+    public IReadOnlyList<(RowKey? Key, Words Why)> Unfit(IReadOnlyList<ColumnFit> fits)
+    {
+        return
+        [
+            .. Changed.SelectMany(row => Of(row.Value.Written).Select(why => ((RowKey?)row.Key, why))),
+            .. Added.SelectMany(row => Of(row.Written).Select(why => ((RowKey?)null, why))),
+        ];
+
+        IEnumerable<Words> Of(ImmutableDictionary<int, string?> written) =>
+            written.OrderBy(cell => cell.Key).Where(cell => cell.Key < fits.Count).Select(cell => fits[cell.Key].WhyNot(cell.Value)).OfType<Words>();
+    }
+
     /// <summary>A cell of a row read written, or put back as read where what is written is <paramref name="asRead"/>.</summary>
     public PendingEdits Write(RowKey key, object?[] read, int column, string? text, bool asRead)
     {
@@ -200,6 +213,37 @@ public sealed class PendingTable(DatabaseRows page, PendingEdits edits, bool edi
     }
 
     public override string TypeOf(int column) => Page.TypeOf(column);
+
+    /// <summary>Each of its columns' fit, which a value written is held to; empty where nothing tells.</summary>
+    public IReadOnlyList<ColumnFit> Fits { get; init; } = [];
+
+    /// <summary>Why a value written and not yet submitted doesn't fit its column; null for one as read.</summary>
+    public override Words? WhyUnfit(int row, int column)
+    {
+        if (column >= Fits.Count)
+        {
+            return null;
+        }
+        ImmutableDictionary<int, string?>? written = IsRead(row) ? KeyOf(row) is { } key && Edits.Changed.TryGetValue(key, out ChangedRow? changed) ? changed.Written : null
+            : AddedAt(row)?.Written;
+        return written is not null && written.TryGetValue(column, out string? text) ? Fits[column].WhyNot(text) : null;
+    }
+
+    /// <summary>The first cell from the top holding a value written that doesn't fit its column; null where the page has none.</summary>
+    public (int Row, int Column)? FirstUnfit()
+    {
+        for (int row = 0; row < RecordCount; row++)
+        {
+            for (int column = 0; column < Fits.Count && RowMark(row) is CellMark.Changed or CellMark.Added; column++)
+            {
+                if (WhyUnfit(row, column) is not null)
+                {
+                    return (row, column);
+                }
+            }
+        }
+        return null;
+    }
 
     public override RowWriter? Inserts(TextWriter into, string lineBreak) => Page.Inserts(into, lineBreak);
 

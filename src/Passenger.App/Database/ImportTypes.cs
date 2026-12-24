@@ -1,5 +1,4 @@
 using System.Globalization;
-using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -70,8 +69,7 @@ public static class ImportTypes
     public static bool IsBinary(Type type, string name) => type == typeof(byte[]) || name.Contains("blob", StringComparison.OrdinalIgnoreCase)
         || name.Equals("bytea", StringComparison.OrdinalIgnoreCase) || name.Contains("binary", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A cell's text as a value of a column's .NET type; false where it is none (<see cref="Kind"/> says what it
-    /// is not).</summary>
+    /// <summary>A cell's text as a value of a column's .NET type; false where it is none.</summary>
     public static bool TryConvert(string text, Type type, out object value)
     {
         string trimmed = text.Trim();
@@ -111,19 +109,6 @@ public static class ImportTypes
     /// <summary>Bytes as a file holds them: 0x and hex, else Base64.</summary>
     public static byte[] Bytes(string text) => text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || text.StartsWith("\\x", StringComparison.Ordinal)
         ? Convert.FromHexString(text.AsSpan(2)) : Convert.FromBase64String(text);
-
-    /// <summary>What a value of a .NET type is, in words.</summary>
-    public static Words Kind(Type type) => type switch
-    {
-        _ when type == typeof(bool) => DatabaseWords.KindTrueOrFalse,
-        _ when type == typeof(byte[]) => DatabaseWords.KindEncodedBytes,
-        _ when type == typeof(DateTime) || type == typeof(DateTimeOffset) => DatabaseWords.KindDateAndTime,
-        _ when type == typeof(DateOnly) => DatabaseWords.KindDate,
-        _ when type == typeof(TimeOnly) || type == typeof(TimeSpan) => DatabaseWords.KindTime,
-        _ when type == typeof(Guid) => DatabaseWords.KindGuid,
-        _ when type == typeof(decimal) || type == typeof(double) || type == typeof(float) => DatabaseWords.KindNumber,
-        _ => DatabaseWords.KindWholeNumber,
-    };
 
     /// <summary>The table's column each of the file's goes into, by its index among the table's, or null where none takes
     /// it: the one of its name, case aside, else where the file names no columns the one in its place not taken by name.</summary>

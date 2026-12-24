@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Passenger.Core;
 
 namespace Passenger.App.Database;
@@ -93,4 +94,23 @@ public sealed partial class SqliteEngine : SqlEngine
 
     /// <summary>A file's database has no schema of a name.</summary>
     public override bool NamesSchemas => false;
+
+    /// <summary>The names its numbers' columns are declared by; a column of a name neither these nor a boolean's (a DATE's, a
+    /// STRING's) may well hold text.</summary>
+    private static readonly HashSet<string> Numbers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "INT", "INTEGER", "TINYINT", "SMALLINT", "MEDIUMINT", "BIGINT", "UNSIGNED BIG INT", "INT2", "INT8", "REAL", "DOUBLE", "DOUBLE PRECISION", "FLOAT", "NUMERIC", "DECIMAL",
+    };
+
+    /// <summary>A number of any kind, as an INTEGER's column keeps one with a fraction too; or true or false.</summary>
+    public override ColumnTakes? Takes(string type) => Named(type) is var named && Numbers.Contains(named) ? ColumnTakes.Number
+        : named.Equals("BOOLEAN", StringComparison.OrdinalIgnoreCase) || named.Equals("BOOL", StringComparison.OrdinalIgnoreCase) ? ColumnTakes.TrueOrFalse : null;
+
+    /// <summary>Digits, a point and an exponent, between spaces: what its affinity makes a number, any other text staying text.</summary>
+    public override bool ReadsNumber(string text, bool whole) => NumberText().IsMatch(text);
+
+    [GeneratedRegex(@"^[ \t\n\v\f\r]*[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?[ \t\n\v\f\r]*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex NumberText();
+
+    public override bool KeepsUnfitValues => true;
 }

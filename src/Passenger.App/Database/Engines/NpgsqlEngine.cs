@@ -44,4 +44,18 @@ public abstract partial class NpgsqlEngine : SqlEngine
 
     /// <summary>Text, which the server reads as a literal of its column's type.</summary>
     public override Type ImportedAs(Type type, string name) => typeof(string);
+
+    /// <summary>Its types beyond those every SQL names alike, and what each takes.</summary>
+    private static readonly Dictionary<string, ColumnTakes> Taking = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["int2"] = ColumnTakes.WholeNumber, ["int4"] = ColumnTakes.WholeNumber, ["int8"] = ColumnTakes.WholeNumber,
+        ["float4"] = ColumnTakes.Number, ["float8"] = ColumnTakes.Number,
+        ["boolean"] = ColumnTakes.TrueOrFalse, ["bool"] = ColumnTakes.TrueOrFalse,
+        ["timestamp"] = ColumnTakes.DateAndTime, ["timestamptz"] = ColumnTakes.DateAndTime, ["timestamp without time zone"] = ColumnTakes.DateAndTime,
+        ["timestamp with time zone"] = ColumnTakes.DateAndTime,
+        ["time"] = ColumnTakes.Time, ["timetz"] = ColumnTakes.Time, ["time without time zone"] = ColumnTakes.Time, ["time with time zone"] = ColumnTakes.Time,
+        ["uuid"] = ColumnTakes.Guid,
+    };
+
+    protected override IReadOnlyDictionary<string, ColumnTakes> OwnTypes => Taking;
 }

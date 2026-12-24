@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Passenger.App.Database;
 
 /// <summary>How an agent's read is held to reading on a connection of its own (<see cref="Mcp.HeldReads"/>): by the session
@@ -16,4 +18,30 @@ public enum HeldReadWay
 public abstract partial class SqlEngine : DatabaseEngine
 {
     public sealed override bool SpeaksSql => true;
+
+    /// <summary>The types every one of them names alike, and what each takes.</summary>
+    private static readonly Dictionary<string, ColumnTakes> SharedTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["smallint"] = ColumnTakes.WholeNumber, ["int"] = ColumnTakes.WholeNumber, ["integer"] = ColumnTakes.WholeNumber, ["bigint"] = ColumnTakes.WholeNumber,
+        ["decimal"] = ColumnTakes.Number, ["numeric"] = ColumnTakes.Number, ["real"] = ColumnTakes.Number, ["float"] = ColumnTakes.Number,
+        ["double precision"] = ColumnTakes.Number, ["date"] = ColumnTakes.Date,
+    };
+
+    /// <summary>Its own types beyond those, by their names without lengths, and what each surely takes.</summary>
+    protected virtual IReadOnlyDictionary<string, ColumnTakes> OwnTypes => NoTypes;
+
+    private static readonly Dictionary<string, ColumnTakes> NoTypes = [];
+
+    public override ColumnTakes? Takes(string type)
+    {
+        string named = Named(type);
+        return OwnTypes.TryGetValue(named, out ColumnTakes takes) || SharedTypes.TryGetValue(named, out takes) ? takes : null;
+    }
+
+    /// <summary>A type's name without its digits and lengths, its words one space apart: timestamp(3) with time zone, timestamp
+    /// with time zone.</summary>
+    protected static string Named(string type) => string.Join(' ', Lengths().Replace(type, " ").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    [GeneratedRegex(@"\([^)]*\)", RegexOptions.CultureInvariant)]
+    private static partial Regex Lengths();
 }

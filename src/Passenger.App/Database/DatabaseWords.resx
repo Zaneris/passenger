@@ -172,6 +172,14 @@
     <value>{connection} is marked production. Write {changes} to {table}?</value>
     <comment>The question before a table's changes are written to a connection marked production; {changes} lists them (2 rows changed, 1 row deleted).</comment>
   </data>
+  <data name="SubmitUnfitAsked" xml:space="preserve">
+    <value>{count, plural, one {{first}} other {# values don't fit their columns. The first: {first}}}. {database} would keep {count, plural, one {it} other {them}} as text, which may break what reads the column.</value>
+    <comment>Asked before a table's changes are submitted to a database that keeps any value in any column (SQLite). {first} is Refusals' UnfitAt: Row 3: Height is a number (REAL), not 'tall'.</comment>
+  </data>
+  <data name="SubmitAnyway" xml:space="preserve">
+    <value>Submit Anyway</value>
+    <comment>A button: submit a table's changes, their values that don't fit too.</comment>
+  </data>
   <data name="Submit" xml:space="preserve">
     <value>Submit</value>
     <comment>The answer that writes a table's changes.</comment>
@@ -463,6 +471,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="ImportedNew" xml:space="preserve">
     <value>Imported {rows, plural, one {# row} other {# rows}} of {file} into the new table {table}</value>
     <comment>What Import Data came to, into a table it made.</comment>
+  </data>
+  <data name="ImportedLeavingOut" xml:space="preserve">
+    <value>{imported}, {rows, plural, one {# row} other {# rows}} left out</value>
+    <comment>What Import Data came to where it left out the rows holding a value that doesn't fit its column; {imported} is Imported's or ImportedNew's sentence.</comment>
   </data>
   <data name="ImportStopped" xml:space="preserve">
     <value>Import stopped: nothing of {file} was written</value>
@@ -1652,6 +1664,34 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>An empty field of a CSV is NULL and "" empty text; JSON's null is NULL. A binary column takes Base64 or 0x-hex; dates and times are read as ISO 8601 (2024-05-01 13:45:00). The rows are written in one transaction: the first the database refuses stops the import, and nothing is written.</value>
     <comment>The import dialog's note: how a file's text becomes values.</comment>
   </data>
+  <data name="CheckingRows" xml:space="preserve">
+    <value>Checking the file's rows…</value>
+    <comment>The import dialog's words beside Import while every row of the file is checked against the table's columns.</comment>
+  </data>
+  <data name="UnfitTitle" xml:space="preserve">
+    <value>Values That Don't Fit</value>
+    <comment>The title of the question asked before values that don't fit their columns are imported or submitted.</comment>
+  </data>
+  <data name="ImportUnfitAsked" xml:space="preserve">
+    <value>{rows, plural, one {# row of {file} holds} other {# rows of {file} hold}} a value that doesn't fit its column. {keeps, select, true {{rows, plural, one {Written as it is, {database} keeps such a value} other {Written as they are, {database} keeps such values}} as text, which may break what reads the column.} other {{rows, plural, one {Written as it is, such a value is for {database} to judge: where it refuses it, nothing is written.} other {Written as they are, such values are for {database} to judge: where it refuses one, nothing is written.}}}}</value>
+    <comment>Asked before an import, the first of those rows listed under it: leave them out, write them as they are, or Cancel. {keeps} whether the database keeps any value in any column, as SQLite does; {database} its product's name.</comment>
+  </data>
+  <data name="UnfitFirst" xml:space="preserve">
+    <value>The first of them:</value>
+    <comment>Over the first five rows of a question about more.</comment>
+  </data>
+  <data name="UnfitRowLabel" xml:space="preserve">
+    <value>Row {row, number}</value>
+    <comment>A row's label in the question about rows holding a value that doesn't fit, before why it doesn't.</comment>
+  </data>
+  <data name="LeaveRowsOut" xml:space="preserve">
+    <value>{rows, plural, one {Leave This Row Out} other {Leave These Rows Out}}</value>
+    <comment>A button: import every other row.</comment>
+  </data>
+  <data name="WriteAsTheyAre" xml:space="preserve">
+    <value>{rows, plural, one {Write It as It Is} other {Write Them as They Are}}</value>
+    <comment>A button: import the rows whose values don't fit too, those values given as the file has them.</comment>
+  </data>
   <data name="ImportButton" xml:space="preserve">
     <value>Import</value>
     <comment>The import dialog's button writing the rows.</comment>
@@ -1991,38 +2031,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="SshProxySaid" xml:space="preserve">
     <value>{why} ProxyCommand said: {said}</value>
     <comment>Why an SSH tunnel could not be opened, with what its ProxyCommand (ssh's setting) wrote; {why} and {said} are the programs' own words.</comment>
-  </data>
-  <data name="KindTrueOrFalse" xml:space="preserve">
-    <value>true or false</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindEncodedBytes" xml:space="preserve">
-    <value>Base64 or 0x-hex bytes</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value; Base64 and 0x-hex are the encodings' names.</comment>
-  </data>
-  <data name="KindDateAndTime" xml:space="preserve">
-    <value>date and time</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindDate" xml:space="preserve">
-    <value>date</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindTime" xml:space="preserve">
-    <value>time</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindGuid" xml:space="preserve">
-    <value>GUID</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindNumber" xml:space="preserve">
-    <value>number</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
-  </data>
-  <data name="KindWholeNumber" xml:space="preserve">
-    <value>whole number</value>
-    <comment>What a value its column takes is, after "'x' is no" where a cell is refused as no such value.</comment>
   </data>
   <data name="KindBytes" xml:space="preserve">
     <value>bytes</value>

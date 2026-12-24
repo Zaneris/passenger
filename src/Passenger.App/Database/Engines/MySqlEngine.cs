@@ -92,4 +92,20 @@ public sealed partial class MySqlEngine : SqlEngine
     /// <summary>Said again from its parts under the target's names.</summary>
     public override IReadOnlyList<string> TriggerMade(string name, string table, string definition, bool exists) =>
         [.. exists ? [TriggerDropped(name, table)] : Array.Empty<string>(), $"CREATE TRIGGER {name} {definition.Replace(" FOR EACH ROW ", $" ON {table} FOR EACH ROW ", StringComparison.Ordinal)}"];
+
+    /// <summary>Its types beyond those every SQL names alike, and what each takes.</summary>
+    private static readonly Dictionary<string, ColumnTakes> Taking = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["tinyint"] = ColumnTakes.WholeNumber, ["mediumint"] = ColumnTakes.WholeNumber,
+        ["double"] = ColumnTakes.Number,
+        ["boolean"] = ColumnTakes.TrueOrFalse, ["bool"] = ColumnTakes.TrueOrFalse,
+        ["datetime"] = ColumnTakes.DateAndTime, ["timestamp"] = ColumnTakes.DateAndTime,
+        ["time"] = ColumnTakes.Time,
+    };
+
+    protected override IReadOnlyDictionary<string, ColumnTakes> OwnTypes => Taking;
+
+    /// <summary>A number's type whatever its sign and width, its tinyint(1) the true or false it is read as.</summary>
+    public override ColumnTakes? Takes(string type) => type.StartsWith("tinyint(1)", StringComparison.OrdinalIgnoreCase) ? ColumnTakes.TrueOrFalse
+        : base.Takes(type.Replace(" unsigned", string.Empty, StringComparison.OrdinalIgnoreCase).Replace(" zerofill", string.Empty, StringComparison.OrdinalIgnoreCase));
 }

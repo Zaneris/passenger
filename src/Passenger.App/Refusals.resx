@@ -1065,10 +1065,6 @@ The databases its files name</value>
     <value>{table} has no primary key, so none of its rows can be found again to change</value>
     <comment>A change asked of a table or view with no primary key, by which a row is found again to write it.</comment>
   </data>
-  <data name="NotTrueOrFalse" xml:space="preserve">
-    <value>''{text}' is neither true nor false</value>
-    <comment>A cell of a column read as true or false written with other words.</comment>
-  </data>
   <data name="NoPreviousPage" xml:space="preserve">
     <value>This is the first page</value>
     <comment>A table's Previous Page on its first page.</comment>
@@ -2255,7 +2251,27 @@ The databases its files name</value>
   </data>
   <data name="NotAValueOf" xml:space="preserve">
     <value>''{text}' is no {kind} for {column}</value>
-    <comment>A file's cell its column's type does not read.</comment>
+    <comment>A DynamoDB attribute of bytes written with text that is no Base64.</comment>
+  </data>
+  <data name="UnfitValue" xml:space="preserve">
+    <value>{column} is {takes, select, whole {a whole number} number {a number} truth {true or false} date {a date} moment {a date and time} time {a time} guid {a GUID} other {Base64 or 0x-hex bytes}} ({type}), not {empty, select, true {empty text: NULL stands for no value} other {''{text}''}}</value>
+    <comment>Why a value doesn't fit a database column, the tip of its marked cell: Height is a number (REAL), not 'tall'. {column} the column's name; {takes} what its type takes; {type} the type as the database names it; {empty} whether the value is empty text; {text} the value as written.</comment>
+  </data>
+  <data name="UnfitAt" xml:space="preserve">
+    <value>Row {row, number}: {why}</value>
+    <comment>A cell of a database table written with a value that doesn't fit its column, said in the status bar; {why} is UnfitValue's sentence.</comment>
+  </data>
+  <data name="UnfitAtKey" xml:space="preserve">
+    <value>The row {key}, on another page: {why}</value>
+    <comment>As UnfitAt, of a row not on the page shown: {key} its primary key's value; {why} is UnfitValue's sentence.</comment>
+  </data>
+  <data name="OneCellToWrite" xml:space="preserve">
+    <value>Choose one cell to write in it</value>
+    <comment>A character typed, Enter or F2 in a table with whole rows, whole columns or all of it chosen.</comment>
+  </data>
+  <data name="DeleteClearsOneCell" xml:space="preserve">
+    <value>Delete clears one cell. To delete the rows, choose {title} in the cells' menu</value>
+    <comment>The Delete or Backspace key in a table with whole rows or all of it chosen; {title} is that menu's item: Delete 3 Rows.</comment>
   </data>
   <data name="CommitShownOtherwise" xml:space="preserve">
     <value>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</value>
