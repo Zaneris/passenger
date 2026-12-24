@@ -160,6 +160,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 A_Unity_messages_name_typed_in_a_script_offers_the_message_and_Enter_writes_it_whole_with_the_caret_in_its_body(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("a template typed on before the server's list or its later part comes is offered first and written by Tab", () =>
+            {
+                A_template_typed_on_before_the_servers_list_or_its_later_part_comes_is_offered_first_and_written_by_tab(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("a list still asked for is let go by an Escape or the caret moved out of its name", () =>
             {
                 A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name(window);
@@ -2463,6 +2468,52 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             {
                 window.KeyTextInput(letter.ToString());
                 Ui.Settle();
+            }
+        }
+    }
+
+    /// <summary>The templates are offered however quickly their name is typed: "prop" typed on between a type's members
+    /// before the server's list for its first letter comes, or before the list's later part does, is the template, which Tab
+    /// writes, where the list opened on PropertyInfo and Tab wrote that with its using (#3556).</summary>
+    private void A_template_typed_on_before_the_servers_list_or_its_later_part_comes_is_offered_first_and_written_by_tab(MainWindow window)
+    {
+        Open(window, "Point.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        string[] parts = server.ExtensionProblem is null ? [Passenger.Roslyn.Extension.ExtensionMethods.Completion, Passenger.Roslyn.Extension.ExtensionMethods.LaterCompletion]
+            : [Passenger.Lsp.LspMethods.Completion];
+        string before = editor.Document.Snapshot.ToString();
+        foreach (string part in parts)
+        {
+            Ui.PlaceAfter(editor, "public int X { get; }");
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = server.HoldNextAnswer(part, _ => true, answered.Task);
+            try
+            {
+                window.KeyTextInput("p");
+                Ui.AwaitPumped(held, $"{part}'s answer for the name's first letter, held");
+                foreach (char letter in "rop")
+                {
+                    window.KeyTextInput(letter.ToString());
+                }
+            }
+            finally
+            {
+                answered.SetResult();
+            }
+            Ui.WaitFor(() => window.Assist.CompletionLabels.Count > 0, $"the list of prop, once {part} is answered");
+            Ui.Settle();
+            Assert.True(window.Assist.CompletionLabels[0] == "prop", $"prop typed before {part} was answered lists [{string.Join(", ", window.Assist.CompletionLabels.Take(5))}], its template not first");
+            Ui.Press(window, "TAB");
+            Assert.True(editor.IsInSnippet && editor.Document.Snapshot.ToString() == before.Replace("public int X { get; }", "public int X { get; }\n    public int Name { get; set; }", StringComparison.Ordinal),
+                $"Tab on prop typed before {part} was answered wrote:\n{editor.Document.Snapshot}");
+            Ui.Press(window, "ESCAPE");
+            while (editor.Document.Snapshot.ToString() != before)
+            {
+                Assert.True(editor.Document.CanUndo, $"Undo did not bring the file back:\n{editor.Document.Snapshot}");
+                Ui.Run(window, EditorActions.Undo);
             }
         }
     }
