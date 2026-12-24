@@ -335,6 +335,7 @@
     <ProjectReference Include="../Debuggees/DebuggableConsoleApp/DebuggableConsoleApp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/EdgeThread/EdgeThread.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/EditedConsoleApp/EditedConsoleApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../Debuggees/PathsConsoleApp/PathsConsoleApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../Debuggees/LoopingConsoleApp/LoopingConsoleApp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/LoopingConsoleAppOptimized/LoopingConsoleAppOptimized.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/MinimalApiApp/MinimalApiApp.csproj" ReferenceOutputAssembly="false" />

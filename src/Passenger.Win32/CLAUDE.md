@@ -10,6 +10,10 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   `WindowSystem` (`Passenger.FormsWindows`, over Avalonia's; `tests/FormsUnseen` the same off-screen), what the system
   and the person do comes in only through `Heard`, and focus, front and mouse belong to a thread's `ThreadInput`, each
   as Windows told `tests/Win32Asks` (#3533).
+- `Passenger.WindowsForms` goes with an app off Windows and stands in for its calls (`[InsteadOf]`). A path the app gives
+  reaches the disk only through `Here.At`, one it is answered with through `Here.Shown`, what a search finds through
+  `PathPlaces.Back`; `File.WriteAll…` stands in `FileWrites.cs` alone. A member of .NET's that takes a path is stood in
+  for or left with a reason (PathCallsTests) (#3592).
 - **The form designer** (Passenger.Workspace): a design is `FormModel`, edited only through `FormEdits` and written
   only by `FormCode`, the one serializer, in the file's own style; the Windows helper edits no form
   (`Refusals.DesignChangeUnwritten`). An edit that would lose or repeat code no designer writes is refused whole

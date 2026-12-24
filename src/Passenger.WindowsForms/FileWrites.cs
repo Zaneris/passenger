@@ -1,0 +1,64 @@
+using System.Diagnostics;
+using System.Text;
+
+namespace Passenger.WindowsForms;
+
+/// <summary>The writes of a whole file an app wrote for Windows makes, each the call it is marked for and no other, as Passenger's own code
+/// writes none so (src/BannedFileWrites.txt): asked of where the path is here (<see cref="Here"/>).</summary>
+[DebuggerNonUserCode]
+public static class FileWrites
+{
+    [InsteadOf(typeof(File), "WriteAllBytes")]
+    public static void WriteAllBytes(string path, byte[] bytes) => File.WriteAllBytes(Here.At(path), bytes);
+
+    [InsteadOf(typeof(File), "WriteAllBytes")]
+    public static void WriteAllBytes(string path, ReadOnlySpan<byte> bytes) => File.WriteAllBytes(Here.At(path), bytes);
+
+    [InsteadOf(typeof(File), "WriteAllBytesAsync")]
+    public static Task WriteAllBytesAsync(string path, byte[] bytes, CancellationToken cancellationToken) => File.WriteAllBytesAsync(Here.At(path), bytes, cancellationToken);
+
+    [InsteadOf(typeof(File), "WriteAllBytesAsync")]
+    public static Task WriteAllBytesAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) => File.WriteAllBytesAsync(Here.At(path), bytes, cancellationToken);
+
+    [InsteadOf(typeof(File), "WriteAllLines")]
+    public static void WriteAllLines(string path, IEnumerable<string> contents) => File.WriteAllLines(Here.At(path), contents);
+
+    [InsteadOf(typeof(File), "WriteAllLines")]
+    public static void WriteAllLines(string path, IEnumerable<string> contents, Encoding encoding) => File.WriteAllLines(Here.At(path), contents, encoding);
+
+    [InsteadOf(typeof(File), "WriteAllLines")]
+    public static void WriteAllLines(string path, string[] contents) => File.WriteAllLines(Here.At(path), contents);
+
+    [InsteadOf(typeof(File), "WriteAllLines")]
+    public static void WriteAllLines(string path, string[] contents, Encoding encoding) => File.WriteAllLines(Here.At(path), contents, encoding);
+
+    [InsteadOf(typeof(File), "WriteAllLinesAsync")]
+    public static Task WriteAllLinesAsync(string path, IEnumerable<string> contents, Encoding encoding, CancellationToken cancellationToken) => File.WriteAllLinesAsync(Here.At(path), contents, encoding, cancellationToken);
+
+    [InsteadOf(typeof(File), "WriteAllLinesAsync")]
+    public static Task WriteAllLinesAsync(string path, IEnumerable<string> contents, CancellationToken cancellationToken) => File.WriteAllLinesAsync(Here.At(path), contents, cancellationToken);
+
+    [InsteadOf(typeof(File), "WriteAllText")]
+    public static void WriteAllText(string path, ReadOnlySpan<char> contents) => File.WriteAllText(Here.At(path), contents);
+
+    [InsteadOf(typeof(File), "WriteAllText")]
+    public static void WriteAllText(string path, ReadOnlySpan<char> contents, Encoding encoding) => File.WriteAllText(Here.At(path), contents, encoding);
+
+    [InsteadOf(typeof(File), "WriteAllText")]
+    public static void WriteAllText(string path, string? contents) => File.WriteAllText(Here.At(path), contents);
+
+    [InsteadOf(typeof(File), "WriteAllText")]
+    public static void WriteAllText(string path, string? contents, Encoding encoding) => File.WriteAllText(Here.At(path), contents, encoding);
+
+    [InsteadOf(typeof(File), "WriteAllTextAsync")]
+    public static Task WriteAllTextAsync(string path, ReadOnlyMemory<char> contents, Encoding encoding, CancellationToken cancellationToken) => File.WriteAllTextAsync(Here.At(path), contents, encoding, cancellationToken);
+
+    [InsteadOf(typeof(File), "WriteAllTextAsync")]
+    public static Task WriteAllTextAsync(string path, ReadOnlyMemory<char> contents, CancellationToken cancellationToken) => File.WriteAllTextAsync(Here.At(path), contents, cancellationToken);
+
+    [InsteadOf(typeof(File), "WriteAllTextAsync")]
+    public static Task WriteAllTextAsync(string path, string? contents, Encoding encoding, CancellationToken cancellationToken) => File.WriteAllTextAsync(Here.At(path), contents, encoding, cancellationToken);
+
+    [InsteadOf(typeof(File), "WriteAllTextAsync")]
+    public static Task WriteAllTextAsync(string path, string? contents, CancellationToken cancellationToken) => File.WriteAllTextAsync(Here.At(path), contents, cancellationToken);
+}
