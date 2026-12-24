@@ -3895,7 +3895,7 @@
       <trans-unit id="LineThenLine">
         <source>{before}
 {next}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{before}
+        <target state="translated">{before}
 {next}</target>
         <note>Settings | Appearance | Theme sources: the sources Refresh could not read, one to a line.</note>
       </trans-unit>

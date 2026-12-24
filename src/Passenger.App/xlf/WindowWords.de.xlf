@@ -76,34 +76,34 @@
         <source>{why}
 
 {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}
+        <target state="translated">{why}
 
 {said}</target>
         <note>The tip of a project's row in the Explorer while the folder has no .NET SDK: why, then what dotnet said, a paragraph apart.</note>
       </trans-unit>
       <trans-unit id="AddExistingProjectToSolution">
         <source>Add Existing Project to the Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Projekt zur Projektmappe hinzufügen</target>
+        <target state="translated">Vorhandenes Projekt zur Projektmappe hinzufügen</target>
         <note>The title of the system's dialog that picks projects to add at the solution's top.</note>
       </trans-unit>
       <trans-unit id="AddExistingProjectToFolder">
         <source>Add Existing Project to Solution Folder ''{folder}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Projekt zum Projektmappenordner „{folder}“ hinzufügen</target>
+        <target state="translated">Vorhandenes Projekt zum Projektmappenordner „{folder}“ hinzufügen</target>
         <note>The title of the system's dialog that picks projects to add in a solution folder; {folder} is its name.</note>
       </trans-unit>
       <trans-unit id="AddExistingItemTo">
         <source>Add Existing Item to ''{folder}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Element zu „{folder}“ hinzufügen</target>
+        <target state="translated">Vorhandenes Element zu „{folder}“ hinzufügen</target>
         <note>The title of the system's dialog that picks files to add to a solution folder, a project or a folder of one; {folder} is its name (a project's own folder by the project's).</note>
       </trans-unit>
       <trans-unit id="Projects">
         <source>Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekte</target>
+        <target state="translated">Projekte</target>
         <note>The kind of file the system's dialog offers when it picks projects to add to a solution.</note>
       </trans-unit>
       <trans-unit id="SolutionsAndProjects">
         <source>Solutions and Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappen und Projekte</target>
+        <target state="translated">Projektmappen und Projekte</target>
         <note>The kind of file the system's dialog offers for Open Solution.</note>
       </trans-unit>
       <trans-unit id="SelectFileToCompare">
@@ -133,12 +133,12 @@
       </trans-unit>
       <trans-unit id="ClickToStartAgain">
         <source>{said}; click to start it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said}; zum erneuten Starten klicken</target>
+        <target state="translated">{said}; zum Neustarten klicken</target>
         <note>A language server that stopped, as the status bar says it, and what starts it again.</note>
       </trans-unit>
       <trans-unit id="ActionStartsAgain">
         <source>{said}; {action} starts it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said}; {action} startet ihn erneut</target>
+        <target state="translated">{said}; „{action}“ startet ihn neu</target>
         <note>Roslyn's server that stopped, as the status bar says it, and the action that starts it again.</note>
       </trans-unit>
       <trans-unit id="VimModeTip">
@@ -232,42 +232,42 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="QuitAsked">
         <source>{quit} Passenger</source>
-        <target state="translated" state-qualifier="leveraged-mt">{quit} von Passenger</target>
+        <target state="translated">{quit} von Passenger</target>
         <note>The title of the question before Passenger quits; {quit} is the quit's own word here, Quit on macOS and Exit elsewhere.</note>
       </trans-unit>
       <trans-unit id="QuitEnds">
         <source>Passenger's windows close, and the programs, builds and terminals they run end with them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Fenster von Passenger werden geschlossen, und die Programme, Builds und Terminals, die darin laufen, werden mit ihnen beendet.</target>
+        <target state="translated">Die Fenster von Passenger werden geschlossen. Programme, Builds und Terminals, die darin laufen, werden dabei beendet.</target>
         <note>The question before Passenger quits: what quitting ends.</note>
       </trans-unit>
       <trans-unit id="Quit">
         <source>Quit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beenden</target>
+        <target state="translated">Beenden</target>
         <note>The answer that quits Passenger, on macOS, as the question before it quits offers it and its title names it.</note>
       </trans-unit>
       <trans-unit id="Exit">
         <source>Exit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beenden</target>
+        <target state="translated">Beenden</target>
         <note>The answer that exits Passenger, on Windows and Linux, as the question before it exits offers it and its title names it.</note>
       </trans-unit>
       <trans-unit id="CloseWindowAsked">
         <source>Close Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fenster schließen</target>
+        <target state="translated">Fenster schließen</target>
         <note>The title of the question before a window closes.</note>
       </trans-unit>
       <trans-unit id="WindowCloses">
         <source>This window closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieses Fenster wird geschlossen.</target>
+        <target state="translated">Dieses Fenster wird geschlossen.</target>
         <note>The question before a window with no folder open closes.</note>
       </trans-unit>
       <trans-unit id="WindowOnCloses">
         <source>The window on {solution} closes, and the programs, builds and terminals it runs end with it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Fenster mit {solution} wird geschlossen, und die Programme, Builds und Terminals, die darin laufen, werden mit ihm beendet.</target>
+        <target state="translated">Das Fenster mit {solution} wird geschlossen. Programme, Builds und Terminals, die darin laufen, werden dabei beendet.</target>
         <note>The question before a window closes: what closing it ends; {solution} is the solution or folder it has open.</note>
       </trans-unit>
       <trans-unit id="CloseAnswer">
         <source>Close</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schließen</target>
+        <target state="translated">Schließen</target>
         <note>The answer that closes the window, in the question before it closes.</note>
       </trans-unit>
       <trans-unit id="IdeError">
@@ -277,7 +277,7 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="FolderItemsFollowed">
         <source>Folder Items Followed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ordnerelemente nachgeführt</target>
+        <target state="translated">Ordnerelemente aktualisieren</target>
         <note>The name Undo and Local History give the command that follows files and folders come or gone in a folder the solution keeps as one item.</note>
       </trans-unit>
       <trans-unit id="LinkNamesMissing">
@@ -317,12 +317,12 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="SolutionNotClosed">
         <source>The solution was not closed: an open file could not be saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe wurde nicht geschlossen: Eine geöffnete Datei konnte nicht gespeichert werden</target>
+        <target state="translated">Die Projektmappe wurde nicht geschlossen: Eine geöffnete Datei konnte nicht gespeichert werden</target>
         <note>The status bar as Close Solution stops: a file open with changes could not be saved first.</note>
       </trans-unit>
       <trans-unit id="NoSolution">
         <source>No solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Projektmappe</target>
+        <target state="translated">Keine Projektmappe</target>
         <note>What the toolbar's solution name and the status bar say while the window has no folder or solution open.</note>
       </trans-unit>
       <trans-unit id="OneTargetFramework">
@@ -387,7 +387,7 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="ClosesOnceLetGoAnswered">
         <source>The solution closes once you answer whether to stop the containers of the runs Detach let go of</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe wird geschlossen, sobald du beantwortest, ob die Container der von „Trennen“ freigegebenen Läufe beendet werden sollen</target>
+        <target state="translated">Die Projektmappe wird geschlossen, sobald du entschieden hast, ob die Container der mit „Trennen“ freigegebenen Ausführungen beendet werden sollen</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to stop the containers of runs Detach let go of.</note>
       </trans-unit>
       <trans-unit id="ClosesOnceTerminalAnswered">
@@ -397,46 +397,46 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="ClosesOnceDatabaseAnswered">
         <source>The solution closes once you answer whether to write or drop its database changes not yet written</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe wird geschlossen, sobald du beantwortest, ob ihre noch nicht geschriebenen Datenbankänderungen geschrieben oder verworfen werden sollen</target>
+        <target state="translated">Die Projektmappe wird geschlossen, sobald du entschieden hast, ob ihre noch nicht geschriebenen Datenbankänderungen geschrieben oder verworfen werden sollen</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</note>
       </trans-unit>
       <trans-unit id="SolutionNotClosedUnsaved">
         <source>The solution was not closed: a changed file could not be saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe wurde nicht geschlossen: Eine geänderte Datei konnte nicht gespeichert werden</target>
+        <target state="translated">Die Projektmappe wurde nicht geschlossen: Eine geänderte Datei konnte nicht gespeichert werden</target>
         <note>The status bar as Close Solution stops: a changed file could not be saved first.</note>
       </trans-unit>
       <trans-unit id="HeldStops">
         <source>{count, plural, one {Hot Reload changed the code of {names}, after which its runtime lets no debugger go, so {leaving, select, solution {closing the solution} window {closing the window} quit {quitting} other {opening {folder}}} would stop it rather than leave it frozen} other {Hot Reload changed the code of {names}, after which their runtimes let no debugger go, so {leaving, select, solution {closing the solution} window {closing the window} quit {quitting} other {opening {folder}}} would stop them rather than leave them frozen}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Hot Reload hat den Code von {names} geändert, wonach seine Runtime keinen Debugger mehr freigibt, daher würde {leaving, select, solution {das Schließen der Projektmappe} window {das Schließen des Fensters} quit {das Beenden} other {das Öffnen von {folder}}} es beenden, statt es eingefroren zu lassen} other {Hot Reload hat den Code von {names} geändert, wonach ihre Runtimes keinen Debugger mehr freigeben, daher würde {leaving, select, solution {das Schließen der Projektmappe} window {das Schließen des Fensters} quit {das Beenden} other {das Öffnen von {folder}}} sie beenden, statt sie eingefroren zu lassen}}</target>
+        <target state="translated">{count, plural, one {Hot Reload hat den Code von {names} geändert. Danach lässt sich der Debugger nicht mehr vom Programm trennen, daher würde {leaving, select, solution {das Schließen der Projektmappe} window {das Schließen des Fensters} quit {das Beenden von Passenger} other {das Öffnen von {folder}}} das Programm beenden, statt es eingefroren zurückzulassen} other {Hot Reload hat den Code von {names} geändert. Danach lässt sich der Debugger nicht mehr von den Programmen trennen, daher würde {leaving, select, solution {das Schließen der Projektmappe} window {das Schließen des Fensters} quit {das Beenden von Passenger} other {das Öffnen von {folder}}} die Programme beenden, statt sie eingefroren zurückzulassen}}</target>
         <note>Why leaving the folder asks first: programs it debugs were changed by Hot Reload, which the debugger cannot let go; {names} lists their Debug tabs; {leaving} is how the folder is left (solution: Close Solution, window: the window closed, quit: Passenger quitting, other: another folder, {folder}, opened in the window).</note>
       </trans-unit>
       <trans-unit id="HeldAskedTitle">
         <source>{count, plural, one {Program Changed by Hot Reload} other {Programs Changed by Hot Reload}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Durch Hot Reload geändertes Programm} other {Durch Hot Reload geänderte Programme}}</target>
+        <target state="translated">{count, plural, one {Durch Hot Reload geändertes Programm} other {Durch Hot Reload geänderte Programme}}</target>
         <note>The title of the question before leaving the folder stops programs Hot Reload changed.</note>
       </trans-unit>
       <trans-unit id="HeldAsked">
         <source>{held}.
 
 {count, plural, one {Stop it, or Cancel to go on debugging it.} other {Stop them, or Cancel to go on debugging them.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{held}.
+        <target state="translated">{held}.
 
 {count, plural, one {Beende es, oder klicke auf „Abbrechen“, um es weiter zu debuggen.} other {Beende sie, oder klicke auf „Abbrechen“, um sie weiter zu debuggen.}}</target>
         <note>The question before leaving the folder stops programs Hot Reload changed: {held} says why it would stop them, then what each answer does.</note>
       </trans-unit>
       <trans-unit id="StopAndClose">
         <source>Stop and Close</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stoppen und schließen</target>
+        <target state="translated">Beenden und schließen</target>
         <note>The answer that stops programs Hot Reload changed and then closes the solution or the window.</note>
       </trans-unit>
       <trans-unit id="StopAndQuit">
         <source>Stop and Quit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stoppen und beenden</target>
+        <target state="translated">Alles beenden</target>
         <note>The answer that stops programs Hot Reload changed and then quits Passenger.</note>
       </trans-unit>
       <trans-unit id="StopAndOpen">
         <source>Stop and Open</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stoppen und öffnen</target>
+        <target state="translated">Beenden und öffnen</target>
         <note>The answer that stops programs Hot Reload changed and then opens another folder in the window.</note>
       </trans-unit>
       <trans-unit id="TerminalProgramsTitle">
@@ -476,26 +476,26 @@ Klicken, um {place}</target>
       </trans-unit>
       <trans-unit id="ContainersLeftRunning">
         <source>Containers Left Running</source>
-        <target state="translated" state-qualifier="leveraged-mt">Weiterlaufende Container</target>
+        <target state="translated">Weiterlaufende Container</target>
         <note>The title of the question, as the folder is left, of the containers of runs Detach let go of that still run.</note>
       </trans-unit>
       <trans-unit id="LetGoAsked">
         <source>{count, plural, one {Detach let go of {names}, and its containers still run.} other {Detach let go of {names}, and their containers still run.}}
 
 Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the window closes} solution {as the solution closes} other {as {folder} opens here}}, as Passenger takes down all it started. Leave Running leaves them running as yours, beyond Passenger, until you stop them (the Containers window lists them).</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {„Trennen“ hat {names} freigegeben, und seine Container laufen noch.} other {„Trennen“ hat {names} freigegeben, und ihre Container laufen noch.}}
+        <target state="translated">{count, plural, one {{names} wurde mit „Trennen“ freigegeben, die Container laufen aber noch.} other {{names} wurden mit „Trennen“ freigegeben, die Container laufen aber noch.}}
 
-„Beenden“ fährt sie herunter, {leaving, select, quit {wenn Passenger beendet wird} window {wenn das Fenster geschlossen wird} solution {wenn die Projektmappe geschlossen wird} other {wenn {folder} hier geöffnet wird}}, so wie Passenger alles herunterfährt, was es gestartet hat. „Weiterlaufen lassen“ lässt sie als deine eigenen weiterlaufen, über Passenger hinaus, bis du sie beendest (das Fenster „Container“ listet sie auf).</target>
+„Beenden“ fährt sie herunter, {leaving, select, quit {wenn Passenger beendet wird} window {wenn das Fenster geschlossen wird} solution {wenn die Projektmappe geschlossen wird} other {wenn {folder} hier geöffnet wird}}, so wie Passenger alles herunterfährt, was es gestartet hat. „Weiterlaufen lassen“ überlässt sie dir: Die Container laufen auch ohne Passenger weiter, bis du sie beendest (zu finden im Fenster „Container“).</target>
         <note>The question, as the folder is left, of the containers of runs Detach let go of: {names} lists the runs; {leaving} is how the folder is left (quit: Passenger quitting, window: the window closing, solution: Close Solution, other: another folder, {folder}, opened in the window).</note>
       </trans-unit>
       <trans-unit id="StopContainers">
         <source>Stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beenden</target>
+        <target state="translated">Beenden</target>
         <note>The answer that stops the containers of runs Detach let go of as the folder is left.</note>
       </trans-unit>
       <trans-unit id="LeaveRunning">
         <source>Leave Running</source>
-        <target state="translated" state-qualifier="leveraged-mt">Weiterlaufen lassen</target>
+        <target state="translated">Weiterlaufen lassen</target>
         <note>The answer that leaves the containers of runs Detach let go of running as the person's own as the folder is left.</note>
       </trans-unit>
       <trans-unit id="WorkingTip">
@@ -635,107 +635,107 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="TrustAsked">
         <source>Trust the code in {name}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dem Code in {name} vertrauen?</target>
+        <target state="translated">Dem Code in {name} vertrauen?</target>
         <note>The title of the question a folder opened untrusted asks; {name} is the folder's.</note>
       </trans-unit>
       <trans-unit id="TrustedRuns">
         <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Vertrauen erstellt Passenger seinen Code, führt ihn aus, testet und debuggt ihn, während du arbeitest, und startet die Tools, die seine Dateien nennen.</target>
+        <target state="translated">Wenn du dem Ordner vertraust, erstellt und testet Passenger den Code, führt ihn aus und debuggt ihn, während du arbeitest, und startet die Tools, die in den Dateien des Ordners stehen.</target>
         <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it.</note>
       </trans-unit>
       <trans-unit id="TrustedRunsParent">
         <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name; {trustParent} trusts every folder in {parent} too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Vertrauen erstellt Passenger seinen Code, führt ihn aus, testet und debuggt ihn, während du arbeitest, und startet die Tools, die seine Dateien nennen; „{trustParent}“ vertraut auch jedem Ordner in {parent}.</target>
+        <target state="translated">Wenn du dem Ordner vertraust, erstellt und testet Passenger den Code, führt ihn aus und debuggt ihn, während du arbeitest, und startet die Tools, die in den Dateien des Ordners stehen. Mit „{trustParent}“ vertraust du auch jedem anderen Ordner in {parent}.</target>
         <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
       </trans-unit>
       <trans-unit id="WhatRuns">
         <source>What runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was ausgeführt wird</target>
+        <target state="translated">Was ausgeführt wird</target>
         <note>The link in the question a folder opened untrusted asks that shows and hides the list of what trusting the folder runs.</note>
       </trans-unit>
       <trans-unit id="UntrustedReads">
         <source>Untrusted, you read and edit its files, and none of its code runs until you trust it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ohne Vertrauen kannst du seine Dateien lesen und bearbeiten, und nichts von seinem Code wird ausgeführt, bis du ihm vertraust.</target>
+        <target state="translated">Ohne Vertrauen kannst du die Dateien des Ordners lesen und bearbeiten. Der Code wird erst ausgeführt, wenn du dem Ordner vertraust.</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
       </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Du hast {repository}/{folder} geöffnet: Wer ihm vertraut, vertraut dem Git-Repository, in dem er liegt, {repository}, dessen Builddateien (Directory.Build.props, Directory.Packages.props) die Projekte von {name} übernehmen.</target>
+        <target state="translated">Du hast {repository}/{folder} geöffnet. Wenn du dem Ordner vertraust, vertraust du dem ganzen Git-Repository {repository}, in dem er liegt: Die Projekte von {name} übernehmen dessen Builddateien (Directory.Build.props, Directory.Packages.props).</target>
         <note>The question a folder opened untrusted below the top of a Git repository asks: why Trust trusts the repository; {folder} is the folder's path in it, {name} its name.</note>
       </trans-unit>
       <trans-unit id="Trust">
         <source>Trust</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vertrauen</target>
+        <target state="translated">Vertrauen</target>
         <note>The answer that trusts a folder's code, in the question a folder opened untrusted asks.</note>
       </trans-unit>
       <trans-unit id="TrustParent">
         <source>Trust Parent Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Übergeordnetem Ordner vertrauen</target>
+        <target state="translated">Übergeordnetem Ordner vertrauen</target>
         <note>The answer that trusts the folder a folder is in, and every folder in it, in the question a folder opened untrusted asks.</note>
       </trans-unit>
       <trans-unit id="OpenWithoutTrusting">
         <source>Open Without Trusting</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ohne Vertrauen öffnen</target>
+        <target state="translated">Ohne Vertrauen öffnen</target>
         <note>The answer that opens a folder with none of its code run, in the question a folder opened untrusted asks.</note>
       </trans-unit>
       <trans-unit id="ReadTerminal">
         <source>Terminal: last command and its output</source>
-        <target state="translated" state-qualifier="leveraged-mt">Terminal: letzter Befehl und seine Ausgabe</target>
+        <target state="translated">Terminal: letzter Befehl und seine Ausgabe</target>
         <note>What Read as Text reads in the terminal, as its view names it.</note>
       </trans-unit>
       <trans-unit id="ReadChanges">
         <source>Changes: {subject}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen: {subject}</target>
+        <target state="translated">Änderungen: {subject}</target>
         <note>What Read as Text reads in a diff, as its view names it; {subject} is what the diff compares.</note>
       </trans-unit>
       <trans-unit id="ReadProblem">
         <source>Problem: {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Problem: {where}</target>
+        <target state="translated">Problem: {where}</target>
         <note>What Read as Text reads in Problems, as its view names it; {where} is the chosen problem's place.</note>
       </trans-unit>
       <trans-unit id="ReadNotRun">
         <source>Faded: the program will not run this line from the stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abgeblendet: Das Programm führt diese Zeile ab dem Halt nicht aus</target>
+        <target state="translated">Abgeblendet: Vom Halt aus wird diese Zeile nicht ausgeführt</target>
         <note>What Read as Text reads of a line a debugger's stop fades, as the code ahead of the stop won't run it.</note>
       </trans-unit>
       <trans-unit id="ReadAtCaret">
         <source>{file}, line {line}, column {column}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}, Zeile {line}, Spalte {column}</target>
+        <target state="translated">{file}, Zeile {line}, Spalte {column}</target>
         <note>What Read as Text reads in the editor (the problems and card at the caret), as its view names it.</note>
       </trans-unit>
       <trans-unit id="ReadLastMessage">
         <source>Last message</source>
-        <target state="translated" state-qualifier="leveraged-mt">Letzte Meldung</target>
+        <target state="translated">Letzte Meldung</target>
         <note>What Read as Text reads in the status bar, as its view names it: the status bar's last message.</note>
       </trans-unit>
       <trans-unit id="ReadError">
         <source>Error: {message}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fehler: {message}</target>
+        <target state="translated">Fehler: {message}</target>
         <note>The status bar's last error, as Read as Text reads it.</note>
       </trans-unit>
       <trans-unit id="ReadWarning">
         <source>Warning: {message}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warnung: {message}</target>
+        <target state="translated">Warnung: {message}</target>
         <note>The status bar's last warning, as Read as Text reads it.</note>
       </trans-unit>
       <trans-unit id="ReadProblemKind">
         <source>{severity, select, error {Error} warning {Warning} other {Note}}: {message}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{severity, select, error {Fehler} warning {Warnung} other {Hinweis}}: {message}</target>
+        <target state="translated">{severity, select, error {Fehler} warning {Warnung} other {Hinweis}}: {message}</target>
         <note>A problem's first line as Read as Text reads it: its kind and message.</note>
       </trans-unit>
       <trans-unit id="ReadProblemCoded">
         <source>{severity, select, error {Error} warning {Warning} other {Note}} {code}: {message}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{severity, select, error {Fehler} warning {Warnung} other {Hinweis}} {code}: {message}</target>
+        <target state="translated">{severity, select, error {Fehler} warning {Warnung} other {Hinweis}} {code}: {message}</target>
         <note>A problem's first line as Read as Text reads it: its kind, its code (CS0103) and message.</note>
       </trans-unit>
       <trans-unit id="ReadProblemAt">
         <source>At line {line}, column {column} of {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">In Zeile {line}, Spalte {column} von {path}</target>
+        <target state="translated">{path}, Zeile {line}, Spalte {column}</target>
         <note>Where a problem is, as Read as Text reads it.</note>
       </trans-unit>
       <trans-unit id="ReadProblemIn">
         <source>In {project}</source>
-        <target state="translated" state-qualifier="leveraged-mt">In {project}</target>
+        <target state="translated">In {project}</target>
         <note>The project a problem is of, as Read as Text reads it.</note>
       </trans-unit>
       <trans-unit id="AboutVersion">
@@ -895,32 +895,32 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="NewItemTitle">
         <source>New {kind}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neu: {kind}</target>
+        <target state="translated">Neu: {kind}</target>
         <note>The title of the box naming an item New Item makes from a template; {kind} is the template's name (Razor Component).</note>
       </trans-unit>
       <trans-unit id="ItemNotMade">
         <source>{name} was not made</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde nicht erstellt</target>
+        <target state="translated">{name} wurde nicht erstellt</target>
         <note>Why New Item made nothing: the box was closed while dotnet new ran.</note>
       </trans-unit>
       <trans-unit id="NewClassTitle">
         <source>New Class/Interface</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Klasse/Schnittstelle</target>
+        <target state="translated">Neue Klasse/Schnittstelle</target>
         <note>The title of the box naming a C# type Add, Class/Interface makes, its kind chosen under it.</note>
       </trans-unit>
       <trans-unit id="RenameTitle">
         <source>Rename</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umbenennen</target>
+        <target state="translated">Umbenennen</target>
         <note>The title of the box renaming a file or folder.</note>
       </trans-unit>
       <trans-unit id="RenameTypeToMatch">
         <source>Rename type ''{type}'' to match the new file name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Typ „{type}“ entsprechend dem neuen Dateinamen umbenennen</target>
+        <target state="translated">Typ „{type}“ passend zum neuen Dateinamen umbenennen</target>
         <note>The check box under a C# file's Rename box: the type it declares takes the file's new name too.</note>
       </trans-unit>
       <trans-unit id="DotnetNewMaking">
         <source>dotnet new {template} is making {name}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">dotnet new {template} erstellt {name}…</target>
+        <target state="translated">dotnet new {template} erstellt {name}…</target>
         <note>Under New Item's box while dotnet new makes the item: the template's short name and the item's name.</note>
       </trans-unit>
       <trans-unit id="SetAnswer">
@@ -940,7 +940,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="OpenSolutions">
         <source>Open Solutions</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geöffnete Projektmappen</target>
+        <target state="translated">Geöffnete Projektmappen</target>
         <note>The heading, in the dock's or taskbar's menu, of the solution windows open.</note>
       </trans-unit>
       <trans-unit id="ChooseColour">
@@ -960,71 +960,71 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="ClearReadOnlyTitle">
         <source>Clear Read-Only Status</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schreibschutz aufheben</target>
+        <target state="translated">Schreibschutz aufheben</target>
         <note>The title of the question before read-only files are made writable.</note>
       </trans-unit>
       <trans-unit id="MakeWritableAsked">
         <source>{file} is read-only, so its changes cannot be saved. Make it writable?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ist schreibgeschützt, daher können die Änderungen nicht gespeichert werden. Beschreibbar machen?</target>
+        <target state="translated">{file} ist schreibgeschützt, daher können die Änderungen nicht gespeichert werden. Schreibschutz aufheben?</target>
         <note>The question before a read-only file is made writable.</note>
       </trans-unit>
       <trans-unit id="MakeWritableManyAsked">
         <source>These files are read-only, so their changes cannot be saved:
 {files}
 Make them writable?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Dateien sind schreibgeschützt, daher können ihre Änderungen nicht gespeichert werden:
+        <target state="translated">Diese Dateien sind schreibgeschützt, daher können ihre Änderungen nicht gespeichert werden:
 {files}
-Beschreibbar machen?</target>
+Schreibschutz aufheben?</target>
         <note>The question before read-only files are made writable; {files} lists them, one a line.</note>
       </trans-unit>
       <trans-unit id="MakeWritable">
         <source>Make Writable</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beschreibbar machen</target>
+        <target state="translated">Schreibschutz aufheben</target>
         <note>The answer that makes read-only files writable.</note>
       </trans-unit>
       <trans-unit id="ReadOnlyNotSaved">
         <source>{file} is read-only: its changes are not saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ist schreibgeschützt: Die Änderungen werden nicht gespeichert</target>
+        <target state="translated">{file} ist schreibgeschützt: Die Änderungen werden nicht gespeichert</target>
         <note>The status bar where the person kept a file read-only.</note>
       </trans-unit>
       <trans-unit id="ReadOnlyFilesNotSaved">
         <source>Read-only files' changes are not saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schreibgeschützte Dateien: Änderungen nicht gespeichert</target>
+        <target state="translated">Änderungen an schreibgeschützten Dateien werden nicht gespeichert</target>
         <note>The status bar where the person kept several files read-only.</note>
       </trans-unit>
       <trans-unit id="NoOtherUnpinnedTab">
         <source>No other unpinned tab is open</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine andere nicht angeheftete Registerkarte ist geöffnet</target>
+        <target state="translated">Es gibt keine andere Registerkarte, die nicht angeheftet ist</target>
         <note>Why Close Other Tabs is greyed: every other tab of the group is pinned, or there is none.</note>
       </trans-unit>
       <trans-unit id="EveryTabPinned">
         <source>Every tab is pinned</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Registerkarten sind angeheftet</target>
+        <target state="translated">Alle Registerkarten sind angeheftet</target>
         <note>Why Close All Tabs and Close Unpinned Tabs are greyed.</note>
       </trans-unit>
       <trans-unit id="NoUnpinnedTabLeft">
         <source>No unpinned tab is to the left</source>
-        <target state="translated" state-qualifier="leveraged-mt">Links ist keine nicht angeheftete Registerkarte</target>
+        <target state="translated">Links gibt es keine Registerkarte, die nicht angeheftet ist</target>
         <note>Why Close Tabs to the Left is greyed.</note>
       </trans-unit>
       <trans-unit id="NoUnpinnedTabRight">
         <source>No unpinned tab is to the right</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rechts ist keine nicht angeheftete Registerkarte</target>
+        <target state="translated">Rechts gibt es keine Registerkarte, die nicht angeheftet ist</target>
         <note>Why Close Tabs to the Right is greyed.</note>
       </trans-unit>
       <trans-unit id="NoTabClosed">
         <source>No tab has been closed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es wurde keine Registerkarte geschlossen</target>
+        <target state="translated">Es wurde keine Registerkarte geschlossen</target>
         <note>Why Reopen Closed Tab is greyed.</note>
       </trans-unit>
       <trans-unit id="EditorNotSplit">
         <source>The editor is not split</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Editor ist nicht geteilt</target>
+        <target state="translated">Der Editor ist nicht geteilt</target>
         <note>Why Unsplit, Next Splitter and Move to Opposite Group are greyed.</note>
       </trans-unit>
       <trans-unit id="ShownInOnePlace">
         <source>{window} shows in one place at a time</source>
-        <target state="translated" state-qualifier="leveraged-mt">{window} wird jeweils nur an einer Stelle angezeigt</target>
+        <target state="translated">„{window}“ kann immer nur an einer Stelle angezeigt werden</target>
         <note>Why Split Right and Split Down are greyed on a tool window shown as an editor tab: the tool window's name.</note>
       </trans-unit>
       <trans-unit id="OccurrencesOf">
@@ -1234,27 +1234,27 @@ Beschreibbar machen?</target>
       </trans-unit>
       <trans-unit id="AlreadyThere">
         <source>{name} is already there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist bereits vorhanden</target>
+        <target state="translated">{name} ist bereits vorhanden</target>
         <note>Why a file or folder was not made, renamed or moved: one of the name is already in that folder.</note>
       </trans-unit>
       <trans-unit id="NewFileCommand">
         <source>New File {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Datei {name}</target>
+        <target state="translated">Neue Datei {name}</target>
         <note>The name Undo gives New File's change: the file's name.</note>
       </trans-unit>
       <trans-unit id="NewFolderCommand">
         <source>New Folder {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuer Ordner {name}</target>
+        <target state="translated">Neuer Ordner {name}</target>
         <note>The name Undo gives New Folder's change: the folder's name.</note>
       </trans-unit>
       <trans-unit id="NotMade">
         <source>{name} could not be made: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht erstellt werden: {why}</target>
+        <target state="translated">{name} konnte nicht erstellt werden: {why}</target>
         <note>Why a new file or folder was not made: its name and the system's words.</note>
       </trans-unit>
       <trans-unit id="NotMadeDenied">
         <source>{name} could not be made: access denied</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht erstellt werden: Zugriff verweigert</target>
+        <target state="translated">{name} konnte nicht erstellt werden: Zugriff verweigert</target>
         <note>Why a new file or folder was not made: this user may not write in its folder.</note>
       </trans-unit>
       <trans-unit id="NameNeeded">
@@ -1264,137 +1264,137 @@ Beschreibbar machen?</target>
       </trans-unit>
       <trans-unit id="NotACSharpName">
         <source>{name} is not a C# name</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist kein C#-Name</target>
+        <target state="translated">{name} ist kein gültiger C#-Name</target>
         <note>Why New Class/Interface refused a name: it is no C# identifier.</note>
       </trans-unit>
       <trans-unit id="NotAFileName">
         <source>{name} is not a file name</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist kein Dateiname</target>
+        <target state="translated">{name} ist kein gültiger Dateiname</target>
         <note>Why a new or renamed file or folder's name was refused: a character no name may hold, or a part that climbs out of the folder.</note>
       </trans-unit>
       <trans-unit id="TypeNoLongerDeclared">
         <source>{file} no longer declares {type}: turn renaming the type off to rename the file alone</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} deklariert {type} nicht mehr: Deaktiviere das Umbenennen des Typs, um nur die Datei umzubenennen</target>
+        <target state="translated">{type} ist in {file} nicht mehr deklariert: Schalte das Umbenennen des Typs aus, um nur die Datei umzubenennen</target>
         <note>Why Rename refused to rename a file with its type: the file it was named after no longer declares it.</note>
       </trans-unit>
       <trans-unit id="NotSourceExtension">
         <source>The new file name extension is not valid for source code files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die neue Dateinamenerweiterung ist für Quellcodedateien ungültig</target>
+        <target state="translated">Die neue Dateinamenerweiterung ist für Quellcodedateien ungültig</target>
         <note>Why Rename refused a C# file's new name with its type: it does not end in .cs.</note>
       </trans-unit>
       <trans-unit id="MustEndIn">
         <source>The new file name must end in {extension} to name its class</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der neue Dateiname muss auf {extension} enden, um seine Klasse zu benennen</target>
+        <target state="translated">Der neue Dateiname muss auf {extension} enden, damit die Klasse danach benannt werden kann</target>
         <note>Why Rename refused a markup file's new name with its class: it does not keep the file's extension.</note>
       </trans-unit>
       <trans-unit id="NotATypeName">
         <source>The new file name cannot be used as a valid type name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der neue Dateiname kann nicht als gültiger Typname verwendet werden</target>
+        <target state="translated">Der neue Dateiname kann nicht als gültiger Typname verwendet werden</target>
         <note>Why Rename refused a file's new name with its type: the name is no C# identifier.</note>
       </trans-unit>
       <trans-unit id="RenamingTheType">
         <source>Renaming the type</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umbenennen des Typs</target>
+        <target state="translated">Umbenennen des Typs</target>
         <note>What a file's rename with its type waits for while the C# language server is not ready.</note>
       </trans-unit>
       <trans-unit id="RenamingTypeNeedsServer">
         <source>Renaming the type needs the C# language server, which runs for a folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Umbenennen des Typs erfordert den C#-Sprachserver, der für einen Ordner ausgeführt wird</target>
+        <target state="translated">Zum Umbenennen des Typs wird der C#-Sprachserver benötigt, und der läuft nur, wenn ein Ordner geöffnet ist</target>
         <note>Why a file's rename with its type was refused with no folder open.</note>
       </trans-unit>
       <trans-unit id="TypeNotRenamedNoClass">
         <source>{type} can't be renamed: the C# language server has no class of {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} kann nicht umbenannt werden: Der C#-Sprachserver hat keine Klasse für {file}</target>
+        <target state="translated">{type} kann nicht umbenannt werden: Der C#-Sprachserver kennt keine Klasse zu {file}</target>
         <note>Why a Razor component's rename with its type was refused: the server makes no class of its file.</note>
       </trans-unit>
       <trans-unit id="FileNotOpenedInServer">
         <source>the C# language server has not opened the file yet</source>
-        <target state="translated" state-qualifier="leveraged-mt">der C#-Sprachserver hat die Datei noch nicht geöffnet</target>
+        <target state="translated">der C#-Sprachserver hat die Datei noch nicht geöffnet</target>
         <note>Why a type's rename could not be asked: the file declaring it is open in the editor but not yet in the server.</note>
       </trans-unit>
       <trans-unit id="TypeNotRenamed">
         <source>{type} can't be renamed</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} kann nicht umbenannt werden</target>
+        <target state="translated">{type} kann nicht umbenannt werden</target>
         <note>Why a type's rename was refused: the C# language server gave no edit.</note>
       </trans-unit>
       <trans-unit id="RenameCommand">
         <source>Rename {old} to {new}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{old} in {new} umbenennen</target>
+        <target state="translated">{old} in {new} umbenennen</target>
         <note>The name Undo gives a rename: the old name and the new.</note>
       </trans-unit>
       <trans-unit id="TypeRenamedIn">
         <source>Renamed {type} to {name} in {files, plural, one {# file} other {# files}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} in {name} umbenannt ({files, plural, one {# Datei} other {# Dateien}})</target>
+        <target state="translated">{type} in {name} umbenannt ({files, plural, one {# Datei} other {# Dateien}})</target>
         <note>The status bar once a type was renamed with its file, the file left where it was.</note>
       </trans-unit>
       <trans-unit id="RenamedButUnmoved">
         <source>{renamed}{joining, select, and {; and} other {, but}} {unmoved}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{renamed}{joining, select, and {; und} other {, aber}} {unmoved}</target>
+        <target state="translated">{renamed}{joining, select, and {; und} other {, aber}} {unmoved}</target>
         <note>The status bar once a type was renamed but its file not: what was renamed (and what was edited meanwhile), and why the file stayed.</note>
       </trans-unit>
       <trans-unit id="FileAndTypeRenamed">
         <source>Renamed {file} to {name}, and {type} to {renamed} in {files, plural, one {# file} other {# files}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} in {name} umbenannt und {type} in {renamed} ({files, plural, one {# Datei} other {# Dateien}})</target>
+        <target state="translated">{file} in {name} umbenannt und {type} in {renamed} ({files, plural, one {# Datei} other {# Dateien}})</target>
         <note>The status bar once a file and the type named after it were renamed.</note>
       </trans-unit>
       <trans-unit id="TypeCouldNotBeRenamed">
         <source>{type} could not be renamed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} konnte nicht umbenannt werden: {why}</target>
+        <target state="translated">{type} konnte nicht umbenannt werden: {why}</target>
         <note>Why a type's rename with its file failed: the C# language server's failure.</note>
       </trans-unit>
       <trans-unit id="NothingRenamedHeld">
         <source>{why}: nothing was renamed</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}: Nichts wurde umbenannt</target>
+        <target state="translated">{why}: Nichts wurde umbenannt</target>
         <note>Why a rename was refused before anything moved: a file the system holds (its words).</note>
       </trans-unit>
       <trans-unit id="WaitingToRename">
         <source>Waiting for the design-time build of {folder} to end before it is renamed…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warten auf das Ende des Entwurfszeitbuilds von {folder} vor dem Umbenennen…</target>
+        <target state="translated">Vor dem Umbenennen wird auf das Ende des Entwurfszeitbuilds von {folder} gewartet…</target>
         <note>The status bar while a folder's rename waits for the design-time builds of the projects in it.</note>
       </trans-unit>
       <trans-unit id="NotRenamedNothing">
         <source>{name} could not be renamed: {why}, so nothing was renamed</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht umbenannt werden: {why}, daher wurde nichts umbenannt</target>
+        <target state="translated">{name} konnte nicht umbenannt werden: {why}, daher wurde nichts umbenannt</target>
         <note>Why a rename failed partway, every file moved before it moved back.</note>
       </trans-unit>
       <trans-unit id="NotRenamed">
         <source>{name} could not be renamed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht umbenannt werden: {why}</target>
+        <target state="translated">{name} konnte nicht umbenannt werden: {why}</target>
         <note>Why a rename failed partway: the file that would not move and why.</note>
       </trans-unit>
       <trans-unit id="WhyHeld">
         <source>{why}. {holders}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}. {holders}</target>
+        <target state="translated">{why}. {holders}</target>
         <note>A failure, then the programs holding the file (Held by …).</note>
       </trans-unit>
       <trans-unit id="MessageHeld">
         <source>{message} {holders}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{message} {holders}</target>
+        <target state="translated">{message} {holders}</target>
         <note>The system's words of a failure, then the programs holding the file (Held by …).</note>
       </trans-unit>
       <trans-unit id="HeldBy">
         <source>Held by {holders}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwendet von {holders}.</target>
+        <target state="translated">Wird von {holders} verwendet.</target>
         <note>The programs holding a file that would not go or move.</note>
       </trans-unit>
       <trans-unit id="HolderProgram">
         <source>{program} (process {id})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program} (Prozess {id})</target>
+        <target state="translated">{program} (Prozess {id})</target>
         <note>A program holding a file: its name and its process's number.</note>
       </trans-unit>
       <trans-unit id="HolderProgramWithin">
         <source>{program} (process {id}: {files})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program} (Prozess {id}: {files})</target>
+        <target state="translated">{program} (Prozess {id}: {files})</target>
         <note>A program holding files under a folder: its name, its process's number and the files.</note>
       </trans-unit>
       <trans-unit id="HolderProcess">
         <source>process {id}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Prozess {id}</target>
+        <target state="translated">Prozess {id}</target>
         <note>A process holding a file, its program unknown: its number.</note>
       </trans-unit>
       <trans-unit id="HolderProcessWithin">
         <source>process {id} ({files})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Prozess {id} ({files})</target>
+        <target state="translated">Prozess {id} ({files})</target>
         <note>A process holding files under a folder, its program unknown: its number and the files.</note>
       </trans-unit>
       <trans-unit id="TwoAndMore">
@@ -1404,72 +1404,72 @@ Beschreibbar machen?</target>
       </trans-unit>
       <trans-unit id="CouldNotFollowMoved">
         <source>{file} could not follow the files moved: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht an die verschobenen Dateien angepasst werden: {why}</target>
+        <target state="translated">{file} konnte nicht an die verschobenen Dateien angepasst werden: {why}</target>
         <note>Why a file naming those moved (a project, the solution) was not changed to follow them.</note>
       </trans-unit>
       <trans-unit id="InNoSolution">
         <source>{name} is in no solution to remove it from</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} gehört zu keiner Projektmappe, aus der es entfernt werden könnte</target>
+        <target state="translated">{name} gehört zu keiner Projektmappe, aus der es entfernt werden könnte</target>
         <note>Why Remove Project did nothing: no solution is open.</note>
       </trans-unit>
       <trans-unit id="RemoveProjectTitle">
         <source>Remove Project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekt entfernen</target>
+        <target state="translated">Projekt entfernen</target>
         <note>The title of the question before a project leaves the solution.</note>
       </trans-unit>
       <trans-unit id="RemoveProjectAsked">
         <source>Remove {name} from the solution? Its folder and files stay on disk.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} aus der Projektmappe entfernen? Sein Ordner und seine Dateien bleiben auf dem Datenträger.</target>
+        <target state="translated">{name} aus der Projektmappe entfernen? Sein Ordner und seine Dateien bleiben auf dem Datenträger.</target>
         <note>The question before a project leaves the solution.</note>
       </trans-unit>
       <trans-unit id="RemoveProjectCommand">
         <source>Remove Project {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekt {name} entfernen</target>
+        <target state="translated">Projekt {name} entfernen</target>
         <note>The name Undo gives Remove Project.</note>
       </trans-unit>
       <trans-unit id="ProjectRemoved">
         <source>Removed {name} from {solution}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} aus {solution} entfernt</target>
+        <target state="translated">{name} aus {solution} entfernt</target>
         <note>The status bar once a project left the solution.</note>
       </trans-unit>
       <trans-unit id="ProjectNotRemoved">
         <source>{name} could not be removed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht entfernt werden: {why}</target>
+        <target state="translated">{name} konnte nicht entfernt werden: {why}</target>
         <note>Why a project could not leave the solution.</note>
       </trans-unit>
       <trans-unit id="DeleteProjectFilesTitle">
         <source>Delete Project Files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektdateien löschen</target>
+        <target state="translated">Projektdateien löschen</target>
         <note>The title of the second question of Remove Project: its folder to the Trash too.</note>
       </trans-unit>
       <trans-unit id="DeleteProjectFilesAsked">
         <source>Also move the folder {folder} and everything in it to the Trash?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auch den Ordner {folder} und seinen gesamten Inhalt in den Papierkorb verschieben?</target>
+        <target state="translated">Auch den Ordner {folder} und seinen gesamten Inhalt in den Papierkorb verschieben?</target>
         <note>The second question of Remove Project.</note>
       </trans-unit>
       <trans-unit id="MoveToTrashAnswer">
         <source>Move to Trash</source>
-        <target state="translated" state-qualifier="leveraged-mt">In den Papierkorb legen</target>
+        <target state="translated">In den Papierkorb verschieben</target>
         <note>The button moving a removed project's folder to the Trash.</note>
       </trans-unit>
       <trans-unit id="WaitingToTrash">
         <source>Waiting for the design-time {count, plural, one {build} other {builds}} of {names} to end before {count, plural, one {it goes} other {they go}} to the Trash…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warten auf das Ende {count, plural, one {des Entwurfszeitbuilds} other {der Entwurfszeitbuilds}} von {names} vor dem Verschieben in den Papierkorb…</target>
+        <target state="translated">Vor dem Verschieben in den Papierkorb wird auf das Ende {count, plural, one {des Entwurfszeitbuilds} other {der Entwurfszeitbuilds}} von {names} gewartet…</target>
         <note>The status bar while a delete waits for the design-time builds of the projects in what it deletes.</note>
       </trans-unit>
       <trans-unit id="DeleteCommand">
         <source>Delete {names}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} löschen</target>
+        <target state="translated">{names} löschen</target>
         <note>The name Undo gives a delete.</note>
       </trans-unit>
       <trans-unit id="MovedToTrash">
         <source>Moved {names} to the Trash</source>
-        <target state="translated" state-qualifier="leveraged-mt">In den Papierkorb verschoben: {names}</target>
+        <target state="translated">{names} in den Papierkorb verschoben</target>
         <note>The status bar once files and folders went to the Trash.</note>
       </trans-unit>
       <trans-unit id="CarryingToTrash">
         <source>Moving {name} to the Trash: copying it to another disk…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wird in den Papierkorb verschoben: Es wird auf einen anderen Datenträger kopiert…</target>
+        <target state="translated">{name} wird in den Papierkorb verschoben und dafür auf einen anderen Datenträger kopiert…</target>
         <note>The status bar while a delete, or its Redo, copies a folder to the Trash of another disk, where its own disk keeps none; Stop leaves it where it was.</note>
       </trans-unit>
       <trans-unit id="CarryingFromTrash">
@@ -1479,7 +1479,7 @@ Beschreibbar machen?</target>
       </trans-unit>
       <trans-unit id="StoppedToTrash">
         <source>Stopped moving {name} to the Trash: it stays where it was</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verschieben von {name} in den Papierkorb gestoppt: Es bleibt, wo es war</target>
+        <target state="translated">Verschieben von {name} in den Papierkorb abgebrochen: Der Ordner bleibt, wo er war</target>
         <note>The status bar once Stop ended the copy of a folder to another disk's Trash (CarryingToTrash), the folder left whole.</note>
       </trans-unit>
       <trans-unit id="StoppedFromTrash">
@@ -1489,577 +1489,577 @@ Beschreibbar machen?</target>
       </trans-unit>
       <trans-unit id="NotDeleted">
         <source>{names} could not be deleted: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Löschen von {names} nicht möglich: {why}</target>
+        <target state="translated">Löschen von {names} nicht möglich: {why}</target>
         <note>Why files and folders stayed, those refused for one reason named together.</note>
       </trans-unit>
       <trans-unit id="NotDeletedUnsaved">
         <source>{name} could not be deleted: {file} could not be saved first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht gelöscht werden: {file} konnte zuvor nicht gespeichert werden</target>
+        <target state="translated">{name} konnte nicht gelöscht werden: {file} konnte vorher nicht gespeichert werden</target>
         <note>Why a delete stopped: an open file under it with unsaved edits could not be saved.</note>
       </trans-unit>
       <trans-unit id="DeleteAsked">
         <source>Move {kind, select, folder {the folder {name} and everything in it} file {{name}} files {{files, plural, one {# file} other {# files}}} folders {{folders, plural, one {# folder} other {# folders}} and everything in {folders, plural, one {it} other {them}}} other {{files, plural, one {# file} other {# files}} and {folders, plural, one {# folder} other {# folders}}, with everything in {folders, plural, one {it} other {them}},}} to the Trash{nested, plural, =0 {} one {, with # file nested under {chosen, plural, one {it} other {them}}} other {, with # files nested under {chosen, plural, one {it} other {them}}}}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind, select, folder {Den Ordner {name} und seinen gesamten Inhalt} file {{name}} files {{files, plural, one {# Datei} other {# Dateien}}} folders {{folders, plural, one {# Ordner und seinen gesamten Inhalt} other {# Ordner und ihren gesamten Inhalt}}} other {{files, plural, one {# Datei} other {# Dateien}} und {folders, plural, one {# Ordner samt seinem gesamten Inhalt} other {# Ordner samt ihrem gesamten Inhalt}}}}{nested, plural, =0 {} one {, mit # Datei, die unter {chosen, plural, one {dem gewählten Element} other {den gewählten Elementen}} verschachtelt ist,} other {, mit # Dateien, die unter {chosen, plural, one {dem gewählten Element} other {den gewählten Elementen}} verschachtelt sind,}} in den Papierkorb verschieben?</target>
+        <target state="translated">{kind, select, folder {Den Ordner {name} und seinen gesamten Inhalt} file {{name}} files {{files, plural, one {# Datei} other {# Dateien}}} folders {{folders, plural, one {# Ordner und seinen gesamten Inhalt} other {# Ordner und ihren gesamten Inhalt}}} other {{files, plural, one {# Datei} other {# Dateien}} und {folders, plural, one {# Ordner samt seinem gesamten Inhalt} other {# Ordner samt ihrem gesamten Inhalt}}}}{nested, plural, =0 {} one {, mit # Datei, die unter {chosen, plural, one {dem gewählten Element} other {den gewählten Elementen}} verschachtelt ist,} other {, mit # Dateien, die unter {chosen, plural, one {dem gewählten Element} other {den gewählten Elementen}} verschachtelt sind,}} in den Papierkorb verschieben?</target>
         <note>Delete's question: one folder or file by its name (kind folder, file), several by their count (files, folders, or both), and the files nested under those chosen (Counter.razor.cs under Counter.razor) that go with them.</note>
       </trans-unit>
       <trans-unit id="WaitingToUndoMove">
         <source>Waiting for the design-time {count, plural, one {build} other {builds}} of {names} to end before {command, select, redo {Redo} other {Undo}} moves {count, plural, one {it} other {them}}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warten auf das Ende {count, plural, one {des Entwurfszeitbuilds} other {der Entwurfszeitbuilds}} von {names} vor dem Verschieben durch {command, select, redo {„Wiederholen“} other {„Rückgängig“}}…</target>
+        <target state="translated">Vor dem {command, select, redo {Wiederholen} other {Rückgängigmachen}} wird auf das Ende {count, plural, one {des Entwurfszeitbuilds} other {der Entwurfszeitbuilds}} von {names} gewartet…</target>
         <note>The status bar while Undo or Redo waits for the design-time builds of the projects in the folders it moves.</note>
       </trans-unit>
       <trans-unit id="NewFileTitle">
         <source>New File</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Datei</target>
+        <target state="translated">Neue Datei</target>
         <note>The title of the box naming a new file.</note>
       </trans-unit>
       <trans-unit id="NewFolderTitle">
         <source>New Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuer Ordner</target>
+        <target state="translated">Neuer Ordner</target>
         <note>The title of the box naming a new folder.</note>
       </trans-unit>
       <trans-unit id="NewSolutionFolderTitle">
         <source>New Solution Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuer Projektmappenordner</target>
+        <target state="translated">Neuer Projektmappenordner</target>
         <note>The title of the box naming a new solution folder.</note>
       </trans-unit>
       <trans-unit id="RenameSolutionFolderTitle">
         <source>Rename Solution Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenordner umbenennen</target>
+        <target state="translated">Projektmappenordner umbenennen</target>
         <note>The title of the box renaming a solution folder.</note>
       </trans-unit>
       <trans-unit id="RenameProjectTitle">
         <source>Rename Project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekt umbenennen</target>
+        <target state="translated">Projekt umbenennen</target>
         <note>The title of the box renaming a project.</note>
       </trans-unit>
       <trans-unit id="SolutionFolderGoesInSolution">
         <source>A solution folder goes in the solution or one of its folders</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Projektmappenordner gehört in die Projektmappe oder einen ihrer Ordner</target>
+        <target state="translated">Projektmappenordner können nur in der Projektmappe oder in einem anderen Projektmappenordner angelegt werden</target>
         <note>Why New Solution Folder is greyed on another row.</note>
       </trans-unit>
       <trans-unit id="ProjectGoesInSolution">
         <source>A project is added to the solution or one of its folders</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Projekt wird der Projektmappe oder einem ihrer Ordner hinzugefügt</target>
+        <target state="translated">Projekte können nur der Projektmappe oder einem Projektmappenordner hinzugefügt werden</target>
         <note>Why Add Existing Project is greyed on another row.</note>
       </trans-unit>
       <trans-unit id="ExistingProjectInMenu">
         <source>Existing Project…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Projekt…</target>
+        <target state="translated">Vorhandenes Projekt…</target>
         <note>Add Existing Project's name in the Explorer row's Add menu.</note>
       </trans-unit>
       <trans-unit id="ItemGoesInProjectOrSolutionFolder">
         <source>An existing item is added to a project, a folder of one or a solution folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein vorhandenes Element wird einem Projekt, einem seiner Ordner oder einem Projektmappenordner hinzugefügt</target>
+        <target state="translated">Vorhandene Elemente können nur einem Projekt, einem seiner Ordner oder einem Projektmappenordner hinzugefügt werden</target>
         <note>Why Add Existing Item is greyed on another row.</note>
       </trans-unit>
       <trans-unit id="ExistingItemInMenu">
         <source>Existing Item…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Element…</target>
+        <target state="translated">Vorhandenes Element…</target>
         <note>Add Existing Item's name in the Explorer row's Add menu.</note>
       </trans-unit>
       <trans-unit id="AddExistingItemTitle">
         <source>Add Existing Item</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Element hinzufügen</target>
+        <target state="translated">Vorhandenes Element hinzufügen</target>
         <note>The title of the question Add Existing Item asks of the files picked from outside the folder they are added to.</note>
       </trans-unit>
       <trans-unit id="CopyOrLinkAsked">
         <source>{count, plural, one {{names} is outside ''{folder}''. Copy it here, or add it to {project} as a link to where it is?} other {{names} are outside ''{folder}''. Copy them here, or add them to {project} as links to where they are?}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names} liegt außerhalb von „{folder}“. Hierher kopieren oder als Link auf den Ort, an dem die Datei liegt, zu {project} hinzufügen?} other {{names} liegen außerhalb von „{folder}“. Hierher kopieren oder als Links auf die Orte, an denen die Dateien liegen, zu {project} hinzufügen?}}</target>
+        <target state="translated">{count, plural, one {{names} liegt außerhalb von „{folder}“. Möchtest du die Datei hierher kopieren oder als Link auf ihren jetzigen Ort zu {project} hinzufügen?} other {{names} liegen außerhalb von „{folder}“. Möchtest du die Dateien hierher kopieren oder als Links auf ihren jetzigen Ort zu {project} hinzufügen?}}</target>
         <note>Add Existing Item's one question for the files picked from outside the folder of a project they are added to; {count} how many, {names} their names, {folder} the folder's name (the project's for its own), {project} the project's name. Copy Here copies them into the folder; Add as Link leaves each where it is and has the project show it in the folder.</note>
       </trans-unit>
       <trans-unit id="CopyHereAnswer">
         <source>Copy Here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hierher kopieren</target>
+        <target state="translated">Hierher kopieren</target>
         <note>The button of Add Existing Item's question that copies the files picked into the folder they are added to.</note>
       </trans-unit>
       <trans-unit id="AddAsLinkAnswer">
         <source>Add as Link</source>
-        <target state="translated" state-qualifier="leveraged-mt">Als Link hinzufügen</target>
+        <target state="translated">Als Link hinzufügen</target>
         <note>The button of Add Existing Item's question that leaves the files picked where they are, the project showing each in the folder they are added to.</note>
       </trans-unit>
       <trans-unit id="OnlyLinksShowThere">
         <source>''{folder}'' is only where linked files show, no folder on disk</source>
-        <target state="translated" state-qualifier="leveraged-mt">„{folder}“ ist nur der Ort, an dem verlinkte Dateien angezeigt werden, kein Ordner auf dem Datenträger</target>
+        <target state="translated">„{folder}“ zeigt nur verlinkte Dateien an und ist kein Ordner auf dem Datenträger</target>
         <note>Why Add Existing Item's Copy Here is greyed: the folder (its name) is made by the Links of files from elsewhere alone, so nothing can be copied into it.</note>
       </trans-unit>
       <trans-unit id="AddedToProject">
         <source>Added {names} to {project}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} zu {project} hinzugefügt</target>
+        <target state="translated">{names} zu {project} hinzugefügt</target>
         <note>The status bar once Add Existing Item took files into a project; {names} the files' names, {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="AlreadyInProject">
         <source>{name} is in {project} already</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist bereits in {project}</target>
+        <target state="translated">{name} ist bereits in {project} enthalten</target>
         <note>Why Add Existing Item left a file picked as it was: the project holds it already; {name} the file's name, {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="TakesNoReference">
         <source>{name} takes no reference</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} nimmt keine Verweise auf</target>
+        <target state="translated">Zu {name} kann kein Verweis hinzugefügt werden</target>
         <note>Why Add Reference is greyed on a row that is no library project.</note>
       </trans-unit>
       <trans-unit id="ReferenceInMenu">
         <source>Reference…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweis…</target>
+        <target state="translated">Verweis…</target>
         <note>Add Reference's name in a project row's Add menu.</note>
       </trans-unit>
       <trans-unit id="DockerSupportGoesInProject">
         <source>Docker support is added to a project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker-Unterstützung wird einem Projekt hinzugefügt</target>
+        <target state="translated">Docker-Unterstützung kann nur einem Projekt hinzugefügt werden</target>
         <note>Why Add Docker Support is greyed on another row.</note>
       </trans-unit>
       <trans-unit id="DockerSupportInMenu">
         <source>Docker Support…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker-Unterstützung…</target>
+        <target state="translated">Docker-Unterstützung…</target>
         <note>Add Docker Support's name in a project row's Add menu.</note>
       </trans-unit>
       <trans-unit id="DockerComposeGoesInSolution">
         <source>Docker Compose is added to the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker Compose wird der Projektmappe hinzugefügt</target>
+        <target state="translated">Docker Compose kann nur der Projektmappe hinzugefügt werden</target>
         <note>Why Add Docker Compose is greyed on another row.</note>
       </trans-unit>
       <trans-unit id="DockerComposeInMenu">
         <source>Docker Compose…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker Compose…</target>
+        <target state="translated">Docker Compose…</target>
         <note>Add Docker Compose's name in the solution row's Add menu.</note>
       </trans-unit>
       <trans-unit id="AspireGoesInSolution">
         <source>Aspire orchestration is added to the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Orchestrierung wird der Projektmappe hinzugefügt</target>
+        <target state="translated">Die Aspire-Orchestrierung kann nur der Projektmappe hinzugefügt werden</target>
         <note>Why Add Aspire Orchestration is greyed on another row.</note>
       </trans-unit>
       <trans-unit id="HasNoPackages">
         <source>{name} has no packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} hat keine Pakete</target>
+        <target state="translated">{name} hat keine Pakete</target>
         <note>Why Manage NuGet Packages is greyed on a row that is no project.</note>
       </trans-unit>
       <trans-unit id="SolutionPackagesFromRow">
         <source>The solution's packages are managed from its row</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Pakete der Projektmappe werden über ihre Zeile verwaltet</target>
+        <target state="translated">Die Pakete der Projektmappe lassen sich nur über die Zeile der Projektmappe verwalten</target>
         <note>Why Manage NuGet Packages for Solution is greyed on another row.</note>
       </trans-unit>
       <trans-unit id="IsUnloaded">
         <source>{name} is unloaded</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist entladen</target>
+        <target state="translated">{name} ist entladen</target>
         <note>Why Unload Project is greyed: the project is unloaded already.</note>
       </trans-unit>
       <trans-unit id="IsLoaded">
         <source>{name} is loaded</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist geladen</target>
+        <target state="translated">{name} ist geladen</target>
         <note>Why Reload Project is greyed: the project is loaded.</note>
       </trans-unit>
       <trans-unit id="NotAnHtmlPage">
         <source>{file} is not an HTML page</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ist keine HTML-Seite</target>
+        <target state="translated">{file} ist keine HTML-Seite</target>
         <note>Why Open in Browser is greyed on a file that is no HTML page.</note>
       </trans-unit>
       <trans-unit id="CannotBeRenamed">
         <source>{name} cannot be renamed</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kann nicht umbenannt werden</target>
+        <target state="translated">{name} kann nicht umbenannt werden</target>
         <note>Why Rename is greyed on an Explorer row nothing renames.</note>
       </trans-unit>
       <trans-unit id="ProjectItemsInMenu">
         <source>Project Items</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektelemente</target>
+        <target state="translated">Projektelemente</target>
         <note>The greyed last item of Add | New on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</note>
       </trans-unit>
       <trans-unit id="ProjectItemsFromRow">
         <source>A class, a form or a window goes into a project: choose the project's row</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Klasse, ein Formular oder ein Fenster gehört in ein Projekt: Wähle die Zeile des Projekts</target>
+        <target state="translated">Klassen, Formulare und Fenster gehören in ein Projekt: Wähle dafür die Zeile des Projekts aus</target>
         <note>Why Project Items is greyed on the solution's row: Add | New on a project's row (or a folder in it) offers what that project takes.</note>
       </trans-unit>
       <trans-unit id="NothingNewGoesIn">
         <source>Nothing new goes in {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">In {name} kann nichts Neues angelegt werden</target>
+        <target state="translated">In {name} kann nichts Neues angelegt werden</target>
         <note>Why New File, New Folder and their kin are greyed on a row nothing goes in.</note>
       </trans-unit>
       <trans-unit id="InNeitherSolutionNorFolder">
         <source>{file} is in neither the solution nor the folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ist weder in der Projektmappe noch im Ordner</target>
+        <target state="translated">{file} ist weder in der Projektmappe noch im Ordner</target>
         <note>Why Select Opened File found no row for the file shown.</note>
       </trans-unit>
       <trans-unit id="ExplorerShowsFiles">
         <source>The Explorer shows the folder's files on disk</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Explorer zeigt die Dateien des Ordners auf dem Datenträger</target>
+        <target state="translated">Der Explorer zeigt die Dateien des Ordners auf dem Datenträger</target>
         <note>What Switch Explorer View came to: the files view.</note>
       </trans-unit>
       <trans-unit id="ExplorerShowsSolution">
         <source>The Explorer shows the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Explorer zeigt die Projektmappe</target>
+        <target state="translated">Der Explorer zeigt die Projektmappe</target>
         <note>What Switch Explorer View came to: the solution view.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFile">
         <source>Always Select Opened File</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geöffnete Datei immer auswählen</target>
+        <target state="translated">Geöffnete Datei immer auswählen</target>
         <note>The Explorer header menu's toggle following the file shown.</note>
       </trans-unit>
       <trans-unit id="OpenFilesWithSingleClick">
         <source>Open Files with Single Click</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateien mit einfachem Klick öffnen</target>
+        <target state="translated">Dateien mit einfachem Klick öffnen</target>
         <note>The Explorer header menu's toggle opening a file on one click.</note>
       </trans-unit>
       <trans-unit id="InNoFolderOnDisk">
         <source>{name} is in no folder on disk</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} liegt in keinem Ordner auf dem Datenträger</target>
+        <target state="translated">{name} liegt in keinem Ordner auf dem Datenträger</target>
         <note>Why Copy Path, Reveal and Open in Terminal are greyed on a row with no place on disk (a solution folder, Dependencies).</note>
       </trans-unit>
       <trans-unit id="CannotBeDeleted">
         <source>{name} cannot be deleted</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kann nicht gelöscht werden</target>
+        <target state="translated">{name} kann nicht gelöscht werden</target>
         <note>Why Delete is greyed on a row nothing deletes.</note>
       </trans-unit>
       <trans-unit id="NotSavedFirst">
         <source>{file} could not be saved first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte zuvor nicht gespeichert werden</target>
+        <target state="translated">{file} konnte vorher nicht gespeichert werden</target>
         <note>Why a file Passenger writes itself (a project, the solution) was not written: it is open with edits that could not be saved.</note>
       </trans-unit>
       <trans-unit id="FoldersNotFollowed">
         <source>{file} could not follow its folders: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht an seine Ordner angepasst werden: {why}</target>
+        <target state="translated">{file} konnte nicht an die geänderten Ordner angepasst werden: {why}</target>
         <note>Why a project file was not changed to keep the folders a change made or emptied.</note>
       </trans-unit>
       <trans-unit id="FilesNotFollowed">
         <source>{file} could not follow the files: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht an die Dateien angepasst werden: {why}</target>
+        <target state="translated">{file} konnte nicht an die geänderten Dateien angepasst werden: {why}</target>
         <note>Why a shared project's items file was not changed to follow the files made, deleted or left out.</note>
       </trans-unit>
       <trans-unit id="IncludeCommand">
         <source>Include {names}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} einbeziehen</target>
+        <target state="translated">{names} einbeziehen</target>
         <note>The name Undo gives Include in Project.</note>
       </trans-unit>
       <trans-unit id="ExcludeCommand">
         <source>Exclude {names}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} ausschließen</target>
+        <target state="translated">{names} ausschließen</target>
         <note>The name Undo gives Exclude from Project.</note>
       </trans-unit>
       <trans-unit id="IncludedIn">
         <source>Included {names} in {shared}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} in {shared} einbezogen</target>
+        <target state="translated">{names} in {shared} einbezogen</target>
         <note>The status bar once files were taken into a shared project's items.</note>
       </trans-unit>
       <trans-unit id="ExcludedFrom">
         <source>Excluded {names} from {shared}; {count, plural, one {it stays} other {they stay}} on disk</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} aus {shared} ausgeschlossen; {count, plural, one {die Datei bleibt} other {die Dateien bleiben}} auf dem Datenträger</target>
+        <target state="translated">{names} aus {shared} ausgeschlossen; {count, plural, one {die Datei bleibt} other {die Dateien bleiben}} auf dem Datenträger</target>
         <note>The status bar once files were left out of a shared project's items.</note>
       </trans-unit>
       <trans-unit id="RemoveSharedProjectTitle">
         <source>Remove Shared Project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Freigegebenes Projekt entfernen</target>
+        <target state="translated">Freigegebenes Projekt entfernen</target>
         <note>The title of the question before a project stops importing a shared project.</note>
       </trans-unit>
       <trans-unit id="RemoveSharedProjectAsked">
         <source>Stop {name} importing {shared}'s files?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Soll {name} die Dateien von {shared} nicht mehr importieren?</target>
+        <target state="translated">Soll {name} die Dateien von {shared} nicht mehr importieren?</target>
         <note>The question before a project stops importing a shared project.</note>
       </trans-unit>
       <trans-unit id="RemoveFromCommand">
         <source>Remove {shared} from {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shared} aus {name} entfernen</target>
+        <target state="translated">{shared} aus {name} entfernen</target>
         <note>The name Undo gives a shared project's import taken out of a project.</note>
       </trans-unit>
       <trans-unit id="NoLongerImports">
         <source>{name} no longer imports {shared}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} importiert {shared} nicht mehr</target>
+        <target state="translated">{name} importiert {shared} nicht mehr</target>
         <note>The status bar once a project stopped importing a shared project.</note>
       </trans-unit>
       <trans-unit id="Imports">
         <source>{name} imports {shared}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} importiert {shared}</target>
+        <target state="translated">{name} importiert {shared}</target>
         <note>The status bar once a project imports a shared project.</note>
       </trans-unit>
       <trans-unit id="ProjectNotChanged">
         <source>{name} could not be changed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht geändert werden: {why}</target>
+        <target state="translated">{name} konnte nicht geändert werden: {why}</target>
         <note>Why a project's references or imports were not changed.</note>
       </trans-unit>
       <trans-unit id="NoOtherProjectToReference">
         <source>The solution has no other project for {name} to reference: Browse… picks an assembly</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe enthält kein anderes Projekt, auf das {name} verweisen könnte: „Durchsuchen…“ wählt eine Assembly aus</target>
+        <target state="translated">Die Projektmappe enthält kein anderes Projekt, auf das {name} verweisen könnte. Mit „Durchsuchen…“ kannst du eine Assembly auswählen.</target>
         <note>What Add Reference's list says when it lists nothing; Browse… is its button that picks assemblies.</note>
       </trans-unit>
       <trans-unit id="SharedIn">
         <source>shared · {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">freigegeben · {folder}</target>
+        <target state="translated">freigegeben · {folder}</target>
         <note>Add Reference's line under a shared project: where it lies.</note>
       </trans-unit>
       <trans-unit id="AssemblyIn">
         <source>assembly · {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Assembly · {folder}</target>
+        <target state="translated">Assembly · {folder}</target>
         <note>Add Reference's line beside an assembly: where its file lies.</note>
       </trans-unit>
       <trans-unit id="AddAssemblyReferenceTo">
         <source>Add an Assembly Reference to {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Assemblyverweis zu {name} hinzufügen</target>
+        <target state="translated">Assemblyverweis zu {name} hinzufügen</target>
         <note>The title of the system's dialog Add Reference's Browse… opens to pick assemblies for a project to reference; {name} is the project's name.</note>
       </trans-unit>
       <trans-unit id="Assemblies">
         <source>Assemblies</source>
-        <target state="translated" state-qualifier="leveraged-mt">Assemblys</target>
+        <target state="translated">Assemblys</target>
         <note>The kind of file (.dll, .exe) the system's dialog offers when Add Reference's Browse… picks assemblies.</note>
       </trans-unit>
       <trans-unit id="ChangeReferencesCommand">
         <source>Change {name}'s References</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweise von {name} ändern</target>
+        <target state="translated">Verweise von {name} ändern</target>
         <note>The name Undo gives Add Reference's changes.</note>
       </trans-unit>
       <trans-unit id="ReferenceAdded">
         <source>Added a reference to {other} to {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweis auf {other} zu {name} hinzugefügt</target>
+        <target state="translated">Verweis auf {other} zu {name} hinzugefügt</target>
         <note>The status bar once a project reference was added.</note>
       </trans-unit>
       <trans-unit id="ReferenceRemoved">
         <source>Removed the reference to {other} from {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweis auf {other} aus {name} entfernt</target>
+        <target state="translated">Verweis auf {other} aus {name} entfernt</target>
         <note>The status bar once a project reference was taken out.</note>
       </trans-unit>
       <trans-unit id="RemoveReferenceTitle">
         <source>Remove Reference</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweis entfernen</target>
+        <target state="translated">Verweis entfernen</target>
         <note>The title of the question before a project reference is taken out.</note>
       </trans-unit>
       <trans-unit id="RemoveReferenceAsked">
         <source>Remove the reference to {other} from {name}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Den Verweis auf {other} aus {name} entfernen?</target>
+        <target state="translated">Den Verweis auf {other} aus {name} entfernen?</target>
         <note>The question before a project reference is taken out.</note>
       </trans-unit>
       <trans-unit id="RemoveReferenceCommand">
         <source>Remove the Reference to {other} from {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweis auf {other} aus {name} entfernen</target>
+        <target state="translated">Verweis auf {other} aus {name} entfernen</target>
         <note>The name Undo gives Remove on a project reference.</note>
       </trans-unit>
       <trans-unit id="LinkRemoved">
         <source>Removed the link to {file} from {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Link auf {file} aus {name} entfernt</target>
+        <target state="translated">Link auf {file} aus {name} entfernt</target>
         <note>The status bar once Delete took a file a project links from outside its folder out of the project, the file staying on disk; {file} the file's path from the project's folder (../Shared/Util.cs), {name} the project's name.</note>
       </trans-unit>
       <trans-unit id="RemoveLinkTitle">
         <source>Remove Link</source>
-        <target state="translated" state-qualifier="leveraged-mt">Link entfernen</target>
+        <target state="translated">Link entfernen</target>
         <note>The title of the question before Delete takes a file a project links from outside its folder out of the project.</note>
       </trans-unit>
       <trans-unit id="RemoveLinkAsked">
         <source>Remove the link to {file} from {name}{nested, plural, =0 {? The file stays where it is.} one {, with the link to # file nested under it? The files stay where they are.} other {, with the links to # files nested under it? The files stay where they are.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Den Link auf {file} aus {name} entfernen{nested, plural, =0 {? Die Datei bleibt, wo sie ist.} one {, mit dem Link auf # darunter verschachtelte Datei? Die Dateien bleiben, wo sie sind.} other {, mit den Links auf # darunter verschachtelte Dateien? Die Dateien bleiben, wo sie sind.}}</target>
+        <target state="translated">Den Link auf {file} aus {name} entfernen{nested, plural, =0 {? Die Datei bleibt, wo sie ist.} one { und damit auch den Link auf # darunter verschachtelte Datei? Die Dateien bleiben, wo sie sind.} other { und damit auch die Links auf # darunter verschachtelte Dateien? Die Dateien bleiben, wo sie sind.}}</target>
         <note>The question before Delete takes a file a project links from outside its folder out of the project, other projects perhaps linking it too; {file} the file's path from the project's folder (../Shared/Util.cs), {name} the project's name, {nested} how many files nested under it (View.xaml.cs under View.xaml) the project links too, whose links go with it.</note>
       </trans-unit>
       <trans-unit id="RemoveLinkCommand">
         <source>Remove the Link to {file} from {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Link auf {file} aus {name} entfernen</target>
+        <target state="translated">Link auf {file} aus {name} entfernen</target>
         <note>The name Undo gives Delete on a file a project links from outside its folder; {file} the file's path from the project's folder (../Shared/Util.cs), {name} the project's name.</note>
       </trans-unit>
       <trans-unit id="NothingToPaste">
         <source>Nothing to paste: no files or folders were cut or copied</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts einzufügen: Es wurden keine Dateien oder Ordner ausgeschnitten oder kopiert</target>
+        <target state="translated">Nichts zum Einfügen: Es wurden keine Dateien oder Ordner ausgeschnitten oder kopiert</target>
         <note>Why Paste in the Explorer did nothing, or is greyed.</note>
       </trans-unit>
       <trans-unit id="FilesCut">
         <source>Cut {names}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausgeschnitten: {names}</target>
+        <target state="translated">Ausgeschnitten: {names}</target>
         <note>The status bar once files and folders were cut in the Explorer.</note>
       </trans-unit>
       <trans-unit id="FilesCopied">
         <source>Copied {names}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kopiert: {names}</target>
+        <target state="translated">Kopiert: {names}</target>
         <note>The status bar once files and folders were copied in the Explorer.</note>
       </trans-unit>
       <trans-unit id="NameFrom">
         <source>{name} from {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} aus {folder}</target>
+        <target state="translated">{name} aus {folder}</target>
         <note>One of several files going where only one of their name can be: its name and the folder it comes from.</note>
       </trans-unit>
       <trans-unit id="NothingPutClash">
         <source>Nothing was {verb, select, copy {copied} other {moved}}: {names} would each be {name} in {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts wurde {verb, select, copy {kopiert} other {verschoben}}: {names} hießen in {folder} alle {name}</target>
+        <target state="translated">Es wurde nichts {verb, select, copy {kopiert} other {verschoben}}: {names} würden in {folder} jeweils {name} heißen</target>
         <note>Why a paste or drop put nothing: files of one name from several folders would each take that name in the folder.</note>
       </trans-unit>
       <trans-unit id="WaitingToMove">
         <source>Waiting for the design-time {count, plural, one {build} other {builds}} of {names} to end before {count, plural, one {it moves} other {they move}}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warten auf das Ende {count, plural, one {des Entwurfszeitbuilds} other {der Entwurfszeitbuilds}} von {names} vor dem Verschieben…</target>
+        <target state="translated">Vor dem Verschieben wird auf das Ende {count, plural, one {des Entwurfszeitbuilds} other {der Entwurfszeitbuilds}} von {names} gewartet…</target>
         <note>The status bar while a move of folders waits for the design-time builds of the projects in them.</note>
       </trans-unit>
       <trans-unit id="CopyCommand">
         <source>Copy {names} to {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} nach {folder} kopieren</target>
+        <target state="translated">{names} nach {folder} kopieren</target>
         <note>The name Undo gives a copy of files and folders.</note>
       </trans-unit>
       <trans-unit id="MoveCommand">
         <source>Move {names} to {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} nach {folder} verschieben</target>
+        <target state="translated">{names} nach {folder} verschieben</target>
         <note>The name Undo gives a move of files and folders.</note>
       </trans-unit>
       <trans-unit id="NoLongerThere">
         <source>{name} is no longer there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist nicht mehr vorhanden</target>
+        <target state="translated">{name} ist nicht mehr vorhanden</target>
         <note>Why a file or folder cut or copied was not put: it is gone.</note>
       </trans-unit>
       <trans-unit id="CannotGoInsideItself">
         <source>{name} cannot go inside itself</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kann nicht in sich selbst abgelegt werden</target>
+        <target state="translated">{name} kann nicht in sich selbst verschoben oder kopiert werden</target>
         <note>Why a folder was not moved or copied into a folder inside it.</note>
       </trans-unit>
       <trans-unit id="DuplicateTitle">
         <source>Duplicate {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} duplizieren</target>
+        <target state="translated">{name} duplizieren</target>
         <note>The title of the box naming a copy pasted into its own folder.</note>
       </trans-unit>
       <trans-unit id="NameOfAnotherGoing">
         <source>{name} is the name of another going there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist der Name eines anderen Elements, das dorthin kommt</target>
+        <target state="translated">Ein anderes Element, das ebenfalls hierher kommt, heißt bereits {name}</target>
         <note>Why a copy's name was refused: another file or folder pasted with it takes that name.</note>
       </trans-unit>
       <trans-unit id="CouldNotFollowCopied">
         <source>{file} could not follow the files copied: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht an die kopierten Dateien angepasst werden: {why}</target>
+        <target state="translated">{file} konnte nicht an die kopierten Dateien angepasst werden: {why}</target>
         <note>Why a file naming those copied (a shared project's items) was not changed to follow them.</note>
       </trans-unit>
       <trans-unit id="CopiedTo">
         <source>Copied {names} to {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} nach {folder} kopiert</target>
+        <target state="translated">{names} nach {folder} kopiert</target>
         <note>The status bar once files and folders were copied.</note>
       </trans-unit>
       <trans-unit id="MovedTo">
         <source>Moved {names} to {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} nach {folder} verschoben</target>
+        <target state="translated">{names} nach {folder} verschoben</target>
         <note>The status bar once files and folders were moved.</note>
       </trans-unit>
       <trans-unit id="FilesAlreadyExistTitle">
         <source>Files Already Exist</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateien bereits vorhanden</target>
+        <target state="translated">Dateien bereits vorhanden</target>
         <note>The title of the question before a paste replaces a file or folder of the same name.</note>
       </trans-unit>
       <trans-unit id="FileAlreadyExistsAsked">
         <source>{name} with the same name already exists in ''{folder}''. Replace?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Element namens {name} ist in „{folder}“ bereits vorhanden. Ersetzen?</target>
+        <target state="translated">{name} ist in „{folder}“ bereits vorhanden. Ersetzen?</target>
         <note>The question before a paste replaces a file or folder of the same name.</note>
       </trans-unit>
       <trans-unit id="ReplaceAnswer">
         <source>Replace</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ersetzen</target>
+        <target state="translated">Ersetzen</target>
         <note>The button replacing a file or folder of the same name with what is pasted.</note>
       </trans-unit>
       <trans-unit id="ReplacingForGoodAsked">
         <source>{name} is too large for Undo to keep, and the Trash cannot take it ({why}), so replacing it cannot be undone. Replace it?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist zu groß, um von „Rückgängig“ behalten zu werden, und der Papierkorb kann die Datei nicht aufnehmen ({why}); das Ersetzen kann daher nicht rückgängig gemacht werden. Ersetzen?</target>
+        <target state="translated">{name} ist zu groß für „Rückgängig“ und kann nicht in den Papierkorb verschoben werden ({why}). Das Ersetzen lässt sich daher nicht rückgängig machen. Trotzdem ersetzen?</target>
         <note>The question before an export replaces a file ({name}) where it or the export is larger than Undo keeps and the file cannot go to the Trash; {why} is the system's words or OtherLinksShareIt. Its button is ReplaceAnswer.</note>
       </trans-unit>
       <trans-unit id="OtherLinksShareIt">
         <source>other hard links share it</source>
-        <target state="translated" state-qualifier="leveraged-mt">andere harte Links verweisen auf dieselbe Datei</target>
+        <target state="translated">weitere Hardlinks verweisen auf dieselbe Datei</target>
         <note>Why a file cannot go to the Trash as an export replaces it: other hard links name the same file, which the export writes into. Said inside ReplacingForGoodAsked.</note>
       </trans-unit>
       <trans-unit id="KeptPastUndo">
         <source>it was kept, as replacing it could not be undone</source>
-        <target state="translated" state-qualifier="leveraged-mt">sie wurde behalten, da das Ersetzen nicht rückgängig gemacht werden könnte</target>
+        <target state="translated">sie wurde behalten, da das Ersetzen nicht rückgängig gemacht werden könnte</target>
         <note>Why an export wrote nothing: the person kept the file there, which it would have replaced past Undo. Said after "{file} was not written:".</note>
       </trans-unit>
       <trans-unit id="NotMoved">
         <source>{name} could not be moved: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht verschoben werden: {why}</target>
+        <target state="translated">{name} konnte nicht verschoben werden: {why}</target>
         <note>Why a file or folder was not moved.</note>
       </trans-unit>
       <trans-unit id="NotCopied">
         <source>{name} could not be copied: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht kopiert werden: {why}</target>
+        <target state="translated">{name} konnte nicht kopiert werden: {why}</target>
         <note>Why a file or folder was not copied.</note>
       </trans-unit>
       <trans-unit id="NotCopiedAsGodot">
         <source>{name} could not be copied as Godot copies it: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} konnte nicht so kopiert werden, wie Godot es kopiert: {why}</target>
+        <target state="translated">{name} konnte nicht wie in Godot kopiert werden: {why}</target>
         <note>Why a Godot file was not copied: its uids or the copies it names could not be made as Godot's Duplicate makes them.</note>
       </trans-unit>
       <trans-unit id="CopyLeft">
         <source>{name} as far as it was copied could not be taken away ({why}), so Undo moves it to the Trash</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der bereits kopierte Teil von {name} konnte nicht entfernt werden ({why}), daher verschiebt „Rückgängig“ ihn in den Papierkorb</target>
+        <target state="translated">Der bereits kopierte Teil von {name} konnte nicht entfernt werden ({why}), daher verschiebt „Rückgängig“ ihn in den Papierkorb</target>
         <note>A copy that failed partway, left for Undo to take.</note>
       </trans-unit>
       <trans-unit id="NotSavedBeforeCopy">
         <source>{file} could not be saved before it was copied</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte vor dem Kopieren nicht gespeichert werden</target>
+        <target state="translated">{file} konnte vor dem Kopieren nicht gespeichert werden</target>
         <note>Why a copy was not made: an open file in it with edits could not be saved.</note>
       </trans-unit>
       <trans-unit id="CannotBeMoved">
         <source>{name} cannot be moved</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kann nicht verschoben werden</target>
+        <target state="translated">{name} kann nicht verschoben werden</target>
         <note>Why Cut and Copy are greyed on an Explorer row nothing moves.</note>
       </trans-unit>
       <trans-unit id="NothingPastedInto">
         <source>Nothing can be pasted into {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">In {name} kann nichts eingefügt werden</target>
+        <target state="translated">In {name} kann nichts eingefügt werden</target>
         <note>Why Paste is greyed on an Explorer row nothing goes into.</note>
       </trans-unit>
       <trans-unit id="SolutionFolderAdded">
         <source>Added solution folder {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenordner {name} hinzugefügt</target>
+        <target state="translated">Projektmappenordner {name} hinzugefügt</target>
         <note>The status bar once New Solution Folder made one.</note>
       </trans-unit>
       <trans-unit id="AddSolutionFolderCommand">
         <source>New Solution Folder {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuer Projektmappenordner {name}</target>
+        <target state="translated">Neuer Projektmappenordner {name}</target>
         <note>The name Undo gives New Solution Folder.</note>
       </trans-unit>
       <trans-unit id="SolutionFolderRenamed">
         <source>Renamed solution folder {old} to {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenordner {old} in {name} umbenannt</target>
+        <target state="translated">Projektmappenordner {old} in {name} umbenannt</target>
         <note>The status bar once a solution folder was renamed.</note>
       </trans-unit>
       <trans-unit id="RemoveSolutionFolderTitle">
         <source>Remove Solution Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenordner entfernen</target>
+        <target state="translated">Projektmappenordner entfernen</target>
         <note>The title of the question before a solution folder leaves the solution.</note>
       </trans-unit>
       <trans-unit id="RemoveEmptySolutionFolderAsked">
         <source>Remove the empty solution folder {name} from {solution}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Den leeren Projektmappenordner {name} aus {solution} entfernen?</target>
+        <target state="translated">Den leeren Projektmappenordner {name} aus {solution} entfernen?</target>
         <note>The question before an empty solution folder leaves the solution.</note>
       </trans-unit>
       <trans-unit id="RemoveSolutionFolderAsked">
         <source>Remove the solution folder {name} from {solution}, and with it {going}? Their files stay on disk.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Den Projektmappenordner {name} aus {solution} entfernen und mit ihm {going}? Die Dateien bleiben auf dem Datenträger.</target>
+        <target state="translated">Den Projektmappenordner {name} aus {solution} entfernen und damit auch {going}? Die Dateien bleiben auf dem Datenträger.</target>
         <note>The question before a solution folder leaves the solution with what it holds: its projects, folders and files, each kind named.</note>
       </trans-unit>
       <trans-unit id="SolutionEntriesNamed">
         <source>the {kind, select, project {{count, plural, one {project} other {projects}}} folder {{count, plural, one {solution folder} other {solution folders}}} other {{count, plural, one {file} other {files}}}} {names}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind, select, project {{count, plural, one {das Projekt} other {die Projekte}}} folder {{count, plural, one {den Projektmappenordner} other {die Projektmappenordner}}} other {{count, plural, one {die Datei} other {die Dateien}}}} {names}</target>
+        <target state="translated">{kind, select, project {{count, plural, one {das Projekt} other {die Projekte}}} folder {{count, plural, one {den Projektmappenordner} other {die Projektmappenordner}}} other {{count, plural, one {die Datei} other {die Dateien}}}} {names}</target>
         <note>What leaves the solution with a solution folder, one kind of entry: its projects, solution folders or files, named.</note>
       </trans-unit>
       <trans-unit id="SolutionFolderRemoved">
         <source>Removed solution folder {name} from {solution}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenordner {name} aus {solution} entfernt</target>
+        <target state="translated">Projektmappenordner {name} aus {solution} entfernt</target>
         <note>The status bar once a solution folder left the solution.</note>
       </trans-unit>
       <trans-unit id="RemoveSolutionFolderCommand">
         <source>Remove Solution Folder {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenordner {name} entfernen</target>
+        <target state="translated">Projektmappenordner {name} entfernen</target>
         <note>The name Undo gives Remove on a solution folder.</note>
       </trans-unit>
       <trans-unit id="RemoveItemTitle">
         <source>Remove Item</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element entfernen</target>
+        <target state="translated">Element entfernen</target>
         <note>The title of the question before a file leaves a solution folder.</note>
       </trans-unit>
       <trans-unit id="RemoveItemAsked">
         <source>Remove {name} from the solution folder {folder}? The file stays on disk.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} aus dem Projektmappenordner {folder} entfernen? Die Datei bleibt auf dem Datenträger.</target>
+        <target state="translated">{name} aus dem Projektmappenordner {folder} entfernen? Die Datei bleibt auf dem Datenträger.</target>
         <note>The question before a file leaves a solution folder.</note>
       </trans-unit>
       <trans-unit id="ItemRemoved">
         <source>Removed {name} from {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} aus {folder} entfernt</target>
+        <target state="translated">{name} aus {folder} entfernt</target>
         <note>The status bar once a file left a solution folder.</note>
       </trans-unit>
       <trans-unit id="RemoveItemCommand">
         <source>Remove Item {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element {name} entfernen</target>
+        <target state="translated">Element {name} entfernen</target>
         <note>The name Undo gives Remove on a file a solution folder lists.</note>
       </trans-unit>
       <trans-unit id="AddExistingProjectCommand">
         <source>Add Existing Project {names}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Projekt {names} hinzufügen</target>
+        <target state="translated">Vorhandenes Projekt {names} hinzufügen</target>
         <note>The name Undo gives Add Existing Project.</note>
       </trans-unit>
       <trans-unit id="AddExistingItemCommand">
         <source>Add Existing Item {names}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Element {names} hinzufügen</target>
+        <target state="translated">Vorhandenes Element {names} hinzufügen</target>
         <note>The name Undo gives Add Existing Item.</note>
       </trans-unit>
       <trans-unit id="SolutionNotChanged">
@@ -2069,144 +2069,144 @@ Beschreibbar machen?</target>
       </trans-unit>
       <trans-unit id="AddedTo">
         <source>Added {names} to {solution}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{names} zu {solution} hinzugefügt</target>
+        <target state="translated">{names} zu {solution} hinzugefügt</target>
         <note>The status bar once projects or files were added to the solution.</note>
       </trans-unit>
       <trans-unit id="AutomaticIndent">
         <source>Automatic: {indent}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Automatisch: {indent}</target>
+        <target state="translated">Automatisch: {indent}</target>
         <note>The indentation menu's choice going back to what the file's settings and text give: what that is (4 spaces).</note>
       </trans-unit>
       <trans-unit id="IndentationAlready">
         <source>Every line of {file} outside its strings already indents with {kind, select, tabs {tabs} other {spaces}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jede Zeile von {file} außerhalb ihrer Zeichenfolgen ist bereits mit {kind, select, tabs {Tabstopps} other {Leerzeichen}} eingezogen</target>
+        <target state="translated">In {file} sind alle Zeilen außerhalb von Zeichenfolgen bereits mit {kind, select, tabs {Tabstopps} other {Leerzeichen}} eingezogen</target>
         <note>What Convert Indentation came to where nothing changed.</note>
       </trans-unit>
       <trans-unit id="IndentationToTabs">
         <source>Converted the indentation of {lines, plural, one {# line} other {# lines}} of {file} to tabs, a tab a level</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzug von {lines, plural, one {# Zeile} other {# Zeilen}} von {file} in Tabstopps umgewandelt, ein Tabstopp pro Ebene</target>
+        <target state="translated">Einzug in Tabstopps umgewandelt: {lines, plural, one {# Zeile} other {# Zeilen}} in {file}, ein Tabstopp pro Ebene</target>
         <note>What Convert Indentation to Tabs came to.</note>
       </trans-unit>
       <trans-unit id="IndentationToSpaces">
         <source>Converted the indentation of {lines, plural, one {# line} other {# lines}} of {file} to spaces, {size, plural, one {# space} other {# spaces}} a level</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzug von {lines, plural, one {# Zeile} other {# Zeilen}} von {file} in Leerzeichen umgewandelt, {size, plural, one {# Leerzeichen} other {# Leerzeichen}} pro Ebene</target>
+        <target state="translated">Einzug in Leerzeichen umgewandelt: {lines, plural, one {# Zeile} other {# Zeilen}} in {file}, {size, plural, one {# Leerzeichen} other {# Leerzeichen}} pro Ebene</target>
         <note>What Convert Indentation to Spaces came to.</note>
       </trans-unit>
       <trans-unit id="LinesInStringsLeft">
         <source>{lines, plural, one {# line} other {# lines}} inside strings left as {lines, plural, one {it is} other {they are}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{lines, plural, one {# Zeile in Zeichenfolgen unverändert gelassen} other {# Zeilen in Zeichenfolgen unverändert gelassen}}</target>
+        <target state="translated">{lines, plural, one {# Zeile in Zeichenfolgen unverändert gelassen} other {# Zeilen in Zeichenfolgen unverändert gelassen}}</target>
         <note>After what Convert Indentation came to: lines inside multi-line strings it left.</note>
       </trans-unit>
       <trans-unit id="IndentsWithNow">
         <source>{file} indents with {indent} now</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wird jetzt mit {indent} eingezogen</target>
+        <target state="translated">Einzug in {file}: jetzt {indent}</target>
         <note>The status bar once an indentation was chosen for the file.</note>
       </trans-unit>
       <trans-unit id="MoreEncodings">
         <source>More</source>
-        <target state="translated" state-qualifier="leveraged-mt">Weitere</target>
+        <target state="translated">Weitere</target>
         <note>The encoding menu's submenu of every other encoding.</note>
       </trans-unit>
       <trans-unit id="ConvertedTo">
         <source>{file} was converted to {encoding}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wurde in {encoding} konvertiert</target>
+        <target state="translated">{file} wurde in {encoding} konvertiert</target>
         <note>The status bar once a file was converted to an encoding.</note>
       </trans-unit>
       <trans-unit id="EncodingTaken">
         <source>{file}'s encoding is {encoding} now: its text and its bytes are the same in it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Codierung von {file} ist jetzt {encoding}: Text und Bytes sind darin unverändert</target>
+        <target state="translated">Die Codierung von {file} ist jetzt {encoding}: Text und Bytes bleiben dabei unverändert</target>
         <note>The status bar once an encoding was taken that changes neither the text nor the bytes.</note>
       </trans-unit>
       <trans-unit id="ReloadOrConvertTitle">
         <source>{file}: Reload or Convert to {encoding}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}: Neu laden oder in {encoding} konvertieren</target>
+        <target state="translated">{file}: Neu laden oder in {encoding} konvertieren</target>
         <note>The title of the question choosing how a file takes another encoding.</note>
       </trans-unit>
       <trans-unit id="ReloadOrConvertAsked">
         <source>The encoding you've chosen (''{encoding}'') may change the contents of ''{file}''. Do you want to
 1. Reload the file from disk in the new encoding ''{encoding}'' and overwrite editor contents or
 2. Convert the text and overwrite file in the new encoding?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die gewählte Codierung („{encoding}“) kann den Inhalt von „{file}“ ändern. Möchtest du
+        <target state="translated">Die gewählte Codierung („{encoding}“) kann den Inhalt von „{file}“ ändern. Möchtest du
 1. die Datei in der neuen Codierung „{encoding}“ vom Datenträger neu laden und den Inhalt des Editors überschreiben oder
 2. den Text konvertieren und die Datei in der neuen Codierung überschreiben?</target>
         <note>The question choosing how a file takes another encoding.</note>
       </trans-unit>
       <trans-unit id="ReloadAnswer">
         <source>Reload</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neu laden</target>
+        <target state="translated">Neu laden</target>
         <note>The button reading the file again in the encoding chosen.</note>
       </trans-unit>
       <trans-unit id="ConvertAnswer">
         <source>Convert</source>
-        <target state="translated" state-qualifier="leveraged-mt">Konvertieren</target>
+        <target state="translated">Konvertieren</target>
         <note>The button writing the file's text in the encoding chosen.</note>
       </trans-unit>
       <trans-unit id="NotReloadedOtherBom">
         <source>File ''{file}'' can't be reloaded in the ''{encoding}'' encoding: it starts with the byte-order mark of another</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Datei „{file}“ kann nicht in der Codierung „{encoding}“ neu geladen werden, denn sie beginnt mit der Bytereihenfolgemarkierung einer anderen</target>
+        <target state="translated">Die Datei „{file}“ kann nicht in der Codierung „{encoding}“ neu geladen werden, denn sie beginnt mit dem BOM einer anderen Codierung</target>
         <note>Why a file was not read again in the encoding chosen.</note>
       </trans-unit>
       <trans-unit id="IncompatibleEncoding">
         <source>Incompatible Encoding: {encoding}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Inkompatible Codierung: {encoding}</target>
+        <target state="translated">Inkompatible Codierung: {encoding}</target>
         <note>The title of the warning before an encoding change that may lose something.</note>
       </trans-unit>
       <trans-unit id="NotStoredIn">
         <source>File ''{file}'' most likely isn't stored in the ''{encoding}'' encoding.
 
 Current encoding: ''{current}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Datei „{file}“ ist höchstwahrscheinlich nicht in der Codierung „{encoding}“ gespeichert.
+        <target state="translated">Die Datei „{file}“ ist höchstwahrscheinlich nicht in der Codierung „{encoding}“ gespeichert.
 
 Aktuelle Codierung: „{current}“</target>
         <note>The warning before a file is read again in an encoding it is likely not in.</note>
       </trans-unit>
       <trans-unit id="ReloadAnyway">
         <source>Reload Anyway</source>
-        <target state="translated" state-qualifier="leveraged-mt">Trotzdem neu laden</target>
+        <target state="translated">Trotzdem neu laden</target>
         <note>The button reading the file again in the encoding despite the warning.</note>
       </trans-unit>
       <trans-unit id="DoNotConvert">
         <source>Please do not convert to ''{encoding}''.
 
 Encoding ''{encoding}'' does not support some characters from the text, ''{character}'' the first of them: converting writes each as '?'.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bitte nicht in „{encoding}“ konvertieren.
+        <target state="translated">Bitte konvertiere nicht in „{encoding}“.
 
-Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als erstes „{character}“: Beim Konvertieren wird jedes davon als „?“ geschrieben.</target>
+Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das erste davon ist „{character}“. Beim Konvertieren wird jedes dieser Zeichen durch „?“ ersetzt.</target>
         <note>The warning before a file is written in an encoding that cannot hold all of its text.</note>
       </trans-unit>
       <trans-unit id="ConvertAnyway">
         <source>Convert Anyway</source>
-        <target state="translated" state-qualifier="leveraged-mt">Trotzdem konvertieren</target>
+        <target state="translated">Trotzdem konvertieren</target>
         <note>The button writing the file in the encoding despite the warning.</note>
       </trans-unit>
       <trans-unit id="ReloadedIn">
         <source>{file} was reloaded in {encoding}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wurde in {encoding} neu geladen</target>
+        <target state="translated">{file} wurde in {encoding} neu geladen</target>
         <note>The status bar once a file was read again in an encoding.</note>
       </trans-unit>
       <trans-unit id="StillEncoding">
         <source>{file} is still {encoding}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ist weiterhin {encoding}: {why}</target>
+        <target state="translated">{file} ist weiterhin in {encoding} codiert: {why}</target>
         <note>Why an encoding change did nothing: the file could not be read again or written.</note>
       </trans-unit>
       <trans-unit id="NotSaved">
         <source>{file} could not be saved: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht gespeichert werden: {why}</target>
+        <target state="translated">{file} konnte nicht gespeichert werden: {why}</target>
         <note>Why Line Separators' change did nothing: the file could not be written.</note>
       </trans-unit>
       <trans-unit id="LineSeparatorsChanged">
         <source>Changed Line Separators from {from} to {to}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilentrenner von {from} in {to} geändert</target>
+        <target state="translated">Zeilentrenner von {from} in {to} geändert</target>
         <note>The status bar once a file's line separators were converted (LF, CRLF, CR).</note>
       </trans-unit>
       <trans-unit id="NewItemCommand">
         <source>New {template} {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neues Element {name} ({template})</target>
+        <target state="translated">Neues Element {name} ({template})</target>
         <note>The name Undo gives New Item's change: the template's name and the item's.</note>
       </trans-unit>
       <trans-unit id="ItemMade">
         <source>New {template}: made {files}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element aus der Vorlage {template} erstellt: {files}</target>
+        <target state="translated">Element aus der Vorlage {template} erstellt: {files}</target>
         <note>The status bar once New Item made its files.</note>
       </trans-unit>
       <trans-unit id="AlreadyInOpened">
@@ -2391,49 +2391,49 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="NotMadeWritable">
         <source>{file} could not be made writable: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht beschreibbar gemacht werden: {why}</target>
+        <target state="translated">Der Schreibschutz von {file} konnte nicht aufgehoben werden: {why}</target>
         <note>Why Make Writable did nothing.</note>
       </trans-unit>
       <trans-unit id="ReadOnlyNamed">
         <source>{file} (read-only)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} (schreibgeschützt)</target>
+        <target state="translated">{file} (schreibgeschützt)</target>
         <note>A file named in the question before closing with changes that could not be saved: one read-only on disk.</note>
       </trans-unit>
       <trans-unit id="UnsavedChangesTitle">
         <source>Unsaved Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht gespeicherte Änderungen</target>
+        <target state="translated">Nicht gespeicherte Änderungen</target>
         <note>The title of the question before closing with changes that could not be saved.</note>
       </trans-unit>
       <trans-unit id="ChangesNotSaved">
         <source>{count, plural, one {This file's} other {These files''}} changes could not be saved:
 {files}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Die Änderungen dieser Datei} other {Die Änderungen dieser Dateien}} konnten nicht gespeichert werden:
+        <target state="translated">{count, plural, one {Die Änderungen dieser Datei} other {Die Änderungen dieser Dateien}} konnten nicht gespeichert werden:
 {files}</target>
         <note>The question before closing with changes that could not be saved: the files, one to a line.</note>
       </trans-unit>
       <trans-unit id="CloseWithoutSaving">
         <source>Close Without Saving</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ohne Speichern schließen</target>
+        <target state="translated">Ohne Speichern schließen</target>
         <note>The button closing with changes that could not be saved, losing them.</note>
       </trans-unit>
       <trans-unit id="FileCacheConflictTitle">
         <source>File Cache Conflict</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateicachekonflikt</target>
+        <target state="translated">Dateicachekonflikt</target>
         <note>The title of the question asked when an open file with unsaved edits changed on disk.</note>
       </trans-unit>
       <trans-unit id="FileCacheConflictAsked">
         <source>Changes have been made to {file} in memory and on disk. Load the version on disk, losing the changes made here, or keep the changes made here, writing them over it? Cancel leaves both as they are, asking again when the file is next saved.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wurde im Arbeitsspeicher und auf dem Datenträger geändert. Die Version vom Datenträger laden und die hier vorgenommenen Änderungen verwerfen, oder die hier vorgenommenen Änderungen behalten und sie darüber schreiben? „Abbrechen“ lässt beide unverändert und fragt beim nächsten Speichern der Datei erneut.</target>
+        <target state="translated">{file} wurde hier und auf dem Datenträger geändert. Möchtest du die Version vom Datenträger laden und deine Änderungen verwerfen, oder deine Änderungen behalten und die Version auf dem Datenträger überschreiben? „Abbrechen“ lässt beide unverändert; beim nächsten Speichern der Datei wirst du erneut gefragt.</target>
         <note>The question asked when an open file with unsaved edits changed on disk.</note>
       </trans-unit>
       <trans-unit id="LoadDiskChanges">
         <source>Load File System Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen im Dateisystem laden</target>
+        <target state="translated">Änderungen vom Datenträger laden</target>
         <note>The button taking the file as it is on disk, losing the edits made in Passenger.</note>
       </trans-unit>
       <trans-unit id="KeepMemoryChanges">
         <source>Keep Memory Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen im Speicher behalten</target>
+        <target state="translated">Eigene Änderungen behalten</target>
         <note>The button keeping the edits made in Passenger, writing them over the file on disk.</note>
       </trans-unit>
       <trans-unit id="VimRunsOneAtATime">
@@ -2513,17 +2513,17 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="OpeningFolder">
         <source>Opening {folder}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} wird geöffnet…</target>
+        <target state="translated">{folder} wird geöffnet…</target>
         <note>The status bar while a folder opens in the window: the folder's name.</note>
       </trans-unit>
       <trans-unit id="SolutionUnread">
         <source>{path} does not read, so the projects under its folder are open in its place: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} ist nicht lesbar, daher sind stattdessen die Projekte unter seinem Ordner geöffnet: {why}</target>
+        <target state="translated">{path} kann nicht gelesen werden, daher sind stattdessen die Projekte im Ordner der Datei geöffnet: {why}</target>
         <note>The status bar as the folder's solution file does not read: its path and the XML reader's own words.</note>
       </trans-unit>
       <trans-unit id="SolutionUnreadAt">
         <source>{path} does not read, so the projects under its folder are open in its place: {why} (line {line}, column {column})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} ist nicht lesbar, daher sind stattdessen die Projekte unter seinem Ordner geöffnet: {why} (Zeile {line}, Spalte {column})</target>
+        <target state="translated">{path} kann nicht gelesen werden, daher sind stattdessen die Projekte im Ordner der Datei geöffnet: {why} (Zeile {line}, Spalte {column})</target>
         <note>The status bar as the folder's solution file does not read: its path, the XML reader's own words, and where it stopped, counted from one.</note>
       </trans-unit>
       <trans-unit id="RouteIsGrpc">
@@ -2538,17 +2538,17 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="FirstAndMore">
         <source>{first} (and {count, plural, one {# more file} other {# more files}})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first} (und {count, plural, one {# weitere Datei} other {# weitere Dateien}})</target>
+        <target state="translated">{first} (und {count, plural, one {# weitere Datei} other {# weitere Dateien}})</target>
         <note>The status bar as an explicit save left several files as they were (Reformat on save could not run): the first file's words and how many more.</note>
       </trans-unit>
       <trans-unit id="NotOpenedMissing">
         <source>{path} was not opened: it does not exist</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} wurde nicht geöffnet: Der Pfad ist nicht vorhanden</target>
+        <target state="translated">{path} wurde nicht geöffnet: Der Pfad ist nicht vorhanden</target>
         <note>The status bar and the Welcome screen as a folder, solution or file to open is not there.</note>
       </trans-unit>
       <trans-unit id="RecentGone">
         <source>{path} no longer exists: it was moved or deleted, or its drive is not connected</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} ist nicht mehr vorhanden: Der Pfad wurde verschoben oder gelöscht, oder sein Laufwerk ist nicht verbunden</target>
+        <target state="translated">{path} ist nicht mehr vorhanden: verschoben, gelöscht oder auf einem nicht verbundenen Laufwerk</target>
         <note>The status bar and the Welcome screen as a recent folder, solution or project chosen is no longer there.</note>
       </trans-unit>
       <trans-unit id="RecentMissing">
@@ -2563,32 +2563,32 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="NotReopened">
         <source>{name} was not reopened: {path} no longer exists</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde nicht erneut geöffnet: {path} ist nicht mehr vorhanden</target>
+        <target state="translated">{name} wurde nicht erneut geöffnet: {path} ist nicht mehr vorhanden</target>
         <note>The status bar and the Welcome screen as a folder or solution open when Passenger last ended is no longer there to reopen: its name and where it was.</note>
       </trans-unit>
       <trans-unit id="NotInOpenFolder">
         <source>{file} is not in the open folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} befindet sich nicht im geöffneten Ordner</target>
+        <target state="translated">{file} befindet sich nicht im geöffneten Ordner</target>
         <note>Why Local History did not open: the file or folder is outside the open folder.</note>
       </trans-unit>
       <trans-unit id="NoChangeSetThere">
         <source>No change set {set} is in the history of {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Verlauf von {path} gibt es keinen Änderungssatz {set}</target>
+        <target state="translated">Im Verlauf von {path} gibt es keinen Änderungssatz {set}</target>
         <note>Why an agent's revert of Local History did nothing: the change set's number is not in that file's or folder's history.</note>
       </trans-unit>
       <trans-unit id="RevertContentGone">
         <source>{file} (its content is no longer kept)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} (sein Inhalt wird nicht mehr aufbewahrt)</target>
+        <target state="translated">{file} (sein Inhalt wird nicht mehr aufbewahrt)</target>
         <note>One file Local History's revert could not write: the version it would put back is no longer kept.</note>
       </trans-unit>
       <trans-unit id="FileWithWhy">
         <source>{file} ({why})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ({why})</target>
+        <target state="translated">{file} ({why})</target>
         <note>One file a change could not write, with the system's own words saying why.</note>
       </trans-unit>
       <trans-unit id="RevertNotWritten">
         <source>Cannot revert because {files} could not be written</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rückgängig machen nicht möglich: Schreiben von {files} fehlgeschlagen</target>
+        <target state="translated">Rückgängigmachen nicht möglich: Schreiben von {files} fehlgeschlagen</target>
         <note>Why Local History's revert did not end as asked: the files it could not write, each with why where it is known.</note>
       </trans-unit>
       <trans-unit id="SoundUnread">
@@ -2853,7 +2853,7 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="HideBanner">
         <source>Hide</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausblenden</target>
+        <target state="translated">Ausblenden</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
       </trans-unit>
       <trans-unit id="MoveTeamFilesCommand">
@@ -2873,7 +2873,7 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="WorktreeGone">
         <source>The worktree {name} is gone: {path} no longer exists</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Worktree {name} ist weg: {path} ist nicht mehr vorhanden</target>
+        <target state="translated">Den Worktree {name} gibt es nicht mehr: {path} ist nicht mehr vorhanden</target>
         <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
       </trans-unit>
       <trans-unit id="FolderMoved">
@@ -2883,7 +2883,7 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="KeptUnsaved">
         <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ist nicht mehr vorhanden. Eine hier noch geöffnete Datei hat nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort, um sie zu behalten.} other {{path} ist nicht mehr vorhanden. # hier noch geöffnete Dateien haben nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort, um sie zu behalten.}}</target>
+        <target state="translated">{count, plural, one {{path} ist nicht mehr vorhanden. Eine hier noch geöffnete Datei hat nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort, um sie zu behalten.} other {{path} ist nicht mehr vorhanden. # hier noch geöffnete Dateien haben nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort, um sie zu behalten.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
       <trans-unit id="UnsavedIn">
@@ -2893,17 +2893,17 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="SaveElsewhere">
         <source>Save Elsewhere…</source>
-        <target state="translated" state-qualifier="leveraged-mt">An anderem Ort speichern…</target>
+        <target state="translated">An anderem Ort speichern…</target>
         <note>A link of the banner over files whose folder was removed from disk: asks where to save the file in front, then writes it there. Also, less the "…", the title of the system's panel that asks and the name Undo gives the change.</note>
       </trans-unit>
       <trans-unit id="PartOfSolutionAbove">
         <source>This folder is part of {solution}, in a folder above. Usage counts, Find Usages and builds here see only this folder.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieser Ordner gehört zu {solution} in einem übergeordneten Ordner. Verwendungszähler, Verwendungen suchen und Builds sehen hier nur diesen Ordner.</target>
+        <target state="translated">Dieser Ordner gehört zu {solution} in einem übergeordneten Ordner. Verwendungszähler, „Verwendungen suchen“ und Builds berücksichtigen hier nur diesen Ordner.</target>
         <note>A banner over the window's middle where the folder open is part of a solution in a folder above it, which names its projects; {solution} is the solution's file name (Shop.slnx). Only what the folder holds is read, so counts and builds miss the solution's other projects.</note>
       </trans-unit>
       <trans-unit id="OpenSolutionAbove">
         <source>Open Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappe öffnen</target>
+        <target state="translated">Projektmappe öffnen</target>
         <note>A link of the banner naming the solution in a folder above the open folder: opens that solution in the window, the files open now kept in its tabs.</note>
       </trans-unit>
       <trans-unit id="NodesRestricted">

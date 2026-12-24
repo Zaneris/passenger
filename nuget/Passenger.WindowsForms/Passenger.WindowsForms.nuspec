@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <!-- A placeholder that holds the name until there is something to put in it (#3537). -->
+  <metadata>
+    <id>Passenger.WindowsForms</id>
+    <version>0.0.1-placeholder</version>
+    <authors>Zaneris</authors>
+    <description>A placeholder: this version holds nothing yet, and a project gains nothing by referencing it. The name is kept for work under way in Passenger, an open-source .NET IDE, on running Windows Forms apps on macOS and Linux.</description>
+    <license type="expression">MIT</license>
+    <projectUrl>https://github.com/Zaneris/passenger/issues/3537</projectUrl>
+    <repository type="git" url="https://github.com/Zaneris/passenger" />
+    <readme>README.md</readme>
+    <icon>icon.png</icon>
+    <tags>winforms windows-forms macos linux passenger</tags>
+  </metadata>
+  <files>
+    <file src="README.md" target="" />
+    <file src="../../site/apple-touch-icon.png" target="icon.png" />
+  </files>
+</package>
