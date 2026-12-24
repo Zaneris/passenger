@@ -2997,16 +2997,6 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Ни одно устройство Android не подключено и эмулятор не создан: подключите устройство с включённой отладкой по USB или создайте эмулятор в Device Manager Android Studio либо с помощью avdmanager из Android SDK ({avdManager} create avd)</target>
         <note>The Android workload listed no device or emulator, naming the SDK's avdmanager.</note>
       </trans-unit>
-      <trans-unit id="GitCannotBringSaying">
-        <source>Git cannot bring them to {to}: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git не может перенести их в {to}: {said}</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, in git's own words.</note>
-      </trans-unit>
-      <trans-unit id="GitCannotBringOver">
-        <source>Git cannot bring them: {to} changes {files} too, which checking it out would write over</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git не может перенести их: {to} также изменяет {files}, которые перезапишутся при переключении</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</note>
-      </trans-unit>
       <trans-unit id="UncommittedInTheWay">
         <source>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</source>
         <target state="translated" state-qualifier="leveraged-mt">Ваши незакоммиченные изменения мешают выполнить операцию «{what}» ({files}): сначала создайте коммит, отложите изменения или отбросьте их</target>

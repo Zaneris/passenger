@@ -282,6 +282,11 @@
         <target state="translated" state-qualifier="leveraged-mt">स्टेज किया गया</target>
         <note>The tag of a changed file in the Commit window whose whole change Git's index holds (staged, as git add leaves it), which the commit takes as staged.</note>
       </trans-unit>
+      <trans-unit id="ChangesGoingIn">
+        <source>{taken, number} of {all, plural, one {# change} other {# changes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{all, plural, one {# बदलाव} other {# बदलावों}} में से {taken, number}</target>
+        <note>Beside a file's name in the Commit window, where only some of its changes go into the commit: how many do, of how many it has. {taken} is at least 1 and fewer than {all}, which is at least 2.</note>
+      </trans-unit>
       <trans-unit id="PartlyStagedTag">
         <source>partly staged</source>
         <target state="translated" state-qualifier="leveraged-mt">आंशिक रूप से स्टेज किया गया</target>
@@ -837,6 +842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{branch} {there} पर फ़ोर्स पुश नहीं हुई: {why}</target>
         <note>The Push dialog's force push failed; {why} is git's words.</note>
       </trans-unit>
+      <trans-unit id="RemoteHasNewer">
+        <source>{there} has {count, plural, =0 {commits} one {# commit} other {# commits}} you don't have: update first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{there} में {count, plural, =0 {ऐसे कमिट हैं} one {# ऐसा कमिट है} other {# ऐसे कमिट हैं}} जो आपके पास नहीं: पहले अपडेट करें</target>
+        <note>Why a push was refused, and why the Push dialog's Push is greyed: {there} is the remote's branch (origin/main); =0 where how many is not known.</note>
+      </trans-unit>
       <trans-unit id="PushedTo">
         <source>Pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} को {there} पर पुश किया{track, select, true {, जिसे यह अब से ट्रैक करती है} other {}}</target>
@@ -960,7 +970,7 @@
       <trans-unit id="RollbackNamed">
         <source>Rollback {files}</source>
         <target state="translated" state-qualifier="leveraged-mt">{files} का रोलबैक</target>
-        <note>Undo's name for the files Rollback moved to the Trash.</note>
+        <note>Undo's name for a Rollback, the files it put back named.</note>
       </trans-unit>
       <trans-unit id="LeftNoTrash">
         <source>{file} was left as it is: nothing here moves it to the Trash</source>
@@ -1886,6 +1896,16 @@ Undo brings it back while git keeps its commit.</source>
         <target state="translated" state-qualifier="leveraged-mt">पुश करें</target>
         <note>The Push dialog's button.</note>
       </trans-unit>
+      <trans-unit id="UpdateAndPushButton">
+        <source>Update and Push</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपडेट और पुश करें</target>
+        <note>The Push dialog's button where the remote has commits the branch lacks: they are brought in first, as Update Project does.</note>
+      </trans-unit>
+      <trans-unit id="ReplacedByForce">
+        <source>{count, plural, one {Force Push replaces # commit on {there}} other {Force Push replaces # commits on {there}}}{others, plural, =0 {, all yours} one {, # by somebody else} other {, # by others}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {फ़ोर्स पुश {there} पर # कमिट को बदल देता है} other {फ़ोर्स पुश {there} पर # कमिट को बदल देता है}}{others, plural, =0 {, सभी आपके} one {, # किसी और का} other {, # दूसरों के}}</target>
+        <note>The Push dialog's title over the remote's commits the branch lacks, others' listed first.</note>
+      </trans-unit>
       <trans-unit id="ForcePushButton">
         <source>Force Push</source>
         <target state="translated" state-qualifier="leveraged-mt">फ़ोर्स पुश करें</target>
@@ -1967,8 +1987,8 @@ Undo brings it back while git keeps its commit.</source>
         <note>The Push dialog's preview.</note>
       </trans-unit>
       <trans-unit id="RemoteAhead">
-        <source>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, as after a rebase or an amend: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{there} में {count, plural, one {# कमिट है} other {# कमिट हैं}} जो {branch} में नहीं, जैसे रीबेस या अमेंड के बाद: git “पुश करें” तब तक मना करता है जब तक {count, plural, one {उसे} other {उन्हें}} लाया न जाए ({there} पर मर्ज या रीबेस), और “फ़ोर्स पुश करें” {count, plural, one {उसे} other {उन्हें}} बदल देता है, केवल तब तक जब तक {there} पिछली बार फ़ेच जैसा हो।</target>
+        <source>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, {others, plural, =0 {all yours, as after a rebase or an amend} one {# by somebody else} other {# by others}}: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{there} में {count, plural, one {# कमिट है} other {# कमिट हैं}} जो {branch} में नहीं, {others, plural, =0 {सभी आपके, जैसे रीबेस या अमेंड के बाद} one {# किसी और का} other {# दूसरों के}}: git “पुश करें” तब तक मना करता है जब तक {count, plural, one {उसे} other {उन्हें}} लाया न जाए ({there} पर मर्ज या रीबेस), और “फ़ोर्स पुश करें” {count, plural, one {उसे} other {उन्हें}} बदल देता है, केवल तब तक जब तक {there} पिछली बार फ़ेच जैसा हो।</target>
         <note>The Push dialog's preview where the remote has commits the branch lacks.</note>
       </trans-unit>
       <trans-unit id="TracksFromNow">
@@ -2863,11 +2883,6 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{name}} other {इन # फ़ाइलों}} में आपके बदलाव कमिट नहीं हुए हैं। इन्हें {to} पर साथ लाएँ, स्टैश करें, या त्यागें?</target>
         <note>A checkout's question of uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
-      <trans-unit id="CannotBringSentence">
-        <source>{why}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}।</target>
-        <note>Why Bring cannot bring the changes, as a sentence under a checkout's question.</note>
-      </trans-unit>
       <trans-unit id="DiscardChangesTitle">
         <source>Discard Changes</source>
         <target state="translated" state-qualifier="leveraged-mt">बदलाव त्यागें</target>
@@ -2892,6 +2907,26 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <source>Unversioned files are deleted to the Trash, and Undo brings them back.</source>
         <target state="translated" state-qualifier="leveraged-mt">अनवर्ज़न्ड फ़ाइलें ट्रैश में हटाई जाती हैं, और “पूर्ववत करें” उन्हें वापस लाता है।</target>
         <note>What discarding changes does to unversioned files.</note>
+      </trans-unit>
+      <trans-unit id="IndexPart">
+        <source>what was staged</source>
+        <target state="translated" state-qualifier="leveraged-mt">जो स्टेज किया गया था</target>
+        <note>A part of what Undo of a Rollback puts back, in a list of files: what Git had staged.</note>
+      </trans-unit>
+      <trans-unit id="UndoBringsBack">
+        <source>Undo brings them back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“पूर्ववत करें” उन्हें वापस लाता है।</target>
+        <note>After Rollback's question (Roll back the changes to Shop.cs?): Undo puts the changes back.</note>
+      </trans-unit>
+      <trans-unit id="UndoBringsOthersBack">
+        <source>Undo brings the other changes back too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“पूर्ववत करें” बाकी बदलाव भी वापस लाता है।</target>
+        <note>After what Rollback does with unversioned files, which Undo brings back from the Trash.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleNotUndone">
+        <source>A submodule put back to its recorded commit can't be undone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">दर्ज कमिट पर वापस लाया गया सबमॉड्यूल पूर्ववत नहीं किया जा सकता।</target>
+        <note>What Rollback does that Undo does not take back: a submodule checked out at the commit recorded.</note>
       </trans-unit>
       <trans-unit id="OthersCannotBeUndone">
         <source>The other changes cannot be undone.</source>
@@ -2929,14 +2964,34 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <note>A clause naming a checkout of a branch or commit, said inside a refusal of uncommitted changes in its way.</note>
       </trans-unit>
       <trans-unit id="InTheWayAsked">
-        <source>Your changes to {files} are in the way of {what}. Stash them, or discard them?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{files} में आपके बदलाव {what} में बाधा हैं। इन्हें स्टैश करें या त्यागें?</target>
-        <note>The question of uncommitted changes git would write over in a cherry-pick, a revert or a merge: {files} names the files in its way; {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+        <source>Your changes to {files} are in the way of {what}. If they conflict when they're put back, the stash is kept.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} में आपके बदलाव {what} में बाधा हैं। वापस लाते समय टकराव हुआ, तो स्टैश रखा जाता है।</target>
+        <note>The question of uncommitted changes git would write over, above its answers (Stash, Merge and Put Back; Commit…; Cancel): {files} names the files in its way; {what} is the operation, as a clause (the merge of prices into main).</note>
       </trans-unit>
-      <trans-unit id="UnstashAfter">
-        <source>Unstash them after {what}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} के बाद इन्हें अनस्टैश करें</target>
-        <note>The check box under the question of uncommitted changes in a cherry-pick's, a revert's or a merge's way: the stash is unstashed once it is done. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      <trans-unit id="StashAndPutBack">
+        <source>{kind, select, checkout {Stash, Check Out and Put Back} merge {Stash, Merge and Put Back} rebase {Stash, Rebase and Put Back} pick {Stash, Cherry-Pick and Put Back} revert {Stash, Revert and Put Back} other {Stash, Update and Put Back}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, checkout {स्टैश, चेकआउट और वापस लाएँ} merge {स्टैश, मर्ज और वापस लाएँ} rebase {स्टैश, रीबेस और वापस लाएँ} pick {स्टैश, चेरी-पिक और वापस लाएँ} revert {स्टैश, रिवर्ट और वापस लाएँ} other {स्टैश, अपडेट और वापस लाएँ}}</target>
+        <note>A button: the uncommitted changes in the way are stashed, the operation is made, and they are put back.</note>
+      </trans-unit>
+      <trans-unit id="CommitAnswer">
+        <source>Commit…</source>
+        <target state="translated" state-qualifier="leveraged-mt">कमिट करें…</target>
+        <note>A button of the question of uncommitted changes in an operation's way: the Commit window comes, and the operation is not made.</note>
+      </trans-unit>
+      <trans-unit id="PutBackKept">
+        <source>{said}. {back}, and the stash is kept</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}। {back}, और स्टैश रखा गया है</target>
+        <note>What an operation came to with the uncommitted changes stashed before it, where putting them back met a conflict or was refused: what it said first ({said}), and what putting them back said ({back}).</note>
+      </trans-unit>
+      <trans-unit id="RebaseOf">
+        <source>the rebase of {branch} onto {onto}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} को {onto} पर रीबेस करने</target>
+        <note>A clause naming a rebase, said inside a question or a refusal of uncommitted changes in its way.</note>
+      </trans-unit>
+      <trans-unit id="UpdateOf">
+        <source>the update of {branch}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} के अपडेट</target>
+        <note>A clause naming Update Project of a branch, said inside a question of uncommitted changes in its way.</note>
       </trans-unit>
       <trans-unit id="DiscardBefore">
         <source>Discard the changes to {count, plural, one {{name}} other {these # files}} before {what}?</source>
@@ -3007,6 +3062,24 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <source>Abort revert?</source>
         <target state="translated" state-qualifier="leveraged-mt">रिवर्ट रद्द करें?</target>
         <note>The question before a revert is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortLosesSolved">
+        <source>{question}
+
+{solved, plural, one {# solved conflict, in {files}, is put back to how it was} other {# solved conflicts, in {files}, are put back to how they were}} before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}{edits, plural, =0 {} other {, as is what you changed in {edited}}}. Local History keeps what you wrote.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{question}
+
+{files} में {solved, plural, one {# सुलझाया गया टकराव} other {# सुलझाए गए टकराव}} {operation, select, Merge {मर्ज} Rebase {रीबेस} CherryPick {चेरी-पिक} other {रिवर्ट}} से पहले की स्थिति में लौट जाएँगे{edits, plural, =0 {} other {, और {edited} में किए गए आपके बदलाव भी}}। आपका लिखा हुआ स्थानीय इतिहास में रहता है।</target>
+        <note>The question before a merge, rebase, cherry-pick or revert is aborted with conflicts solved: {question} asks it (Abort merge?), {files} lists the files solved, {edited} others changed since; {operation} is git's command.</note>
+      </trans-unit>
+      <trans-unit id="AbortLosesEdits">
+        <source>{question}
+
+What you changed since in {edited} is put back to how it was before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}. Local History keeps what you wrote.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{question}
+
+तब से {edited} में किए गए आपके बदलाव {operation, select, Merge {मर्ज} Rebase {रीबेस} CherryPick {चेरी-पिक} other {रिवर्ट}} से पहले की स्थिति में लौट जाएँगे। आपका लिखा हुआ स्थानीय इतिहास में रहता है।</target>
+        <note>The question before a merge, rebase, cherry-pick or revert is aborted with no conflict solved but files it brought in changed since: {edited} lists them.</note>
       </trans-unit>
       <trans-unit id="AbortAnswer">
         <source>Abort</source>
@@ -3257,6 +3330,11 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <source>Git branch: {branch}</source>
         <target state="translated" state-qualifier="leveraged-mt">Git ब्रांच: {branch}</target>
         <note>The tip of the toolbar's Git widget: the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="BranchRebasing">
+        <source>{branch} (rebasing)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} (रीबेस जारी)</target>
+        <note>What the Git widgets name while a branch is being rebased, when no branch is checked out: that branch.</note>
       </trans-unit>
       <trans-unit id="DetachedHead">
         <source>Detached HEAD</source>

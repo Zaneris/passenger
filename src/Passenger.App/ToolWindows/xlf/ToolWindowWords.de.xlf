@@ -1468,7 +1468,7 @@
       <trans-unit id="Amend">
         <source>Amend</source>
         <target state="translated" state-qualifier="leveraged-mt">Commit ändern</target>
-        <note>A check box over the commit message: the commit replaces the last one.</note>
+        <note>A check box over the commit message: the commit replaces the last one. While it is ticked, the button that makes the commit says it too.</note>
       </trans-unit>
       <trans-unit id="SignOff">
         <source>Sign-off</source>
@@ -1514,6 +1514,16 @@
         <source>Commit message</source>
         <target state="translated" state-qualifier="leveraged-mt">Commit-Nachricht</target>
         <note>The accessible name of the Commit window's message box.</note>
+      </trans-unit>
+      <trans-unit id="AmendAndPush">
+        <source>Amend and Push…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ändern und pushen…</target>
+        <note>The Commit window's button beside Amend, in the place of Commit and Push…, while Amend is ticked: the last commit is changed and pushed.</note>
+      </trans-unit>
+      <trans-unit id="AmendsPushed">
+        <source>Already on {branch}: changing it means a force push</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bereits auf {branch}: Eine Änderung erfordert einen Force-Push</target>
+        <note>A warning under the ticked Amend: the last commit, which Amend changes, is on a remote's branch already (origin/main).</note>
       </trans-unit>
       <trans-unit id="CommitButton">
         <source>Commit</source>
@@ -1618,7 +1628,7 @@
       <trans-unit id="HeldBackGroup">
         <source>Held Back</source>
         <target state="translated" state-qualifier="leveraged-mt">Zurückgehalten</target>
-        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</note>
+        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked: kept out of commits until ticked again.</note>
       </trans-unit>
       <trans-unit id="HeldBackTip">
         <source>Left out of every commit until ticked again</source>
@@ -1628,7 +1638,7 @@
       <trans-unit id="ChangesHeldBack">
         <source>{held, number} of {all, plural, one {# change} other {# changes}} held back</source>
         <target state="translated" state-qualifier="leveraged-mt">Zurückgehaltene Änderungen: {held, number} von {all, number}</target>
-        <note>The tip of a box in the Commit window's Held Back group showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
+        <note>The tip of a file's box in the Commit window showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
       </trans-unit>
       <trans-unit id="ConflictsGroup">
         <source>Merge Conflicts</source>

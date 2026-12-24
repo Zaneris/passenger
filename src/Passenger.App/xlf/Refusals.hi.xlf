@@ -2997,16 +2997,6 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">कोई Android डिवाइस जुड़ा नहीं है और कोई एम्युलेटर नहीं बना: USB डीबगिंग चालू करके कोई डिवाइस जोड़ें, या Android Studio के Device Manager में या Android SDK के avdmanager से एम्युलेटर बनाएँ ({avdManager} create avd)</target>
         <note>The Android workload listed no device or emulator, naming the SDK's avdmanager.</note>
       </trans-unit>
-      <trans-unit id="GitCannotBringSaying">
-        <source>Git cannot bring them to {to}: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git उन्हें {to} तक नहीं ला सकता: {said}</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, in git's own words.</note>
-      </trans-unit>
-      <trans-unit id="GitCannotBringOver">
-        <source>Git cannot bring them: {to} changes {files} too, which checking it out would write over</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git उन्हें नहीं ला सकता: {to} भी {files} बदलता है, जिन पर इसे चेक आउट करने से लिखा जाएगा</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</note>
-      </trans-unit>
       <trans-unit id="UncommittedInTheWay">
         <source>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</source>
         <target state="translated" state-qualifier="leveraged-mt">{files} में आपके कमिट न किए गए बदलाव {what} में बाधा हैं: पहले इन्हें कमिट करें, स्टैश करें या त्यागें</target>

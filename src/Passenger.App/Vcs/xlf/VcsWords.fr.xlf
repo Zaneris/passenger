@@ -282,6 +282,11 @@
         <target state="translated" state-qualifier="leveraged-mt">indexé</target>
         <note>The tag of a changed file in the Commit window whose whole change Git's index holds (staged, as git add leaves it), which the commit takes as staged.</note>
       </trans-unit>
+      <trans-unit id="ChangesGoingIn">
+        <source>{taken, number} of {all, plural, one {# change} other {# changes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{taken, number} sur {all, plural, one {# modification} many {# de modifications} other {# modifications}}</target>
+        <note>Beside a file's name in the Commit window, where only some of its changes go into the commit: how many do, of how many it has. {taken} is at least 1 and fewer than {all}, which is at least 2.</note>
+      </trans-unit>
       <trans-unit id="PartlyStagedTag">
         <source>partly staged</source>
         <target state="translated" state-qualifier="leveraged-mt">partiellement indexé</target>
@@ -837,6 +842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Échec du push forcé de {branch} vers {there} : {why}</target>
         <note>The Push dialog's force push failed; {why} is git's words.</note>
       </trans-unit>
+      <trans-unit id="RemoteHasNewer">
+        <source>{there} has {count, plural, =0 {commits} one {# commit} other {# commits}} you don't have: update first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{there} a {count, plural, =0 {des commits} one {# commit} many {# de commits} other {# commits}} que vous n’avez pas : mettez d’abord à jour</target>
+        <note>Why a push was refused, and why the Push dialog's Push is greyed: {there} is the remote's branch (origin/main); =0 where how many is not known.</note>
+      </trans-unit>
       <trans-unit id="PushedTo">
         <source>Pushed {branch} to {there}{track, select, true {, which it tracks from now on} other {}}</source>
         <target state="translated" state-qualifier="leveraged-mt">Push de {branch} vers {there} terminé{track, select, true {, et {branch} le suit désormais} other {}}</target>
@@ -960,7 +970,7 @@
       <trans-unit id="RollbackNamed">
         <source>Rollback {files}</source>
         <target state="translated" state-qualifier="leveraged-mt">Restaurer {files}</target>
-        <note>Undo's name for the files Rollback moved to the Trash.</note>
+        <note>Undo's name for a Rollback, the files it put back named.</note>
       </trans-unit>
       <trans-unit id="LeftNoTrash">
         <source>{file} was left as it is: nothing here moves it to the Trash</source>
@@ -1886,6 +1896,16 @@ Annuler la rétablit tant que git conserve son commit.</target>
         <target state="translated" state-qualifier="leveraged-mt">Push</target>
         <note>The Push dialog's button.</note>
       </trans-unit>
+      <trans-unit id="UpdateAndPushButton">
+        <source>Update and Push</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mettre à jour et push</target>
+        <note>The Push dialog's button where the remote has commits the branch lacks: they are brought in first, as Update Project does.</note>
+      </trans-unit>
+      <trans-unit id="ReplacedByForce">
+        <source>{count, plural, one {Force Push replaces # commit on {there}} other {Force Push replaces # commits on {there}}}{others, plural, =0 {, all yours} one {, # by somebody else} other {, # by others}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Push forcé remplace # commit sur {there}} many {Push forcé remplace # de commits sur {there}} other {Push forcé remplace # commits sur {there}}}{others, plural, =0 {, de vous uniquement} one {, dont # de quelqu’un d’autre} many {, dont # d’autres personnes} other {, dont # d’autres personnes}}</target>
+        <note>The Push dialog's title over the remote's commits the branch lacks, others' listed first.</note>
+      </trans-unit>
       <trans-unit id="ForcePushButton">
         <source>Force Push</source>
         <target state="translated" state-qualifier="leveraged-mt">Push forcé</target>
@@ -1967,8 +1987,8 @@ Annuler la rétablit tant que git conserve son commit.</target>
         <note>The Push dialog's preview.</note>
       </trans-unit>
       <trans-unit id="RemoteAhead">
-        <source>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, as after a rebase or an amend: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{there} a {count, plural, one {# commit qui manque} many {# de commits qui manquent} other {# commits qui manquent}} à {branch}, comme après un rebasage ou un amendement : git refuse Push tant {count, plural, one {qu’il n’est pas intégré} other {qu’ils ne sont pas intégrés}} (fusion ou rebasage sur {there}), et Push forcé {count, plural, one {le remplace} other {les remplace}}, uniquement tant que {there} est tel qu’au dernier fetch.</target>
+        <source>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, {others, plural, =0 {all yours, as after a rebase or an amend} one {# by somebody else} other {# by others}}: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{there} a {count, plural, one {# commit qui manque} many {# de commits qui manquent} other {# commits qui manquent}} à {branch}, {others, plural, =0 {de vous uniquement, comme après un rebasage ou un amendement} one {dont # de quelqu’un d’autre} many {dont # d’autres personnes} other {dont # d’autres personnes}} : git refuse Push tant {count, plural, one {qu’il n’est pas intégré} many {qu’ils ne sont pas intégrés} other {qu’ils ne sont pas intégrés}} (fusion ou rebasage sur {there}), et Push forcé {count, plural, one {le remplace} many {les remplace} other {les remplace}}, uniquement tant que {there} est tel qu’au dernier fetch.</target>
         <note>The Push dialog's preview where the remote has commits the branch lacks.</note>
       </trans-unit>
       <trans-unit id="TracksFromNow">
@@ -2863,11 +2883,6 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
         <target state="translated" state-qualifier="leveraged-mt">Vos modifications de {count, plural, one {{name}} many {ces # de fichiers} other {ces # fichiers}} ne sont pas commitées. Les emporter vers {to}, les remiser ou les abandonner ?</target>
         <note>A checkout's question of uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
-      <trans-unit id="CannotBringSentence">
-        <source>{why}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}.</target>
-        <note>Why Bring cannot bring the changes, as a sentence under a checkout's question.</note>
-      </trans-unit>
       <trans-unit id="DiscardChangesTitle">
         <source>Discard Changes</source>
         <target state="translated" state-qualifier="leveraged-mt">Abandonner les modifications</target>
@@ -2892,6 +2907,26 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
         <source>Unversioned files are deleted to the Trash, and Undo brings them back.</source>
         <target state="translated" state-qualifier="leveraged-mt">Les fichiers non versionnés sont supprimés dans la Corbeille, et Annuler les rétablit.</target>
         <note>What discarding changes does to unversioned files.</note>
+      </trans-unit>
+      <trans-unit id="IndexPart">
+        <source>what was staged</source>
+        <target state="translated" state-qualifier="leveraged-mt">ce qui était indexé</target>
+        <note>A part of what Undo of a Rollback puts back, in a list of files: what Git had staged.</note>
+      </trans-unit>
+      <trans-unit id="UndoBringsBack">
+        <source>Undo brings them back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Annuler les rétablit.</target>
+        <note>After Rollback's question (Roll back the changes to Shop.cs?): Undo puts the changes back.</note>
+      </trans-unit>
+      <trans-unit id="UndoBringsOthersBack">
+        <source>Undo brings the other changes back too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Annuler rétablit aussi les autres modifications.</target>
+        <note>After what Rollback does with unversioned files, which Undo brings back from the Trash.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleNotUndone">
+        <source>A submodule put back to its recorded commit can't be undone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un sous-module ramené à son commit enregistré ne peut pas être rétabli.</target>
+        <note>What Rollback does that Undo does not take back: a submodule checked out at the commit recorded.</note>
       </trans-unit>
       <trans-unit id="OthersCannotBeUndone">
         <source>The other changes cannot be undone.</source>
@@ -2929,14 +2964,34 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
         <note>A clause naming a checkout of a branch or commit, said inside a refusal of uncommitted changes in its way.</note>
       </trans-unit>
       <trans-unit id="InTheWayAsked">
-        <source>Your changes to {files} are in the way of {what}. Stash them, or discard them?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vos modifications de {files} gênent {what}. Les remiser ou les abandonner ?</target>
-        <note>The question of uncommitted changes git would write over in a cherry-pick, a revert or a merge: {files} names the files in its way; {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+        <source>Your changes to {files} are in the way of {what}. If they conflict when they're put back, the stash is kept.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vos modifications de {files} gênent {what}. Si elles entrent en conflit au moment d’être réappliquées, la remise est conservée.</target>
+        <note>The question of uncommitted changes git would write over, above its answers (Stash, Merge and Put Back; Commit…; Cancel): {files} names the files in its way; {what} is the operation, as a clause (the merge of prices into main).</note>
       </trans-unit>
-      <trans-unit id="UnstashAfter">
-        <source>Unstash them after {what}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les réappliquer depuis la remise après {what}</target>
-        <note>The check box under the question of uncommitted changes in a cherry-pick's, a revert's or a merge's way: the stash is unstashed once it is done. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      <trans-unit id="StashAndPutBack">
+        <source>{kind, select, checkout {Stash, Check Out and Put Back} merge {Stash, Merge and Put Back} rebase {Stash, Rebase and Put Back} pick {Stash, Cherry-Pick and Put Back} revert {Stash, Revert and Put Back} other {Stash, Update and Put Back}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, checkout {Remiser, extraire et réappliquer} merge {Remiser, fusionner et réappliquer} rebase {Remiser, rebaser et réappliquer} pick {Remiser, cherry-pick et réappliquer} revert {Remiser, revert et réappliquer} other {Remiser, mettre à jour et réappliquer}}</target>
+        <note>A button: the uncommitted changes in the way are stashed, the operation is made, and they are put back.</note>
+      </trans-unit>
+      <trans-unit id="CommitAnswer">
+        <source>Commit…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Commiter…</target>
+        <note>A button of the question of uncommitted changes in an operation's way: the Commit window comes, and the operation is not made.</note>
+      </trans-unit>
+      <trans-unit id="PutBackKept">
+        <source>{said}. {back}, and the stash is kept</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}. {back}, et la remise est conservée</target>
+        <note>What an operation came to with the uncommitted changes stashed before it, where putting them back met a conflict or was refused: what it said first ({said}), and what putting them back said ({back}).</note>
+      </trans-unit>
+      <trans-unit id="RebaseOf">
+        <source>the rebase of {branch} onto {onto}</source>
+        <target state="translated" state-qualifier="leveraged-mt">le rebasage de {branch} sur {onto}</target>
+        <note>A clause naming a rebase, said inside a question or a refusal of uncommitted changes in its way.</note>
+      </trans-unit>
+      <trans-unit id="UpdateOf">
+        <source>the update of {branch}</source>
+        <target state="translated" state-qualifier="leveraged-mt">la mise à jour de {branch}</target>
+        <note>A clause naming Update Project of a branch, said inside a question of uncommitted changes in its way.</note>
       </trans-unit>
       <trans-unit id="DiscardBefore">
         <source>Discard the changes to {count, plural, one {{name}} other {these # files}} before {what}?</source>
@@ -3007,6 +3062,24 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
         <source>Abort revert?</source>
         <target state="translated" state-qualifier="leveraged-mt">Abandonner l’annulation (revert) ?</target>
         <note>The question before a revert is aborted.</note>
+      </trans-unit>
+      <trans-unit id="AbortLosesSolved">
+        <source>{question}
+
+{solved, plural, one {# solved conflict, in {files}, is put back to how it was} other {# solved conflicts, in {files}, are put back to how they were}} before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}{edits, plural, =0 {} other {, as is what you changed in {edited}}}. Local History keeps what you wrote.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{question}
+
+{solved, plural, one {# conflit résolu, dans {files}, est remis} many {# de conflits résolus, dans {files}, sont remis} other {# conflits résolus, dans {files}, sont remis}} dans l’état d’{operation, select, Merge {avant la fusion} Rebase {avant le rebasage} CherryPick {avant le cherry-pick} other {avant le revert}}{edits, plural, =0 {} other {, de même que ce que vous avez modifié dans {edited}}}. L’historique local conserve ce que vous avez écrit.</target>
+        <note>The question before a merge, rebase, cherry-pick or revert is aborted with conflicts solved: {question} asks it (Abort merge?), {files} lists the files solved, {edited} others changed since; {operation} is git's command.</note>
+      </trans-unit>
+      <trans-unit id="AbortLosesEdits">
+        <source>{question}
+
+What you changed since in {edited} is put back to how it was before the {operation, select, Merge {merge} Rebase {rebase} CherryPick {cherry-pick} other {revert}}. Local History keeps what you wrote.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{question}
+
+Ce que vous avez modifié depuis dans {edited} est remis dans l’état d’{operation, select, Merge {avant la fusion} Rebase {avant le rebasage} CherryPick {avant le cherry-pick} other {avant le revert}}. L’historique local conserve ce que vous avez écrit.</target>
+        <note>The question before a merge, rebase, cherry-pick or revert is aborted with no conflict solved but files it brought in changed since: {edited} lists them.</note>
       </trans-unit>
       <trans-unit id="AbortAnswer">
         <source>Abort</source>
@@ -3257,6 +3330,11 @@ Cliquez pour comparer {branch} avec {upstream} dans la fenêtre Git</target>
         <source>Git branch: {branch}</source>
         <target state="translated" state-qualifier="leveraged-mt">Branche Git : {branch}</target>
         <note>The tip of the toolbar's Git widget: the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="BranchRebasing">
+        <source>{branch} (rebasing)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} (rebasage en cours)</target>
+        <note>What the Git widgets name while a branch is being rebased, when no branch is checked out: that branch.</note>
       </trans-unit>
       <trans-unit id="DetachedHead">
         <source>Detached HEAD</source>

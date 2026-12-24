@@ -2997,16 +2997,6 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Kein Android-Gerät ist angeschlossen und kein Emulator erstellt: Schließe ein Gerät mit aktiviertem USB-Debugging an, oder erstelle einen Emulator im Device Manager von Android Studio oder mit dem avdmanager des Android SDK ({avdManager} create avd)</target>
         <note>The Android workload listed no device or emulator, naming the SDK's avdmanager.</note>
       </trans-unit>
-      <trans-unit id="GitCannotBringSaying">
-        <source>Git cannot bring them to {to}: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git kann sie nicht nach {to} mitnehmen: {said}</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, in git's own words.</note>
-      </trans-unit>
-      <trans-unit id="GitCannotBringOver">
-        <source>Git cannot bring them: {to} changes {files} too, which checking it out would write over</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git kann sie nicht mitnehmen: {to} ändert auch {files}, die das Auschecken überschreiben würde</target>
-        <note>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</note>
-      </trans-unit>
       <trans-unit id="UncommittedInTheWay">
         <source>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</source>
         <target state="translated" state-qualifier="leveraged-mt">Deine nicht committeten Änderungen an {files} stehen {what} im Weg: committe, stashe oder verwirf sie zuerst</target>
