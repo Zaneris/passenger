@@ -359,6 +359,10 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
                 noDowngradeRangeStep.Update_all_does_not_downgrade_a_reference_changed_by_the_final_save("[9.0.0,10.0.0)", ref shared));
             Flow.Step("update all restores a project whose versions it moved and says when it does not restore", () =>
                 Make().Update_all_restores_a_project_whose_versions_it_moved_and_says_when_it_does_not_restore(ref shared));
+            Flow.Step("a package installed from the search stands as installed with its projects at the top the log hidden and undo taking it back at once", () =>
+                Make().A_package_installed_from_the_search_stands_so_with_the_log_hidden_and_Undo_takes_it_back_at_once(ref shared));
+            Flow.Step("the updates tab offers one update once and only to the project that has the package", () =>
+                Make().The_updates_tab_offers_one_update_once_and_only_to_the_project_that_has_the_package(ref shared));
             Flow.Step("while a package change runs the project's actions are disabled and one asked meanwhile is refused saying why", () =>
                 Make().While_a_package_change_runs_the_projects_actions_are_disabled_and_one_asked_meanwhile_is_refused_saying_why(ref shared));
             Flow.Step("a failed change keeps an edit saved to the project while it ran", () =>
@@ -838,7 +842,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
 
         // Update All keeps 1.* as written, its restore taking 1.2.0, and the pin as it was.
         string before = File.ReadAllText(lib);
-        Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
+        UpdateAll(window);
         Ui.Landed(() => !nuget.IsBusy && nuget.Rows.Count == 2 && nuget.Rows.All(r => r.MovesTo is null), $"the floating version's update: {nuget.Status}\n{nuget.Log}");
         Assert.True(File.ReadAllText(lib) == before, $"Update All rewrote 1.* or [1.0.0]:\n{File.ReadAllText(lib)}\n{nuget.Log}");
         Assert.Equal([$"{Floating} 1.2.0 -> none (2.0.0 is outside 1.* in Lib)", $"{Pinned} 1.0.0 -> none (2.0.0 is outside [1.0.0] in Lib)"],
@@ -1421,7 +1425,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
-        Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
+        UpdateAll(window);
         Assert.True(File.ReadAllText(props).Contains("Version=\"[1.1.0, 2.0.0)\"", StringComparison.Ordinal),
             $"Central version was not updated within its range: {nuget.Status}\n{nuget.Log}\n{File.ReadAllText(props)}");
         Assert.Empty(nuget.Rows);
@@ -1440,7 +1444,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         int saves = 0;
         nuget.Packages.SaveFirst = (_, _) => Task.FromResult<Words?>(++saves == 3 ? Words.Verbatim("Lib could not be saved") : null);
-        Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
+        UpdateAll(window);
         Assert.True(File.ReadAllText(app).Contains("1.1.0", StringComparison.Ordinal), $"App was not updated: {nuget.Status}\n{nuget.Log}");
         Assert.Equal(originalLib, File.ReadAllText(lib));
         Assert.Contains("Lib could not be saved", nuget.Status, StringComparison.Ordinal);
@@ -1458,7 +1462,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task reached = nuget.Packages.HoldNextChange(release.Task);
         Button all = nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All"));
-        Ui.Click(all, settle: false);
+        Assert.True(window.Perform(AppActions.NuGetUpdateAll), $"Update All could not run: {nuget.UpdateAllWhyNot}");
         try
         {
             Ui.PumpUntil(() => reached.IsCompleted, "Update All waiting before its first command");
@@ -1487,7 +1491,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             await nuget.Packages.InstallSetAsync(project, [(id, version), ("Passenger.Missing", "1.0.0")], recording);
             return false;
         };
-        Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
+        UpdateAll(window);
         Assert.Equal(original, File.ReadAllText(lib));
         Assert.Contains("failed", nuget.Status, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Lib…", nuget.Log, StringComparison.Ordinal);
@@ -1513,7 +1517,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             }
             return Task.FromResult<Words?>(null);
         };
-        Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
+        UpdateAll(window);
         Assert.True(File.ReadAllText(lib).Contains(changedVersion, StringComparison.Ordinal), $"The final save's newer version was overwritten: {nuget.Status}\n{nuget.Log}");
     }
 
@@ -1565,7 +1569,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             }
             return Task.FromResult<Words?>(null);
         };
-        Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
+        UpdateAll(window);
         Assert.Contains("9.0.0", File.ReadAllText(props), StringComparison.Ordinal);
         Passenger.App.Editors.CommandHistory.Command command = window.EditorArea.Commands.ToUndo(null)
             ?? throw new Xunit.Sdk.XunitException("Update All recorded no Undo command");
@@ -1791,6 +1795,105 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Ui.WaitFor(() => ShownVersion(nuget, "Lib") == "1.1.0, 1.0.1",
             () => $"Lib's line to show {TestProjects.Framework}'s 1.0.1 written on disk once the project is evaluated again (it shows {ShownVersion(nuget, "Lib")})");
         Assert.False(nuget.Selected?.IsVulnerable, $"With {TestProjects.Framework} at 1.0.1, which fixes 1.0.0, the package is still marked vulnerable");
+    }
+
+    /// <summary>A package found by typing and installed by a press (#3607): its projects and their buttons stand over what is
+    /// said of it; once in, its project's line offers Remove, NuGet's log stays hidden behind Show Log, and the keys, which
+    /// were in the search, are on the package's row, so Undo takes the install back, not what was typed. A change that
+    /// fails shows the log, gone again with the next, unless the person showed it.</summary>
+    private void A_package_installed_from_the_search_stands_so_with_the_log_hidden_and_Undo_takes_it_back_at_once(ref MainWindow? shared)
+    {
+        Project("Lib", TestProjects.Framework, string.Empty);
+        string before = File.ReadAllText(lib);
+        MainWindow window = OpenOrSwitch(ref shared);
+        NuGetView nuget = window.NuGet;
+        TextBox search = nuget.GetVisualDescendants().OfType<TextBox>().First();
+        TextBox log = nuget.GetLogicalDescendants().OfType<TextBox>().Single(b => b is { IsReadOnly: true, AcceptsReturn: true });
+        Button logShows = nuget.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == "ShowLog");
+        Ui.Click(search);
+        Search(nuget);
+        Assert.True(search.IsKeyboardFocusWithin, $"The search has no keys as it is typed in: {window.FocusManager?.GetFocusedElement()}");
+        StackPanel projects = nuget.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "projects");
+        TextBlock[] under = [.. nuget.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.FindAncestorOfType<StackPanel>() == projects.Parent && t.FindAncestorOfType<WrapPanel>() is null)];
+        Assert.True(under.Length > 0 && under.All(t => Placed(window, t).Top >= Placed(window, projects).Bottom),
+            $"Over the projects at {Placed(window, projects)} stand {string.Join(", ", under.Where(t => Placed(window, t).Top < Placed(window, projects).Bottom).Select(t => $"\"{t.Text}\""))}, pushing their buttons down");
+
+        Ui.Click(Action(nuget, "Lib", ToolWindowWords.InstallPackage.Shown)!);
+        Ui.Landed(() => !nuget.IsBusy && Action(nuget, "Lib", ToolWindowWords.RemovePackage.Shown) is not null, $"{Id} installed in Lib: {nuget.Status}\n{nuget.Log}");
+        Assert.True(!log.IsVisible && logShows.IsEffectivelyVisible && nuget.Log.Length > 0, $"With the install done the log is {(log.IsVisible ? "shown over the projects" : "hidden")}, Show Log {(logShows.IsVisible ? "there" : "not there")}");
+        Assert.True(nuget.PackageList.IsKeyboardFocusWithin, $"The install left the keys on {window.FocusManager?.GetFocusedElement()}, not on the package's row");
+        List<string> asked = [];
+        window.Confirm = (_, question, _) =>
+        {
+            asked.Add(question);
+            return Task.FromResult(true);
+        };
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Undo));
+        Ui.WaitFor(() => File.ReadAllText(lib) == before, () => $"Undo to take the install back, asked {asked.Count} questions: {window.Status}\n{File.ReadAllText(lib)}");
+        Assert.Equal((1, "vulnerable"), (asked.Count, nuget.Query));
+
+        Ui.Click(logShows);
+        double pane = log.FindAncestorOfType<Grid>()!.Bounds.Height;
+        Assert.True(log.IsEffectivelyVisible && log.Bounds.Height > 0 && log.Bounds.Height <= (pane / 3) + 1, $"Show Log gives the log {log.Bounds.Height:0} of the pane's {pane:0}{(log.IsVisible ? "" : ", hidden")}, not at most a third");
+        Ui.Click(logShows);
+        Assert.False(log.IsVisible, "Hide Log left the log shown");
+        Assert.False(Ui.Landed(nuget.Packages.InstallAsync(Named(window, "Lib"), "Passenger.Missing", "1.0.0"), "an install of a package no feed holds").Done);
+        Assert.True(log.IsEffectivelyVisible, $"The log stayed hidden as a change failed: {nuget.Status}");
+        Assert.True(Ui.Landed(nuget.Packages.InstallAsync(Named(window, "Lib"), Id, "1.1.0"), "Lib's install").Done, nuget.Log);
+        Assert.False(log.IsVisible, "A failure's log stayed as the next change went well");
+        Ui.Click(logShows);
+        Assert.True(Ui.Landed(nuget.Packages.RemoveAsync(Named(window, "Lib"), Id), "Lib's removal").Done, nuget.Log);
+        Assert.True(log.IsEffectivelyVisible, "The log the person showed went as a change was made");
+        Ui.Click(logShows);
+    }
+
+    /// <summary>One update, of a package Lib alone has: Lib's line alone, App offered no Install, and one button to press for
+    /// it, Update on that line, where Update Selected, Update All and Update in All Projects did the same (#3607). With App
+    /// on it too, Update in All Projects moves both; with a second package's update, Update All, and Update Selected only for
+    /// some of three.</summary>
+    private void The_updates_tab_offers_one_update_once_and_only_to_the_project_that_has_the_package(ref MainWindow? shared)
+    {
+        const string Other = "Passenger.Other";
+        const string Third = "Passenger.Third";
+        Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.1\" /></ItemGroup>");
+        Project("App", TestProjects.Framework, string.Empty);
+        MainWindow window = OpenOrSwitch(ref shared);
+        NuGetView nuget = window.NuGet;
+        ShowTab(nuget, "Updates");
+        Assert.Equal([Id], nuget.Rows.Select(r => r.Id));
+        Assert.Equal(["Lib"], nuget.ProjectNames);
+        Assert.Equal([ToolWindowWords.UpdatePackage.Shown], Updating());
+
+        Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.1\" /></ItemGroup>");
+        Listed(1, "App on it too");
+        Assert.Equal(["App", "Lib"], nuget.ProjectNames);
+        Assert.Equal([ToolWindowWords.UpdateInAllProjects.Shown, ToolWindowWords.UpdatePackage.Shown, ToolWindowWords.UpdatePackage.Shown], Updating());
+
+        Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Other}\" Version=\"1.0.0\" /><PackageReference Include=\"{Third}\" Version=\"1.0.0\" /></ItemGroup>");
+        Listed(3, "three updates");
+        Assert.Equal([ToolWindowWords.UpdateAll.Shown, ToolWindowWords.UpdatePackage.Shown], Updating());
+        Ui.Click(Ui.Row(nuget.PackageList, nuget.Rows[0]));
+        Ui.Click(Ui.Row(nuget.PackageList, nuget.Rows[1]), modifiers: Avalonia.Input.RawInputModifiers.Shift);
+        Assert.Contains(ToolWindowWords.UpdateSelectedPackages.Shown, Updating());
+        Ui.Click(Ui.Row(nuget.PackageList, nuget.Rows[2]), modifiers: Avalonia.Input.RawInputModifiers.Shift);
+        Assert.DoesNotContain(ToolWindowWords.UpdateSelectedPackages.Shown, Updating());
+
+        void Listed(int updates, string what)
+        {
+            window.ReloadSolution();
+            Ui.Settle();
+            Ui.Await(nuget.RefreshAskedAsync(), $"the updates listed again with {what}");
+            Ui.WaitFor(() => nuget.Rows.Count == updates, () => $"{updates} updates with {what}: [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] {nuget.Status}");
+            Ui.Settle();
+        }
+
+        // The buttons in sight that make an update, in their order across the window.
+        string[] Updating()
+        {
+            string[] words = [ToolWindowWords.UpdateAll.Shown, ToolWindowWords.UpdateSelectedPackages.Shown, ToolWindowWords.UpdateInAllProjects.Shown, ToolWindowWords.UpdatePackage.Shown, ToolWindowWords.InstallPackage.Shown];
+            return [.. nuget.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Content is string said && words.Contains(said))
+                .OrderBy(b => Placed(window, b).Top).Select(b => (string)b.Content!)];
+        }
     }
 
     /// <summary>While another asker's change of Lib (an agent's, Migrations') runs, the NuGet window's Install on App is
@@ -2086,6 +2189,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Ui.WaitFor(() => Said(nuget).Count == 1, () => $"{Id}'s chosen 1.0.0, which no project has, to be said vulnerable: [{string.Join(" | ", Said(nuget))}]");
         Assert.Equal([$"{Known} 1.0.0. {Details}"], Said(nuget));
         Assert.Equal("Fixed in 1.0.1", Fix(nuget, "Vulnerability"));
+        Assert.True(Tag(nuget, ToolWindowWords.VulnerableTag.Shown) is { IsVisible: true }, "No tag beside the version says that 1.0.0, chosen, is vulnerable");
         Assert.True(Action(nuget, "Lib", "Install") is not null, "Lib's line offers no Install of the package it lacks");
         Choose(nuget, "1.1.0");
         Assert.Empty(Said(nuget));
@@ -2099,6 +2203,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Assert.Equal("1.5.0", nuget.ChosenVersion);
         Assert.Equal([$"{Known} 1.0.0. {Details}"], Said(nuget));
         Assert.Equal("Fixed in 1.5.0", Fix(nuget, "Vulnerability"));
+        Assert.True(Tag(nuget, ToolWindowWords.VulnerableTag.Shown) is { IsVisible: false }, "The tag beside 1.5.0, which fixes Lib's 1.0.0, says that 1.5.0 is vulnerable");
 
         Choose(nuget, "1.2.0");
         Assert.Equal([$"{Known} 1.0.0 and 1.2.0. {Details}"], Said(nuget));
@@ -2350,7 +2455,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         nuget.UsedBy = null;
         nuget.Kinds = PackageKinds.Referenced;
 
-        Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
+        UpdateAll(window);
         Ui.Landed(() => !nuget.IsBusy && nuget.Rows.All(r => r.Fixes.Count == 0 && r.UpdateVersion == "1.1.0"),
             $"the fix made and no fix left to list: {nuget.Status}\n{nuget.Log}");
         Assert.True(nuget.Status == "Updated 1 package reference" && Assets("Lib").Of(TestProjects.Framework, Id) == "1.0.1" && Assets("Lib").Of(Restorable, Id) == "1.1.0",
@@ -2603,6 +2708,13 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Ui.WaitFor(() => nuget.ShowsUpdates && !nuget.Status.StartsWith("Checking", StringComparison.Ordinal), () => $"the Updates tab's check: {nuget.Status}");
         Assert.True(!nuget.Rows.Any(r => r.Id is DoomedParent or Left or Right),
             $"Updates lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}], {DoomedParent}'s {Doomed} fixed by no version and {Shared} fixed already, so neither leaves anything to update");
+    }
+
+    /// <summary>Update All run as Find Action runs it: for one update the window shows no button of it beside the package's own.</summary>
+    private static void UpdateAll(MainWindow window)
+    {
+        Assert.True(window.Perform(AppActions.NuGetUpdateAll), $"Update All could not run: {window.NuGet.UpdateAllWhyNot}");
+        Ui.Settle();
     }
 
     /// <summary>The label after a package's id in its row: its versions, and in Updates the one it moves to.</summary>

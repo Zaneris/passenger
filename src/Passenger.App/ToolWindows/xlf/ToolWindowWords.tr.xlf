@@ -2059,6 +2059,16 @@ Birden çok filtre seçmek için {key} tuşunu basılı tutun</target>
         <target state="translated" state-qualifier="leveraged-mt">Paket değişikliklerinin çıkışı</target>
         <note>The accessible name of the NuGet window's box of what a package change printed.</note>
       </trans-unit>
+      <trans-unit id="ShowPackageLog">
+        <source>Show Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">Günlüğü Göster</target>
+        <note>The NuGet window's link showing what NuGet printed as it changed packages; HidePackageLog hides it again.</note>
+      </trans-unit>
+      <trans-unit id="HidePackageLog">
+        <source>Hide Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">Günlüğü Gizle</target>
+        <note>The NuGet window's link hiding what NuGet printed as it changed packages, which ShowPackageLog showed.</note>
+      </trans-unit>
       <trans-unit id="PackageWorking">
         <source>Working…</source>
         <target state="translated" state-qualifier="leveraged-mt">Çalışıyor…</target>
@@ -2378,6 +2388,11 @@ Birden çok filtre seçmek için {key} tuşunu basılı tutun</target>
         <source>No project references it; its version stands in {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Hiçbir proje başvurmuyor; sürümü {file} içinde</target>
         <note>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</note>
+      </trans-unit>
+      <trans-unit id="VulnerableTag">
+        <source>vulnerable</source>
+        <target state="translated" state-qualifier="leveraged-mt">güvenlik açığı var</target>
+        <note>A tag beside the version chosen of a package in the NuGet window: that version has a known security vulnerability.</note>
       </trans-unit>
       <trans-unit id="DeprecatedTag">
         <source>deprecated</source>

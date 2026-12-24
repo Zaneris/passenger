@@ -91,9 +91,17 @@ public sealed partial class NuGetView
     private void NarrowProjects(Action change)
     {
         change();
-        projectFilters.Narrowed = projectOrder != ProjectOrder.NameAscending || projectsShown != ProjectsShown.All;
         ShowProjectsAgain();
     }
+
+    /// <summary>Which projects are listed: the choice made, but in the Updates tab, which lists none without the package, every
+    /// one where the choice was by that.</summary>
+    private ProjectsShown Shows => showsUpdates && projectsShown is ProjectsShown.Installed or ProjectsShown.NotInstalled ? ProjectsShown.All : projectsShown;
+
+    /// <summary>Whether the Updates tab lists a project for a package: one that references it, is pinned to it or has a fix of
+    /// a vulnerable version to take, never one an Install alone would put it into.</summary>
+    private static bool Updatable(PackageRow row, string project) => row.Installed.ContainsKey(project) || row.Pinned.ContainsKey(project)
+        || row.Fixes.ContainsKey(project) || row.Brings.Any(b => b.ByProject.ContainsKey(project));
 
     private void ShowProjectsAgain()
     {
@@ -112,22 +120,25 @@ public sealed partial class NuGetView
         MenuChoice.Of(ToolWindowWords.SortNotInstalledFirst, projectOrder == ProjectOrder.NotInstalledFirst, () => ProjectOrder = ProjectOrder.NotInstalledFirst),
         MenuChoice.Of(ToolWindowWords.SortNewestFirst, projectOrder == ProjectOrder.NewestVersionFirst, () => ProjectOrder = ProjectOrder.NewestVersionFirst),
         new Separator(),
-        MenuChoice.Of(ToolWindowWords.AllProjects, projectsShown == ProjectsShown.All, () => ProjectsShown = ProjectsShown.All),
-        MenuChoice.Of(ToolWindowWords.InstalledProjects, projectsShown == ProjectsShown.Installed, () => ProjectsShown = ProjectsShown.Installed),
-        MenuChoice.Of(ToolWindowWords.NotInstalledProjects, projectsShown == ProjectsShown.NotInstalled, () => ProjectsShown = ProjectsShown.NotInstalled),
-        MenuChoice.Of(ToolWindowWords.WithAnUpdate, projectsShown == ProjectsShown.WithUpdate, () => ProjectsShown = ProjectsShown.WithUpdate),
+        MenuChoice.Of(ToolWindowWords.AllProjects, Shows == ProjectsShown.All, () => ProjectsShown = ProjectsShown.All),
+        .. showsUpdates ? Array.Empty<Control>() :
+        [
+            MenuChoice.Of(ToolWindowWords.InstalledProjects, Shows == ProjectsShown.Installed, () => ProjectsShown = ProjectsShown.Installed),
+            MenuChoice.Of(ToolWindowWords.NotInstalledProjects, Shows == ProjectsShown.NotInstalled, () => ProjectsShown = ProjectsShown.NotInstalled),
+        ],
+        MenuChoice.Of(ToolWindowWords.WithAnUpdate, Shows == ProjectsShown.WithUpdate, () => ProjectsShown = ProjectsShown.WithUpdate),
     ];
 
     /// <summary>The chosen package's projects as the pane's filters leave them, in its order, with what each has of it.</summary>
     private IReadOnlyList<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> ProjectsListed(PackageRow row, out int all)
     {
-        (ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)[] each = [.. model.Projects.Where(p => p.Exists)
+        (ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)[] each = [.. model.Projects.Where(p => p.Exists && (!showsUpdates || Updatable(row, p.Path)))
             .Select(p => (p, row.Installed.GetValueOrDefault(p.Path) ?? [], row.Transitive.GetValueOrDefault(p.Path) ?? []))];
         all = each.Length;
         string typed = ProjectQuery.Trim();
         IEnumerable<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> shown = each
             .Where(p => typed.Length == 0 || p.Project.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))
-            .Where(p => projectsShown switch
+            .Where(p => Shows switch
             {
                 ProjectsShown.Installed => p.At.Count > 0,
                 ProjectsShown.NotInstalled => p.At.Count == 0,

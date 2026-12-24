@@ -1654,6 +1654,14 @@ Hold {key} to select multiple filters</value>
     <value>Package changes' output</value>
     <comment>The accessible name of the NuGet window's box of what a package change printed.</comment>
   </data>
+  <data name="ShowPackageLog" xml:space="preserve">
+    <value>Show Log</value>
+    <comment>The NuGet window's link showing what NuGet printed as it changed packages; HidePackageLog hides it again.</comment>
+  </data>
+  <data name="HidePackageLog" xml:space="preserve">
+    <value>Hide Log</value>
+    <comment>The NuGet window's link hiding what NuGet printed as it changed packages, which ShowPackageLog showed.</comment>
+  </data>
   <data name="PackageWorking" xml:space="preserve">
     <value>Working…</value>
     <comment>The NuGet window's status while a package change runs.</comment>
@@ -1909,6 +1917,10 @@ Hold {key} to select multiple filters</value>
   <data name="NotReferencedTip" xml:space="preserve">
     <value>No project references it; its version stands in {file}</value>
     <comment>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</comment>
+  </data>
+  <data name="VulnerableTag" xml:space="preserve">
+    <value>vulnerable</value>
+    <comment>A tag beside the version chosen of a package in the NuGet window: that version has a known security vulnerability.</comment>
   </data>
   <data name="DeprecatedTag" xml:space="preserve">
     <value>deprecated</value>

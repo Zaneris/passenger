@@ -80,6 +80,8 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     private readonly TextBox search;
     private readonly ComboBox chooser;
     private readonly CheckBox prerelease;
+    private readonly PackageBar bar;
+    private readonly PackageKeys keys;
     private readonly Button updateAll;
     private readonly TextBlock status;
     private readonly ListBox list;
@@ -118,7 +120,7 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         tabs.Add(UpdatesTab, TabNames[1]);
         tabs.Chosen += (_, tab) => ShowTab(tab == UpdatesTab);
         search = SearchBox.Searching(UnityPackagesWords.SearchPackages);
-        PackageBar bar = new(this, UnityPackagesWords.RegistriesSearched, UnityPackagesWords.RegistriesSearchedTip,
+        bar = new PackageBar(this, UnityPackagesWords.RegistriesSearched, UnityPackagesWords.RegistriesSearchedTip,
             (AppActions.UnityPackagesRefresh, ActionTitles.UnityPackagesRefresh), AppActions.UnityPackagesUpdateAll);
         chooser = bar.Chooser;
         prerelease = bar.Prerelease;
@@ -126,6 +128,8 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         updateAll = bar.UpdateAll;
         typing = bar.Typing(search, RefreshAsync);
         list = new ListBox { Classes = { StyleClasses.Tree } };
+        keys = new PackageKeys(this, list);
+        updateAll.Click += (_, _) => keys.Pressed();
         ReusedRows.Use(list, Row);
         ListFilter.Over(search, list);
         list.SelectionChanged += (_, _) =>
@@ -264,7 +268,7 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     {
         showsUpdates = updates;
         tabs.Choice = updates ? UpdatesTab : PackagesTab;
-        updateAll.IsVisible = updates;
+        bar.ShowUpdateAll(updates && rows.Count(r => r.MovesTo is not null) > 1);
         Hold(null);
         IdeErrors.Observe(RefreshAsync());
     }
@@ -472,13 +476,17 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         relisting = true;
         try
         {
-            list.ItemsSource = rows;
-            list.SelectedIndex = again >= 0 ? again : rows.Count > 0 ? 0 : -1;
+            keys.Listed(() =>
+            {
+                list.ItemsSource = rows;
+                list.SelectedIndex = again >= 0 ? again : rows.Count > 0 ? 0 : -1;
+            });
         }
         finally
         {
             relisting = false;
         }
+        bar.ShowUpdateAll(showsUpdates && rows.Count(r => r.MovesTo is not null) > 1);
         IdeErrors.Observe(ShowAsync());
     }
 
@@ -682,11 +690,15 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         }
     }
 
-    private static Button Act(string name, Words label, Words? whyNot, Func<Task<bool>> run)
+    private Button Act(string name, Words label, Words? whyNot, Func<Task<bool>> run)
     {
         Button button = new() { Name = name, [ShownWords.ContentProperty] = label, VerticalAlignment = VerticalAlignment.Center };
         ToolButtons.Grey(button, whyNot);
-        button.Click += (_, _) => IdeErrors.Observe(run());
+        button.Click += (_, _) =>
+        {
+            keys.Pressed();
+            IdeErrors.Observe(run());
+        };
         return button;
     }
 

@@ -48,13 +48,34 @@ public sealed partial class NuGetView
     {
         showsUpdates = true;
         picked = null;
-        updateAll.IsVisible = true;
-        updateSelected.IsVisible = true;
         // Several updates are chosen together here alone, to install as one.
         list.SelectionMode = SelectionMode.Multiple;
         Show(packages);
         Hold(null);
         IdeErrors.Observe(RefreshAsync());
+    }
+
+    /// <summary>Update All and Update Selected, each there only where it does what no other button shown does: for one update
+    /// the chosen package's own are enough, and for every one Update All is.</summary>
+    private void ShowUpdateButtons()
+    {
+        IReadOnlyList<PackageRow> every = showsUpdates ? ToUpdate : [];
+        IReadOnlyList<PackageRow> chosen = [.. ChosenUpdates.Where(r => r.MovesTo is not null)];
+        bar.ShowUpdateAll(PastDetails(every));
+        updateSelected.IsVisible = chosen.Count < every.Count && PastDetails(chosen);
+    }
+
+    /// <summary>Whether updates take more than one press of the chosen package's own buttons: several packages, or one whose
+    /// fixes go into several projects or beside its moves.</summary>
+    private static bool PastDetails(IReadOnlyList<PackageRow> updates) =>
+        updates.Count > 1 || (updates is [{ Fixes.Count: > 0 } one] && one.Fixes.Count + one.Moves.Count > 1);
+
+    /// <summary>Update in All Projects as it stands for the chosen package: there where it moves more than one project's line,
+    /// as one line's own Update is that line's.</summary>
+    private void ShowEverywhere(Button button, PackageRow row)
+    {
+        button.IsVisible = ChosenVersion is { Length: > 0 } version && Once(row, Behind(row, version)).Count > 1;
+        ToolButtons.Grey(button, UpdateEverywhereWhyNot, EverywhereTip(row));
     }
 
     private Task SearchAsync()

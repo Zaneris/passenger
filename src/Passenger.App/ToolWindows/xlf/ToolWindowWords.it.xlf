@@ -2059,6 +2059,16 @@ Tieni premuto {key} per selezionare più filtri</target>
         <target state="translated" state-qualifier="leveraged-mt">Output delle modifiche ai pacchetti</target>
         <note>The accessible name of the NuGet window's box of what a package change printed.</note>
       </trans-unit>
+      <trans-unit id="ShowPackageLog">
+        <source>Show Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra log</target>
+        <note>The NuGet window's link showing what NuGet printed as it changed packages; HidePackageLog hides it again.</note>
+      </trans-unit>
+      <trans-unit id="HidePackageLog">
+        <source>Hide Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nascondi log</target>
+        <note>The NuGet window's link hiding what NuGet printed as it changed packages, which ShowPackageLog showed.</note>
+      </trans-unit>
       <trans-unit id="PackageWorking">
         <source>Working…</source>
         <target state="translated" state-qualifier="leveraged-mt">Elaborazione…</target>
@@ -2378,6 +2388,11 @@ Tieni premuto {key} per selezionare più filtri</target>
         <source>No project references it; its version stands in {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun progetto vi fa riferimento; la sua versione è in {file}</target>
         <note>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</note>
+      </trans-unit>
+      <trans-unit id="VulnerableTag">
+        <source>vulnerable</source>
+        <target state="translated" state-qualifier="leveraged-mt">vulnerabile</target>
+        <note>A tag beside the version chosen of a package in the NuGet window: that version has a known security vulnerability.</note>
       </trans-unit>
       <trans-unit id="DeprecatedTag">
         <source>deprecated</source>
