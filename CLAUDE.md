@@ -440,12 +440,13 @@ pointer's "never" is a rule.
 - **Shell.** Every open goes through `PassengerApp.OpenProject` (a folder below a solution that names its project
   saying so, `WorkspaceModel.SolutionAbove`), a worktree only through `MainWindow.OpenWorktree`, trusted only through
   `MainWindow.TrustAsRepository`, removed only through `MainWindow.RemoveWorktreeAsync`; the open folder gone from
-  disk is `MainWindow.FolderGone.cs`'s alone, looked at twice and left through `CloseSolution`; a recent solution's
-  row, its words and whether it is missing come only through `RecentRow.Of`, the disk asked only through
-  `RecentPlaces`; a `.slnf`'s left-out projects are never saved as the person's; a handler acts only while its session
-  is bound (`MainWindow.WhileBound`); `KeepWorkspace` writes `WorkspaceState` whole, so a field added to it is added
-  there too. A Passenger nobody sees (`ShowsNoWindow`) shows no first start, runs Godot, browsers and desktop apps
-  unseen (`UnseenApps`) and plays no sound; a seen window draws on `DesktopPlatform`, an unseen one on
+  disk is `MainWindow.FolderGone.cs`'s alone, looked at twice and left through `CloseSolution`; what closing a window
+  asks first goes through `MainWindow.CloseAskedAsync`, the programs a terminal would end with it `TerminalPrograms`;
+  a recent solution's row, its words and whether it is missing come only through `RecentRow.Of`, the disk asked only
+  through `RecentPlaces`; a `.slnf`'s left-out projects are never saved as the person's; a handler acts only while its
+  session is bound (`MainWindow.WhileBound`); `KeepWorkspace` writes `WorkspaceState` whole, so a field added to it is
+  added there too. A Passenger nobody sees (`ShowsNoWindow`) shows no first start, runs Godot, browsers and desktop
+  apps unseen (`UnseenApps`) and plays no sound; a seen window draws on `DesktopPlatform`, an unseen one on
   `HeadlessPlatform` (UiRulesTests); a crash is kept by `CrashFile`; the system's request to end (SIGTERM) is taken
   only through `SystemEnd`, whose `Asked` means nothing is asked; a Linux display is taken by `NoDisplay`, never by
   unsetting `WAYLAND_DISPLAY`. Anything new on the toolbar goes inside `ToolbarStart` or `ToolbarEnd`, or Windows
@@ -488,15 +489,17 @@ pointer's "never" is a rule.
 - **Docking.** The tool-window layout is the person's one (`StateStore.Layout`, `MainWindow.KeepDock`), a folder
   keeping none (#2894); a theme's default (`DockHost.UseDefault`) is never laid over a kept layout or what the person
   placed. A kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a
-  window leaves its stripe only through `DockHost.SetOnStripe`, comes by itself only through `DockHost.Offer`, asks
-  its split through `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; a header cuts the
-  name of the view it shows last (`ToolPane.NamesView`); the room between panels and their line only through `Panels`;
-  where a dragged window will stand `DockHost.LandingOf`; every row of tabs short of room is laid out by
-  `TabsInSight`, a tab cut at its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a
-  `PropertyList<T>`. A view is built when first shown: what the IDE writes while it's hidden lives in a model; a view
-  letting go on `DetachedFromVisualTree` shows itself again on attach. A side's two places share its height only
-  through `DockShares.Halves`, a view saying what it needs by `IWantsHeight`, the panels' gap between them laid by the
-  same `Fit`.
+  window leaves its stripe only through `DockHost.SetOnStripe`, comes by itself only through `DockHost.Offer`, takes
+  the keys through `ToolWindow.TakeKeys` and gives them back as it hides by `DockHost.KeysLeft`; a press of the mouse
+  leaves the keys where they are on every button and edge (`PressedKeys`, a control pressed as a button marked
+  `LeavesKeys`); a window asks its split through `ToolWindow.Half` and its least width through `IWantsWidth`, never
+  `MinWidth`; a header cuts the name of the view it shows last (`ToolPane.NamesView`); the room between panels and
+  their line only through `Panels`; where a dragged window will stand `DockHost.LandingOf`; every row of tabs short of
+  room is laid out by `TabsInSight`, a tab cut at its end only where its icon shows (`ShrinkingRow.LeadOf`); every
+  property list a `PropertyList<T>`. A view is built when first shown: what the IDE writes while it's hidden lives in
+  a model; a view letting go on `DetachedFromVisualTree` shows itself again on attach. A side's two places share its
+  height only through `DockShares.Halves`, a view saying what it needs by `IWantsHeight`, the panels' gap between them
+  laid by the same `Fit`.
 - **C#.** `CSharpService`, `CodeAssist`, each language's answers a `LanguageAssist` in `LanguageAssists`' one order
   (Go to Declaration finds, and hands back what goes there); an ask holding an offset over a wait goes through
   `AssistContext.AsAskedAsync`, or maps it (`ChangeTracker`). A check of Passenger's own on an open file derives from
@@ -508,36 +511,37 @@ pointer's "never" is a rule.
   `InfoCard.AddDocumentation`, a symbol's whole one is `WholeDocumentations`; a Rename box opens only through
   `CodeActions.AskRename`; a list or card a person asks for at a place is a `LatestAsk` (a later ask of its kind lets
   the waiting one go; it opens only while its place stands), Show Fixes opening at once in a project
-  `CSharpService.HasCompiled` hasn't seen compile, its server's parts joining; a refactoring's check of what it is
-  asked `RefactoringChecks`; every Go to list ranks through `GoToRank`, completion through `CompletionRanking`
-  (CompletionRankingTests), what an item of Passenger's own is said by `CompletionItem.Said` (`Detail` is a server's
-  alone); what Show Fixes, the bulb and `code_actions` offer `CodeActions.OffersAsync` (a fix by the problem it
-  answers, never the server's `quickfix` kind), an action's edit `CodeActions.ApplyEditAsync`, a server's command
-  `ServerCommands`, its edits `WorkspaceEdits`; a file's usings tidied only by the extension's `TidyUsings`, never the
-  server's code-action lists; what Problems lists of a C# diagnostic `DiagnosticMarks.Kind` alone. A generated
-  document is never opened in the server (`GeneratedCode`, `RoslynSession.Unopened`; Go to Declaration from a copy
-  `CSharpAssist.DeclaredAsync` over `GeneratedCode.AskableAsync`); a place in a generator's code goes back to its
-  source only through `MadeCode`, whether a place is generated `GeneratedCode.SetApartAsync`, never a file-name rule;
-  a library's code `CSharpService.LibraryDeclaredAsync`, else `LibrarySources.Decompile`, a framework's from
-  `RuntimeAssemblies`, never the reference pack, and asked no diagnostics (`LspDocument.IsLibraryCode`); a reported
-  file and line opens through `MainWindow.GoToReportedAsync`. Usages are counted as `Usage.Uses`; signposts count a
-  file written on disk again only once the server took it in (`Signposts.Written`), following it through
-  `CSharpService.FollowWrittenAsync` (asking again at the server's word, never polling, never settling
-  `WatchedFiles.Changing`, which only commands' `TakeInWrittenAsync` settles), and say why where a project that may
-  use a file's code failed to load (`ProjectSession.WhyUsesUncounted`), never a partial count, and every list of its
-  usages or callers says what it went without (`UsesWithout`), of its subtypes or implementations `DeclaredWithout`, a
-  choice list under its rows (`ChoicePopup.Note`). A multi-targeted project's framework is one choice
-  (`TargetFrameworkChoices`), .NET Framework's among them for reading alone: what runs is
-  `ProjectModel.RunFramework`/`RunFor`, never `TargetFrameworks[0]`; solution-wide analysis pulls through the
-  extension (`ChosenFrameworksHandler`, `AsBuilt`, a project's last two analyses kept by a checksum of its state, its
-  generators' code and its references', so a round re-analyses only what changed), never Roslyn's FullSolutionAnalysis
-  or `workspace/diagnostic`, at once only for files on screen (`EditorArea.OnScreen`), a later round said through
-  `CSharpService.IsChecking` (Refresh `AnalyseAnew`). A list asked before its project has compiled opens on the
-  extension's `UnboundRefactorings` and the kept type index's usings (`ImportIndex`, `ImportableNames`;
-  cache/importables), the providers found binding kept in `BindingRefactorings` (cache/binding-refactorings.txt); the
-  projects of files on screen compile first (`AskedFirst.Shown`). Search Everywhere's text is `TextGroup`'s, a popup's
-  group heading `SearchPopup.IsHeading`, completion's kind filters `Completion.KindOf`; signposts count what lies
-  beside the server through `Signposts.CountBesideAsync`.
+  `CSharpService.HasCompiled` hasn't seen compile, its server's parts joining; a completion list worked out over a
+  wait ends in `LanguageAssist.OvertakenAsync`; a refactoring's check of what it is asked `RefactoringChecks`; every
+  Go to list ranks through `GoToRank`, completion through `CompletionRanking` (CompletionRankingTests), what an item
+  of Passenger's own is said by `CompletionItem.Said` (`Detail` is a server's alone); what Show Fixes, the bulb and
+  `code_actions` offer `CodeActions.OffersAsync` (a fix by the problem it answers, never the server's `quickfix`
+  kind), an action's edit `CodeActions.ApplyEditAsync`, a server's command `ServerCommands`, its edits
+  `WorkspaceEdits`; a file's usings tidied only by the extension's `TidyUsings`, never the server's code-action lists;
+  what Problems lists of a C# diagnostic `DiagnosticMarks.Kind` alone. A generated document is never opened in the
+  server (`GeneratedCode`, `RoslynSession.Unopened`; Go to Declaration from a copy `CSharpAssist.DeclaredAsync` over
+  `GeneratedCode.AskableAsync`); a place in a generator's code goes back to its source only through `MadeCode`,
+  whether a place is generated `GeneratedCode.SetApartAsync`, never a file-name rule; a library's code
+  `CSharpService.LibraryDeclaredAsync`, else `LibrarySources.Decompile`, a framework's from `RuntimeAssemblies`, never
+  the reference pack, and asked no diagnostics (`LspDocument.IsLibraryCode`); a reported file and line opens through
+  `MainWindow.GoToReportedAsync`. Usages are counted as `Usage.Uses`; signposts count a file written on disk again
+  only once the server took it in (`Signposts.Written`), following it through `CSharpService.FollowWrittenAsync`
+  (asking again at the server's word, never polling, never settling `WatchedFiles.Changing`, which only commands'
+  `TakeInWrittenAsync` settles), and say why where a project that may use a file's code failed to load
+  (`ProjectSession.WhyUsesUncounted`), never a partial count, and every list of its usages or callers says what it
+  went without (`UsesWithout`), of its subtypes or implementations `DeclaredWithout`, a choice list under its rows
+  (`ChoicePopup.Note`). A multi-targeted project's framework is one choice (`TargetFrameworkChoices`), .NET
+  Framework's among them for reading alone: what runs is `ProjectModel.RunFramework`/`RunFor`, never
+  `TargetFrameworks[0]`; solution-wide analysis pulls through the extension (`ChosenFrameworksHandler`, `AsBuilt`, a
+  project's last two analyses kept by a checksum of its state, its generators' code and its references', so a round
+  re-analyses only what changed), never Roslyn's FullSolutionAnalysis or `workspace/diagnostic`, at once only for
+  files on screen (`EditorArea.OnScreen`), a later round said through `CSharpService.IsChecking` (Refresh
+  `AnalyseAnew`). A list asked before its project has compiled opens on the extension's `UnboundRefactorings` and the
+  kept type index's usings (`ImportIndex`, `ImportableNames`; cache/importables), the providers found binding kept in
+  `BindingRefactorings` (cache/binding-refactorings.txt); the projects of files on screen compile first
+  (`AskedFirst.Shown`). Search Everywhere's text is `TextGroup`'s, a popup's group heading `SearchPopup.IsHeading`,
+  completion's kind filters `Completion.KindOf`; signposts count what lies beside the server through
+  `Signposts.CountBesideAsync`.
 - **Godot code.** `GodotScenes`, `GodotSceneIndex` (never a walk of every file on the window's thread), the extension's
   `GodotChecks` and `GodotKinds`. GDScript is Godot's parser and analyzer, ported (`GDScriptTree`, `GDScriptAnalyzer`; a
   name `GDScriptTokenizer.IsIdentifier`, a light read `GDScriptScan`): a newer Godot's warning is gated on
