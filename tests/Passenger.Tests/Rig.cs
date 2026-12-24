@@ -176,6 +176,7 @@ public sealed class TestRun : IAsyncDisposable
         {
             throw new InvalidOperationException(problem);
         }
+        MachineNeeds.Tell();
     }
 
     /// <summary>Where the run's windows look for Discord (<c>PASSENGER_DISCORD_IPC</c>): a place nothing listens.</summary>
@@ -188,6 +189,7 @@ public sealed class TestRun : IAsyncDisposable
     {
         // Before anything is started, which inherits it.
         Nice.Normal();
+        MachineNeeds.Begin();
         // What the IDE has in flight is recorded from the first window on, for the quiet wait (Ui.Settle) to wait out.
         Passenger.Core.InFlight.Watched = true;
         // The programs the run starts, by which a failure names one that left its runtime files.

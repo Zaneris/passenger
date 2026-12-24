@@ -822,7 +822,12 @@ public static class Debuggees
 
     public static string Source(params string[] path) => Path.Combine([Repository.Value, "tests", "Debuggees", .. path]);
 
-    public static string Program(string name) => Path.Combine(Repository.Value, "artifacts", "bin", name, "debug", $"{name}.dll");
+    /// <summary>A debuggee's built assembly, for a test to run: one skips where the machine has no .NET it runs on.</summary>
+    public static string Program(string name)
+    {
+        MachineNeeds.TestedDotnet();
+        return Path.Combine(Repository.Value, "artifacts", "bin", name, "debug", $"{name}.dll");
+    }
 
     /// <summary>What runs a debuggee on the newest .NET installed rather than the one it targets: from .NET 11 on, the
     /// runtime leaves its own exception dispatch among a stop's frames for the debugger to hide.</summary>

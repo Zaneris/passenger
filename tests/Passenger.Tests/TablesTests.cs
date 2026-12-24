@@ -78,7 +78,7 @@ public sealed class TablesTests : IDisposable
                 beside.Show();
                 Ui.Settle();
                 fitted.Add(Wide(opened, 0));
-                Assert.True(Wide(grid, 0) == Wide(opened, 0) && Wide(grid, 1) == sized,
+                Assert.True(Alike(Wide(grid, 0), Wide(opened, 0)) && Alike(Wide(grid, 1), sized),
                     $"In {tag} the dates' columns are {Wide(grid, 0):0} and, sized to {sized:0}, {Wide(grid, 1):0} wide, where a table opened in it fits them in {Wide(opened, 0):0}");
                 beside.Close();
             }
@@ -89,6 +89,9 @@ public sealed class TablesTests : IDisposable
             UiLanguage.Put(LanguageSetting.InForce(null));
             window.Close();
         }
+
+        // Told apart by where the columns begin, whose sums round otherwise beside a first column of another width.
+        static bool Alike(double one, double other) => Math.Abs(one - other) < 0.01;
 
         static double Wide(CellGrid grid, int column) => grid.SortArrow(column).X - (column == 0 ? 0 : grid.SortArrow(column - 1).X);
     }

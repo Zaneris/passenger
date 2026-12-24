@@ -294,6 +294,8 @@
   <!-- Passenger's themes repository as the tests read it, in its place (TestRun names it through PASSENGER_THEMES): the
        themes and the code colour scheme that left the app, held to the window's rules (UiRulesTests). -->
   <ItemGroup>
+    <!-- xUnit's diagnostic messages shown, by which a run says once what its machine lacks (MachineNeeds). -->
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Themes/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Themes/pictures/*.webp" CopyToOutputDirectory="PreserveNewest" />
     <None Include="VsCodeThemes/*.json" CopyToOutputDirectory="PreserveNewest" />

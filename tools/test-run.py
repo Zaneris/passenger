@@ -77,6 +77,8 @@ PROCESS_ALONE_SOLO_CAP_SECONDS = 180.0
 # A test's start/result as the VSTest console logger or xUnit v3 verbose reporter writes it.
 _TEST_PREFIX = "(?:" + re.escape(trx.PREFIX) + "|" + re.escape(shards.UNIT_PREFIX) + ")"
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+# What a test process tells its machine lacks, before its first test (tests/Passenger.Tests/MachineNeeds.cs).
+MACHINE_LACKS = re.compile(r"This machine: .+?(?=\s*$)")
 XUNIT_V3_STARTING = re.compile(r"^\s+(?P<name>" + _TEST_PREFIX + r".+?)\s+\[STARTING\]\s*$")
 XUNIT_V3_RESULT = re.compile(r"^\s+(?P<name>" + _TEST_PREFIX + r".+?)\s+\[(?P<outcome>FINISHED|FAIL|SKIP)\](?:\s|$)")
 # Local-only resource groups (kept out of test-shards.py so CI shard dealing is unchanged).
@@ -596,6 +598,8 @@ class Process:
                     sys.stdout.flush()
                 clean = ANSI_ESCAPE.sub("", line)
                 self.log.write(clean)
+                if not self.shown and (lack := MACHINE_LACKS.search(clean)):
+                    say_once(lack[0])
                 now = time.monotonic()
                 if started := XUNIT_V3_STARTING.match(clean):
                     self.log.flush()
@@ -1075,6 +1079,18 @@ def keep_awake():
         subprocess.Popen(["caffeinate", "-is", "-w", str(os.getpid())], stdin=subprocess.DEVNULL)
 
 
+_said = set()
+_saying = threading.Lock()
+
+
+def say_once(line):
+    """Prints a line every process tells alike, the first time one does."""
+    with _saying:
+        if line not in _said:
+            _said.add(line)
+            print(f"  {line}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("filter", nargs="?", default="", help="dotnet test's --filter, as `just test Editing` gives it")
@@ -1102,6 +1118,8 @@ def main():
     os.environ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0"
     os.environ["MSBUILDUSESERVER"] = "0"
     os.environ[SALT] = os.environ.get(SALT, "") + RUN_SALT
+    if not shutil.which("dotnet"):
+        sys.exit("test-run: no dotnet is on the PATH: put the folder of a .NET with the SDK global.json asks for first on it")
     given = arguments.filter.strip()
     lane = arguments.lane
     chosen = shards.both(given, shards.lane_filter(lane))
