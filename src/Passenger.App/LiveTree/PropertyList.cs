@@ -162,6 +162,8 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     public void UnderTitle(Control part)
     {
         ToolFlow.SetBreaksUnder(part, double.PositiveInfinity);
+        // The title has its line alone: what filled the rest of it would take one of its own under a title as wide as the list.
+        Top.Children.RemoveAt(1);
         int at = Top.Children.IndexOf(filter);
         Top.Children.Insert(at < 0 ? Top.Children.Count : at, part);
     }
