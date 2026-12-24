@@ -15,8 +15,10 @@ Passenger.Workspace and Passenger.Packages are here too.
   `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach the index through `VcsController.Moved`,
   never one git per file; an agent's commit lines `PartialCommit`; what the Commit window holds back `HeldBack` (a
   change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for the window,
-  `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); a merge with
-  changes in its way `MainWindow.MergeWithChangesAsync`; a project holding a package of a family
+  `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); changes in the
+  way of a checkout, merge, rebase, cherry-pick, revert or update are asked of by one question,
+  `MainWindow.PutBackAfterAsync`; a rollback goes through `MainWindow.RollBackAsync`, which Undo takes back; what is
+  checked out is named by `VcsController.BranchNamed`; a project holding a package of a family
   `ProjectModel.InFamily`. What git may not have is asked only through `GitAnswers.cs` (`Sure`, `EntryAtAsync`), never
   read from an exit code or git's "missing" (GitAnswersRulesTests), and an action that asks git first is observed by
   `MainWindow.ObserveGit`, never `IdeErrors.Observe`.
