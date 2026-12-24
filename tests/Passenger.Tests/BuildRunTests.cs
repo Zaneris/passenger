@@ -2487,6 +2487,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     private void A_build_that_cannot_start_says_why_and_leaves_nothing_waiting()
     {
         MainWindow window = Open();
+        // Named as given or as the disk names it, which on a Mac is another path: its temporary folder lies through a link.
+        string[] spelled = [Folder, PathNames.Canonical(Folder)];
         TestFolders.Delete(Folder);
         try
         {
@@ -2498,8 +2500,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             (string said, string told) = (window.Status ?? string.Empty, window.BottomPanel.Build.Document.Snapshot.ToString());
             Assert.False(window.IsBuilding);
             // As the program's name is followed, whatever file dotnet is started by.
-            string why = LaunchWords.ProgramFolderGone("dotnet", Folder).English.Split("dotnet", 2)[1];
-            Assert.True(said.Contains(why, StringComparison.Ordinal) ? told.Contains(why, StringComparison.Ordinal) : said == WindowWords.RecentGone(RecentRow.Home(Folder)).English,
+            bool Tells(string words) => spelled.Any(at => words.Contains(LaunchWords.ProgramFolderGone("dotnet", at).English.Split("dotnet", 2)[1], StringComparison.Ordinal));
+            Assert.True(Tells(said) ? Tells(told) : spelled.Any(at => said == WindowWords.RecentGone(RecentRow.Home(at)).English),
                 $"Neither the build nor the window said that the folder is gone: the status bar says \"{said}\", the Build window \"{told}\"");
             // Landing fails if the build left background work held.
             Assert.Equal(BuildStatus.NotStarted, Ui.Landed(built, "the build's outcome, told to its caller").Status);
