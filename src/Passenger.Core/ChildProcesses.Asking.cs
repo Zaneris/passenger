@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Passenger.Core;
 
@@ -80,6 +81,23 @@ public static partial class ChildProcesses
             _ = Libc.Signal(each, Interrupt);
         }
         return asked;
+    }
+
+    /// <summary>Held for the process's life where <see cref="TakeInterruptBack"/> took SIGINT back.</summary>
+    private static PosixSignalRegistration? interrupts;
+
+    /// <summary>Has the programs this process starts hear <see cref="AskToEnd(Process, ProcessStartInfo)"/> where it was itself
+    /// started with SIGINT ignored, as a shell's script starts what it runs in the background (<c>&amp;</c>): every program
+    /// started inherits that, and would run on past Ctrl+C until it is killed. The process passes over the signal as it did.
+    /// The first thing a program does, as .NET reads what is ignored once, as it first starts or hears anything.</summary>
+    public static void TakeInterruptBack()
+    {
+        if (OperatingSystem.IsWindows() || !Libc.Ignores(Interrupt))
+        {
+            return;
+        }
+        Libc.HearByDefault(Interrupt);
+        interrupts = PosixSignalRegistration.Create(PosixSignal.SIGINT, heard => heard.Cancel = true);
     }
 
     /// <summary>SIGINT, on macOS and Linux alike.</summary>

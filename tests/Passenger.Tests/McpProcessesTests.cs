@@ -26,12 +26,35 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Passengers on one state as one flow, each step one test's check in an instance of its own: a change one
     /// makes one change set named for it in another and in one started after, and a Passenger killed while it loads,
-    /// runs, profiles, debugs and builds leaving none of it running.</summary>
+    /// runs, profiles, debugs and builds leaving none of it running, and one a shell's script started in the background
+    /// stopping a program as any does.</summary>
     [Fact]
     public async Task A_change_one_Passenger_makes_is_one_named_change_set_in_another_and_a_killed_one_leaves_nothing_running()
     {
         await Flow.StepApartAsync("a change one passenger makes is one change set named for it in another on the same state and in one started after", () => new McpProcessesTests(restored), t => t.A_change_one_passenger_makes_is_one_change_set_named_for_it_in_another_on_the_same_state_and_in_one_started_after());
+        await Flow.StepApartAsync("a program a Passenger started in the background by a shell runs hears it is asked to end", () => new McpProcessesTests(restored), t => t.A_program_a_Passenger_started_in_the_background_by_a_shell_runs_hears_it_is_asked_to_end());
         await Flow.StepApartAsync("a Passenger killed while it loads runs profiles debugs and builds a project leaves none of it running", () => new McpProcessesTests(restored), t => t.A_Passenger_killed_while_it_loads_runs_profiles_debugs_and_builds_a_project_leaves_none_of_it_running());
+    }
+
+    /// <summary>A shell's script starts what it runs with <c>&amp;</c> with SIGINT ignored, which every program inherits:
+    /// Stop's asking still reaches the program (it says so as it shuts down), rather than being waited out.</summary>
+    private async Task A_program_a_Passenger_started_in_the_background_by_a_shell_runs_hears_it_is_asked_to_end()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        await TakeFolderAsync();
+        (string source, string helper) = SnapshotSum();
+        string heard = Path.Combine(Folder, "heard.txt");
+        ResetSum(source, helper, ("Program.cs", $"using ManualResetEventSlim asked = new();\nConsole.CancelKeyPress += (_, e) => {{ e.Cancel = true; asked.Set(); }};\n"
+            + $"File.WriteAllText(@\"{Folder}/up.txt\", \"up\");\nasked.Wait();\nFile.WriteAllText(@\"{heard}\", \"asked\");\n"));
+        // As tools/mcp.sh starts it: what a shell runs in the background has the null device for input but where given another.
+        await using McpClient client = await Start(["-c", "exec 3<&0; \"$0\" \"$@\" <&3 3<&- & exec 3<&-; wait $!", Product.Program, "--mcp", Folder], languageServer: false, executable: "/bin/sh");
+        await Call(client, McpTools.Run, new() { ["waitSeconds"] = 0 });
+        await Until(() => File.Exists(Path.Combine(Folder, "up.txt")), "the program to listen for Ctrl+C");
+        await Call(client, McpTools.Stop);
+        Assert.True(File.Exists(heard), "The program never heard it was asked to end: Stop waited its whole limit out, then killed it");
     }
 
     /// <summary>An agent's windowless Passenger over the person's folder keeps its Local History in the person's store: what

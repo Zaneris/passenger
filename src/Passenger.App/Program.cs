@@ -38,6 +38,7 @@ internal static class Program
     private static int Start(string[] args)
     {
         StartedAt = Stopwatch.GetTimestamp();
+        ChildProcesses.TakeInterruptBack();
         Lsp.RoslynServerFolder.LendCompiler();
         // Windows writes a program of no console in its ANSI code page, which lacks most of Passenger's languages: UTF-8.
         if (OperatingSystem.IsWindows())
