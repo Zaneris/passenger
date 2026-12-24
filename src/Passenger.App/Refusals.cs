@@ -493,12 +493,6 @@ public static partial class Refusals
     /// has it (<paramref name="avdManager"/>).</summary>
     public static Words NoAndroidTarget(string? avdManager) => avdManager is null ? NoAndroidDeviceOrEmulator : NoAndroidDeviceOrEmulatorMade(avdManager);
 
-    /// <summary>A checkout's question of uncommitted changes, where git would refuse to carry them to <paramref name="to"/>:
-    /// the files it would write over there, or git's own words where it named none.</summary>
-    public static Words CannotBring(string to, IReadOnlyList<string> files, string said) => files.Count == 0
-        ? GitCannotBringSaying(to, said)
-        : GitCannotBringOver(to, FilesNamed(files));
-
     /// <summary>Why <paramref name="what"/> (a checkout, a cherry-pick, a revert, a merge) was not made where nobody could be
     /// asked of the uncommitted changes in its way: the files git would write over, or git's own words where it named none.</summary>
     public static Words InTheWay(Words what, ChangesInTheWay inTheWay) => inTheWay.Files.Count == 0

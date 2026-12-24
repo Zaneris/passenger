@@ -1422,8 +1422,10 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Update Project: the upstream fetched, then its commits brought in as the person's git config says (merged
     /// where it says nothing), the uncommitted changes set aside and put back, then the open files and Git read again; one
-    /// of Git's changes to the tree, refused while another runs and refusing others until it ends.</summary>
-    public async Task<VcsOutcome> UpdateAsync()
+    /// of Git's changes to the tree, refused while another runs and refusing others until it ends. With
+    /// <paramref name="stopsForChanges"/> it ends once fetched where those commits change files changed here, saying which
+    /// (<see cref="VcsOutcome.InTheWay"/>).</summary>
+    public async Task<VcsOutcome> UpdateAsync(bool stopsForChanges = false, bool fetches = true)
     {
         UiThread.Check();
         if (git is not { } repository)
@@ -1454,13 +1456,16 @@ public sealed class VcsController : IDisposable
                 return Report(false, Refusals.Untracked(Words.Verbatim(branch)));
             }
             // Stop ends the fetch alone: the merge or rebase after it is the tree's own, never left halfway.
-            if (await RemoteAsync(work, repository.FetchUpstreamAsync) is not { } fetched)
+            if (fetches)
             {
-                return Report(false, VcsWords.UpdateStopped);
-            }
-            if (!fetched.Succeeded)
-            {
-                return Report(false, VcsWords.UpdateFailed(fetched.Said));
+                if (await RemoteAsync(work, repository.FetchUpstreamAsync) is not { } fetched)
+                {
+                    return Report(false, VcsWords.UpdateStopped);
+                }
+                if (!fetched.Succeeded)
+                {
+                    return Report(false, VcsWords.UpdateFailed(fetched.Said));
+                }
             }
             if (await SavedFirstAsync(work) is { } unsaved)
             {
@@ -1468,6 +1473,11 @@ public sealed class VcsController : IDisposable
             }
             UpdatePlan plan = await repository.UpdatePlanAsync(branch);
             (int ahead, int behind) = await repository.DivergenceAsync() ?? throw new GitUnreadException(GitWords.UnreadUnsaid);
+            if (stopsForChanges && behind > 0 && await repository.InTheWayOfAsync(MergeOperation.Merge, "@{upstream}", setsAside: true) is { } inTheWay)
+            {
+                await RefreshAsync();
+                return new VcsOutcome(false, Refusals.InTheWay(VcsWords.UpdateOf(Words.Verbatim(branch)), inTheWay)) { InTheWay = inTheWay };
+            }
             bool setAside = behind > 0 && await repository.HasTrackedChangesAsync();
             work?.Say(plan.Rebase && ahead > 0 ? VcsWords.RebasingOnto(Words.Verbatim(branch), Words.Verbatim(upstream)) : VcsWords.MergingInto(Words.Verbatim(upstream), Words.Verbatim(branch)));
             // Named until Git is read again, so the folder watcher has heard of what it changed.
@@ -1924,8 +1934,8 @@ public sealed class VcsController : IDisposable
     public async Task<ChangesInTheWay?> InTheWayAsync(string target) => git is { } repository ? await repository.InTheWayAsync(target) : null;
 
     /// <summary>The uncommitted changes git would have to write over to merge a change into the head: a cherry-pick's or a
-    /// revert's of a commit, a merge's of a branch (<see cref="Git.InTheWayOfAsync"/>); null where it would carry them along,
-    /// or there is no working tree.</summary>
+    /// revert's of a commit, a merge's or a rebase's of a branch (<see cref="Git.InTheWayOfAsync"/>); null where it would carry
+    /// them along, or there is no working tree.</summary>
     public async Task<ChangesInTheWay?> InTheWayOfAsync(MergeOperation operation, string revision) =>
         git is { } repository ? await repository.InTheWayOfAsync(operation, revision) : null;
 
@@ -1966,11 +1976,10 @@ public sealed class VcsController : IDisposable
         return (Report(false, back.Succeeded ? VcsWords.UnstashedAgain(switched.Said) : VcsWords.NotUnstashedAgain(switched.Said, back.Said)), null);
     }
 
-    /// <summary>A change merged into the head (<paramref name="change"/>: a cherry-pick, a revert, a merge, said as
-    /// <paramref name="what"/>) with the uncommitted changes stashed first, new files too: unstashed after it where
-    /// <paramref name="back"/> asks, and again where it failed without stopping for conflicts; else left in the stash list,
-    /// and said so. What came of it.</summary>
-    public async Task<VcsOutcome> StashedChangeAsync(Words what, Func<Task<VcsOutcome>> change, bool back)
+    /// <summary>A change of the tree (<paramref name="change"/>: a checkout, a merge, a rebase, an update and the like, said as
+    /// <paramref name="what"/>) with the uncommitted changes stashed first, new files too, and put back after it, or where it
+    /// failed; left in the stash list, and said so, where it stopped for conflicts or they meet one. What came of it.</summary>
+    public async Task<VcsOutcome> StashedChangeAsync(Words what, Func<Task<VcsOutcome>> change)
     {
         VcsOutcome stashed = await StashAsync($"Changes stashed for {what.English}");
         if (!stashed.Succeeded)
@@ -1987,14 +1996,14 @@ public sealed class VcsController : IDisposable
         {
             return changed;
         }
-        if (Merge.Operation is not MergeOperation.None || changed.Succeeded && !back)
+        if (Merge.Operation is not MergeOperation.None)
         {
             return Report(changed.Succeeded, VcsWords.LeftStashed(changed.Said));
         }
         VcsOutcome unstashed = await UnstashAsync(stash, pop: true);
         return !changed.Succeeded ? Report(false, unstashed.Succeeded ? VcsWords.UnstashedAgain(changed.Said) : VcsWords.NotUnstashedAgain(changed.Said, unstashed.Said))
             : unstashed.Succeeded ? Report(true, VcsWords.UnstashedAfter(changed.Said))
-            : unstashed;
+            : Report(false, VcsWords.PutBackKept(changed.Said, unstashed.Said));
     }
 
     /// <summary>The stash just made (<paramref name="stashed"/>); or, where git can't list it, so nothing could put it back,
@@ -3588,6 +3597,9 @@ public sealed record VcsOutcome(bool Succeeded, Words Said)
 {
     /// <summary>Whether a push was refused as the remote has commits the branch lacks, which an update brings in.</summary>
     public bool UpdateFirst { get; init; }
+
+    /// <summary>The changes an update stopped for, nothing brought in; null where it stopped for none.</summary>
+    public ChangesInTheWay? InTheWay { get; init; }
 
     /// <summary>What it came to in English, as an agent's answer and a log say it.</summary>
     public string Message => Said.English;

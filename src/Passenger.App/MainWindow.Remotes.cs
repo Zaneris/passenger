@@ -140,7 +140,7 @@ public partial class MainWindow
         {
             return;
         }
-        if (dialog.UpdatesFirst && !(await vcs.UpdateAsync()).Succeeded)
+        if (dialog.UpdatesFirst && await UpdateProjectAsync(vcs) is not { Succeeded: true })
         {
             return;
         }

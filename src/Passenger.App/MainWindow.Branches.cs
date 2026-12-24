@@ -22,6 +22,9 @@ public partial class MainWindow
         panel.NewBranchRequested += (_, branch) => ShowNewBranchFrom(branch);
         panel.CheckoutRequested += (_, asked) => ObserveGit(CheckoutAsync(asked.Branch, asked.All));
         panel.MergeRequested += (_, branch) => ObserveGit(MergeBranchAsync(branch));
+        panel.RebaseRequested += (_, onto) => ObserveGit(RebaseOntoAsync(onto));
+        panel.CheckoutAndRebaseRequested += (_, branch) => ObserveGit(CheckoutAndRebaseAsync(branch));
+        panel.UpdateRequested += (_, _) => ObserveGit(UpdateProjectAsync(session.Vcs));
         panel.RenameRequested += (_, branch) => ShowRenameBranch(branch);
         panel.PushRequested += (_, branch) => ObserveGit(ShowPushAsync(branch, elsewhere: false));
         panel.DeleteRequested += (_, branch) => ObserveGit(DeleteBranchAsync(branch));

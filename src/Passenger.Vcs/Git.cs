@@ -700,10 +700,10 @@ public sealed partial class Git
 
     /// <summary>Whether git would refuse to merge a change into HEAD with the uncommitted changes: a cherry-pick's of
     /// <paramref name="revision"/> (from its parent to it), a revert's (back), or a merge's of it (from where the two went
-    /// apart; a fast-forward's moves the tree as a checkout does). Git merges into no staged change, so each is in the way,
-    /// as is a changed or new file where the change writes. Null where git would carry them along, or a revision names no
-    /// commit.</summary>
-    public async Task<ChangesInTheWay?> InTheWayOfAsync(MergeOperation operation, string revision)
+    /// apart; a fast-forward's moves the tree as a checkout does), a rebase's as a merge's of what it rebases onto. Git merges
+    /// into no staged change, so each is in the way (unless it <paramref name="setsAside"/> them), as is a changed or new file
+    /// where the change writes. Null where git would carry them along, or a revision names no commit.</summary>
+    public async Task<ChangesInTheWay?> InTheWayOfAsync(MergeOperation operation, string revision, bool setsAside = false)
     {
         // What git answers is what the window shows next (a question asked or a refusal): a screenshot waits for it.
         using GitHold held = new();
@@ -715,12 +715,12 @@ public sealed partial class Git
         {
             MergeOperation.CherryPick => (await ParentOrEmptyAsync(commit), commit),
             MergeOperation.Revert => (commit, await ParentOrEmptyAsync(commit) ?? commit),
-            MergeOperation.Merge => (await MergeBaseAsync(head, commit), commit),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Only a cherry-pick, a revert or a merge merges a change into HEAD"),
+            MergeOperation.Merge or MergeOperation.Rebase => (await MergeBaseAsync(head, commit), commit),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Only a cherry-pick, a revert, a merge or a rebase merges a change into HEAD"),
         };
         return from is null || from == to ? null
-            : operation is MergeOperation.Merge && from == head ? await TriedAsync(head, head, to)
-            : await TriedAsync(head, from, to);
+            : operation is MergeOperation.Merge or MergeOperation.Rebase && from == head ? await TriedAsync(head, head, to, setsAside)
+            : await TriedAsync(head, from, to, setsAside);
     }
 
     /// <summary>A commit's first parent, or the empty tree where it is a first commit; null where git could not say.</summary>
@@ -736,8 +736,8 @@ public sealed partial class Git
     /// files' stats are read again first, so the real index stays as it stands: a move from <paramref name="head"/> to
     /// <paramref name="to"/> where <paramref name="from"/> is the head (a checkout), else the change from
     /// <paramref name="from"/> to <paramref name="to"/> merged into the head, which takes no staged change. Null where git
-    /// would carry them along.</summary>
-    private async Task<ChangesInTheWay?> TriedAsync(string head, string from, string to)
+    /// would carry them along, or <paramref name="setsAside"/> them and writes none of them.</summary>
+    private async Task<ChangesInTheWay?> TriedAsync(string head, string from, string to, bool setsAside = false)
     {
         bool merged = from != head;
         GitResult named = await RunAsync(Root, ["rev-parse", "--git-path", "index"]);
@@ -762,7 +762,7 @@ public sealed partial class Git
         // The trial names only the first file git met: those in the way are the changed or new it writes, a merge's staged.
         GitResult changed = await RunAsync(Root, ["diff-index", "--name-only", "-z", "--no-renames", head, "--"], environment: environment);
         GitResult untracked = await RunAsync(Root, ["ls-files", "-z", "--others", "--exclude-standard"]);
-        GitResult? staged = merged ? await RunAsync(Root, ["diff-index", "--cached", "--name-only", "-z", "--no-renames", head, "--"], environment: environment) : null;
+        GitResult? staged = merged && !setsAside ? await RunAsync(Root, ["diff-index", "--cached", "--name-only", "-z", "--no-renames", head, "--"], environment: environment) : null;
         HashSet<string> differing = new(await DifferingAsync(from, to) ?? [], StringComparer.Ordinal);
         DiskNames names = new(Root);
         string[] files = [.. ((string[])[.. changed.Succeeded ? changed.Output.Split('\0', StringSplitOptions.RemoveEmptyEntries) : [],
@@ -770,7 +770,7 @@ public sealed partial class Git
             .Where(differing.Contains)
             .Concat(staged is { Succeeded: true } ? staged.Output.Split('\0', StringSplitOptions.RemoveEmptyEntries) : [])
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(names.Full)];
-        return new ChangesInTheWay(files, OneLine(tried.Message));
+        return setsAside && files.Length == 0 ? null : new ChangesInTheWay(files, OneLine(tried.Message));
     }
 
     /// <summary>The files a checkout of a branch by its name writes out (<see cref="SwitchedAsync"/>): to the local branch,
@@ -2782,13 +2782,14 @@ public sealed partial class Git
     private Task<IReadOnlyList<string>?> MergedAsync(string branch) => DifferingAsync($"HEAD...{branch}");
 
     /// <summary>The current branch rebased onto another; or, given <paramref name="branch"/>, that branch checked out and
-    /// rebased onto <paramref name="onto"/> (Checkout and Rebase onto Current, "git rebase HEAD branch"). In a folder not
+    /// rebased onto <paramref name="onto"/> (Checkout and Rebase onto Current, "git rebase HEAD branch"), uncommitted changes set
+    /// aside and put back (--autostash), as an update's rebase has them. In a folder not
     /// trusted, refused where it writes out a file git stores through a filter: one that differs between the head, the
     /// branch and <paramref name="onto"/>, or one a commit it replays changed.</summary>
     public async Task<GitResult> RebaseAsync(string onto, string? branch = null, Signer? signer = null) =>
         await UnfilteredRebaseAsync(onto, branch)
         ?? await WritingOutAsync(() => RebasedAsync(onto, branch ?? "HEAD"),
-            () => RunSignedAsync(["rebase", "--end-of-options", onto, .. branch is null ? Array.Empty<string>() : [branch]], signer, NoEditor));
+            () => RunSignedAsync(["rebase", "--autostash", "--end-of-options", onto, .. branch is null ? Array.Empty<string>() : [branch]], signer, NoEditor));
 
     private async Task<GitResult?> UnfilteredRebaseAsync(string onto, string? branch)
     {

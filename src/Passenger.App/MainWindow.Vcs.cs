@@ -140,6 +140,7 @@ public partial class MainWindow
         view.ReopenRequested += (_, path) => IdeErrors.Observe(ReopenConflictAsync(path));
         view.StageRequested += (_, asked) => IdeErrors.Observe(StageFilesAsync(asked.Changes, asked.Stage));
         view.RepositoryChosen += (_, _) => ShowGitStatus();
+        view.UpdateRequested += (_, repository) => ObserveGit(UpdateProjectAsync(repository));
         view.PushRequested += (_, repository) => ObserveGit(ShowPushAsync(null, elsewhere: false, repository));
         view.Committed += (_, made) =>
         {
@@ -1140,7 +1141,7 @@ public partial class MainWindow
         }, new("Git", 0, 1), remote: true);
         // An agent's Push pushes as it stands, the dialog and a remote's choice being the person's to answer.
         Add(AppActions.Push, ActionTitles.Push, context => ObserveGit(AskedByAgent(context) ? session.Vcs.PushAsync(ask: false) : ShowPushAsync(null, elsewhere: false)), new("Git", 0, 2), remote: true);
-        Add(AppActions.UpdateProject, ActionTitles.UpdateProject, context => IdeErrors.Observe(session.Vcs.UpdateAsync()), new("Git", 0, 4), remote: true);
+        Add(AppActions.UpdateProject, ActionTitles.UpdateProject, context => ObserveGit(UpdateProjectAsync(session.Vcs)), new("Git", 0, 4), remote: true);
         Add(AppActions.Fetch, ActionTitles.Fetch, context => IdeErrors.Observe(session.Vcs.FetchAsync()), new("Git", 0, 5), remote: true);
         Add(AppActions.UpdateSubmodules, ActionTitles.UpdateSubmodules, context => IdeErrors.Observe(session.Vcs.UpdateSubmodulesAsync()), new("Git", 0, 6),
             whyNot: () => session.Vcs.WhyNotUpdateSubmodules);

@@ -87,8 +87,9 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Flow.StepApart("show diff on an added row of the working tree comparison shows the file beside the branchs empty side", () => new BranchesTests(template), t => t.Show_diff_on_an_added_row_of_the_working_tree_comparison_shows_the_file_beside_the_branchs_empty_side());
         Flow.StepApart("the branch menu over 5000 branches costs the window what 30 do and more branches searches them all", () => new BranchesTests(template), t => t.The_branch_menu_over_5000_branches_costs_the_window_what_30_do_and_more_branches_searches_them_all());
         Flow.StepApart("get from a branch takes its version of a changed file one it lacks and one only it has each one undo and a closed files diff with it is edited in place", () => new BranchesTests(template), t => t.Get_from_a_branch_takes_its_version_of_a_changed_file_one_it_lacks_and_one_only_it_has_each_one_undo_and_a_closed_files_diff_with_it_is_edited_in_place());
-        Flow.StepApart("a checkout with uncommitted changes asks to bring stash or discard them saying where git cannot bring them and unstashes on return", () => new BranchesTests(template), t => t.A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_saying_where_git_cannot_bring_them_and_unstashes_on_return());
-        Flow.StepApart("a cherry-pick with changes in its way asks to stash or discard them and an agents is refused naming the files", () => new BranchesTests(template), t => t.A_cherry_pick_with_changes_in_its_way_asks_to_stash_or_discard_them_and_an_agents_is_refused_naming_the_files());
+        Flow.StepApart("a checkout with uncommitted changes asks to bring stash or discard them or to put them back after it where git cannot bring them", () => new BranchesTests(template), t => t.A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_or_to_put_them_back_after_it_where_git_cannot_bring_them());
+        Flow.StepApart("a cherry-pick with changes in its way asks to stash them and put them back and an agents is refused naming the files", () => new BranchesTests(template), t => t.A_cherry_pick_with_changes_in_its_way_asks_to_stash_them_and_put_them_back_and_an_agents_is_refused_naming_the_files());
+        Flow.StepApart("a rebase and an update with changes in their way ask as a checkout does and carry any others along", () => new BranchesTests(template), t => t.A_rebase_and_an_update_with_changes_in_their_way_ask_as_a_checkout_does_and_carry_any_others_along());
         Flow.StepApart("the branch menu lists each remotes branches searches them with the locals and checks one out tracking it", () => new BranchesTests(template), t => t.The_branch_menu_lists_each_remotes_branches_searches_them_with_the_locals_and_checks_one_out_tracking_it());
     }
 
@@ -140,10 +141,10 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
 
     /// <summary>Checkout with changes not yet committed asks what becomes of them, their files listed: Bring takes them
     /// along as git does; Stash puts them away, new files too, and checking that branch out again unstashes them, as
-    /// its box asked; where the branch checked out changes a file they change too, Bring is greyed saying why and Stash is
-    /// Enter's, and Discard… rolls them back once the person agrees; with Don't ask again ticked, the way chosen is
-    /// Settings' from then on and nothing is asked; and a checkout with no change asks nothing.</summary>
-    private void A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_saying_where_git_cannot_bring_them_and_unstashes_on_return()
+    /// its box asked; where the branch checked out changes a file they change too, stashing them and putting them back, or
+    /// committing, is asked instead; Discard… rolls them back once the person agrees; with Don't ask again ticked, the way
+    /// chosen is Settings' from then on and nothing is asked; and a checkout with no change asks nothing.</summary>
+    private void A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_or_to_put_them_back_after_it_where_git_cannot_bring_them()
     {
         string shop = Path.Combine(folder, "Shop.cs");
         string longer = Shop.Replace("int count", "long count", StringComparison.Ordinal);
@@ -184,19 +185,46 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             Assert.Empty(StashList());
             Assert.Equal("Checked out feature, and the changes left on it were unstashed", window.Status);
 
-            // Feature.cs changed too, which main has none of: git cannot bring the changes, so Bring is greyed and Stash takes Enter.
-            File.WriteAllText(Path.Combine(folder, "Feature.cs"), "class Feature { int more; }\n");
+            // Feature.cs changed too, which main has none of, so git cannot bring it; Commit… shows the Commit window alone (#3599).
+            string feature = Path.Combine(folder, "Feature.cs");
+            File.WriteAllText(feature, "class Feature { int more; }\n");
             Ui.WaitFor(() => window.Vcs.Changes.Count == 2, "Feature.cs changed too, Git listing both");
             question = Asked(window, panel, rows, "main");
-            Button bring = Answers(question)[0];
-            Assert.False(bring.IsEnabled, "Bring is offered where git would refuse to bring Feature.cs's change to main");
-            Assert.Equal("Git cannot bring them: main changes Feature.cs too, which checking it out would write over", Ui.WordsOf(bring, ToolTip.TipProperty));
-            Assert.True(Answers(question)[1].IsDefault, "Stash is not Enter's where Bring cannot be had");
+            InTheWayAsks(question, "checkout", discards: true);
+            Assert.False(window.DockHost.IsShown(ToolWindowIds.Commit), "The Commit window was shown before Commit… was chosen");
+            Ui.ClickButton(question, VcsWords.CommitAnswer.Shown);
+            Ui.WaitFor(() => window.DockHost.IsShown(ToolWindowIds.Commit), "the Commit window, as Commit… asks");
+            Assert.True(window.Vcs.Branch == "feature" && StashList().Length == 0 && File.ReadAllText(shop) == longer, "Commit… checked main out or stashed the changes");
+            window.DockHost.Show(ToolWindowIds.Git);
+
+            // Stashed and put back over main, which has no Feature.cs: a conflict, so the stash is kept.
+            question = Asked(window, panel, rows, "main");
+            Ui.ClickButton(question, VcsWords.StashAndPutBack("checkout").Shown);
+            Ui.WaitFor(() => window.Vcs.Branch == "main" && window.Vcs.Conflicts.Count == 1, () => $"main checked out and the changes put back over it, Feature.cs in conflict: {window.Status}");
+            Assert.True(StashList().Length == 1, "Putting the changes back met a conflict and the stash is gone");
+            Ui.Settle();
+            foreach (Window owned in window.OwnedWindows.ToList())
+            {
+                owned.Close();
+            }
+            Git("reset", "-q", "--hard");
+            File.Delete(feature);
+            Git("stash", "drop", "-q");
+            Task read = window.Vcs.RefreshAsync();
+            Ui.Landed(() => read.IsCompleted && window.Vcs.Changes.Count == 0, "Git read again with nothing changed");
+
+            // Discard… there rolls every change back once the person agrees, then checks main out.
+            Choose(panel, rows, "feature", "Checkout");
+            Ui.Landed(() => window.Vcs.Branch == "feature", "feature checked out again");
+            File.WriteAllText(shop, longer);
+            File.WriteAllText(feature, "class Feature { int more; }\n");
+            Ui.WaitFor(() => window.Vcs.Changes.Count == 2, "Shop.cs and Feature.cs changed on feature");
+            question = Asked(window, panel, rows, "main");
             Ui.ClickButton(question, MainWindow.DiscardUncommitted);
             Ui.WaitFor(() => window.Vcs.Branch == "main", () => $"main checked out once the changes were discarded: {window.Status}");
-            Assert.Equal(["Discard Changes: Discard the changes to these 2 files and check out main? This cannot be undone."], confirmed);
-            Assert.True(File.ReadAllText(shop) == Shop && !File.Exists(Path.Combine(folder, "Feature.cs")) && StashList().Length == 0,
-                "Discard… left a change, Feature.cs, or a stash behind");
+            Assert.True(confirmed is [{ } discarding] && discarding.Contains(VcsWords.DiscardAsked(2, "Feature.cs", "main").Shown, StringComparison.Ordinal) && discarding.Contains(VcsWords.CannotBeUndone.Shown, StringComparison.Ordinal),
+                $"Discard… asked: {string.Join(" | ", confirmed)}");
+            Assert.True(File.ReadAllText(shop) == Shop && !File.Exists(feature) && StashList().Length == 0, "Discard… left a change, Feature.cs, or a stash behind");
 
             // Don't ask again with Bring: kept in Settings, the next checkout with changes brings them, asking nothing.
             File.WriteAllText(shop, longer);
@@ -234,11 +262,20 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
 
     private string[] StashList() => Git("stash", "list", "--format=%gs").Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-    /// <summary>Cherry-Pick with an uncommitted change in its way asks what a checkout asks, the change's file listed: Stash
-    /// (Enter's) or Discard…, Bring never offered as git cannot bring it, and git never left to refuse in its first line
-    /// alone; Stash makes the commit on the head and unstashes the change after it, as its box asks. An agent's cherry-pick,
-    /// which asks nobody, is refused naming the file in its way, nothing changed.</summary>
-    private void A_cherry_pick_with_changes_in_its_way_asks_to_stash_or_discard_them_and_an_agents_is_refused_naming_the_files()
+    /// <summary>The one question of uncommitted changes in a change's way offers to stash them, make it and put them back, then
+    /// Commit…, then Discard… where it <paramref name="discards"/>, then Cancel, which Enter takes.</summary>
+    private static void InTheWayAsks(ChoiceDialog question, string kind, bool discards)
+    {
+        Button[] answers = [.. question.GetVisualDescendants().OfType<Button>().Where(b => b is not Avalonia.Controls.Primitives.ToggleButton && b.Content is string && b.IsEffectivelyVisible)];
+        string[] offered = [.. answers.Select(b => (string)b.Content!)];
+        Assert.True(offered.Length == (discards ? 4 : 3) && offered.Contains(VcsWords.DiscardAnswer.Shown) == discards && offered.Contains(VcsWords.StashAndPutBack(kind).Shown) && offered.Contains(VcsWords.CommitAnswer.Shown), $"The question offers [{string.Join(", ", offered)}]");
+        Assert.True(answers.Single(b => b.IsDefault).IsCancel, "Enter does something to the changes in the way, where Cancel is to be its answer");
+    }
+
+    /// <summary>Cherry-Pick with an uncommitted change in its way asks what a checkout asks (<see cref="InTheWayAsks"/>), and
+    /// git is never left to refuse in its first line alone: the commit is made on the head and the change put back after it.
+    /// An agent's cherry-pick, which asks nobody, is refused naming the file in its way, nothing changed.</summary>
+    private void A_cherry_pick_with_changes_in_its_way_asks_to_stash_them_and_put_them_back_and_an_agents_is_refused_naming_the_files()
     {
         string shop = Path.Combine(folder, "Shop.cs");
         string twice = Shop.Replace("count++", "count += 2", StringComparison.Ordinal);
@@ -260,14 +297,8 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             Ui.ChooseFromMenu(commits, "Cherry-Pick");
             Ui.PumpUntil(() => window.ChangesQuestion is { IsVisible: true }, "the question of the change in the cherry-pick's way");
             ChoiceDialog question = DialogButtonsTests.Check(window.ChangesQuestion!);
-            Button[] answers = [.. question.GetVisualDescendants().OfType<Button>().Where(b => b is not Avalonia.Controls.Primitives.ToggleButton && b.Content is string && b.IsEffectivelyVisible)];
-            Assert.Equal(["Cancel", MainWindow.DiscardUncommitted, MainWindow.StashChanges], answers.Select(b => (string)b.Content!).Order(StringComparer.Ordinal));
-            Assert.True(answers.Single(b => b.IsDefault).Content is MainWindow.StashChanges, "Stash is not Enter's where git cannot bring the change");
-            Assert.Contains(question.GetVisualDescendants().OfType<TextBlock>(),
-                t => t.Text == $"Your changes to Shop.cs are in the way of the cherry-pick of {picked.Short}. Stash them, or discard them?");
-            CheckBox after = question.GetVisualDescendants().OfType<CheckBox>().Single(c => (string?)c.Content == $"Unstash them after the cherry-pick of {picked.Short}");
-            Assert.True(after.IsChecked, "The box unstashing the change after the cherry-pick was not ticked to begin with");
-            Ui.ClickButton(question, MainWindow.StashChanges);
+            InTheWayAsks(question, "pick", discards: true);
+            Ui.ClickButton(question, VcsWords.StashAndPutBack("pick").Shown);
             Ui.WaitFor(() => File.ReadAllText(shop) == longer.Replace("count++", "count += 2", StringComparison.Ordinal),
                 () => $"Twice picked onto main and the change in its way unstashed after it: {window.Status}");
             Assert.Equal("Twice", Git("log", "-1", "--format=%s").Trim());
@@ -284,6 +315,74 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             Assert.Null(window.ChangesQuestion);
             Assert.True(Git("rev-parse", "HEAD").Trim() == head && StashList().Length == 0 && File.ReadAllText(shop).Contains("long count", StringComparison.Ordinal),
                 "The agent's refused cherry-pick moved the head, stashed the change or wrote over it");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Rebase onto and Update Project ask as a checkout does where the commits they bring in change a file changed here,
+    /// and put it back once made; a change they leave alone goes along with no question, which Git's own rebase refused.</summary>
+    private void A_rebase_and_an_update_with_changes_in_their_way_ask_as_a_checkout_does_and_carry_any_others_along()
+    {
+        string shop = Path.Combine(folder, "Shop.cs");
+        string notes = Path.Combine(folder, "Notes.txt");
+        Commit("Notes.txt", "one\n", "Notes");
+        Git("push", "-q", "origin", "main");
+        string twice = Shop.Replace("count++", "count += 2", StringComparison.Ordinal);
+        Git("switch", "-q", "-c", "work", "main");
+        Commit("Shop.cs", twice, "Twice");
+        Git("switch", "-q", "main");
+        MainWindow window = Open(seen: true);
+        try
+        {
+            BranchesPanel panel = window.GitBranches;
+            ListBox rows = List(panel);
+
+            // A change work leaves alone: rebased with it set aside and put back.
+            File.WriteAllText(notes, "two\n");
+            Ui.WaitFor(() => window.Vcs.Changes.Count == 1, "Notes.txt changed, Git listing it");
+            Git("switch", "-q", "-c", "other");
+            Task read = window.Vcs.RefreshAsync();
+            Ui.Landed(() => read.IsCompleted && window.Vcs.Branch == "other", "other checked out elsewhere");
+            Choose(panel, rows, "work", "Rebase 'other' onto 'work'");
+            Ui.WaitFor(() => Git("log", "-1", "--format=%s").Trim() == "Twice" && !window.Vcs.IsBusy, () => $"other rebased onto work with Notes.txt changed: {window.Status}");
+            Assert.Null(window.ChangesQuestion);
+            Assert.Equal("two\n", File.ReadAllText(notes));
+            Git("checkout", "-q", "--", "Notes.txt");
+            Git("switch", "-q", "main");
+
+            // One work changes too: asked, and put back after the rebase.
+            string longer = Shop.Replace("int count", "long count", StringComparison.Ordinal);
+            string both = longer.Replace("count++", "count += 2", StringComparison.Ordinal);
+            File.WriteAllText(shop, longer);
+            read = window.Vcs.RefreshAsync();
+            Ui.Landed(() => read.IsCompleted && window.Vcs.Branch == "main" && window.Vcs.Changes.Count == 1, "main checked out with Shop.cs changed");
+            Assert.True(panel.Select("work"), "The branches panel has no work");
+            Ui.ChooseFromMenu(rows, "Rebase 'main' onto 'work'");
+            Ui.PumpUntil(() => window.ChangesQuestion is { IsVisible: true }, "the question of the change in the rebase's way");
+            ChoiceDialog question = DialogButtonsTests.Check(window.ChangesQuestion!);
+            InTheWayAsks(question, "rebase", discards: false);
+            Ui.ClickButton(question, VcsWords.StashAndPutBack("rebase").Shown);
+            Ui.WaitFor(() => File.ReadAllText(shop) == both, () => $"main rebased onto work and Shop.cs's change put back: {window.Status}");
+            Assert.Empty(StashList());
+
+            // The same commit come from the remote, as Update Project brings it.
+            Git("push", "-q", "origin", "work:main");
+            Git("reset", "-q", "--hard", "HEAD~1");
+            File.WriteAllText(shop, longer);
+            read = window.Vcs.RefreshAsync();
+            Ui.Landed(() => read.IsCompleted && window.Vcs.Changes.Count == 1, "main behind origin/main with Shop.cs changed");
+            window.Perform(AppActions.UpdateProject);
+            Ui.PumpUntil(() => window.ChangesQuestion is { IsVisible: true }, "the question of the change in the update's way");
+            question = DialogButtonsTests.Check(window.ChangesQuestion!);
+            InTheWayAsks(question, "update", discards: false);
+            Assert.True(Git("log", "-1", "--format=%s").Trim() == "Notes", "The update brought the commits in before it was answered");
+            Ui.ClickButton(question, VcsWords.StashAndPutBack("update").Shown);
+            Ui.WaitFor(() => File.ReadAllText(shop) == both, () => $"origin/main brought in and Shop.cs's change put back: {window.Status}");
+            Assert.Equal("Twice", Git("log", "-1", "--format=%s").Trim());
+            Assert.Empty(StashList());
         }
         finally
         {

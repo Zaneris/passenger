@@ -2401,14 +2401,6 @@ The databases its files name</value>
     <value>No Android device is connected and no emulator is made: connect a device with USB debugging on, or make an emulator in Android Studio's Device Manager or with the Android SDK's avdmanager ({avdManager} create avd)</value>
     <comment>The Android workload listed no device or emulator, naming the SDK's avdmanager.</comment>
   </data>
-  <data name="GitCannotBringSaying" xml:space="preserve">
-    <value>Git cannot bring them to {to}: {said}</value>
-    <comment>A checkout's question of uncommitted changes, where git refuses to carry them, in git's own words.</comment>
-  </data>
-  <data name="GitCannotBringOver" xml:space="preserve">
-    <value>Git cannot bring them: {to} changes {files} too, which checking it out would write over</value>
-    <comment>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</comment>
-  </data>
   <data name="UncommittedInTheWay" xml:space="preserve">
     <value>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</value>
     <comment>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made: git would write over the files named. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</comment>

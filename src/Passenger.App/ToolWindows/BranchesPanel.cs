@@ -229,6 +229,13 @@ public sealed class BranchesPanel : DockPanel
     /// its way.</summary>
     public event EventHandler<BranchInfo>? MergeRequested;
 
+    public event EventHandler<BranchInfo>? RebaseRequested;
+
+    public event EventHandler<BranchInfo>? CheckoutAndRebaseRequested;
+
+    /// <summary>Update of the branch checked out, which is Update Project.</summary>
+    public event EventHandler? UpdateRequested;
+
     public event EventHandler<BranchInfo>? RenameRequested;
 
     /// <summary>Push… of a local branch, which the window asks of in its Push dialog.</summary>
@@ -305,7 +312,7 @@ public sealed class BranchesPanel : DockPanel
         Add(ToolWindowWords.NewWorktreeFrom(it), () => NewWorktreeRequested?.Invoke(this, branch), vcs.WhyNotNewWorktree);
         if (branch.Kind == RefKind.Local && !isCurrent)
         {
-            Add(current is null ? ToolWindowWords.CheckoutAndRebaseOntoCurrent : ToolWindowWords.CheckoutAndRebaseOnto(current), () => IdeErrors.Observe(vcs.CheckoutAndRebaseAsync(branch)), detached);
+            Add(current is null ? ToolWindowWords.CheckoutAndRebaseOntoCurrent : ToolWindowWords.CheckoutAndRebaseOnto(current), () => CheckoutAndRebaseRequested?.Invoke(this, branch), detached);
         }
         Separate();
         if (!isCurrent)
@@ -316,7 +323,7 @@ public sealed class BranchesPanel : DockPanel
         Separate();
         if (!isCurrent && branch.Kind != RefKind.Tag)
         {
-            Add(current is null ? ToolWindowWords.RebaseCurrentOntoSelected : ToolWindowWords.RebaseOnto(current: current, branch: it), () => IdeErrors.Observe(vcs.RebaseOntoAsync(branch)), detached);
+            Add(current is null ? ToolWindowWords.RebaseCurrentOntoSelected : ToolWindowWords.RebaseOnto(current: current, branch: it), () => RebaseRequested?.Invoke(this, branch), detached);
         }
         if (!isCurrent)
         {
@@ -326,7 +333,15 @@ public sealed class BranchesPanel : DockPanel
         if (branch.Kind == RefKind.Local)
         {
             Words? notUpdated = WhyNotUpdate(branch);
-            Add(ToolWindowWords.UpdateBranch, () => IdeErrors.Observe(vcs.UpdateBranchAsync(branch)), notUpdated);
+            Add(ToolWindowWords.UpdateBranch, () =>
+            {
+                if (isCurrent)
+                {
+                    UpdateRequested?.Invoke(this, EventArgs.Empty);
+                    return;
+                }
+                IdeErrors.Observe(vcs.UpdateBranchAsync(branch));
+            }, notUpdated);
             Add(ActionTitles.Push, () => PushRequested?.Invoke(this, branch), vcs.WhyNotRemote);
             Add(ActionTitles.PushTo, () => PushToRequested?.Invoke(this, branch), vcs.WhyNotRemote);
             Separate();
