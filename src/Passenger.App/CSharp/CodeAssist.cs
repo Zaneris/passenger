@@ -191,6 +191,13 @@ public sealed class CodeAssist
                     actions.CaretMoved();
                 }
             };
+            editor.LostFocus += (_, e) =>
+            {
+                if (editor == Editor && e.Source == editor && !completion.Holds(e.NewFocusedElement))
+                {
+                    completion.TypingLeft();
+                }
+            };
             VimMode? vimMode = editor.VimModeShown;
             editor.VimModeChanged += (_, _) =>
             {
