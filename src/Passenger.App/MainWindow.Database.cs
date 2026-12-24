@@ -1018,6 +1018,15 @@ public partial class MainWindow
             console.Ran(console.Results, DatabaseWords.NotRun);
             return;
         }
+        if (Editors.Groups.Select(g => g.Console).OfType<SqlConsoleView>().FirstOrDefault(v => v.Console == console && v.SaysManual != console.Manual) is { } otherwise)
+        {
+            // What a person reads there decides whether a statement can be taken back: nothing runs while it is not so.
+            otherwise.Refresh();
+            Words why = Refusals.CommitShownOtherwise(console.Manual ? DatabaseWords.ManualCommit : DatabaseWords.AutoCommit);
+            console.Ran(console.Results, why);
+            Refuse(why);
+            return;
+        }
         await controller.RunAsync(console, source, runs, values.Count == 0 ? null : values);
 
         static string Shortened(string statement) => Containers.ContainerSecrets.InSaid(TextCuts.To(statement, 401));

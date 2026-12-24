@@ -2817,6 +2817,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">„{text}“ ist für {column} ungültig, erwartet: {kind}</target>
         <note>A file's cell its column's type does not read.</note>
       </trans-unit>
+      <trans-unit id="CommitShownOtherwise">
+        <source>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts wurde ausgeführt: Die Konsole ist in {held}, ihre Auswahl zeigte etwas anderes. Jetzt zeigt sie {held}</target>
+        <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
+      </trans-unit>
       <trans-unit id="RowRefused">
         <source>Row {row, number} of {file} was refused, so nothing was written: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Zeile {row, number} von {file} wurde abgelehnt, daher wurde nichts geschrieben: {why}</target>

@@ -571,6 +571,19 @@ public sealed class SqlTextTests
             ("forty", typeof(int), null),
             ("300", typeof(byte), null),
         }, row => Assert.Equal(row.Value, ImportTypes.TryConvert(row.Text, row.Type, out object value) ? value : null), row => $"{row.Text} as {row.Type.Name}");
+        Cases.Each(new (DatabaseKind Kind, string Sql, bool May)[]
+        {
+            (DatabaseKind.MySql, "CREATE TABLE seen (id int)", true),
+            (DatabaseKind.MySql, "LOCK TABLES seen WRITE", true),
+            (DatabaseKind.MySql, "CALL tidy()", true),
+            (DatabaseKind.MySql, "UPDATE seen SET id = 1", false),
+            (DatabaseKind.MySql, "SAVEPOINT a", false),
+            (DatabaseKind.MySql, "SELECT id FROM seen", false),
+            (DatabaseKind.Postgres, "CREATE TABLE seen (id int)", false),
+        }, row => Assert.Equal(row.May, SqlText.MayCommit(row.Sql, row.Kind)), row => $"{row.Kind}: {row.Sql}");
+        // Sent as written, never taken for the console's own COMMIT.
+        Assert.True(SqlText.Prepares("prepare transaction 'x'", DatabaseKind.Postgres) && SqlText.TransactionOf("PREPARE TRANSACTION 'x'", DatabaseKind.Postgres) is null);
+        Assert.False(SqlText.Prepares("PREPARE transactions AS SELECT 1", DatabaseKind.Postgres));
         Cases.Each(new (string Holds, string[] File, bool Named, int?[] Into)[]
         {
             ("by name, case aside, a column the table lacks passed over", ["NAME", "id", "extra"], true, [1, 0, null]),

@@ -404,6 +404,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>{said} · transaction open: {statements, plural, one {# statement} other {# statements}}, {rows, plural, one {# row} other {# rows}} changed</value>
     <comment>What a console's run came to, then the transaction it holds open in manual commit: how many statements it holds and rows they changed.</comment>
   </data>
+  <data name="EndedInRun" xml:space="preserve">
+    <value>{said} · {by, select, commit {{statements, plural, one {# statement} other {# statements}} committed by the script} rollback {{statements, plural, one {# statement} other {# statements}} rolled back by the script} schema {{statements, plural, one {# statement} other {# statements}} committed: {database} commits with a change of schema, which can't be taken back} prepare {{statements, plural, one {# statement} other {# statements}} prepared, waiting for COMMIT PREPARED} undone {{database} rolled back {statements, plural, one {# statement} other {# statements}}} other {{database} ended the transaction of {statements, plural, one {# statement} other {# statements}} by itself}}</value>
+    <comment>What a console's run in manual commit came to ({said}), then how many of its statements are in no transaction any more, {by} what ended it: a COMMIT or ROLLBACK among the run's statements, a change of schema, PostgreSQL's PREPARE TRANSACTION, the database undoing them all as a statement failed (undone: a deadlock), or the database by itself, not known how. COMMIT PREPARED is SQL's own.</comment>
+  </data>
   <data name="Stopped" xml:space="preserve">
     <value>Stopped.</value>
     <comment>What a console's run or plan, or a table's changes written partway, came to once Stop ended it.</comment>

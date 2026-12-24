@@ -2817,6 +2817,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">「{text}」は {column} の {kind} ではありません</target>
         <note>A file's cell its column's type does not read.</note>
       </trans-unit>
+      <trans-unit id="CommitShownOtherwise">
+        <source>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">何も実行しませんでした: コンソールは {held} ですが、一覧には別の表示が出ていました。現在は {held} と表示しています</target>
+        <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
+      </trans-unit>
       <trans-unit id="RowRefused">
         <source>Row {row, number} of {file} was refused, so nothing was written: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} の行 {row, number} が拒否されたため、何も書き込みませんでした: {why}</target>

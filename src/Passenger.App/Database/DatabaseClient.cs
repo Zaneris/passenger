@@ -440,7 +440,7 @@ internal static partial class DatabaseClient
     /// where it has one, as <see cref="RunAsync"/> does; false where one failed. Where a run goes <paramref name="alone"/>, its
     /// text is sent as one statement, which no driver parts and whose server refuses a second in it.</summary>
     internal static async Task<bool> RunOnAsync(DatabaseSource source, DbConnection connection, DbTransaction? transaction, IReadOnlyList<string> runs, int limit,
-        Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null, bool alone = false)
+        Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null, bool alone = false, SqlSession? held = null)
     {
         // A read-only connection's text was read as reading in MySQL's usual mode, which its session must then be in.
         if (source is { Engine: SqlEngine { HasSqlModes: true }, Mark: DatabaseMark.ReadOnly } && runs.FirstOrDefault(run => !SqlText.ReadSurely(run, source.Kind)) is { } unsure
@@ -455,8 +455,18 @@ internal static partial class DatabaseClient
             string run = runs[at];
             long began = System.Diagnostics.Stopwatch.GetTimestamp();
             List<DatabaseRows> sets = [];
+            bool ran = false;
             try
             {
+                if (held is not null)
+                {
+                    if (await held.EndsAsync(run, cancel))
+                    {
+                        told(new SqlResult(run, [], -1, null, System.Diagnostics.Stopwatch.GetElapsedTime(began)));
+                        continue;
+                    }
+                    transaction = await held.HeldAsync(cancel);
+                }
                 await using DbCommand command = connection.CreateCommand();
                 command.CommandText = InFolder(source, values is null ? run : Bind(command, run, parameters[at], values, source.Kind));
                 command.Transaction = transaction;
@@ -504,12 +514,20 @@ internal static partial class DatabaseClient
                 {
                     await LetGoAsync(reader, cut);
                 }
+                ran = true;
                 told(new SqlResult(run, sets, affected, null, System.Diagnostics.Stopwatch.GetElapsedTime(began)));
             }
             catch (DbException failed) when (!cancel.IsCancellationRequested)
             {
                 told(new SqlResult(run, sets, -1, DatabaseController.Failure(failed, source), System.Diagnostics.Stopwatch.GetElapsedTime(began)));
                 return false;
+            }
+            finally
+            {
+                if (held is not null)
+                {
+                    await held.SettleAsync(run, ran);
+                }
             }
         }
         return true;

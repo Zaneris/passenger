@@ -369,6 +369,9 @@ public sealed class SqlConsoleView : DockPanel
     /// <summary>A commit chosen for the console shown: true for manual.</summary>
     public event EventHandler<(SqlConsole Console, bool Manual)>? CommitChosen;
 
+    /// <summary>Whether its commit drop-down says manual commit, which must be what the console shown is in.</summary>
+    public bool SaysManual => commits.SelectedIndex == 1;
+
     /// <summary>Shows the console again as its connections changed (one renamed or marked).</summary>
     public void Refresh() => Follow(keepTab: true);
 

@@ -409,6 +409,60 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
                 Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                // A change of schema commits by itself in MySQL alone; what follows it can be taken back in every one.
+                Replace(window, "CREATE TABLE seen (id int); UPDATE products SET name = 'lost' WHERE id = 2");
+                Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                Ui.WaitFor(() => !console.Running && console.Results.Count > 0 && console.InTransaction, () => console.Said.English, TimeSpan.FromMinutes(1));
+                Assert.True(console.Results.All(r => r.Error is null), console.Said.English);
+                Words committed = DatabaseWords.EndedInRun(Words.Verbatim(string.Empty), "schema", 1, kind.Engine.Title);
+                Assert.True(console.Said.English.Contains(committed.English, StringComparison.Ordinal) == (kind == DatabaseKind.MySql), console.Said.English);
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                if (kind == DatabaseKind.MySql)
+                {
+                    // It commits before a change of schema that then fails too, but not before one it can't read.
+                    Replace(window, "UPDATE products SET name = 'still water' WHERE id = 4; CREATE TABLE seen (id int)");
+                    Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                    Ui.WaitFor(() => !console.Running && console.Results.Count == 2, () => console.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.True(console.Results[1].Error is not null && !console.InTransaction, console.Said.English);
+                    Assert.Contains(committed.English, console.Said.English, StringComparison.Ordinal);
+                    Run(window, "UPDATE products SET name = 'lost' WHERE id = 2");
+                    Run(window, "CREATE TABLE (");
+                    Assert.True(console.Results[0].Error is not null && console.InTransaction, console.Said.English);
+                    Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                    Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                    Assert.Equal(["oolong", "coffee", "still water"], Names(kind, connection));
+                    Execute(kind, connection, "UPDATE products SET name = 'water' WHERE id = 4");
+                    // The person's own savepoints, and a routine's, take back what follows them alone: the transaction goes on.
+                    Execute(kind, connection, "CREATE PROCEDURE step_back() BEGIN SAVEPOINT own; UPDATE products SET price = 0 WHERE id = 1; ROLLBACK TO own; END");
+                    Replace(window, "UPDATE products SET name = 'decaf' WHERE id = 2; SAVEPOINT a; UPDATE products SET name = 'lost' WHERE id = 4; ROLLBACK TO a; CALL step_back()");
+                    Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                    Ui.WaitFor(() => !console.Running && console.Results.Count == 5, () => console.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.True(console.Results.All(r => r.Error is null) && console.InTransaction, console.Said.English);
+                    Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                    Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                    Assert.Equal(["oolong", "decaf", "water"], Names(kind, connection));
+                    Execute(kind, connection, "UPDATE products SET name = 'coffee' WHERE id = 2");
+                    Execute(kind, connection, "DROP PROCEDURE step_back");
+                    Execute(kind, connection, "DROP TABLE seen");
+                }
+                if (kind == DatabaseKind.Postgres)
+                {
+                    // It rolls back a commit after an error without a word, which is never said to have committed.
+                    Run(window, "UPDATE products SET name = 'lost' WHERE id = 2");
+                    Run(window, "SELECT nothing FROM products");
+                    Assert.NotNull(console.Results[0].Error);
+                    Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
+                    Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+                    Assert.NotEqual(DatabaseWords.Committed(1, 1).English, console.Said.English);
+                    Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                }
+                else
+                {
+                    LoseADeadlock(window, console, kind, connection);
+                    Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                }
                 window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 0;
 
                 // The table exports as CSV read from the server; its rows copied as inserts and pasted into the console write them again.
@@ -3172,6 +3226,37 @@ public sealed class DatabaseServersTests
             names.Add(reader.GetString(0));
         }
         return [.. names];
+    }
+
+    /// <summary>A console in manual commit chosen as a deadlock's victim, which its server rolls back whole: it says so, and its
+    /// next statement can be taken back as any other.</summary>
+    private static void LoseADeadlock(MainWindow window, SqlConsole console, DatabaseKind kind, string connection)
+    {
+        using DbConnection other = Opened(kind, connection);
+        using DbCommand command = other.CreateCommand();
+        // MySQL gives up the one that changed the fewest rows, SQL Server the one of lower priority.
+        command.CommandText = kind == DatabaseKind.SqlServer ? "SET DEADLOCK_PRIORITY HIGH; BEGIN TRANSACTION; UPDATE products SET price = 9 WHERE id = 1"
+            : "CREATE TABLE weight (id int); START TRANSACTION; INSERT INTO weight VALUES (1), (2), (3), (4), (5), (6), (7), (8), (9); UPDATE products SET price = 9 WHERE id = 1";
+        command.ExecuteNonQuery();
+        Run(window, "UPDATE products SET name = 'lost' WHERE id = 2");
+        Assert.True(console.InTransaction, console.Said.English);
+        using DbCommand across = other.CreateCommand();
+        across.CommandText = "UPDATE products SET price = 9 WHERE id = 2";
+        Task<int> crossing = Waiting.Apart(() => across.ExecuteNonQueryAsync());
+        Run(window, "UPDATE products SET name = 'lost' WHERE id = 1");
+        Assert.True(console.Results[0].Error is not null && !console.InTransaction, $"After a deadlock took its transaction the console says {console.Said.English}");
+        Assert.EndsWith(DatabaseWords.EndedInRun(Words.Verbatim(string.Empty), "undone", 1, kind.Engine.Title).English, console.Said.English, StringComparison.Ordinal);
+        Ui.Await(crossing, "the other connection's change, once the console's gave way");
+        command.CommandText = "ROLLBACK";
+        command.ExecuteNonQuery();
+        Run(window, "UPDATE products SET name = 'lost' WHERE id = 4");
+        Assert.True(console.InTransaction && console.Results is [{ Error: null }], console.Said.English);
+        Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+        Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English);
+        if (kind == DatabaseKind.MySql)
+        {
+            Execute(kind, connection, "DROP TABLE weight");
+        }
     }
 
     /// <summary>Whether the server takes a connection, making the shop's tables in it the first time it does.</summary>

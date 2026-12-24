@@ -581,6 +581,19 @@ public static class SqlText
         };
     }
 
+    /// <summary>Whether a run may commit the transaction it stands in without saying so, where its database commits with a change
+    /// of schema: every one but a plain read or change of rows, or a savepoint, as LOCK TABLES and a routine called may too.</summary>
+    public static bool MayCommit(string run, DatabaseKind kind) => kind.Engine.SchemaChangesCommit && EffectOf(run, kind) != SqlEffect.Reads
+        && Tokens(run, kind) is not [{ Quoted: false, Word: "INSERT" or "UPDATE" or "DELETE" or "REPLACE" or "SAVEPOINT" or "RELEASE" }, ..];
+
+    /// <summary>Whether a COMMIT stands among the statements of a SQL Server batch, which its server runs in one go.</summary>
+    public static bool HoldsCommit(string run, DatabaseKind kind) => kind.Engine.TransactSql && Tokens(run, kind).Any(t => t is { Quoted: false, Word: "COMMIT" });
+
+    /// <summary>Whether a run prepares PostgreSQL's transaction for a COMMIT PREPARED elsewhere, which leaves none open. It is no
+    /// <see cref="TransactionOf"/>, as a console sends it as written: a COMMIT in its place would write for good.</summary>
+    public static bool Prepares(string run, DatabaseKind kind) => kind.Engine.SpeaksPostgres
+        && Tokens(run, kind) is [{ Quoted: false, Word: "PREPARE" }, { Quoted: false, Word: "TRANSACTION" }, ..];
+
     /// <summary>Whether a run's quotes, comments and numbers are surely read here as its server reads them, so that none hides a
     /// statement: each quote and comment closed, no comment in another or ended by a lone '\r', nothing run by some versions only,
     /// no letters run onto a number in SQL Server's, and no backslash before a string's quote where a mode says whether it escapes

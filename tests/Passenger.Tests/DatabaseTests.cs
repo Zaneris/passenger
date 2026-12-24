@@ -1183,6 +1183,37 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => window.EditorArea.Active != console, "the console closed once committed");
                 Assert.Equal("kept", Scalar(folder, "SELECT Note FROM Products WHERE Id=2"));
             });
+            Flow.Step("in manual commit a COMMIT among a file's statements, or a transaction SQLite ends itself, leaves the next statement one to take back, and nothing runs while the drop-down says otherwise", () =>
+            {
+                Sql(folder, "CREATE TABLE Held (Id INTEGER PRIMARY KEY)");
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Assert.True(sql.Manual, "Manual commit was not taken");
+                Replace(window, "BEGIN; INSERT INTO Held VALUES (1); COMMIT; INSERT INTO Held VALUES (2)");
+                Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                Ui.WaitFor(() => !sql.Running && sql.Results.Count == 4, () => sql.Said.English);
+                Assert.True(sql.Results.All(r => r.Error is null) && sql.InTransaction, sql.Said.English);
+                Assert.Equal("1", Scalar(folder, "SELECT group_concat(Id) FROM Held"));
+                Words none = Words.Verbatim(string.Empty);
+                Assert.EndsWith(DatabaseWords.TransactionOpenSaid(DatabaseWords.EndedInRun(none, "commit", 1, Words.Verbatim("SQLite")), 1, 1).English, sql.Said.English, StringComparison.Ordinal);
+                Assert.Contains("goes to manual commit", LogsTests.WholeIdeLog(), StringComparison.Ordinal);
+                Run(window, "INSERT OR ROLLBACK INTO Held VALUES (1)");
+                Assert.True(sql.Results[0].Error is not null && !sql.InTransaction, $"A transaction SQLite rolled back is still shown open: {sql.Said.English}");
+                Assert.EndsWith(DatabaseWords.EndedInRun(none, "undone", 1, Words.Verbatim("SQLite")).English, sql.Said.English, StringComparison.Ordinal);
+                Run(window, "INSERT INTO Held VALUES (3)");
+                Assert.True(sql.InTransaction && sql.Results is [{ Error: null }], sql.Said.English);
+                Assert.Equal("1", Scalar(folder, "SELECT group_concat(Id) FROM Held"));
+                Assert.True(window.Perform(AppActions.DatabaseRollback), "Rollback did not run");
+                Ui.WaitFor(() => !sql.InTransaction && !sql.Running, () => sql.Said.English);
+                // No way is known for the two to part, so the console is changed under its drop-down.
+                typeof(SqlConsole).GetProperty(nameof(SqlConsole.Manual))!.SetValue(sql, false);
+                Run(window, "INSERT INTO Held VALUES (4)");
+                Assert.Equal(Refusals.CommitShownOtherwise(DatabaseWords.AutoCommit), sql.Said);
+                Assert.Equal(0, Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex);
+                Assert.Equal("1", Scalar(folder, "SELECT group_concat(Id) FROM Held"));
+                Sql(folder, "DROP TABLE Held");
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
+            });
             Flow.Step("a connection marked production asks before a statement that changes data, and one marked read-only refuses it", () =>
             {
                 ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
@@ -1487,7 +1518,9 @@ public sealed partial class DatabaseTests
                 window.EditorArea.Activate(window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, own.Path)));
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == own, "the console of the Shop made by hand again");
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Assert.True(own.Manual, $"Manual commit was not taken: {window.Status}");
                 Run(window, "SELECT v FROM t");
+                Assert.True(own.InTransaction, own.Said.English);
                 Assert.Equal("a", own.Results[0].Sets[0].Cell(0, 0));
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !own.InTransaction && !own.Running, () => own.Said.English);
@@ -1503,12 +1536,14 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => !window.Database.Busy && window.Database.Find(made.Id)?.Database == "b.db", () => window.Database.Said.English);
                 window.EditorArea.Activate(window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, own.Path)));
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == own, "the console of the Shop made by hand again");
+                Assert.True(own.Manual && Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex == 1, $"Editing the connection left the console in manual commit: {own.Manual}, its drop-down at {Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex}");
                 Run(window, "SELECT v FROM t");
+                Assert.True(own.InTransaction, own.Said.English);
                 Assert.Equal("b", own.Results[0].Sets[0].Cell(0, 0));
 
                 // A commit the database refuses keeps the folder open, said, where it went on as if committed.
                 Run(window, "INSERT INTO child VALUES (99)");
-                Assert.True(own.InTransaction, own.Said.English);
+                Assert.True(own.InTransaction, $"{own.Said.English}, the console in manual commit: {own.Manual}, its drop-down at {Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex}");
                 Assert.NotNull(window.CloseSolution());
                 Ui.ClickButton(Question(window), "Write and Commit");
                 Ui.WaitFor(() => !own.Running && !own.InTransaction, () => own.Said.English);

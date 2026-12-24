@@ -307,7 +307,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         HeldConnections.LetGo(this, Sources.Select(s => s.Id), every: true);
         foreach (SqlConsole console in consoles.Values)
         {
-            LetGo(console);
+            LetGo(console, "the window closed");
         }
     }
 
@@ -315,11 +315,13 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     /// forgotten: their tunnels and Cassandra clusters, once no other window holds them (<see cref="HeldConnections"/>).</summary>
     private void LetGoOf(IReadOnlyCollection<Guid> connections) => HeldConnections.LetGo(this, connections);
 
-    /// <summary>Closes a console's held connection, an open transaction rolled back as it closes.</summary>
-    private static void LetGo(SqlConsole console)
+    /// <summary>Closes a console's held connection, an open transaction rolled back as it closes, the log told
+    /// <paramref name="why"/>.</summary>
+    private static void LetGo(SqlConsole console, string why)
     {
         if (console.Session is { } session)
         {
+            IdeLog.Write(IdeLog.Ide, $"Database: the console {Path.GetFileName(console.Path)} lets go of its connection, {(session.InTransaction ? "a transaction open" : "none open")}: {why}");
             console.Session = null;
             UnawaitedWork.Dismiss(BackgroundWork.Run(async () => await session.DisposeAsync()));
         }
@@ -350,7 +352,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         foreach (SqlConsole console in consoles.Values)
         {
             console.Stop();
-            LetGo(console);
+            LetGo(console, "another folder opened");
         }
         consoles.Clear();
         Discovered = false;
@@ -380,7 +382,12 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         }
         foreach (string path in State.ManualCommit)
         {
-            ConsoleAt(path).Manual = true;
+            SqlConsole kept = ConsoleAt(path);
+            if (!kept.Manual)
+            {
+                IdeLog.Write(IdeLog.Ide, $"Database: the console {Path.GetFileName(path)} goes to manual commit, as the folder's state has it");
+                kept.Manual = true;
+            }
         }
         found = [.. found.Select(Marked)];
         RestoreConsoles();
@@ -641,7 +648,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                     // A session held reached its connection as it was: once its transaction ends, one edited since is opened anew.
                     if (console.Session is { } held && (held.Source.Id != source.Id || !held.InTransaction && !held.Source.OpensAs(source)))
                     {
-                        LetGo(console);
+                        LetGo(console, "its connection was edited or changed");
                     }
                     SqlSession session = console.Session ??= await BackgroundWork.Run(() => SqlSession.OpenAsync(source, stop), stop);
                     await BackgroundWork.Run(() => session.RunAsync(runs, SqlConsole.RowLimit, told, stop, values), stop);
@@ -651,10 +658,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                     await BackgroundWork.Run(() => DatabaseClient.RunAsync(source, runs, SqlConsole.RowLimit, told, stop, values), stop);
                 }
                 Words said = SqlConsole.Summary(results, System.Diagnostics.Stopwatch.GetElapsedTime(began));
-                if (console.Session is { InTransaction: true } open)
-                {
-                    said = DatabaseWords.TransactionOpenSaid(said, open.Statements, open.Changed);
-                }
+                said = console.Session?.Said(said) ?? said;
                 return (results is not [.., { Error: not null }], said);
             },
             said =>
@@ -962,10 +966,13 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             console.Raise();
             return Refusals.NoTransactions(source.Engine.Title);
         }
+        // Its caller's names say what moved the drop-down, a person's choice or not.
+        IdeLog.Write(IdeLog.Ide, $"Database: the console {Path.GetFileName(console.Path)} goes to {(manual ? "manual" : "automatic")} commit, by its drop-down: "
+            + string.Join(" < ", new System.Diagnostics.StackTrace(1).GetFrames().Select(f => f.GetMethod()?.Name).Take(24)));
         console.Manual = manual;
         if (!manual)
         {
-            LetGo(console);
+            LetGo(console, "it went to automatic commit");
         }
         Keep();
         console.Raise();
@@ -1005,7 +1012,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             said = Failure(error, session.Source);
             IdeErrors.Write($"Database {(commit ? "commit" : "rollback")} failed: {said.English}");
             working.Tell(false, said);
-            LetGo(console);
+            LetGo(console, "its transaction could not end as asked");
         }
         catalogs.Remove(session.Source.Id);
         console.Ran(console.Results, said);
@@ -1020,7 +1027,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     {
         UiThread.Check();
         console.Stop();
-        LetGo(console);
+        LetGo(console, "its tab closed");
         console.Raise();
         TakeFile();
     }

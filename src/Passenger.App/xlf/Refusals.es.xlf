@@ -2817,6 +2817,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">«{text}» no es ningún {kind} para {column}</target>
         <note>A file's cell its column's type does not read.</note>
       </trans-unit>
+      <trans-unit id="CommitShownOtherwise">
+        <source>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se ejecutó nada: la consola está en {held} y su lista mostraba otra cosa. Ahora muestra {held}</target>
+        <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
+      </trans-unit>
       <trans-unit id="RowRefused">
         <source>Row {row, number} of {file} was refused, so nothing was written: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Se rechazó la fila {row, number} de {file}, así que no se escribió nada: {why}</target>

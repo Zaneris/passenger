@@ -495,6 +495,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">{said} · 事务已打开：{statements, plural, other {# 条语句}}，已更改 {rows, plural, other {# 行}}</target>
         <note>What a console's run came to, then the transaction it holds open in manual commit: how many statements it holds and rows they changed.</note>
       </trans-unit>
+      <trans-unit id="EndedInRun">
+        <source>{said} · {by, select, commit {{statements, plural, one {# statement} other {# statements}} committed by the script} rollback {{statements, plural, one {# statement} other {# statements}} rolled back by the script} schema {{statements, plural, one {# statement} other {# statements}} committed: {database} commits with a change of schema, which can't be taken back} prepare {{statements, plural, one {# statement} other {# statements}} prepared, waiting for COMMIT PREPARED} undone {{database} rolled back {statements, plural, one {# statement} other {# statements}}} other {{database} ended the transaction of {statements, plural, one {# statement} other {# statements}} by itself}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · {by, select, commit {脚本已提交 {statements, plural, other {# 条语句}}} rollback {脚本已回滚 {statements, plural, other {# 条语句}}} schema {已提交 {statements, plural, other {# 条语句}}：{database} 会随架构更改一并提交，该更改无法撤销} prepare {已准备 {statements, plural, other {# 条语句}}，等待 COMMIT PREPARED} undone {{database} 已回滚 {statements, plural, other {# 条语句}}} other {{database} 自行结束了事务，其中有 {statements, plural, other {# 条语句}}}}</target>
+        <note>What a console's run in manual commit came to ({said}), then how many of its statements are in no transaction any more, {by} what ended it: a COMMIT or ROLLBACK among the run's statements, a change of schema, PostgreSQL's PREPARE TRANSACTION, the database undoing them all as a statement failed (undone: a deadlock), or the database by itself, not known how. COMMIT PREPARED is SQL's own.</note>
+      </trans-unit>
       <trans-unit id="Stopped">
         <source>Stopped.</source>
         <target state="translated" state-qualifier="leveraged-mt">已停止。</target>

@@ -53,4 +53,6 @@ public sealed partial class SnowflakeEngine : SqlEngine
     public override bool HoldsReads => false;
 
     public override bool SchemaChangesCommit => true;
+
+    public override string? OpenTransactionQuery => "SELECT CURRENT_TRANSACTION()";
 }

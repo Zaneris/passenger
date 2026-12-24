@@ -2257,6 +2257,10 @@ The databases its files name</value>
     <value>''{text}' is no {kind} for {column}</value>
     <comment>A file's cell its column's type does not read.</comment>
   </data>
+  <data name="CommitShownOtherwise" xml:space="preserve">
+    <value>Nothing ran: the console is in {held}, and its drop-down said otherwise. It shows {held} now</value>
+    <comment>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</comment>
+  </data>
   <data name="RowRefused" xml:space="preserve">
     <value>Row {row, number} of {file} was refused, so nothing was written: {why}</value>
     <comment>An import stopped by a row the database or its column's type refused.</comment>
