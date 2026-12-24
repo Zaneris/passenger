@@ -547,7 +547,7 @@ public sealed class OpenDocument : Observable
 
     private NoticeAction? noticeAction;
 
-    /// <summary>What the banner offers to do about its notice, as a link after it (Run 'npm install'); null for nothing.</summary>
+    /// <summary>What the banner offers after its notice or a read-only file's origin, such as Generate Alter Script.</summary>
     public NoticeAction? NoticeAction
     {
         get => noticeAction;

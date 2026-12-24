@@ -1021,6 +1021,10 @@ The databases its files name</value>
     <value>The database gives no definition of {name}: read it again in DB Deck</value>
     <comment>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</comment>
   </data>
+  <data name="DefinitionInAnotherDatabase" xml:space="preserve">
+    <value>This name refers to another database ({database}). Open a query console there to see the definition.</value>
+    <comment>Go to Declaration on a SQL name in a different database when this console cannot switch to it. {database} is the name in the SQL.</comment>
+  </data>
   <data name="NoDatabaseObject" xml:space="preserve">
     <value>Choose a table, view, routine, trigger, index or column first</value>
     <comment>Show DDL or a script with no table, view, routine, trigger, index or column chosen in DB Deck, the databases' tool window.</comment>

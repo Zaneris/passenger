@@ -852,6 +852,8 @@ public sealed class CodeAssist
         set => context.Languages.Sql.Keywords = value;
     }
 
+    internal SqlAssist Sql => context.Languages.Sql;
+
     /// <summary>A SQL file's database and what its connection holds, where it is a console (<see cref="SqlAssist.Live"/>).</summary>
     public Func<OpenDocument, (Database.DatabaseKind Kind, Task<Database.SqlCatalog?> Catalog)?>? SqlLive
     {
@@ -1185,6 +1187,7 @@ public sealed class CodeAssist
                     || shader && action.File is { } file && GodotFileKinds.IsShader(file.Path)
                     || shaderLab && action.File?.Language == Passenger.Languages.Language.ShaderLab
                     || gherkin && action.File is { } feature && Passenger.App.Bdd.FeatureChecks.IsFeature(feature.Path)
+                    || id == AppActions.GoToDeclaration && action.File is { } sql && Sql.SourceOf(sql) is not null
                     || generated && this.context.CSharp is not null && action.File is { } made && GeneratedCode.IsCopy(made.Path) ? null
                     : gdscript && CodeActions.IsGDScript(action.File) ? action.ReadOnlyWhy
                     : WhyNot(action, server, syntax, xaml, markup, msbuild) is { } why && !(link && action.File is not null && action.Editor.LinkOn(action.Editor.Selections.Primary.Caret) is not null) ? why
