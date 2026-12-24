@@ -428,6 +428,10 @@ public sealed class GodotGame : ITunedGame, IMonitoredGame, ILiveTreeValues, IGo
             || gone is InvalidOperationException && ending.IsCancellationRequested)
         {
             // The game ended, or Passenger let go of it (Dispose stops the listener, perhaps before its accept): it is over.
+            if (!ending.IsCancellationRequested)
+            {
+                IdeErrors.Write($"Godot: {Name}'s debug connection ended {(taken ? "with the game or cut off by it" : "before the game came")}: {gone.GetType().Name}: {gone.Message}");
+            }
         }
         finally
         {

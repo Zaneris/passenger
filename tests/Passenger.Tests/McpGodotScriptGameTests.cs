@@ -86,6 +86,24 @@ public sealed class McpGodotScriptGameTests : McpRig
         await Call(client, McpTools.Stop);
     }
 
+    /// <summary>Waits until the game's scene tree holds a node (<paramref name="node"/>, its id's end), <paramref name="what"/>
+    /// saying what it is; a game that ended first never shows it, and fails the test at once with what it wrote.</summary>
+    private async Task ShowsAsync(McpClient client, string node, string what)
+    {
+        await Until(async () =>
+        {
+            if (await Result(client, McpTools.AppTree) is { IsError: not true } tree)
+            {
+                return Text(tree).Contains(node, StringComparison.Ordinal);
+            }
+            JsonElement debugged = await Call(client, McpTools.DebugState);
+            // No state is given once the session is over.
+            Assert.True(debugged.TryGetProperty("state", out JsonElement state) && state.ValueKind == JsonValueKind.String,
+                $"The game ended before it showed {what}: {debugged}. It wrote: {Text(await Result(client, McpTools.Output))}");
+            return false;
+        }, what);
+    }
+
     /// <summary>A scene of a button whose script counts each press.</summary>
     private const string Presses = "extends Node2D\n\nvar count := 0\n\nfunc _ready() -> void:\n\t$Button.pressed.connect(_on_pressed)\n\n"
         + "func _on_pressed() -> void:\n\tcount += 1\n\tprint(\"pressed \", count)\n";
@@ -104,7 +122,7 @@ public sealed class McpGodotScriptGameTests : McpRig
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "press.gd", ["line"] = 9 });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Button", StringComparison.Ordinal), "the game's button");
+        await ShowsAsync(client, "#Button", "the game's button");
 
         CallToolResult unfocused = await Result(client, McpTools.AppType, new() { ["control"] = "#Label", ["text"] = "typed" });
         Assert.True(unfocused.IsError == true && Text(unfocused).Contains("Label Label takes no focus, so nothing typed would reach it", StringComparison.Ordinal),
@@ -138,7 +156,7 @@ public sealed class McpGodotScriptGameTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Inner", StringComparison.Ordinal), "the game's second window");
+        await ShowsAsync(client, "#Inner", "the game's second window");
 
         string clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Inner" }));
         Assert.True(clicked.Contains("LineEdit#Inner @", StringComparison.Ordinal) && clicked.Contains("has the focus", StringComparison.Ordinal) && !clicked.Contains("#Field", StringComparison.Ordinal),
@@ -171,7 +189,7 @@ public sealed class McpGodotScriptGameTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Inner", StringComparison.Ordinal), "the game's second window");
+        await ShowsAsync(client, "#Inner", "the game's second window");
 
         await Call(client, McpTools.AppClick, new() { ["control"] = "#Inner" });
         Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.AppType, new() { ["text"] = "Ada" })), StringComparison.Ordinal);
@@ -192,7 +210,7 @@ public sealed class McpGodotScriptGameTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Inner", StringComparison.Ordinal), "the game's dialog");
+        await ShowsAsync(client, "#Inner", "the game's dialog");
 
         string typed = Text(await Call(client, McpTools.AppType, new() { ["control"] = "#Field", ["text"] = "Grace" }));
         Assert.True(typed.Contains(", not LineEdit#Field @", StringComparison.Ordinal) && typed.Contains("is exclusive, so it takes every key until it closes", StringComparison.Ordinal),
@@ -213,7 +231,7 @@ public sealed class McpGodotScriptGameTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Field", StringComparison.Ordinal), "the game's text box");
+        await ShowsAsync(client, "#Field", "the game's text box");
 
         const string Typed = "/?+=[}`~\\|";
         string pressed = Text(await Call(client, McpTools.AppKey, new() { ["control"] = "#Field", ["keys"] = string.Join(' ', Typed.Select(c => c.ToString())) }));
@@ -241,7 +259,7 @@ public sealed class McpGodotScriptGameTests : McpRig
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.Run, new() { ["configuration"] = "Ticker", ["arguments"] = "--headless", ["waitSeconds"] = 10 });
-        await Until(async () => await Result(client, McpTools.AppTree) is { IsError: not true } tree && Text(tree).Contains("#Press", StringComparison.Ordinal), "the game's button");
+        await ShowsAsync(client, "#Press", "the game's button");
 
         string looked = Text(await Call(client, McpTools.AppTree, new() { ["properties"] = new[] { "note", "text", "custom_minimum_size" } }));
         Assert.Contains("#Main \"stored\"", looked, StringComparison.Ordinal);
