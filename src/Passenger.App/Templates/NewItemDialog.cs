@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
@@ -110,6 +111,10 @@ public sealed class NewItemDialog : IdeWindow
     /// <summary>The template made from last there, which the dialog opens on once its read lists it; let go once chosen.</summary>
     private string? last;
     private TemplateCatalog? catalog;
+
+    /// <summary>Whether the template chosen is the first of Passenger's own, shown while dotnet new's are read: the first of all,
+    /// the project's own kind's, takes its place once they are, unless the person chose or named something by then.</summary>
+    private bool standsIn;
     private CancellationTokenSource? creating;
 
     /// <summary>The name the dialog gave last: one that differs is the person's, which a template chosen later keeps.</summary>
@@ -140,11 +145,16 @@ public sealed class NewItemDialog : IdeWindow
         {
             if (!setting)
             {
+                last = null;
+                standsIn = false;
                 ChooseFamily((list.SelectedItem as TemplateRow)?.Family);
             }
         };
         TypedText.Hear(search, Filter);
         ListKeys.Search(search, list, ToName, choosable: i => rows[i].Heading is null);
+        itemName.AddHandler(KeyDownEvent, MoveFromName, RoutingStrategies.Tunnel);
+        // Before the search as Tab goes, so Shift+Tab from the name comes to the search, whose arrows move the list too.
+        list.TabIndex = 0;
         ListKeys.Act(list, new ListActs { Open = ToName });
         Border left = TemplateList.Pane(search, list, loading);
 
@@ -153,6 +163,7 @@ public sealed class NewItemDialog : IdeWindow
         {
             if (!setting && typeChooser.SelectedItem is ProjectTemplate chosen)
             {
+                standsIn = false;
                 ChooseForm(chosen);
             }
         };
@@ -204,8 +215,29 @@ public sealed class NewItemDialog : IdeWindow
         {
             Show(ready);
         }
+        else
+        {
+            // Passenger's own stand at once, so a name typed as the dialog opens is not lost while dotnet new's are read.
+            groups = ItemKinds.Groups(target, null);
+            Filter();
+            standsIn = true;
+        }
         TemplatesRead = RefreshAsync(read);
-        FirstKeys = search;
+    }
+
+    /// <summary>Up, Down, Page Up and Page Down in the name move the list's choice, the name offered still chosen whole; the
+    /// list has the keys where they come to a template that takes no name.</summary>
+    private void MoveFromName(object? sender, KeyEventArgs e)
+    {
+        if (!ListKeys.Move(list, e, i => rows[i].Heading is null))
+        {
+            return;
+        }
+        e.Handled = true;
+        if (template is { TakesName: false })
+        {
+            ListKeys.Hold(list, method: NavigationMethod.Tab);
+        }
     }
 
     /// <summary>The read of the templates, done once they are listed or the dialog says why they could not be.</summary>
@@ -435,6 +467,11 @@ public sealed class NewItemDialog : IdeWindow
         catalog = read;
         groups = ItemKinds.Groups(target, read);
         ShownWords.Set(loading, TextBlock.TextProperty, SharedWords.NothingMatches);
+        if (standsIn && Query.Length == 0 && ItemName == nameGiven)
+        {
+            form = null;
+        }
+        standsIn = false;
         Filter();
     }
 
@@ -468,7 +505,8 @@ public sealed class NewItemDialog : IdeWindow
             }
         }
         rows = shown;
-        if (last is not null && words.Length == 0 && shown.FirstOrDefault(r => r.Family?.Types.Any(t => ItemKinds.KeyOf(t) == last || t.Twin is { } twin && ItemKinds.KeyOf(twin) == last) == true) is { Family: { } made })
+        // Not once a name was typed: it is for the template shown.
+        if (last is not null && words.Length == 0 && ItemName == nameGiven && shown.FirstOrDefault(r => r.Family?.Types.Any(t => ItemKinds.KeyOf(t) == last || t.Twin is { } twin && ItemKinds.KeyOf(twin) == last) == true) is { Family: { } made })
         {
             form = made.Types.First(t => ItemKinds.KeyOf(t) == last || t.Twin is { } twin && ItemKinds.KeyOf(twin) == last);
             setting = true;
@@ -564,7 +602,12 @@ public sealed class NewItemDialog : IdeWindow
         {
             nameGiven = Free(chosen.DefaultName);
             TypedText.Set(itemName, nameGiven);
+            if (itemName.IsFocused)
+            {
+                itemName.SelectAll();
+            }
         }
+        FirstKeys = chosen.TakesName ? itemName : list;
         options.Show(variant, Asked, form?.Twin is null ? null : madeByRow, set: madeBy.SelectedIndex == 1);
         ShowCommand();
     }

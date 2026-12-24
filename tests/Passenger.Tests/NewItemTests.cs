@@ -40,7 +40,7 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("an Avalonia item stays listed in a console apps New Item greyed saying why dotnet new refuses it there with no Create", t => t.An_Avalonia_item_stays_listed_in_a_console_apps_New_Item_greyed_saying_why_dotnet_new_refuses_it_there_with_no_Create());
         Flow.StepApart<NewItemTests>("a Windows Forms projects New Item lists its own kind first then Code Files and MSBuild then every other kind under its heading", t => t.A_Windows_Forms_projects_New_Item_lists_its_own_kind_first_then_Code_Files_and_MSBuild_then_every_other_kind_under_its_heading());
         Flow.StepApart<NewItemTests>("one row holds Passengers C# types its end naming its forms a search for one choosing it and dotnet news twin under More options", t => t.One_row_holds_Passengers_C_sharp_types_its_end_naming_its_forms_a_search_for_one_choosing_it_and_dotnet_news_twin_under_More_options());
-        Flow.StepApart<NewItemTests>("Enter in New Items search goes on to the name chosen whole and Enter there makes the item", t => t.Enter_in_New_Items_search_goes_on_to_the_name_chosen_whole_and_Enter_there_makes_the_item());
+        Flow.StepApart<NewItemTests>("a name typed as New Item opens and Enter make a class and its search goes on to the name chosen whole", t => t.A_name_typed_as_New_Item_opens_and_Enter_make_a_class_and_its_search_goes_on_to_the_name_chosen_whole());
         Flow.StepApart<NewItemTests>("New Item says the files Create makes by path before it is pressed and the code of Passengers own", t => t.New_Item_says_the_files_Create_makes_by_path_before_it_is_pressed_and_the_code_of_Passengers_own());
         Flow.StepApart<NewItemTests>("a row of one template gives its name the whole row its short name in its tip", t => t.A_row_of_one_template_gives_its_name_the_whole_row_its_short_name_in_its_tip());
         Flow.StepApart<NewItemTests>("New Item opens on the template made last in the project its form chosen", t => t.New_Item_opens_on_the_template_made_last_in_the_project_its_form_chosen());
@@ -200,9 +200,10 @@ public sealed class NewItemTests : IDisposable
                 $"New Item's API Controller named PingController says '{dialog.Makes}' under '{dialog.Command}', not '{said}' from dotnet new's dry run");
         });
 
-    /// <summary>New Item opens with the keys in its search: rec, then Enter, chooses Record and goes on to the name, chosen whole,
-    /// making nothing; Order typed over it, then Enter, makes the record Order.</summary>
-    private void Enter_in_New_Items_search_goes_on_to_the_name_chosen_whole_and_Enter_there_makes_the_item()
+    /// <summary>New Item opens with the keys in its name, the one offered chosen whole: Weekday typed, then Enter, makes the class
+    /// Weekday (#3608). Down there moves to the next template and Up back; Shift+Tab goes to the search, where rec, then Enter,
+    /// chooses Record and goes on to the name, making nothing; Order typed over it, then Enter, makes the record Order.</summary>
+    private void A_name_typed_as_New_Item_opens_and_Enter_make_a_class_and_its_search_goes_on_to_the_name_chosen_whole()
     {
         string project = TestFolders.Write(PathNames.Canonical(place), "Shop.Tool/Shop.Tool.csproj", TestProjects.Console());
         TestFolders.Write(place, "Shop.Tool/Program.cs", "System.Console.WriteLine();\n");
@@ -213,7 +214,24 @@ public sealed class NewItemTests : IDisposable
             Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Tool"));
             Ui.Run(window, AppActions.NewItem);
             NewItemDialog dialog = Opened(window);
+            Assert.True(dialog.Chosen is { Own: not null, Name: "Class" } && dialog.FocusManager?.GetFocusedElement() is TextBox { Text: { } offered } first && offered == dialog.ItemName && first.SelectedText == offered,
+                $"New Item opened on {dialog.Chosen?.Name} with the keys in {dialog.FocusManager?.GetFocusedElement()}, not on Class with its name chosen whole");
+            dialog.KeyTextInput("Weekday");
+            Ui.Press(dialog, "ENTER");
+            string weekday = Path.Combine(Path.GetDirectoryName(project)!, "Weekday.cs");
+            Ui.WaitFor(() => File.Exists(weekday) && window.ItemAdded is { IsCompleted: true }, () => $"a name and Enter to make Weekday.cs: {window.Status}");
+
+            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Tool"));
+            Ui.Run(window, AppActions.NewItem);
+            dialog = Opened(window);
+            string opened = dialog.Chosen!.Name;
+            Ui.Press(dialog, "DOWN");
+            Assert.True(dialog.Chosen!.Name != opened, $"Down in New Item's name left {opened} chosen");
+            Ui.Press(dialog, "UP");
+            Assert.Equal(opened, dialog.Chosen!.Name);
+            Ui.Press(dialog, "shift TAB");
             dialog.KeyTextInput("rec");
+            Assert.Equal("rec", dialog.Query);
             Ui.Press(dialog, "ENTER");
             Assert.True(dialog.IsVisible && dialog.Chosen is { Own: not null, Name: "Record" }
                 && dialog.FocusManager?.GetFocusedElement() is TextBox { Text: { } named } box && named == dialog.ItemName && box.SelectedText == named,
