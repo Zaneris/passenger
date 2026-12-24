@@ -29,6 +29,9 @@ public sealed class SqlConsole(string path)
     /// null for the one its connection opens.</summary>
     public string? Database { get; internal set; }
 
+    /// <summary>The database the results shown were read in, where the console had chosen one then: it may have chosen another since.</summary>
+    public string? RanWithin { get; internal set; }
+
     /// <summary>What the last run's statements came to, in turn.</summary>
     public IReadOnlyList<SqlResult> Results { get; internal set; } = [];
 
@@ -422,6 +425,9 @@ public sealed class SqlConsoleView : DockPanel
         public bool Equals(DatabaseChoice? other) => other is not null && Name == other.Name && Label.Shown == other.Label.Shown;
 
         public override int GetHashCode() => HashCode.Combine(Name, Label.Shown);
+
+        /// <summary>Its words, which typing over the drop-down finds it by.</summary>
+        public override string ToString() => Label.Shown;
     }
 
     /// <summary>The rows of the database drop-down: first the one the connection opens, named where its string names one, then
@@ -438,10 +444,9 @@ public sealed class SqlConsoleView : DockPanel
             .. names.Where(name => name != own).Select(name => new DatabaseChoice(name, Words.Verbatim(name)))];
     }
 
-    /// <summary>The database drop-down's rows as shown, for a test to read: each database's name (null for the one the
-    /// connection opens) and its words.</summary>
-    public IReadOnlyList<(string? Name, string Label)> DatabaseRows =>
-        [.. (databases.ItemsSource as List<DatabaseChoice> ?? []).Select(c => (c.Name, c.Label.Shown))];
+    /// <summary>Whether its database drop-down says the database the console shown runs in, as it must.</summary>
+    public bool SaysDatabase => !databases.IsVisible || connections.SelectedItem is not DatabaseSource source
+        || ((databases.SelectedItem as DatabaseChoice)?.Name ?? source.Database) == (shown?.Database is { Length: > 0 } chosen ? chosen : source.Database);
 
     /// <summary>The databases of a connection's server a console may choose from, as the controller has read them.</summary>
     public Func<DatabaseSource, IReadOnlyList<string>> DatabasesOf { get; init; } = _ => [];
@@ -511,8 +516,10 @@ public sealed class SqlConsoleView : DockPanel
                 {
                     databases.ItemsSource = held = choices;
                 }
-                string? wanted = shown?.Database is { Length: > 0 } chosen ? chosen : null;
+                string? wanted = shown?.Database is { Length: > 0 } chosen && chosen != source!.Database ? chosen : null;
                 databases.SelectedItem = held.FirstOrDefault(c => c.Name == wanted) ?? held[0];
+                // Two long names may be cut alike in the closed box, so its tip begins with the whole.
+                databases.SetValue(ShownWords.TipProperty, wanted is null ? DatabaseWords.ConsoleDatabaseTip : Words.Joined("\n", Words.Verbatim(wanted), DatabaseWords.ConsoleDatabaseTip));
             }
             bool manual = shown?.Manual == true;
             commits.SelectedIndex = manual ? 1 : 0;

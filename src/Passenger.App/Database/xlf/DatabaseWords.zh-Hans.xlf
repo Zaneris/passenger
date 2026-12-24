@@ -450,6 +450,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">由于没有 WHERE，这将{deletes, select, true {删除} other {更改}} {table} 的每一行。</target>
         <note>As EveryRow, the number of rows not known: in the question, and the tip of the quiet mark under the statement while it is written.</note>
       </trans-unit>
+      <trans-unit id="EveryRowWithin">
+        <source>{said} It runs in the database {database}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}它在数据库“{database}”中运行。</target>
+        <note>What a statement reaching every row does ({said}: This deletes all 502 rows of Trees, as it has no WHERE.), then the database of its server the query console had chosen; EveryRowAsked's sentence follows.</note>
+      </trans-unit>
       <trans-unit id="EveryRowAsked">
         <source>{said} Once run, it can't be taken back.</source>
         <target state="translated" state-qualifier="leveraged-mt">{said}运行后无法撤回。</target>
@@ -1091,23 +1096,33 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="ConsoleDatabaseName">
         <source>Database</source>
-        <target state="new">Database</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据库</target>
         <note>A query console's database drop-down, as a screen reader names it.</note>
       </trans-unit>
       <trans-unit id="ConsoleDatabaseTip">
         <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
-        <target state="new">The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</target>
+        <target state="translated" state-qualifier="leveraged-mt">此文件的 SQL 在连接的服务器上运行所用的数据库，补全也提供该数据库的表和列</target>
         <note>The tip of a query console's database drop-down.</note>
       </trans-unit>
       <trans-unit id="NoConsoleDatabase">
         <source>Default database</source>
-        <target state="new">Default database</target>
+        <target state="translated" state-qualifier="leveraged-mt">默认数据库</target>
         <note>A query console's database drop-down while no database was chosen: the one its connection opens.</note>
       </trans-unit>
       <trans-unit id="ConsoleDatabaseDefault">
         <source>{database} (default)</source>
-        <target state="new">{database} (default)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{database}（默认）</target>
         <note>A query console's database drop-down: its first row, the database its connection opens, named, where the connection's string names one; choosing it returns the console to it.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionInDatabase">
+        <source>{connection} ({database})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection}（{database}）</target>
+        <note>A connection named with the database of its server a query console chose to run in, wherever a run on it is said: Running on Shop (archive)…; Run on Shop (archive)?</note>
+      </trans-unit>
+      <trans-unit id="RanWithin">
+        <source>{said} · in {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · 在 {database} 中</target>
+        <note>What a console's run came to ({said}), then the database of its server the console had chosen for it.</note>
       </trans-unit>
       <trans-unit id="ConsoleCommitName">
         <source>Commit</source>

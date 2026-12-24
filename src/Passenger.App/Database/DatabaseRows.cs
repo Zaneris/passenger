@@ -42,8 +42,12 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     internal string? FileOpened => Kind.Engine.IsFile && Kind.Engine.FileOf(ConnectionString) is { Length: > 0 } file && file != ":memory:"
         && !file.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? Path.GetFullPath(file) : null;
 
-    /// <summary>Its name as a person reads it: the folder's files' in their words, any other its own.</summary>
-    public Words Named => IsFolderFiles ? DatabaseWords.FolderFiles : Words.Verbatim(Name);
+    /// <summary>The database of its server a console chose to run in (<see cref="DatabaseController.Within"/>), said beside its name.</summary>
+    public string? Chosen { get; init; }
+
+    /// <summary>Its name as a person reads it: the folder's files' in their words, any other its own, with the database a
+    /// console chose, so nothing said of a run names another than it runs in.</summary>
+    public Words Named => IsFolderFiles ? DatabaseWords.FolderFiles : Chosen is { } chosen ? DatabaseWords.ConnectionInDatabase(Name, chosen) : Words.Verbatim(Name);
 
     /// <summary>Whether its secret parts are kept in the system's credential store under <see cref="Account"/>, its
     /// connection string holding the rest; a found connection's string is whole.</summary>

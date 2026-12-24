@@ -87,7 +87,8 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// <summary>The state in two, where the folder keeps its connections in its .passenger: those, its consoles, marks and
     /// diagrams for there, each tunnel's trusted host keys taken out; and for the state folder the person's trust and what
     /// ran: the host keys, the servers their cloud sign-ins belong to, what ran on each connection, the values given its
-    /// consoles' parameters, the consoles last used and those in manual commit, which nobody else's change may take out of it.</summary>
+    /// consoles' parameters, the consoles last used, those in manual commit and the database each runs in, which nobody else's
+    /// change may move.</summary>
     public (DatabaseState Shared, DatabaseState Apart) Split() => (this with
     {
         Connections = [.. Connections.Select(c => c.Tunnel is { } tunnel ? c with { Tunnel = tunnel with { HostKeys = [] } } : c)],
@@ -98,9 +99,11 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
         SignInServers = [],
         RecentConsoles = [],
         ManualCommit = [],
+        ConsoleDatabases = [],
     }, new DatabaseState
     {
         History = History, Parameters = Parameters, HostKeys = Trusted(this), SignInServers = SignInServers, RecentConsoles = RecentConsoles, ManualCommit = ManualCommit,
+        ConsoleDatabases = ConsoleDatabases,
     });
 
     /// <summary>Whether any connection is marked, made by hand or found, listed yet or not.</summary>
@@ -128,6 +131,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
             RecentConsoles = apart.RecentConsoles,
             // A .passenger written before these were the person's may name some still, until it is written again.
             ManualCommit = [.. apart.ManualCommit.Union(shared.ManualCommit)],
+            ConsoleDatabases = apart.ConsoleDatabases,
         };
     }
 

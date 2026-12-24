@@ -2867,6 +2867,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं चलाया गया: कंसोल {held} में है और उसकी सूची कुछ और दिखा रही थी। अब वह {held} दिखाती है</target>
         <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
       </trans-unit>
+      <trans-unit id="DatabaseShownOtherwise">
+        <source>Nothing ran: the console runs in the database {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ नहीं चलाया गया: कंसोल डेटाबेस {held} में चलता है और उसकी सूची कुछ और दिखा रही थी। अब वह {held} दिखाती है</target>
+        <note>A query console's run stopped because its database drop-down showed another database than the console was in; {held} is the one it is in.</note>
+      </trans-unit>
       <trans-unit id="RowRefused">
         <source>Row {row, number} of {file} was refused, so nothing was written: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} की पंक्ति {row, number} अस्वीकार हुई, इसलिए कुछ नहीं लिखा गया: {why}</target>

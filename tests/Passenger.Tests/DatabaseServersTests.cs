@@ -1522,13 +1522,9 @@ public sealed class DatabaseServersTests
             () => $"{Field<TextBlock>("DatabaseConnectionError").Text} {window.Database.Said}", TimeSpan.FromMinutes(1));
     }
 
-    /// <summary>A console's database drop-down on a server holding two databases of tables of their own: the rows it lists as
-    /// it is opened, the connection's own database first, a statement run and the tables completion offers each in the database
-    /// chosen, the connection's own again from its first row, and, in manual commit, a change of database refused while a
-    /// transaction is open and made once it is committed, refused too while a statement runs, the unknown-name marks following
-    /// the choice, two consoles on one connection each keeping to a database of its own, and the choice of a console of a
-    /// connection made by hand kept as the window opens again. SQL Server's connection names no database, PostgreSQL's and
-    /// MySQL's do.</summary>
+    /// <summary>A console's database drop-down: its rows, the runs and completion that follow the choice, one refused while a
+    /// statement runs or a transaction is open, each console keeping its own, and a kept one there as the window opens again.
+    /// SQL Server's connection names no database, PostgreSQL's and MySQL's do.</summary>
     [AvaloniaTheory]
     [InlineData(DatabaseKind.Postgres, PostgresImage)]
     [InlineData(DatabaseKind.MySql, MySqlImage)]
@@ -1593,28 +1589,32 @@ public sealed class DatabaseServersTests
                 Assert.True(databases.IsVisible, "The database drop-down is not shown for a connection of this server");
 
                 // Before the connection was opened the drop-down holds only the database the connection opens, chosen.
-                Assert.Single(view.DatabaseRows);
-                Assert.Equal((null, ownRow), view.DatabaseRows[0]);
+                List<string> Rows(ComboBox box) => [.. box.Items.Select(i => i!.ToString()!)];
+                Assert.Equal([ownRow], Rows(databases));
                 Assert.Equal(0, databases.SelectedIndex);
                 // Opened, it reads the server's databases as the person's own opening of the connection, and lists them below it.
                 databases.IsDropDownOpen = true;
-                Ui.WaitFor(() => view.DatabaseRows.Select(r => r.Name).Contains("beta") && !window.Database.Busy, () => $"{window.Database.Said.English}: {string.Join(", ", view.DatabaseRows.Select(r => r.Label))}",
+                Ui.WaitFor(() => Rows(databases).Contains("beta") && !window.Database.Busy, () => $"{window.Database.Said.English}: {string.Join(", ", Rows(databases))}",
                     TimeSpan.FromMinutes(1));
                 databases.IsDropDownOpen = false;
-                Assert.Equal((null, ownRow), view.DatabaseRows[0]);
-                Assert.Contains("alpha", view.DatabaseRows.Select(r => r.Name));
+                Assert.Equal(ownRow, Rows(databases)[0]);
+                Assert.Contains("alpha", Rows(databases));
                 // A connection naming its database lists it only as the first row; one naming none opens master, an ordinary row too.
-                int listed = view.DatabaseRows.Count(r => r.Name == own);
+                int listed = Rows(databases).Count(r => r == own);
                 Assert.True(listed == (kind == DatabaseKind.SqlServer ? 1 : 0), $"The database {own} is listed {listed} times below the first row");
 
                 foreach (string database in (string[])["beta", "alpha"])
                 {
                     string other = database == "beta" ? "alpha" : "beta";
-                    databases.SelectedIndex = view.DatabaseRows.ToList().FindIndex(r => r.Name == database);
+                    databases.SelectedIndex = Rows(databases).IndexOf(database);
                     Assert.Equal(database, console.Database);
                     Run(window, current);
                     Assert.True(console.Results is [{ Error: null }], console.Said.English);
                     Assert.Equal(database, console.Results[0].Sets[0].Cell(0, 0));
+                    // What is said of the run names the database chosen, in its history too.
+                    Words nothing = Words.Verbatim(string.Empty);
+                    Assert.EndsWith(DatabaseWords.RanWithin(nothing, database).English, console.Said.English, StringComparison.Ordinal);
+                    Assert.Equal(database, console.RanWithin);
                     // Completion offers this database's table and not the other's, each read through a connection of its own.
                     Replace(window, "SELECT * FROM ");
                     window.KeyTextInput(database[..1]);
@@ -1669,22 +1669,60 @@ public sealed class DatabaseServersTests
 
                 // In manual commit a transaction stays in the database it began in: a change is refused until it ends.
                 window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 1;
-                databases.SelectedIndex = view.DatabaseRows.ToList().FindIndex(r => r.Name == "beta");
+                databases.SelectedIndex = Rows(databases).IndexOf("beta");
                 Run(window, current);
                 Assert.True(console.InTransaction, "A statement in manual commit opened no transaction");
                 Assert.Equal(Refusals.TransactionOpen.English, window.Database.SetDatabase(console, "alpha")?.English);
                 Assert.Equal("beta", console.Database);
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
-                databases.SelectedIndex = view.DatabaseRows.ToList().FindIndex(r => r.Name == "alpha");
+                databases.SelectedIndex = Rows(databases).IndexOf("alpha");
                 Assert.Equal("alpha", console.Database);
                 Run(window, current);
                 Assert.Equal("alpha", console.Results[0].Sets[0].Cell(0, 0));
+                if (kind != DatabaseKind.Postgres)
+                {
+                    // A USE takes the session held to another, and the drop-down with it: the next statement runs where it says.
+                    Run(window, "USE beta");
+                    Assert.Equal(("beta", "beta"), (console.Database, Rows(databases)[databases.SelectedIndex]));
+                    Run(window, current);
+                    Assert.Equal("beta", console.Results[0].Sets[0].Cell(0, 0));
+                    // Back to the connection's own, which is its first row, the console still runs.
+                    Run(window, $"USE {own}");
+                    Run(window, current);
+                    Assert.Equal(own, console.Results is [{ Sets: [var there] }] ? there.Cell(0, 0) : console.Said.English);
+                    Assert.Equal(kind == DatabaseKind.SqlServer ? own : null, console.Database);
+                    // And back to where the session was opened, which is a move all the same.
+                    Run(window, "USE alpha");
+                    Assert.Equal(("alpha", "alpha"), (console.Database, Rows(databases)[databases.SelectedIndex]));
+                }
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !console.InTransaction && !console.Running, () => console.Said.English, TimeSpan.FromMinutes(1));
+                // The question asked before a change on production names the database it changes.
+                Words nowhere = Words.Verbatim(string.Empty);
+                window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleCommit").SelectedIndex = 0;
+                window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Server"));
+                Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run");
+                databases.SelectedIndex = Rows(databases).IndexOf("beta");
+                Replace(window, "DELETE FROM beta_items WHERE id = 1");
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the question before a change on production");
+                ConfirmDialog asked = window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
+                Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), b => b.Text?.Contains(DatabaseWords.ConnectionInDatabase("Server", "beta").Shown, StringComparison.Ordinal) == true);
+                Ui.Press(asked, "ENTER");
+                Ui.WaitFor(() => console.Said == DatabaseWords.NotRun, () => console.Said.English);
+                Assert.True(window.Perform(AppActions.DatabaseProduction), "Production Connection did not run");
+                // So does the one before every row of a table, its number known or not.
+                Replace(window, "DELETE FROM beta_items");
+                Execute(kind, InDatabase(kind, connection, "beta"), "INSERT INTO beta_items VALUES (1, 'one')");
+                Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the question before every row is deleted");
+                asked = window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
+                Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), b => b.Text?.Contains(DatabaseWords.EveryRowWithin(nowhere, "beta").Shown.Trim(), StringComparison.Ordinal) == true);
+                Ui.Press(asked, "ENTER");
+                Ui.WaitFor(() => console.Said == DatabaseWords.NotRun && !asked.IsVisible, () => console.Said.English);
 
-                // The choice is kept for the console's file where its connection is kept (one made by hand), let go as the console
-                // moves to another connection, and there again once the window is opened again on the same state.
+                // The choice is let go as the console moves to another connection, and kept over a restart for one made by hand.
                 MadeByHand(window, kind, "Hand", connection);
                 string handFile = Path.Combine(folder, "hand.sql");
                 DatabaseSource hand = window.Database.Sources.Single(s => s.Name == "Hand");
@@ -1704,7 +1742,7 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console?.Path == handFile, "the kept console");
                 SqlConsoleView reopened = window.EditorArea.ActiveGroup.Console!;
                 ComboBox shown = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ConsoleDatabase");
-                Assert.Equal("beta", reopened.DatabaseRows[shown.SelectedIndex].Name);
+                Assert.Equal("beta", Rows(shown)[shown.SelectedIndex]);
                 Run(window, current);
                 Assert.Equal("beta", reopened.Console!.Results[0].Sets[0].Cell(0, 0));
             }

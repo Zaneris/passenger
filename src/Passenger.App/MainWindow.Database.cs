@@ -779,7 +779,8 @@ public partial class MainWindow
             Refuse(why);
             return;
         }
-        string within = definitions.GetValueOrDefault(document)?.Database ?? source.Database;
+        string? chosen = definitions.ContainsKey(document) ? null : Database.ConsoleOf(document.Path)?.Database;
+        string within = definitions.GetValueOrDefault(document)?.Database ?? DatabaseController.Within(chosen, source).Database;
         if (name.OtherDatabase(within, source.Kind) is { } other)
         {
             // An alter script from the definition must also be able to target that database in a fresh console.
@@ -792,7 +793,8 @@ public partial class MainWindow
         }
         SqlCatalog? catalog = Database.KnownCatalog(source, within);
         TextSnapshot asked = document.Text.Snapshot;
-        bool Current() => Editors.ActiveFile == document && document.Text.Snapshot == asked && SqlSource(document)?.OpensAs(source) == true;
+        bool Current() => Editors.ActiveFile == document && document.Text.Snapshot == asked && SqlSource(document)?.OpensAs(source) == true
+            && (chosen is null || Database.ConsoleOf(document.Path)?.Database == chosen);
         if (await Database.ReadAsync(source, DatabaseWords.ReadingDefinition(name.Name),
             cancel => DatabaseDdl.MatchesAsync(source.In(within), name, catalog, cancel)) is not { } matches || !Current())
         {
@@ -920,7 +922,12 @@ public partial class MainWindow
         {
             return;
         }
-        string elsewhere = within == source.Database || source.Engine.IsFile ? string.Empty
+        if (fresh && within != source.Database && source.Engine.PicksDatabase && source.Engine.UsingDatabase(within) is null)
+        {
+            // PostgreSQL has no USE to write: the console, made for the script, is given its database.
+            database.SetDatabase(shown, within);
+        }
+        string elsewhere = within == DatabaseController.Within(shown, source).Database || source.Engine.IsFile ? string.Empty
             : source.Engine.UsingDatabase(within) ?? $"-- Of database {within}, which this console's connection does not open\n";
         WriteIntoConsole(shown, elsewhere + text);
     }
@@ -1036,7 +1043,7 @@ public partial class MainWindow
                 return;
             }
         }
-        else if (every is { } reached && !await AskEveryRowAsync(console, reached.Said, reached.Deletes))
+        else if (every is { } reached && !await AskEveryRowAsync(console, source.Chosen is { } chose ? DatabaseWords.EveryRowWithin(reached.Said, chose) : reached.Said, reached.Deletes))
         {
             console.Ran(console.Results, DatabaseWords.NotRun);
             return;
@@ -1051,6 +1058,14 @@ public partial class MainWindow
             // What a person reads there decides whether a statement can be taken back: nothing runs while it is not so.
             otherwise.Refresh();
             Words why = Refusals.CommitShownOtherwise(console.Manual ? DatabaseWords.ManualCommit : DatabaseWords.AutoCommit);
+            console.Ran(console.Results, why);
+            Refuse(why);
+            return;
+        }
+        if (Editors.Groups.Select(g => g.Console).OfType<SqlConsoleView>().FirstOrDefault(v => v.Console == console && !v.SaysDatabase) is { } elsewhere)
+        {
+            elsewhere.Refresh();
+            Words why = Refusals.DatabaseShownOtherwise(console.Database ?? source.Database);
             console.Ran(console.Results, why);
             Refuse(why);
             return;
@@ -1177,7 +1192,7 @@ public partial class MainWindow
             console = picked;
             Editors.FollowSidePanes();
         }
-        DatabaseSource source = controller.Find(console.Connection!.Value)!;
+        DatabaseSource source = DatabaseController.Within(console, controller.Find(console.Connection!.Value)!);
         if (WhyNotOpened(source) is { } why)
         {
             Refuse(why);
@@ -1285,7 +1300,8 @@ public partial class MainWindow
         }
         else if (from.Console is { ChosenResult: { } result, Console: { Connection: { } id } console } && controller.Find(id) is { } connection)
         {
-            source = Exported(console, connection, result.Result, result.Rows, result.Title);
+            // Run again, it is read where it was, whatever the console has chosen since.
+            source = Exported(console, DatabaseController.Within(console.RanWithin, connection), result.Result, result.Rows, result.Title);
             stem = source.Into.Table == "result" ? "result" : string.Concat(source.Into.Table.Where(c => c is not ('"' or '`' or '[' or ']')));
         }
         if (source is null)

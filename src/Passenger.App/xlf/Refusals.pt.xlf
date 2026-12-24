@@ -2867,6 +2867,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Nada foi executado: o console está em {held}, e a lista dele mostrava outra coisa. Agora ela mostra {held}</target>
         <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
       </trans-unit>
+      <trans-unit id="DatabaseShownOtherwise">
+        <source>Nothing ran: the console runs in the database {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada foi executado: o console trabalha no banco de dados {held}, e a lista dele mostrava outro. Agora ela mostra {held}</target>
+        <note>A query console's run stopped because its database drop-down showed another database than the console was in; {held} is the one it is in.</note>
+      </trans-unit>
       <trans-unit id="RowRefused">
         <source>Row {row, number} of {file} was refused, so nothing was written: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">A linha {row, number} de {file} foi recusada, então nada foi gravado: {why}</target>

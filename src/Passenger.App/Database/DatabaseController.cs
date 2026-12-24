@@ -51,6 +51,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             {
                 History = aside.History, Parameters = aside.Parameters, HostKeys = aside.HostKeys, SignInServers = aside.SignInServers, RecentConsoles = aside.RecentConsoles,
                 ManualCommit = aside.ManualCommit,
+                ConsoleDatabases = aside.ConsoleDatabases,
             });
         }
     }
@@ -520,8 +521,11 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     public Task<SqlCatalog?> CatalogOf(SqlConsole console, DatabaseSource source) => CatalogOf(Within(console, source));
 
     /// <summary>The connection as a console runs on it: opening the database it chose, where it chose one, else as it is.</summary>
-    public static DatabaseSource Within(SqlConsole console, DatabaseSource source) =>
-        console.Database is { Length: > 0 } chosen && source.Engine.PicksDatabase ? source.In(chosen) : source;
+    public static DatabaseSource Within(SqlConsole console, DatabaseSource source) => Within(console.Database, source);
+
+    /// <summary>The connection opening a database a console chose, where it chose one.</summary>
+    public static DatabaseSource Within(string? database, DatabaseSource source) =>
+        database is { Length: > 0 } chosen && source.Engine.PicksDatabase ? source.In(chosen) with { Chosen = chosen } : source;
 
     /// <summary>The databases of a connection's server a console may choose from, as the drop-down last read them; empty
     /// before it was opened (<see cref="LoadDatabasesAsync"/>).</summary>
@@ -587,6 +591,8 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             return console.Running ? Refusals.SqlRunning : Refusals.TransactionOpen;
         }
         console.Database = next;
+        // What the person agreed to was said of the database it ran against.
+        console.ReachesEveryRow = false;
         Keep();
         console.Raise();
         Changed?.Invoke(this, EventArgs.Empty);
@@ -779,6 +785,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             return true;
         }
         List<SqlResult> results = [];
+        string? moved = null;
         return await InConsoleAsync(console, source, AppActions.DatabaseRun, DatabaseWords.RunningOn(source.Named), "Database console failed",
             static error => error is DbException or IOException or UnauthorizedAccessException or ArgumentException
                 or InvalidOperationException or FormatException or TimeoutException or System.Net.Sockets.SocketException,
@@ -796,12 +803,20 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 if (console.Manual)
                 {
                     // A session held reached its connection as it was: once its transaction ends, one edited since is opened anew.
-                    if (console.Session is { } held && (held.Source.Id != source.Id || !held.InTransaction && !held.Source.OpensAs(source)))
+                    if (console.Session is { } held && (held.Source.Id != source.Id || !held.InTransaction && (held.Moved || !held.Source.OpensAs(source))))
                     {
                         LetGo(console, "its connection was edited or changed");
                     }
                     SqlSession session = console.Session ??= await BackgroundWork.Run(() => SqlSession.OpenAsync(source, stop), stop);
-                    await BackgroundWork.Run(() => session.RunAsync(runs, SqlConsole.RowLimit, told, stop, values), stop);
+                    string stood = session.Standing;
+                    try
+                    {
+                        await BackgroundWork.Run(() => session.RunAsync(runs, SqlConsole.RowLimit, told, stop, values), stop);
+                    }
+                    finally
+                    {
+                        moved = session.Standing is { Length: > 0 } now && now != stood ? now : null;
+                    }
                 }
                 else
                 {
@@ -809,6 +824,10 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 }
                 Words said = SqlConsole.Summary(results, System.Diagnostics.Stopwatch.GetElapsedTime(began));
                 said = console.Session?.Said(said) ?? said;
+                if ((moved ?? source.Chosen) is { } within)
+                {
+                    said = DatabaseWords.RanWithin(said, within);
+                }
                 return (results is not [.., { Error: not null }], said);
             },
             said =>
@@ -819,6 +838,15 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                     ran = [.. results];
                 }
                 Remember(source, ran);
+                console.RanWithin = moved ?? source.Chosen;
+                string? stands = moved == Find(source.Id)?.Database ? null : moved;
+                if (moved is not null && source.Engine.PicksDatabase && console.Database != stands)
+                {
+                    // A USE took the session held there, so the drop-down says where the next statement runs.
+                    console.Database = stands;
+                    console.ReachesEveryRow = false;
+                    Keep();
+                }
                 console.Ran(ran, said);
             });
     }

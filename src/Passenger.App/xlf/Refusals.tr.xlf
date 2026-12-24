@@ -2867,6 +2867,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Hiçbir şey çalıştırılmadı: konsolun modu {held}, listesi ise başka bir mod gösteriyordu. Şimdi {held} gösteriyor</target>
         <note>A query console's run stopped because its commit drop-down showed another mode than the console was in; {held} is the mode it is in, as the drop-down names it: Auto-commit or Manual commit.</note>
       </trans-unit>
+      <trans-unit id="DatabaseShownOtherwise">
+        <source>Nothing ran: the console runs in the database {held}, and its drop-down said otherwise. It shows {held} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir şey çalıştırılmadı: konsol {held} veritabanında çalışıyor, listesi ise başka bir veritabanı gösteriyordu. Şimdi {held} gösteriyor</target>
+        <note>A query console's run stopped because its database drop-down showed another database than the console was in; {held} is the one it is in.</note>
+      </trans-unit>
       <trans-unit id="RowRefused">
         <source>Row {row, number} of {file} was refused, so nothing was written: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} dosyasının {row, number}. satırı reddedildi, bu nedenle hiçbir şey yazılmadı: {why}</target>
