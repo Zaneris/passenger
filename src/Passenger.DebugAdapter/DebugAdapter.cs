@@ -674,13 +674,16 @@ public sealed class DebugAdapter
     /// answers fails the request after <see cref="RunInTerminalLimit"/> rather than holding the engine for good.</summary>
     private async Task<int> RunInTerminal(LaunchInfo launch)
     {
-        string programForTitle = launch.Program is "dotnet" ? launch.Arguments[0] : launch.Program;
+        string programForTitle = launch.StandsInFor ?? (launch.Program is "dotnet" ? launch.Arguments[0] : launch.Program);
         // The program waits at startup for the debugger to attach and let it go, its recorder loaded where it records.
         Dictionary<string, string> env = new(launch.Env);
-        debugger.RecordFromStart(env);
-        foreach ((string name, string value) in HeldStart.Variables(changeable: false))
+        if (launch.StandsInFor is null)
         {
-            env[name] = value;
+            debugger.RecordFromStart(env);
+            foreach ((string name, string value) in HeldStart.Variables(changeable: false))
+            {
+                env[name] = value;
+            }
         }
         RunInTerminalArguments arguments = new(
             launch.LaunchRequestConsoleType switch

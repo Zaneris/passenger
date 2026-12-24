@@ -27,68 +27,17 @@ public static partial class PipedStart
     /// <summary>Starts a program as <paramref name="start"/> says by <paramref name="create"/>, on <paramref name="desktop"/>
     /// where given, <paramref name="flags"/> being creation flags beside those the start itself asks;
     /// <paramref name="resumes"/> takes the handles it was given, for what lets it run (<see cref="PipedProcess.Resume"/>).</summary>
-    [VerbatimWords("a system call's refusal starting an app on a desktop of its own, which only a Passenger nobody sees makes and its agent or log reads")]
     public static PipedProcess Start(ProcessStartInfo start, string? desktop, uint flags, Create create, Func<NativeProcess, Action> resumes)
     {
         List<nint> theirs = [];
         List<nint> ours = [];
-        nint desktopName = desktop is null ? 0 : Marshal.StringToHGlobalUni(desktop);
-        nint commandLine = Marshal.StringToHGlobalUni(CommandLineOf(start));
-        nint environment = Marshal.StringToHGlobalUni(EnvironmentOf(start));
-        nint attributes = 0;
         try
         {
             (nint childIn, nint input) = Pipe(childReads: true, theirs, ours);
             (nint output, nint childOut) = Pipe(childReads: false, theirs, ours);
             (nint error, nint childErr) = Pipe(childReads: false, theirs, ours);
-            nint size = 0;
-            _ = InitializeProcThreadAttributeList(0, 1, 0, ref size);
-            attributes = Marshal.AllocHGlobal(size);
-            nint handles = Marshal.AllocHGlobal(IntPtr.Size * theirs.Count);
-            bool listed = false;
-            try
-            {
-                Marshal.Copy(theirs.ToArray(), 0, handles, theirs.Count);
-                listed = InitializeProcThreadAttributeList(attributes, 1, 0, ref size);
-                if (!listed || !UpdateProcThreadAttribute(attributes, 0, HandleList, handles, IntPtr.Size * theirs.Count, 0, 0))
-                {
-                    throw new Win32Exception(Marshal.GetLastPInvokeError(), "The handles a program inherits could not be named");
-                }
-                StartupInfoEx info = new()
-                {
-                    StartupInfo = new StartupInfo
-                    {
-                        Size = Marshal.SizeOf<StartupInfoEx>(),
-                        Desktop = desktopName,
-                        Flags = UseStandardHandles,
-                        StandardInput = childIn,
-                        StandardOutput = childOut,
-                        StandardError = childErr,
-                    },
-                    AttributeList = attributes,
-                };
-                uint asked = flags | UnicodeEnvironment | ExtendedStartupInfo | (start.CreateNoWindow ? NoWindow : 0) | (start.CreateNewProcessGroup ? NewProcessGroup : 0);
-                string? folder = string.IsNullOrEmpty(start.WorkingDirectory) ? null : start.WorkingDirectory;
-                NativeProcess started;
-                unsafe
-                {
-                    started = create(commandLine, asked, environment, folder, (nint)(&info));
-                }
-                foreach (nint handle in theirs)
-                {
-                    Kernel32.CloseHandle(handle);
-                }
-                theirs.Clear();
-                return Taken(start, started, desktop, resumes, input, output, error);
-            }
-            finally
-            {
-                if (listed)
-                {
-                    DeleteProcThreadAttributeList(attributes);
-                }
-                Marshal.FreeHGlobal(handles);
-            }
+            NativeProcess started = On(start, desktop, flags, create, (childIn, childOut, childErr));
+            return Taken(start, started, desktop, resumes, input, output, error);
         }
         catch
         {
@@ -104,16 +53,62 @@ public static partial class PipedStart
             {
                 Kernel32.CloseHandle(handle);
             }
-            if (desktopName != 0)
+        }
+    }
+
+    /// <summary>Starts a program as <paramref name="start"/> says by <paramref name="create"/> with the standard streams
+    /// given, inheritable handles of this process's that are the caller's to close, and the only ones it inherits.</summary>
+    [VerbatimWords("a system call's refusal starting a program, which its agent or log reads")]
+    public static NativeProcess On(ProcessStartInfo start, string? desktop, uint flags, Create create, (nint In, nint Out, nint Error) streams)
+    {
+        nint[] inherited = [streams.In, streams.Out, streams.Error];
+        nint desktopName = desktop is null ? 0 : Marshal.StringToHGlobalUni(desktop);
+        nint commandLine = Marshal.StringToHGlobalUni(CommandLineOf(start));
+        nint environment = Marshal.StringToHGlobalUni(EnvironmentOf(start));
+        nint size = 0;
+        _ = InitializeProcThreadAttributeList(0, 1, 0, ref size);
+        nint attributes = Marshal.AllocHGlobal(size);
+        nint handles = Marshal.AllocHGlobal(IntPtr.Size * inherited.Length);
+        bool listed = false;
+        try
+        {
+            Marshal.Copy(inherited, 0, handles, inherited.Length);
+            listed = InitializeProcThreadAttributeList(attributes, 1, 0, ref size);
+            if (!listed || !UpdateProcThreadAttribute(attributes, 0, HandleList, handles, IntPtr.Size * inherited.Length, 0, 0))
             {
-                Marshal.FreeHGlobal(desktopName);
+                throw new Win32Exception(Marshal.GetLastPInvokeError(), "The handles a program inherits could not be named");
             }
-            Marshal.FreeHGlobal(commandLine);
+            StartupInfoEx info = new()
+            {
+                StartupInfo = new StartupInfo
+                {
+                    Size = Marshal.SizeOf<StartupInfoEx>(),
+                    Desktop = desktopName,
+                    Flags = UseStandardHandles,
+                    StandardInput = streams.In,
+                    StandardOutput = streams.Out,
+                    StandardError = streams.Error,
+                },
+                AttributeList = attributes,
+            };
+            uint asked = flags | UnicodeEnvironment | ExtendedStartupInfo | (start.CreateNoWindow ? NoWindow : 0) | (start.CreateNewProcessGroup ? NewProcessGroup : 0);
+            string? folder = string.IsNullOrEmpty(start.WorkingDirectory) ? null : start.WorkingDirectory;
+            unsafe
+            {
+                return create(commandLine, asked, environment, folder, (nint)(&info));
+            }
+        }
+        finally
+        {
+            if (listed)
+            {
+                DeleteProcThreadAttributeList(attributes);
+            }
+            Marshal.FreeHGlobal(handles);
+            Marshal.FreeHGlobal(attributes);
             Marshal.FreeHGlobal(environment);
-            if (attributes != 0)
-            {
-                Marshal.FreeHGlobal(attributes);
-            }
+            Marshal.FreeHGlobal(commandLine);
+            Marshal.FreeHGlobal(desktopName);
         }
     }
 

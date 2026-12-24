@@ -137,6 +137,7 @@ public partial class ManagedDebugger
         _terminatedReported = 0;
         _exitTold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         SuspendedLaunch launch;
+        TerminalStandIn? terminal = null;
         (ICorDebug Debugging, StrongBox<ICorDebugProcess> Held)? itsOwn = null;
         string program = Resolve(launchInfo.Program);
         string folder = launchInfo.Cwd ?? Environment.CurrentDirectory;
@@ -148,7 +149,11 @@ public partial class ManagedDebugger
             {
                 Runtime = framework;
                 itsOwn = (FrameworkDebugging.Debugging(framework, _callbacks), new StrongBox<ICorDebugProcess>());
-                launch = SuspendedLaunch.StartBy(FrameworkDebugging.Starting(itsOwn.Value.Debugging, program, itsOwn.Value.Held), program, launchInfo.Arguments, folder, launchInfo.Env, launchInfo.Unseen);
+                PipedStart.Create create = FrameworkDebugging.Starting(itsOwn.Value.Debugging, program, itsOwn.Value.Held);
+                terminal = launchInfo.LaunchRequestConsoleType is LaunchRequestConsoleType.InternalConsole ? null
+                    : await TerminalStandIn.StartAsync(launchInfo, SendRunInTerminalRequest, _ending.Token);
+                launch = terminal is { } there ? SuspendedLaunch.StartIn(there, create, program, launchInfo.Arguments, folder, launchInfo.Env)
+                    : SuspendedLaunch.StartBy(create, program, launchInfo.Arguments, folder, launchInfo.Env, launchInfo.Unseen);
             }
             else
             {
@@ -159,6 +164,7 @@ public partial class ManagedDebugger
         catch (Exception error)
         {
             _logger?.Invoke($"Starting {launchInfo.Program} failed: {error}");
+            LetGoOf(terminal, null);
             throw new DebuggerException(DebuggerWords.CouldNotStartProgram(launchInfo.Program, DebuggerException.Of(error)), error);
         }
         _launch = launch;
@@ -171,6 +177,10 @@ public partial class ManagedDebugger
         // Told as the program goes, not when the runtime's word of it is handled, which mscordbi may lose tearing down.
         _launchFiles = Core.RuntimeFiles.Of(launch.ProcessId, launchInfo.Env?.GetValueOrDefault("TMPDIR") ?? Path.GetTempPath());
         Core.UnawaitedWork.Observe(EndedLaunchAsync(launchExit, _launchFiles));
+        if (terminal is not null)
+        {
+            Core.UnawaitedWork.Observe(EndsWithItAsync(terminal));
+        }
         int processId = launch.ProcessId;
 
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Process created suspended with PID: {processId}"));
@@ -206,6 +216,16 @@ public partial class ManagedDebugger
         OnProcessStarted?.Invoke(processId, launchInfo.Program);
         SendAllBreakpointEvents();
         return;
+
+        async Task EndsWithItAsync(TerminalStandIn there) => LetGoOf(there, await launchExit);
+
+        static void LetGoOf(TerminalStandIn? standIn, int? code)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                standIn?.End(code);
+            }
+        }
 
         // A program's output as it comes, a prompt with no line end included; not held, as it lasts as the program does.
         Task Forward(Stream stream, bool isError) => Core.BackgroundWork.Unheld(async () =>
@@ -379,6 +399,11 @@ public partial class ManagedDebugger
 
         if (_pendingLaunchInfo is { LaunchRequestConsoleType: LaunchRequestConsoleType.ExternalTerminal or LaunchRequestConsoleType.IntegratedTerminal } inTerminal)
         {
+            if (OperatingSystem.IsWindows() && Resolve(inTerminal.Program) is var itself && Path.IsPathRooted(itself) && FrameworkDebugging.Of(itself) is not null)
+            {
+                await PerformLaunch();
+                return;
+            }
             _pendingLaunchInfo = null;
             int launchedProcessId = await SendRunInTerminalRequest.Invoke(inTerminal);
             try

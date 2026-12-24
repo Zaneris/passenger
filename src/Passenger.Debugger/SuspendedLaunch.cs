@@ -211,6 +211,22 @@ public sealed partial class SuspendedLaunch : IDisposable
         }
     }
 
+    /// <summary>The same on the console of <paramref name="terminal"/>, which has what is typed for it and what it writes.</summary>
+    [SupportedOSPlatform("windows")]
+    internal static SuspendedLaunch StartIn(TerminalStandIn terminal, PipedStart.Create create, string program, IReadOnlyList<string> arguments, string? folder, IReadOnlyDictionary<string, string> variables)
+    {
+        ProcessStartInfo start = StartInfoOnWindows(program, arguments, folder, variables);
+        start.CreateNoWindow = false;
+        // A group of its own hears no Ctrl+C, which the terminal's keys send it.
+        start.CreateNewProcessGroup = false;
+        NativeProcess started = SharedConsole.On(terminal.ProcessId, streams => PipedStart.On(start, null, 0, create, streams));
+        Process process = Process.GetProcessById(started.ProcessId);
+        _ = process.SafeHandle;
+        Kernel32.CloseHandle(started.Thread);
+        Kernel32.CloseHandle(started.Process);
+        return new SuspendedLaunch(started.ProcessId, 0, process, System.IO.Stream.Null, System.IO.Stream.Null, System.IO.Stream.Null) { InitialThreadId = started.ThreadId };
+    }
+
     [SupportedOSPlatform("windows")]
     private static SuspendedLaunch Piped(PipedProcess started) =>
         new(started.Process.Id, 0, started.Process, started.Input.BaseStream, started.Output!.BaseStream, started.Error!.BaseStream)

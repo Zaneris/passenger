@@ -346,6 +346,9 @@ public static class AdapterFlags
 
     /// <summary>The client is on another machine (the adapter in a container): the processes it tells of are not local.</summary>
     public const string Remote = "--remote";
+
+    /// <summary>Followed by a pipe's name: no adapter, but one's stand-in in a terminal, for a program it starts there itself.</summary>
+    public const string KeepTerminal = "--keepTerminal=";
 }
 
 /// <summary>What a recorded moment is (<see cref="DapMoment.Kind"/>), written once for both ends.</summary>

@@ -18,6 +18,7 @@ public partial class ManagedDebugger
         if (Runtime.TellsAtItsStart)
         {
             ConfigureExceptionCallbacks();
+            createProcessCorDebugManagedCallbackEventArgs.Process.TryEnableLogMessages(true);
         }
         Continue(clearVariables: false);
     }

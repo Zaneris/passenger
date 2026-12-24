@@ -18,6 +18,10 @@ public static class AdapterProgram
         // Every value shown reads as C# reads it, whatever the machine's culture, so Set Value takes it back.
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        if (args is [var only] && only.StartsWith(AdapterFlags.KeepTerminal, StringComparison.Ordinal) && OperatingSystem.IsWindows())
+        {
+            return await Passenger.Debugger.TerminalStandIn.KeepAsync(only[AdapterFlags.KeepTerminal.Length..]);
+        }
         string? logPath = null;
         string? symbolCache = null;
         bool remote = false;
