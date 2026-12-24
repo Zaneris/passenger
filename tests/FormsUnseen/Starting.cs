@@ -45,6 +45,7 @@ internal static class Hands
                 string[] words = line.Split(' ');
                 await answers.WriteLineAsync(words[0] switch
                 {
+                    "stands" => await StandsAsync(),
                     "icon-rows" => await Icons.Held.RowsAsync(),
                     "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),
                     _ => await Dispatcher.UIThread.InvokeAsync(() => Do(words)),
@@ -55,6 +56,48 @@ internal static class Hands
         {
             // Hands that are gone would leave the test waiting for what they never do.
             Environment.FailFast("the pipe's end: " + e);
+        }
+    }
+
+    /// <summary>How each window and its thread stand, for a test that has waited in vain: a press lost and a program that hangs look alike.</summary>
+    private static async Task<string> StandsAsync()
+    {
+        TimeSpan most = TimeSpan.FromSeconds(3);
+        List<string> told = [];
+        Task<(nint[] Handles, string Done)> shown = Dispatcher.UIThread.InvokeAsync(() => (((AvaloniaWindows)WindowSystem.It!).Handles.ToArray(), string.Join(", ", done))).GetTask();
+        if (await Task.WhenAny(shown, Task.Delay(most)) != shown)
+        {
+            return "the thread of the system's windows does not answer";
+        }
+        foreach (nint handle in (await shown).Handles)
+        {
+            if (Desk.Of(handle) is not { } window)
+            {
+                told.Add($"{handle:X} is no window of the program's");
+                continue;
+            }
+            MessageQueue queue = Desk.Queue(window.Thread);
+            TaskCompletionSource<string> says = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            string waits = string.Join(',', queue.Input.Waiting.Select(input => input.ToString()));
+            queue.Tell(() => says.TrySetResult($"its thread answers: in front {queue.Input.Active:X}, keys {queue.Input.Focus:X}, mouse {queue.Input.Capture:X}"));
+            string thread = await Task.WhenAny(says.Task, Task.Delay(most)) == says.Task ? await says.Task : $"its thread does not answer, {queue.Owner.ThreadState}";
+            (int left, int top) = (window.Bounds.Left, window.Bounds.Top);
+            told.Add($"{handle:X} \"{window.Text}\" at {left},{top}, {(window.IsEnabled ? "enabled" : "disabled")}; {thread}; waiting: [{waits}]");
+        }
+        told.Add($"last done: {(await shown).Done}");
+        return string.Join(" / ", told).ReplaceLineEndings(" ");
+    }
+
+    /// <summary>The last things done, for <see cref="StandsAsync"/>.</summary>
+    private static readonly Queue<string> done = new();
+
+    private static void Keep(string[] asked)
+    {
+        const int Most = 6;
+        done.Enqueue(string.Join(' ', asked));
+        if (done.Count > Most)
+        {
+            done.Dequeue();
         }
     }
 
@@ -88,6 +131,7 @@ internal static class Hands
 
     private static string Do(string[] asked)
     {
+        Keep(asked);
         switch (asked[0])
         {
             case "windows":
@@ -109,6 +153,9 @@ internal static class Hands
                 return "done";
             case "size":
                 (Named(asked[1]).Width, Named(asked[1]).Height) = (Number(asked[2]), Number(asked[3]));
+                return "done";
+            case "place":
+                Named(asked[1]).Position = new PixelPoint(Number(asked[2]), Number(asked[3]));
                 return "done";
             case "state":
                 Named(asked[1]).WindowState = Enum.Parse<WindowState>(asked[2]);

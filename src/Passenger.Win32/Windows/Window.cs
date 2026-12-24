@@ -32,6 +32,9 @@ internal sealed class Window
     /// <summary>Where it stands: in its parent's client area, a top window on the screen.</summary>
     public Rect Bounds { get; set; }
 
+    /// <summary>Where the system has put what it shows of the window, until the window's thread has heard of it.</summary>
+    public PlaceHeard? Heard;
+
     /// <summary>Its client area, from its bounds' corner.</summary>
     public Rect Client { get; set; }
 

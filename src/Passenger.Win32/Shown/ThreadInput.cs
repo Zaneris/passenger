@@ -37,6 +37,18 @@ internal sealed class ThreadInput
     /// done waits on, as another message goes before its own.</summary>
     private readonly record struct Meaning(Message Message, Window For, int Hit = Hit.Client, bool Waits = false);
 
+    /// <summary>What the person has done that is no message yet.</summary>
+    public Input[] Waiting
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. waiting];
+            }
+        }
+    }
+
     public nint Focus { get; set; }
 
     public nint Active { get; set; }
@@ -124,12 +136,7 @@ internal sealed class ThreadInput
 
     private (Input Input, Meaning Meaning)? Next(nint window, Window? within, uint first, uint last)
     {
-        Input[] all;
-        lock (gate)
-        {
-            all = [.. waiting];
-        }
-        foreach (Input input in all)
+        foreach (Input input in Waiting)
         {
             if (input is KeyPressed ? !Overlaps(Wm.KeyDown, Wm.LastKey) : !Overlaps(Wm.NcMouseMove, Wm.MouseLeave))
             {

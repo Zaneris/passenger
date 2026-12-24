@@ -11,6 +11,7 @@ internal sealed class MainForm : Form
     private readonly Surface surface = new() { Name = "surface", Bounds = new Rectangle(20, 90, 260, 120), BorderStyle = BorderStyle.FixedSingle, Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom };
     private readonly MenuStrip menu = new() { Name = "menu" };
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 20 };
+    private readonly AutoResetEvent free = new(false);
     private int ticks;
 
     public MainForm()
@@ -61,6 +62,11 @@ internal sealed class MainForm : Form
     {
         while (Console.In.ReadLine() is { } line)
         {
+            if (line == "free")
+            {
+                free.Set();
+                continue;
+            }
             Func<Task> does = () => DoAsync(line.Split(' '));
             BeginInvoke(does);
         }
@@ -165,6 +171,10 @@ internal sealed class MainForm : Form
                     await Task.Delay(300);
                 }
                 Program.Say("note ends");
+                break;
+            case "busy":
+                Program.Say("busy");
+                free.WaitOne();
                 break;
             case "hide":
                 Hide();

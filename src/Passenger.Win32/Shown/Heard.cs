@@ -6,7 +6,19 @@ namespace Passenger.Win32;
 internal static class Heard
 {
     /// <summary>The system placed or sized a window itself, or the person did through its frame.</summary>
-    public static void Placed(nint window, Rect place) => Tell(window, top => Shown.Placed(top, place));
+    public static void Placed(nint window, Rect place)
+    {
+        PlaceHeard heard = new(place);
+        if (Desk.Of(window) is { } moved)
+        {
+            Volatile.Write(ref moved.Heard, heard);
+        }
+        Tell(window, top =>
+        {
+            Shown.Placed(top, place);
+            Interlocked.CompareExchange(ref top.Heard, null, heard);
+        });
+    }
 
     public static void Stands(nint window, ShownState state) => Tell(window, top => Shown.Stands(top, state));
 
@@ -82,8 +94,9 @@ internal static class Heard
         {
             return;
         }
-        Rect face = Shown.FaceOf(top);
-        Point screen = new(top.Bounds.Left + face.Left + at.X, top.Bounds.Top + face.Top + at.Y);
+        // A program that is busy hears later that its window was moved, and of the press that came after.
+        Rect shows = Volatile.Read(ref top.Heard)?.Place ?? Shown.PlaceOf(top);
+        Point screen = new(shows.Left + at.X, shows.Top + at.Y);
         Add(top, made(screen) with { Held = held });
     }
 
@@ -129,6 +142,9 @@ internal static class Heard
         }
     }
 }
+
+/// <summary>A place the system has told of.</summary>
+internal sealed record PlaceHeard(Rect Place);
 
 /// <summary>The keys that change what another means, as the system says they are held with each thing a person does.</summary>
 [Flags]

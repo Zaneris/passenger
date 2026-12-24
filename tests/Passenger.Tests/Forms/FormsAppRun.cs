@@ -92,7 +92,12 @@ internal sealed class FormsAppRun : IAsyncDisposable
             }
             return !DotnetProcesses.Runs(process.Id);
         }, Most, TestContext.Current.CancellationToken);
-        return came && found is not null ? found : throw new InvalidOperationException($"the app never said \"{begins}\", but: {string.Join(" | ", before)}; it {await StandsAsync()}, {await Hands.PointerAsync()}\n{string.Join('\n', errors)}");
+        if (came && found is not null)
+        {
+            return found;
+        }
+        string hands = await Hands.PointerAsync();
+        throw new InvalidOperationException($"the app never said \"{begins}\", but: {string.Join(" | ", before)}; {hands}; it {await StandsAsync()}\n{string.Join('\n', errors)}");
     }
 
     /// <summary>Whether it still runs, or what it ended with: a crash below .NET says nothing itself.</summary>
@@ -223,7 +228,22 @@ internal sealed class UnseenHands : IHands
     public async Task<IReadOnlyList<SystemWindow>> WindowsAsync() =>
         [.. (await DoAsync("windows")).Split('|', StringSplitOptions.RemoveEmptyEntries).Select(each => each.Split(';')).Select(parts => new SystemWindow(parts[0], FormsAppRun.Place(parts[1]), parts[2], parts[4]))];
 
-    public Task<string> PointerAsync() => Task.FromResult($"the pointer was last put at {pointer}");
+    public async Task<string> PointerAsync()
+    {
+        string stands;
+        try
+        {
+            stands = await AnswerAsync("stands") ?? "the windows' side has ended";
+        }
+        catch (Exception e) when (e is InvalidOperationException or TimeoutException or IOException)
+        {
+            stands = e.Message;
+        }
+        return $"the pointer was last put at {pointer}; {stands}";
+    }
+
+    /// <summary>The person moves a window by its frame.</summary>
+    public Task PlaceAsync(string title, int x, int y) => DoneAsync($"place {Named(title)} {x} {y}");
 
     public Task MoveAsync(int x, int y)
     {

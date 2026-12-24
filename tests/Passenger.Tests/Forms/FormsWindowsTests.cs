@@ -48,6 +48,23 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("button leave");
             await app.SaysAsync("other click");
         });
+        if (hands is UnseenHands unseen)
+        {
+            await Flow.StepAsync("a press on a window the person has moved while the program was busy reaches what is under it", async () =>
+            {
+                const int Across = 240, Down = 130;
+                SKRectI window = (await hands.WindowsAsync()).Single(each => each.Title == "Forms app").Place, button = parts["button"];
+                await app.AskAsync("busy");
+                await app.SaysAsync("busy");
+                await unseen.PlaceAsync("Forms app", window.Left + Across, window.Top + Down);
+                await PressAsync(hands, button.MidX + Across, button.MidY + Down);
+                await app.AskAsync("free");
+                await app.SaysAsync("button click");
+                await unseen.PlaceAsync("Forms app", window.Left, window.Top);
+                await PressOnceOverAsync(app, parts["other"], "other enter");
+                await app.SaysAsync("other click");
+            });
+        }
         await Flow.StepAsync("a control that draws itself hears each press, turn and move at its own points", async () =>
         {
             SKRectI surface = parts["surface"];

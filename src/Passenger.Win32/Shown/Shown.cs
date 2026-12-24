@@ -20,7 +20,8 @@ internal static class Shown
     /// it a title bar, else all of it.</summary>
     public static Rect FaceOf(Window top) => top.Has(Style.Caption) ? top.Client : new Rect(0, 0, top.Bounds.Width, top.Bounds.Height);
 
-    private static Rect PlaceOf(Window top) => FaceOf(top).Offset(top.Bounds.Left, top.Bounds.Top);
+    /// <summary>Where on the screen what the system shows of a window is.</summary>
+    public static Rect PlaceOf(Window top) => FaceOf(top).Offset(top.Bounds.Left, top.Bounds.Top);
 
     /// <summary>A window changed in some way a person sees: the system is told where it is one it shows and is to show otherwise.</summary>
     public static void Follow(Window window)
