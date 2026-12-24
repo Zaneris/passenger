@@ -563,7 +563,7 @@ public partial class MainWindow
         }
         DesignEdit edit = dropped is { At: var at }
             ? new DesignEdit(DesignEditKinds.Add) { Type = entry.Type, X = (int)at.X, Y = (int)at.Y }
-            : new DesignEdit(DesignEditKinds.Add) { Type = entry.Type, Parent = pane.Chosen is { Holds: true } holder ? holder.Field : pane.Chosen?.Parent ?? string.Empty };
+            : new DesignEdit(DesignEditKinds.Add) { Type = entry.Type, Parent = pane.Holder };
         IdeErrors.Observe(EditDesignAsync(shown, edit));
     }
 
@@ -665,8 +665,7 @@ public partial class MainWindow
             return;
         }
         string? copied = await ClipboardText.ReadAsync(pane);
-        string holder = pane.Chosen is { Holds: true } chosen ? chosen.Field : pane.Chosen?.Parent ?? string.Empty;
-        await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Paste) { Text = copied, Parent = holder }, actions![Passenger.Editor.EditorActions.Paste]?.Title);
+        await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Paste) { Text = copied, Parent = pane.Holder }, actions![Passenger.Editor.EditorActions.Paste]?.Title);
     }
 
     /// <summary>Undo or Redo asked in a design: the design's file's own step where it is open, else the last command, where

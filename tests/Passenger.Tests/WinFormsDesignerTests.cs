@@ -1292,6 +1292,26 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         AddFromToolbox(window, "Button");
         Ui.WaitFor(() => File.ReadAllText(file).Contains("tabPage2.Controls.Add(button1);", StringComparison.Ordinal),
             () => $"the Button to be written into the second page, where the status bar says {window.Status}");
+
+        // A click on a tab brings its page and chooses the tab control; a double click does no more, and neither writes a thing.
+        Ui.Settle();
+        string written = File.ReadAllText(file);
+        string code = File.ReadAllText(app.PathOf("MainForm.cs"));
+        void Shows(string page, Action<Point> press)
+        {
+            DesignBounds tab = pane.Design.Components.First(c => c.Field == page).Tab ?? throw new InvalidOperationException($"{page}'s tab is drawn nowhere");
+            press(new Point(tab.X + (tab.Width / 2), tab.Y + (tab.Height / 2)));
+            Ui.WaitFor(() => pane.Design.Components.Any(c => c.Field == page && c.Width > 0) && pane.Chosen?.Field == "tabControl1", () => $"{page} to be shown and its tab control chosen, not {pane.Chosen?.Field ?? "nothing"}");
+            Ui.Settle();
+        }
+        Shows("tabPage1", at => Ui.Click(pane.Frame, at));
+        Shows("tabPage2", at => Ui.DoubleClick(pane.Frame, at));
+        Assert.Equal(written, File.ReadAllText(file));
+        Assert.Equal(code, File.ReadAllText(app.PathOf("MainForm.cs")));
+        Assert.Same(pane, window.EditorArea.ActiveGroup.Side);
+        AddFromToolbox(window, "CheckBox");
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("tabPage2.Controls.Add(checkBox1);", StringComparison.Ordinal),
+            () => $"a CheckBox added with the tab control chosen to go into the page shown, where the status bar says {window.Status}");
         window.Close();
     }
 

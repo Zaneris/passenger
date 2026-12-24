@@ -163,7 +163,10 @@ internal sealed class Designer(Assembly? project) : IDisposable
                 members.SetGenerateMember(unfielded, false);
             }
         }
-        Components.Reveal(request.Inspect is { } shownField ? Components.Find(host, root, shownField) : null);
+        foreach (string brought in request.Inspect is { } shownField ? request.Pages.Append(shownField) : request.Pages)
+        {
+            Components.Reveal(Components.Find(host, root, brought));
+        }
         Show(root);
         foreach ((Control heard, Exception failed) in Stopped.Heard(root, host))
         {

@@ -90,7 +90,8 @@ public sealed class FormDesignPane : DockPanel
         view.PointerCaptureLost += (_, _) => EndDrag();
         view.DoubleTapped += (_, e) =>
         {
-            if (design.Frame is not null && ComponentAt(e.GetPosition(image)) is { DefaultEvent: not null } box)
+            // A double click on a tab brings its page as a click does, and hooks nothing.
+            if (design.Frame is not null && ComponentAt(e.GetPosition(image)) is { DefaultEvent: not null } box && TabAt(box, e.GetPosition(image)) is null)
             {
                 e.Handled = true;
                 DefaultEventRequested?.Invoke(this, box);
@@ -207,6 +208,15 @@ public sealed class FormDesignPane : DockPanel
         bool There(DesignedBox box) => box.Width > 0 && new Rect(box.X, box.Y, box.Width, box.Height).Contains(point);
     }
 
+    /// <summary>The page of a tab control whose tab is at a point of the frame; null where none is.</summary>
+    private DesignedBox? TabAt(DesignedBox tabs, Point at) => design.Components.FirstOrDefault(c => c.Parent == tabs.Field && c.Tab is { } tab
+        && new Rect(tab.X, tab.Y, tab.Width, tab.Height).Contains(at));
+
+    /// <summary>The field of the container what is added or pasted goes into: the one chosen, a tab control's page shown, else the
+    /// chosen component's holder; the form where none is chosen.</summary>
+    public string Holder => Chosen is not { Holds: true } holder ? Chosen?.Parent ?? string.Empty
+        : design.Components.FirstOrDefault(c => c.Parent == holder.Field && c is { Tab: not null, Width: > 0 })?.Field ?? holder.Field;
+
     private void OnFramePressed(object? sender, PointerPressedEventArgs e)
     {
         if (design.Frame is null)
@@ -231,6 +241,10 @@ public sealed class FormDesignPane : DockPanel
         int handle = HandleAt(at);
         if (handle < 0 && ComponentAt(at) is { } chosen)
         {
+            if (TabAt(chosen, at) is { Width: 0 } page)
+            {
+                design.Bring(page);
+            }
             Picked(chosen);
         }
         else if (handle < 0)

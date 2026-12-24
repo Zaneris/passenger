@@ -172,6 +172,7 @@ internal static class Components
                 {
                     Snaps = drawn ? Snaps(control, host, at) : null,
                     Stopped = Stopped.Of(control, host),
+                    Tab = shown && control is TabPage page && holder is TabControl { IsHandleCreated: true } tabs ? TabOf(tabs, page, origin) : null,
                     ClientX = client?.X,
                     ClientY = client?.Y,
                     ClientWidth = client?.Width,
@@ -180,6 +181,13 @@ internal static class Components
             }
             Walk(control, host, root, origin, boxes, placed, drawn);
         }
+    }
+
+    /// <summary>A page's tab in the frame, as its tab control draws it; none for one scrolled out of its row.</summary>
+    private static DesignBounds? TabOf(TabControl tabs, TabPage page, Point origin)
+    {
+        Rectangle tab = Rectangle.Intersect(tabs.GetTabRect(tabs.TabPages.IndexOf(page)), tabs.ClientRectangle);
+        return tab.IsEmpty ? null : Framed(tabs.RectangleToScreen(tab), origin) is var at ? new DesignBounds(at.X, at.Y, at.Width, at.Height) : null;
     }
 
     /// <summary>Whether a control is a strip item's own (a tool strip's text box), sited under its item's name: the item is the design's.</summary>

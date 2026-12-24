@@ -131,6 +131,24 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         IdeErrors.Observe(UpdateAsync());
     }
 
+    /// <summary>The tab pages brought, by their fields, one to a tab control: each stays shown from frame to frame until another
+    /// is brought, the form's code as it is.</summary>
+    private readonly List<string> pages = [];
+
+    /// <summary>Shows a tab page from the next frame on, as a click on its tab does, asking for one now.</summary>
+    public void Bring(DesignedBox page)
+    {
+        UiThread.Check();
+        Kept(page);
+        IdeErrors.Observe(UpdateAsync());
+    }
+
+    private void Kept(DesignedBox page)
+    {
+        pages.RemoveAll(p => Of(p) is not { } kept || kept.Parent == page.Parent);
+        pages.Add(page.Field);
+    }
+
     public FormFiles Files { get; }
 
     /// <summary>The frame, its status, its error, its components or its notes changed; raised on the UI thread.</summary>
@@ -161,6 +179,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>How much the form was scaled as it was drawn, which an edit made on the drawing is written back by.</summary>
     public FormScale Scale { get; private set; } = FormScale.None;
+
+    private DesignedBox? Of(string? field) => field is null ? null : Components.FirstOrDefault(c => c.Field == field);
 
     /// <summary>What the design is doing, or why it shows nothing.</summary>
     public Words Status { get; private set; } = FormWords.Starting;
@@ -326,6 +346,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         bool toolbox = !listed && trial is null;
         bool written = asksWritten && trial is null;
         string? inspect = trial is null ? inspected : describing;
+        IReadOnlyList<string> brought = [.. pages];
         FormProject now = project();
         FormDesignRequest? request = await BackgroundWork.Run(() =>
         {
@@ -356,6 +377,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Qualified = source.Layout.Qualified,
                 Toolbox = toolbox,
                 Inspect = inspect,
+                Pages = brought,
                 Nullable = annotated,
                 ResourcesPath = files.Resources,
                 Resources = resources,
@@ -1352,6 +1374,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                     Frame = new Bitmap(bytes);
                 }
                 Components = answer.Components ?? [];
+                // The page the inspected component lies in, which the drawing showed for it, stays as another is chosen.
+                for (DesignedBox? at = Of(inspected); at is not null; at = Of(at.Parent))
+                {
+                    if (at.Tab is not null)
+                    {
+                        Kept(at);
+                    }
+                }
                 Scale = FormScale.Of(answer.Scale);
                 Properties = read?.Sizes is { } sizes
                     ? sizes.Listed(answer.Properties ?? [], Components.FirstOrDefault(c => c.Field == sizes.Component), Scale, CultureInfo.CurrentCulture) : answer.Properties ?? [];

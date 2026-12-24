@@ -141,6 +141,9 @@ public sealed record FormDesignRequest
     /// <summary>The component whose properties and events to list with the frame or the trial (the root's empty); none for none.</summary>
     public string? Inspect { get; init; }
 
+    /// <summary>The tab pages brought in the design, by their fields, each shown in place of the page its tab control's code chooses.</summary>
+    public IReadOnlyList<string> Pages { get; init; } = [];
+
     /// <summary>The project's code annotates nullability, which a handler written for an event follows.</summary>
     public bool Nullable { get; init; }
 
@@ -551,6 +554,10 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
 
     /// <summary>How many items that list holds; 0 for one of no list.</summary>
     public int Places { get; init; }
+
+    /// <summary>A tab page's tab in the frame, shown or not, where a click brings the page; none for what is no page, and for one
+    /// whose tab control isn't drawn.</summary>
+    public DesignBounds? Tab { get; init; }
 
     /// <summary>Why it is not drawn, which the window says in its place; none for one that is.</summary>
     public DesignerSaid? Stopped { get; init; }
