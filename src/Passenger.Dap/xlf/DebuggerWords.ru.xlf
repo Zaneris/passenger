@@ -67,6 +67,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Пока ни один загруженный модуль не содержит код этого файла: точка останова привяжется при загрузке такого модуля</target>
         <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
       </trans-unit>
+      <trans-unit id="SymbolsUnread">
+        <source>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать {file} ({why}), поэтому точки останова в коде {module} не могут быть привязаны</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), could not be read; {why} is the system's own words of the failure.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsDamaged">
+        <source>{file} is damaged or no symbol file, so no breakpoint in {module}''s code can bind. Rebuild it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файл {file} повреждён или не является файлом символов, поэтому точки останова в коде {module} не могут быть привязаны. Выполните сборку заново</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), holds nothing that reads as symbols. "It" is {module}.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsOfAnotherBuild">
+        <source>{file} is from another build of {module}, so no breakpoint in its code can bind. Rebuild it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файл {file} от другой сборки {module}, поэтому точки останова в его коде не могут быть привязаны. Выполните сборку заново</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), was made by another build of it than the one that runs. "It" is {module}.</note>
+      </trans-unit>
       <trans-unit id="NoCode">
         <source>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</source>
         <target state="translated" state-qualifier="leveraged-mt">В собранной программе на этой строке нет кода для остановки: поставьте точку останова на строку с инструкцией</target>
@@ -1862,6 +1877,16 @@
         <source>it ended before its runtime told the debugger it had started</source>
         <target state="translated" state-qualifier="leveraged-mt">она завершилась до того, как её среда выполнения сообщила отладчику о запуске</target>
         <note>Why a launch failed: the program ended before its runtime started.</note>
+      </trans-unit>
+      <trans-unit id="OtherProcessor">
+        <source>it runs as a program for {program}, and this debugger is the one for {debugger}</source>
+        <target state="translated" state-qualifier="leveraged-mt">она работает как программа для {program}, а этот отладчик — для {debugger}</target>
+        <note>Why a launch or an attach failed at once: a program's debugger is one of its own processor. {program} and {debugger} are processors (x86, x64, Arm64).</note>
+      </trans-unit>
+      <trans-unit id="FrameworkTooOld">
+        <source>it runs on .NET Framework {version}, where Passenger debugs .NET Framework 4 and later</source>
+        <target state="translated" state-qualifier="leveraged-mt">она работает на .NET Framework {version}, а Passenger отлаживает .NET Framework 4 и новее</target>
+        <note>Why a launch or an attach failed: a .NET Framework before 4. {version} is its runtime's version (v2.0.50727).</note>
       </trans-unit>
       <trans-unit id="RuntimeNotHeld">
         <source>dbgshim could not take hold of process {process}'s runtime: {why}</source>

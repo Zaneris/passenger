@@ -28,22 +28,27 @@ public class StackTraceTests(ITestOutputHelper testOutputHelper)
         ("a library frame without source is decompiled when it is resolved", t => t.A_library_frame_without_source_is_decompiled_when_it_is_resolved()),
         ("a stop in a method emitted code calls has its stack down to Main through the emitted frame", t => t.A_stop_in_a_method_emitted_code_calls_has_its_stack_down_to_Main_through_the_emitted_frame()));
 
-    private async Task A_stop_lists_its_frames_down_to_Main_the_librarys_subtle_and_an_async_methods_by_its_own_name()
+    /// <summary>The same stacks in the program built for .NET Framework, its own library's frames between.</summary>
+    [Fact]
+    public Task A_NET_Framework_programs_stacks_go_down_to_Main() => Flow.ApartAllAsync(2, () => new StackTraceTests(testOutputHelper), Debuggees.OnNetFramework<StackTraceTests>(
+        ("a stop lists its frames down to Main the librarys subtle and an async methods by its own name", (t, build) => t.A_stop_lists_its_frames_down_to_Main_the_librarys_subtle_and_an_async_methods_by_its_own_name(build)),
+        ("a stop in an awaited method lists the async methods awaiting it with their locals", (t, build) => t.A_stop_in_an_awaited_method_lists_the_async_methods_awaiting_it_with_their_locals(build))));
+
+    private async Task A_stop_lists_its_frames_down_to_Main_the_librarys_subtle_and_an_async_methods_by_its_own_name(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        string module = Debuggees.Module(build);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id, justMyCode: true)
+            .HeldAsync(justMyCode: true)
             .WaitForInitializedEvent();
         await debugProtocolHost.RequestAsync(DapCommands.SetExceptionBreakpoints, new SetExceptionBreakpointsArguments([], [new(DapExceptionFilters.All), new(DapExceptionFilters.UserUnhandled)]));
         string breakpointedFilePath = Debuggees.Source("DebuggableConsoleApp", "ClassWithBclCall.cs");
         await debugProtocolHost
             .BreakpointsAsync([Selected], breakpointedFilePath)
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         (string filePath, int line, int column) stopInfo = stoppedEvent.ReadStopInfo();
@@ -53,18 +58,28 @@ public class StackTraceTests(ITestOutputHelper testOutputHelper)
         // TODO: Handle formatting generic methods (and fully qualifying them), e.g. System.Linq.dll!System.Linq.Enumerable.RangeSelectIterator<int, int>.Fill() instead of System.Linq.dll!RangeSelectIterator`2.Fill()
         List<DapStackFrame> expectedStackFrames =
         [
-            new() { Id = 1, Column = 3, EndColumn =   16, Line = Selected, EndLine = Selected, Name = "DebuggableConsoleApp.dll!DebuggableConsoleApp.ClassWithBclCall.Selector(int x)",   Source = new DapSource { Name = "ClassWithBclCall.cs", SourceReference = 0, Path = breakpointedFilePath, Assembly = "DebuggableConsoleApp" } },
+            new() { Id = 1, Column = 3, EndColumn =   16, Line = Selected, EndLine = Selected, Name = $"{module}!DebuggableConsoleApp.ClassWithBclCall.Selector(int x)",   Source = new DapSource { Name = "ClassWithBclCall.cs", SourceReference = 0, Path = breakpointedFilePath, Assembly = "DebuggableConsoleApp" } },
             new() { Id = 2, Column = 0, EndColumn = null, Line =  0, EndLine = null, Name = "System.Linq.dll!System.Linq.Enumerable.RangeSelectIterator<int, int>.Fill(Span<int> results, int start, Func<int, int> func)",    Source = null, PresentationHint = FrameHints.Subtle },
             new() { Id = 3, Column = 0, EndColumn = null, Line =  0, EndLine = null, Name = "System.Linq.dll!System.Linq.Enumerable.RangeSelectIterator<int, int>.ToArray()",   Source = null, PresentationHint = FrameHints.Subtle },
-            new() { Id = 4, Column = 3, EndColumn =   67, Line = Ranged, EndLine = Ranged, Name = "DebuggableConsoleApp.dll!DebuggableConsoleApp.ClassWithBclCall.Test(int myParam)", Source = new DapSource { Name = "ClassWithBclCall.cs", SourceReference = 0, Path = breakpointedFilePath, Assembly = "DebuggableConsoleApp" } },
-            new() { Id = 5, Column = 4, EndColumn =   29, Line = BclCalled, EndLine = BclCalled, Name = "DebuggableConsoleApp.dll!DebuggableConsoleApp.Program.Main(string[] args)",        Source = new DapSource { Name = "Program.cs",          SourceReference = 0, Path = Debuggees.Source("DebuggableConsoleApp", "Program.cs"), Assembly = "DebuggableConsoleApp" } },
+            new() { Id = 4, Column = 3, EndColumn =   67, Line = Ranged, EndLine = Ranged, Name = $"{module}!DebuggableConsoleApp.ClassWithBclCall.Test(int myParam)", Source = new DapSource { Name = "ClassWithBclCall.cs", SourceReference = 0, Path = breakpointedFilePath, Assembly = "DebuggableConsoleApp" } },
+            new() { Id = 5, Column = 4, EndColumn =   29, Line = BclCalled, EndLine = BclCalled, Name = $"{module}!DebuggableConsoleApp.Program.Main(string[] args)",        Source = new DapSource { Name = "Program.cs",          SourceReference = 0, Path = Debuggees.Source("DebuggableConsoleApp", "Program.cs"), Assembly = "DebuggableConsoleApp" } },
 			// TODO: Return internal frames (thread.ActiveInternalFrames), such as a subtle "[Native to Managed Transition]".
 		];
 
         StackTraceResponse? stackTraceResponse = await debugProtocolHost.StackTraceAsync(stoppedEvent.ThreadId!.Value, null);
-        Assert.Equal(expectedStackFrames.Count, stackTraceResponse.StackFrames.Count);
-        Assert.Equal(expectedStackFrames, stackTraceResponse.StackFrames.WithoutResolution());
-        Assert.Equal([true, false, false, true, true], stackTraceResponse.StackFrames.Select(f => f.IsResolved));
+        if (build == DebuggeeBuild.Dotnet)
+        {
+            Assert.Equal(expectedStackFrames.Count, stackTraceResponse.StackFrames.Count);
+            Assert.Equal(expectedStackFrames, stackTraceResponse.StackFrames.WithoutResolution());
+            Assert.Equal([true, false, false, true, true], stackTraceResponse.StackFrames.Select(f => f.IsResolved));
+        }
+        else
+        {
+            // .NET Framework's LINQ calls the lambda through methods of its own.
+            Assert.Equal(WithoutIds(AsBuilt(expectedStackFrames.Where(f => f.Source is not null), build)), WithoutIds(stackTraceResponse.StackFrames.WithoutResolution().Where(f => f.Source is not null)));
+            Assert.All(stackTraceResponse.StackFrames.Where(f => f.Source is null), frame => Assert.Equal(FrameHints.Subtle, frame.PresentationHint));
+            Assert.Contains(stackTraceResponse.StackFrames, frame => frame.Name.StartsWith("System.Core.dll!System.Linq.Enumerable.", StringComparison.Ordinal));
+        }
         // Just My Code is on, and a frame is decompiled only when it is resolved.
         Assert.All(stackTraceResponse.StackFrames, frame => Assert.Null(frame.DecompiledSourceInfo));
 
@@ -82,13 +97,20 @@ public class StackTraceTests(ITestOutputHelper testOutputHelper)
         // Numbered on from the first stop's five frames, so an id from that stop never names one of these.
         List<DapStackFrame> expectedStackFrames2 =
         [
-            new() { Id = 6, Column = 4, EndColumn =   5, Line = NestedGenericBody, EndLine = NestedGenericBody, Name = "DebuggableConsoleApp.dll!DebuggableConsoleApp.MyGenericClassContainingAnotherGenericClass<int, string>.MyNestedGenericClass<double, bool>.Test()", Source = new DapSource { Name = "MyClassContainingAnotherClass.cs", SourceReference = 0, Path = breakpointedFilePath2, Assembly = "DebuggableConsoleApp" } },
-            new() { Id = 7, Column = 4, EndColumn = 103, Line = NestedGenericCalled, EndLine = NestedGenericCalled, Name = "DebuggableConsoleApp.dll!DebuggableConsoleApp.Program.Main(string[] args)", Source = new DapSource { Name = "Program.cs", SourceReference = 0, Path = Debuggees.Source("DebuggableConsoleApp", "Program.cs"), Assembly = "DebuggableConsoleApp" } },
+            new() { Id = 6, Column = 4, EndColumn =   5, Line = NestedGenericBody, EndLine = NestedGenericBody, Name = $"{module}!DebuggableConsoleApp.MyGenericClassContainingAnotherGenericClass<int, string>.MyNestedGenericClass<double, bool>.Test()", Source = new DapSource { Name = "MyClassContainingAnotherClass.cs", SourceReference = 0, Path = breakpointedFilePath2, Assembly = "DebuggableConsoleApp" } },
+            new() { Id = 7, Column = 4, EndColumn = 103, Line = NestedGenericCalled, EndLine = NestedGenericCalled, Name = $"{module}!DebuggableConsoleApp.Program.Main(string[] args)", Source = new DapSource { Name = "Program.cs", SourceReference = 0, Path = Debuggees.Source("DebuggableConsoleApp", "Program.cs"), Assembly = "DebuggableConsoleApp" } },
         ];
 
         StackTraceResponse? stackTraceResponse2 = await debugProtocolHost.StackTraceAsync(stoppedEvent2.ThreadId!.Value, null);
         Assert.Equal(expectedStackFrames2.Count, stackTraceResponse2.StackFrames.Count);
-        Assert.Equal(expectedStackFrames2, stackTraceResponse2.StackFrames.WithoutResolution());
+        if (build == DebuggeeBuild.Dotnet)
+        {
+            Assert.Equal(expectedStackFrames2, stackTraceResponse2.StackFrames.WithoutResolution());
+        }
+        else
+        {
+            Assert.Equal(WithoutIds(AsBuilt(expectedStackFrames2, build)), WithoutIds(stackTraceResponse2.StackFrames.WithoutResolution()));
+        }
 
         string breakpointedFilePath3 = Debuggees.Source("DebuggableConsoleApp", "Namespace1", "AnotherClass.cs");
         StoppedEvent stoppedEvent3 = await debugProtocolHost
@@ -104,12 +126,17 @@ public class StackTraceTests(ITestOutputHelper testOutputHelper)
         StackTraceResponse? stackTraceResponse3 = await debugProtocolHost.StackTraceAsync(stoppedEvent3.ThreadId!.Value, null);
         List<string> userFrameNames = stackTraceResponse3.StackFrames
             .Select(frame => frame.Name)
-            .Where(name => name.StartsWith("DebuggableConsoleApp.dll!"))
+            .Where(name => name.StartsWith($"{module}!", StringComparison.Ordinal))
             .ToList();
-        Assert.Contains("DebuggableConsoleApp.dll!DebuggableConsoleApp.Namespace1.AnotherClass.AnotherMethodAsync()", userFrameNames);
-        Assert.Contains("DebuggableConsoleApp.dll!DebuggableConsoleApp.MyAsyncClass.MyMethodAsync(int myParam)", userFrameNames);
+        Assert.Contains($"{module}!DebuggableConsoleApp.Namespace1.AnotherClass.AnotherMethodAsync()", userFrameNames);
+        Assert.Contains($"{module}!DebuggableConsoleApp.MyAsyncClass.MyMethodAsync(int myParam)", userFrameNames);
         Assert.DoesNotContain(userFrameNames, name => name.Contains("MoveNext"));
 
+        // A Windows PDB carries no Source Link, by which a source says its assembly.
+        static IEnumerable<DapStackFrame> AsBuilt(IEnumerable<DapStackFrame> frames, DebuggeeBuild build) => build == DebuggeeBuild.NetFrameworkX86
+            ? frames.Select(frame => frame with { Source = frame.Source is { } source ? source with { Assembly = null } : null }) : frames;
+
+        static IEnumerable<DapStackFrame> WithoutIds(IEnumerable<DapStackFrame> frames) => frames.Select(frame => frame with { Id = 0 });
     }
 
     /// <summary>A stack asked for with levels 0 is every frame, as the protocol means it: a client following it gets the
@@ -129,27 +156,25 @@ public class StackTraceTests(ITestOutputHelper testOutputHelper)
         Assert.Single((await host.StackTraceAsync(thread, levels: 1)).StackFrames);
     }
 
-    private async Task A_stop_in_an_awaited_method_lists_the_async_methods_awaiting_it_with_their_locals()
+    private async Task A_stop_in_an_awaited_method_lists_the_async_methods_awaiting_it_with_their_locals(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process process);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(process.Id, justMyCode: true)
+            .HeldAsync(justMyCode: true)
             .WaitForInitializedEvent();
         string filePath = Debuggees.Source("DebuggableConsoleApp", "AsyncStackTraceClass.cs");
         await debugProtocolHost
             .BreakpointsAsync([InnerAwaited], filePath)
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(process.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         StackTraceResponse? stackTraceResponse = await debugProtocolHost.StackTraceAsync(stoppedEvent.ThreadId!.Value, null);
 
         Assert.Equal(
-            ["DebuggableConsoleApp.dll!DebuggableConsoleApp.AsyncStackTraceClass.MiddleAsync()",
-            "DebuggableConsoleApp.dll!DebuggableConsoleApp.AsyncStackTraceClass.TestAsync()"],
+            [$"{Debuggees.Module(build)}!DebuggableConsoleApp.AsyncStackTraceClass.MiddleAsync()",
+            $"{Debuggees.Module(build)}!DebuggableConsoleApp.AsyncStackTraceClass.TestAsync()"],
             stackTraceResponse.StackFrames.TakeLast(2).Select(frame => frame.Name));
         Assert.Equal([MiddleAwaits, TestAwaits], stackTraceResponse.StackFrames.TakeLast(2).Select(frame => frame.Line));
 

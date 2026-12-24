@@ -35,6 +35,9 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
     /// Unity editor by its project), or null.</summary>
     public string? Known { get; init; }
 
+    /// <summary>The version of .NET Framework's runtime it runs (<see cref="FrameworkRuntimes.In"/>); null for a .NET program.</summary>
+    public string? FrameworkVersion { get; init; }
+
     /// <summary>The runtime configuration the program was started on, read from its file as that stands now; null where its
     /// command line names its assembly by no full path, or it has none.</summary>
     public RuntimeConfig? Configured() => Assembly is { } own && Path.IsPathFullyQualified(own) ? RuntimeConfig.OfRun(own, IsHosted ? CommandWords : []) : null;
@@ -144,8 +147,8 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
     }
 }
 
-/// <summary>The .NET programs on this machine a debugger can attach to: CoreCLR's alone, found by what their runtime
-/// opens for a debugger (.NET Framework and Mono open neither). On macOS and Linux that is its debugger transport's pipes
+/// <summary>The .NET programs on this machine a debugger can attach to: CoreCLR's, found by what their runtime
+/// opens for a debugger (.NET Framework and Mono open neither; <see cref="OnNetFramework"/> finds the first's). On macOS and Linux that is its debugger transport's pipes
 /// in the user's temporary folder, named for the process and the time it started, so a crashed program's are told from a
 /// process given its number since; on Windows its diagnostic port's named pipe. Passenger's own process is left out,
 /// since no process debugs itself.</summary>
@@ -168,6 +171,31 @@ public static partial class DotnetProcesses
             }
         }
         return [.. found.DistinctBy(p => p.Id).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Id)];
+    }
+
+    /// <summary>Every .NET Framework program a debugger can attach to now, as <see cref="List"/> gives .NET's: each process
+    /// that runs a runtime of its (<see cref="FrameworkRuntimes.In"/>), but this one and those Windows does not let be read
+    /// (another user's, an elevated one's). None off Windows.</summary>
+    public static IReadOnlyList<DotnetProcess> OnNetFramework()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return [];
+        }
+        List<DotnetProcess> found = [];
+        foreach (System.Diagnostics.Process each in System.Diagnostics.Process.GetProcesses())
+        {
+            using (each)
+            {
+                int id = each.Id;
+                using SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.ProcessQueryInformation | Kernel32.ProcessVmRead, false, (uint)id);
+                if (id != Environment.ProcessId && !process.IsInvalid && FrameworkRuntimes.In(process) is { } version && Read(id, null) is { } program)
+                {
+                    found.Add(program with { FrameworkVersion = version });
+                }
+            }
+        }
+        return [.. found.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Id)];
     }
 
     /// <summary>The program with this process id, when it is one a debugger can attach to.</summary>

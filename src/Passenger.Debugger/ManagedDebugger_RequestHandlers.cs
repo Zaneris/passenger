@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
 using Passenger.Dap;
@@ -135,10 +137,24 @@ public partial class ManagedDebugger
         _terminatedReported = 0;
         _exitTold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         SuspendedLaunch launch;
+        (ICorDebug Debugging, StrongBox<ICorDebugProcess> Held)? itsOwn = null;
+        string program = Resolve(launchInfo.Program);
+        string folder = launchInfo.Cwd ?? Environment.CurrentDirectory;
+        _exited.Reset();
         try
         {
-            RecordFromStart(launchInfo.Env);
-            launch = SuspendedLaunch.Start(Resolve(launchInfo.Program), launchInfo.Arguments, launchInfo.Cwd ?? Environment.CurrentDirectory, launchInfo.Env, launchInfo.Unseen);
+            RefuseOtherProcessor(OperatingSystem.IsWindows() && Path.IsPathRooted(program) ? Core.ProgramProcessors.RunsAs(program, RuntimeInformation.OSArchitecture) : null);
+            if (OperatingSystem.IsWindows() && Path.IsPathRooted(program) && FrameworkDebugging.Of(program) is { } framework)
+            {
+                Runtime = framework;
+                itsOwn = (FrameworkDebugging.Debugging(framework, _callbacks), new StrongBox<ICorDebugProcess>());
+                launch = SuspendedLaunch.StartBy(FrameworkDebugging.Starting(itsOwn.Value.Debugging, program, itsOwn.Value.Held), program, launchInfo.Arguments, folder, launchInfo.Env, launchInfo.Unseen);
+            }
+            else
+            {
+                RecordFromStart(launchInfo.Env);
+                launch = SuspendedLaunch.Start(program, launchInfo.Arguments, folder, launchInfo.Env, launchInfo.Unseen);
+            }
         }
         catch (Exception error)
         {
@@ -159,10 +175,9 @@ public partial class ManagedDebugger
 
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Process created suspended with PID: {processId}"));
 
-        _exited.Reset();
         try
         {
-            (_corDebug, _process) = await ClrDebugExtensions.Automatic(processId, _ =>
+            (_corDebug, _process) = itsOwn is var (own, held) ? (own, held.Value!) : await ClrDebugExtensions.Automatic(processId, _ =>
             {
                 launch.Resume();
                 return Task.CompletedTask;

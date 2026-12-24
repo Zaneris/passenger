@@ -34,6 +34,17 @@ public partial class ModuleMetadataReader : IDisposable
     /// <summary>The file its symbols were read from, or that they are embedded in the assembly; null with none.</summary>
     public string? SymbolsFrom { get; private set; }
 
+    /// <summary>Why the PDB beside the assembly gave it no symbols (its bytes, or another build's), of the module by the name
+    /// given; null where one was read, or none was there.</summary>
+    internal Func<string, Core.Words>? SymbolsUnread { get; private set; }
+
+    /// <summary>What a PDB's failure to read is said as, of a module's name.</summary>
+    private static Func<string, Core.Words> Unread(string? path, Exception error)
+    {
+        string file = Path.GetFileName(path ?? string.Empty);
+        return module => error is BadImageFormatException ? DebuggerWords.SymbolsDamaged(module: module, file: file) : DebuggerWords.SymbolsUnread(module: module, file: file, why: DebuggerException.Of(error));
+    }
+
     /// <summary>What <see cref="SymbolsFrom"/> says of symbols embedded in the assembly.</summary>
     public const string Embedded = "embedded in the assembly";
 
@@ -529,6 +540,7 @@ public partial class ModuleMetadataReader : IDisposable
 
             DebugDirectoryEntry codeViewEntry = default;
             DebugDirectoryEntry embeddedPdbEntry = default;
+            DebugDirectoryEntry windowsPdbEntry = default;
 
             foreach (DebugDirectoryEntry entry in peReader.ReadDebugDirectory())
             {
@@ -538,6 +550,10 @@ public partial class ModuleMetadataReader : IDisposable
                     if (entry.MinorVersion == PortableCodeViewVersionMagic)
                     {
                         codeViewEntry = entry;
+                    }
+                    else
+                    {
+                        windowsPdbEntry = entry;
                     }
                 }
                 else if (entry.Type == DebugDirectoryEntryType.EmbeddedPortablePdb)
@@ -556,6 +572,11 @@ public partial class ModuleMetadataReader : IDisposable
                 result.TryLoadEmbeddedPdb(embeddedPdbEntry);
             }
 
+            if (!result.HasSymbols && windowsPdbEntry.DataSize != 0 && OperatingSystem.IsWindows())
+            {
+                result.TryLoadWindowsPdb(windowsPdbEntry, assemblyPath, pathsFrom);
+            }
+
             return result;
         }
         catch (Exception error) when (Failures.OfReading(error))
@@ -568,12 +589,11 @@ public partial class ModuleMetadataReader : IDisposable
     private bool TryLoadFromCodeView(DebugDirectoryEntry codeViewEntry, string? assemblyPath, string? pathsFrom)
     {
         MetadataReaderProvider? provider = null;
+        string? pdbPath = null;
         try
         {
             CodeViewDebugDirectoryData codeViewData = _peReader!.ReadCodeViewDebugDirectoryData(codeViewEntry);
-            string? pdbPath = Path.GetDirectoryName(assemblyPath) is { } assemblyDir
-                ? Path.Combine(assemblyDir, Path.GetFileName(codeViewData.Path))
-                : NamedSymbols(codeViewData.Path, pathsFrom);
+            pdbPath = SymbolsBeside(codeViewData.Path, assemblyPath, pathsFrom);
 
             if (pdbPath is null || !File.Exists(pdbPath))
             {
@@ -587,6 +607,7 @@ public partial class ModuleMetadataReader : IDisposable
             if (provider.GetMetadataReader().DebugMetadataHeader is not { } header)
             {
                 provider.Dispose();
+                SymbolsUnread = Unread(pdbPath, new BadImageFormatException());
                 return false;
             }
             BlobContentId pdbId = new BlobContentId(header.Id);
@@ -600,11 +621,13 @@ public partial class ModuleMetadataReader : IDisposable
             }
 
             provider.Dispose();
+            SymbolsUnread = module => DebuggerWords.SymbolsOfAnotherBuild(module: module, file: Path.GetFileName(pdbPath));
             return false;
         }
         catch (Exception error) when (Failures.OfReading(error))
         {
             provider?.Dispose();
+            SymbolsUnread = Unread(pdbPath, error);
             return false;
         }
     }
@@ -617,6 +640,41 @@ public partial class ModuleMetadataReader : IDisposable
         : MappedSources.NamedWhole(named) ? (FoundPaths.Askable(named) ? named : null)
         : pathsFrom is null ? null
         : FoldersUp.Found(pathsFrom, named.Replace('\\', '/'));
+
+    /// <summary>Where the PDB an image names is looked for: beside the module's file, else as <see cref="NamedSymbols"/> says.
+    /// The name is a path of the machine that built it, Windows' or not.</summary>
+    private static string? SymbolsBeside(string named, string? assemblyPath, string? pathsFrom) => Path.GetDirectoryName(assemblyPath) is { } folder
+        ? Path.Combine(folder, Path.GetFileName(named))
+        : NamedSymbols(named, pathsFrom);
+
+    /// <summary>Takes the symbols of a Windows PDB the image names, its own by its id, as a portable one made of them
+    /// (<see cref="WindowsPdbs"/>).</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private void TryLoadWindowsPdb(DebugDirectoryEntry entry, string? assemblyPath, string? pathsFrom)
+    {
+        string? path = null;
+        try
+        {
+            CodeViewDebugDirectoryData named = _peReader!.ReadCodeViewDebugDirectoryData(entry);
+            path = SymbolsBeside(named.Path, assemblyPath, pathsFrom);
+            if (path is null || !File.Exists(path))
+            {
+                return;
+            }
+            if (WindowsPdbs.Portable(File.ReadAllBytes(path), _peReader, named.Guid) is not { } made)
+            {
+                SymbolsUnread = module => DebuggerWords.SymbolsOfAnotherBuild(module: module, file: Path.GetFileName(path));
+                return;
+            }
+            SetPdbProvider(MetadataReaderProvider.FromPortablePdbImage(made));
+            SymbolsFrom = path;
+        }
+        catch (Exception error)
+        {
+            // Whatever a PDB of any compiler's holds that the conversion did not expect: said, never the module's load.
+            SymbolsUnread = Unread(path, error);
+        }
+    }
 
     private bool TryLoadEmbeddedPdb(DebugDirectoryEntry embeddedPdbEntry)
     {

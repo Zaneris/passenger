@@ -18,6 +18,9 @@ public partial class ManagedDebugger
     private ICorDebug? _corDebug;
     private ICorDebugProcess? _process;
 
+    /// <summary>The runtime of the program debugged, set as it is reached.</summary>
+    internal DebuggedRuntime Runtime { get; private set; } = DebuggedRuntime.Dotnet;
+
     /// <summary>Set on the runtime's callback thread the moment the debuggee is gone, before the event is
     /// queued: from then on mscordbi neuters the process on its own thread and shuts its transport down, and
     /// a call into the process races that and can crash the adapter (a Stop or Detach sent over a transport
@@ -785,7 +788,18 @@ public partial class ManagedDebugger
         try
         {
             _exited.Reset();
-            (_corDebug, _process) = await ClrDebugExtensions.Automatic(processId, LetGoAsync, TakeHold, () => !DotnetProcesses.Runs(process), _ending.Token, _logger);
+            RefuseOtherProcessor(OperatingSystem.IsWindows() ? DotnetProcesses.ProcessorOf(processId) : null);
+            if (OperatingSystem.IsWindows() && await FrameworkDebugging.AttachableAsync(process, _ending.Token) is { } framework)
+            {
+                Runtime = framework;
+                ICorDebug corDebug = FrameworkDebugging.Debugging(framework, _callbacks);
+                (_corDebug, _process) = (corDebug, TakeProcess(corDebug));
+                Interlocked.CompareExchange(ref _heldTarget, 0, processId);
+            }
+            else
+            {
+                (_corDebug, _process) = await ClrDebugExtensions.Automatic(processId, LetGoAsync, TakeHold, () => !DotnetProcesses.Runs(process), _ending.Token, _logger);
+            }
         }
         catch (Exception error)
         {
@@ -823,6 +837,11 @@ public partial class ManagedDebugger
         {
             corDebug.Initialize();
             corDebug.SetManagedHandler(_callbacks);
+            return TakeProcess(corDebug);
+        }
+
+        ICorDebugProcess TakeProcess(ICorDebug corDebug)
+        {
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Taking hold of process {processId}"));
             try
             {
@@ -867,6 +886,16 @@ public partial class ManagedDebugger
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Attached through the relay to process {processId}"));
         OnAttached?.Invoke(processId);
         SendAllBreakpointEvents();
+    }
+
+    /// <summary>Refuses a program of another processor than the debugger's, whose runtime's debugging library it cannot
+    /// load, at once; one whose processor is not known is tried.</summary>
+    private static void RefuseOtherProcessor(Architecture? runsAs)
+    {
+        if (runsAs is { } program && program != RuntimeInformation.ProcessArchitecture)
+        {
+            throw new DebuggerException(DebuggerWords.OtherProcessor(Words.Named(program), Words.Named(RuntimeInformation.ProcessArchitecture)));
+        }
     }
 
     private void SendAllBreakpointEvents()
@@ -1679,6 +1708,11 @@ public partial class ManagedDebugger
         return (start, start != end ? end : reader.MethodIL(function.Token, version)?.Length ?? function.ILCode.Size);
     }
 
+    /// <summary>Which loaded module has a PDB that could not be read, and why, as a breakpoint no module holds the code of may
+    /// be in it; null for none.</summary>
+    private Words? SymbolsUnread() => _modules.Values.Where(module => !module.MetadataReader.HasSymbols)
+        .Select(module => module.MetadataReader.SymbolsUnread?.Invoke(module.ModuleName)).FirstOrDefault(said => said is not null);
+
     /// <summary>Binds a line breakpoint in every loaded module (or the one just <paramref name="loaded"/>) whose symbols name
     /// its file as well as the best one it can bind in does: one file compiled into two assemblies, or one assembly loaded
     /// into two load contexts, is code in each. Those it is bound in already are kept. False, with why on the breakpoint,
@@ -1727,7 +1761,7 @@ public partial class ManagedDebugger
         bp.Verified = false;
         // A module that holds the file's code and bound nothing there will not; any other may yet load.
         bp.Unbindable = held || bp.Unbindable;
-        bp.Message = why ?? (bp.Unbindable ? DebuggerWords.NoCode : DebuggerWords.NoModuleYet);
+        bp.Message = why ?? (bp.Unbindable ? DebuggerWords.NoCode : SymbolsUnread() ?? DebuggerWords.NoModuleYet);
         if (!held)
         {
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Breakpoint at {bp.FilePath}:{bp.Line} - no symbols found"));
@@ -1962,8 +1996,8 @@ public partial class ManagedDebugger
     /// loaded it, before any of the program's own code runs.</summary>
     internal ModuleInfo? CoreLib => _modules.Values.FirstOrDefault(IsCoreLib);
 
-    /// <summary>Whether a module is the program's CoreLib, System.Private.CoreLib.</summary>
-    internal static bool IsCoreLib(ModuleInfo module) => module.ModuleName == "System.Private.CoreLib.dll";
+    /// <summary>Whether a module is the program's CoreLib, its runtime's own.</summary>
+    internal bool IsCoreLib(ModuleInfo module) => module.ModuleName == Runtime.CoreLibrary;
 
     /// <summary>Why what <see cref="CoreLib"/> holds cannot be read yet.</summary>
     internal static Core.Words CoreLibNotLoaded => DebuggerWords.CoreLibNotLoaded;

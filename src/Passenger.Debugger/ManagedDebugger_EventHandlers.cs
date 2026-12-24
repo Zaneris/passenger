@@ -15,6 +15,10 @@ public partial class ManagedDebugger
     private void HandleProcessCreated(object? sender, CreateProcessCorDebugManagedCallbackEventArgs createProcessCorDebugManagedCallbackEventArgs)
     {
         _logger?.Invoke("Process created event");
+        if (Runtime.TellsAtItsStart)
+        {
+            ConfigureExceptionCallbacks();
+        }
         Continue(clearVariables: false);
     }
 
@@ -272,7 +276,8 @@ public partial class ManagedDebugger
                 LoadServedSymbols(metadataReader, Path.GetFileNameWithoutExtension(moduleName));
             }
 
-            _logger?.Invoke(metadataReader.HasSymbols ? $"  Symbols loaded for {moduleName}" : $"  No symbols found for {moduleName}");
+            _logger?.Invoke(metadataReader.HasSymbols ? $"  Symbols loaded for {moduleName}"
+                : $"  No symbols found for {moduleName}{(metadataReader.SymbolsUnread is { } unread ? $": {unread(moduleName).English}" : string.Empty)}");
         }
         catch (Exception ex) when (Failures.OfRuntime(ex))
         {
@@ -343,9 +348,13 @@ public partial class ManagedDebugger
             DecompiledFor(Path.GetFileNameWithoutExtension(moduleInfo.ModuleName), metadataReader.Mvid, moduleInfo);
         }
 
-        if (metadataReader.HasSymbols)
+        // One whose symbols could not be read binds none, which those still waiting are told.
+        if (metadataReader.HasSymbols || metadataReader.SymbolsUnread is not null)
         {
             BindLineBreakpoints(moduleInfo);
+        }
+        if (metadataReader.HasSymbols)
+        {
             PlanRecording(moduleInfo);
             foreach (BreakpointManager.BreakpointInfo breakpoint in _breakpointManager.GetFunctionBreakpoints().Where(b => !b.Refused))
             {

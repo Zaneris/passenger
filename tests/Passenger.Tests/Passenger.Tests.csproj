@@ -337,6 +337,10 @@
     <ProjectReference Include="../Debuggees/AsyncEntryConsoleApp/AsyncEntryConsoleApp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/AsyncTopLevelStatementsConsoleApp/AsyncTopLevelStatementsConsoleApp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/DebuggableConsoleApp/DebuggableConsoleApp.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../Debuggees/DebuggableConsoleAppNetFramework/DebuggableConsoleAppNetFramework.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <ProjectReference Include="../Debuggees/DebuggableConsoleAppNetFrameworkX86/DebuggableConsoleAppNetFrameworkX86.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <ProjectReference Include="../Debuggees/EdgeThread/EdgeThread.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/EditedConsoleApp/EditedConsoleApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../Debuggees/PathsConsoleApp/PathsConsoleApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />

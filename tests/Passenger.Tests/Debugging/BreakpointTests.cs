@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -23,20 +22,30 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
         ("a breakpoint set once its symbols have loaded is answered with where it bound", t => t.A_breakpoint_set_once_its_symbols_have_loaded_is_answered_with_where_it_bound()),
         ("a breakpoint in a file named as the programs in another folder binds to none of it", t => t.A_breakpoint_in_a_file_named_as_the_programs_in_another_folder_binds_to_none_of_it()));
 
-    private async Task A_breakpoint_set_before_its_module_loads_is_told_pending_then_bound_at_its_statement()
+    /// <summary>The gate's breakpoints that a runtime's own debugging decides, in the same program built for .NET Framework.</summary>
+    [Fact]
+    public Task A_breakpoint_in_a_NET_Framework_program_binds_and_stops_as_in_dotnets() => Flow.ApartAllAsync(2, () => new BreakpointTests(testOutputHelper), Debuggees.OnNetFramework<BreakpointTests>(
+        ("a breakpoint set before its module loads is told pending then bound at its statement", (t, build) => t.A_breakpoint_set_before_its_module_loads_is_told_pending_then_bound_at_its_statement(build)),
+        ("a breakpoint given a column stops at the statement at that column", (t, build) => t.A_breakpoint_given_a_column_stops_at_the_statement_at_that_column(build)),
+        ("a breakpoint on a line of several statements stops at the first", (t, build) => t.A_breakpoint_on_a_line_of_several_statements_stops_at_the_first(build)),
+        ("a breakpoint inside a statement of several lines stops at its start", (t, build) => t.A_breakpoint_inside_a_statement_of_several_lines_stops_at_its_start(build)),
+        ("a breakpoint in a file named as the programs in another folder binds to none of it", (t, build) => t.A_breakpoint_in_a_file_named_as_the_programs_in_another_folder_binds_to_none_of_it(build)),
+        ("a breakpoint in a program whose PDB is damaged says so", (t, build) => t.A_breakpoint_in_a_program_whose_symbols_cannot_be_read_says_why(build, damaged: true)),
+        ("a breakpoint in a program whose PDB is another build's says so", (t, build) => t.A_breakpoint_in_a_program_whose_symbols_cannot_be_read_says_why(build, damaged: false)),
+        ("a breakpoint set once its symbols have loaded is answered with where it bound", (t, build) => t.A_breakpoint_set_once_its_symbols_have_loaded_is_answered_with_where_it_bound(build))));
+
+    private async Task A_breakpoint_set_before_its_module_loads_is_told_pending_then_bound_at_its_statement(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         string breakpointedFilePath = Debuggees.Source("DebuggableConsoleApp", "MyClass.cs");
         await debugProtocolHost
             .BreakpointsAsync([MyIntSet], breakpointedFilePath)
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         BreakpointEvent expectedBreakpointEvent1 = new BreakpointEvent
         {
@@ -78,14 +87,13 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(MyIntSet, stopInfo.line);
     }
 
-    private async Task A_breakpoint_given_a_column_stops_at_the_statement_at_that_column()
+    private async Task A_breakpoint_given_a_column_stops_at_the_statement_at_that_column(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
 
         string breakpointedFilePath = Debuggees.Source("DebuggableConsoleApp", "ColumnBreakpointClass.cs");
@@ -95,8 +103,7 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
 
         await debugProtocolHost
             .BreakpointsAsync(breakpointedFilePath, [new DapSourceBreakpoint(line, Column: column)])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         BreakpointEvent breakpointEvent = await debugProtocolHost.WaitForEvent<BreakpointEvent>(s => s.Breakpoint.Verified);
         Assert.Equal(line, breakpointEvent.Breakpoint.Line);
@@ -113,14 +120,13 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(endColumn, topFrame.EndColumn);
     }
 
-    private async Task A_breakpoint_on_a_line_of_several_statements_stops_at_the_first()
+    private async Task A_breakpoint_on_a_line_of_several_statements_stops_at_the_first(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
 
         string breakpointedFilePath = Debuggees.Source("DebuggableConsoleApp", "ColumnBreakpointClass.cs");
@@ -129,8 +135,7 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
 
         await debugProtocolHost
             .BreakpointsAsync(breakpointedFilePath, [new DapSourceBreakpoint(line)])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         StackTraceResponse? stackTraceResponse = await debugProtocolHost.StackTraceAsync(stoppedEvent.ThreadId!.Value);
@@ -141,14 +146,13 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(expectedColumn, topFrame.Column);
     }
 
-    private async Task A_breakpoint_inside_a_statement_of_several_lines_stops_at_its_start()
+    private async Task A_breakpoint_inside_a_statement_of_several_lines_stops_at_its_start(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
 
         string breakpointedFilePath = Debuggees.Source("DebuggableConsoleApp", "ColumnBreakpointClass.cs");
@@ -159,8 +163,7 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
 
         await debugProtocolHost
             .BreakpointsAsync(breakpointedFilePath, [new DapSourceBreakpoint(requestedLine, Column: requestedColumn)])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         BreakpointEvent breakpointEvent = await debugProtocolHost.WaitForEvent<BreakpointEvent>(s => s.Breakpoint.Verified);
         Assert.Equal(statementStartLine, breakpointEvent.Breakpoint.Line);
@@ -175,14 +178,13 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(expectedColumn, topFrame.Column);
     }
 
-    private async Task A_breakpoint_set_once_its_symbols_have_loaded_is_answered_with_where_it_bound()
+    private async Task A_breakpoint_set_once_its_symbols_have_loaded_is_answered_with_where_it_bound(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
 
         string breakpointedFilePath = Debuggees.Source("DebuggableConsoleApp", "ColumnBreakpointClass.cs");
@@ -190,8 +192,7 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
 
         await debugProtocolHost
             .BreakpointsAsync(breakpointedFilePath, [new DapSourceBreakpoint(line)])
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         await debugProtocolHost.WaitForStoppedEvent();
 
@@ -209,14 +210,13 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(endColumn, breakpoint.EndColumn);
     }
 
-    private async Task A_breakpoint_in_a_file_named_as_the_programs_in_another_folder_binds_to_none_of_it()
+    private async Task A_breakpoint_in_a_file_named_as_the_programs_in_another_folder_binds_to_none_of_it(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         // MyClass.cs is in the project's root; SomeFolder holds other files, none of them this one.
         string wrongFolder = Debuggees.Source("DebuggableConsoleApp", "SomeFolder", "MyClass.cs");
@@ -225,8 +225,7 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
         string dotted = Debuggees.Source("DebuggableConsoleApp", "Namespace1", "..", "MyClass.cs");
         SetBreakpointsResponse right = await debugProtocolHost.SetBreakpointsAsync(dotted, [new DapSourceBreakpoint(Debuggees.MyMethodEnd)]);
         await debugProtocolHost
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         Assert.Equal(Debuggees.Source("DebuggableConsoleApp", "MyClass.cs"), Path.GetFullPath(stoppedEvent.ReadStopInfo().filePath));
@@ -241,12 +240,52 @@ public class BreakpointTests(ITestOutputHelper testOutputHelper)
     }
 
     /// <summary>A breakpoint given a lambda's column stops inside the lambda each time it runs, one in a file compiled into
-    /// two assemblies stops in each, and one in a library loaded from memory stops there by its symbols named relative.</summary>
+    /// two assemblies stops in each, and one in a library loaded from memory stops there by its symbols named relative; one
+    /// in a program whose PDB cannot be read, or is another build's, says so.</summary>
     [Fact]
     public Task A_breakpoint_stops_in_a_lambdas_column_in_each_assembly_of_its_file_and_in_a_library_loaded_from_memory() => Flow.ApartAllAsync(4, () => new BreakpointTests(testOutputHelper),
         ("a breakpoint given a lambda's column stops inside the lambda each time it runs", t => t.A_breakpoint_given_a_lambdas_column_stops_inside_the_lambda_each_time_it_runs()),
         ("a breakpoint in a file compiled into two assemblies stops in each", t => t.A_breakpoint_in_a_file_compiled_into_two_assemblies_stops_in_each()),
+        ("a breakpoint in a program whose PDB is damaged says so", t => t.A_breakpoint_in_a_program_whose_symbols_cannot_be_read_says_why(DebuggeeBuild.Dotnet, damaged: true)),
+        ("a breakpoint in a program whose PDB is another build's says so", t => t.A_breakpoint_in_a_program_whose_symbols_cannot_be_read_says_why(DebuggeeBuild.Dotnet, damaged: false)),
         ("a breakpoint in a library loaded from memory stops by its symbols named from the programs folder", t => t.A_breakpoint_in_a_library_loaded_from_memory_stops_by_its_symbols_named_from_the_programs_folder()));
+
+    /// <summary>A copy of the program with a PDB of a few bytes, or of the right kind but another program's, runs on past the
+    /// breakpoint, which is told its module's symbols are why it does not bind.</summary>
+    private async Task A_breakpoint_in_a_program_whose_symbols_cannot_be_read_says_why(DebuggeeBuild build, bool damaged)
+    {
+        string built = build == DebuggeeBuild.Dotnet ? Debuggees.Program("DebuggableConsoleApp") : Debuggees.Program(build);
+        string folder = TestFolders.Create("unread-symbols-");
+        foreach (string file in Directory.EnumerateFiles(Path.GetDirectoryName(built)!))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+        string program = Path.Combine(folder, Path.GetFileName(built));
+        byte[] pdb = damaged ? [1, 2, 3] : File.ReadAllBytes(Path.ChangeExtension(built, ".pdb"));
+        if (!damaged)
+        {
+            byte[] id = IdNamedBy(built).ToByteArray();
+            int at = pdb.AsSpan().IndexOf(id);
+            Assert.True(at >= 0, $"The PDB of {built} does not hold the id its program names");
+            pdb[at] ^= 0xFF;
+        }
+        File.WriteAllBytes(Path.ChangeExtension(program, ".pdb"), pdb);
+
+        await using DebugSession host = DebugSession.ForHeld(testOutputHelper, build, copy: program);
+        await host.InitializeAsync().HeldAsync().WaitForInitializedEvent();
+        await host.BreakpointsAsync([MyIntSet], Debuggees.Source("DebuggableConsoleApp", "MyClass.cs")).ConfigurationDoneAsync();
+
+        string said = damaged ? nameof(DebuggerWords.SymbolsDamaged) : nameof(DebuggerWords.SymbolsOfAnotherBuild);
+        BreakpointEvent told = await host.WaitForEvent<BreakpointEvent>(changed => changed.Breakpoint.MessageWords?.Key == said);
+        Assert.False(told.Breakpoint.Verified, "A breakpoint bound by symbols that could not be read");
+    }
+
+    /// <summary>The id of the PDB a built program names in its debug directory.</summary>
+    private static Guid IdNamedBy(string program)
+    {
+        using System.Reflection.PortableExecutable.PEReader image = new(File.OpenRead(program));
+        return image.ReadCodeViewDebugDirectoryData(image.ReadDebugDirectory().First(entry => entry.Type == System.Reflection.PortableExecutable.DebugDirectoryEntryType.CodeView)).Guid;
+    }
 
     private async Task A_breakpoint_given_a_lambdas_column_stops_inside_the_lambda_each_time_it_runs()
     {

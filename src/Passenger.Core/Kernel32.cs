@@ -18,6 +18,10 @@ public static partial class Kernel32
     /// <summary>OpenProcess's PROCESS_QUERY_LIMITED_INFORMATION, which a process of another user allows unless it is protected.</summary>
     public const uint ProcessQueryLimitedInformation = 0x1000;
 
+    /// <summary>OpenProcess's PROCESS_QUERY_INFORMATION and PROCESS_VM_READ, to read what a process has loaded.</summary>
+    public const uint ProcessQueryInformation = 0x0400;
+    public const uint ProcessVmRead = 0x0010;
+
     /// <summary>OpenProcess's SYNCHRONIZE, to wait for the process.</summary>
     public const uint Synchronize = 0x100000;
 

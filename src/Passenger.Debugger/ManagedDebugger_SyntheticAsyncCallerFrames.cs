@@ -88,10 +88,11 @@ public partial class ManagedDebugger
         ICorDebugObjectValue? stateMachineObject = stateMachine.UnwrapDebugValueToObjectOrNull();
         ICorDebugValue? builder = stateMachineObject?.FieldNamed(ModuleMetadataReader.BuilderField) ?? stateMachineObject?.FieldNamed("$Builder");
         ICorDebugObjectValue? builderObject = builder?.UnwrapDebugValueToObjectOrNull();
-        return builderObject?.FieldNamed("m_task") ?? builderObject?.FieldNamed("_task");
+        // .NET Framework's builder of an async Task holds its task in the builder it wraps.
+        return builderObject?.FieldNamed("m_task") ?? builderObject?.FieldNamed("_task") ?? builderObject?.FieldNamed("m_builder")?.UnwrapDebugValueToObjectOrNull()?.FieldNamed("m_task");
     }
 
-    private static readonly string[] StateMachineFieldNameCandidates = ["StateMachine", "m_stateMachine", "m_action"];
+    private static readonly string[] StateMachineFieldNameCandidates = ["StateMachine", "m_stateMachine", "m_action", "m_continuation"];
     private static ICorDebugValue? FindStateMachine(ICorDebugValue value, int depth)
     {
         if (depth >= MaxStateMachineSearchDepth)
@@ -126,12 +127,13 @@ public partial class ManagedDebugger
             return value;
         }
 
-        if (objectValue is ICorDebugDelegateObjectValue delegateValue && delegateValue.Target.IsNull is false)
+        if (objectValue is ICorDebugDelegateObjectValue delegateValue)
         {
-            return FindStateMachine(delegateValue.Target, depth + 1);
+            return delegateValue.Target.IsNull ? null : FindStateMachine(delegateValue.Target, depth + 1);
         }
 
-        return null;
+        // .NET Framework's debugging interface knows no delegates, whose target is a field of theirs like any other.
+        return objectValue.FieldNamed("_target") is ICorDebugReferenceValue { IsNull: false } target ? FindStateMachine(target, depth + 1) : null;
     }
 
     private SyntheticAsyncCallerFrame? CreateSyntheticAsyncCallerFrame(ICorDebugValue stateMachine)

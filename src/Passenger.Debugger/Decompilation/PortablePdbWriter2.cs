@@ -399,65 +399,12 @@ public class PortablePdbWriter2
             return default;
         }
 
-        BlobBuilder writer = new BlobBuilder();
-        // header:
-        writer.WriteCompressedInteger(localSignatureRowId);
-
-        int previousOffset = -1;
-        int previousStartLine = -1;
-        int previousStartColumn = -1;
-
-        for (int i = 0; i < sequencePoints.Count; i++)
+        SequencePointBlob written = new(localSignatureRowId);
+        foreach (SequencePoint point in sequencePoints)
         {
-            SequencePoint sequencePoint = sequencePoints[i];
-            // delta IL offset:
-            if (i > 0)
-            {
-                writer.WriteCompressedInteger(sequencePoint.Offset - previousOffset);
-            }
-            else
-            {
-                writer.WriteCompressedInteger(sequencePoint.Offset);
-            }
-
-            previousOffset = sequencePoint.Offset;
-
-            if (sequencePoint.IsHidden)
-            {
-                writer.WriteInt16(0);
-                continue;
-            }
-
-            int lineDelta = sequencePoint.EndLine - sequencePoint.StartLine;
-            int columnDelta = sequencePoint.EndColumn - sequencePoint.StartColumn;
-
-            writer.WriteCompressedInteger(lineDelta);
-
-            if (lineDelta == 0)
-            {
-                writer.WriteCompressedInteger(columnDelta);
-            }
-            else
-            {
-                writer.WriteCompressedSignedInteger(columnDelta);
-            }
-
-            if (previousStartLine < 0)
-            {
-                writer.WriteCompressedInteger(sequencePoint.StartLine);
-                writer.WriteCompressedInteger(sequencePoint.StartColumn);
-            }
-            else
-            {
-                writer.WriteCompressedSignedInteger(sequencePoint.StartLine - previousStartLine);
-                writer.WriteCompressedSignedInteger(sequencePoint.StartColumn - previousStartColumn);
-            }
-
-            previousStartLine = sequencePoint.StartLine;
-            previousStartColumn = sequencePoint.StartColumn;
+            written.Add(point.Offset, point.IsHidden ? null : (point.StartLine, point.StartColumn, point.EndLine, point.EndColumn));
         }
-
-        return metadata.GetOrAddBlob(writer);
+        return metadata.GetOrAddBlob(written.Blob);
     }
 
     private static ImmutableArray<int> GetRowCounts(MetadataReader reader)

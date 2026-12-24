@@ -1,0 +1,22 @@
+<Project>
+  <!-- A debuggee's own sources built for .NET Framework, which runs on Windows alone: C#'s newest features by the types
+       .NET Framework lacks for them (NetFrameworkTypes.cs), and its packages at the versions the repository names. -->
+  <Import Project="../../Directory.Packages.props" />
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>14</LangVersion>
+    <!-- Unused locals are what the tests look at, as in the sources' own project. -->
+    <NoWarn>$(NoWarn);CS0168;CS0219;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="$(NetFrameworkReferenceAssembliesVersion)" PrivateAssets="all" />
+    <PackageReference Include="System.Memory" Version="$(NetFrameworkMemoryVersion)" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="$(XunitAsyncInterfacesVersion)" />
+    <Reference Include="Microsoft.CSharp" />
+    <Compile Include="$(MSBuildThisFileDirectory)NetFrameworkTypes.cs" />
+  </ItemGroup>
+</Project>

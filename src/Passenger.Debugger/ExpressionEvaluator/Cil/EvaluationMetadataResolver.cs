@@ -449,7 +449,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         {
             return underlying;
         }
-        if (type is not { RuntimeType: { } runtimeType, ElementType: null } || !ManagedDebugger.IsCoreLib(runtimeType.Module))
+        if (type is not { RuntimeType: { } runtimeType, ElementType: null } || !debugger.IsCoreLib(runtimeType.Module))
         {
             return null;
         }

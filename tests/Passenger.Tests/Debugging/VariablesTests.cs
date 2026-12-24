@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -8,20 +7,24 @@ namespace Passenger.Tests.Debugging;
 public class VariablesTests(ITestOutputHelper testOutputHelper)
 {
     [Fact]
-    public async Task A_stop_in_a_method_lists_its_locals_as_they_are()
-    {
-        bool startSuspended = true;
+    public Task A_stop_in_a_method_lists_its_locals_as_they_are() => A_stop_lists_its_locals_as_they_are(DebuggeeBuild.Dotnet);
 
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+    /// <summary>The same locals and members in the program built for .NET Framework.</summary>
+    [Fact]
+    public Task A_stop_in_a_NET_Framework_programs_method_lists_its_locals_as_they_are() => Flow.ApartAllAsync(2, () => new VariablesTests(testOutputHelper), Debuggees.OnNetFramework<VariablesTests>(
+        ("a stop in a method lists its locals as they are", (t, build) => t.A_stop_lists_its_locals_as_they_are(build))));
+
+    private async Task A_stop_lists_its_locals_as_they_are(DebuggeeBuild build)
+    {
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await debugProtocolHost
             .BreakpointsAsync()
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         StackTraceResponse? stackTraceResponse = await debugProtocolHost.StackTraceAsync(stoppedEvent.ThreadId!.Value);
@@ -50,7 +53,7 @@ public class VariablesTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(11, variables.Count);
         variables.ShouldBeEquivalentToDebuggerVariables(expectedVariables);
         await debugProtocolHost.AssertStructMemberVariables(variables.Single(s => s.Name == "structVar").VariablesReference);
-        await debugProtocolHost.AssertInstanceThisInstanceVariables(variables.Single(s => s.Name == "this").VariablesReference);
+        await debugProtocolHost.AssertInstanceThisInstanceVariables(variables.Single(s => s.Name == "this").VariablesReference, build);
 
         // TODO: Assert that none of the variable references are the same (other than 0)
 
@@ -77,7 +80,7 @@ file static class TestExtensions
         List<DapVariable>? structMemberVariables = await debugProtocolHost.VariablesAsync(variablesReference);
         structMemberVariables.ShouldBeEquivalentToDebuggerVariables(expectedVariables);
     }
-    public static async Task AssertInstanceThisInstanceVariables(this DebugSession debugProtocolHost, int variablesReference)
+    public static async Task AssertInstanceThisInstanceVariables(this DebugSession debugProtocolHost, int variablesReference, DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
         List<DapVariable> expectedVariables =
         [
@@ -108,7 +111,10 @@ file static class TestExtensions
         await debugProtocolHost.AssertClassWithDebuggerTypeProxyVariables(thisInstanceVariables.Single(s => s.Name == "_classWithDebugDisplay").VariablesReference);
         await debugProtocolHost.AssertGenericClassVariables(thisInstanceVariables.Single(s => s.Name == "_myClassWithGeneric").VariablesReference);
         await debugProtocolHost.AssertIntListVariables(thisInstanceVariables.Single(s => s.Name == "_intList").VariablesReference);
-        await debugProtocolHost.AssertDictionaryVariables(thisInstanceVariables.Single(s => s.Name == "_intDictionary").VariablesReference);
+        if (build == DebuggeeBuild.Dotnet)
+        {
+            await debugProtocolHost.AssertDictionaryVariables(thisInstanceVariables.Single(s => s.Name == "_intDictionary").VariablesReference);
+        }
         await debugProtocolHost.AssertClassWithFieldOfNestedClassType_Variables(thisInstanceVariables.Single(s => s.Name == "_classField").VariablesReference);
         await debugProtocolHost.AssertPropertyStoredClass_Variables(thisInstanceVariables.Single(s => s.Name == "ClassProperty").VariablesReference);
         await debugProtocolHost.AssertRecord_Variables(thisInstanceVariables.Single(s => s.Name == "_recordField").VariablesReference);

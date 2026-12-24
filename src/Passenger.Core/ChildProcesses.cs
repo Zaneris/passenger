@@ -395,7 +395,7 @@ public static partial class ChildProcesses
         {
             if (OperatingSystem.IsWindows() && OnOwnDesktops.TryGetValue(start, out string? why))
             {
-                OwnDesktopStart started = OwnDesktop.Start(start, suspended: false);
+                PipedProcess started = OwnDesktop.Start(start, suspended: false);
                 process = started.Process;
                 OwnStreams.AddOrUpdate(process, started);
                 process.EnableRaisingEvents = true;
@@ -491,7 +491,7 @@ public static partial class ChildProcesses
     private static readonly ConditionalWeakTable<ProcessStartInfo, string> OnOwnDesktops = new();
 
     /// <summary>The streams of each child started on a desktop of its own, which its process, not .NET's start, has none of.</summary>
-    private static readonly ConditionalWeakTable<Process, OwnDesktopStart> OwnStreams = new();
+    private static readonly ConditionalWeakTable<Process, PipedProcess> OwnStreams = new();
 
     /// <summary>Has a start on Windows make its program on a desktop of its own, never switched to and closed once it has
     /// ended (<see cref="OwnDesktop"/>), so no window it makes reaches the person's screen or takes the keys from them;
@@ -508,7 +508,7 @@ public static partial class ChildProcesses
 
     /// <summary>A child's standard input, which every child's start redirects: its own writer where it runs on a desktop of
     /// its own, else its process's.</summary>
-    public static StreamWriter Input(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own) ? own.Input : process.StandardInput;
+    public static StreamWriter Input(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own) ? own.Input : process.StandardInput;
 
     /// <summary>Takes on a program started in the terminal's pseudo-terminal from <paramref name="start"/>, so it ends
     /// with the IDE and is logged as a child is: on macOS and Linux its own session and process group go on the
@@ -1024,26 +1024,26 @@ public static partial class ChildProcesses
     /// the process before anything reads it, the same reader each time it is asked for, which the process's disposal
     /// leaves open and whose disposal ends a read under way.</summary>
     [VerbatimWords("a process's standard streams asked of one started without them, which only a bug reaches, said as .NET's Process says it")]
-    public static TextReader Output(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own)
+    public static TextReader Output(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own)
         ? own.Output ?? throw new InvalidOperationException("StandardOut has not been redirected")
         : Taken(process.StandardOutput);
 
     /// <summary>A child's errors, redirected, as <see cref="Output"/> reads its output.</summary>
     [VerbatimWords("a process's standard streams asked of one started without them, which only a bug reaches, said as .NET's Process says it")]
-    public static TextReader Errors(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own)
+    public static TextReader Errors(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own)
         ? own.Error ?? throw new InvalidOperationException("StandardError has not been redirected")
         : Taken(process.StandardError);
 
     /// <summary>A child's output, redirected, as the bytes it writes (a protocol's frames, a file it copies out), for a caller
     /// that reads no text of it: its own pipe where it runs on a desktop of its own, else its process's.</summary>
     [VerbatimWords("a process's standard streams asked of one started without them, which only a bug reaches, said as .NET's Process says it")]
-    public static Stream OutputStream(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own)
+    public static Stream OutputStream(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own)
         ? own.Output?.BaseStream ?? throw new InvalidOperationException("StandardOut has not been redirected")
         : process.StandardOutput.BaseStream;
 
     /// <summary>A child's errors, redirected, as bytes, as <see cref="OutputStream"/> gives its output.</summary>
     [VerbatimWords("a process's standard streams asked of one started without them, which only a bug reaches, said as .NET's Process says it")]
-    public static Stream ErrorStream(Process process) => OwnStreams.TryGetValue(process, out OwnDesktopStart? own)
+    public static Stream ErrorStream(Process process) => OwnStreams.TryGetValue(process, out PipedProcess? own)
         ? own.Error?.BaseStream ?? throw new InvalidOperationException("StandardError has not been redirected")
         : process.StandardError.BaseStream;
 

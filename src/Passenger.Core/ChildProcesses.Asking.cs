@@ -40,7 +40,7 @@ public static partial class ChildProcesses
         {
             return Lifeline.Interrupt(process.Id);
         }
-        if (AppWindows.Close(process.Id, OwnStreams.TryGetValue(process, out OwnDesktopStart? own) ? own.Desktop : null))
+        if (AppWindows.Close(process.Id, OwnStreams.TryGetValue(process, out PipedProcess? own) ? own.Desktop : null))
         {
             return true;
         }

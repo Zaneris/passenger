@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- DebuggableConsoleApp's sources as a .NET Framework program for any processor, its symbols a portable PDB: the same
+       lines stop alike, and what the debugger shows is held to both runtimes. -->
+  <Import Project="../NetFramework.props" />
+
+  <PropertyGroup>
+    <AssemblyName>DebuggableConsoleApp</AssemblyName>
+    <RootNamespace>DebuggableConsoleApp</RootNamespace>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../DebuggableConsoleApp/**/*.cs" />
+  </ItemGroup>
+
+</Project>

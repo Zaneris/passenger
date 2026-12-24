@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
@@ -44,24 +43,27 @@ public class StepTests(ITestOutputHelper testOutputHelper)
         ("a step on one thread and another threads breakpoint hit as it ends both stop", t => t.A_step_on_one_thread_and_another_threads_breakpoint_hit_as_it_ends_both_stop()),
         ("a step that ends while another threads exception breakpoint tries its condition stops once the condition is tried", t => t.A_step_that_ends_while_another_threads_exception_breakpoint_tries_its_condition_stops_once_the_condition_is_tried()));
 
+    /// <summary>The gate's steps in the same program built for .NET Framework.</summary>
+    [Fact]
+    public Task Steps_in_a_NET_Framework_program_stop_where_the_code_goes_next() => Flow.ApartAllAsync(2, () => new StepTests(testOutputHelper), Debuggees.OnNetFramework<StepTests>(
+        ("Step Into Over and Out each stop where the code goes next", (t, build) => t.Step_Into_Over_and_Out_each_stop_where_the_code_goes_next(build)),
+        ("a step onto a breakpoints line stops once a switch expression is stopped in and a step into code without symbols shows it decompiled", (t, build) => t.A_step_onto_a_breakpoints_line_stops_once_a_switch_expression_is_stopped_in_and_a_step_into_code_without_symbols_shows_it_decompiled(build))));
+
     /// <summary>Just My Code on, stopped in MyClass.MyMethod: a step of a thread the program does not have is refused and
     /// the thread that stopped steps on; a frame or value from before a step is refused; Step Into, Out and Over land where
     /// they should on the thread that stopped, a breakpoint inside a call stepped over stopping there, and a Step Into
     /// landing in code without source going on to the next user code.</summary>
-    private async Task Step_Into_Over_and_Out_each_stop_where_the_code_goes_next()
+    private async Task Step_Into_Over_and_Out_each_stop_where_the_code_goes_next(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await debugProtocolHost
             .BreakpointsAsync(StaticCalled)
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent first = await debugProtocolHost.WaitForStoppedEvent();
         DapException refused = await Assert.ThrowsAsync<DapException>(() => debugProtocolHost.StepOverAsync(999_999));
@@ -156,22 +158,20 @@ public class StepTests(ITestOutputHelper testOutputHelper)
     /// <summary>Just My Code off: a step over onto a line with a breakpoint stops there once, and the next goes on to the
     /// line after; a breakpoint on a multi-line switch expression is stopped at; and Step Into a module without symbols
     /// stops in its decompiled source.</summary>
-    private async Task A_step_onto_a_breakpoints_line_stops_once_a_switch_expression_is_stopped_in_and_a_step_into_code_without_symbols_shows_it_decompiled()
+    private async Task A_step_onto_a_breakpoints_line_stops_once_a_switch_expression_is_stopped_in_and_a_step_into_code_without_symbols_shows_it_decompiled(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
         string cache = TestFolders.Create("symbols");
 
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2, cache);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build, cache);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id, false)
+            .HeldAsync(false)
             .WaitForInitializedEvent();
         string program = Debuggees.Source("DebuggableConsoleApp", "Program.cs");
         await debugProtocolHost
             .BreakpointsAsync([MyMethodCalled, NoMembersCalled], program)
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         (string filePath, int line, int column) stopInfo = stoppedEvent.ReadStopInfo();
@@ -207,13 +207,23 @@ public class StepTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(LogWritten, logged.ReadStopInfo().line);
         StoppedEvent decompiled = await debugProtocolHost.StepInAsync(logged.ThreadId!.Value).WaitForStoppedEvent();
         Assert.EndsWith("Console.cs", decompiled.ReadStopInfo().filePath);
-        string console = (await debugProtocolHost.TopFrameAsync(decompiled.ThreadId!.Value)).DecompiledSourceInfo?.Assembly.AssemblyPath
+        DapStackFrame library = await debugProtocolHost.TopFrameAsync(decompiled.ThreadId!.Value);
+        if (build != DebuggeeBuild.Dotnet)
+        {
+            // A step into .NET Framework's stops first at the getter it calls, Console.Out's, not at its own first line.
+            IReadOnlyList<DapStackFrame> stack = (await debugProtocolHost.StackTraceAsync(decompiled.ThreadId!.Value, null)).StackFrames;
+            Assert.True(stack.Take(2).Any(frame => frame.Name.StartsWith("mscorlib.dll!System.Console.WriteLine(", StringComparison.Ordinal)),
+                $"The step into Console.WriteLine stopped outside it: {string.Join(" < ", stack.Select(frame => frame.Name))}");
+            return;
+        }
+        string console = library.DecompiledSourceInfo?.Assembly.AssemblyPath
             ?? throw new InvalidOperationException("The decompiled stop's frame names no assembly");
-        Assert.Equal(FirstLineOfWriteLine(cache, console), decompiled.ReadStopInfo().line);
+        int first = FirstLineOfWriteLine(cache, console);
+        Assert.True(decompiled.ReadStopInfo().line == first, $"The step into Console.WriteLine stopped at line {decompiled.ReadStopInfo().line} in {library.Name}, not at its first, {first}");
     }
 
-    /// <summary>The first line of Console.WriteLine(string) in the symbols decompiled into the cache for the System.Console
-    /// at that path: where a step into it stops, wherever its runtime's code and the decompiler put it.</summary>
+    /// <summary>The first line of Console.WriteLine(string) in the symbols decompiled into the cache for the assembly
+    /// at that path that holds it: where a step into it stops, wherever its runtime's code and the decompiler put it.</summary>
     private static int FirstLineOfWriteLine(string cache, string console)
     {
         int token;
@@ -226,7 +236,7 @@ public class StepTests(ITestOutputHelper testOutputHelper)
                 && reader.GetString(method.Name) == "WriteLine" && reader.GetString(reader.GetTypeDefinition(method.GetDeclaringType()).Name) == "Console"
                 && reader.GetBlobBytes(method.Signature).AsSpan().SequenceEqual(signature)));
         }
-        string pdb = Assert.Single(Directory.EnumerateFiles(Path.Combine(cache, "System.Console"), "*.pdb", SearchOption.AllDirectories));
+        string pdb = Assert.Single(Directory.EnumerateFiles(Path.Combine(cache, Path.GetFileNameWithoutExtension(console)), "*.pdb", SearchOption.AllDirectories));
         using MetadataReaderProvider symbols = MetadataReaderProvider.FromPortablePdbStream(File.OpenRead(pdb));
         MethodDebugInformation written = symbols.GetMetadataReader().GetMethodDebugInformation(MetadataTokens.MethodDefinitionHandle(token).ToDebugInformationHandle());
         return written.GetSequencePoints().First(point => !point.IsHidden).StartLine;

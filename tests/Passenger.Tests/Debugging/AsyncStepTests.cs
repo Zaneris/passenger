@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -36,19 +35,22 @@ public class AsyncStepTests(ITestOutputHelper testOutputHelper)
         ("a step over or out at an async iterator's yield stops where its consumer goes on, runtime async's", t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on("RuntimeAsyncConsoleApp", alone: false)),
         ("a step over or out at an async iterator's yield stops where its consumer goes on, runtime async's, its stepping thread alone", t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on("RuntimeAsyncConsoleApp", alone: true)));
 
-    private async Task Steps_through_an_async_method_stop_at_each_of_its_lines_in_turn()
+    /// <summary>The same steps in the program built for .NET Framework, whose tasks tell a debugger of their end as .NET's do.</summary>
+    [Fact]
+    public Task Steps_through_a_NET_Framework_programs_async_method_stop_at_each_line() => Flow.ApartAllAsync(2, () => new AsyncStepTests(testOutputHelper), Debuggees.OnNetFramework<AsyncStepTests>(
+        ("steps through an async method stop at each of its lines in turn", (t, build) => t.Steps_through_an_async_method_stop_at_each_of_its_lines_in_turn(build))));
+
+    private async Task Steps_through_an_async_method_stop_at_each_of_its_lines_in_turn(DebuggeeBuild build = DebuggeeBuild.Dotnet)
     {
-        bool startSuspended = true;
-        await using DebugSession debugProtocolHost = DebugSession.ForAttach(testOutputHelper, startSuspended, out Process p2);
+        await using DebugSession debugProtocolHost = DebugSession.ForHeld(testOutputHelper, build);
 
         await debugProtocolHost
             .InitializeAsync()
-            .AttachAsync(p2.Id)
+            .HeldAsync()
             .WaitForInitializedEvent();
         await debugProtocolHost
             .BreakpointsAsync(Body, Debuggees.Source("DebuggableConsoleApp", "MyAsyncClass.cs"))
-            .ConfigurationDoneAsync()
-            .ResumeRuntimeAsync(p2.Id, startSuspended);
+            .ConfigurationDoneAsync();
 
         StoppedEvent stoppedEvent = await debugProtocolHost.WaitForStoppedEvent();
         (string filePath, int line, int column) stopInfo = stoppedEvent.ReadStopInfo();

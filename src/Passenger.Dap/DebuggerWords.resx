@@ -64,6 +64,18 @@
     <value>No module loaded yet holds this file's code: the breakpoint binds as one loads</value>
     <comment>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</comment>
   </data>
+  <data name="SymbolsUnread" xml:space="preserve">
+    <value>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</value>
+    <comment>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), could not be read; {why} is the system's own words of the failure.</comment>
+  </data>
+  <data name="SymbolsDamaged" xml:space="preserve">
+    <value>{file} is damaged or no symbol file, so no breakpoint in {module}''s code can bind. Rebuild it</value>
+    <comment>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), holds nothing that reads as symbols. "It" is {module}.</comment>
+  </data>
+  <data name="SymbolsOfAnotherBuild" xml:space="preserve">
+    <value>{file} is from another build of {module}, so no breakpoint in its code can bind. Rebuild it</value>
+    <comment>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), was made by another build of it than the one that runs. "It" is {module}.</comment>
+  </data>
   <data name="NoCode" xml:space="preserve">
     <value>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</value>
     <comment>Why a breakpoint will not be hit: its line has no code in the program as built.</comment>
@@ -1498,6 +1510,14 @@
   <data name="EndedBeforeStart" xml:space="preserve">
     <value>it ended before its runtime told the debugger it had started</value>
     <comment>Why a launch failed: the program ended before its runtime started.</comment>
+  </data>
+  <data name="OtherProcessor" xml:space="preserve">
+    <value>it runs as a program for {program}, and this debugger is the one for {debugger}</value>
+    <comment>Why a launch or an attach failed at once: a program's debugger is one of its own processor. {program} and {debugger} are processors (x86, x64, Arm64).</comment>
+  </data>
+  <data name="FrameworkTooOld" xml:space="preserve">
+    <value>it runs on .NET Framework {version}, where Passenger debugs .NET Framework 4 and later</value>
+    <comment>Why a launch or an attach failed: a .NET Framework before 4. {version} is its runtime's version (v2.0.50727).</comment>
   </data>
   <data name="RuntimeNotHeld" xml:space="preserve">
     <value>dbgshim could not take hold of process {process}'s runtime: {why}</value>

@@ -43,14 +43,15 @@ public partial class MainWindow
             _ => attachedTo.Count == 0 ? DebuggingWords.NothingAttached : null, ("Run", 0, 11));
     }
 
-    /// <summary>Every .NET program a debugger can be attached to: this machine's, then those in running containers.</summary>
+    /// <summary>Every .NET program a debugger can be attached to: this machine's, its .NET Framework programs after .NET's,
+    /// then those in running containers.</summary>
     public Task<IReadOnlyList<DotnetProcess>> AttachableAsync()
     {
         ContainerEngine engine = Engine;
         return BackgroundWork.Run(async () =>
         {
             Task<IReadOnlyList<DotnetProcess>> containers = ContainerProcesses.ListAsync(engine, CancellationToken.None);
-            IReadOnlyList<DotnetProcess> local = [.. DotnetProcesses.List().Select(Unity.UnityDebugging.Known)];
+            IReadOnlyList<DotnetProcess> local = [.. DotnetProcesses.List().Select(Unity.UnityDebugging.Known), .. DotnetProcesses.OnNetFramework()];
             IReadOnlyList<DotnetProcess> inContainers;
             try
             {
@@ -98,8 +99,8 @@ public partial class MainWindow
     /// <summary>Attaches the debugger to a .NET program, its session named <paramref name="named"/> (else for the program),
     /// the Debug window open on its frames, beside any other program debugged: null once open, else why not, as the status
     /// bar says. Its last session, still attached (Reattach), is let go of first. A container's program is attached to inside
-    /// its container, Passenger's tools copied in first where they are not; a 32-bit program by the debugger's 32-bit host,
-    /// downloaded first where this build has none (<see cref="DebugController.X86HostAsync"/>).</summary>
+    /// its container, Passenger's tools copied in first where they are not; a program of another processor by the debugger's
+    /// host for it, downloaded first where this build has none (<see cref="DebugController.HostAsync"/>).</summary>
     public async Task<Words?> AttachAsync(DotnetProcess process, string? named = null)
     {
         UiThread.Check();

@@ -276,7 +276,7 @@ internal sealed partial class AsyncStepper
     private bool IsDispatcher(ICorDebugFrame frame)
     {
         ICorDebugFunction function = frame.Function;
-        return _debugger.FindModule(function.Module, reread: false) is { } module && ManagedDebugger.IsCoreLib(module)
+        return _debugger.FindModule(function.Module, reread: false) is { } module && _debugger.IsCoreLib(module)
             && function.Module.GetMetaDataInterface<IMetaDataImport>().GetMethodProps(function.Token).szMethod is "DispatchContinuations" or "InstrumentedDispatchContinuations";
     }
 

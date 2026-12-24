@@ -67,6 +67,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Nenhum módulo carregado até agora contém o código deste arquivo: o ponto de interrupção será associado quando um for carregado</target>
         <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
       </trans-unit>
+      <trans-unit id="SymbolsUnread">
+        <source>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível ler {file} ({why}), então nenhum ponto de interrupção no código de {module} pode ser vinculado</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), could not be read; {why} is the system's own words of the failure.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsDamaged">
+        <source>{file} is damaged or no symbol file, so no breakpoint in {module}''s code can bind. Rebuild it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} está danificado ou não é um arquivo de símbolos, então nenhum ponto de interrupção no código de {module} pode ser vinculado. Recompile-o</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), holds nothing that reads as symbols. "It" is {module}.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsOfAnotherBuild">
+        <source>{file} is from another build of {module}, so no breakpoint in its code can bind. Rebuild it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} é de outra compilação de {module}, então nenhum ponto de interrupção no código dele pode ser vinculado. Recompile-o</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), was made by another build of it than the one that runs. "It" is {module}.</note>
+      </trans-unit>
       <trans-unit id="NoCode">
         <source>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</source>
         <target state="translated" state-qualifier="leveraged-mt">A linha não tem código onde parar no programa como foi compilado: coloque o ponto de interrupção em uma linha com uma instrução</target>
@@ -1862,6 +1877,16 @@
         <source>it ended before its runtime told the debugger it had started</source>
         <target state="translated" state-qualifier="leveraged-mt">o programa terminou antes que o runtime dele informasse ao depurador que havia iniciado</target>
         <note>Why a launch failed: the program ended before its runtime started.</note>
+      </trans-unit>
+      <trans-unit id="OtherProcessor">
+        <source>it runs as a program for {program}, and this debugger is the one for {debugger}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ele é executado como um programa {program}, e este depurador é o de {debugger}</target>
+        <note>Why a launch or an attach failed at once: a program's debugger is one of its own processor. {program} and {debugger} are processors (x86, x64, Arm64).</note>
+      </trans-unit>
+      <trans-unit id="FrameworkTooOld">
+        <source>it runs on .NET Framework {version}, where Passenger debugs .NET Framework 4 and later</source>
+        <target state="translated" state-qualifier="leveraged-mt">ele é executado no .NET Framework {version}, e o Passenger depura o .NET Framework 4 e posteriores</target>
+        <note>Why a launch or an attach failed: a .NET Framework before 4. {version} is its runtime's version (v2.0.50727).</note>
       </trans-unit>
       <trans-unit id="RuntimeNotHeld">
         <source>dbgshim could not take hold of process {process}'s runtime: {why}</source>

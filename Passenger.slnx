@@ -107,6 +107,8 @@
     <Project Path="tests/Debuggees/AsyncEntryConsoleApp/AsyncEntryConsoleApp.csproj" />
     <Project Path="tests/Debuggees/AsyncTopLevelStatementsConsoleApp/AsyncTopLevelStatementsConsoleApp.csproj" />
     <Project Path="tests/Debuggees/DebuggableConsoleApp/DebuggableConsoleApp.csproj" />
+    <Project Path="tests/Debuggees/DebuggableConsoleAppNetFramework/DebuggableConsoleAppNetFramework.csproj" />
+    <Project Path="tests/Debuggees/DebuggableConsoleAppNetFrameworkX86/DebuggableConsoleAppNetFrameworkX86.csproj" />
     <Project Path="tests/Debuggees/EdgeThread/EdgeThread.csproj" />
     <Project Path="tests/Debuggees/EditedConsoleApp/EditedConsoleApp.csproj" />
     <Project Path="tests/Debuggees/PathsConsoleApp/PathsConsoleApp.csproj" />

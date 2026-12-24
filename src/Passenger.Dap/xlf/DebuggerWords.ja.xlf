@@ -67,6 +67,21 @@
         <target state="translated" state-qualifier="leveraged-mt">このファイルのコードを含むモジュールはまだ読み込まれていません: 読み込まれるとブレークポイントがバインドされます</target>
         <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
       </trans-unit>
+      <trans-unit id="SymbolsUnread">
+        <source>{file} could not be read ({why}), so no breakpoint in {module}''s code can bind</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} を読み取れなかったため ({why})、{module} のコードのブレークポイントはバインドできません</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), could not be read; {why} is the system's own words of the failure.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsDamaged">
+        <source>{file} is damaged or no symbol file, so no breakpoint in {module}''s code can bind. Rebuild it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は破損しているかシンボル ファイルではないため、{module} のコードのブレークポイントはバインドできません。リビルドしてください</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), holds nothing that reads as symbols. "It" is {module}.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsOfAnotherBuild">
+        <source>{file} is from another build of {module}, so no breakpoint in its code can bind. Rebuild it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は {module} の別のビルドのものであるため、そのコードのブレークポイントはバインドできません。リビルドしてください</target>
+        <note>Why a breakpoint is not bound, while the program runs: none of its loaded assemblies is known to hold the file's code, and the PDB, {file} (Shop.pdb), of one, {module} (Shop.exe), was made by another build of it than the one that runs. "It" is {module}.</note>
+      </trans-unit>
       <trans-unit id="NoCode">
         <source>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</source>
         <target state="translated" state-qualifier="leveraged-mt">ビルドされたプログラムでは、その行に停止できるコードがありません: ステートメントのある行にブレークポイントを置いてください</target>
@@ -1862,6 +1877,16 @@
         <source>it ended before its runtime told the debugger it had started</source>
         <target state="translated" state-qualifier="leveraged-mt">ランタイムが開始したことをデバッガーに伝える前に終了した</target>
         <note>Why a launch failed: the program ended before its runtime started.</note>
+      </trans-unit>
+      <trans-unit id="OtherProcessor">
+        <source>it runs as a program for {program}, and this debugger is the one for {debugger}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} のプログラムとして実行されていますが、このデバッガーは {debugger} 用です</target>
+        <note>Why a launch or an attach failed at once: a program's debugger is one of its own processor. {program} and {debugger} are processors (x86, x64, Arm64).</note>
+      </trans-unit>
+      <trans-unit id="FrameworkTooOld">
+        <source>it runs on .NET Framework {version}, where Passenger debugs .NET Framework 4 and later</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework {version} で実行されていますが、Passenger がデバッグするのは .NET Framework 4 以降です</target>
+        <note>Why a launch or an attach failed: a .NET Framework before 4. {version} is its runtime's version (v2.0.50727).</note>
       </trans-unit>
       <trans-unit id="RuntimeNotHeld">
         <source>dbgshim could not take hold of process {process}'s runtime: {why}</source>

@@ -11,6 +11,7 @@
     <Publicize Include="Microsoft.CodeAnalysis.CSharp" IncludeCompilerGeneratedMembers="false" />
     <Publicize Include="Microsoft.CodeAnalysis.ExpressionEvaluator.ExpressionCompiler" IncludeCompilerGeneratedMembers="false" />
     <Publicize Include="Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler" IncludeCompilerGeneratedMembers="false" />
+    <Publicize Include="Microsoft.DiaSymReader" IncludeCompilerGeneratedMembers="false" MemberPattern="^Microsoft\.DiaSymReader\.ComStreamWrapper\..*" />
     <Publicize Include="ICSharpCode.Decompiler" IncludeCompilerGeneratedMembers="false" MemberPattern="^ICSharpCode\.Decompiler\.(CSharp\.Transforms\.RemoveEmbeddedAttributes|DebugInfo)\..*" />
   </ItemGroup>
 

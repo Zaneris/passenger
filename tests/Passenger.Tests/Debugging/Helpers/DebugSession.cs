@@ -39,7 +39,8 @@ public sealed class DebugSession : IAsyncDisposable
     /// above it, which a test reading what its own session did must not take for its own.</summary>
     private readonly long engineLogStart;
 
-    private DebugSession(ITestOutputHelper output, Process? debuggee, bool terminateDebuggee, string? symbolCache = null, IReadOnlyDictionary<string, string>? environment = null)
+    private DebugSession(ITestOutputHelper output, Process? debuggee, bool terminateDebuggee, string? symbolCache = null, IReadOnlyDictionary<string, string>? environment = null,
+        string? host = null)
     {
         this.debuggee = debuggee;
         this.terminateDebuggee = terminateDebuggee;
@@ -57,7 +58,7 @@ public sealed class DebugSession : IAsyncDisposable
         string symbols = symbolCache ?? Passenger.App.Debugging.DebugSession.SymbolCache;
         List<string> arguments = [AdapterFlags.Interpreter, AdapterFlags.EngineLogging + engineLog, AdapterFlags.SymbolCache + symbols];
         // Started as the IDE starts it, so a test run that is killed leaves no adapter or program behind.
-        ProcessStartInfo start = ChildProcesses.HelperCommand(path, arguments);
+        ProcessStartInfo start = ChildProcesses.HelperCommand(path, arguments, host: host);
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -144,6 +145,35 @@ public sealed class DebugSession : IAsyncDisposable
     /// <paramref name="symbolCache"/> when given, and the adapter has <paramref name="environment"/> over the run's.</summary>
     public static DebugSession ForLaunch(ITestOutputHelper output, string? symbolCache = null, IReadOnlyDictionary<string, string>? environment = null) =>
         new(output, null, terminateDebuggee: true, symbolCache, environment);
+
+    /// <summary>The adapter for DebuggableConsoleApp as a build of it runs, in the debugger's host for its processor, and the
+    /// program held from its start as the session takes hold of it (<see cref="HeldAsync"/>): .NET's started waiting for
+    /// the attach that lets it go, .NET Framework's, which waits for none, launched by the adapter. A build that does not run
+    /// here skips. <paramref name="copy"/>, a copy of the build in a folder of the test's own, is launched in its place.</summary>
+    public static DebugSession ForHeld(ITestOutputHelper output, DebuggeeBuild build, string? symbolCache = null, IReadOnlyDictionary<string, string>? programEnvironment = null,
+        string? copy = null)
+    {
+        if (build == DebuggeeBuild.Dotnet)
+        {
+            return copy is not null ? new DebugSession(output, null, terminateDebuggee: true, symbolCache) { launches = copy } : ForAttach(output, startSuspended: true, out _, symbolCache, programEnvironment: programEnvironment);
+        }
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs on Windows alone");
+        string program = copy ?? Debuggees.Program(build);
+        // For any processor it runs as an x64 program, on Arm64 Windows too.
+        System.Runtime.InteropServices.Architecture runsAs = build == DebuggeeBuild.NetFrameworkX86
+            ? System.Runtime.InteropServices.Architecture.X86 : System.Runtime.InteropServices.Architecture.X64;
+        string? host = Passenger.App.Debugging.DebuggerHosts.Wanted(runsAs) is not { } processor ? null
+            : Passenger.App.Debugging.DebuggerHosts.Default(Passenger.App.Updates.ReleaseFeed.Default).Here(processor)
+                ?? throw new DirectoryNotFoundException($"This build carries no debugger's host for {processor}, which {program} runs as");
+        return new DebugSession(output, null, terminateDebuggee: true, symbolCache, host: host) { launches = program };
+    }
+
+    /// <summary>The program <see cref="ForHeld"/> made the adapter for, where the adapter is to launch it itself.</summary>
+    private string? launches;
+
+    /// <summary>Takes hold of the program <see cref="ForHeld"/> made the adapter for, from its start.</summary>
+    public Task<DebugSession> HeldAsync(bool justMyCode = true) =>
+        launches is { } program ? LaunchAsync(program, stopAtEntry: false, justMyCode) : AttachAsync(debuggee!.Id, justMyCode);
 
     /// <summary>An adapter's environment giving it the run's evaluation limit scaled for the machine, for a session whose
     /// first evaluation pays a cold cost (a library loading, or the debugger's own code loaded into the program) that a
@@ -810,6 +840,15 @@ public static class StoppedEventExtensions
         (stopped.Source?.Path ?? throw new InvalidOperationException("The stop has no source"), stopped.Line ?? 0, stopped.Column ?? 0);
 }
 
+/// <summary>How DebuggableConsoleApp is built for a test: for .NET, or its same sources for .NET Framework, for any processor
+/// with a portable PDB, or 32-bit with a Windows one.</summary>
+public enum DebuggeeBuild
+{
+    Dotnet,
+    NetFramework,
+    NetFrameworkX86,
+}
+
 /// <summary>The programs the tests debug: their sources under tests/Debuggees, their builds under
 /// artifacts/bin, where their own Directory.Build.props puts them.</summary>
 public static class Debuggees
@@ -840,6 +879,30 @@ public static class Debuggees
         MachineNeeds.TestedDotnet();
         return Path.Combine(Repository.Value, "artifacts", "bin", name, "debug", $"{name}.dll");
     }
+
+    /// <summary>DebuggableConsoleApp's built program, as one of its builds.</summary>
+    public static string Program(DebuggeeBuild build) => build switch
+    {
+        DebuggeeBuild.Dotnet => Apphost("DebuggableConsoleApp"),
+        DebuggeeBuild.NetFramework => Built("DebuggableConsoleAppNetFramework"),
+        DebuggeeBuild.NetFrameworkX86 => Built("DebuggableConsoleAppNetFrameworkX86"),
+        _ => throw new ArgumentOutOfRangeException(nameof(build)),
+    };
+
+    private static string Built(string project) => Path.Combine(Repository.Value, "artifacts", "bin", project, "debug", "DebuggableConsoleApp.exe");
+
+    /// <summary>Steps that take a build of DebuggableConsoleApp, each a step for each of its builds for .NET Framework, for
+    /// <see cref="Flow.ApartAllAsync{TTest}(int, Func{TTest}, ValueTuple{string, Func{TTest, Task}}[])"/>; the test skips off
+    /// Windows, where none runs.</summary>
+    public static (string Name, Func<TTest, Task> Step)[] OnNetFramework<TTest>(params (string Name, Func<TTest, DebuggeeBuild, Task> Step)[] steps)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs on Windows alone");
+        return [.. steps.SelectMany(step => ((DebuggeeBuild[])[DebuggeeBuild.NetFramework, DebuggeeBuild.NetFrameworkX86])
+            .Select(build => ($"{step.Name}, built for {build}", (Func<TTest, Task>)(test => step.Step(test, build)))))];
+    }
+
+    /// <summary>What a frame of DebuggableConsoleApp's names its module as in one of its builds.</summary>
+    public static string Module(DebuggeeBuild build) => build == DebuggeeBuild.Dotnet ? "DebuggableConsoleApp.dll" : "DebuggableConsoleApp.exe";
 
     /// <summary>What runs a debuggee on the newest .NET installed rather than the one it targets: from .NET 11 on, the
     /// runtime leaves its own exception dispatch among a stop's frames for the debugger to hide.</summary>
@@ -902,6 +965,8 @@ public static class DebugSessionChain
     public static async Task<DebugSession> AttachAsync(this Task<DebugSession> chain, int processId, bool justMyCode = true, IReadOnlyList<string>? own = null,
         bool ownAlone = false) =>
         await (await chain).AttachAsync(processId, justMyCode, own, ownAlone);
+
+    public static async Task<DebugSession> HeldAsync(this Task<DebugSession> chain, bool justMyCode = true) => await (await chain).HeldAsync(justMyCode);
 
     public static async Task<DebugSession> LaunchAsync(this Task<DebugSession> chain, string program, bool stopAtEntry, bool justMyCode,
         IReadOnlyList<string>? arguments = null, string console = "internalConsole", IReadOnlyDictionary<string, string>? environment = null,
