@@ -225,6 +225,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private readonly TextBlock signWith;
     private readonly TextBlock unsigned;
 
+    /// <summary>That the commit Amend changes is on a remote's branch already, while it is ticked, and the last look for it.</summary>
+    private readonly TextBlock pushed;
+    private int pushedLooks;
+
     /// <summary>How git's config has commits signed, as last read; whether the person turned Sign over for this commit.</summary>
     private SigningSetup signing = SigningSetup.None;
     private bool signTurned;
@@ -382,6 +386,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         SetDock(history, Dock.Right);
         unsigned = new WrappingWords { IsVisible = false, Margin = new Thickness(ListRow.TextStart, Gaps.Hair, ListRow.TextStart, 0) };
         unsigned.Classes.Add(StyleClasses.Error);
+        pushed = new WrappingWords { Classes = { StyleClasses.Warning }, IsVisible = false, Margin = new Thickness(ListRow.TextStart, Gaps.Hair, ListRow.TextStart, 0) };
         movesFirst = new CheckBox { [ShownWords.ContentProperty] = ToolWindowWords.MovesFirst, IsChecked = true };
         movesSaid = MutedText.Wrapped(string.Empty);
         movesMessage = new TextBox { [ShownWords.PlaceholderTextProperty] = ToolWindowWords.MovesMessage, [ShownWords.NameProperty] = ToolWindowWords.MovesMessage };
@@ -424,7 +429,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             [Grid.RowProperty] = 1,
             BorderThickness = Hairlines.Above,
-            Child = new ScrollViewer { Content = new StackPanel { Children = { underWay, options, unsigned, movesOffer, message, buttons } } },
+            Child = new ScrollViewer { Content = new StackPanel { Children = { underWay, options, pushed, unsigned, movesOffer, message, buttons } } },
         };
         form.Bind(Border.BorderBrushProperty, form.GetResourceObservable(TokenKeys.Divider));
 
@@ -474,6 +479,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         Children.Add(pagesShown);
         pagesShown.Children.Add(changes);
         vcs.Changed += OnChanged;
+        vcs.HistoryChanged += OnHistoryChanged;
         vcs.BusyChanged += OnBusyChanged;
         vcs.Refreshed += OnSigning;
         vcs.SigningChanged += OnSigning;
@@ -605,12 +611,14 @@ public sealed class CommitView : DockPanel, IOwnKeys
     {
         stashes?.Bind(next);
         vcs.Changed -= OnChanged;
+        vcs.HistoryChanged -= OnHistoryChanged;
         vcs.BusyChanged -= OnBusyChanged;
         vcs.Refreshed -= OnSigning;
         vcs.SigningChanged -= OnSigning;
         vcs.KeptChanged -= OnKept;
         vcs = next;
         vcs.Changed += OnChanged;
+        vcs.HistoryChanged += OnHistoryChanged;
         vcs.BusyChanged += OnBusyChanged;
         vcs.Refreshed += OnSigning;
         vcs.SigningChanged += OnSigning;
@@ -619,6 +627,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         unsigned.IsVisible = false;
         Fill();
         ShowSigning();
+        IdeErrors.Observe(WarnOfPushedAsync());
     }
 
     private void OnSigning(object? sender, EventArgs e) => ShowSigning();
@@ -711,10 +720,43 @@ public sealed class CommitView : DockPanel, IOwnKeys
         }
     }
 
+    /// <summary>What warns under Amend that the last commit is pushed already; null where nothing does.</summary>
+    public string? AmendsPushed => pushed.IsVisible ? pushed.Text : null;
+
+    /// <summary>The last commit moved: whether what Amend changes is pushed is looked at again.</summary>
+    private void OnHistoryChanged(object? sender, EventArgs e) => IdeErrors.Observe(WarnOfPushedAsync());
+
+    /// <summary>With Amend ticked, warns of a last commit a remote's branch has, which only a force push changes there: it stops
+    /// nobody, so where git cannot say, nothing is said.</summary>
+    private async Task WarnOfPushedAsync()
+    {
+        int look = ++pushedLooks;
+        string? on = null;
+        if (Amend && vcs.Repository is { } repository)
+        {
+            try
+            {
+                on = await repository.PushedToAsync();
+            }
+            catch (GitUnreadException unread)
+            {
+                IdeErrors.Write($"Whether the last commit is pushed did not read: {unread.Message}");
+            }
+        }
+        if (look == pushedLooks)
+        {
+            pushed.IsVisible = on is not null;
+            ShownWords.Set(pushed, TextBlock.TextProperty, on is null ? null : ToolWindowWords.AmendsPushed(Words.Verbatim(on)));
+        }
+    }
+
     /// <summary>Amend checked starts from the last commit's message, unless something is typed before git answers or Amend
     /// is unchecked by then, and unchecked takes that message away again; what was written over it since stays.</summary>
     private async Task AmendChangedAsync()
     {
+        ShownWords.Set(commit, ContentControl.ContentProperty, Amend ? ToolWindowWords.Amend : ToolWindowWords.CommitButton);
+        ShownWords.Set(commitAndPush, ContentControl.ContentProperty, Amend ? ToolWindowWords.AmendAndPush : ActionTitles.CommitAndPush);
+        IdeErrors.Observe(WarnOfPushedAsync());
         if (amend.IsChecked == true)
         {
             string? typed = message.Text;

@@ -587,7 +587,7 @@ public sealed partial class VcsTests : IDisposable
         Ui.ClickButton(commit, "Amend");
         Ui.Landed(() => commit.Message == "First", "Amend's message, the last commit's");
         commit.Message = "First, reworded";
-        Ui.ClickButton(commit, "Commit");
+        Ui.Click(commit.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains(StyleClasses.Primary) && b.IsEffectivelyVisible));
         Ui.Landed(() => Git("log", "-1", "--format=%s").Trim() == "First, reworded", "the amended commit");
 
         Assert.Equal("1", Git("rev-list", "--count", "HEAD").Trim());
@@ -1894,6 +1894,21 @@ public sealed partial class VcsTests : IDisposable
         Ui.Press(behind, "ENTER");
         Ui.Landed(() => TestGit.Run(served, "rev-parse", "main").Trim() == Git("rev-parse", "HEAD").Trim(), "the branch updated, then pushed");
         Assert.Contains("Theirs", Git("log", "--format=%s"), StringComparison.Ordinal);
+
+        // Amend of a commit pushed already warns of the force push it means, and no longer once the last commit is another (#3600).
+        window.Perform(AppActions.Commit);
+        Ui.Settle();
+        CommitView commit = window.CommitView;
+        Assert.Null(commit.AmendsPushed);
+        commit.Amend = true;
+        Ui.WaitFor(() => commit.AmendsPushed is not null, "the warning that the commit Amend changes is pushed");
+        Assert.Equal(ToolWindowWords.AmendsPushed(Passenger.Core.Words.Verbatim("origin/main")).Shown, commit.AmendsPushed);
+        Assert.True(commit.GetVisualDescendants().OfType<Button>().Any(b => b.Classes.Contains(StyleClasses.Primary) && b.IsEffectivelyVisible && b.Content as string == ToolWindowWords.Amend.Shown),
+            "With Amend ticked the button that changes the last commit still says Commit");
+        Git("commit", "-q", "--allow-empty", "-m", "Not pushed");
+        Task read = window.Vcs.RefreshAsync();
+        Ui.WaitFor(() => read.IsCompleted && commit.AmendsPushed is null, "the warning gone once the last commit is one no remote has");
+        commit.Amend = false;
     }
 
     /// <summary>The Push dialog Push… opened, once it shows, held to the dialogs' rule.</summary>

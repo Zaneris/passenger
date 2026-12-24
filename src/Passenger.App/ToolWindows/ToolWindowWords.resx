@@ -1182,7 +1182,7 @@
   </data>
   <data name="Amend" xml:space="preserve">
     <value>Amend</value>
-    <comment>A check box over the commit message: the commit replaces the last one.</comment>
+    <comment>A check box over the commit message: the commit replaces the last one. While it is ticked, the button that makes the commit says it too.</comment>
   </data>
   <data name="SignOff" xml:space="preserve">
     <value>Sign-off</value>
@@ -1219,6 +1219,14 @@
   <data name="CommitMessageName" xml:space="preserve">
     <value>Commit message</value>
     <comment>The accessible name of the Commit window's message box.</comment>
+  </data>
+  <data name="AmendAndPush" xml:space="preserve">
+    <value>Amend and Push…</value>
+    <comment>The Commit window's button beside Amend, in the place of Commit and Push…, while Amend is ticked: the last commit is changed and pushed.</comment>
+  </data>
+  <data name="AmendsPushed" xml:space="preserve">
+    <value>Already on {branch}: changing it means a force push</value>
+    <comment>A warning under the ticked Amend: the last commit, which Amend changes, is on a remote's branch already (origin/main).</comment>
   </data>
   <data name="CommitButton" xml:space="preserve">
     <value>Commit</value>

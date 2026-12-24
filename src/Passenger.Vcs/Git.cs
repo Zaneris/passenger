@@ -2820,6 +2820,15 @@ public sealed partial class Git
 
     public Task<GitResult> DeleteTagAsync(string name) => RunAsync(Root, ["tag", "-d", "--end-of-options", name]);
 
+    /// <summary>A remote's branch that has the last commit, as git shortens it (origin/main), as last fetched: the upstream where
+    /// it does, else the first; null where none has it.</summary>
+    public async Task<string?> PushedToAsync()
+    {
+        GitResult holding = Sure(await RunAsync(Root, ["for-each-ref", "--contains=HEAD", "--format=%(symref)%(refname:short)", "refs/remotes"]));
+        string[] names = [.. holding.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(name => !name.StartsWith("refs/", StringComparison.Ordinal))];
+        return names.Length < 2 ? names.FirstOrDefault() : await UpstreamAsync() is { } upstream && names.Contains(upstream, StringComparer.Ordinal) ? upstream : names[0];
+    }
+
     /// <summary>Whether every commit of a branch is in HEAD's history.</summary>
     public async Task<bool> IsMergedAsync(string branch) => (await RunAsync(Root, ["merge-base", "--is-ancestor", branch, "HEAD"], answers: [1])).Succeeded;
 
