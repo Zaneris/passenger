@@ -1272,6 +1272,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">База данных не вернула определение {name}. Откройте «Панель БД» и запросите определение ещё раз</target>
         <note>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
+      <trans-unit id="DefinitionInAnotherDatabase">
+        <source>This name refers to another database ({database}). Open a query console there to see the definition.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Это имя ссылается на другую базу данных ({database}). Чтобы увидеть определение, откройте в ней консоль запросов.</target>
+        <note>Go to Declaration on a SQL name in a different database when this console cannot switch to it. {database} is the name in the SQL.</note>
+      </trans-unit>
       <trans-unit id="NoDatabaseObject">
         <source>Choose a table, view, routine, trigger, index or column first</source>
         <target state="translated" state-qualifier="leveraged-mt">Сначала выберите таблицу, представление, процедуру, триггер, индекс или столбец</target>

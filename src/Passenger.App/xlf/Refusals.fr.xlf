@@ -1272,6 +1272,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">La base de données ne donne aucune définition de {name} : relisez-la dans le Pont BDD</target>
         <note>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
+      <trans-unit id="DefinitionInAnotherDatabase">
+        <source>This name refers to another database ({database}). Open a query console there to see the definition.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce nom fait référence à une autre base de données ({database}). Ouvrez-y une console de requêtes pour voir la définition.</target>
+        <note>Go to Declaration on a SQL name in a different database when this console cannot switch to it. {database} is the name in the SQL.</note>
+      </trans-unit>
       <trans-unit id="NoDatabaseObject">
         <source>Choose a table, view, routine, trigger, index or column first</source>
         <target state="translated" state-qualifier="leveraged-mt">Choisissez d’abord une table, une vue, une routine, un déclencheur, un index ou une colonne</target>

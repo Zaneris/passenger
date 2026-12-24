@@ -1272,6 +1272,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ {name} ਦੀ ਕੋਈ ਪਰਿਭਾਸ਼ਾ ਨਹੀਂ ਦਿੰਦਾ: ਇਸ ਨੂੰ DB ਡੈੱਕ ਵਿੱਚ ਦੁਬਾਰਾ ਪੜ੍ਹੋ</target>
         <note>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
+      <trans-unit id="DefinitionInAnotherDatabase">
+        <source>This name refers to another database ({database}). Open a query console there to see the definition.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਨਾਮ ਕਿਸੇ ਹੋਰ ਡਾਟਾਬੇਸ ({database}) ਦਾ ਹਵਾਲਾ ਦਿੰਦਾ ਹੈ। ਪਰਿਭਾਸ਼ਾ ਵੇਖਣ ਲਈ ਉੱਥੇ ਕਵੇਰੀ ਕੰਸੋਲ ਖੋਲ੍ਹੋ।</target>
+        <note>Go to Declaration on a SQL name in a different database when this console cannot switch to it. {database} is the name in the SQL.</note>
+      </trans-unit>
       <trans-unit id="NoDatabaseObject">
         <source>Choose a table, view, routine, trigger, index or column first</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਇੱਕ ਟੇਬਲ, ਵਿਊ, ਰੂਟੀਨ, ਟ੍ਰਿਗਰ, ਇੰਡੈਕਸ ਜਾਂ ਕਾਲਮ ਚੁਣੋ</target>

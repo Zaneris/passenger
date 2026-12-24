@@ -404,6 +404,14 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         SignIn = connection.SignIn,
     };
 
+    /// <summary>A definition lookup can use completion's catalog for the same database without starting a catalog read.</summary>
+    internal SqlCatalog? KnownCatalog(DatabaseSource source, string database)
+    {
+        UiThread.Check();
+        return catalogs.GetValueOrDefault(source.Id) is { IsCompletedSuccessfully: true } read && read.Result is { } catalog
+            && catalog.Database == database ? catalog : null;
+    }
+
     /// <summary>What a connection's database holds, for a console's completion: read once the connection was opened this
     /// session (completion never opens one), kept until a run or a refresh may have changed it; null where it is not.</summary>
     public Task<SqlCatalog?> CatalogOf(DatabaseSource source)

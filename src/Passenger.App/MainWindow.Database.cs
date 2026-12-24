@@ -762,15 +762,21 @@ public partial class MainWindow
             return;
         }
         string within = definitions.GetValueOrDefault(document)?.Database ?? source.Database;
-        if (!name.InDatabase(within, source.Kind))
+        if (name.OtherDatabase(within, source.Kind) is { } other)
         {
-            Refuse(Refusals.NoDefinition(name.Name));
-            return;
+            // An alter script from the definition must also be able to target that database in a fresh console.
+            if (other != source.Database && source.Engine.UsingDatabase(other) is null)
+            {
+                Refuse(Refusals.DefinitionInAnotherDatabase(other));
+                return;
+            }
+            within = other;
         }
+        SqlCatalog? catalog = Database.KnownCatalog(source, within);
         TextSnapshot asked = document.Text.Snapshot;
         bool Current() => Editors.ActiveFile == document && document.Text.Snapshot == asked && SqlSource(document)?.OpensAs(source) == true;
         if (await Database.ReadAsync(source, DatabaseWords.ReadingDefinition(name.Name),
-            cancel => DatabaseDdl.MatchesAsync(source.In(within), name, cancel)) is not { } matches || !Current())
+            cancel => DatabaseDdl.MatchesAsync(source.In(within), name, catalog, cancel)) is not { } matches || !Current())
         {
             return;
         }

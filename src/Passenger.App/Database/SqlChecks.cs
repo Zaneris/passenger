@@ -33,7 +33,12 @@ public static class SqlChecks
     /// to the lookup, which can offer more than one match.</summary>
     public sealed record ObjectName(string? Database, string? Schema, string Name, bool Routine)
     {
-        public bool InDatabase(string database, DatabaseKind kind) => Database is null || Same(Database, database, kind);
+        /// <summary>The database named instead of the one being read. In MySQL and ClickHouse the schema names it.</summary>
+        public string? OtherDatabase(string current, DatabaseKind kind)
+        {
+            string? target = Database ?? (kind.Engine.SchemaIsDatabase ? Schema : null);
+            return target is null || Same(target, current, kind) ? null : target;
+        }
 
         public bool Matches(string schema, string name, DatabaseKind kind) =>
             Same(Name, name, kind) && (Schema is null || Same(Schema, schema, kind));
@@ -59,13 +64,14 @@ public static class SqlChecks
             return null;
         }
         int first = at;
-        string? schema = Qualifier();
+        string? schema = Qualifier(keep: kind.Engine.SchemaIsDatabase);
         // A database followed by two dots leaves the schema unspecified.
         if (schema is null && (kind.Engine.QualifiesByDatabase || kind.Engine.TransactSql) && Word(first - 1) == "." && Word(first - 2) == ".")
         {
             first--;
         }
-        string? database = Qualifier();
+        // A connection opening a named SQL Server database needs its spelling even on a case-sensitive server.
+        string? database = Qualifier(keep: kind.Engine.TransactSql);
         if (Prefixed(sql, tokens, first) || Word(first - 1) == ".")
         {
             return null;
@@ -85,14 +91,14 @@ public static class SqlChecks
 
         string Word(int index) => index >= 0 && index < tokens.Count && !tokens[index].Quoted ? tokens[index].Word : string.Empty;
 
-        string? Qualifier()
+        string? Qualifier(bool keep)
         {
             if (first < 2 || Word(first - 1) != "." || !IsName(sql, tokens, first - 2))
             {
                 return null;
             }
             first -= 2;
-            return Folded(sql, tokens[first], kind);
+            return Folded(sql, tokens[first], kind, keep);
         }
     }
 

@@ -1434,7 +1434,8 @@ public sealed partial class DatabaseTests
                     duck.Open();
                     using DuckDB.NET.Data.DuckDBCommand made = duck.CreateCommand();
                     made.CommandText = "CREATE TABLE stock (id INTEGER PRIMARY KEY, item VARCHAR NOT NULL, count INTEGER); INSERT INTO stock VALUES (1, 'bolt', 40), (2, 'nut', 12);"
-                        + " CREATE SCHEMA north; CREATE SCHEMA south; CREATE TABLE north.prices (n INTEGER); CREATE TABLE south.prices (s INTEGER);";
+                        + " CREATE SCHEMA north; CREATE SCHEMA south; CREATE TABLE north.stock (n INTEGER);"
+                        + " CREATE TABLE north.prices (n INTEGER); CREATE TABLE south.prices (s INTEGER);";
                     made.ExecuteNonQuery();
                 }
                 TestFolders.Write(folder, "data/sales.csv", "item,sold\nbolt,3\nnut,5\nwasher,7\n");
@@ -1478,8 +1479,26 @@ public sealed partial class DatabaseTests
                     "[" + Environment.NewLine + "  {\"tags\":[\"steel\",\"m 6\",\"a,b\"],\"sizes\":[1,null],\"fit\":{\"size\":6}}" + Environment.NewLine + "]" + Environment.NewLine),
                     (lists.CopiedAs(AppActions.CopyAsCsv), lists.CopiedAs(AppActions.CopyAsJson)));
 
-                // A bare table name in two schemas leaves the choice with the person.
+                // The session reads main.stock, even with another stock in north.
                 window.EditorArea.CodeEditor.Focus();
+                Replace(window, "SELECT * FROM stock");
+                window.EditorArea.CodeEditor.Selections = SelectionSet.Single("SELECT * FROM s".Length);
+                Ui.Run(window, AppActions.GoToDeclaration);
+                Ui.WaitFor(() => window.Popup is Passenger.App.Vcs.ChoicePopup || window.EditorArea.Active?.Name == "main.stock.sql" && !window.Database.Busy,
+                    "Go to Declaration to resolve stock");
+                Assert.False(window.Popup is Passenger.App.Vcs.ChoicePopup, "A bare name with a match in the session's schema asked which table to open");
+                Assert.Equal("main.stock.sql", window.EditorArea.Active?.Name);
+                Ui.Run(window, AppActions.Back);
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == duckConsole, "Back to the DuckDB console");
+
+                // A different database of a file connection must never fall through to the local table of that name.
+                Replace(window, "SELECT * FROM \"Archive\".main.stock");
+                window.EditorArea.CodeEditor.Selections = SelectionSet.Single("SELECT * FROM \"Archive\".main.s".Length);
+                Ui.Run(window, AppActions.GoToDeclaration);
+                Ui.WaitFor(() => window.Status == Refusals.DefinitionInAnotherDatabase("Archive").Shown, () => window.Status ?? string.Empty);
+                Assert.Same(duckConsole, window.EditorArea.ActiveGroup.Console?.Console);
+
+                // Neither declaration of prices is in the session's schema.
                 Replace(window, "SELECT * FROM prices");
                 window.EditorArea.CodeEditor.Selections = SelectionSet.Single("SELECT * FROM p".Length);
                 Ui.Run(window, AppActions.GoToDeclaration);

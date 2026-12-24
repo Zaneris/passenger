@@ -35,15 +35,25 @@ internal static class DatabaseDdl
     /// <summary>Whether a file is a definition's copy, which the editor shows read-only.</summary>
     public static bool IsCopy(string path) => PathNames.IsUnder(path, Folder);
 
-    /// <summary>The explorer objects a console's name can denote. A partition has its own definition even though the
-    /// explorer lists it under its parent. Overloads share the definition tab their engine makes for the routine.</summary>
-    internal static async Task<IReadOnlyList<DatabaseObjectRef>> MatchesAsync(DatabaseSource source, SqlChecks.ObjectName name, CancellationToken cancel)
+    /// <summary>The explorer objects a name can denote, preferring the session's schema for a bare name. A partition
+    /// has its own definition even though the explorer lists it under its parent. Overloads share a definition tab.</summary>
+    internal static async Task<IReadOnlyList<DatabaseObjectRef>> MatchesAsync(DatabaseSource source, SqlChecks.ObjectName name, SqlCatalog? catalog, CancellationToken cancel)
     {
-        IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)> schemas = await DatabaseClient.ObjectsAsync(source, cancel);
-        return [.. schemas.SelectMany(s => Under(s.Objects))
+        await using DbConnection connection = await DatabaseClient.OpenAsync(source, cancel);
+        IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)> schemas = await DatabaseClient.ObjectsAsync(connection, source, cancel);
+        List<DatabaseObjectRef> matches = [.. schemas.SelectMany(s => Under(s.Objects))
             .Where(o => (name.Routine ? o.Kind == DatabaseObjectKind.Routine : o.Kind is DatabaseObjectKind.Table or DatabaseObjectKind.View)
                 && name.Matches(source.Engine.NamesSchemas ? o.Schema : source.Engine.UsualSchema, o.Name, source.Kind))
             .Select(o => new DatabaseObjectRef(o.Kind, o.Schema, o.Name, Detail: o.Detail)).Distinct()];
+        if (name.Schema is not null || matches.Count < 2)
+        {
+            return matches;
+        }
+        // Netezza's DB..TABLE names the database's default schema even when the session uses another one.
+        string? schema = name.Database is not null && source.Engine.QualifiesByDatabase
+            ? catalog?.DatabaseDefaultSchema ?? await source.Sql.DatabaseSchemaAsync(connection, source.Sql.CatalogParameters(source), cancel)
+            : catalog?.Usual ?? await DatabaseClient.OwnSchemaAsync(connection, source, cancel);
+        return schema is not null && matches.FindAll(m => m.Schema == schema) is { Count: > 0 } preferred ? preferred : matches;
 
         static IEnumerable<DatabaseObject> Under(IReadOnlyList<DatabaseObject> objects)
         {

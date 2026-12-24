@@ -1272,6 +1272,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">数据库未提供 {name} 的定义：请在“数据库工作台”中重新读取</target>
         <note>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
+      <trans-unit id="DefinitionInAnotherDatabase">
+        <source>This name refers to another database ({database}). Open a query console there to see the definition.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此名称引用了另一个数据库（{database}）。请在该数据库中打开查询控制台以查看定义。</target>
+        <note>Go to Declaration on a SQL name in a different database when this console cannot switch to it. {database} is the name in the SQL.</note>
+      </trans-unit>
       <trans-unit id="NoDatabaseObject">
         <source>Choose a table, view, routine, trigger, index or column first</source>
         <target state="translated" state-qualifier="leveraged-mt">请先选择表、视图、例程、触发器、索引或列</target>

@@ -320,6 +320,21 @@ public sealed class SqlTextTests
             (DatabaseKind.SqlServer, "SELECT 1 -- FROM Ghost", "Ghost", null),
         }, row => Assert.Equal(row.Target, SqlChecks.ObjectAt(row.Sql, row.Sql.IndexOf(row.At, StringComparison.Ordinal) + 1, row.Kind)),
             row => $"{row.Kind} declaration of {row.At} in {row.Sql}");
+        Cases.Each(new (DatabaseKind Kind, string Table, string? Other)[]
+        {
+            (DatabaseKind.SqlServer, "Shop.dbo.Orders", "Shop"),
+            (DatabaseKind.SqlServer, "[Old Shop]..[Orders]", "Old Shop"),
+            (DatabaseKind.SqlServer, "REPORTS.dbo.Orders", null),
+            (DatabaseKind.SqlServer, "sales.Orders", null),
+            (DatabaseKind.MySql, "Shop.Orders", "Shop"),
+            (DatabaseKind.ClickHouse, "shop.Orders", "shop"),
+            (DatabaseKind.Postgres, "sales.orders", null),
+        }, row =>
+        {
+            string sql = $"SELECT * FROM {row.Table}";
+            SqlChecks.ObjectName name = Assert.IsType<SqlChecks.ObjectName>(SqlChecks.ObjectAt(sql, sql.Length - 2, row.Kind));
+            Assert.Equal(row.Other, name.OtherDatabase("Reports", row.Kind));
+        }, row => $"{row.Kind} database of {row.Table} from Reports");
         SqlCatalog schemas = new([new SqlTableInfo("other", "orders", [("id", "integer")]), new SqlTableInfo("other", "items", [("id", "integer")]),
             new SqlTableInfo("public", "orders", [("id", "integer")]), new SqlTableInfo("public", "orders_2026", [("id", "integer")]) { IsPartition = true }]);
         Cases.Each(new (string Holds, string? Default, string[] Inserts)[]
