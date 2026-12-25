@@ -6,7 +6,7 @@ asking for a color or a font: ChooseColorW ChooseFontW
 asking for a printer or a page's settings: PageSetupDlgW PrintDlgExW PrintDlgW
 asking with a dialog of tasks (TaskDialog): TaskDialogIndirect
 printing: AbortDoc EndDoc EndPage ExtEscape ResetDCW StartDocW StartPage ClosePrinter DeviceCapabilitiesW DocumentPropertiesW EnumPrintersW
-dragging, dropping and the clipboard: DoDragDrop DragQueryFileW OleDuplicateData
+dragging, dropping and the clipboard: DoDragDrop OleDuplicateData
 pictures made of drawing steps (WMF and EMF): CloseEnhMetaFile CreateEnhMetaFileW DeleteEnhMetaFile DeleteMetaFile EnumEnhMetaFile GetEnhMetaFileBits GdipComment GdipCreateMetafileFromEmf GdipCreateMetafileFromFile GdipCreateMetafileFromStream GdipCreateMetafileFromWmf GdipEnumerateMetafileDestPoint GdipEnumerateMetafileDestPoints GdipEnumerateMetafileDestPointsI GdipEnumerateMetafileDestRect GdipEnumerateMetafileSrcRectDestPoint GdipEnumerateMetafileSrcRectDestPoints GdipEnumerateMetafileSrcRectDestPointsI GdipEnumerateMetafileSrcRectDestRect GdipGetHemfFromMetafile GdipGetMetafileHeaderFromEmf GdipGetMetafileHeaderFromFile GdipGetMetafileHeaderFromMetafile GdipGetMetafileHeaderFromStream GdipGetMetafileHeaderFromWmf GdipPlayMetafileRecord GdipRecordMetafile GdipRecordMetafileFileName GdipRecordMetafileStream
 what a picture's file says beside the picture, and its colors: GdipGetAllPropertyItems GdipGetPropertyItem GdipRemovePropertyItem GdipSetPropertyItem GdipGetImagePalette GdipGetImagePaletteSize GdipSetImagePalette GdipInitializePalette GdipCreateHalftonePalette GetPaletteEntries GetSystemPaletteEntries
 saving a picture of several pages, or by a format's own settings: GdipGetEncoderParameterList GdipGetEncoderParameterListSize GdipSaveAdd GdipSaveAddImage
@@ -30,7 +30,7 @@ starting another program: CreateProcess FindExecutableW ShellExecuteW
 a system's folders and disks: GetDiskFreeSpaceEx GetShortPathNameW SHGetKnownFolderPath SHGetSpecialFolderLocation
 power and sleep: GetSystemPowerStatus PowerClearRequest PowerCreateRequest PowerSetRequest SetSuspendState
 memory, clocks and waiting: CreateWaitableTimerExW GetGuiResources GlobalMemoryStatusEx LocalFree SetWaitableTimer WaitForSingleObject
-words of the system's own and other languages' letters: FormatMessageW GetLocaleInfoEx MultiByteToWideChar WideCharToMultiByte
+words of the system's own and other languages' letters: FormatMessageW GetLocaleInfoEx
 playing a sound: PlaySoundW mmioAscend mmioClose mmioDescend mmioOpenW mmioRead
 a help file (HtmlHelp): HtmlHelpW
 certificates and secrets kept for a person: CertAddCertificateLinkToStore CertCloseStore CertDuplicateCertificateContext CertEnumCertificatesInStore CertFreeCertificateContext CertGetCertificateContextProperty CertOpenStore CryptProtectData CryptUnprotectData CryptUIDlgSelectCertificateW CryptUIDlgViewCertificateW LookupAccountSidW

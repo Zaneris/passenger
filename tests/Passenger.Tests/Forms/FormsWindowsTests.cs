@@ -512,6 +512,48 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>Pictures and files on the clipboard, as text is held by the typing above.</summary>
+    [Fact]
+    public async Task What_a_program_copies_besides_text_is_the_systems_and_the_other_way_round()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has its own clipboard");
+        string home = PathNames.Canonical(TestFolders.Create("forms-clipboard-"));
+        string first = Path.Combine(home, "one.txt"), second = Path.Combine(home, "two.txt");
+        await File.WriteAllTextAsync(first, "one", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(second, "two", TestContext.Current.CancellationToken);
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home, []))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await Flow.StepAsync("a picture an app copies is the system's, and still the app's own to paste", async () =>
+        {
+            await CopiesAsync("copy-picture", "picture 3x2");
+            await app.AskAsync("clipped");
+            await app.SaysAsync("clipped text '' picture 3x2 FF0AC81E files ");
+        });
+        await Flow.StepAsync("a picture another program copied is pasted", async () =>
+        {
+            Assert.Equal("picture 4x3", await hands.OfDeskAsync("clip-put a picture"));
+            await app.AskAsync("clipped");
+            await app.SaysAsync("clipped text '' picture 4x3 FF1E0AC8 files ");
+        });
+        await Flow.StepAsync("files an app copies are the system's by where they are", () => CopiesAsync($"copy-files {first} {second}", $"files {first} {second}"));
+        await Flow.StepAsync("a file another program copied is pasted by its name", async () =>
+        {
+            Assert.Equal($"files {second}", await hands.OfDeskAsync($"clip-put file {second}"));
+            await app.AskAsync("clipped");
+            await app.SaysAsync($"clipped text '' picture none files {second}");
+        });
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+
+        async Task CopiesAsync(string asked, string there)
+        {
+            await app.AskAsync(asked);
+            await app.SaysAsync("copied");
+            await UntilAsync(async () => await hands.OfDeskAsync("clip") == there, $"the system's clipboard has not {there}");
+        }
+    }
+
     /// <summary>A program that lives by its icon in the notification area: it hears each press, its own menu comes up there and closes by a press
     /// elsewhere, and where a desktop shows no icons the window it hides stays in reach.</summary>
     [Fact]

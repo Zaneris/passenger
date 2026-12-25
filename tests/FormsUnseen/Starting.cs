@@ -1,14 +1,19 @@
 using System.Globalization;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Input.TextInput;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Passenger.FormsWindows;
 using Passenger.Win32;
+using PixelFormat = Avalonia.Platform.PixelFormat;
 using Point = Avalonia.Point;
 using Rect = Avalonia.Rect;
 using Window = Avalonia.Controls.Window;
@@ -65,15 +70,36 @@ internal static class Hands
 
     private static string Whole(double number) => ((int)Math.Round(number)).ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The clipboard this platform has in memory: what is on it, or put there as by another program.</summary>
+    /// <summary>The clipboard this platform has in memory: what is on it, its text or how large its picture is with its last pixel or its files, or text,
+    /// a picture or files put there as by another program.</summary>
     private static Task<string> ClipAsync(string? put) => Dispatcher.UIThread.InvokeAsync(async () =>
     {
-        IClipboard clipboard = Windows.First().Clipboard!;
-        if (put is not null)
+        Window window = Windows.First();
+        IClipboard clipboard = window.Clipboard!;
+        if (put is "a picture")
+        {
+            // The clipboard has it from now on.
+            WriteableBitmap drawn = new(new PixelSize(4, 3), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
+            using (ILockedFramebuffer into = drawn.Lock())
+            {
+                Marshal.WriteInt32(into.Address + (2 * into.RowBytes) + (3 * sizeof(int)), unchecked((int)0xFF1E0AC8));
+            }
+            await clipboard.SetBitmapAsync(drawn);
+        }
+        else if (put is not null && put.StartsWith("file ", StringComparison.Ordinal))
+        {
+            await clipboard.SetFileAsync((await window.StorageProvider.TryGetFileFromPathAsync(put["file ".Length..]))!);
+        }
+        else if (put is not null)
         {
             await clipboard.SetTextAsync(put);
         }
-        return await clipboard.TryGetTextAsync() ?? "nothing";
+        if (await clipboard.TryGetFilesAsync() is { Length: > 0 } files)
+        {
+            return "files " + string.Join(' ', files.Select(file => file.TryGetLocalPath()));
+        }
+        Bitmap? picture = await clipboard.TryGetBitmapAsync();
+        return picture is not null ? $"picture {picture.PixelSize.Width}x{picture.PixelSize.Height}" : await clipboard.TryGetTextAsync() ?? "nothing";
     });
 
     /// <summary>How each window and its thread stand, for a test that has waited in vain: a press lost and a program that hangs look alike.</summary>

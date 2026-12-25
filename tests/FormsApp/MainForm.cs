@@ -176,6 +176,25 @@ internal sealed class MainForm : Form
                 Days days = new();
                 days.Show(this);
                 break;
+            case "copy-picture":
+                using (Bitmap picture = new(3, 2))
+                {
+                    picture.SetPixel(2, 1, Color.FromArgb(10, 200, 30));
+                    Clipboard.SetImage(picture);
+                }
+                Program.Say("copied");
+                break;
+            case "copy-files":
+                Clipboard.SetFileDropList([.. asked[1..]]);
+                Program.Say("copied");
+                break;
+            case "clipped":
+                using (Image? there = Clipboard.GetImage())
+                {
+                    string files = string.Join(' ', Clipboard.GetFileDropList().Cast<string>());
+                    Program.Say($"clipped text '{Clipboard.GetText()}' picture {(there is Bitmap seen ? $"{seen.Width}x{seen.Height} {seen.GetPixel(seen.Width - 1, seen.Height - 1).ToArgb():X8}" : "none")} files {files}");
+                }
+                break;
             case "texts":
                 Texts texts = new();
                 texts.Show(this);

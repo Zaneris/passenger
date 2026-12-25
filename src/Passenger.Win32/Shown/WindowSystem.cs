@@ -36,13 +36,14 @@ internal abstract class WindowSystem
     {
     }
 
-    /// <summary>Puts text on the system's clipboard, or nothing, which takes away what the program had there.</summary>
-    public virtual void PutClip(string? text)
+    /// <summary>Puts what a program copied on the system's clipboard, or nothing, which takes away what is there.</summary>
+    public virtual void PutClip(Clipped? given)
     {
     }
 
-    /// <summary>The text on the system's clipboard now, whoever put it there; the one call that waits for the system, for a moment at most.</summary>
-    public virtual string? ClipText() => null;
+    /// <summary>Whether what the program put on the system's clipboard is there still, else what is there now, its text alone where no more is
+    /// asked for; the one call that waits for the system, for a moment at most.</summary>
+    public virtual (bool IsOurs, Clipped? Now) Clip(bool textAlone) => (true, null);
 
     public abstract void End(nint window);
 

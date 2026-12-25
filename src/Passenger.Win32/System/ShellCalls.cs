@@ -7,6 +7,18 @@ namespace Passenger.Win32;
 [Answers(Failed = Results.Failed)]
 internal static unsafe class ShellCalls
 {
+    /// <summary>A file's name of those handed over, by its number, or how many there are for -1; the length of the name.</summary>
+    public static uint DragQueryFileW(nint files, uint which, char* into, uint room)
+    {
+        List<string> names = Dropped.In(files);
+        if (which == uint.MaxValue)
+        {
+            return (uint)names.Count;
+        }
+        string? name = names.ElementAtOrDefault((int)which);
+        return name is null ? 0 : into == null ? (uint)name.Length : (uint)Strings.Put(name, into, (int)room);
+    }
+
     [Same]
     public static void DragAcceptFiles(nint window, int accept)
     {

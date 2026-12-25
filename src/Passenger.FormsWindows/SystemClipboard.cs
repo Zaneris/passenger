@@ -1,0 +1,132 @@
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
+using Passenger.Win32;
+using SkiaSharp;
+
+namespace Passenger.FormsWindows;
+
+/// <summary>What was read from the clipboard, once it is. Another program that has it and doesn't answer is waited for a moment, and what it says after that
+/// is nobody's.</summary>
+internal sealed class ClipRead
+{
+    private static readonly TimeSpan AMoment = TimeSpan.FromSeconds(2);
+
+    private readonly ManualResetEventSlim done = new();
+    private (bool IsOurs, Clipped? Now) read;
+
+    public void Is(bool isOurs, Clipped? now)
+    {
+        read = (isOurs, now);
+        done.Set();
+    }
+
+    public (bool IsOurs, Clipped? Now) Wait() => done.Wait(AMoment) ? read : (false, null);
+}
+
+/// <summary>The system's clipboard for a program's windows: its text, a picture and files, both ways. All of it belongs to the windows' thread; what is asked
+/// is done one after the other.</summary>
+internal sealed class SystemClipboard
+{
+    private Task last = Task.CompletedTask;
+
+    /// <summary>What the program put there last.</summary>
+    private DataTransfer? put;
+
+    public void Put(TopLevel? owner, Clipped? given) => Unawaited.Observe(last = PutAsync(last, owner, given));
+
+    public void Read(TopLevel? owner, ClipRead into, bool textAlone) => Unawaited.Observe(ReadAsync(owner, into, textAlone));
+
+    private async Task PutAsync(Task before, TopLevel? owner, Clipped? given)
+    {
+        await before.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        if (owner?.Clipboard is not { } clipboard)
+        {
+            return;
+        }
+        put = null;
+        if (given is not { Text: null, Picture: null, Files: null } and not null)
+        {
+            DataTransfer made = await MadeAsync(owner, given);
+            await clipboard.SetDataAsync(made);
+            put = made;
+            return;
+        }
+        await clipboard.ClearAsync();
+    }
+
+    /// <summary>Text and picture are two ways to have one thing; each file is a thing of its own.</summary>
+    private static async Task<DataTransfer> MadeAsync(TopLevel owner, Clipped given)
+    {
+        DataTransfer made = new();
+        if (given.Text is not null || given.Picture is not null)
+        {
+            DataTransferItem one = new();
+            if (given.Text is { } text)
+            {
+                one.SetText(text);
+            }
+            if (given.Picture is { } picture)
+            {
+                using SKData written = picture.Encode(SKEncodedImageFormat.Png, 100);
+                using Stream stream = written.AsStream();
+                one.SetBitmap(new Bitmap(stream));
+            }
+            made.Add(one);
+        }
+        foreach (string file in given.Files ?? [])
+        {
+            IStorageItem? found = Directory.Exists(file) ? await owner.StorageProvider.TryGetFolderFromPathAsync(file) : await owner.StorageProvider.TryGetFileFromPathAsync(file);
+            if (found is not null)
+            {
+                made.Add(DataTransferItem.CreateFile(found));
+            }
+        }
+        return made;
+    }
+
+    private async Task ReadAsync(TopLevel? owner, ClipRead into, bool textAlone)
+    {
+        (bool isOurs, Clipped? now) = (false, null);
+        try
+        {
+            await last.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+            if (owner?.Clipboard is not { } clipboard)
+            {
+                return;
+            }
+            isOurs = put is not null && ReferenceEquals(await clipboard.TryGetInProcessDataAsync(), put);
+            if (!isOurs)
+            {
+                string? text = await clipboard.TryGetTextAsync();
+                now = textAlone ? new Clipped(text) : new Clipped(text, await PictureAsync(clipboard), await FilesAsync(clipboard));
+            }
+        }
+        finally
+        {
+            into.Is(isOurs, now);
+        }
+    }
+
+    private static async Task<SKBitmap?> PictureAsync(IClipboard clipboard)
+    {
+        // It may be the very one the clipboard has, so it is not let go of here.
+        Bitmap? picture = await clipboard.TryGetBitmapAsync();
+        if (picture is null)
+        {
+            return null;
+        }
+        using MemoryStream written = new();
+        picture.Save(written, new PngBitmapEncoderOptions());
+        return SKBitmap.Decode(written.ToArray());
+    }
+
+    private static async Task<IReadOnlyList<string>?> FilesAsync(IClipboard clipboard)
+    {
+        IStorageItem[]? files = await clipboard.TryGetFilesAsync();
+        string[] paths = [.. (files ?? []).Select(file => file.TryGetLocalPath()).OfType<string>()];
+        return paths.Length == 0 ? null : paths;
+    }
+}

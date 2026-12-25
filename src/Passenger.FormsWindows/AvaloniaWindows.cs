@@ -5,7 +5,6 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
-using Avalonia.Input.Platform;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -159,51 +158,19 @@ internal sealed class AvaloniaWindows : WindowSystem
         }
     }
 
-    /// <summary>What was asked for last, done one after the other.</summary>
-    private Task clips = Task.CompletedTask;
+    public override void PutClip(Clipped? given) => Do(() => clipboard.Put(ClipboardOwner, given));
 
-    private IClipboard? Clipboard => forms.Values.OfType<WindowForm>().FirstOrDefault()?.Window.Clipboard ?? asked?.Clipboard;
-
-    public override void PutClip(string? text) => Do(() => Unawaited.Observe(clips = PutAsync(clips, text)));
-
-    private async Task PutAsync(Task before, string? text)
+    public override (bool IsOurs, Clipped? Now) Clip(bool textAlone)
     {
-        await before.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
-        if (Clipboard is { } clipboard)
-        {
-            await (text is null ? clipboard.ClearAsync() : clipboard.SetTextAsync(text));
-        }
-    }
-
-    /// <summary>Another program that has the clipboard and doesn't answer is waited for a moment.</summary>
-    public override string? ClipText()
-    {
-        TimeSpan aMoment = TimeSpan.FromSeconds(2);
         ClipRead read = new();
-        Do(() => Unawaited.Observe(ReadAsync(read)));
-        return read.Done.Wait(aMoment) ? read.Text : null;
+        Do(() => clipboard.Read(ClipboardOwner, read, textAlone));
+        return read.Wait();
     }
 
-    /// <summary>What was read, once it is; one who gave up waiting leaves it.</summary>
-    private sealed class ClipRead
-    {
-        public ManualResetEventSlim Done { get; } = new();
+    /// <summary>The system's clipboard, which any window of the program's leads to.</summary>
+    private readonly SystemClipboard clipboard = new();
 
-        public string? Text { get; set; }
-    }
-
-    private async Task ReadAsync(ClipRead into)
-    {
-        try
-        {
-            await clips.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
-            into.Text = Clipboard is { } clipboard ? await clipboard.TryGetTextAsync() : null;
-        }
-        finally
-        {
-            into.Done.Set();
-        }
-    }
+    private TopLevel? ClipboardOwner => forms.Values.OfType<WindowForm>().FirstOrDefault()?.Window ?? asked;
 
     public override void Caret(nint window, Win32.Rect? place) => With(window, form => form.Face.TypesAt(place));
 

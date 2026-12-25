@@ -56,12 +56,15 @@ internal static unsafe class ComCalls
 
     public static int OleSetClipboard(nint data)
     {
-        Clip.Hold(data, data == 0 ? null : Clip.TextOf(data));
+        Clip.Hold(data, data == 0 ? null : Clip.Read(data));
         return Results.Ok;
     }
 
-    /// <summary>What the program put there stays once it ends: its text is the system's already.</summary>
-    public static int OleFlushClipboard() => Results.Ok;
+    public static int OleFlushClipboard()
+    {
+        Clip.Flush();
+        return Results.Ok;
+    }
 
     public static int OleIsCurrentClipboard(nint data) => Clip.IsHeld(data) ? Results.Ok : Results.False;
 

@@ -27,7 +27,12 @@ internal static unsafe class ImageCalls
 
     public static int GdipCreateBitmapFromHBITMAP(nint handle, nint palette, nint* bitmap)
     {
-        GdiBitmap from = Of<GdiBitmap>(handle);
+        return Made(new GpImage(Upright(Of<GdiBitmap>(handle))) { Format = PixelFormat.Rgb32 }, bitmap);
+    }
+
+    /// <summary>A copy of a picture of GDI's, its first row uppermost whichever way that keeps them.</summary>
+    internal static Surface Upright(GdiBitmap from)
+    {
         from.Read();
         Surface copy = Surface.Of(from.Surface.Width, from.Surface.Height, 1, opaque: true);
         using SKImage whole = SKImage.FromBitmap(from.Surface.Bitmap);
@@ -40,7 +45,7 @@ internal static unsafe class ImageCalls
             }
             canvas.DrawImage(whole, new SKRect(0, 0, copy.Width, copy.Height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), null);
         });
-        return Made(new GpImage(copy) { Format = PixelFormat.Rgb32 }, bitmap);
+        return copy;
     }
 
     public static int GdipCreateHBITMAPFromBitmap(nint image, nint* handle, uint background)
