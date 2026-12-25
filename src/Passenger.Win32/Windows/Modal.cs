@@ -5,12 +5,13 @@ namespace Passenger.Win32;
 internal static unsafe class Modal
 {
     /// <summary>The answer <paramref name="begin"/> gives, on any thread, once it is given the window it is asked over; null where the wait
-    /// ended before, by a quit, which is left for the program's own loop, or as <paramref name="ends"/> says.</summary>
-    public static T? Until<T>(nint owner, Action<nint, Action<T>> begin, Func<bool>? ends = null) where T : class
+    /// ended before, by a quit, which is left for the program's own loop, or as <paramref name="ends"/> says. That window takes nothing meanwhile, unless
+    /// it is to take input all the same.</summary>
+    public static T? Until<T>(nint owner, Action<nint, Action<T>> begin, Func<bool>? ends = null, bool takesInput = false) where T : class
     {
         T? answer = null;
         MessageQueue mine = Desk.Mine;
-        Window? over = Desk.Of(owner) ?? Desk.Of(Desk.Active);
+        Window? over = takesInput ? null : Desk.Of(owner) ?? Desk.Of(Desk.Active);
         bool wasEnabled = over is { IsEnabled: true };
         if (over is not null)
         {

@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Input.Raw;
 using Avalonia.Input.TextInput;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -55,6 +56,7 @@ internal static class Hands
                     "stands" => await StandsAsync(),
                     "clip" => await ClipAsync(null),
                     "clip-put" => await ClipAsync(string.Join(' ', words[1..])),
+                    "drag" => await DragAsync(words),
                     "icon-rows" => await Icons.Held.RowsAsync(),
                     "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),
                     _ => await Dispatcher.UIThread.InvokeAsync(() => Do(words)),
@@ -100,6 +102,17 @@ internal static class Hands
         }
         Bitmap? picture = await clipboard.TryGetBitmapAsync();
         return picture is not null ? $"picture {picture.PixelSize.Width}x{picture.PixelSize.Height}" : await clipboard.TryGetTextAsync() ?? "nothing";
+    });
+
+    /// <summary>drag DragEnter|DragOver|DragLeave|Drop X Y file PATH, or text WORD: what another program drags over the window there, or drops on it.</summary>
+    private static Task<string> DragAsync(string[] asked) => Dispatcher.UIThread.InvokeAsync(async () =>
+    {
+        PixelPoint now = new(Number(asked[2]), Number(asked[3]));
+        Window over = Under(now) ?? throw new InvalidOperationException($"no window is at {now}");
+        DataTransfer given = new();
+        given.Add(asked[4] == "file" ? DataTransferItem.CreateFile((await over.StorageProvider.TryGetFileFromPathAsync(asked[5]))!) : DataTransferItem.CreateText(asked[5]));
+        over.DragDrop(new Point(now.X - over.Position.X, now.Y - over.Position.Y), Enum.Parse<RawDragEventType>(asked[1]), given, DragDropEffects.Copy | DragDropEffects.Move);
+        return "done";
     });
 
     /// <summary>How each window and its thread stand, for a test that has waited in vain: a press lost and a program that hangs look alike.</summary>

@@ -5,7 +5,7 @@ using System.Runtime.InteropServices.Marshalling;
 namespace Passenger.Win32;
 
 /// <summary>ole32 and oleaut32: the clipboard within the program, the table interfaces are kept in for another thread, a picture
-/// read from a stream, and a window's drops, which nobody makes.</summary>
+/// read from a stream, and what is dragged from window to window.</summary>
 [Answers(Failed = Results.Failed)]
 internal static unsafe class ComCalls
 {
@@ -41,11 +41,11 @@ internal static unsafe class ComCalls
     {
     }
 
-    [Same]
-    public static int RegisterDragDrop(nint window, nint target) => Results.Ok;
+    public static int RegisterDragDrop(nint window, nint target) => Dragging.Register(window, target);
 
-    [Same]
-    public static int RevokeDragDrop(nint window) => Results.Ok;
+    public static int RevokeDragDrop(nint window) => Dragging.Revoke(window);
+
+    public static int DoDragDrop(nint data, nint source, uint allowed, uint* done) => Dragging.Do(data, source, allowed, done);
 
     [Same]
     public static int CoRegisterMessageFilter(nint filter, nint* before)

@@ -58,7 +58,7 @@ internal sealed class SystemClipboard
     }
 
     /// <summary>Text and picture are two ways to have one thing; each file is a thing of its own.</summary>
-    private static async Task<DataTransfer> MadeAsync(TopLevel owner, Clipped given)
+    internal static async Task<DataTransfer> MadeAsync(TopLevel owner, Clipped given)
     {
         DataTransfer made = new();
         if (given.Text is not null || given.Picture is not null)
@@ -87,6 +87,13 @@ internal sealed class SystemClipboard
         return made;
     }
 
+    /// <summary>What is dragged from another program: files or text, and a picture where there is neither.</summary>
+    internal static Clipped Of(IDataTransfer given)
+    {
+        (string? text, IReadOnlyList<string>? files) = (given.TryGetText(), PathsOf(given.TryGetFiles()));
+        return new Clipped(text, text is null && files is null ? Drawn(given.TryGetBitmap()) : null, files);
+    }
+
     private async Task ReadAsync(TopLevel? owner, ClipRead into, bool textAlone)
     {
         (bool isOurs, Clipped? now) = (false, null);
@@ -113,7 +120,11 @@ internal sealed class SystemClipboard
     private static async Task<SKBitmap?> PictureAsync(IClipboard clipboard)
     {
         // It may be the very one the clipboard has, so it is not let go of here.
-        Bitmap? picture = await clipboard.TryGetBitmapAsync();
+        return Drawn(await clipboard.TryGetBitmapAsync());
+    }
+
+    private static SKBitmap? Drawn(Bitmap? picture)
+    {
         if (picture is null)
         {
             return null;
@@ -125,7 +136,11 @@ internal sealed class SystemClipboard
 
     private static async Task<IReadOnlyList<string>?> FilesAsync(IClipboard clipboard)
     {
-        IStorageItem[]? files = await clipboard.TryGetFilesAsync();
+        return PathsOf(await clipboard.TryGetFilesAsync());
+    }
+
+    private static IReadOnlyList<string>? PathsOf(IStorageItem[]? files)
+    {
         string[] paths = [.. (files ?? []).Select(file => file.TryGetLocalPath()).OfType<string>()];
         return paths.Length == 0 ? null : paths;
     }

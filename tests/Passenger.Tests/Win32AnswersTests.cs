@@ -71,6 +71,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("steps")]
     [InlineData("dates")]
     [InlineData("rich")]
+    [InlineData("drags")]
     [InlineData("clips")]
     [InlineData("lists")]
     [InlineData("combos")]

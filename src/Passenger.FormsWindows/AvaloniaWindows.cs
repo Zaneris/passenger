@@ -174,6 +174,20 @@ internal sealed class AvaloniaWindows : WindowSystem
 
     public override void Caret(nint window, Win32.Rect? place) => With(window, form => form.Face.TypesAt(place));
 
+    public override bool LetsOut => true;
+
+    public override void DragOut(nint window, Clipped what, uint allowed, Action<uint> done) => Do(() =>
+    {
+        if (forms.TryGetValue(window, out ShownForm? form))
+        {
+            Unawaited.Observe(form.Face.DragAsync(what, allowed, done));
+        }
+        else
+        {
+            done(0);
+        }
+    });
+
     public override void Cursor(int? cursor) => Do(() =>
     {
         this.cursor = cursor is int number ? CursorOf(number) : StandardCursorType.None;
@@ -187,7 +201,7 @@ internal sealed class AvaloniaWindows : WindowSystem
     {
         32513 => StandardCursorType.Ibeam, 32514 => StandardCursorType.Wait, 32515 => StandardCursorType.Cross, 32516 => StandardCursorType.UpArrow, 32642 => StandardCursorType.TopLeftCorner, 32643 => StandardCursorType.TopRightCorner,
         32644 => StandardCursorType.SizeWestEast, 32645 => StandardCursorType.SizeNorthSouth, 32646 => StandardCursorType.SizeAll, 32648 => StandardCursorType.No, 32649 => StandardCursorType.Hand, 32650 => StandardCursorType.AppStarting,
-        32651 => StandardCursorType.Help, _ => StandardCursorType.Arrow,
+        32651 => StandardCursorType.Help, MovingCursor => StandardCursorType.DragMove, CopyingCursor => StandardCursorType.DragCopy, LinkingCursor => StandardCursorType.DragLink, _ => StandardCursorType.Arrow,
     };
 
     public override void End(nint window)

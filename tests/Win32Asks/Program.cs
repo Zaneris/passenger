@@ -22,6 +22,7 @@ internal static class Program
         ["steps"] = Stepping.Ask,
         ["dates"] = Dates.Ask,
         ["rich"] = Rich.Ask,
+        ["drags"] = Drags.Ask,
         ["clips"] = Typing.AskClips,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,

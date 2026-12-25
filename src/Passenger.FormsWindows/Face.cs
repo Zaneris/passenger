@@ -36,6 +36,50 @@ internal sealed class Face : Control
         TextInputMethodClientRequested += (_, asked) => asked.Client = composing;
         TypesAt(null);
         RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.None);
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragEnterEvent, (_, e) => Dragged(e, isDropped: false));
+        AddHandler(DragDrop.DragOverEvent, (_, e) => Dragged(e, isDropped: false));
+        AddHandler(DragDrop.DropEvent, (_, e) => Dragged(e, isDropped: true));
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) =>
+        {
+            dragged = null;
+            Heard.DraggedAway();
+        });
+    }
+
+    /// <summary>What is dragged over the window now, read once as it comes: on some systems that asks the other program.</summary>
+    private Clipped? dragged;
+
+    /// <summary>What another program drags over the window, or drops there: the program says what it would do with it.</summary>
+    private void Dragged(DragEventArgs e, bool isDropped)
+    {
+        Point at = e.GetPosition(this);
+        Clipped what = dragged ??= SystemClipboard.Of(e.DataTransfer);
+        dragged = isDropped ? null : dragged;
+        e.DragEffects = (DragDropEffects)Heard.Dragged(window, new Win32.Point((int)Math.Floor(at.X), (int)Math.Floor(at.Y)), Held(e.KeyModifiers), (uint)e.DragEffects, isDropped, () => what);
+        e.Handled = true;
+    }
+
+    /// <summary>The press what is dragged began with, which the system goes on from.</summary>
+    private PointerPressedEventArgs? began;
+
+    /// <summary>Drags something on over other programs' windows: what was done with it is told once it is, after the button's going up, which only the system
+    /// has heard of.</summary>
+    public async Task DragAsync(Clipped what, uint allowed, Action<uint> done)
+    {
+        DragDropEffects took = DragDropEffects.None;
+        try
+        {
+            if (began is { } press && TopLevel.GetTopLevel(this) is { } top)
+            {
+                took = await DragDrop.DoDragDropAsync(press, await SystemClipboard.MadeAsync(top, what), (DragDropEffects)allowed);
+                Heard.Pressed(window, At(press), HeldKeys.None, ButtonOf(press) ?? PointerButton.Left, down: false);
+            }
+        }
+        finally
+        {
+            done((uint)took);
+        }
     }
 
     /// <summary>Where the program types now; none where what is typed is no text, so no input method takes the keys from it.</summary>
@@ -107,19 +151,24 @@ internal sealed class Face : Control
     /// Windows' programs that is one.</summary>
     protected override void OnPointerEntered(PointerEventArgs e) => Heard.Moved(window, At(e), Held(e.KeyModifiers));
 
-    protected override void OnPointerPressed(PointerPressedEventArgs e) => Press(e, down: true);
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        began = e;
+        Press(e, down: true);
+    }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e) => Press(e, down: false);
 
+    private PointerButton? ButtonOf(PointerEventArgs e) => e.GetCurrentPoint(this).Properties.PointerUpdateKind switch
+    {
+        PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.LeftButtonReleased => PointerButton.Left, PointerUpdateKind.RightButtonPressed or PointerUpdateKind.RightButtonReleased => PointerButton.Right,
+        PointerUpdateKind.MiddleButtonPressed or PointerUpdateKind.MiddleButtonReleased => PointerButton.Middle, PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton1Released => PointerButton.Back,
+        PointerUpdateKind.XButton2Pressed or PointerUpdateKind.XButton2Released => PointerButton.Forward, _ => null,
+    };
+
     private void Press(PointerEventArgs e, bool down)
     {
-        PointerButton? button = e.GetCurrentPoint(this).Properties.PointerUpdateKind switch
-        {
-            PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.LeftButtonReleased => PointerButton.Left, PointerUpdateKind.RightButtonPressed or PointerUpdateKind.RightButtonReleased => PointerButton.Right,
-            PointerUpdateKind.MiddleButtonPressed or PointerUpdateKind.MiddleButtonReleased => PointerButton.Middle, PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton1Released => PointerButton.Back,
-            PointerUpdateKind.XButton2Pressed or PointerUpdateKind.XButton2Released => PointerButton.Forward, _ => null,
-        };
-        if (button is { } known)
+        if (ButtonOf(e) is { } known)
         {
             Heard.Pressed(window, At(e), Held(e.KeyModifiers), known, down);
         }

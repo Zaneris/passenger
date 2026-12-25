@@ -176,6 +176,10 @@ internal sealed class MainForm : Form
                 Notes notes = new();
                 notes.Show(this);
                 break;
+            case "drops":
+                Drops drops = new();
+                drops.Show(this);
+                break;
             case "days":
                 Days days = new();
                 days.Show(this);

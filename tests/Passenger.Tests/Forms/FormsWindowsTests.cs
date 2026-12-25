@@ -657,6 +657,60 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>What a person drags from one control to another, and what another program drags over the window or drops there.</summary>
+    [Fact]
+    public async Task A_person_drags_within_a_program_and_to_it_from_another()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows drags itself");
+        string home = PathNames.Canonical(TestFolders.Create("forms-drops-"));
+        string file = Path.Combine(home, "one.txt");
+        await File.WriteAllTextAsync(file, "one", TestContext.Current.CancellationToken);
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home, []))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("drops");
+        SKRectI gives = FormsAppRun.Place(await app.SaysAsync("gives at ")), takes = FormsAppRun.Place(await app.SaysAsync("takes at "));
+        await app.SaysAsync("drops there");
+        await Flow.StepAsync("words are dragged from a label to a panel, which takes them", async () =>
+        {
+            await hands.ButtonAsync("Left", down: true, gives.MidX, gives.MidY);
+            await hands.MoveAsync(gives.MidX + 10, gives.MidY);
+            await app.SaysAsync("drags");
+            await hands.MoveAsync(takes.MidX, takes.MidY);
+            await app.SaysAsync("entered with words 'from the app'");
+            await hands.ButtonAsync("Left", down: false, takes.MidX, takes.MidY);
+            await app.SaysAsync("given words 'from the app'");
+            await app.SaysAsync("dragged Copy");
+        });
+        await Flow.StepAsync("dropped where nothing takes them they are nobody's", async () =>
+        {
+            await hands.ButtonAsync("Left", down: true, gives.MidX, gives.MidY);
+            await hands.MoveAsync(gives.MidX + 10, gives.MidY);
+            await app.SaysAsync("drags");
+            await hands.MoveAsync(takes.MidX, takes.MidY);
+            await app.SaysAsync("entered with words");
+            await hands.MoveAsync(gives.MidX, gives.Bottom + 40);
+            await app.SaysAsync("left");
+            await hands.ButtonAsync("Left", down: false, gives.MidX, gives.Bottom + 40);
+            await app.SaysAsync("dragged None");
+        });
+        await Flow.StepAsync("a file another program drags over the panel and off again is told of, and dropped it is given", async () =>
+        {
+            await DragAsync("DragEnter", takes.MidX, takes.MidY, $"file {file}");
+            await app.SaysAsync($"entered with files {file}");
+            await DragAsync("DragLeave", takes.MidX, takes.MidY, $"file {file}");
+            await app.SaysAsync("left");
+            await DragAsync("DragEnter", takes.MidX, takes.MidY, $"file {file}");
+            await app.SaysAsync($"entered with files {file}");
+            await DragAsync("Drop", takes.MidX, takes.MidY, $"file {file}");
+            await app.SaysAsync($"given files {file}");
+        });
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+
+        async Task DragAsync(string what, int x, int y, string given) => Assert.Equal("done", await hands.OfDeskAsync($"drag {what} {x} {y} {given}"));
+    }
+
     /// <summary>A program that lives by its icon in the notification area: it hears each press, its own menu comes up there and closes by a press
     /// elsewhere, and where a desktop shows no icons the window it hides stays in reach.</summary>
     [Fact]

@@ -43,13 +43,16 @@ internal static unsafe class InputCalls
 
     public static nint LoadCursor(nint instance, nint name) => LoadCursorW(instance, name);
 
+    /// <summary>The cursor the program set last is seen again, where another was for a while.</summary>
+    internal static void ShowCursor() => WindowSystem.It?.Cursor(shown == 0 ? null : (int)(Handles.Of<Cursor>(shown)?.Name ?? Arrow));
+
     public static nint SetCursor(nint cursor)
     {
         nint before = shown;
         shown = cursor;
         if (before != cursor)
         {
-            WindowSystem.It?.Cursor(cursor == 0 ? null : (int)(Handles.Of<Cursor>(cursor)?.Name ?? Arrow));
+            ShowCursor();
         }
         return before;
     }

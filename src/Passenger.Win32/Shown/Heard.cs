@@ -88,6 +88,21 @@ internal static class Heard
 
     public static void OfNote(IconKey icon, NoteEvent what) => Tray.Tell(icon, (uint)what);
 
+    /// <summary>Something another program has is dragged over a window, or dropped there: what the program would do with it (DROPEFFECT_), as far as it has
+    /// said so.</summary>
+    public static uint Dragged(nint window, Point at, HeldKeys held, uint allowed, bool isDropped, Func<Clipped> what)
+    {
+        const uint Button = 0x1, Shift = 0x4, Control = 0x8, Alt = 0x20;
+        if (Desk.Of(window) is not { } top)
+        {
+            return 0;
+        }
+        uint keys = (isDropped ? 0 : Button) | (held.HasFlag(HeldKeys.Shift) ? Shift : 0) | (held.HasFlag(HeldKeys.Control) ? Control : 0) | (held.HasFlag(HeldKeys.Alt) ? Alt : 0);
+        return isDropped ? Visit.Drop(top, OnScreen(top, at), keys, allowed, what) : Visit.Over(top, OnScreen(top, at), keys, allowed, what);
+    }
+
+    public static void DraggedAway() => Visit.Leave();
+
     /// <summary>The system has begun to show programs' icons, or no longer does.</summary>
     public static void IconsCame() => Tray.Came();
 
@@ -97,10 +112,14 @@ internal static class Heard
         {
             return;
         }
-        // A program that is busy hears later that its window was moved, and of the press that came after.
+        Add(top, made(OnScreen(top, at)) with { Held = held });
+    }
+
+    /// <summary>A point of a window on the screen. A program that is busy hears later that its window was moved, and of what was done there after.</summary>
+    private static Point OnScreen(Window top, Point at)
+    {
         Rect shows = Volatile.Read(ref top.Heard)?.Place ?? Shown.PlaceOf(top);
-        Point screen = new(shows.Left + at.X, shows.Top + at.Y);
-        Add(top, made(screen) with { Held = held });
+        return new Point(shows.Left + at.X, shows.Top + at.Y);
     }
 
     /// <summary>What a program does with the mouse itself, at a point of the screen: done to its window there, else to the one in front.</summary>

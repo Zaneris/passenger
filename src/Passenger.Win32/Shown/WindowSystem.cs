@@ -27,6 +27,9 @@ internal abstract class WindowSystem
     /// is other than it was.</summary>
     public abstract void Draw(nint window, SKBitmap pixels, SKRectI part, SKRectI changed, float scale);
 
+    /// <summary>The mouse's look while something is dragged, told as the system's cursors are, by numbers of our own but for the last.</summary>
+    public const int MovingCursor = 1, CopyingCursor = 2, LinkingCursor = 3, RefusingCursor = 32648;
+
     /// <summary>The mouse's look over the program's windows: one of the system's cursors by its number (IDC_), or none.</summary>
     public abstract void Cursor(int? cursor);
 
@@ -44,6 +47,13 @@ internal abstract class WindowSystem
     /// <summary>Whether what the program put on the system's clipboard is there still, else what is there now, its text alone where no more is
     /// asked for; the one call that waits for the system, for a moment at most.</summary>
     public virtual (bool IsOurs, Clipped? Now) Clip(bool textAlone) => (true, null);
+
+    /// <summary>Whether what the program drags can go on over other programs' windows.</summary>
+    public virtual bool LetsOut => false;
+
+    /// <summary>Drags what the program has on over other programs' windows, from one of its own, until it is dropped or taken back: what was done with it
+    /// (DROPEFFECT_), said on any thread.</summary>
+    public virtual void DragOut(nint window, Clipped what, uint allowed, Action<uint> done) => done(0);
 
     public abstract void End(nint window);
 
