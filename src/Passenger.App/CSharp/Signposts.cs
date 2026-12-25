@@ -25,8 +25,8 @@ internal enum SignpostKind
 
 /// <summary>A signpost's word as its row holds it: what it says, the declaration under it by its name and which of the
 /// declarations of that name it is (as its counts are kept), for its authors the newest commit among them, and for usages
-/// that could not be counted why not. It holds no place in the text, so a row an edit only moved is kept as it was.</summary>
-internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null, Words? Uncounted = null);
+/// that could not be counted why not, or whether only what is outside the code calls it. It holds no place in the text, so a row an edit only moved is kept as it was.</summary>
+internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null, Words? Uncounted = null, bool Outside = false);
 
 /// <summary>A Blazor component's word: where it runs, and the place that sets it; none for one nothing makes interactive or several places set.</summary>
 internal sealed record ComponentWord(BlazorMode Mode);
@@ -36,7 +36,7 @@ internal sealed record ComplexityWord(string Name, int Nth, int Score);
 
 /// <summary>Signposts: a row above each C# type and member of a file shown, saying how many places use it, what implements,
 /// overrides or derives from it, and who changed it most (its file's one blame, <see cref="VcsController.BlameOf"/>), a word
-/// pressed to see them. Once anything is known of a file, a row stands for every declaration its parse finds, so the code
+/// pressed to see them; what a test runner calls (<see cref="Declared.ByRunner"/>) says nothing of having no usages. Once anything is known of a file, a row stands for every declaration its parse finds, so the code
 /// never moves again as counts come; those on screen are counted by the extension as typing, scrolling and folding pause,
 /// a screen's worth a request (<see cref="AtOnce"/>), a count kept by its declaration's name until counted again. A row's
 /// words are made as it is first read (drawn, pressed, asked for), its authors read from the blame then, and kept by its
@@ -92,6 +92,9 @@ internal sealed class Signposts
     /// <summary>For a C# file whose symbols may be used where its server can't see, what finds those uses of the symbol at
     /// an offset beside the places the server counted; null for any other file.</summary>
     public Func<OpenDocument, Task<Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>?>>? UsedBeside { get; init; }
+
+    /// <summary>The test attributes a C# file's project derives from a framework's (<see cref="Testing.TestFinder.AttributesOf"/>).</summary>
+    public Func<string, IReadOnlySet<string>>? TestAttributes { get; init; }
 
     /// <summary>Why a file's uses can't be counted whole (<see cref="ProjectSession.WhyUsesUncounted"/>), said in the place of
     /// every count of it; null where they can.</summary>
@@ -322,6 +325,7 @@ internal sealed class Signposts
             Clauses.Below(Words.Verbatim($"{commit.Short} {commit.Summary}"), Clauses.Beside(Words.Verbatim(commit.Author), Moments.Words(commit.Time, MomentParts.Long))),
         ComplexityWord complexity => AssistWords.ComplexityTip(Words.Verbatim(complexity.Name), complexity.Score),
         SignpostWord { Uncounted: not null } uncounted => UncountedWhy(uncounted),
+        SignpostWord { Outside: true } outside => AssistWords.CalledFromOutsideTip(Words.Verbatim(outside.Name)),
         ComponentWord { Mode.SetBy: not null } => AssistWords.ComponentSetTip,
         _ => null,
     };
@@ -457,7 +461,8 @@ internal sealed class Signposts
             return;
         }
         bool withComplexity = settings.SignpostComplexity;
-        if (!ReferenceEquals(known.Parsed, parsed) || (known.Complexity is not null) != withComplexity)
+        IReadOnlySet<string>? attributes = TestAttributes?.Invoke(document.Path);
+        if (!ReferenceEquals(known.Parsed, parsed) || (known.Complexity is not null) != withComplexity || !SameAttributes(known.TestAttributes, attributes))
         {
             Declared[] declarations;
             Scored[]? complexity;
@@ -465,7 +470,7 @@ internal sealed class Signposts
             FileComplexity? before = known.Scored;
             try
             {
-                (declarations, complexity, scored) = await BackgroundWork.Run(() => Read(parsed, withComplexity ? before : null, withComplexity, cancel), cancel);
+                (declarations, complexity, scored) = await BackgroundWork.Run(() => Read(parsed, attributes, withComplexity ? before : null, withComplexity, cancel), cancel);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
@@ -477,6 +482,7 @@ internal sealed class Signposts
                 return;
             }
             known.Parsed = parsed;
+            known.TestAttributes = attributes;
             known.Declarations = declarations;
             known.Complexity = complexity;
             known.Scored = scored;
@@ -546,8 +552,8 @@ internal sealed class Signposts
             for (int i = 0; i < asked.Count; i++)
             {
                 // Counted once the uses beside are in too, so a pause that drops those counts it again.
-                known.Counts[asked[i].Key] = beside is null ? new Counted(counts[i].Usages, counts[i].Inheriting, asking)
-                    : new Counted(UsagesMeanwhile(known, asked[i].Key, counts[i].Usages), counts[i].Inheriting, Counted.Partly);
+                known.Counts[asked[i].Key] = beside is null ? new Counted(counts[i].Usages, counts[i].Inheriting, asking, counts[i].Outside)
+                    : new Counted(UsagesMeanwhile(known, asked[i].Key, counts[i].Usages), counts[i].Inheriting, Counted.Partly, counts[i].Outside);
             }
             Set(document, known);
             if (beside is not null && !await CountBesideAsync(document, known, lsp, beside, asked, counts, version, asking, cancel))
@@ -597,7 +603,7 @@ internal sealed class Signposts
                 whole = false;
                 continue;
             }
-            Counted counted = new(counts[i].Usages + found.Count, counts[i].Inheriting, asking);
+            Counted counted = new(counts[i].Usages + found.Count, counts[i].Inheriting, asking, counts[i].Outside);
             bool moved = known.Counts[asked[i].Key].Usages != counted.Usages;
             known.Counts[asked[i].Key] = counted;
             if (moved)
@@ -797,6 +803,7 @@ internal sealed class Signposts
         held.Stamp = stamp;
         int? usages = null;
         int? inheriting = null;
+        bool outside = false;
         Words? uncounted = null;
         Heritage heritage = Heritage.None;
         if (declared is { } d)
@@ -805,13 +812,19 @@ internal sealed class Signposts
             heritage = d.Declaration.Heritage;
             if (known.Refused is { } refused)
             {
-                uncounted = settings.SignpostUsages || (settings.SignpostInheriting && heritage != Heritage.None) ? refused.Why : null;
+                uncounted = (settings.SignpostUsages && !d.ByRunner) || (settings.SignpostInheriting && heritage != Heritage.None) ? refused.Why : null;
             }
             else
             {
-                usages = settings.SignpostUsages ? counted.Usages : null;
+                usages = settings.SignpostUsages && !(d.ByRunner && counted.Usages is 0) ? counted.Usages : null;
+                outside = usages is 0 && counted.Outside;
                 inheriting = settings.SignpostInheriting && heritage != Heritage.None ? counted.Inheriting : null;
             }
+        }
+        if (declared is { ByRunner: true })
+        {
+            // No row waits for a count that says nothing: it comes only where something uses the test after all.
+            said = blame is not null || (said && settings.SignpostInheriting && heritage != Heritage.None);
         }
         int minimum = settings.SignpostComplexityMinimum;
         bool shared = functions.Count > 1;
@@ -819,7 +832,7 @@ internal sealed class Signposts
         if (held.IsRead)
         {
             StretchAuthors? authors = declared is { } named && blame is not null ? AuthorsOf(known, held, named.Declaration, blame, moved) : null;
-            if (held.Usages == usages && Equals(held.Uncounted, uncounted) && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
+            if (held.Usages == usages && held.Outside == outside && Equals(held.Uncounted, uncounted) && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
                 && held.Said == said && held.Shared == shared && scored)
             {
                 return held.Says ? held : null;
@@ -834,6 +847,7 @@ internal sealed class Signposts
         }
         held.Declared = declared;
         held.Usages = usages;
+        held.Outside = outside;
         held.Uncounted = uncounted;
         held.Inheriting = inheriting;
         held.Heritage = heritage;
@@ -866,9 +880,9 @@ internal sealed class Signposts
             string name = named.Declaration.Name;
             if (row.Usages is int used)
             {
-                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Usages(used).Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth)));
+                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Usages(used, row.Outside).Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth, Outside: row.Outside)));
             }
-            else if (row.Uncounted is { } why && settings.SignpostUsages)
+            else if (row.Uncounted is { } why && settings.SignpostUsages && !named.ByRunner)
             {
                 (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Uncounted.Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth, Uncounted: why)));
             }
@@ -1034,13 +1048,17 @@ internal sealed class Signposts
         return null;
     }
 
-    /// <summary>A file's declarations, each with which of those of its name it is, and its functions' complexity in the order
+    private static bool SameAttributes(IReadOnlySet<string>? before, IReadOnlySet<string>? now) =>
+        ReferenceEquals(before, now) || before is not null && now is not null && before.SetEquals(now);
+
+    /// <summary>A file's declarations, each with which of those of its name it is and whether a test runner calls it, and its functions' complexity in the order
     /// of the rows they stand on, each told whether another shares its row, scored beside those of the parse
     /// <paramref name="before"/>: read off the window's thread.</summary>
-    private static (Declared[] Declarations, Scored[]? Complexity, FileComplexity? Scored) Read(ParsedText parsed, FileComplexity? before, bool withComplexity,
-        CancellationToken cancel)
+    private static (Declared[] Declarations, Scored[]? Complexity, FileComplexity? Scored) Read(ParsedText parsed, IReadOnlySet<string>? attributes, FileComplexity? before,
+        bool withComplexity, CancellationToken cancel)
     {
-        Declared[] declarations = Numbered(SignpostDeclarations.Of(parsed), d => d.Name, (d, nth) => new Declared(d, nth));
+        IReadOnlySet<int> byRunner = Testing.TestsAtCaret.CalledByRunner(parsed, attributes);
+        Declared[] declarations = Numbered(SignpostDeclarations.Of(parsed), d => d.Name, (d, nth) => new Declared(d, nth, byRunner.Contains(d.NameOffset)));
         if (!withComplexity)
         {
             return (declarations, null, null);
@@ -1064,8 +1082,9 @@ internal sealed class Signposts
         return made;
     }
 
-    /// <summary>A declaration a signpost heads and which of the declarations of its name it is, which its counts are kept by.</summary>
-    private readonly record struct Declared(SignpostDeclaration Declaration, int Nth)
+    /// <summary>A declaration a signpost heads, which of the declarations of its name it is, which its counts are kept by, and
+    /// whether a test runner calls it, whose row says no count of none.</summary>
+    private readonly record struct Declared(SignpostDeclaration Declaration, int Nth, bool ByRunner)
     {
         public (string, int) Key => (Declaration.Name, Nth);
     }
@@ -1103,6 +1122,9 @@ internal sealed class Signposts
         public bool IsRead => words is not null;
         public Declared? Declared { get; set; }
         public int? Usages { get; set; }
+
+        /// <summary>Whether nothing in the code uses it and something outside calls it.</summary>
+        public bool Outside { get; set; }
 
         /// <summary>Why its declaration's usages could not be counted, which its words say in their place.</summary>
         public Words? Uncounted { get; set; }
@@ -1158,6 +1180,9 @@ internal sealed class Signposts
         public FileComplexity? Scored { get; set; }
         public (Anchor Place, string Name)? ExpandedComplexity { get; set; }
         public ParsedText? Parsed { get; set; }
+
+        /// <summary>The test attributes of its project its declarations were read with.</summary>
+        public IReadOnlySet<string>? TestAttributes { get; set; }
         public int Version { get; set; } = -1;
         public Dictionary<(string, int), Counted> Counts { get; } = [];
 
@@ -1214,8 +1239,8 @@ internal sealed class Signposts
         }
     }
 
-    /// <summary>A declaration's counts as the extension gave them, and the <see cref="generation"/> they were counted in.</summary>
-    private readonly record struct Counted(int? Usages, int? Inheriting, int Generation)
+    /// <summary>A declaration's counts as the extension gave them, whether something outside the code calls it, and the <see cref="generation"/> they were counted in.</summary>
+    private readonly record struct Counted(int? Usages, int? Inheriting, int Generation, bool Outside = false)
     {
         /// <summary>No <see cref="generation"/>: the uses beside the server's are still to add.</summary>
         public const int Partly = -1;

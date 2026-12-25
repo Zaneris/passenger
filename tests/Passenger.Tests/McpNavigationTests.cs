@@ -1400,7 +1400,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
     private async Task An_agent_finds_a_name_itself_first_an_indexer_by_name_reads_a_card_as_plain_text_and_a_fixs_suppressions_counted(McpClient client, string program, string helper)
     {
-        ResetSum(program, helper, ("Words.cs", Words), ("Aaa.cs", Tally), ("Shelf.cs", Shelf));
+        ResetSum(program, helper, ("Words.cs", Words), ("Aaa.cs", Tally), ("Shelf.cs", Shelf),
+            ("Shown.cs", "sealed class Shown\n{\n    public override string ToString() => \"shown\";\n\n    [Fact]\n    public void Holds() { }\n}\n\nsealed class FactAttribute : System.Attribute;\n"));
 
         // The name itself before the names that start with it, each in the type that holds it, not a project's words.
         JsonElement[] counts = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Count" })).EnumerateArray()];
@@ -1417,6 +1418,14 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         // Nothing uses it: none counted, though its declaration is listed, and the answer says so.
         Assert.True(used.GetProperty("count").GetInt32() == 0 && used.GetProperty("declarations").GetInt32() == 1 && used.TryGetProperty("note", out _) && Declares(Assert.Single(Used(used)).Text),
             $"usages of an indexer nothing uses answered {used.GetRawText()}, from which an agent would keep it");
+        // An override .NET calls and a test a runner calls have none either, and are not to be taken for dead code (#3604).
+        string saidOfNone = used.GetProperty("note").GetString()!.Replace("Shelf.this[int] (property)", string.Empty, StringComparison.Ordinal);
+        foreach (string called in new[] { "Shown.ToString", "Shown.Holds" })
+        {
+            JsonElement outside = await Call(client, McpTools.Usages, new() { ["symbol"] = called });
+            Assert.True(outside.GetProperty("count").GetInt32() == 0 && outside.GetProperty("note").GetString() is { } said && !said.EndsWith(saidOfNone, StringComparison.Ordinal),
+                $"usages of {called}, called from outside the code, answered {outside.GetRawText()}, from which an agent would delete it");
+        }
 
         // The hover card's words, with none of Markdown's escapes or fences, a path's backslashes kept as code and in words.
         string card = (await Call(client, McpTools.SymbolInfo, new() { ["symbol"] = "Shelf.this[int]" })).GetString()!;

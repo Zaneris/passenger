@@ -791,9 +791,10 @@ public sealed record SignpostsAsked([property: JsonPropertyName("at")] IReadOnly
 public sealed record SignpostsFound([property: JsonPropertyName("counts")] IReadOnlyList<SignpostCount> Counts);
 
 /// <summary>A declaration's own usages, those of what implements or overrides it left out, and how many implement, override
-/// or derive from it; null where it was not asked, or nothing may. Asked for, the places its usages count, as many as they.</summary>
+/// or derive from it; null where it was not asked, or nothing may. Asked for, the places its usages count, as many as they.
+/// Where nothing uses it, whether something outside the code calls it (<see cref="OutsideCalls"/>).</summary>
 public sealed record SignpostCount([property: JsonPropertyName("usages")] int? Usages, [property: JsonPropertyName("inheriting")] int? Inheriting,
-    [property: JsonPropertyName("places")] IReadOnlyList<UriSpan>? Places = null);
+    [property: JsonPropertyName("places")] IReadOnlyList<UriSpan>? Places = null, [property: JsonPropertyName("outside")] bool Outside = false);
 
 /// <summary>The calls of a document an interceptor takes the place of, asked for: where each ends its name, or with
 /// <paramref name="At"/> the interceptor of the one whose name holds that place.</summary>

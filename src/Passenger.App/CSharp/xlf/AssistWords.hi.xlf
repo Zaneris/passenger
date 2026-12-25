@@ -117,6 +117,11 @@
         <target state="translated" state-qualifier="leveraged-mt">कोई उपयोग नहीं मिला</target>
         <note>The status bar after Highlight Usages in File found no usage of the name at the caret.</note>
       </trans-unit>
+      <trans-unit id="CalledFromOutsideTip">
+        <source>Nothing in the solution uses {name}, but .NET, a framework or another program calls it</source>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन में कोई {name} का उपयोग नहीं करता, लेकिन .NET, कोई फ़्रेमवर्क या कोई दूसरा प्रोग्राम इसे कॉल करता है</target>
+        <note>The tip of a C# declaration's signpost that says "called from outside": {name} is the type or member.</note>
+      </trans-unit>
       <trans-unit id="UsagesFoundPress">
         <source>{count, plural, one {# usage} other {# usages}} of {name} found (press {keys} again to remove the highlighting, {escape} to remove all highlighting)</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} के {count, plural, one {# उपयोग} other {# उपयोग}} मिले (हाइलाइटिंग हटाने के लिए {keys} फिर से दबाएँ, सारी हाइलाइटिंग हटाने के लिए {escape})</target>

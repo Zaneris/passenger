@@ -411,6 +411,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Flow.Step("a symbol's usages count alike in its signpost, Show Usages and Highlight Usages in File, through its hierarchy too", () =>
             {
                 A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too(window);
+                What_is_called_from_outside_the_code_never_says_it_has_no_usages(window);
                 ResetWindow(window, defaults);
             });
             Flow.Step("a function's cognitive complexity shows in its signpost in its colour, a press showing what each line adds", () =>
@@ -3254,6 +3255,40 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(title == $"Usages of {name}  {Plural.Of(uses, "usage")}" && highlighted.StartsWith($"{Plural.Of(uses, "usage")} of {name} found", StringComparison.Ordinal),
                 $"{at}…'s signpost counts {said}, where Show Usages' title says '{title}' and Highlight Usages in File '{highlighted}'");
         }
+    }
+
+    /// <summary>A test, its class and what a runner calls there have no row while nothing in the code uses them, never "no
+    /// usages" (#3604), and one once something does; an override of .NET's own says it is called from outside, its tip why;
+    /// and a method nothing calls says "no usages" as ever.</summary>
+    private void What_is_called_from_outside_the_code_never_says_it_has_no_usages(MainWindow window)
+    {
+        Open(window, "Checks.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string written = editor.Document.Snapshot.ToString();
+        RowAboveWord? Word(string code)
+        {
+            TextSnapshot text = editor.Document.Snapshot;
+            int line = text.GetLineFromOffset(text.ToString().IndexOf(code, StringComparison.Ordinal));
+            return editor.RowsAbove.Where(r => text.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Cast<RowAboveWord?>().FirstOrDefault();
+        }
+        string none = Passenger.Languages.CSharp.SignpostWords.Usages(0).Shown;
+        Ui.WaitFor(() => Word("public void Helper")?.Text == none, () => $"Helper, which nothing calls, to say '{none}', where it says '{Word("public void Helper")?.Text}'");
+        foreach (string called in new[] { "class Checks", "public Checks()", "[Fact]", "[SetsUp]" })
+        {
+            Assert.True(Word(called) is null, $"{called}, which a test runner calls, says '{Word(called)?.Text}' above it");
+        }
+        RowAboveWord given = Word("public override string ToString").GetValueOrDefault();
+        Words? tip = window.Assist.AboveWords!(given);
+        Assert.True(given.Text == Passenger.Languages.CSharp.SignpostWords.CalledFromOutside.Shown && tip is not null, $"ToString, which .NET calls, says '{given.Text}' above it, its tip '{tip?.Shown}'");
+
+        Typing.Replace(window, "public void Helper() { }", "public void Helper() => new Checks().Adds();");
+        string one = Passenger.Languages.CSharp.SignpostWords.Usages(1).Shown;
+        Ui.WaitFor(() => Word("[Fact]")?.Text == one, () => $"the test, called by Helper now, to say '{one}', where it says '{Word("[Fact]")?.Text}'");
+        for (int undone = 0; undone < 4 && editor.Document.Snapshot.ToString() != written; undone++)
+        {
+            Ui.Run(window, EditorActions.Undo);
+        }
+        Assert.Equal(written, editor.Document.Snapshot.ToString());
     }
 
     /// <summary>A C# file in no project the language server loaded, which the server holds where Passenger's extension never
@@ -8055,6 +8090,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 + "    public override int Size() => 1;\n}\n\nstatic class Meters\n{\n"
                 + "    static int Sum(IMeter any, Analog analog, Crate crate, Chest chest) => any.Read() + analog.Read() + crate.Size() + chest.Size();\n\n"
                 + "    static Crate Made() => new();\n}\n");
+            File.WriteAllText(PathOf("Checks.cs"), "using System;\n\nclass Checks\n{\n    public Checks() { }\n\n    [Fact]\n    public void Adds() { }\n\n    [SetsUp]\n    public void Ready() { }\n\n"
+                + "    public void Helper() { }\n\n    public override string ToString() => \"checks\";\n}\n\nclass FactAttribute : Attribute { }\n\nclass SetsUpAttribute : Attribute { }\n");
             File.WriteAllText(PathOf("Area.cs"), "static class Area\n{\n    public static int Of(int width, int height) => width * height;\n    public static int Room() => Of(3, 4);\n}\n");
             File.WriteAllText(PathOf("Point.cs"), "class Point\n{\n    public int X { get; }\n    public int Y { get; }\n}\n");
             File.WriteAllText(PathOf("Selected.cs"), SelectedLines);

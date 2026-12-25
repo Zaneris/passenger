@@ -25,6 +25,7 @@ public partial class MainWindow
             UsedBeside = async document => await assist.Languages.IsUsedBesideServerAsync(document)
                 ? (lsp, offset, served) => assist.Languages.UsedBesideServerAsync(document, lsp, offset, served)
                 : null,
+            TestAttributes = path => session.Tests.Finder.AttributesOf(path),
             Uncountable = document => session.WhyUsesUncounted(document.Path),
         };
         assist.AboveWords = Signposts.HoverOf;
@@ -120,7 +121,7 @@ public partial class MainWindow
             }
         }
         // The list and its count are one answer: a count of another version of the code is counted again.
-        if (SignpostDeclarations.Usages(served.Count + beside.Count).Shown != press.Word.Text)
+        if (SignpostDeclarations.Usages(served.Count + beside.Count, counted[0].Outside).Shown != press.Word.Text)
         {
             signposts?.Recount();
         }

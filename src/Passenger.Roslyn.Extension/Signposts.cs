@@ -50,7 +50,8 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
                 inheriting = kept.Inheriting[key] = await InheritingAsync(symbol, solution, cancellationToken).ConfigureAwait(false);
             }
             counts.Add(new SignpostCount(uses?.Count, inheriting,
-                message.Places && uses is not null ? await PlacesAsync(uses, cancellationToken).ConfigureAwait(false) : null));
+                message.Places && uses is not null ? await PlacesAsync(uses, cancellationToken).ConfigureAwait(false) : null,
+                uses is { Count: 0 } && OutsideCalls.Reach(symbol, model!.Compilation, cancellationToken)));
         }
         return new SignpostsFound(counts);
     }

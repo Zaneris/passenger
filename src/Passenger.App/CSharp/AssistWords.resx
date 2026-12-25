@@ -104,6 +104,10 @@
     <value>No usages found</value>
     <comment>The status bar after Highlight Usages in File found no usage of the name at the caret.</comment>
   </data>
+  <data name="CalledFromOutsideTip" xml:space="preserve">
+    <value>Nothing in the solution uses {name}, but .NET, a framework or another program calls it</value>
+    <comment>The tip of a C# declaration's signpost that says "called from outside": {name} is the type or member.</comment>
+  </data>
   <data name="UsagesFoundPress" xml:space="preserve">
     <value>{count, plural, one {# usage} other {# usages}} of {name} found (press {keys} again to remove the highlighting, {escape} to remove all highlighting)</value>
     <comment>The status bar after Highlight Usages in File: how many usages of {name} it highlighted; {keys} are its keys, {escape} the keys (or the key name Escape) that remove every highlight.</comment>

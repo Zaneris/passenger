@@ -117,6 +117,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Nenhum uso encontrado</target>
         <note>The status bar after Highlight Usages in File found no usage of the name at the caret.</note>
       </trans-unit>
+      <trans-unit id="CalledFromOutsideTip">
+        <source>Nothing in the solution uses {name}, but .NET, a framework or another program calls it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada na solução usa {name}, mas o .NET, um framework ou outro programa o chama</target>
+        <note>The tip of a C# declaration's signpost that says "called from outside": {name} is the type or member.</note>
+      </trans-unit>
       <trans-unit id="UsagesFoundPress">
         <source>{count, plural, one {# usage} other {# usages}} of {name} found (press {keys} again to remove the highlighting, {escape} to remove all highlighting)</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# uso de {name} encontrado} many {# de usos de {name} encontrados} other {# usos de {name} encontrados}} (pressione {keys} novamente para remover o realce, {escape} para remover todo o realce)</target>

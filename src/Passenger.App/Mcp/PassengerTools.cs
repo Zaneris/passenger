@@ -869,11 +869,36 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         IReadOnlyList<(string Path, string Project)> untaken = server.Web is null && Session.CSharp is { } csharp ? await csharp.UntakenAsync(served.Document, offset, cancel) : [];
         (IReadOnlyList<Place> places, IReadOnlySet<string> generated) = await SetApart(found, cancel);
         // A project whose scripts no scene reaches lists none of its scenes, and says why.
-        string[] notes = [.. new[] { places.All(p => p.Declares) ? $"{taken ?? $"The symbol at {place}"} has no usages" : null,
+        bool unused = places.All(p => p.Declares);
+        string outside = unused && component is null && await CalledFromOutsideAsync(server, offset, cancel) ? " in the code, but a test runner, a framework or .NET calls it" : string.Empty;
+        string[] notes = [.. new[] { unused ? $"{taken ?? $"The symbol at {place}"} has no usages{outside}" : null,
             untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Relative(u.Path))]).English : null,
             server.Web is null ? Session.UsesWithout(served.Document.Path)?.English : null, Session.ProjectOf(served.Document.Path)?.GodotLayoutProblem }.OfType<string>()];
         return ByFile(inside, from, taken, places, generated, notes.Length > 0 ? string.Join(". ", notes) : null);
     });
+
+    /// <summary>Whether what a C# file declares at an offset, which nothing in the code uses, is called from outside it, as the
+    /// line over it says: by a test runner, or as Passenger's extension tells it; false where the server can't be asked.</summary>
+    private async Task<bool> CalledFromOutsideAsync(ServerServed served, int offset, CancellationToken cancel)
+    {
+        if (served.Document is not { Language: { } language, Syntax: { } syntax } document || language != Languages.Language.CSharp)
+        {
+            return false;
+        }
+        ParsedText parsed = await syntax.CurrentAsync();
+        if (offset < parsed.Text.Length && Testing.TestsAtCaret.CalledByRunner(parsed, Session.Tests.Finder.AttributesOf(document.Path)).Contains(parsed.Root.FindToken(offset).SpanStart))
+        {
+            return true;
+        }
+        try
+        {
+            return await served.Lsp.SignpostsAsync([offset], usages: true, inheriting: false, cancel: cancel) is [{ Outside: true }];
+        }
+        catch (LanguageServerFailed)
+        {
+            return false;
+        }
+    }
 
     /// <summary>usages' answer: its places within <paramref name="within"/> (a full path, else every one), from the line
     /// <paramref name="from"/> on where given, in order (<see cref="Sorted"/>), each file named once, those of
