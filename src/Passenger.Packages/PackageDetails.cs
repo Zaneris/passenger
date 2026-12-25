@@ -6,8 +6,8 @@ using Passenger.Core;
 namespace Passenger.Packages;
 
 /// <summary>A package version's license as its metadata states it: an SPDX expression as written, the file in the package
-/// it names, or, for a package of before either, the page its licenseUrl gives (only https, the package's own data).</summary>
-public sealed record PackageLicense(string? Expression, string? File, Uri? Page)
+/// it names, or, for a package of before either, the page its licenseUrl gives.</summary>
+public sealed record PackageLicense(string? Expression, string? File, PackagePage? Page)
 {
     /// <summary>A license read from its parts; null where the package states none.</summary>
     internal static PackageLicense? Of(string? expression, string? file, string? url)
@@ -15,20 +15,48 @@ public sealed record PackageLicense(string? Expression, string? File, Uri? Page)
         string? named = Trimmed(expression);
         string? carried = Trimmed(file);
         // A package with an expression or a file carries nuget.org's placeholder licenseUrl beside it, which is no license.
-        Uri? page = named is null && carried is null ? PackageDetails.Https(url) : null;
+        PackagePage? page = named is null && carried is null ? PackagePage.Of(url) : null;
         return named is null && carried is null && page is null ? null : new PackageLicense(named, carried, page);
     }
 
     private static string? Trimmed(string? text) => text?.Trim() is { Length: > 0 } given ? given : null;
 }
 
+/// <summary>A page a package names, the package's own data: its address, shown before it opens, and the link the person's
+/// browser is given, only where it is https; an http one is its address alone.</summary>
+public sealed record PackagePage(string Address, Uri? Link)
+{
+    /// <summary>The page an address names whole; null for text that is none, or of another scheme than https or http.</summary>
+    internal static PackagePage? Of(string? text) =>
+        text?.Trim() is { Length: > 0 } given && Uri.TryCreate(given, UriKind.Absolute, out Uri? address) && (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp)
+            ? new PackagePage(address.AbsoluteUri, address.Scheme == Uri.UriSchemeHttps ? address : null) : null;
+}
+
 /// <summary>What a package version's metadata says beyond its description, for one deciding on it: its license, its
 /// project page and release notes, and its dependencies by target framework, as its nuspec or a feed's catalog entry
-/// gives them. A page is kept only where it is https, as it is opened in the person's browser.</summary>
-public sealed record PackageDetails(PackageLicense? License, Uri? ProjectPage, string? ReleaseNotes, PackageDependencies Dependencies)
+/// gives them.</summary>
+public sealed record PackageDetails(PackageLicense? License, PackagePage? ProjectPage, string? ReleaseNotes, PackageDependencies Dependencies)
 {
-    /// <summary>The release notes' page where the notes are that address alone, an https one; null where they are words.</summary>
-    public Uri? ReleaseNotesPage => Https(ReleaseNotes);
+    /// <summary>How many lines, and how many characters, of release notes are shown before the rest is asked for.</summary>
+    private const int NotesLines = 4, NotesCharacters = 320;
+
+    /// <summary>The release notes' page where the notes are an address alone; null where they are words.</summary>
+    public PackagePage? ReleaseNotesPage => PackagePage.Of(ReleaseNotes);
+
+    /// <summary>The first few lines of release notes that run long, their end marked; null where they are short enough to show whole.</summary>
+    public string? ReleaseNotesStart
+    {
+        get
+        {
+            if (ReleaseNotes is not { } notes)
+            {
+                return null;
+            }
+            string[] lines = notes.Split('\n');
+            string start = TextCuts.To(string.Join('\n', lines.Take(NotesLines)).TrimEnd(), NotesCharacters);
+            return start.Length < notes.Length ? start.EndsWith('…') ? start : $"{start} …" : null;
+        }
+    }
 
     /// <summary>Whether it states none of its license, project page, release notes and dependencies.</summary>
     public bool StatesNothing => License is null && ProjectPage is null && ReleaseNotes is null && Dependencies.Groups.Count == 0;
@@ -41,7 +69,7 @@ public sealed record PackageDetails(PackageLicense? License, Uri? ProjectPage, s
         string? type = (string?)license?.Attribute("type");
         return new PackageDetails(
             PackageLicense.Of(type == "expression" ? license?.Value : null, type == "file" ? license?.Value : null, Field("licenseUrl")?.Value),
-            Https(Field("projectUrl")?.Value), Notes(Field("releaseNotes")?.Value), PackageDependencies.FromNuspec(Field("dependencies")));
+            PackagePage.Of(Field("projectUrl")?.Value), Notes(Field("releaseNotes")?.Value), PackageDependencies.FromNuspec(Field("dependencies")));
     }
 
     /// <summary>A v3 feed's catalog entry read, as a registration gives it.</summary>
@@ -59,14 +87,11 @@ public sealed record PackageDetails(PackageLicense? License, Uri? ProjectPage, s
         }
         return new PackageDetails(
             PackageLicense.Of(JsonMembers.Text(entry, "licenseExpression"), JsonMembers.Text(entry, "licenseFile"), JsonMembers.Text(entry, "licenseUrl")),
-            Https(JsonMembers.Text(entry, "projectUrl")), Notes(JsonMembers.Text(entry, "releaseNotes")), new PackageDependencies(groups));
+            PackagePage.Of(JsonMembers.Text(entry, "projectUrl")), Notes(JsonMembers.Text(entry, "releaseNotes")), new PackageDependencies(groups));
     }
 
-    /// <summary>An https address as text gives it whole; null for any other text, an http one too.</summary>
-    internal static Uri? Https(string? text) =>
-        text?.Trim() is { Length: > 0 } given && Uri.TryCreate(given, UriKind.Absolute, out Uri? address) && address.Scheme == Uri.UriSchemeHttps ? address : null;
-
-    private static string? Notes(string? text) => text?.Trim() is { Length: > 0 } given ? given : null;
+    /// <summary>Release notes as a package gives them, each line ended alike; null for none.</summary>
+    internal static string? Notes(string? text) => text?.Trim() is { Length: > 0 } given ? given.ReplaceLineEndings("\n") : null;
 }
 
 /// <summary>What feeds said of a package version's details: the first that has the version, and the feeds that did not

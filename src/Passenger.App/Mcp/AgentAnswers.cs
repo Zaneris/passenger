@@ -20,6 +20,13 @@ public static class AgentAnswers
     /// <summary>How many characters of a value a debug answer shows.</summary>
     public const int ValueLength = 4000;
 
+    /// <summary>How many characters of a package's release notes an answer shows.</summary>
+    private const int NotesLength = 1000;
+
+    /// <summary>A package's release notes as an answer shows them: whole when short, else their start, saying how much of them that is.</summary>
+    public static string Notes(string notes) =>
+        notes.Length <= NotesLength ? notes : $"{TextCuts.To(notes, NotesLength)} (cut: the first {Numbers.Said(NotesLength)} of {Numbers.Said(notes.Length)} characters)";
+
     /// <summary>How many entries a list of files or changes holds.</summary>
     public const int MostFiles = 200;
 

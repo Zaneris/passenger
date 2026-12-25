@@ -13,7 +13,7 @@ public sealed record Deprecation(IReadOnlyList<string> Reasons, string Message, 
         Reasons.Select(r => r.Trim()).Where(r => r.Length > 0).DistinctBy(Reason, StringComparer.OrdinalIgnoreCase).Select(Said).ToList() is { Count: > 0 } said
             ? said.Aggregate(Clauses.Beside) : NuGetWords.NoReasonGiven;
 
-    /// <summary>The versions of the package to use instead in words ("2.0.0 or later", "2.1.0", "[2.0.0, 3.0.0)"); null
+    /// <summary>The versions of the package to use instead in words ("2.0.0 or later", "2.1.0", "2.0.0 or later, before 3.0.0"); null
     /// for any version, or where the owner names no package.</summary>
     public Words? AlternativeVersions => Alternative is null || AlternativeRange is not { Length: > 0 } given || given.Trim() == "*" ? null
         : VersionRange.Said(given);

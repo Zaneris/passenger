@@ -52,12 +52,15 @@ public sealed record VersionRange(string? Min, bool MinIncluded, string? Max, bo
         return new VersionRange(range, true, null, false) { Bare = true };
     }
 
-    /// <summary>A range given in words: one version alone as it ("2.1.0"), a least version included and no most "2.0.0 or
-    /// later", none written "any version", any other as written ("[2.0.0, 3.0.0)").</summary>
+    /// <summary>A range given in words: one version alone as it ("2.1.0"), from one version included "2.0.0 or later", up to
+    /// one left out "2.0.0 or later, before 3.0.0" or "before 3.0.0", none written "any version", any other as written
+    /// ("(2.0.0, 3.0.0]", "2.*").</summary>
     public static Words Said(string given) => given.Trim().Length == 0 ? NuGetWords.AnyVersion : Parse(given) switch
     {
         { IsExact: true } pinned => Words.Verbatim(pinned.Min ?? string.Empty),
         { Floating: false, Min: { } least, MinIncluded: true, Max: null } => NuGetWords.VersionOrLater(Words.Verbatim(least)),
+        { Floating: false, Min: { } least, MinIncluded: true, Max: { } end, MaxIncluded: false } => NuGetWords.VersionFromBefore(Words.Verbatim(least), Words.Verbatim(end)),
+        { Floating: false, Min: null, Max: { } end, MaxIncluded: false } => NuGetWords.VersionBefore(Words.Verbatim(end)),
         _ => Words.Verbatim(given.Trim()),
     };
 

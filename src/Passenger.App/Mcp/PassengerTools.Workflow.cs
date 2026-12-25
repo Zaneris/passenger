@@ -638,15 +638,15 @@ public sealed partial class PassengerTools
         List<string> said = [];
         if (found.License is { } license)
         {
-            said.Add($"license: {license.Expression ?? (license.File is { } file ? $"the file {file} in the package" : license.Page?.AbsoluteUri)}");
+            said.Add($"license: {license.Expression ?? (license.File is { } file ? $"the file {file} in the package" : license.Page?.Address)}");
         }
         if (found.ProjectPage is { } page)
         {
-            said.Add($"project page: {page.AbsoluteUri}");
+            said.Add($"project page: {page.Address}");
         }
         if (found.ReleaseNotes is { } notes)
         {
-            said.Add($"release notes: {notes}");
+            said.Add($"release notes: {AgentAnswers.Notes(notes)}");
         }
         if (found.Dependencies.Groups.Count > 0)
         {

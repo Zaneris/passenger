@@ -788,8 +788,9 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
     public async Task<PackageDetails?> DetailsAsync(string id, string version, CancellationToken cancel)
     {
         (_, Uri? registrations, Uri? flat, _) = await ServicesAsync(cancel);
-        string lower = id.ToLowerInvariant();
-        string at = version.ToLowerInvariant();
+        // Escaped, as both may be a feed's own text, and an id that starts with "//" would name another host.
+        string lower = Uri.EscapeDataString(id.ToLowerInvariant());
+        string at = Uri.EscapeDataString(version.ToLowerInvariant());
         if (flat is not null && await client.GetXmlAsync(new Uri(flat, $"{lower}/{at}/{lower}.nuspec"), cancel) is { Root: { } nuspec }
             && nuspec.Elements().FirstOrDefault(e => e.Name.LocalName == "metadata") is { } metadata)
         {
@@ -808,7 +809,7 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
             // The leaf names its catalog entry by its URL; a feed may give it whole.
             if (entry.ValueKind == JsonValueKind.String)
             {
-                using JsonDocument? fetched = await client.GetJsonAsync<JsonDocument>(new Uri(entry.GetString()!), Json, cancel);
+                using JsonDocument? fetched = Uri.TryCreate(entry.GetString(), UriKind.Absolute, out Uri? listed) ? await client.GetJsonAsync<JsonDocument>(listed, Json, cancel) : null;
                 return fetched is null ? null : PackageDetails.FromCatalogEntry(fetched.RootElement);
             }
             return entry.ValueKind == JsonValueKind.Object ? PackageDetails.FromCatalogEntry(entry) : null;
@@ -988,9 +989,8 @@ public sealed class V2Feed(FeedClient client) : IPackageFeed
             .Select(d => d.Split(':'))
             .GroupBy(d => d.Length > 2 && d[2].Length > 0 ? d[2] : null)
             .Select(g => new DependencyGroup(g.Key, [.. g.Where(d => d[0].Length > 0).Select(d => (d[0], d.Length > 1 ? d[1] : string.Empty))]))]);
-        string? release = Field("ReleaseNotes")?.Trim();
-        return new PackageDetails(PackageLicense.Of(Field("LicenseNames"), null, Field("LicenseUrl")), PackageDetails.Https(Field("ProjectUrl")),
-            release is { Length: > 0 } ? release : null, dependencies);
+        return new PackageDetails(PackageLicense.Of(Field("LicenseNames"), null, Field("LicenseUrl")), PackagePage.Of(Field("ProjectUrl")),
+            PackageDetails.Notes(Field("ReleaseNotes")), dependencies);
     }
 
     /// <summary>An OData string literal: in quotes, a quote in it doubled.</summary>

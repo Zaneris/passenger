@@ -32,6 +32,14 @@
     <value>{version} or later</value>
     <comment>A package's versions, as a version range says them; {version} the least ("2.0.0 or later").</comment>
   </data>
+  <data name="VersionFromBefore" xml:space="preserve">
+    <value>{from} or later, before {to}</value>
+    <comment>A package's versions, as a version range says them: from one version, that one included, up to another, that one left out ("1.0.0 or later, before 2.0.0").</comment>
+  </data>
+  <data name="VersionBefore" xml:space="preserve">
+    <value>before {version}</value>
+    <comment>A package's versions, as a version range says them: every one older than {version} ("before 2.0.0").</comment>
+  </data>
   <data name="AnyVersion" xml:space="preserve">
     <value>any version</value>
     <comment>A package's versions, as a version range says them where it names none, as a package's dependency may.</comment>

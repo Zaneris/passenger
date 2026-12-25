@@ -27,9 +27,19 @@
         <target state="translated" state-qualifier="leveraged-mt">{version} 或更高版本</target>
         <note>A package's versions, as a version range says them; {version} the least ("2.0.0 or later").</note>
       </trans-unit>
+      <trans-unit id="VersionFromBefore">
+        <source>{from} or later, before {to}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from} 或更高版本，低于 {to}</target>
+        <note>A package's versions, as a version range says them: from one version, that one included, up to another, that one left out ("1.0.0 or later, before 2.0.0").</note>
+      </trans-unit>
+      <trans-unit id="VersionBefore">
+        <source>before {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">低于 {version}</target>
+        <note>A package's versions, as a version range says them: every one older than {version} ("before 2.0.0").</note>
+      </trans-unit>
       <trans-unit id="AnyVersion">
         <source>any version</source>
-        <target state="new">any version</target>
+        <target state="translated" state-qualifier="leveraged-mt">任意版本</target>
         <note>A package's versions, as a version range says them where it names none, as a package's dependency may.</note>
       </trans-unit>
       <trans-unit id="VersionExactly">

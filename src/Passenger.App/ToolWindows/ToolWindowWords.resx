@@ -1806,6 +1806,14 @@ Hold {key} to select multiple filters</value>
     <value>Release notes:</value>
     <comment>In a NuGet package's details: before the release notes the package gives, its words or a link to them.</comment>
   </data>
+  <data name="ShowAllReleaseNotes" xml:space="preserve">
+    <value>Show all release notes</value>
+    <comment>A link under the first lines of a NuGet package version's release notes: shows them whole.</comment>
+  </data>
+  <data name="ShowLessReleaseNotes" xml:space="preserve">
+    <value>Show fewer lines</value>
+    <comment>A link under a NuGet package version's release notes shown whole: folds them to their first lines again.</comment>
+  </data>
   <data name="StatesNoDetails" xml:space="preserve">
     <value>This version states no license, project page, release notes or dependencies.</value>
     <comment>In a NuGet package's details: the version chosen states none of them in its metadata.</comment>

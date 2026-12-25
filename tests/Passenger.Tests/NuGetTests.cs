@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Passenger.App;
@@ -2166,15 +2167,19 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             ?? throw new Xunit.Sdk.XunitException($"{nuget.Selected?.Id}'s details say nothing of a deprecated version");
     }
 
-    /// <summary>A package version's own metadata, from a local feed, is in its details: its license, project page (opened in
-    /// the browser) and release notes; its dependencies of the framework the projects take, a vulnerable one marked, the
-    /// other frameworks folded until asked; a version stating none says so, and one whose feed is gone says why.</summary>
+    /// <summary>A package version's own metadata, from a local feed, is in its details under its projects: its license, its
+    /// project page (opened in the browser, but only words where it is http) and release notes, long ones by their first lines
+    /// until all are asked for; its dependencies of the framework the projects take, a vulnerable one marked, the other
+    /// frameworks folded until asked, by the keys too; a version stating none says so, and one whose feed is gone says why.</summary>
     private void A_packages_license_project_page_release_notes_and_dependencies_by_framework_are_in_its_details()
     {
         const string Rich = "Passenger.Rich";
         const string Plain = "Passenger.Plain";
         const string Gone = "Passenger.Gone";
+        const string Old = "Passenger.Old";
         const string Page = "https://passenger.invalid/rich";
+        const string Insecure = "http://passenger.invalid/old";
+        string notes = string.Join('\n', Enumerable.Range(1, 30).Select(i => $"Change {i} of many."));
         string local = Path.Combine(folder, "local-feed");
         string gone = Path.Combine(folder, "gone-feed");
         Directory.CreateDirectory(local);
@@ -2187,6 +2192,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
               <group targetFramework=".NETFramework4.6.2" />
             </dependencies>
             """));
+        File.WriteAllBytes(Path.Combine(local, $"{Old}.1.0.0.nupkg"), StandInFeed.Package(Old, "1.0.0", metadata: $"<projectUrl>{Insecure}</projectUrl><releaseNotes>{notes}</releaseNotes>"));
         File.WriteAllBytes(Path.Combine(local, $"{Plain}.1.0.0.nupkg"), StandInFeed.Package(Plain, "1.0.0"));
         File.WriteAllBytes(Path.Combine(gone, $"{Gone}.1.0.0.nupkg"), StandInFeed.Package(Gone, "1.0.0"));
         File.WriteAllBytes(Path.Combine(gone, $"{Gone}.2.0.0.nupkg"), StandInFeed.Package(Gone, "2.0.0"));
@@ -2200,8 +2206,8 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Ui.WaitFor(() => Named<Panel>(nuget, "About") is { IsVisible: true } && Named<Panel>(nuget, "Dependencies") is { IsVisible: true },
             () => $"{Rich}'s details say nothing of its metadata: [{string.Join(" | ", Texts(nuget.GetLogicalDescendants()))}]");
         Panel about = Named<Panel>(nuget, "About")!;
-        Assert.Equal(["License:", "MIT OR Apache-2.0"], Texts(Named<Panel>(about, "License")!.GetLogicalDescendants()));
-        Assert.Equal(["Release notes:", "Faster reads."], Texts(Named<Panel>(about, "ReleaseNotes")!.GetLogicalDescendants()));
+        Assert.Equal([ToolWindowWords.LicenseLabel.Shown, "MIT OR Apache-2.0"], Texts(Named<Panel>(about, "License")!.GetLogicalDescendants()));
+        Assert.Equal([ToolWindowWords.ReleaseNotesLabel.Shown, "Faster reads."], Texts(Named<Panel>(about, "ReleaseNotes")!.GetLogicalDescendants()));
         Button page = Named<Panel>(about, "ProjectPage")!.GetLogicalDescendants().OfType<Button>().Single();
         Assert.Equal([Page], Texts(page.GetLogicalDescendants()));
         Ui.Click(page);
@@ -2210,27 +2216,53 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Panel requires = Named<Panel>(nuget, "Dependencies")!;
         Panel folded = Named<Panel>(requires, "OtherFrameworks")!;
         string[] shown = [.. Texts(requires.GetLogicalDescendants().Where(c => !folded.IsLogicalAncestorOf(c) && c != folded))];
-        Assert.True(shown.SequenceEqual(["Dependencies", TestProjects.Framework, Id, "1.0.0 or later", "Passenger.Helper", "2.0.0", "Show 2 other frameworks"]) && !folded.IsVisible,
+        Assert.True(shown.SequenceEqual([ToolWindowWords.DependenciesTitle.Shown, TestProjects.Framework, Id, Passenger.Packages.VersionRange.Said("1.0.0").Shown, "Passenger.Helper", "2.0.0", ToolWindowWords.ShowOtherFrameworks(2).Shown]) && !folded.IsVisible,
             $"{Rich}'s dependencies show [{string.Join(" | ", shown)}], other frameworks {(folded.IsVisible ? "open" : "folded")}");
-        Ui.WaitFor(() => Named<Panel>(nuget, "Dependencies")!.GetLogicalDescendants().OfType<RowIcon>().Any(i => i.IsVisible && ToolTip.GetTip(i) is string tip && tip.StartsWith("Known security vulnerability in 1.0.0", StringComparison.Ordinal)),
+        Ui.WaitFor(() => Named<Panel>(nuget, "Dependencies")!.GetLogicalDescendants().OfType<RowIcon>().Any(i => i.IsVisible && ToolTip.GetTip(i) is string tip && tip.Contains(Advisory, StringComparison.Ordinal)),
             () => $"{Id} 1.0.0, a dependency the audit knows vulnerable, is unmarked: {nuget.Status}");
         requires = Named<Panel>(nuget, "Dependencies")!;
-        Ui.Click(Named<Button>(requires, "ShowOtherFrameworks")!);
+        // By the keys: the link takes them as any button does, and Space opens what it folds.
+        Button unfold = Named<Button>(requires, "ShowOtherFrameworks")!;
+        Assert.True(page.Focusable && KeyboardNavigation.GetIsTabStop(page) && KeyboardNavigation.GetIsTabStop(unfold) && unfold.Focus(NavigationMethod.Tab), "The keys reach no link of the details");
+        Ui.Press(window, "SPACE");
         folded = Named<Panel>(requires, "OtherFrameworks")!;
-        Assert.True(folded.IsVisible && Texts(folded.GetLogicalDescendants()).SequenceEqual(["netstandard2.0", "Passenger.Helper", "[1.0.0, 2.0.0)", "net462", "No dependencies"]),
+        Assert.True(folded.IsVisible && Texts(folded.GetLogicalDescendants()).SequenceEqual(["netstandard2.0", "Passenger.Helper", Passenger.Packages.VersionRange.Said("[1.0.0, 2.0.0)").Shown, "net462", ToolWindowWords.NoDependencies.Shown]),
             $"The other frameworks show [{string.Join(" | ", Texts(folded.GetLogicalDescendants()))}] once opened");
-        Assert.Equal("Hide other frameworks", Named<Button>(requires, "ShowOtherFrameworks")!.Content);
+        Assert.Equal(ToolWindowWords.HideOtherFrameworks.Shown, Named<Button>(requires, "ShowOtherFrameworks")!.Content);
+        Panel projects = Named<Panel>(nuget, "projects")!;
+        Assert.True(Placed(window, projects).Bottom <= Placed(window, about).Top && Placed(window, about).Bottom <= Placed(window, requires).Top,
+            $"The projects stand at {Placed(window, projects)}, what the version states at {Placed(window, about)} and its dependencies at {Placed(window, requires)}, not one under the other");
+
+        // An audit that could not be read is said, as dependencies without a mark would read as safe.
+        Assert.Null(Named<TextBlock>(nuget, "VulnerabilitiesUnknown"));
+        feed.AdvisoriesGone = true;
+        Ui.Await(nuget.RefreshAskedAsync(), "the sources and their audit read again");
+        Ui.WaitFor(() => Named<TextBlock>(nuget, "VulnerabilitiesUnknown") is { IsVisible: true }, () => $"{Rich}'s dependencies, their audit unread, say nothing of it: [{string.Join(" | ", Texts(nuget.GetLogicalDescendants()))}]");
+
+        Find(nuget, Old);
+        Ui.WaitFor(() => Named<Button>(nuget, "ShowReleaseNotes") is not null, () => $"{Old}'s long release notes to be folded: [{string.Join(" | ", Texts(nuget.GetLogicalDescendants()))}]");
+        about = Named<Panel>(nuget, "About")!;
+        Panel insecure = Named<Panel>(about, "ProjectPage")!;
+        Assert.True(Texts(insecure.GetLogicalDescendants()).Contains(Insecure) && !insecure.GetLogicalDescendants().OfType<Button>().Any(),
+            $"An http page shows as [{string.Join(" | ", Texts(insecure.GetLogicalDescendants()))}], {(insecure.GetLogicalDescendants().OfType<Button>().Any() ? "a link" : "no link")}");
+        string Notes() => Texts(Named<Panel>(about, "ReleaseNotes")!.GetLogicalDescendants()).Last();
+        string first = Notes();
+        Assert.True(first.Length < notes.Length && first.StartsWith("Change 1 of many.", StringComparison.Ordinal), $"The release notes' first lines are: {first}");
+        Ui.Click(Named<Button>(about, "ShowReleaseNotes")!);
+        Assert.Equal(notes, Notes());
+        Ui.Click(Named<Button>(about, "ShowReleaseNotes")!);
+        Assert.Equal(first, Notes());
 
         Find(nuget, Plain);
         Ui.WaitFor(() => Named<TextBlock>(nuget, "StatesNothing") is { IsVisible: true }, () => $"{Plain}'s details don't say it states nothing: [{string.Join(" | ", Texts(nuget.GetLogicalDescendants()))}]");
-        Assert.Equal("This version states no license, project page, release notes or dependencies.", Named<TextBlock>(nuget, "StatesNothing")!.Text);
+        Assert.Equal(ToolWindowWords.StatesNoDetails.Shown, Named<TextBlock>(nuget, "StatesNothing")!.Text);
         Assert.False(Named<Panel>(nuget, "Dependencies") is { IsVisible: true }, $"{Plain}, depending on nothing, shows a Dependencies title");
 
         Find(nuget, Gone);
         TestFolders.Delete(gone);
         Choose(nuget, "1.0.0");
         Ui.WaitFor(() => Named<TextBlock>(nuget, "DetailsUnread") is { IsVisible: true }, () => $"{Gone} 1.0.0's details, its feed gone, say nothing of why: [{string.Join(" | ", Texts(nuget.GetLogicalDescendants()))}]");
-        Assert.StartsWith("Its license and dependencies couldn't be read from gone: ", Named<TextBlock>(nuget, "DetailsUnread")!.Text, StringComparison.Ordinal);
+        Assert.StartsWith(ToolWindowWords.DetailsUnreadFrom(Words.Verbatim("gone"), Words.Verbatim(string.Empty)).Shown.TrimEnd(), Named<TextBlock>(nuget, "DetailsUnread")!.Text, StringComparison.Ordinal);
         window.Close();
 
         static T? Named<T>(ILogical within, string name) where T : Control => within.GetLogicalDescendants().OfType<T>().FirstOrDefault(c => c.Name == name);

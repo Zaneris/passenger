@@ -114,6 +114,8 @@ What the window, its actions, its state and its words keep to.
   `NuGetView.WithBrought`); its own icon only through `PackageIcons` (its file from the cache or the feed that listed
   it, never the nuspec's `iconUrl`); a press in a package window leaves the keys on its list by `PackageKeys`, and a
   button of an update shows only where no other does the same (`PackageBar.ShowUpdateAll`).
+  What a version states of its license, pages, release notes and dependencies (`PackageDetails`) comes only through
+  `FolderPackages.DetailsAsync`, a page a link only where https (`PackagePage`).
   `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add
   reference`; a project's Properties is a `ProjectSetting` a row, read by `ProjectSettings` from the evaluation and
   checked by another before it is written; what a file says over a row is a `SaidOver`, whose line leads there; a step that moves a solution on is an `ISolutionStep`, shown by `SolutionStepDialog` and written only by

@@ -2231,67 +2231,77 @@ Hold {key} to select multiple filters</source>
       </trans-unit>
       <trans-unit id="LicenseLabel">
         <source>License:</source>
-        <target state="new">License:</target>
+        <target state="translated" state-qualifier="leveraged-mt">许可证：</target>
         <note>In a NuGet package's details: before its license as the package states it (an SPDX expression, the file it carries, or its license page).</note>
       </trans-unit>
       <trans-unit id="LicenseFileIn">
         <source>the file {file} in the package</source>
-        <target state="new">the file {file} in the package</target>
+        <target state="translated" state-qualifier="leveraged-mt">包中的文件 {file}</target>
         <note>In a NuGet package's details, after "License:": the package carries its license as a file; {file} its path in the package.</note>
       </trans-unit>
       <trans-unit id="ProjectPageLabel">
         <source>Project page:</source>
-        <target state="new">Project page:</target>
+        <target state="translated" state-qualifier="leveraged-mt">项目页面：</target>
         <note>In a NuGet package's details: before the address of the project page the package names, a link.</note>
       </trans-unit>
       <trans-unit id="ReleaseNotesLabel">
         <source>Release notes:</source>
-        <target state="new">Release notes:</target>
+        <target state="translated" state-qualifier="leveraged-mt">发行说明：</target>
         <note>In a NuGet package's details: before the release notes the package gives, its words or a link to them.</note>
+      </trans-unit>
+      <trans-unit id="ShowAllReleaseNotes">
+        <source>Show all release notes</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示全部发行说明</target>
+        <note>A link under the first lines of a NuGet package version's release notes: shows them whole.</note>
+      </trans-unit>
+      <trans-unit id="ShowLessReleaseNotes">
+        <source>Show fewer lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示较少行</target>
+        <note>A link under a NuGet package version's release notes shown whole: folds them to their first lines again.</note>
       </trans-unit>
       <trans-unit id="StatesNoDetails">
         <source>This version states no license, project page, release notes or dependencies.</source>
-        <target state="new">This version states no license, project page, release notes or dependencies.</target>
+        <target state="translated" state-qualifier="leveraged-mt">此版本未注明许可证、项目页面、发行说明或依赖项。</target>
         <note>In a NuGet package's details: the version chosen states none of them in its metadata.</note>
       </trans-unit>
       <trans-unit id="DetailsNotGiven">
         <source>No feed gave this version's license or dependencies.</source>
-        <target state="new">No feed gave this version's license or dependencies.</target>
+        <target state="translated" state-qualifier="leveraged-mt">没有源提供此版本的许可证或依赖项。</target>
         <note>In a NuGet package's details: no feed had the metadata of the version chosen.</note>
       </trans-unit>
       <trans-unit id="DetailsUnreadFrom">
         <source>Its license and dependencies couldn't be read from {feed}: {problem}</source>
-        <target state="new">Its license and dependencies couldn't be read from {feed}: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">无法从 {feed} 读取其许可证和依赖项：{problem}</target>
         <note>In a NuGet package's details: a feed did not answer for the version chosen; {feed} its name, {problem} why.</note>
       </trans-unit>
       <trans-unit id="DependenciesTitle">
         <source>Dependencies</source>
-        <target state="new">Dependencies</target>
+        <target state="translated" state-qualifier="leveraged-mt">依赖项</target>
         <note>The title over a NuGet package version's dependencies, by target framework.</note>
       </trans-unit>
       <trans-unit id="AnyFramework">
         <source>Any framework</source>
-        <target state="new">Any framework</target>
+        <target state="translated" state-qualifier="leveraged-mt">任意框架</target>
         <note>In a NuGet package's dependencies: the group of no target framework, which any project takes.</note>
       </trans-unit>
       <trans-unit id="NoDependencies">
         <source>No dependencies</source>
-        <target state="new">No dependencies</target>
+        <target state="translated" state-qualifier="leveraged-mt">无依赖项</target>
         <note>In a NuGet package's dependencies: a target framework for which the package depends on nothing.</note>
       </trans-unit>
       <trans-unit id="ShowOtherFrameworks">
         <source>{count, plural, one {Show # other framework} other {Show # other frameworks}}</source>
-        <target state="new">{count, plural, one {Show # other framework} other {Show # other frameworks}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {显示其他 # 个框架}}</target>
         <note>A link under a NuGet package's dependencies for the frameworks the folder's projects take: shows those of the other frameworks, folded.</note>
       </trans-unit>
       <trans-unit id="ShowFrameworks">
         <source>{count, plural, one {Show # framework} other {Show # frameworks}}</source>
-        <target state="new">{count, plural, one {Show # framework} other {Show # frameworks}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {显示 # 个框架}}</target>
         <note>A link under a NuGet package's Dependencies title where the folder's projects take none of its frameworks: shows them, folded.</note>
       </trans-unit>
       <trans-unit id="HideOtherFrameworks">
         <source>Hide other frameworks</source>
-        <target state="new">Hide other frameworks</target>
+        <target state="translated" state-qualifier="leveraged-mt">隐藏其他框架</target>
         <note>A link under a NuGet package's dependencies: folds again the frameworks shown with Show other frameworks.</note>
       </trans-unit>
       <trans-unit id="InFeeds">

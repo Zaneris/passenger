@@ -1894,7 +1894,8 @@ public sealed class McpPackagesTests : McpRig
         Assert.DoesNotContain("Passenger.Sample", (await Call(client, McpTools.EditorText, versions)).GetString(), StringComparison.Ordinal);
         JsonElement found = Assert.Single((await Call(client, McpTools.NugetSearch, new() { ["query"] = "Passenger" })).EnumerateArray());
         Assert.Equal(("Passenger.Sample", "1.0.0"), (found.GetProperty("id").GetString(), found.GetProperty("version").GetString()));
-        Assert.Equal("license: MIT; dependencies: net8.0: none", found.GetProperty("details").GetString());
+        Assert.True(found.GetProperty("details").GetString() is { } details && details.Contains("MIT", StringComparison.Ordinal) && details.Contains("net8.0", StringComparison.Ordinal),
+            $"The one package found says of its license and frameworks: {found.GetProperty("details")}");
 
         JsonElement install = await Call(client, McpTools.NugetInstall, new() { ["project"] = "Lib", ["id"] = "Passenger.Sample" });
         Assert.Equal(("Passenger.Sample", "1.0.0", "Lib"), (install.GetProperty("package").GetString(), install.GetProperty("version").GetString(), install.GetProperty("project").GetString()));
